@@ -4,9 +4,27 @@ import {
   contactDraftToMutationInput,
   partnerDraftFromRecord,
   partnerDraftToMutationInput,
+  validatePartnerContactDraft,
+  validatePartnerDraft,
 } from "@/modules/partners/lib/partner-form";
 
 describe("partner form helpers", () => {
+  it("requires a non-empty partner name", () => {
+    expect(
+      validatePartnerDraft({
+        name: "   ",
+        type: "AGENCY",
+        website: "",
+        emailDomain: "",
+        phone: "",
+        notes: "",
+      }),
+    ).toEqual({
+      ok: false,
+      errorKey: "partners.validation.partnerNameRequired",
+    });
+  });
+
   it("trims partner draft values and omits empty optional fields", () => {
     expect(
       partnerDraftToMutationInput({
@@ -47,6 +65,23 @@ describe("partner form helpers", () => {
 });
 
 describe("partner contact form helpers", () => {
+  it("requires a non-empty contact first name", () => {
+    expect(
+      validatePartnerContactDraft({
+        firstName: "  ",
+        lastName: "",
+        email: "",
+        phone: "",
+        role: "",
+        notes: "",
+        isPrimary: false,
+      }),
+    ).toEqual({
+      ok: false,
+      errorKey: "partners.validation.contactFirstNameRequired",
+    });
+  });
+
   it("trims contact draft values and omits empty optional fields", () => {
     expect(
       contactDraftToMutationInput({
