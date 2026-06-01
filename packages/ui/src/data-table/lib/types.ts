@@ -39,12 +39,6 @@ export type DataTableRowRenderProps = React.HTMLAttributes<HTMLElement> &
   };
 
 /**
- * Optional, opt-in virtualization config. Enabling it renders only the visible
- * slice of a flattened render model instead of mapping every loaded row.
- * DataTable stays data-source agnostic: it never fetches; `onApproachingEnd`
- * is a signal the consumer uses to load the next page.
- */
-/**
  * Tonal accent for a group header, mapped to a status-tinted background by
  * `data-table-group.tsx`. Domain-neutral on purpose: DataTable never derives a
  * tone from a status; consumers (Task 10) pick the tone per group.
@@ -129,6 +123,12 @@ export type DataTableGrouping<TRow> = {
   showEmptyGroups?: boolean | undefined;
 };
 
+/**
+ * Optional, opt-in virtualization config. Enabling it renders only the visible
+ * slice of a flattened render model instead of mapping every loaded row.
+ * DataTable stays data-source agnostic: it never fetches; `onApproachingEnd`
+ * is a signal the consumer uses to load the next page.
+ */
 export type DataTableVirtualization<TRow> = {
   /** Master switch. When false, the table renders every loaded row as before. */
   enabled: boolean;

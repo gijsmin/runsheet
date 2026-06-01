@@ -14,125 +14,125 @@ Tracked source files: 104
 
 ### Components and pages
 
-- [ ] src/components/data-display/image-placeholder.tsx
-- [ ] src/components/data-display/payment-card-brand-icon.tsx
-- [ ] src/components/data-display/seeded-avatar.tsx
-- [ ] src/components/data-display/status-badge.tsx
-- [ ] src/components/data-display/status-circle.tsx
-- [ ] src/components/feedback/alert-message.tsx
-- [ ] src/components/feedback/confirm-dialog.tsx
-- [ ] src/components/feedback/empty-state-card.tsx
-- [ ] src/components/feedback/error-state.tsx
-- [ ] src/components/feedback/pending-state.tsx
-- [ ] src/components/forms/colorpicker.tsx
-- [ ] src/components/forms/datepicker.tsx
-- [ ] src/components/layout/settings-panel.tsx
-- [ ] src/components/layout/workspace-topbar.tsx
-- [ ] src/components/layout/workspace.tsx
-- [ ] src/components/ui/accordion.tsx
-- [ ] src/components/ui/avatar.tsx
-- [ ] src/components/ui/badge.tsx
-- [ ] src/components/ui/breadcrumb.tsx
-- [ ] src/components/ui/button.tsx
-- [ ] src/components/ui/calendar.tsx
-- [ ] src/components/ui/card.tsx
-- [ ] src/components/ui/checkbox.tsx
-- [ ] src/components/ui/combobox.tsx
-- [ ] src/components/ui/dialog.tsx
-- [ ] src/components/ui/dropdown-menu.tsx
-- [ ] src/components/ui/empty.tsx
-- [ ] src/components/ui/field.tsx
-- [ ] src/components/ui/input-group.tsx
-- [ ] src/components/ui/input.tsx
-- [ ] src/components/ui/kbd.tsx
-- [ ] src/components/ui/label.tsx
-- [ ] src/components/ui/popover.tsx
-- [ ] src/components/ui/progress.tsx
-- [ ] src/components/ui/select.tsx
-- [ ] src/components/ui/separator.tsx
-- [ ] src/components/ui/sheet.tsx
-- [ ] src/components/ui/sidebar.tsx
-- [ ] src/components/ui/skeleton.tsx
-- [ ] src/components/ui/spinner.tsx
-- [ ] src/components/ui/switch.tsx
-- [ ] src/components/ui/table.tsx
-- [ ] src/components/ui/tabs.tsx
-- [ ] src/components/ui/textarea.tsx
-- [ ] src/components/ui/tooltip.tsx
-- [ ] src/data-table/components/data-table-active-filters.tsx
-- [ ] src/data-table/components/data-table-context.tsx
-- [ ] src/data-table/components/data-table-empty.tsx
-- [ ] src/data-table/components/data-table-error.tsx
-- [ ] src/data-table/components/data-table-group.tsx
-- [ ] src/data-table/components/data-table-load-more.tsx
-- [ ] src/data-table/components/data-table-loading.tsx
-- [ ] src/data-table/components/data-table-page-pagination.tsx
-- [ ] src/data-table/components/data-table-skeleton.tsx
-- [ ] src/data-table/components/data-table-toolbar.tsx
-- [ ] src/data-table/components/data-table.tsx
-- [ ] src/data-table/components/generated-table.tsx
+- [x] src/components/data-display/image-placeholder.tsx
+- [x] src/components/data-display/payment-card-brand-icon.tsx
+- [x] src/components/data-display/seeded-avatar.tsx
+- [x] src/components/data-display/status-badge.tsx
+- [x] src/components/data-display/status-circle.tsx
+- [x] src/components/feedback/alert-message.tsx
+- [x] src/components/feedback/confirm-dialog.tsx
+- [x] src/components/feedback/empty-state-card.tsx
+- [x] src/components/feedback/error-state.tsx
+- [x] src/components/feedback/pending-state.tsx
+- [x] src/components/forms/colorpicker.tsx
+- [x] src/components/forms/datepicker.tsx
+- [x] src/components/layout/settings-panel.tsx
+- [x] src/components/layout/workspace-topbar.tsx
+- [x] src/components/layout/workspace.tsx
+- [x] src/components/ui/accordion.tsx
+- [x] src/components/ui/avatar.tsx
+- [x] src/components/ui/badge.tsx
+- [x] src/components/ui/breadcrumb.tsx
+- [x] src/components/ui/button.tsx
+- [x] src/components/ui/calendar.tsx
+- [x] src/components/ui/card.tsx
+- [x] src/components/ui/checkbox.tsx
+- [x] src/components/ui/combobox.tsx
+- [x] src/components/ui/dialog.tsx
+- [x] src/components/ui/dropdown-menu.tsx
+- [x] src/components/ui/empty.tsx
+- [x] src/components/ui/field.tsx
+- [x] src/components/ui/input-group.tsx
+- [x] src/components/ui/input.tsx
+- [x] src/components/ui/kbd.tsx
+- [x] src/components/ui/label.tsx
+- [x] src/components/ui/popover.tsx
+- [x] src/components/ui/progress.tsx
+- [x] src/components/ui/select.tsx
+- [x] src/components/ui/separator.tsx
+- [x] src/components/ui/sheet.tsx
+- [x] src/components/ui/sidebar.tsx
+- [x] src/components/ui/skeleton.tsx
+- [x] src/components/ui/spinner.tsx
+- [x] src/components/ui/switch.tsx
+- [x] src/components/ui/table.tsx
+- [x] src/components/ui/tabs.tsx
+- [x] src/components/ui/textarea.tsx
+- [x] src/components/ui/tooltip.tsx
+- [x] src/data-table/components/data-table-active-filters.tsx
+- [x] src/data-table/components/data-table-context.tsx
+- [x] src/data-table/components/data-table-empty.tsx
+- [x] src/data-table/components/data-table-error.tsx
+- [x] src/data-table/components/data-table-group.tsx
+- [x] src/data-table/components/data-table-load-more.tsx
+- [x] src/data-table/components/data-table-loading.tsx
+- [x] src/data-table/components/data-table-page-pagination.tsx
+- [x] src/data-table/components/data-table-skeleton.tsx
+- [x] src/data-table/components/data-table-toolbar.tsx
+- [x] src/data-table/components/data-table.tsx
+- [x] src/data-table/components/generated-table.tsx
 
 ### Hooks
 
-- [ ] src/data-table/hooks/use-data-table-flat-items.ts
-- [ ] src/data-table/hooks/use-data-table-grouping.ts
-- [ ] src/data-table/hooks/use-data-table.ts
-- [ ] src/data-table/hooks/use-virtualized-scroll.ts
-- [ ] src/hooks/.gitkeep
-- [ ] src/hooks/use-media-query.ts
-- [ ] src/hooks/use-mobile.ts
+- [x] src/data-table/hooks/use-data-table-flat-items.ts
+- [x] src/data-table/hooks/use-data-table-grouping.ts
+- [x] src/data-table/hooks/use-data-table.ts
+- [x] src/data-table/hooks/use-virtualized-scroll.ts
+- [x] src/hooks/.gitkeep
+- [x] src/hooks/use-media-query.ts
+- [x] src/hooks/use-mobile.ts
 
 ### Utilities
 
-- [ ] src/animations.css
-- [ ] src/components/.gitkeep
-- [ ] src/data-table/components/data-table-helpers.ts
-- [ ] src/data-table/index.ts
-- [ ] src/data-table/lib/constants.ts
-- [ ] src/data-table/lib/grouping.ts
-- [ ] src/data-table/lib/types.ts
-- [ ] src/data-table/lib/virtualization.ts
-- [ ] src/lib/.gitkeep
-- [ ] src/lib/seed.ts
-- [ ] src/lib/utils.ts
-- [ ] src/motion/react.ts
-- [ ] src/motion/transitions.ts
-- [ ] src/motion/variants.ts
-- [ ] src/styles.css
+- [x] src/animations.css
+- [x] src/components/.gitkeep
+- [x] src/data-table/components/data-table-helpers.ts
+- [x] src/data-table/index.ts
+- [x] src/data-table/lib/constants.ts
+- [x] src/data-table/lib/grouping.ts
+- [x] src/data-table/lib/types.ts
+- [x] src/data-table/lib/virtualization.ts
+- [x] src/lib/.gitkeep
+- [x] src/lib/seed.ts
+- [x] src/lib/utils.ts
+- [x] src/motion/react.ts
+- [x] src/motion/transitions.ts
+- [x] src/motion/variants.ts
+- [x] src/styles.css
 
 ### Tests
 
-- [ ] src/components/data-display/image-placeholder.stories.tsx
-- [ ] src/components/data-display/payment-card-brand-icon.stories.tsx
-- [ ] src/components/data-display/seeded-avatar.stories.tsx
-- [ ] src/components/data-display/status-badge.stories.tsx
-- [ ] src/components/data-display/status-circle.stories.tsx
-- [ ] src/components/feedback/alert-message.stories.tsx
-- [ ] src/components/feedback/confirm-dialog.stories.tsx
-- [ ] src/components/feedback/empty-state-card.stories.tsx
-- [ ] src/components/feedback/error-state.stories.tsx
-- [ ] src/components/feedback/pending-state.stories.tsx
-- [ ] src/components/forms/colorpicker.stories.tsx
-- [ ] src/components/forms/datepicker.stories.tsx
-- [ ] src/components/layout/settings-panel.stories.tsx
-- [ ] src/components/layout/workspace-topbar.stories.tsx
-- [ ] src/components/layout/workspace.stories.tsx
-- [ ] src/data-table/data-table-grouping.stories.tsx
-- [ ] src/data-table/data-table-virtualization.stories.tsx
-- [ ] src/data-table/lib/grouping.test.ts
-- [ ] src/data-table/lib/virtualization.test.ts
+- [x] src/components/data-display/image-placeholder.stories.tsx
+- [x] src/components/data-display/payment-card-brand-icon.stories.tsx
+- [x] src/components/data-display/seeded-avatar.stories.tsx
+- [x] src/components/data-display/status-badge.stories.tsx
+- [x] src/components/data-display/status-circle.stories.tsx
+- [x] src/components/feedback/alert-message.stories.tsx
+- [x] src/components/feedback/confirm-dialog.stories.tsx
+- [x] src/components/feedback/empty-state-card.stories.tsx
+- [x] src/components/feedback/error-state.stories.tsx
+- [x] src/components/feedback/pending-state.stories.tsx
+- [x] src/components/forms/colorpicker.stories.tsx
+- [x] src/components/forms/datepicker.stories.tsx
+- [x] src/components/layout/settings-panel.stories.tsx
+- [x] src/components/layout/workspace-topbar.stories.tsx
+- [x] src/components/layout/workspace.stories.tsx
+- [x] src/data-table/data-table-grouping.stories.tsx
+- [x] src/data-table/data-table-virtualization.stories.tsx
+- [x] src/data-table/lib/grouping.test.ts
+- [x] src/data-table/lib/virtualization.test.ts
 
 ### Config/build
 
-- [ ] components.json
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
+- [x] components.json
+- [x] package.json
+- [x] tsconfig.json
+- [x] vitest.config.ts
 
 ### Docs
 
-- [ ] CLAUDE.md
-- [ ] src/data-table/README.md
+- [x] CLAUDE.md
+- [x] src/data-table/README.md
 
 ## Excluded Files
 
@@ -140,25 +140,25 @@ Tracked source files: 104
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/component tests completed
-- [ ] Relevant route/page behavior reviewed
-- [ ] No unused imports, variables, private helpers, or obvious dead code remain
-- [ ] No obvious duplication remains
-- [ ] Comments and JSDoc reviewed
-- [ ] Component structure, props, state ownership, derived state, and effects reviewed
-- [ ] Form and validation behavior reviewed where relevant
-- [ ] Data fetching, mutation side effects, query keys, cache invalidation, and optimistic UI reviewed where relevant
-- [ ] Loading, error, empty, and disabled states preserved
-- [ ] URL search params, navigation, and redirects reviewed where relevant
-- [ ] Accessibility, keyboard behavior, and focus behavior reviewed
-- [ ] Responsive behavior and styling consistency reviewed
-- [ ] i18n/message keys reviewed where relevant
-- [ ] Rendering performance reviewed; unnecessary memoization removed and necessary memoization preserved
-- [ ] Repeated UI patterns reviewed for extraction without over-abstraction
-- [ ] Public component/API behavior preserved
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/component tests completed
+- [x] Relevant route/page behavior reviewed
+- [x] No unused imports, variables, private helpers, or obvious dead code remain
+- [x] No obvious duplication remains
+- [x] Comments and JSDoc reviewed
+- [x] Component structure, props, state ownership, derived state, and effects reviewed
+- [x] Form and validation behavior reviewed where relevant
+- [x] Data fetching, mutation side effects, query keys, cache invalidation, and optimistic UI reviewed where relevant
+- [x] Loading, error, empty, and disabled states preserved
+- [x] URL search params, navigation, and redirects reviewed where relevant
+- [x] Accessibility, keyboard behavior, and focus behavior reviewed
+- [x] Responsive behavior and styling consistency reviewed
+- [x] i18n/message keys reviewed where relevant
+- [x] Rendering performance reviewed; unnecessary memoization removed and necessary memoization preserved
+- [x] Repeated UI patterns reviewed for extraction without over-abstraction
+- [x] Public component/API behavior preserved
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -373,10 +373,15 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/ui are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/ui are documented
+
+## Batch Notes
+
+- Batch 1: Reviewed shared UI primitives, categorized components, data-table components/hooks/lib, package styles, Storybook stories, config, and docs. Moved the detached virtualization JSDoc in `src/data-table/lib/types.ts` onto the `DataTableVirtualization` public type; no behavioral source change was needed.
+- Validation: `pnpm --filter @runsheet/ui format:fix`; `pnpm --filter @runsheet/ui typecheck`; `pnpm --filter @runsheet/ui lint` (includes `check:storybook-boundaries`); `pnpm --filter @runsheet/ui test` (2 files passed, 54 tests).

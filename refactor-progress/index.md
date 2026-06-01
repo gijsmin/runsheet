@@ -192,7 +192,7 @@ The refactor is complete only when:
 | 12 | packages/email | package-email.md | 77 | 77 | Complete |
 | 13 | apps/worker | app-worker.md | 40 | 40 | Complete |
 | 14 | apps/api | app-api.md | 659 | 659 | Complete |
-| 15 | packages/ui | package-ui.md | 104 | 0 | Not started |
+| 15 | packages/ui | package-ui.md | 104 | 104 | Complete |
 | 16 | apps/dashboard | app-dashboard.md | 1117 | 0 | Not started |
 | 17 | apps/web | app-web.md | 61 | 0 | Not started |
 | 18 | scripts | tooling-scripts.md | 7 | 0 | Not started |
