@@ -20,6 +20,7 @@ export type AssignedItemsRepository = ReturnType<
 
 /** Repository factory for the `assigned_items` table (foundation slice). */
 export const createAssignedItemsRepository = (db: DbClient) => ({
+  /** Inserts one assigned-item row. */
   create: (input: CreateAssignedItemInput): Promise<AssignedItem> =>
     db
       .insert(assignedItems)
@@ -47,6 +48,7 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .returning();
   },
 
+  /** Finds an assigned item by id without filtering soft-deleted rows. */
   findById: (id: string): Promise<AssignedItem | null> =>
     db
       .select()
@@ -55,6 +57,7 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .limit(1)
       .then(([row]) => row ?? null),
 
+  /** Lists assigned items for attendees, excluding soft-deleted rows by default. */
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
     includeDeleted?: boolean;

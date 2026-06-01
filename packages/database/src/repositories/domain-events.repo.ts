@@ -10,6 +10,7 @@ import {
   lt,
   or,
 } from "drizzle-orm";
+import { throwRepoInvariant } from "../errors";
 import { type DomainEvent, domainEvents } from "../schema";
 import type { DbClient } from "../types";
 
@@ -45,7 +46,9 @@ export type DomainEventsRepository = ReturnType<
   typeof createDomainEventsRepository
 >;
 
+/** Repository factory for transactional domain-event outbox rows. */
 export const createDomainEventsRepository = (db: DbClient) => ({
+  /** Inserts one pending domain event and returns its id. */
   insert: async (input: InsertDomainEventInput): Promise<string> => {
     const [row] = await db
       .insert(domainEvents)
@@ -57,7 +60,11 @@ export const createDomainEventsRepository = (db: DbClient) => ({
       })
       .returning({ id: domainEvents.id });
     if (!row) {
-      throw new Error("domainEvents.insert: insert returned no rows");
+      return throwRepoInvariant(
+        "domainEvents",
+        "insert",
+        "insert returned no rows",
+      );
     }
     return row.id;
   },
@@ -147,6 +154,7 @@ export const createDomainEventsRepository = (db: DbClient) => ({
     return true;
   },
 
+  /** Finds a domain event by id for tests and operator inspection. */
   findById: async (id: string): Promise<DomainEvent | null> => {
     const [row] = await db
       .select()

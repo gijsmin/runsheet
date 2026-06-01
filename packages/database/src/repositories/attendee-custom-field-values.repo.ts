@@ -23,6 +23,7 @@ export type AttendeeCustomFieldValuesRepository = ReturnType<
 
 /** Repository factory for the `attendee_custom_field_values` table. */
 export const createAttendeeCustomFieldValuesRepository = (db: DbClient) => ({
+  /** Lists custom-field values keyed by attendee id for request-scoped batching. */
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
   }): Promise<AttendeeCustomFieldValue[]> => {

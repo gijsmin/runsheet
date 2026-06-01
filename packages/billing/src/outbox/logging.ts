@@ -16,3 +16,15 @@ export const logOutboxExhausted = (
     msg: "billing.outbox.exhausted",
   });
 };
+
+export const logOutboxLeaseLost = (
+  log: Logger,
+  row: BillingActionOutbox,
+): void => {
+  log.warn({
+    outbox_id: row.id,
+    workspace_id: row.workspaceId,
+    action_type: row.actionType,
+    msg: "billing.outbox.lease_lost",
+  });
+};

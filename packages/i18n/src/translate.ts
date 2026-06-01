@@ -9,10 +9,34 @@ const dictionaries: Record<Locale, typeof en> = {
   en,
 };
 
-const resolveFrom = (
+/**
+ * Translate a key path against the dictionary for `locale`. Falls back to
+ * `DEFAULT_LOCALE` ("en") when the key is missing in the target locale, and
+ * to the literal key when the fallback is also missing.
+ * @param key Dot-delimited translation key from the English dictionary.
+ * @param values Placeholder values used to interpolate `{name}` tokens.
+ * @param locale Preferred locale for lookup before falling back to English.
+ * @returns The resolved and interpolated message, or the key when missing.
+ */
+export function translate(
+  key: TranslationKey,
+  values?: InterpolationValues,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const dict = dictionaries[locale] ?? dictionaries[DEFAULT_LOCALE];
+  const template = resolveFrom(dict, key);
+  if (template !== undefined) return interpolate(template, values);
+  if (locale !== DEFAULT_LOCALE) {
+    const fallback = resolveFrom(dictionaries[DEFAULT_LOCALE], key);
+    if (fallback !== undefined) return interpolate(fallback, values);
+  }
+  return key;
+}
+
+function resolveFrom(
   source: Record<string, unknown>,
   key: string,
-): string | undefined => {
+): string | undefined {
   let current: unknown = source;
   for (const part of key.split(".")) {
     if (
@@ -26,35 +50,12 @@ const resolveFrom = (
     }
   }
   return typeof current === "string" ? current : undefined;
-};
+}
 
-const interpolate = (
-  template: string,
-  values?: InterpolationValues,
-): string => {
+function interpolate(template: string, values?: InterpolationValues): string {
   if (!values) return template;
   return template.replace(PLACEHOLDER, (match, name: string) => {
     const value = values[name];
     return value === undefined ? match : String(value);
   });
-};
-
-/**
- * Translate a key path against the dictionary for `locale`. Falls back to
- * `DEFAULT_LOCALE` ("en") when the key is missing in the target locale, and
- * to the literal key when the fallback is also missing.
- */
-export const translate = (
-  key: TranslationKey,
-  values?: InterpolationValues,
-  locale: Locale = DEFAULT_LOCALE,
-): string => {
-  const dict = dictionaries[locale] ?? dictionaries[DEFAULT_LOCALE];
-  const template = resolveFrom(dict, key);
-  if (template !== undefined) return interpolate(template, values);
-  if (locale !== DEFAULT_LOCALE) {
-    const fallback = resolveFrom(dictionaries[DEFAULT_LOCALE], key);
-    if (fallback !== undefined) return interpolate(fallback, values);
-  }
-  return key;
-};
+}

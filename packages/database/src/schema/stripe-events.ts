@@ -9,9 +9,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { stripeEventProcessingStatusValues } from "../enums";
-
-const sqlStringList = (values: readonly string[]): string =>
-  values.map((value) => `'${value}'`).join(", ");
+import { sqlStringList } from "./sql-literals";
 
 export const stripeEvents = pgTable(
   "stripe_events",

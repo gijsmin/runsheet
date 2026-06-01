@@ -28,9 +28,7 @@ describe("resolveWithPrefix", () => {
   });
 
   it("only resolves declared keys, so literal prefixed names resolve to themselves", () => {
-    // A worker key literally named WORKER_HEALTH_ENABLED under prefix WORKER_:
-    // the resolver looks up WORKER_WORKER_HEALTH_ENABLED (absent) then falls
-    // back to the literal key — no collision with the override mechanism.
+    // Literal prefixed keys fall back to themselves without colliding with overrides.
     const source = { WORKER_HEALTH_ENABLED: "true" };
     expect(
       resolveWithPrefix(source, ["WORKER_HEALTH_ENABLED"], "WORKER_"),

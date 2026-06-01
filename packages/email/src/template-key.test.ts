@@ -54,5 +54,7 @@ describe("template-key", () => {
     expect(isTemplateKey("system.workspace_invitation.v1")).toBe(true);
     expect(isTemplateKey("system.billing.payment_failed.v1")).toBe(true);
     expect(isTemplateKey("system.foo bar.v1")).toBe(false);
+    expect(isTemplateKey("system.not_registered.v1")).toBe(false);
+    expect(isTemplateKey("event.briefing.v3")).toBe(false);
   });
 });

@@ -15,13 +15,13 @@
 - packages/i18n (30 files, i18n)
 - packages/i18n2 (18 files, i18n)
 - packages/validation (16 files, validation)
-- packages/database (136 files, database)
+- packages/database (138 files, database)
 - packages/events (11 files, shared)
 - packages/pubsub (30 files, backend)
-- packages/observability (25 files, backend)
-- packages/builder (10 files, build)
+- packages/observability (26 files, backend)
+- packages/builder (11 files, build)
 - packages/billing (37 files, backend)
-- packages/email (76 files, backend)
+- packages/email (77 files, backend)
 - apps/worker (40 files, backend)
 - apps/api (654 files, api)
 - packages/ui (104 files, frontend)
@@ -43,13 +43,13 @@
 | packages/i18n | 30 | i18n |
 | packages/i18n2 | 18 | i18n |
 | packages/validation | 16 | validation |
-| packages/database | 136 | database |
+| packages/database | 138 | database |
 | packages/events | 11 | shared |
 | packages/pubsub | 30 | backend |
-| packages/observability | 25 | backend |
-| packages/builder | 10 | build |
+| packages/observability | 26 | backend |
+| packages/builder | 11 | build |
 | packages/billing | 37 | backend |
-| packages/email | 76 | backend |
+| packages/email | 77 | backend |
 | apps/worker | 40 | backend |
 | apps/api | 654 | api |
 | packages/ui | 104 | frontend |
@@ -179,18 +179,18 @@ The refactor is complete only when:
 | Order | Area | Checklist | Files | Reviewed | Status |
 | ---: | --- | --- | ---: | ---: | --- |
 | 1 | packages/tsconfig | package-tsconfig.md | 4 | 4 | Complete |
-| 2 | packages/config | package-config.md | 20 | 0 | Not started |
-| 3 | packages/i18n | package-i18n.md | 30 | 0 | Not started |
-| 4 | packages/i18n2 | package-i18n2.md | 18 | 0 | Not started |
-| 5 | packages/validation | package-validation.md | 16 | 0 | Not started |
-| 6 | packages/database | package-database.md | 136 | 0 | Not started |
-| 7 | packages/events | package-events.md | 11 | 0 | Not started |
-| 8 | packages/pubsub | package-pubsub.md | 30 | 0 | Not started |
-| 9 | packages/observability | package-observability.md | 25 | 0 | Not started |
-| 10 | packages/builder | package-builder.md | 10 | 0 | Not started |
-| 11 | packages/billing | package-billing.md | 37 | 0 | Not started |
-| 12 | packages/email | package-email.md | 76 | 0 | Not started |
-| 13 | apps/worker | app-worker.md | 40 | 0 | Not started |
+| 2 | packages/config | package-config.md | 20 | 20 | Complete |
+| 3 | packages/i18n | package-i18n.md | 30 | 30 | Complete |
+| 4 | packages/i18n2 | package-i18n2.md | 18 | 18 | Complete |
+| 5 | packages/validation | package-validation.md | 16 | 16 | Complete |
+| 6 | packages/database | package-database.md | 138 | 138 | Complete |
+| 7 | packages/events | package-events.md | 11 | 11 | Complete |
+| 8 | packages/pubsub | package-pubsub.md | 30 | 30 | Complete |
+| 9 | packages/observability | package-observability.md | 26 | 26 | Complete |
+| 10 | packages/builder | package-builder.md | 11 | 11 | Complete |
+| 11 | packages/billing | package-billing.md | 37 | 37 | Complete |
+| 12 | packages/email | package-email.md | 77 | 77 | Complete |
+| 13 | apps/worker | app-worker.md | 40 | 40 | Complete |
 | 14 | apps/api | app-api.md | 654 | 0 | Not started |
 | 15 | packages/ui | package-ui.md | 104 | 0 | Not started |
 | 16 | apps/dashboard | app-dashboard.md | 1117 | 0 | Not started |
@@ -202,5 +202,5 @@ The refactor is complete only when:
 | 22 | docs | docs.md | 797 | 0 | Not started |
 | 23 | repo root | repo-root.md | 14 | 0 | Not started |
 
-Total tracked source files in checklists: 3415
+Total tracked source files in checklists: 3420
 Total tracked excluded files: 12

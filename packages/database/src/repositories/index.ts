@@ -168,7 +168,10 @@ export type Repositories = {
   workspaces: WorkspacesRepository;
 };
 
-/** Builds the full repository bundle bound to a concrete Drizzle client (root or transaction). */
+/**
+ * Builds the full repository bundle bound to a concrete Drizzle client.
+ * @param db Root or transaction-scoped Drizzle client.
+ */
 export const createRepositories = (db: DbClient): Repositories => ({
   activityLog: createActivityLogRepository(db),
   assignedItems: createAssignedItemsRepository(db),

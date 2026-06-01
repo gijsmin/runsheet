@@ -255,6 +255,36 @@ describe("billing action outbox worker", () => {
     });
   });
 
+  it("logs lease_lost instead of failed when the failure settle loses its lease", async () => {
+    const now = new Date("2026-05-20T10:00:00.000Z");
+    const row = makeRow({ attempts: 0 });
+    const { ctx, repos, billingStripe, logger } = makeWorkerContext({
+      rows: [row],
+      billing: {
+        stripeSubscriptionId: row.stripeSubscriptionId,
+        cancelAtPeriodEnd: false,
+      },
+    });
+    vi.mocked(billingStripe.setSubscriptionCancelAtPeriodEnd).mockRejectedValue(
+      new Error("temporary Stripe failure"),
+    );
+    repos.billingActionOutbox.markFailed.mockResolvedValue(false);
+
+    const result = await runOutboxOnce(ctx, {
+      workerId: "worker-1",
+      logger: logger as never,
+      now: () => now,
+    });
+
+    expect(result.failed).toBe(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ msg: "billing.outbox.lease_lost" }),
+    );
+    expect(logger.warn).not.toHaveBeenCalledWith(
+      expect.objectContaining({ msg: "billing.outbox.failed" }),
+    );
+  });
+
   it("marks exhausted rows exhausted and emits the structured exhausted log", async () => {
     const now = new Date("2026-05-20T10:00:00.000Z");
     const row = makeRow({ attempts: 5 });
@@ -291,6 +321,37 @@ describe("billing action outbox worker", () => {
         workspace_id: row.workspaceId,
         action_type: row.actionType,
       }),
+    );
+  });
+
+  it("logs lease_lost instead of exhausted when the exhausted settle loses its lease", async () => {
+    const now = new Date("2026-05-20T10:00:00.000Z");
+    const row = makeRow({ attempts: 5 });
+    const { ctx, repos, billingStripe, logger } = makeWorkerContext({
+      rows: [row],
+      billing: {
+        stripeSubscriptionId: row.stripeSubscriptionId,
+        cancelAtPeriodEnd: false,
+      },
+    });
+    vi.mocked(billingStripe.setSubscriptionCancelAtPeriodEnd).mockRejectedValue(
+      new Error("temporary Stripe failure"),
+    );
+    repos.billingActionOutbox.markExhausted.mockResolvedValue(false);
+
+    const result = await runOutboxOnce(ctx, {
+      workerId: "worker-1",
+      maxAttempts: 6,
+      logger: logger as never,
+      now: () => now,
+    });
+
+    expect(result.exhausted).toBe(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ msg: "billing.outbox.lease_lost" }),
+    );
+    expect(logger.error).not.toHaveBeenCalledWith(
+      expect.objectContaining({ msg: "billing.outbox.exhausted" }),
     );
   });
 });

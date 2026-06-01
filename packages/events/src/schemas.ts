@@ -26,53 +26,57 @@ const domainEventPayloadShapeByKind = {
   },
 } as const;
 
+const strictPayloadSchema = <Shape extends Record<string, z.ZodType>>(
+  shape: Shape,
+) => z.object(shape).strict();
+
+const persistedPayloadSchema = <Shape extends Record<string, z.ZodType>>(
+  shape: Shape,
+) => z.object(shape).passthrough();
+
 export const domainEventPayloadSchemaByKind = {
-  [DomainEventKind.SystemTest]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.SystemTest])
-    .strict(),
-  [DomainEventKind.EventUpdated]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.EventUpdated])
-    .strict(),
-  [DomainEventKind.AttendeeUpdated]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.AttendeeUpdated])
-    .strict(),
-  [DomainEventKind.CheckinUpdated]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.CheckinUpdated])
-    .strict(),
-  [DomainEventKind.ReportReady]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.ReportReady])
-    .strict(),
-  [DomainEventKind.WorkspaceActivityCreated]: z
-    .object(
-      domainEventPayloadShapeByKind[DomainEventKind.WorkspaceActivityCreated],
-    )
-    .strict(),
+  [DomainEventKind.SystemTest]: strictPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.SystemTest],
+  ),
+  [DomainEventKind.EventUpdated]: strictPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.EventUpdated],
+  ),
+  [DomainEventKind.AttendeeUpdated]: strictPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.AttendeeUpdated],
+  ),
+  [DomainEventKind.CheckinUpdated]: strictPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.CheckinUpdated],
+  ),
+  [DomainEventKind.ReportReady]: strictPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.ReportReady],
+  ),
+  [DomainEventKind.WorkspaceActivityCreated]: strictPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.WorkspaceActivityCreated],
+  ),
 } as const;
 
 // Passthrough variants for parsing persisted rows: extra fields are preserved
 // rather than rejected, so a producer that adds a new payload key doesn't
 // poison the relay during a rolling deploy.
 const persistedPayloadSchemaByKind = {
-  [DomainEventKind.SystemTest]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.SystemTest])
-    .passthrough(),
-  [DomainEventKind.EventUpdated]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.EventUpdated])
-    .passthrough(),
-  [DomainEventKind.AttendeeUpdated]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.AttendeeUpdated])
-    .passthrough(),
-  [DomainEventKind.CheckinUpdated]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.CheckinUpdated])
-    .passthrough(),
-  [DomainEventKind.ReportReady]: z
-    .object(domainEventPayloadShapeByKind[DomainEventKind.ReportReady])
-    .passthrough(),
-  [DomainEventKind.WorkspaceActivityCreated]: z
-    .object(
-      domainEventPayloadShapeByKind[DomainEventKind.WorkspaceActivityCreated],
-    )
-    .passthrough(),
+  [DomainEventKind.SystemTest]: persistedPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.SystemTest],
+  ),
+  [DomainEventKind.EventUpdated]: persistedPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.EventUpdated],
+  ),
+  [DomainEventKind.AttendeeUpdated]: persistedPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.AttendeeUpdated],
+  ),
+  [DomainEventKind.CheckinUpdated]: persistedPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.CheckinUpdated],
+  ),
+  [DomainEventKind.ReportReady]: persistedPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.ReportReady],
+  ),
+  [DomainEventKind.WorkspaceActivityCreated]: persistedPayloadSchema(
+    domainEventPayloadShapeByKind[DomainEventKind.WorkspaceActivityCreated],
+  ),
 } as const;
 
 const domainEventBaseSchema = {

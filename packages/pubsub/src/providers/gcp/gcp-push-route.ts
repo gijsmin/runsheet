@@ -87,6 +87,7 @@ export const registerGcpPubSubPushRoute = (
           msg: "pubsub.push_no_handler",
           topic: result.message.topic,
         });
+        onUnhandledTopic?.({ topic: result.message.topic });
       }
       return reply.code(204).send();
     },

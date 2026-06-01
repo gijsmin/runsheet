@@ -14,30 +14,48 @@ Tracked source files: 18
 
 ### Utilities
 
-- [ ] messages/en/common.json
-- [ ] messages/en/not-found.json
-- [ ] messages/en/seo.json
-- [ ] messages/en/web.json
-- [ ] messages/nl/common.json
-- [ ] messages/nl/not-found.json
-- [ ] messages/nl/seo.json
-- [ ] messages/nl/web.json
-- [ ] project.inlang/settings.json
-- [ ] src/messages.ts
-- [ ] src/runtime.ts
-- [ ] src/server.ts
+- [x] messages/en/common.json
+  - Reviewed, no useful changes needed.
+- [x] messages/en/not-found.json
+  - Reviewed, no useful changes needed.
+- [x] messages/en/seo.json
+  - Reviewed, no useful changes needed.
+- [x] messages/en/web.json
+  - Reviewed, no useful changes needed.
+- [x] messages/nl/common.json
+  - Reviewed, no useful changes needed.
+- [x] messages/nl/not-found.json
+  - Reviewed, no useful changes needed.
+- [x] messages/nl/seo.json
+  - Reviewed, no useful changes needed.
+- [x] messages/nl/web.json
+  - Reviewed, no useful changes needed.
+- [x] project.inlang/settings.json
+  - Reviewed, no useful changes needed.
+- [x] src/messages.ts
+  - Reviewed, no useful changes needed.
+- [x] src/runtime.ts
+  - Reviewed, no useful changes needed.
+- [x] src/server.ts
+  - Reviewed, no useful changes needed.
 
 ### Tests
 
-- [ ] src/messages.test.ts
+- [x] src/messages.test.ts
+  - Reviewed, no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] scripts/compile.mjs
-- [ ] scripts/validate-messages.mjs
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
+- [x] package.json
+  - Reviewed, no useful changes needed.
+- [x] scripts/compile.mjs
+  - Reviewed, no useful changes needed.
+- [x] scripts/validate-messages.mjs
+  - Split top-level validation work into named helpers for scanning and safer thrown-error formatting.
+- [x] tsconfig.json
+  - Reviewed, no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed, no useful changes needed.
 
 ## Excluded Files
 
@@ -45,12 +63,12 @@ Tracked source files: 18
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant tests and message validation completed
-- [ ] Message keys, locale fallbacks, and runtime/compile outputs reviewed
-- [ ] No generated Paraglide output edited by hand
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant tests and message validation completed
+- [x] Message keys, locale fallbacks, and runtime/compile outputs reviewed
+- [x] No generated Paraglide output edited by hand
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
 
 ## Progress Rules
 
@@ -264,10 +282,16 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/i18n2 are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/i18n2 are documented
+
+## Batch Notes
+
+- Batch 1 reviewed all 18 files. Generated Paraglide output remained untouched; message files and project settings were checked for key parity and locale coverage.
+- Area diff before completion: 1 source script changed in `packages/i18n2`.
+- Validation: `pnpm --filter @runsheet/i18n2 typecheck`, `pnpm --filter @runsheet/i18n2 lint`, `pnpm --filter @runsheet/i18n2 test`, `pnpm --filter @runsheet/i18n2 validate`, and `pnpm exec biome check --write packages/i18n2` passed.

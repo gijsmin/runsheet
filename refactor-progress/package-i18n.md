@@ -13,45 +13,75 @@ Tracked source files: 30
 
 ### Hooks
 
-- [ ] src/use-translation.ts
+- [x] src/use-translation.ts
+  - Converted the exported hook to a documented function declaration.
 
 ### Utilities
 
-- [ ] src/index.ts
-- [ ] src/locales/en/account.ts
-- [ ] src/locales/en/activity.ts
-- [ ] src/locales/en/app.ts
-- [ ] src/locales/en/attendees.ts
-- [ ] src/locales/en/auth.ts
-- [ ] src/locales/en/billing.ts
-- [ ] src/locales/en/common.ts
-- [ ] src/locales/en/email.ts
-- [ ] src/locales/en/errors.ts
-- [ ] src/locales/en/events.ts
-- [ ] src/locales/en/guestlists.ts
-- [ ] src/locales/en/index.ts
-- [ ] src/locales/en/items.ts
-- [ ] src/locales/en/members.ts
-- [ ] src/locales/en/partners.ts
-- [ ] src/locales/en/roles.ts
-- [ ] src/locales/en/shell.ts
-- [ ] src/locales/en/user.ts
-- [ ] src/locales/en/workspace-activity.ts
-- [ ] src/locales/en/workspace-placeholders.ts
-- [ ] src/locales/en/workspace-settings.ts
-- [ ] src/locales/en/workspaces.ts
-- [ ] src/translate.ts
-- [ ] src/types.ts
+- [x] src/index.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/account.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/activity.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/app.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/attendees.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/auth.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/billing.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/common.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/email.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/errors.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/events.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/guestlists.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/index.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/items.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/members.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/partners.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/roles.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/shell.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/user.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/workspace-activity.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/workspace-placeholders.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/workspace-settings.ts
+  - Reviewed, no useful changes needed.
+- [x] src/locales/en/workspaces.ts
+  - Reviewed, no useful changes needed.
+- [x] src/translate.ts
+  - Moved the exported translator above local lookup/interpolation helpers and documented caller inputs.
+- [x] src/types.ts
+  - Converted the locale guard to a documented function declaration.
 
 ### Tests
 
-- [ ] src/translate.test.ts
+- [x] src/translate.test.ts
+  - Reviewed, no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
+- [x] package.json
+  - Reviewed, no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed, no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed, no useful changes needed.
 
 ## Excluded Files
 
@@ -59,12 +89,12 @@ Tracked source files: 30
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant tests and message validation completed
-- [ ] Message keys, locale fallbacks, and runtime/compile outputs reviewed
-- [ ] No generated Paraglide output edited by hand
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant tests and message validation completed
+- [x] Message keys, locale fallbacks, and runtime/compile outputs reviewed
+- [x] No generated Paraglide output edited by hand
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
 
 ## Progress Rules
 
@@ -278,10 +308,16 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/i18n are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/i18n are documented
+
+## Batch Notes
+
+- Batch 1 reviewed all 30 files. Locale dictionaries were checked for structure/comments; source edits were limited to the public runtime helpers.
+- Area diff before completion: 3 source files changed in `packages/i18n`.
+- Validation: `pnpm --filter @runsheet/i18n typecheck`, `pnpm --filter @runsheet/i18n lint`, `pnpm --filter @runsheet/i18n test`, and `pnpm --filter @runsheet/i18n format:fix` passed.

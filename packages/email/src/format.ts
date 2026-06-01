@@ -11,7 +11,13 @@ export const formatRelativeDuration = (
   now: Date = new Date(),
 ): string => {
   const diffMs = target.getTime() - now.getTime();
-  const minutes = Math.max(0, Math.round(diffMs / 60_000));
+  return formatDurationMinutes(
+    Math.max(0, Math.round(diffMs / 60_000)),
+    locale,
+  );
+};
+
+const formatDurationMinutes = (minutes: number, locale: Locale): string => {
   if (minutes < 60) {
     const key =
       minutes === 1 ? "email.duration.minute" : "email.duration.minutes";
@@ -63,6 +69,9 @@ export const formatRelativeFromNow = (
 ): string => {
   const diffMs = target.getTime() - now.getTime();
   const past = diffMs < 0;
-  const duration = formatRelativeDuration(target, locale, now);
+  const duration = formatDurationMinutes(
+    Math.round(Math.abs(diffMs) / 60_000),
+    locale,
+  );
   return past ? `${duration} ago` : `${duration} from now`;
 };

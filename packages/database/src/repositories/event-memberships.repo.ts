@@ -252,7 +252,9 @@ const decodeOffsetCursor = (cursor: string | null): number => {
     const decoded = JSON.parse(
       Buffer.from(cursor, "base64url").toString("utf8"),
     ) as { o?: unknown };
-    return typeof decoded.o === "number" && decoded.o >= 0
+    return typeof decoded.o === "number" &&
+      Number.isFinite(decoded.o) &&
+      decoded.o >= 0
       ? Math.floor(decoded.o)
       : 0;
   } catch {

@@ -1,3 +1,5 @@
+import { stripUrlQueryAndFragment } from "./url-sanitizer";
+
 export type LoggedRequestLike = {
   id?: unknown;
   method?: unknown;
@@ -33,10 +35,5 @@ export const sanitizeLoggedRequest = (
 
 const sanitizeLoggedUrl = (value: unknown): unknown => {
   if (typeof value !== "string") return value;
-  const queryStart = value.indexOf("?");
-  const fragmentStart = value.indexOf("#");
-  const cutAt = [queryStart, fragmentStart]
-    .filter((index) => index !== -1)
-    .sort((left, right) => left - right)[0];
-  return cutAt === undefined ? value : value.slice(0, cutAt);
+  return stripUrlQueryAndFragment(value);
 };

@@ -203,7 +203,12 @@ export const createAuthIdentitiesRepository = (db: DbClient) => ({
     db
       .update(authIdentities)
       .set({ passwordHash: args.passwordHash, updatedAt: args.updatedAt })
-      .where(eq(authIdentities.id, args.id))
+      .where(
+        and(
+          eq(authIdentities.id, args.id),
+          eq(authIdentities.provider, PASSWORD_PROVIDER),
+        ),
+      )
       .returning()
       .then(([row]) => {
         if (!row) {

@@ -14,10 +14,8 @@ import {
   billingPlanKeyValues,
   billingSubscriptionStatusValues,
 } from "../enums";
+import { sqlStringList } from "./sql-literals";
 import { workspaces } from "./workspaces";
-
-const sqlStringList = (values: readonly string[]): string =>
-  values.map((value) => `'${value}'`).join(", ");
 
 export const workspaceBilling = pgTable(
   "workspace_billing",

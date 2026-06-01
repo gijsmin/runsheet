@@ -1,7 +1,7 @@
 # packages/email
 
 Area type: backend
-Tracked source files: 76
+Tracked source files: 77
 
 ## Validation Commands
 
@@ -15,94 +15,95 @@ Tracked source files: 76
 
 ### Components and pages
 
-- [ ] src/components/ButtonGroup.tsx
-- [ ] src/components/Callout.tsx
-- [ ] src/components/Caption.tsx
-- [ ] src/components/CtaButton.tsx
-- [ ] src/components/Eyebrow.tsx
-- [ ] src/components/FallbackLink.tsx
-- [ ] src/components/FooterBand.tsx
-- [ ] src/components/InlineCtaButton.tsx
-- [ ] src/components/MetadataTable.tsx
-- [ ] src/components/StepRow.tsx
-- [ ] src/components/Subtitle.tsx
-- [ ] src/components/Title.tsx
-- [ ] src/layout/base-layout.tsx
-- [ ] src/layout/footer-context.tsx
-- [ ] src/layout/Footer.tsx
-- [ ] src/layout/Header.tsx
-- [ ] src/templates/billing/payment-failed.tsx
-- [ ] src/templates/billing/payment-succeeded.tsx
-- [ ] src/templates/billing/shared.tsx
-- [ ] src/templates/billing/subscription-canceled.tsx
-- [ ] src/templates/billing/subscription-reactivated.tsx
-- [ ] src/templates/billing/subscription-started.tsx
-- [ ] src/templates/billing/trial-ending.tsx
-- [ ] src/templates/email-change-confirmed.tsx
-- [ ] src/templates/email-change-requested.tsx
-- [ ] src/templates/email-verification.tsx
-- [ ] src/templates/forgot-password.tsx
-- [ ] src/templates/google-identity-linked.tsx
-- [ ] src/templates/google-identity-unlinked.tsx
-- [ ] src/templates/password-changed.tsx
-- [ ] src/templates/workspace-deactivated.tsx
-- [ ] src/templates/workspace-invitation.tsx
-- [ ] src/templates/workspace-ready.tsx
+- [x] src/components/ButtonGroup.tsx
+- [x] src/components/Callout.tsx
+- [x] src/components/Caption.tsx
+- [x] src/components/CtaButton.tsx
+- [x] src/components/Eyebrow.tsx
+- [x] src/components/FallbackLink.tsx
+- [x] src/components/FooterBand.tsx
+- [x] src/components/InlineCtaButton.tsx
+- [x] src/components/MetadataTable.tsx
+- [x] src/components/StepRow.tsx
+- [x] src/components/Subtitle.tsx
+- [x] src/components/Title.tsx
+- [x] src/layout/base-layout.tsx
+- [x] src/layout/footer-context.tsx
+- [x] src/layout/Footer.tsx
+- [x] src/layout/Header.tsx
+- [x] src/templates/billing/payment-failed.tsx
+- [x] src/templates/billing/payment-succeeded.tsx
+- [x] src/templates/billing/shared.tsx
+- [x] src/templates/billing/subscription-canceled.tsx
+- [x] src/templates/billing/subscription-reactivated.tsx
+- [x] src/templates/billing/subscription-started.tsx
+- [x] src/templates/billing/trial-ending.tsx
+- [x] src/templates/email-change-confirmed.tsx
+- [x] src/templates/email-change-requested.tsx
+- [x] src/templates/email-verification.tsx
+- [x] src/templates/forgot-password.tsx
+- [x] src/templates/google-identity-linked.tsx
+- [x] src/templates/google-identity-unlinked.tsx
+- [x] src/templates/password-changed.tsx
+- [x] src/templates/workspace-deactivated.tsx
+- [x] src/templates/workspace-invitation.tsx
+- [x] src/templates/workspace-ready.tsx
 
 ### API/handlers/routes
 
-- [ ] src/build-url.ts
-- [ ] src/components/index.ts
-- [ ] src/constants.ts
-- [ ] src/definitions.ts
-- [ ] src/format.ts
-- [ ] src/index.ts
-- [ ] src/outbox/body-encryption.ts
-- [ ] src/outbox/index.ts
-- [ ] src/outbox/settle.ts
-- [ ] src/preview/preview-data.ts
-- [ ] src/provider/capture.provider.ts
-- [ ] src/provider/classify-error.ts
-- [ ] src/provider/index.ts
-- [ ] src/provider/provider.factory.ts
-- [ ] src/provider/provider.types.ts
-- [ ] src/provider/resend.provider.ts
-- [ ] src/redaction.ts
-- [ ] src/registry.ts
-- [ ] src/render.ts
-- [ ] src/scripts/export-html.ts
-- [ ] src/scripts/screenshot.ts
-- [ ] src/styles/mobile.ts
-- [ ] src/template-key.ts
-- [ ] src/theme.ts
-- [ ] src/types.ts
-- [ ] src/worker/backoff.ts
-- [ ] src/worker/config.ts
-- [ ] src/worker/index.ts
-- [ ] src/worker/process-one-by-id.ts
-- [ ] src/worker/retention.ts
-- [ ] src/worker/tick.ts
-- [ ] src/worker/worker.ts
+- [x] src/build-url.ts
+- [x] src/components/index.ts
+- [x] src/constants.ts
+- [x] src/definitions.ts
+- [x] src/format.ts
+- [x] src/index.ts
+- [x] src/outbox/body-encryption.ts
+- [x] src/outbox/index.ts
+- [x] src/outbox/settle.ts
+- [x] src/preview/preview-data.ts
+- [x] src/provider/capture.provider.ts
+- [x] src/provider/classify-error.ts
+- [x] src/provider/index.ts
+- [x] src/provider/provider.factory.ts
+- [x] src/provider/provider.types.ts
+- [x] src/provider/resend.provider.ts
+- [x] src/redaction.ts
+- [x] src/registry.ts
+- [x] src/render.ts
+- [x] src/scripts/export-html.ts
+- [x] src/scripts/screenshot.ts
+- [x] src/styles/mobile.ts
+- [x] src/template-key.ts
+- [x] src/theme.ts
+- [x] src/types.ts
+- [x] src/worker/backoff.ts
+- [x] src/worker/config.ts
+- [x] src/worker/index.ts
+- [x] src/worker/process-one-by-id.ts
+- [x] src/worker/retention.ts
+- [x] src/worker/tick.ts
+- [x] src/worker/worker.ts
 
 ### Schemas/validation
 
-- [ ] src/schemas.ts
+- [x] src/schemas.ts
 
 ### Tests
 
-- [ ] src/build-url.test.ts
-- [ ] src/render.test.ts
-- [ ] src/template-key.test.ts
-- [ ] src/theme.test.ts
-- [ ] src/worker/process-one-by-id.test.ts
-- [ ] src/worker/worker.test.ts
+- [x] src/build-url.test.ts
+- [x] src/format.test.ts
+- [x] src/render.test.ts
+- [x] src/template-key.test.ts
+- [x] src/theme.test.ts
+- [x] src/worker/process-one-by-id.test.ts
+- [x] src/worker/worker.test.ts
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] package.json
+- [x] tsconfig.json
+- [x] vitest.config.ts
+- [x] vitest.integration.config.ts
 
 ## Excluded Files
 
@@ -110,18 +111,18 @@ Tracked source files: 76
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed
-- [ ] Worker/job/handler behavior reviewed where relevant
-- [ ] Request/message validation reviewed
-- [ ] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
-- [ ] Idempotency and duplicate-delivery behavior reviewed where relevant
-- [ ] Transaction boundaries and slow external calls reviewed
-- [ ] Logging and sensitive data exposure reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Comments and JSDoc reviewed
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed
+- [x] Worker/job/handler behavior reviewed where relevant
+- [x] Request/message validation reviewed
+- [x] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
+- [x] Idempotency and duplicate-delivery behavior reviewed where relevant
+- [x] Transaction boundaries and slow external calls reviewed
+- [x] Logging and sensitive data exposure reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Comments and JSDoc reviewed
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -336,10 +337,15 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/email are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/email are documented
+
+## Batch Notes
+
+- Batch 1: Reviewed email templates, shared React Email components/layout, render/registry/schema boundaries, provider/outbox/worker paths, scripts, config, and existing tests. Tightened `isTemplateKey` to only accept registered templates instead of any syntactically valid key, and fixed past relative timestamps so they render elapsed durations rather than `0 minutes ago`. Added focused date-format tests and extended template-key guard coverage.
+- Validation: `pnpm --filter @runsheet/email typecheck`; `pnpm --filter @runsheet/email lint`; `pnpm --filter @runsheet/email test` (7 files, 124 tests); `pnpm --filter @runsheet/email format:fix`; `pnpm --filter @runsheet/email test:integration` (no integration files found); `pnpm knip`.

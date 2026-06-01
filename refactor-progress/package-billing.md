@@ -14,49 +14,49 @@ Tracked source files: 37
 
 ### API/handlers/routes
 
-- [ ] src/actions.ts
-- [ ] src/constants.ts
-- [ ] src/index.ts
-- [ ] src/outbox/dispatch.ts
-- [ ] src/outbox/handlers/cancel-subscription-at-period-end.ts
-- [ ] src/outbox/handlers/sync-billing-summary.ts
-- [ ] src/outbox/index.ts
-- [ ] src/outbox/logging.ts
-- [ ] src/outbox/process-one-by-id.ts
-- [ ] src/outbox/process-row.ts
-- [ ] src/outbox/reclaim-stale-processing-rows.ts
-- [ ] src/outbox/retry.ts
-- [ ] src/outbox/shared.ts
-- [ ] src/outbox/worker.ts
-- [ ] src/over-limit/errors.ts
-- [ ] src/over-limit/index.ts
-- [ ] src/over-limit/limit-usage-read-model.ts
-- [ ] src/over-limit/recompute.ts
-- [ ] src/over-limit/worker.ts
-- [ ] src/plan-catalog.ts
-- [ ] src/redact-stripe-error.ts
-- [ ] src/stripe-client.ts
-- [ ] src/sync-billing-summary/index.ts
-- [ ] src/sync-billing-summary/sync-billing-summary.ts
+- [x] src/actions.ts
+- [x] src/constants.ts
+- [x] src/index.ts
+- [x] src/outbox/dispatch.ts
+- [x] src/outbox/handlers/cancel-subscription-at-period-end.ts
+- [x] src/outbox/handlers/sync-billing-summary.ts
+- [x] src/outbox/index.ts
+- [x] src/outbox/logging.ts
+- [x] src/outbox/process-one-by-id.ts
+- [x] src/outbox/process-row.ts
+- [x] src/outbox/reclaim-stale-processing-rows.ts
+- [x] src/outbox/retry.ts
+- [x] src/outbox/shared.ts
+- [x] src/outbox/worker.ts
+- [x] src/over-limit/errors.ts
+- [x] src/over-limit/index.ts
+- [x] src/over-limit/limit-usage-read-model.ts
+- [x] src/over-limit/recompute.ts
+- [x] src/over-limit/worker.ts
+- [x] src/plan-catalog.ts
+- [x] src/redact-stripe-error.ts
+- [x] src/stripe-client.ts
+- [x] src/sync-billing-summary/index.ts
+- [x] src/sync-billing-summary/sync-billing-summary.ts
 
 ### Tests
 
-- [ ] src/outbox/process-one-by-id.test.ts
-- [ ] src/outbox/worker.test.ts
-- [ ] src/over-limit/recompute.test.ts
-- [ ] src/over-limit/worker.test.ts
-- [ ] src/plan-catalog.test.ts
-- [ ] src/redact-stripe-error.test.ts
-- [ ] src/stripe-client-sdk.test.ts
-- [ ] src/stripe-client.test.ts
-- [ ] src/sync-billing-summary/sync-billing-summary.test.ts
+- [x] src/outbox/process-one-by-id.test.ts
+- [x] src/outbox/worker.test.ts
+- [x] src/over-limit/recompute.test.ts
+- [x] src/over-limit/worker.test.ts
+- [x] src/plan-catalog.test.ts
+- [x] src/redact-stripe-error.test.ts
+- [x] src/stripe-client-sdk.test.ts
+- [x] src/stripe-client.test.ts
+- [x] src/sync-billing-summary/sync-billing-summary.test.ts
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] package.json
+- [x] tsconfig.json
+- [x] vitest.config.ts
+- [x] vitest.integration.config.ts
 
 ## Excluded Files
 
@@ -64,18 +64,18 @@ Tracked source files: 37
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed
-- [ ] Worker/job/handler behavior reviewed where relevant
-- [ ] Request/message validation reviewed
-- [ ] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
-- [ ] Idempotency and duplicate-delivery behavior reviewed where relevant
-- [ ] Transaction boundaries and slow external calls reviewed
-- [ ] Logging and sensitive data exposure reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Comments and JSDoc reviewed
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed
+- [x] Worker/job/handler behavior reviewed where relevant
+- [x] Request/message validation reviewed
+- [x] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
+- [x] Idempotency and duplicate-delivery behavior reviewed where relevant
+- [x] Transaction boundaries and slow external calls reviewed
+- [x] Logging and sensitive data exposure reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Comments and JSDoc reviewed
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -290,10 +290,15 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/billing are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/billing are documented
+
+## Batch Notes
+
+- Batch 1: Reviewed the billing public API, plan catalog, Stripe SDK wrapper, outbox worker/trigger handlers, over-limit reconciliation, billing summary sync, tests, and package config. Centralized the billing outbox `lease_lost` log and made failed/exhausted settlement paths suppress terminal-state logs when their `expectedLockedBy` guard no longer matches. Added unit coverage for both lease-lost failure branches.
+- Validation: `pnpm --filter @runsheet/billing typecheck`; `pnpm --filter @runsheet/billing lint`; `pnpm --filter @runsheet/billing test` (9 files, 42 tests); `pnpm --filter @runsheet/billing format:fix`; `pnpm --filter @runsheet/billing test:integration` (no integration files found); `pnpm knip`.

@@ -186,7 +186,8 @@ export const createEmailOutboxRepository = (db: DbClient) => ({
 
     if (due.length === 0) return [];
     const ids = due.map((r) => r.id);
-    return db
+    const order = new Map(ids.map((id, index) => [id, index]));
+    const claimed = await db
       .update(emailOutbox)
       .set({
         status: "processing",
@@ -196,6 +197,9 @@ export const createEmailOutboxRepository = (db: DbClient) => ({
       })
       .where(inArray(emailOutbox.id, ids))
       .returning();
+    return claimed.sort(
+      (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0),
+    );
   },
 
   /**

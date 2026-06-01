@@ -1,3 +1,4 @@
+import { definitions } from "./definitions";
 import type { TemplateKey, TemplateNamespace } from "./types";
 
 const TEMPLATE_KEY_RE =
@@ -27,7 +28,9 @@ export const parseTemplateKey = (input: string): ParsedTemplateKey => {
 export const formatTemplateKey = (parts: ParsedTemplateKey): string =>
   `${parts.namespace}.${parts.name}.v${parts.version}`;
 
+const templateKeys = new Set<string>(Object.keys(definitions));
+
 export const isTemplateKey = (input: string): input is TemplateKey =>
-  TEMPLATE_KEY_RE.test(input);
+  templateKeys.has(input);
 
 export type { TemplateNamespace };

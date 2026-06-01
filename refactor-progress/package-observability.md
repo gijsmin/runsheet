@@ -1,7 +1,7 @@
 # packages/observability
 
 Area type: backend
-Tracked source files: 25
+Tracked source files: 26
 
 ## Validation Commands
 
@@ -13,37 +13,64 @@ Tracked source files: 25
 
 ### Utilities
 
-- [ ] src/context.ts
-- [ ] src/env-options.ts
-- [ ] src/google-cloud-logging.ts
-- [ ] src/guards.ts
-- [ ] src/healthcheck-paths.ts
-- [ ] src/index.ts
-- [ ] src/init-observability.ts
-- [ ] src/logger.ts
-- [ ] src/opentelemetry.ts
-- [ ] src/redaction.ts
-- [ ] src/request-serializer.ts
-- [ ] src/sentry-log-stream.ts
-- [ ] src/sentry.ts
-- [ ] src/telemetry-sanitizer.ts
+- [x] src/context.ts
+  - Reviewed AsyncLocalStorage logger context state; no useful changes needed.
+- [x] src/env-options.ts
+  - Reviewed env-to-observability option mapping and propagation defaults; no useful changes needed.
+- [x] src/google-cloud-logging.ts
+  - Reviewed Cloud Logging severity, trace fields, and stack handling; no useful changes needed.
+- [x] src/guards.ts
+  - Reviewed plain-record guard behavior; no useful changes needed.
+- [x] src/healthcheck-paths.ts
+  - Reviewed healthcheck path matching and query stripping; no useful changes needed.
+- [x] src/index.ts
+  - Reviewed public exports and package boundary; no useful changes needed.
+- [x] src/init-observability.ts
+  - Reviewed initialization failure handling and shutdown behavior; no useful changes needed.
+- [x] src/logger.ts
+  - Reviewed logger creation, redaction, Sentry stream wiring, and ALS context helpers; no useful changes needed.
+- [x] src/opentelemetry.ts
+  - Reviewed exporter selection, propagation, healthcheck suppression, and shutdown handle; no useful changes needed.
+- [x] src/redaction.ts
+  - Reviewed sensitive log redaction paths; no useful changes needed.
+- [x] src/request-serializer.ts
+  - Uses the shared URL query/fragment stripping helper for request log URLs.
+- [x] src/sentry-log-stream.ts
+  - Reviewed Sentry log forwarding and sanitized context serialization; no useful changes needed.
+- [x] src/sentry.ts
+  - Reviewed Sentry setup, PII settings, integrations, and beforeSend sanitization; no useful changes needed.
+- [x] src/telemetry-sanitizer.ts
+  - Uses the shared URL query/fragment stripping helper for URL-like telemetry fields.
+- [x] src/url-sanitizer.ts
+  - Centralized URL query/fragment stripping for logging and telemetry sanitization.
 
 ### Tests
 
-- [ ] src/env-options.test.ts
-- [ ] src/google-cloud-logging.test.ts
-- [ ] src/healthcheck-paths.test.ts
-- [ ] src/init-observability.test.ts
-- [ ] src/logger.test.ts
-- [ ] src/opentelemetry.test.ts
-- [ ] src/request-serializer.test.ts
-- [ ] src/sentry-log-stream.test.ts
-- [ ] src/telemetry-sanitizer.test.ts
+- [x] src/env-options.test.ts
+  - Reviewed env option mapping coverage; no useful changes needed.
+- [x] src/google-cloud-logging.test.ts
+  - Reviewed Cloud Logging formatting coverage; no useful changes needed.
+- [x] src/healthcheck-paths.test.ts
+  - Reviewed healthcheck path coverage; no useful changes needed.
+- [x] src/init-observability.test.ts
+  - Reviewed telemetry initialization resilience coverage; no useful changes needed.
+- [x] src/logger.test.ts
+  - Reviewed logger context and redaction coverage; no useful changes needed.
+- [x] src/opentelemetry.test.ts
+  - Reviewed OTLP URL normalization coverage; no useful changes needed.
+- [x] src/request-serializer.test.ts
+  - Reviewed request URL sanitization coverage; no useful changes needed.
+- [x] src/sentry-log-stream.test.ts
+  - Reviewed Sentry forwarding and sanitized context coverage; no useful changes needed.
+- [x] src/telemetry-sanitizer.test.ts
+  - Reviewed telemetry redaction, URL stripping, circular, depth, and array bounds coverage; no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
+- [x] package.json
+  - Reviewed exports, dependencies, and validation scripts; no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed package TypeScript include/build-info config; no useful changes needed.
 
 ## Excluded Files
 
@@ -51,18 +78,18 @@ Tracked source files: 25
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed
-- [ ] Worker/job/handler behavior reviewed where relevant
-- [ ] Request/message validation reviewed
-- [ ] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
-- [ ] Idempotency and duplicate-delivery behavior reviewed where relevant
-- [ ] Transaction boundaries and slow external calls reviewed
-- [ ] Logging and sensitive data exposure reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Comments and JSDoc reviewed
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed
+- [x] Worker/job/handler behavior reviewed where relevant
+- [x] Request/message validation reviewed
+- [x] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
+- [x] Idempotency and duplicate-delivery behavior reviewed where relevant
+- [x] Transaction boundaries and slow external calls reviewed
+- [x] Logging and sensitive data exposure reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Comments and JSDoc reviewed
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -277,10 +304,17 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/observability are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/observability are documented
+
+## Batch Notes
+
+- Batch 1 reviewed every observability source, test, and config file.
+- Source changes: extracted `src/url-sanitizer.ts` so request logging and telemetry sanitization share one query/fragment stripping implementation.
+- Validation: `pnpm --filter @runsheet/observability typecheck`, `pnpm --filter @runsheet/observability lint`, `pnpm --filter @runsheet/observability test` (9 files, 26 tests), `pnpm --filter @runsheet/observability format:fix`, and `pnpm knip` passed.
+- Residual risk: no integration test suite exists for this package; behavior is covered by unit tests only.

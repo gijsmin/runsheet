@@ -26,5 +26,12 @@ export type Locale = (typeof locales)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";
 
-export const isLocale = (value: unknown): value is Locale =>
-  typeof value === "string" && (locales as readonly string[]).includes(value);
+/**
+ * Checks whether a runtime value is one of the registered locale codes.
+ * @param value Runtime locale candidate from routing, storage, or user input.
+ */
+export function isLocale(value: unknown): value is Locale {
+  return (
+    typeof value === "string" && (locales as readonly string[]).includes(value)
+  );
+}

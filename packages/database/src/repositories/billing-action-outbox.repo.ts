@@ -55,7 +55,7 @@ export type MarkBillingActionOutboxExhaustedInput = {
 };
 
 const lockOwnerCondition = (id: string, expectedLockedBy?: string | null) =>
-  expectedLockedBy
+  expectedLockedBy !== undefined && expectedLockedBy !== null
     ? and(
         eq(billingActionOutbox.id, id),
         eq(billingActionOutbox.lockedBy, expectedLockedBy),

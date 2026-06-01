@@ -37,7 +37,7 @@ export const guestlists = pgTable(
     color: text("color"),
     sortOrder: integer("sort_order").notNull().default(0),
     status: guestlistStatusEnum("status").notNull().default("active"),
-    // Templates are owned by a future spec; this slot is output-only and has no FK yet.
+    // Reserved for briefing templates; currently output-only and intentionally has no FK.
     briefingTemplateId: uuid("briefing_template_id"),
     createdByUserId: uuid("created_by_user_id").references(
       (): AnyPgColumn => users.id,

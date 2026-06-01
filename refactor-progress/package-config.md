@@ -13,32 +13,52 @@ Tracked source files: 20
 
 ### Utilities
 
-- [ ] src/context.ts
-- [ ] src/errors.ts
-- [ ] src/fields.ts
-- [ ] src/index.ts
-- [ ] src/load-env.ts
-- [ ] src/parse-env.ts
-- [ ] src/resolve-prefix.ts
-- [ ] src/validators/index.ts
-- [ ] src/validators/production.ts
-- [ ] src/validators/secret.ts
-- [ ] src/validators/stripe.ts
+- [x] src/context.ts
+  - Reviewed, no useful changes needed.
+- [x] src/errors.ts
+  - Moved the formatter below the exported error/reporting APIs.
+- [x] src/fields.ts
+  - Reviewed, no useful changes needed.
+- [x] src/index.ts
+  - Reviewed, no useful changes needed.
+- [x] src/load-env.ts
+  - Moved workspace-root lookup below the exported loader.
+- [x] src/parse-env.ts
+  - Extracted Zod issue mapping below the exported parser.
+- [x] src/resolve-prefix.ts
+  - Reviewed, no useful changes needed.
+- [x] src/validators/index.ts
+  - Reviewed, no useful changes needed.
+- [x] src/validators/production.ts
+  - Reviewed, no useful changes needed.
+- [x] src/validators/secret.ts
+  - Reviewed, no useful changes needed.
+- [x] src/validators/stripe.ts
+  - Reviewed, no useful changes needed.
 
 ### Tests
 
-- [ ] src/context.test.ts
-- [ ] src/errors.test.ts
-- [ ] src/load-env.test.ts
-- [ ] src/parse-env.test.ts
-- [ ] src/resolve-prefix.test.ts
-- [ ] src/validators/validators.test.ts
+- [x] src/context.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/errors.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/load-env.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/parse-env.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/resolve-prefix.test.ts
+  - Tightened an inline comment.
+- [x] src/validators/validators.test.ts
+  - Reviewed, no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
+- [x] package.json
+  - Reviewed, no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed, no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed, no useful changes needed.
 
 ## Excluded Files
 
@@ -46,17 +66,17 @@ Tracked source files: 20
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant tests completed
-- [ ] Public exports and public API compatibility reviewed
-- [ ] Package boundary and cross-package imports reviewed
-- [ ] Runtime imports vs type imports reviewed
-- [ ] Circular dependency risk reviewed
-- [ ] Shared helper usefulness reviewed and over-abstraction avoided
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Consumers checked after changes where relevant
-- [ ] Comments and JSDoc reviewed
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant tests completed
+- [x] Public exports and public API compatibility reviewed
+- [x] Package boundary and cross-package imports reviewed
+- [x] Runtime imports vs type imports reviewed
+- [x] Circular dependency risk reviewed
+- [x] Shared helper usefulness reviewed and over-abstraction avoided
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Consumers checked after changes where relevant
+- [x] Comments and JSDoc reviewed
 
 ## Progress Rules
 
@@ -269,10 +289,16 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/config are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/config are documented
+
+## Batch Notes
+
+- Batch 1 reviewed all 20 files. Source changes kept exported config helpers near the top, extracted the Zod issue mapper, and simplified one inline test comment.
+- Area diff before completion: 4 source/test files changed in `packages/config`.
+- Validation: `pnpm --filter @runsheet/config typecheck`, `pnpm --filter @runsheet/config lint`, `pnpm --filter @runsheet/config test`, and `pnpm --filter @runsheet/config format:fix` passed.

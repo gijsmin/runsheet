@@ -21,11 +21,12 @@ export function parseEnv<F extends ConfigFields>(
   const resolved = resolveWithPrefix(source, Object.keys(fields), prefix);
   const result = z.object(fields).safeParse(resolved);
   if (!result.success) {
-    const issues: ConfigIssue[] = result.error.issues.map((issue) => {
-      const key = issue.path.map(String).join(".");
-      return key ? { key, message: issue.message } : { message: issue.message };
-    });
-    throw new ConfigError(issues);
+    throw new ConfigError(result.error.issues.map(toConfigIssue));
   }
   return result.data;
+}
+
+function toConfigIssue(issue: z.core.$ZodIssue): ConfigIssue {
+  const key = issue.path?.map(String).join(".");
+  return key ? { key, message: issue.message } : { message: issue.message };
 }

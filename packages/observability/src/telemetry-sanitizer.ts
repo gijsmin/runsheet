@@ -1,4 +1,5 @@
 import { isPlainRecord } from "./guards";
+import { stripUrlQueryAndFragment } from "./url-sanitizer";
 
 const REDACTED = "[redacted]";
 const CIRCULAR = "[circular]";
@@ -65,7 +66,7 @@ const sanitizeField = (
 ): unknown => {
   if (SENSITIVE_KEY_PATTERN.test(key)) return REDACTED;
   if (typeof value === "string" && URL_KEY_PATTERN.test(key)) {
-    return sanitizeUrlLikeString(value);
+    return stripUrlQueryAndFragment(value);
   }
   return sanitizeValue(value, seen, depth + 1);
 };
@@ -74,15 +75,3 @@ const isSanitizableObject = (
   value: unknown,
 ): value is Record<string, unknown> | unknown[] =>
   Array.isArray(value) || isPlainRecord(value);
-
-const sanitizeUrlLikeString = (value: string): string => {
-  const hashIndex = value.indexOf("#");
-  const queryIndex = value.indexOf("?");
-  const firstSensitiveIndex = [hashIndex, queryIndex]
-    .filter((index) => index >= 0)
-    .sort((left, right) => left - right)[0];
-
-  return firstSensitiveIndex === undefined
-    ? value
-    : value.slice(0, firstSensitiveIndex);
-};

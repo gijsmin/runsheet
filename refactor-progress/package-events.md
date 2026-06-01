@@ -13,26 +13,37 @@ Tracked source files: 11
 
 ### Utilities
 
-- [ ] src/constants.ts
-- [ ] src/index.ts
-- [ ] src/publish-domain-event.ts
-- [ ] src/types.ts
+- [x] src/constants.ts
+  - Reviewed public domain-event kind constants; no useful changes needed.
+- [x] src/index.ts
+  - Reviewed public exports and package boundary; no useful changes needed.
+- [x] src/publish-domain-event.ts
+  - Reviewed transaction-scoped persistence helper; no useful changes needed.
+- [x] src/types.ts
+  - Reviewed inferred public event types and kind mapping; no useful changes needed.
 
 ### Schemas/validation
 
-- [ ] src/schemas.ts
+- [x] src/schemas.ts
+  - Extracted local strict/passthrough payload schema builders to remove repeated schema-construction logic.
 
 ### Tests
 
-- [ ] src/publish-domain-event.integration.test.ts
-- [ ] src/types.test.ts
+- [x] src/publish-domain-event.integration.test.ts
+  - Reviewed transaction commit/rollback coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/types.test.ts
+  - Reviewed schema/type compatibility and forward-compatibility coverage; no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] package.json
+  - Reviewed exports, dependencies, and validation scripts; no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed package TypeScript include/build-info config; no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed unit-test include/exclude config; no useful changes needed.
+- [x] vitest.integration.config.ts
+  - Reviewed integration-test include and serial execution config; no useful changes needed.
 
 ## Excluded Files
 
@@ -40,17 +51,17 @@ Tracked source files: 11
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant tests completed
-- [ ] Public exports and public API compatibility reviewed
-- [ ] Package boundary and cross-package imports reviewed
-- [ ] Runtime imports vs type imports reviewed
-- [ ] Circular dependency risk reviewed
-- [ ] Shared helper usefulness reviewed and over-abstraction avoided
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Consumers checked after changes where relevant
-- [ ] Comments and JSDoc reviewed
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant tests completed
+- [x] Public exports and public API compatibility reviewed
+- [x] Package boundary and cross-package imports reviewed
+- [x] Runtime imports vs type imports reviewed
+- [x] Circular dependency risk reviewed
+- [x] Shared helper usefulness reviewed and over-abstraction avoided
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Consumers checked after changes where relevant
+- [x] Comments and JSDoc reviewed
 
 ## Progress Rules
 
@@ -263,10 +274,18 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/events are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/events are documented
+
+## Batch Notes
+
+- Batch 1 reviewed every events package source, schema, test, and config file.
+- Source changes: local payload schema builder helpers in `src/schemas.ts` remove repeated strict/passthrough schema-construction logic.
+- Validation: `pnpm --filter @runsheet/events typecheck`, `pnpm --filter @runsheet/events lint`, `pnpm --filter @runsheet/events test` (1 file, 7 tests), and `pnpm --filter @runsheet/events format:fix` passed.
+- Integration validation: `pnpm --filter @runsheet/events test:integration` ran and skipped 1 file / 2 tests because `TEST_DATABASE_URL` is not configured.
+- Knip/dead-code coverage: reviewed by the latest repo-level `pnpm knip` run during the preceding database-area closeout; no findings.

@@ -4,14 +4,6 @@ export type ConfigIssue = {
   message: string;
 };
 
-const formatConfigIssues = (issues: readonly ConfigIssue[]): string => {
-  const noun = issues.length === 1 ? "problem" : "problems";
-  const lines = issues.map((issue) =>
-    issue.key ? `  - ${issue.key}: ${issue.message}` : `  - ${issue.message}`,
-  );
-  return `Invalid environment configuration (${issues.length} ${noun}):\n${lines.join("\n")}`;
-};
-
 /**
  * Aggregated, human-readable environment configuration failure. The message and
  * `issues` carry only env key names and reasons — never env values — so the
@@ -46,4 +38,12 @@ export function reportConfigError(
     process.stderr.write(`${error.message}\n`);
   }
   process.exit(1);
+}
+
+function formatConfigIssues(issues: readonly ConfigIssue[]): string {
+  const noun = issues.length === 1 ? "problem" : "problems";
+  const lines = issues.map((issue) =>
+    issue.key ? `  - ${issue.key}: ${issue.message}` : `  - ${issue.message}`,
+  );
+  return `Invalid environment configuration (${issues.length} ${noun}):\n${lines.join("\n")}`;
 }

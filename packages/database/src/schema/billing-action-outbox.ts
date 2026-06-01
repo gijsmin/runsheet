@@ -10,10 +10,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { billingActionOutboxStatusValues } from "../enums";
+import { sqlStringList } from "./sql-literals";
 import { workspaces } from "./workspaces";
-
-const sqlStringList = (values: readonly string[]): string =>
-  values.map((value) => `'${value}'`).join(", ");
 
 export type BillingActionOutboxPayload = Record<string, unknown>;
 

@@ -14,45 +14,75 @@ Tracked source files: 30
 
 ### API/handlers/routes
 
-- [ ] src/constants.ts
-- [ ] src/consumer.ts
-- [ ] src/create-publisher.ts
-- [ ] src/define-topic.ts
-- [ ] src/envelope.ts
-- [ ] src/errors.ts
-- [ ] src/index.ts
-- [ ] src/providers/gcp/gcp-publisher.ts
-- [ ] src/providers/gcp/gcp-push-route.ts
-- [ ] src/providers/gcp/index.ts
-- [ ] src/providers/gcp/types.ts
-- [ ] src/publisher.ts
-- [ ] src/registry.ts
-- [ ] src/testing/in-memory-publisher.ts
-- [ ] src/testing/index.ts
-- [ ] src/types.ts
+- [x] src/constants.ts
+  - Reviewed topic naming, channels, delivery policy, and provider constants; no useful changes needed.
+- [x] src/consumer.ts
+  - Reviewed decode/validation result matrix and handler dispatch behavior; no useful changes needed.
+- [x] src/create-publisher.ts
+  - Reviewed provider factory and unsupported-provider handling; no useful changes needed.
+- [x] src/define-topic.ts
+  - Reviewed topic definition defaults and typed payload inference; no useful changes needed.
+- [x] src/envelope.ts
+  - Reviewed envelope structure, metadata omission behavior, and decode errors; no useful changes needed.
+- [x] src/errors.ts
+  - Reviewed package-specific error classes and non-sensitive context; no useful changes needed.
+- [x] src/index.ts
+  - Reviewed root provider-agnostic exports; no useful changes needed.
+- [x] src/providers/gcp/gcp-publisher.ts
+  - Reviewed channel publishing, attributes, and validation-before-publish behavior; no useful changes needed.
+- [x] src/providers/gcp/gcp-push-route.ts
+  - Aligned missing-handler behavior with the documented hook contract by calling `onUnhandledTopic`.
+- [x] src/providers/gcp/index.ts
+  - Reviewed GCP subpath exports; no useful changes needed.
+- [x] src/providers/gcp/types.ts
+  - Reviewed push body schema, logger shape, and route options; no useful changes needed.
+- [x] src/publisher.ts
+  - Reviewed shared payload validation/envelope build path; no useful changes needed.
+- [x] src/registry.ts
+  - Reviewed central topic contracts, channel mapping, and lookup helpers; no useful changes needed.
+- [x] src/testing/in-memory-publisher.ts
+  - Reviewed in-memory validation, recording, reset, and dispatch behavior; no useful changes needed.
+- [x] src/testing/index.ts
+  - Reviewed testing subpath exports; no useful changes needed.
+- [x] src/types.ts
+  - Reviewed publisher, envelope, metadata, and handler contracts; no useful changes needed.
 
 ### Tests
 
-- [ ] src/consumer.test.ts
-- [ ] src/create-publisher.test.ts
-- [ ] src/define-topic.test.ts
-- [ ] src/envelope.test.ts
-- [ ] src/providers/gcp/gcp-publisher.test.ts
-- [ ] src/providers/gcp/gcp-push-route.test.ts
-- [ ] src/publisher.test.ts
-- [ ] src/registry.test.ts
-- [ ] src/testing/in-memory-publisher.test.ts
+- [x] src/consumer.test.ts
+  - Reviewed decode/dispatch result coverage; no useful changes needed.
+- [x] src/create-publisher.test.ts
+  - Reviewed provider factory coverage; no useful changes needed.
+- [x] src/define-topic.test.ts
+  - Reviewed topic default/metadata coverage; no useful changes needed.
+- [x] src/envelope.test.ts
+  - Reviewed envelope metadata, encoding, and decode coverage; no useful changes needed.
+- [x] src/providers/gcp/gcp-publisher.test.ts
+  - Reviewed GCP publisher payload/channel/attribute coverage; no useful changes needed.
+- [x] src/providers/gcp/gcp-push-route.test.ts
+  - Added coverage that a known topic with no handler calls `onUnhandledTopic`.
+- [x] src/publisher.test.ts
+  - Reviewed shared validation/envelope coverage; no useful changes needed.
+- [x] src/registry.test.ts
+  - Reviewed live topic contract coverage; no useful changes needed.
+- [x] src/testing/in-memory-publisher.test.ts
+  - Reviewed in-memory publisher validation/dispatch coverage; no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] package.json
+  - Reviewed exports, dependencies, and validation scripts; no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed package TypeScript include/build-info config; no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed unit-test include/exclude config; no useful changes needed.
+- [x] vitest.integration.config.ts
+  - Reviewed integration-test include and serial execution config; no useful changes needed.
 
 ### Docs
 
-- [ ] README.md
+- [x] README.md
+  - Reviewed documented behavior against code, including push route response matrix and outbox trigger guidance; no useful changes needed.
 
 ## Excluded Files
 
@@ -60,18 +90,18 @@ Tracked source files: 30
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed
-- [ ] Worker/job/handler behavior reviewed where relevant
-- [ ] Request/message validation reviewed
-- [ ] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
-- [ ] Idempotency and duplicate-delivery behavior reviewed where relevant
-- [ ] Transaction boundaries and slow external calls reviewed
-- [ ] Logging and sensitive data exposure reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Comments and JSDoc reviewed
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed
+- [x] Worker/job/handler behavior reviewed where relevant
+- [x] Request/message validation reviewed
+- [x] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
+- [x] Idempotency and duplicate-delivery behavior reviewed where relevant
+- [x] Transaction boundaries and slow external calls reviewed
+- [x] Logging and sensitive data exposure reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Comments and JSDoc reviewed
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -286,10 +316,18 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/pubsub are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/pubsub are documented
+
+## Batch Notes
+
+- Batch 1 reviewed every pubsub source, test, config, and README file.
+- Source changes: `registerGcpPubSubPushRoute` now calls `onUnhandledTopic` for known topics with no handler, matching the README response-matrix contract; the push-route test now covers this.
+- Validation: `pnpm --filter @runsheet/pubsub typecheck`, `pnpm --filter @runsheet/pubsub lint`, `pnpm --filter @runsheet/pubsub test` (9 files, 52 tests), and `pnpm --filter @runsheet/pubsub format:fix` passed.
+- Integration validation: `pnpm --filter @runsheet/pubsub test:integration` passed with no integration files found.
+- Knip/dead-code coverage: reviewed by the latest repo-level `pnpm knip` run during the preceding database-area closeout; no findings.

@@ -13,28 +13,44 @@ Tracked source files: 16
 
 ### Schemas/validation
 
-- [ ] src/attendees.ts
-- [ ] src/guestlists.ts
-- [ ] src/index.ts
-- [ ] src/items.ts
-- [ ] src/operational-event-permissions.ts
-- [ ] src/partners.ts
-- [ ] src/reserved-slugs.ts
+- [x] src/attendees.ts
+  - Moved attendee value helper functions below the exported normalizer.
+- [x] src/guestlists.ts
+  - Reviewed, no useful changes needed.
+- [x] src/index.ts
+  - Updated a stale source-of-truth comment for workspace start-of-week values.
+- [x] src/items.ts
+  - Documented item color normalization and moved duplicate-index helper below exported schemas.
+- [x] src/operational-event-permissions.ts
+  - Reviewed, no useful changes needed.
+- [x] src/partners.ts
+  - Reviewed, no useful changes needed.
+- [x] src/reserved-slugs.ts
+  - Reviewed, no useful changes needed.
 
 ### Tests
 
-- [ ] src/attendees.test.ts
-- [ ] src/create-event.test.ts
-- [ ] src/guestlists.test.ts
-- [ ] src/index.test.ts
-- [ ] src/items.test.ts
-- [ ] src/operational-event-permissions.test.ts
-- [ ] src/partners.test.ts
+- [x] src/attendees.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/create-event.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/guestlists.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/index.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/items.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/operational-event-permissions.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/partners.test.ts
+  - Reviewed, no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
+- [x] package.json
+  - Reviewed, no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed, no useful changes needed.
 
 ## Excluded Files
 
@@ -42,16 +58,16 @@ Tracked source files: 16
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant tests completed
-- [ ] Required/optional/nullish behavior reviewed
-- [ ] Defaults, transforms, and refinements reviewed
-- [ ] Enum/status handling reviewed
-- [ ] Input/output schema separation reviewed
-- [ ] Error messages and type inference reviewed
-- [ ] Backward compatibility and call sites reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant tests completed
+- [x] Required/optional/nullish behavior reviewed
+- [x] Defaults, transforms, and refinements reviewed
+- [x] Enum/status handling reviewed
+- [x] Input/output schema separation reviewed
+- [x] Error messages and type inference reviewed
+- [x] Backward compatibility and call sites reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
 
 ## Progress Rules
 
@@ -265,10 +281,16 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/validation are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/validation are documented
+
+## Batch Notes
+
+- Batch 1 reviewed all 16 files. Source changes were limited to helper placement, one boundary JSDoc, and a stale comment correction.
+- Area diff before completion: 3 source files changed in `packages/validation`.
+- Validation: `pnpm --filter @runsheet/validation typecheck`, `pnpm --filter @runsheet/validation lint`, `pnpm --filter @runsheet/validation test`, and `pnpm --filter @runsheet/validation format:fix` passed.

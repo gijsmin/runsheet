@@ -222,22 +222,6 @@ export type AttendeeCustomFieldValueResult =
   | { ok: true; value: NormalizedAttendeeCustomFieldValue }
   | { ok: false; code: AttendeeCustomFieldValueErrorCode; message: string };
 
-const isEmptyAttendeeValue = (value: unknown): boolean => {
-  if (value === null || value === undefined) return true;
-  if (typeof value === "string") return value.trim().length === 0;
-  if (Array.isArray(value)) return value.length === 0;
-  return false;
-};
-
-const isValidIsoDateOnly = (value: string): boolean => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return (
-    !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value
-  );
-};
-
 /**
  * Validates an attendee-entered value for a custom field, reusing the 0026
  * per-field-type rules but enforcing `required` for attendee input.
@@ -343,6 +327,22 @@ export const normalizeAttendeeCustomFieldValue = (args: {
     }
   }
 };
+
+function isEmptyAttendeeValue(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return value.trim().length === 0;
+  if (Array.isArray(value)) return value.length === 0;
+  return false;
+}
+
+function isValidIsoDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
 
 /**
  * Renders an attendee display ID as `${codePrefix}-${displayNumber}`

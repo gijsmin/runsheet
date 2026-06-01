@@ -14,52 +14,52 @@ Tracked source files: 40
 
 ### API/handlers/routes
 
-- [ ] run.ts
-- [ ] src/billing/scripts/reconcile-over-limit.ts
-- [ ] src/billing/start.ts
-- [ ] src/config/billing-outbox.ts
-- [ ] src/config/database.ts
-- [ ] src/config/email-worker.ts
-- [ ] src/config/health.ts
-- [ ] src/config/index.ts
-- [ ] src/config/observability.ts
-- [ ] src/config/over-limit.ts
-- [ ] src/config/pubsub-push.ts
-- [ ] src/config/stripe.ts
-- [ ] src/email/start.ts
-- [ ] src/events/dispatcher.ts
-- [ ] src/events/relay.ts
-- [ ] src/handlers/attendee-invite-requested.ts
-- [ ] src/handlers/billing-action-requested.ts
-- [ ] src/handlers/deps.ts
-- [ ] src/handlers/email-send-requested.ts
-- [ ] src/handlers/index.ts
-- [ ] src/handlers/workspace-member-invited.ts
-- [ ] src/health.ts
-- [ ] src/pubsub/register-pubsub-routes.ts
-- [ ] src/pubsub/server.ts
-- [ ] src/server.ts
-- [ ] src/shutdown.ts
+- [x] run.ts
+- [x] src/billing/scripts/reconcile-over-limit.ts
+- [x] src/billing/start.ts
+- [x] src/config/billing-outbox.ts
+- [x] src/config/database.ts
+- [x] src/config/email-worker.ts
+- [x] src/config/health.ts
+- [x] src/config/index.ts
+- [x] src/config/observability.ts
+- [x] src/config/over-limit.ts
+- [x] src/config/pubsub-push.ts
+- [x] src/config/stripe.ts
+- [x] src/email/start.ts
+- [x] src/events/dispatcher.ts
+- [x] src/events/relay.ts
+- [x] src/handlers/attendee-invite-requested.ts
+- [x] src/handlers/billing-action-requested.ts
+- [x] src/handlers/deps.ts
+- [x] src/handlers/email-send-requested.ts
+- [x] src/handlers/index.ts
+- [x] src/handlers/workspace-member-invited.ts
+- [x] src/health.ts
+- [x] src/pubsub/register-pubsub-routes.ts
+- [x] src/pubsub/server.ts
+- [x] src/server.ts
+- [x] src/shutdown.ts
 
 ### Tests
 
-- [ ] src/boundaries.test.ts
-- [ ] src/config.test.ts
-- [ ] src/events/relay.test.ts
-- [ ] src/handlers/billing-action-requested.test.ts
-- [ ] src/handlers/email-send-requested.test.ts
-- [ ] src/health.test.ts
-- [ ] src/pubsub/register-pubsub-routes.test.ts
+- [x] src/boundaries.test.ts
+- [x] src/config.test.ts
+- [x] src/events/relay.test.ts
+- [x] src/handlers/billing-action-requested.test.ts
+- [x] src/handlers/email-send-requested.test.ts
+- [x] src/health.test.ts
+- [x] src/pubsub/register-pubsub-routes.test.ts
 
 ### Config/build
 
-- [ ] build.ts
-- [ ] Dockerfile
-- [ ] healthcheck.ts
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] build.ts
+- [x] Dockerfile
+- [x] healthcheck.ts
+- [x] package.json
+- [x] tsconfig.json
+- [x] vitest.config.ts
+- [x] vitest.integration.config.ts
 
 ## Excluded Files
 
@@ -67,18 +67,18 @@ Tracked source files: 40
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed
-- [ ] Worker/job/handler behavior reviewed where relevant
-- [ ] Request/message validation reviewed
-- [ ] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
-- [ ] Idempotency and duplicate-delivery behavior reviewed where relevant
-- [ ] Transaction boundaries and slow external calls reviewed
-- [ ] Logging and sensitive data exposure reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Comments and JSDoc reviewed
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed
+- [x] Worker/job/handler behavior reviewed where relevant
+- [x] Request/message validation reviewed
+- [x] External side effects, queues, Pub/Sub, Stripe, email, and storage behavior reviewed where relevant
+- [x] Idempotency and duplicate-delivery behavior reviewed where relevant
+- [x] Transaction boundaries and slow external calls reviewed
+- [x] Logging and sensitive data exposure reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Comments and JSDoc reviewed
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -293,10 +293,15 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for apps/worker are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for apps/worker are documented
+
+## Batch Notes
+
+- Batch 1: Reviewed worker startup/shutdown, health, Pub/Sub push server/routes, event relay, email/billing push handlers, over-limit reconciliation entrypoints, config slices, Docker/build files, and tests. Replaced the manual config-test env cleanup list with one derived from the actual config field objects, including `WORKER_` overrides, and added Pub/Sub push config mapping coverage.
+- Validation: `pnpm --filter @runsheet/worker typecheck`; `pnpm --filter @runsheet/worker lint`; `pnpm --filter @runsheet/worker test` (7 files, 32 tests); `pnpm --filter @runsheet/worker format:fix`; `pnpm --filter @runsheet/worker test:integration` (no integration files found); `pnpm knip`.

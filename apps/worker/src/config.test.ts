@@ -3,32 +3,33 @@ import {
   DEFAULT_MAX_ATTEMPTS,
 } from "@runsheet/billing/outbox";
 import { DEFAULT_OVER_LIMIT_RECONCILIATION_BATCH_SIZE } from "@runsheet/billing/over-limit";
+import { coreFields, observabilityFields } from "@runsheet/config";
 import { MAIL_WORKER_POLL_INTERVAL_MS } from "@runsheet/email/constants";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { billingOutboxFields } from "./config/billing-outbox";
+import { databaseFields } from "./config/database";
+import { emailWorkerFields } from "./config/email-worker";
+import { healthFields } from "./config/health";
+import { overLimitFields } from "./config/over-limit";
+import { pubsubPushFields } from "./config/pubsub-push";
+import { stripeFields } from "./config/stripe";
+
+const FIELD_KEYS = Object.keys({
+  ...coreFields,
+  ...databaseFields,
+  ...healthFields,
+  ...emailWorkerFields,
+  ...stripeFields,
+  ...billingOutboxFields,
+  ...overLimitFields,
+  ...pubsubPushFields,
+  ...observabilityFields,
+});
 
 const CONFIG_ENV_KEYS = [
-  "NODE_ENV",
-  "LOG_LEVEL",
-  "DATABASE_URL",
-  "EMAIL_WORKER_ENABLED",
-  "MAIL_WORKER_INPROCESS",
-  "MAIL_PROVIDER",
-  "RESEND_API_KEY",
-  "MAIL_OUTBOX_BODY_ENCRYPTION_KEY",
-  "BILLING_OUTBOX_WORKER_ENABLED",
-  "BILLING_OUTBOX_WORKER_INPROCESS",
-  "BILLING_OUTBOX_WORKER_LEASE_SECONDS",
-  "STRIPE_SECRET_KEY",
-  "BILLING_OVER_LIMIT_RECONCILIATION_ENABLED",
-  "BILLING_OVER_LIMIT_RECONCILIATION_WORKER_INPROCESS",
-  "SENTRY_DSN",
-  "OTEL_EXPORTER_OTLP_ENDPOINT",
-  "OTEL_EXPORTER_OTLP_PROTOCOL",
-  "OTEL_PROPAGATORS",
-  "GOOGLE_CLOUD_PROJECT",
-  "K_SERVICE",
-  "K_REVISION",
-] as const;
+  ...FIELD_KEYS,
+  ...FIELD_KEYS.map((key) => `WORKER_${key}`),
+];
 
 describe("worker config", () => {
   const previous = snapshotEnv();
@@ -151,6 +152,26 @@ describe("worker config", () => {
         serviceName: "runsheet-worker",
         serviceVersion: "runsheet-worker-00001",
       },
+    });
+  });
+
+  it("maps Pub/Sub push receiver config", async () => {
+    resetRelevantEnv();
+    process.env.NODE_ENV = "development";
+    process.env.PUBSUB_GCP_PUSH_ENABLED = "true";
+    process.env.PUBSUB_GCP_PUSH_PATH = "/internal/push";
+    process.env.PUBSUB_GCP_PUSH_PORT = "3999";
+    process.env.PUBSUB_GCP_PUSH_HOST = "127.0.0.1";
+    process.env.PUBSUB_GCP_PUSH_TOKEN = "push-secret";
+
+    const config = await importConfig();
+
+    expect(config.pubsubPush).toEqual({
+      enabled: true,
+      path: "/internal/push",
+      port: 3999,
+      host: "127.0.0.1",
+      token: "push-secret",
     });
   });
 

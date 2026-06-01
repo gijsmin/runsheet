@@ -45,6 +45,11 @@ export interface DbProvider {
 /** Narrow view of `DbProvider` for code paths that only need transactional scoping (e.g. GraphQL resolvers). */
 export type TransactionRunner = Pick<DbProvider, "transaction">;
 
+/**
+ * Creates a lazily-opened database provider for one process.
+ * @param databaseUrl Postgres connection string; absent keeps the provider unconfigured.
+ * @param poolOptions Optional postgres.js pool and timeout settings.
+ */
 export const createDbProvider = (
   databaseUrl: string | undefined,
   poolOptions: DbPoolOptions = {},
@@ -81,19 +86,7 @@ export const createDbProvider = (
     await getDb().execute(sql`select 1`);
   };
 
-  // Wrap `getDb` behind a Proxy so calling `getRepos()` never forces the pool
-  // to open. The pool opens only when a repository method actually issues a
-  // query against `lazyDb.select(...)`, `lazyDb.insert(...)`, etc. This
-  // preserves the lazy-pool contract from CLAUDE.md §7 even when callers
-  // (e.g. envelop's `Object.assign` in `extendContext`) materialize the
-  // context's `repos` property eagerly.
-  const lazyDb = new Proxy({} as DbClient, {
-    get(_target, prop) {
-      const live = getDb() as unknown as Record<PropertyKey, unknown>;
-      const value = live[prop];
-      return typeof value === "function" ? value.bind(live) : value;
-    },
-  });
+  const lazyDb = createLazyDbClient(getDb);
 
   const getRepos = (): Repositories => {
     if (!repos) repos = createRepositories(lazyDb);
@@ -126,3 +119,17 @@ export const createDbProvider = (
     isConfigured: !!databaseUrl,
   };
 };
+
+/**
+ * Defers opening the Postgres pool until a repository method touches the client.
+ * @param getDb Lazily initializes and returns the live Drizzle root client.
+ */
+function createLazyDbClient(getDb: () => Db): DbClient {
+  return new Proxy({} as DbClient, {
+    get(_target, prop) {
+      const live = getDb() as unknown as Record<PropertyKey, unknown>;
+      const value = live[prop];
+      return typeof value === "function" ? value.bind(live) : value;
+    },
+  });
+}

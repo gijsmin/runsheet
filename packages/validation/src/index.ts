@@ -343,7 +343,7 @@ export const workspaceLocaleValues = ["en-US", "en-GB", "nl-NL"] as const;
 /** Curated workspace locale schema for MVP date and number formatting defaults. */
 export const workspaceLocaleSchema = z.enum(workspaceLocaleValues);
 
-// Mirrored from apps/api/src/db/enums/workspaces.ts; validation cannot import API modules.
+// Mirrored from @runsheet/database enums; validation keeps the portable GraphQL-facing schema.
 export const workspaceStartOfWeekValues = ["sunday", "monday"] as const;
 
 /** Workspace start-of-week preference values. */

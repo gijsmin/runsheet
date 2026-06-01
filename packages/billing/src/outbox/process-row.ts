@@ -2,7 +2,7 @@ import type { BillingActionOutbox } from "@runsheet/database";
 import type { Logger } from "@runsheet/observability";
 import { redactStripeError } from "../redact-stripe-error";
 import { dispatchOutboxAction } from "./dispatch";
-import { logOutboxExhausted } from "./logging";
+import { logOutboxExhausted, logOutboxLeaseLost } from "./logging";
 import {
   computeBillingOutboxNextRetryAt,
   isBillingOutboxExhausted,
@@ -31,12 +31,7 @@ export const processOutboxRow = async (
       }),
     );
     if (!held) {
-      args.log.warn({
-        outbox_id: row.id,
-        workspace_id: row.workspaceId,
-        action_type: row.actionType,
-        msg: "billing.outbox.lease_lost",
-      });
+      logOutboxLeaseLost(args.log, row);
       return "processed";
     }
     args.log.info({
@@ -54,7 +49,7 @@ export const processOutboxRow = async (
       "Billing outbox processing failed",
     );
     if (isBillingOutboxExhausted(attempts, args.maxAttempts)) {
-      await ctx.db.transaction(async ({ repos }) =>
+      const held = await ctx.db.transaction(async ({ repos }) =>
         repos.billingActionOutbox.markExhausted({
           id: row.id,
           attempts,
@@ -63,11 +58,15 @@ export const processOutboxRow = async (
           expectedLockedBy: row.lockedBy,
         }),
       );
+      if (!held) {
+        logOutboxLeaseLost(args.log, row);
+        return "exhausted";
+      }
       logOutboxExhausted(args.log, row, lastErrorRedacted, attempts);
       return "exhausted";
     }
 
-    await ctx.db.transaction(async ({ repos }) =>
+    const held = await ctx.db.transaction(async ({ repos }) =>
       repos.billingActionOutbox.markFailed({
         id: row.id,
         attempts,
@@ -77,6 +76,10 @@ export const processOutboxRow = async (
         expectedLockedBy: row.lockedBy,
       }),
     );
+    if (!held) {
+      logOutboxLeaseLost(args.log, row);
+      return "failed";
+    }
     args.log.warn({
       outbox_id: row.id,
       workspace_id: row.workspaceId,

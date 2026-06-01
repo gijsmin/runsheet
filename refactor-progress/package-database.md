@@ -1,7 +1,7 @@
 # packages/database
 
 Area type: database
-Tracked source files: 136
+Tracked source files: 138
 
 ## Validation Commands
 
@@ -15,151 +15,291 @@ Tracked source files: 136
 
 ### Database/repositories
 
-- [ ] src/client.ts
-- [ ] src/cursor.ts
-- [ ] src/enums/activity.ts
-- [ ] src/enums/attendees.ts
-- [ ] src/enums/billing.ts
-- [ ] src/enums/email-outbox.ts
-- [ ] src/enums/events.ts
-- [ ] src/enums/files.ts
-- [ ] src/enums/guestlists.ts
-- [ ] src/enums/index.ts
-- [ ] src/enums/item-applies-to-mode.ts
-- [ ] src/enums/item-assignment-scope.ts
-- [ ] src/enums/item-category.ts
-- [ ] src/enums/item-quantity-limit-mode.ts
-- [ ] src/enums/item-status.ts
-- [ ] src/enums/partners.ts
-- [ ] src/enums/roles.ts
-- [ ] src/enums/users.ts
-- [ ] src/enums/workspace-memberships.ts
-- [ ] src/enums/workspaces.ts
-- [ ] src/errors.ts
-- [ ] src/index.ts
-- [ ] src/repositories/activity-log.repo.ts
-- [ ] src/repositories/activity-log.workspace-feed.ts
-- [ ] src/repositories/assigned-items.repo.ts
-- [ ] src/repositories/attendee-custom-field-values.repo.ts
-- [ ] src/repositories/attendee-notes.repo.ts
-- [ ] src/repositories/attendees.repo.ts
-- [ ] src/repositories/auth-identities.repo.ts
-- [ ] src/repositories/auth-sessions.repo.ts
-- [ ] src/repositories/billing-action-outbox.repo.ts
-- [ ] src/repositories/custom-fields.repo.ts
-- [ ] src/repositories/domain-events.repo.ts
-- [ ] src/repositories/email-change-requests.repo.ts
-- [ ] src/repositories/email-outbox.repo.ts
-- [ ] src/repositories/email-preferences.repo.ts
-- [ ] src/repositories/email-verifications.repo.ts
-- [ ] src/repositories/event-dates.repo.ts
-- [ ] src/repositories/event-memberships.repo.ts
-- [ ] src/repositories/events.repo.ts
-- [ ] src/repositories/events/connection.ts
-- [ ] src/repositories/events/core.ts
-- [ ] src/repositories/events/types.ts
-- [ ] src/repositories/files.repo.ts
-- [ ] src/repositories/guestlists.repo.ts
-- [ ] src/repositories/index.ts
-- [ ] src/repositories/item-date-limits.repo.ts
-- [ ] src/repositories/item-dates.repo.ts
-- [ ] src/repositories/item-guestlists.repo.ts
-- [ ] src/repositories/items.repo.ts
-- [ ] src/repositories/oauth-states.repo.ts
-- [ ] src/repositories/partner-contacts.repo.ts
-- [ ] src/repositories/partners.repo.ts
-- [ ] src/repositories/password-resets.repo.ts
-- [ ] src/repositories/permissions.repo.ts
-- [ ] src/repositories/related-attendees.repo.ts
-- [ ] src/repositories/roles.repo.ts
-- [ ] src/repositories/stripe-events.repo.ts
-- [ ] src/repositories/users.repo.ts
-- [ ] src/repositories/workspace-billing.repo.ts
-- [ ] src/repositories/workspace-billing/over-limit.ts
-- [ ] src/repositories/workspace-billing/payment-method.ts
-- [ ] src/repositories/workspace-billing/subscription.ts
-- [ ] src/repositories/workspace-billing/types.ts
-- [ ] src/repositories/workspace-invitations.repo.ts
-- [ ] src/repositories/workspace-memberships.repo.ts
-- [ ] src/repositories/workspace-memberships/batches.ts
-- [ ] src/repositories/workspace-memberships/core.ts
-- [ ] src/repositories/workspace-memberships/role-assignments.ts
-- [ ] src/repositories/workspace-memberships/types.ts
-- [ ] src/repositories/workspace-memberships/user-lists.ts
-- [ ] src/repositories/workspaces.repo.ts
-- [ ] src/test/helpers/db.ts
-- [ ] src/test/helpers/repository-db.ts
-- [ ] src/test/helpers/system-roles.ts
-- [ ] src/test/helpers/workspaces.ts
-- [ ] src/types.ts
+- [x] src/client.ts
+  - Extracted lazy Drizzle client proxy into a named helper and documented provider factory inputs.
+- [x] src/cursor.ts
+  - Documented decode inputs and rejected non-finite numeric cursor values.
+- [x] src/enums/activity.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/attendees.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/billing.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/email-outbox.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/events.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/files.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/guestlists.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/index.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/item-applies-to-mode.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/item-assignment-scope.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/item-category.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/item-quantity-limit-mode.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/item-status.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/partners.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/roles.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/users.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/workspace-memberships.ts
+  - Reviewed, no useful changes needed.
+- [x] src/enums/workspaces.ts
+  - Reviewed, no useful changes needed.
+- [x] src/errors.ts
+  - Documented database configuration and repository invariant error boundaries.
+- [x] src/index.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/activity-log.repo.ts
+  - Switched raw-query row mapping failures to the shared repository invariant helper.
+- [x] src/repositories/activity-log.workspace-feed.ts
+  - Reviewed workspace/event visibility filters and keyset cursor composition; no useful changes needed.
+- [x] src/repositories/assigned-items.repo.ts
+  - Added method docs for create/find/list query behavior and soft-delete filtering.
+- [x] src/repositories/attendee-custom-field-values.repo.ts
+  - Added batch-list query documentation.
+- [x] src/repositories/attendee-notes.repo.ts
+  - Added method docs for create/find/list/update/soft-delete behavior.
+- [x] src/repositories/attendees.repo.ts
+  - Reviewed grouped keyset cursor encoding, status facets, soft-delete handling, and display-number allocation; no useful changes needed.
+- [x] src/repositories/auth-identities.repo.ts
+  - Hardened password hash updates to require the password provider predicate.
+- [x] src/repositories/auth-sessions.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/billing-action-outbox.repo.ts
+  - Hardened lock-owner settlement guards so an explicitly empty worker id is still treated as an expected owner.
+- [x] src/repositories/custom-fields.repo.ts
+  - Reviewed guestlist scoping, status/deleted filters, sort order, and reorder behavior; no useful changes needed.
+- [x] src/repositories/domain-events.repo.ts
+  - Switched insert invariant to the shared repository invariant helper and documented key methods.
+- [x] src/repositories/email-change-requests.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/email-outbox.repo.ts
+  - Preserved selected due-row order when returning claimed email outbox rows.
+- [x] src/repositories/email-preferences.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/email-verifications.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/event-dates.repo.ts
+  - Replaced a multi-line inline overlap comment with a concise half-open-window note.
+- [x] src/repositories/event-memberships.repo.ts
+  - Hardened decoded offset cursors to reject non-finite numeric offsets.
+- [x] src/repositories/events.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/events/connection.ts
+  - Reviewed permission-filtered paging SQL and cursor behavior; no useful changes needed.
+- [x] src/repositories/events/core.ts
+  - Reviewed CRUD, lifecycle, and event-scoped locking helpers; no useful changes needed.
+- [x] src/repositories/events/types.ts
+  - Reviewed connection and event mutation types; no useful changes needed.
+- [x] src/repositories/files.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/guestlists.repo.ts
+  - Reviewed soft-delete/status filtering, slug/code-prefix checks, ordering, and reorder invariants; no useful changes needed.
+- [x] src/repositories/index.ts
+  - Documented repository bundle factory input.
+- [x] src/repositories/item-date-limits.repo.ts
+  - Switched `countForItem` to a database count query instead of loading rows.
+- [x] src/repositories/item-dates.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/item-guestlists.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/items.repo.ts
+  - Reviewed item lifecycle filters, archive/restore ordering, reorder validation, and event-scoped locking; no useful changes needed.
+- [x] src/repositories/oauth-states.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/partner-contacts.repo.ts
+  - Reviewed workspace derivation, contact ordering, primary contact helpers, and status transitions; no useful changes needed.
+- [x] src/repositories/partners.repo.ts
+  - Reviewed workspace scoping, archived/deleted filters, case-folded lookup, and status transitions; no useful changes needed.
+- [x] src/repositories/password-resets.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/permissions.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/related-attendees.repo.ts
+  - Added method docs for create/find/list query behavior.
+- [x] src/repositories/roles.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/stripe-events.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/users.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-billing.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-billing/over-limit.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-billing/payment-method.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-billing/subscription.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-billing/types.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-invitations.repo.ts
+  - Hardened decoded offset cursor validation.
+- [x] src/repositories/workspace-memberships.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-memberships/batches.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-memberships/core.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-memberships/role-assignments.ts
+  - Documented role-assignment map keys and hardened decoded offset cursors.
+- [x] src/repositories/workspace-memberships/types.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspace-memberships/user-lists.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/workspaces.repo.ts
+  - Reviewed, no useful changes needed.
+- [x] src/test/helpers/db.ts
+  - Reviewed migration and truncate helpers; no useful changes needed.
+- [x] src/test/helpers/repository-db.ts
+  - Reviewed repository integration-test setup and teardown; no useful changes needed.
+- [x] src/test/helpers/system-roles.ts
+  - Reviewed seeded role fixtures and lookup helper; no useful changes needed.
+- [x] src/test/helpers/workspaces.ts
+  - Reviewed test membership helper; no useful changes needed.
+- [x] src/types.ts
+  - Reviewed, no useful changes needed.
 
 ### Schemas/validation
 
-- [ ] src/schema/activity-log.ts
-- [ ] src/schema/assigned-items.ts
-- [ ] src/schema/attendee-custom-field-values.ts
-- [ ] src/schema/attendee-notes.ts
-- [ ] src/schema/attendees.ts
-- [ ] src/schema/auth-identities.ts
-- [ ] src/schema/auth-sessions.ts
-- [ ] src/schema/billing-action-outbox.ts
-- [ ] src/schema/custom-fields.ts
-- [ ] src/schema/domain-events.ts
-- [ ] src/schema/email-change-requests.ts
-- [ ] src/schema/email-outbox.ts
-- [ ] src/schema/email-preferences.ts
-- [ ] src/schema/email-verifications.ts
-- [ ] src/schema/event-dates.ts
-- [ ] src/schema/event-memberships.ts
-- [ ] src/schema/events.ts
-- [ ] src/schema/files.ts
-- [ ] src/schema/guestlists.ts
-- [ ] src/schema/index.ts
-- [ ] src/schema/item-date-limits.ts
-- [ ] src/schema/item-dates.ts
-- [ ] src/schema/item-guestlists.ts
-- [ ] src/schema/items.ts
-- [ ] src/schema/oauth-states.ts
-- [ ] src/schema/partner-contacts.ts
-- [ ] src/schema/partners.ts
-- [ ] src/schema/password-resets.ts
-- [ ] src/schema/related-attendees.ts
-- [ ] src/schema/roles.ts
-- [ ] src/schema/stripe-events.ts
-- [ ] src/schema/users.ts
-- [ ] src/schema/workspace-billing.ts
-- [ ] src/schema/workspace-invitations.ts
-- [ ] src/schema/workspace-memberships.ts
-- [ ] src/schema/workspaces.ts
+- [x] src/schema/activity-log.ts
+  - Reviewed table shape, JSON metadata typing, and activity indexes; no useful changes needed.
+- [x] src/schema/assigned-items.ts
+  - Replaced a spec-number comment with a current schema-shape note.
+- [x] src/schema/attendee-custom-field-values.ts
+  - Reviewed JSON value typing, explicit FK naming, and uniqueness; no useful changes needed.
+- [x] src/schema/attendee-notes.ts
+  - Reviewed attendee/event/workspace scoping and soft-delete column/index; no useful changes needed.
+- [x] src/schema/attendees.ts
+  - Reviewed grouped listing indexes and display-number invariants; no useful changes needed.
+- [x] src/schema/auth-identities.ts
+  - Reviewed provider uniqueness and password identity check constraint; no useful changes needed.
+- [x] src/schema/auth-sessions.ts
+  - Reviewed refresh token uniqueness and session indexes; no useful changes needed.
+- [x] src/schema/billing-action-outbox.ts
+  - Uses the shared SQL string-list helper for enum check constraints.
+- [x] src/schema/custom-fields.ts
+  - Reviewed JSON option/default typing, guestlist key uniqueness, and status/sort indexes; no useful changes needed.
+- [x] src/schema/domain-events.ts
+  - Reviewed payload object constraint, claim/dead-letter indexes, and lease columns; no useful changes needed.
+- [x] src/schema/email-change-requests.ts
+  - Reviewed active-request uniqueness and terminal-state check; no useful changes needed.
+- [x] src/schema/email-outbox.ts
+  - Reviewed due/lock/dedupe/body-purge indexes and metadata typing; no useful changes needed.
+- [x] src/schema/email-preferences.ts
+  - Reviewed composite primary key and preference defaults; no useful changes needed.
+- [x] src/schema/email-verifications.ts
+  - Reviewed active verification uniqueness and terminal-state check; no useful changes needed.
+- [x] src/schema/event-dates.ts
+  - Reviewed event schedule indexes and window check; no useful changes needed.
+- [x] src/schema/event-memberships.ts
+  - Reviewed explicit FK naming, uniqueness, and role/member indexes; no useful changes needed.
+- [x] src/schema/events.ts
+  - Reviewed workspace slug uniqueness, image FK, lifecycle columns, and indexes; no useful changes needed.
+- [x] src/schema/files.ts
+  - Reviewed file scope/status constraints, cleanup indexes, and upload metadata checks; no useful changes needed.
+- [x] src/schema/guestlists.ts
+  - Replaced a future-spec comment with a current reserved-column note.
+- [x] src/schema/index.ts
+  - Reviewed schema barrel exports; no useful changes needed.
+- [x] src/schema/item-date-limits.ts
+  - Reviewed per-date limit uniqueness and positive limit check; no useful changes needed.
+- [x] src/schema/item-dates.ts
+  - Reviewed item/date uniqueness and event-date index; no useful changes needed.
+- [x] src/schema/item-guestlists.ts
+  - Reviewed item/guestlist uniqueness and guestlist index; no useful changes needed.
+- [x] src/schema/items.ts
+  - Reviewed item uniqueness, status/sort indexes, and quantity-limit check; no useful changes needed.
+- [x] src/schema/oauth-states.ts
+  - Reviewed OAuth intent constraints and expiry/user indexes; no useful changes needed.
+- [x] src/schema/partner-contacts.ts
+  - Reviewed denormalized workspace id, contact ordering support, and primary-contact uniqueness; no useful changes needed.
+- [x] src/schema/partners.ts
+  - Reviewed workspace scoping, case-folded name uniqueness, and status/deleted index; no useful changes needed.
+- [x] src/schema/password-resets.ts
+  - Reviewed active reset uniqueness and terminal-state check; no useful changes needed.
+- [x] src/schema/related-attendees.ts
+  - Reviewed relationship uniqueness and non-self check; no useful changes needed.
+- [x] src/schema/roles.ts
+  - Reviewed system/custom role shape, permissions constraint, and uniqueness; no useful changes needed.
+- [x] src/schema/sql-literals.ts
+  - Centralized SQL string-list formatting and escaping for raw enum check constraints.
+- [x] src/schema/stripe-events.ts
+  - Uses the shared SQL string-list helper for enum check constraints.
+- [x] src/schema/users.ts
+  - Reviewed email uniqueness, avatar FK, and locale defaults; no useful changes needed.
+- [x] src/schema/workspace-billing.ts
+  - Uses the shared SQL string-list helper for enum check constraints.
+- [x] src/schema/workspace-invitations.ts
+  - Reviewed token uniqueness, event-grant JSON shape, and workspace/email index; no useful changes needed.
+- [x] src/schema/workspace-memberships.ts
+  - Reviewed active membership uniqueness and role/user indexes; no useful changes needed.
+- [x] src/schema/workspaces.ts
+  - Reviewed slug uniqueness, logo FK, and deactivation fields; no useful changes needed.
 
 ### Tests
 
-- [ ] src/client.integration.test.ts
-- [ ] src/enums/items.test.ts
-- [ ] src/repositories/attendee-subrecords.repo.integration.test.ts
-- [ ] src/repositories/attendees-cursor.test.ts
-- [ ] src/repositories/attendees.connection.repo.integration.test.ts
-- [ ] src/repositories/attendees.repo.integration.test.ts
-- [ ] src/repositories/auth-sessions.repo.integration.test.ts
-- [ ] src/repositories/billing-action-outbox.repo.integration.test.ts
-- [ ] src/repositories/domain-events.repo.integration.test.ts
-- [ ] src/repositories/email-outbox.repo.integration.test.ts
-- [ ] src/repositories/email-preferences.repo.integration.test.ts
-- [ ] src/repositories/event-dates.repo.test.ts
-- [ ] src/repositories/events.repo.test.ts
-- [ ] src/repositories/events/slug.integration.test.ts
-- [ ] src/repositories/guestlists.repo.integration.test.ts
-- [ ] src/repositories/items.repo.integration.test.ts
-- [ ] src/repositories/role-assignments.integration.test.ts
-- [ ] src/repositories/workspace-billing.repo.integration.test.ts
+- [x] src/client.integration.test.ts
+  - Reviewed transaction scoping integration coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/enums/items.test.ts
+  - Reviewed, no useful changes needed.
+- [x] src/repositories/attendee-subrecords.repo.integration.test.ts
+  - Reviewed attendee sub-record coverage and seed helpers; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/attendees-cursor.test.ts
+  - Reviewed grouped attendee cursor unit coverage; no useful changes needed.
+- [x] src/repositories/attendees.connection.repo.integration.test.ts
+  - Reviewed grouped listing/facet coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/attendees.repo.integration.test.ts
+  - Reviewed display-number, soft-delete, and batch-count coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/auth-sessions.repo.integration.test.ts
+  - Reviewed active/revoked/expired session coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/billing-action-outbox.repo.integration.test.ts
+  - Reviewed due-claim, stale-lease, and producer-work coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/domain-events.repo.integration.test.ts
+  - Reviewed lease, dead-letter, requeue, and skip-locked coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/email-outbox.repo.integration.test.ts
+  - Reviewed claim-by-id and stale-lease coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/email-preferences.repo.integration.test.ts
+  - Reviewed preference default/upsert coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/event-dates.repo.test.ts
+  - Reviewed half-open window overlap unit coverage; no useful changes needed.
+- [x] src/repositories/events.repo.test.ts
+  - Reviewed event connection SQL unit coverage; no useful changes needed.
+- [x] src/repositories/events/slug.integration.test.ts
+  - Reviewed event slug conflict/workspace scoping coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/guestlists.repo.integration.test.ts
+  - Reviewed guestlist/custom-field ordering coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/items.repo.integration.test.ts
+  - Reviewed item lifecycle, relation, limit, and rollback coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/repositories/role-assignments.integration.test.ts
+  - Reviewed role assignment count/list coverage; skipped at runtime without `TEST_DATABASE_URL`.
+- [x] src/schema/sql-literals.test.ts
+  - Added focused coverage for shared SQL string-list formatting and escaping.
+- [x] src/repositories/workspace-billing.repo.integration.test.ts
+  - Reviewed billing summary/stale-write coverage; skipped at runtime without `TEST_DATABASE_URL`.
 
 ### Config/build
 
-- [ ] drizzle.config.ts
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] drizzle.config.ts
+  - Reviewed schema/migration output config and environment expectation; no useful changes needed.
+- [x] package.json
+  - Reviewed package exports and validation scripts; no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed package TypeScript include/build-info config; no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed unit-test include/exclude config; no useful changes needed.
+- [x] vitest.integration.config.ts
+  - Reviewed integration-test include and serial execution config; no useful changes needed.
 
 ## Excluded Files
 
@@ -171,19 +311,19 @@ Tracked source files: 136
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed where database access is available
-- [ ] Drizzle migration consistency checked when schema changes are involved
-- [ ] Query correctness, relation loading, and return shapes reviewed
-- [ ] Transaction usage reviewed
-- [ ] Index/where-clause assumptions reviewed
-- [ ] Tenant/workspace scoping reviewed
-- [ ] Soft-delete/revoked/deleted state handling reviewed
-- [ ] Status transitions, date handling, and money handling reviewed where relevant
-- [ ] N+1 risks and repository helper reuse reviewed
-- [ ] No unused imports, variables, helpers, dead code, or avoidable duplication remain
-- [ ] Tests reviewed or added where useful
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed where database access is available
+- [x] Drizzle migration consistency checked when schema changes are involved
+- [x] Query correctness, relation loading, and return shapes reviewed
+- [x] Transaction usage reviewed
+- [x] Index/where-clause assumptions reviewed
+- [x] Tenant/workspace scoping reviewed
+- [x] Soft-delete/revoked/deleted state handling reviewed
+- [x] Status transitions, date handling, and money handling reviewed where relevant
+- [x] N+1 risks and repository helper reuse reviewed
+- [x] No unused imports, variables, helpers, dead code, or avoidable duplication remain
+- [x] Tests reviewed or added where useful
 
 ## Progress Rules
 
@@ -398,10 +538,41 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/database are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/database are documented
+
+## Batch Notes
+
+- Batch 1 reviewed package entrypoints, cursor/client/error helpers, enum definitions, `src/types.ts`, and `src/enums/items.test.ts`.
+- Source changes: `src/client.ts`, `src/cursor.ts`, and `src/errors.ts`.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 2 reviewed repository composers and smaller auth/item/attendee relation repositories.
+- Source changes: repository method documentation in `assigned-items`, `attendee-custom-field-values`, `related-attendees`, and the repository bundle factory.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 3 reviewed attendee notes, auth sessions, email preference/verification/change request repositories, domain events, Stripe events, and users.
+- Source changes: attendee note method docs and domain-event shared invariant handling.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 4 reviewed split workspace-membership and workspace-billing repositories.
+- Source changes: role-assignment key documentation and offset-cursor finite-number validation.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 5 reviewed auth identities, files, permissions, roles, workspace invitations, and workspaces.
+- Source changes: password-provider predicate for `updatePasswordHash` and finite offset-cursor validation in invitation paging.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 6 reviewed event core/connection/types, event dates, event memberships, and guestlists.
+- Source changes: finite offset-cursor validation in event-membership paging and a concise half-open-window overlap comment.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 7 reviewed activity log/feed, attendees, billing and email outboxes, custom fields, item limits/items, partners, and partner contacts.
+- Source changes: shared invariant handling for activity row mapping, stricter billing lock-owner settlement guards, deterministic email claim ordering, and database-backed item-limit counts.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test`, and `pnpm --filter @runsheet/database format:fix` passed.
+- Batch 8 reviewed test helpers and every schema file.
+- Source changes: removed spec-era schema comments in assigned items/guestlists, centralized enum-check SQL string escaping in a shared schema helper used by billing/Stripe/workspace billing schemas, and added focused unit coverage for the helper.
+- Validation: `pnpm --filter @runsheet/database typecheck`, `pnpm --filter @runsheet/database lint`, `pnpm --filter @runsheet/database test` (5 files, 20 tests), `pnpm --filter @runsheet/database format:fix`, and `pnpm db:check` passed.
+- Batch 9 reviewed all database unit/integration tests and config/build files.
+- Source changes: none beyond the shared SQL-literal helper test added in Batch 8.
+- Validation: `pnpm --filter @runsheet/database test:integration` ran and skipped 14 files / 74 tests because `TEST_DATABASE_URL` is not configured; `pnpm knip` passed with no findings.
+- Residual risk: database integration assertions were source-reviewed but not executed against Postgres in this environment.

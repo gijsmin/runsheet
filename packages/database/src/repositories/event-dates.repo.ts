@@ -149,9 +149,7 @@ export const createEventDatesRepository = (db: DbClient) => ({
     endsAt: Date;
     excludeId?: string;
   }): Promise<boolean> => {
-    // Half-open [starts_at, ends_at): a overlaps b iff
-    //   a.starts_at <  b.ends_at  AND  b.starts_at <  a.ends_at
-    // Touching boundaries (a.starts_at == b.ends_at) → no overlap.
+    // Half-open windows overlap only when both starts are before the other end; touching boundaries do not overlap.
     const filters = [
       eq(eventDates.eventId, args.eventId),
       lt(eventDates.startsAt, args.endsAt),

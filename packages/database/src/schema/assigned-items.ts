@@ -19,10 +19,7 @@ export const assignedItemStatusEnum = pgEnum(
   assignedItemStatusValues,
 );
 
-// Foundation only: 0029 internal assign creates a row with status `approved` and
-// removes via soft-delete. Issuing/download/order columns (issued_at,
-// issued_by_actor_type, issued_by_actor_id, issue_source, download_file_id,
-// order_id) are deferred to future Check-in/Briefing/Orders specs.
+// Internal assignment creates approved rows and removes them via soft-delete; issuing/download/order columns are intentionally absent.
 export const assignedItems = pgTable(
   "assigned_items",
   {

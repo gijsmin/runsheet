@@ -79,6 +79,10 @@ const trimmedNullableString = (maxLength: number) =>
 
 export const itemDescriptionSchema = trimmedNullableString(500);
 
+/**
+ * Normalizes short or full hex item colors to uppercase `#RRGGBB`; blank input
+ * clears the color.
+ */
 export const normalizeItemColor = (value: string): string | null => {
   const trimmed = value.trim().toUpperCase();
   if (trimmed.length === 0) return null;
@@ -130,18 +134,6 @@ export const perDateLimitInputSchema = z
   )
   .max(PER_DATE_LIMITS_MAX_LENGTH);
 export type PerDateLimitInput = z.infer<typeof perDateLimitInputSchema>[number];
-
-const duplicateIndexes = (values: readonly string[]): number[] => {
-  const seen = new Set<string>();
-  const duplicates: number[] = [];
-  for (let index = 0; index < values.length; index++) {
-    const value = values[index];
-    if (!value) continue;
-    if (seen.has(value)) duplicates.push(index);
-    seen.add(value);
-  }
-  return duplicates;
-};
 
 const UPDATE_ITEM_FIELD_KEYS = [
   "name",
@@ -244,6 +236,18 @@ export const reorderItemsInputSchema = z
   });
 
 export type ReorderItemsInput = z.infer<typeof reorderItemsInputSchema>;
+
+function duplicateIndexes(values: readonly string[]): number[] {
+  const seen = new Set<string>();
+  const duplicates: number[] = [];
+  for (let index = 0; index < values.length; index++) {
+    const value = values[index];
+    if (!value) continue;
+    if (seen.has(value)) duplicates.push(index);
+    seen.add(value);
+  }
+  return duplicates;
+}
 
 const validateItemDateScope = (
   value: {

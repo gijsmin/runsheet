@@ -169,8 +169,12 @@ describe("registerGcpPubSubPushRoute", () => {
     expect(onInvalidMessage).toHaveBeenCalledTimes(1);
   });
 
-  it("returns 204 when no handler is registered for a known topic", async () => {
-    const instance = await start({ handlers: {} as PubSubHandlers });
+  it("returns 204 and reports when no handler is registered for a known topic", async () => {
+    const onUnhandledTopic = vi.fn();
+    const instance = await start({
+      handlers: {} as PubSubHandlers,
+      onUnhandledTopic,
+    });
 
     const response = await post(instance, {
       message: {
@@ -181,6 +185,9 @@ describe("registerGcpPubSubPushRoute", () => {
     });
 
     expect(response.statusCode).toBe(204);
+    expect(onUnhandledTopic).toHaveBeenCalledWith({
+      topic: "workspaceMemberInvited",
+    });
   });
 
   it("propagates a handler error as a non-2xx response so GCP redelivers", async () => {

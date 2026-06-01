@@ -19,6 +19,7 @@ export type RelatedAttendeesRepository = ReturnType<
 
 /** Repository factory for the `related_attendees` table. */
 export const createRelatedAttendeesRepository = (db: DbClient) => ({
+  /** Inserts one attendee-to-attendee relation row. */
   create: (input: CreateRelatedAttendeeInput): Promise<RelatedAttendee> =>
     db
       .insert(relatedAttendees)
@@ -35,6 +36,7 @@ export const createRelatedAttendeesRepository = (db: DbClient) => ({
         return row;
       }),
 
+  /** Finds a relation row by id without applying attendee lifecycle filters. */
   findById: (id: string): Promise<RelatedAttendee | null> =>
     db
       .select()
@@ -43,7 +45,7 @@ export const createRelatedAttendeesRepository = (db: DbClient) => ({
       .limit(1)
       .then(([row]) => row ?? null),
 
-  /** Finds the relation row for a specific (attendee, related attendee) pair, if any. */
+  /** Finds the relation row for a specific attendee pair, if any. */
   findByPair: (args: {
     attendeeId: string;
     relatedAttendeeId: string;
@@ -60,6 +62,7 @@ export const createRelatedAttendeesRepository = (db: DbClient) => ({
       .limit(1)
       .then(([row]) => row ?? null),
 
+  /** Lists relation rows keyed by primary attendee id for request-scoped batching. */
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
   }): Promise<RelatedAttendee[]> => {

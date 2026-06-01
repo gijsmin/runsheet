@@ -514,7 +514,11 @@ const toActivityLogRow = (
 
 const required = <T>(value: T | null, field: string): T => {
   if (value === null) {
-    throw new Error(`activityLog.listForMemberActivityPage: missing ${field}`);
+    return throwRepoInvariant(
+      "activityLog",
+      "listForMemberActivityPage",
+      `missing ${field}`,
+    );
   }
   return value;
 };

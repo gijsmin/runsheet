@@ -1,7 +1,7 @@
 # packages/builder
 
 Area type: build
-Tracked source files: 10
+Tracked source files: 11
 
 ## Validation Commands
 
@@ -13,22 +13,34 @@ Tracked source files: 10
 
 ### Utilities
 
-- [ ] src/docker.ts
-- [ ] src/index.ts
-- [ ] src/node-bundle.ts
-- [ ] src/package-external.ts
-- [ ] src/script-runner.ts
-- [ ] src/workspace-root.ts
+- [x] src/docker.ts
+  - Reviewed Docker bundle wrapper and entry-point compatibility; no useful changes needed.
+- [x] src/index.ts
+  - Exported the new `BuildScriptsOptions` type and reviewed package boundary.
+- [x] src/node-bundle.ts
+  - Reviewed esbuild config, externalization plugin wiring, Sentry sourcemap hook, and output cleanup; no useful changes needed.
+- [x] src/package-external.ts
+  - Reviewed package-name parsing, built-in handling, app aliases, and workspace bundling; no useful changes needed.
+- [x] src/script-runner.ts
+  - Added optional argv injection for testable build-step selection while preserving the `process.argv` default.
+- [x] src/workspace-root.ts
+  - Reviewed workspace-root lookup behavior; no useful changes needed.
 
 ### Tests
 
-- [ ] src/package-external.test.ts
+- [x] src/package-external.test.ts
+  - Reviewed externalization coverage; no useful changes needed.
+- [x] src/script-runner.test.ts
+  - Added coverage for default all-step execution and flag-selected execution.
 
 ### Config/build
 
-- [ ] package.json
-- [ ] tsconfig.json
-- [ ] vitest.config.ts
+- [x] package.json
+  - Reviewed exports, dependencies, and validation scripts; no useful changes needed.
+- [x] tsconfig.json
+  - Reviewed package TypeScript include/build-info config; no useful changes needed.
+- [x] vitest.config.ts
+  - Reviewed unit-test config; no useful changes needed.
 
 ## Excluded Files
 
@@ -36,11 +48,11 @@ Tracked source files: 10
 
 ## Area Verification
 
-- [ ] Local validation command completed where possible
-- [ ] Scripts, package exports, and CI command compatibility reviewed
-- [ ] Environment variables and secret handling reviewed
-- [ ] Generated files and build outputs remain excluded
-- [ ] No unused config, duplicated config, or stale commands remain
+- [x] Local validation command completed where possible
+- [x] Scripts, package exports, and CI command compatibility reviewed
+- [x] Environment variables and secret handling reviewed
+- [x] Generated files and build outputs remain excluded
+- [x] No unused config, duplicated config, or stale commands remain
 
 ## Progress Rules
 
@@ -253,10 +265,16 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/builder are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/builder are documented
+
+## Batch Notes
+
+- Batch 1 reviewed every builder source, test, and config file.
+- Source changes: `buildScripts` accepts optional argv injection for testability, `BuildScriptsOptions` is exported, and `src/script-runner.test.ts` covers default/all-step and flag-selected execution.
+- Validation: `pnpm --filter @runsheet/builder typecheck`, `pnpm --filter @runsheet/builder lint`, `pnpm --filter @runsheet/builder test` (2 files, 5 tests), `pnpm --filter @runsheet/builder format:fix`, and `pnpm knip` passed.

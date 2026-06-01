@@ -19,6 +19,7 @@ export type AttendeeNotesRepository = ReturnType<
 
 /** Repository factory for the `attendee_notes` table. */
 export const createAttendeeNotesRepository = (db: DbClient) => ({
+  /** Inserts one attendee note row. */
   create: (input: CreateAttendeeNoteInput): Promise<AttendeeNote> =>
     db
       .insert(attendeeNotes)
@@ -35,6 +36,7 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
         return row;
       }),
 
+  /** Finds a note by id without filtering soft-deleted rows. */
   findById: (id: string): Promise<AttendeeNote | null> =>
     db
       .select()
@@ -43,6 +45,7 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
       .limit(1)
       .then(([row]) => row ?? null),
 
+  /** Lists notes for attendees, excluding soft-deleted rows by default. */
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
     includeDeleted?: boolean;
@@ -57,6 +60,7 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
       .orderBy(asc(attendeeNotes.attendeeId), asc(attendeeNotes.createdAt));
   },
 
+  /** Updates a note body and optional updater id. */
   update: (args: {
     id: string;
     body: string;
@@ -84,6 +88,7 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
         return row;
       }),
 
+  /** Soft-deletes a note by stamping `deletedAt` and optional updater id. */
   softDelete: (args: {
     id: string;
     deletedAt?: Date;

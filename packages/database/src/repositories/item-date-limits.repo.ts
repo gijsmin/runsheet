@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { eventDates } from "../schema/event-dates";
 import {
   type ItemDateLimit,
@@ -135,10 +135,10 @@ export const createItemDateLimitsRepository = (db: DbClient) => ({
 
   /** Returns whether any per-date limit rows exist for the given item. */
   countForItem: async (itemId: string): Promise<number> => {
-    const rows = await db
-      .select({ eventDateId: itemDateLimits.eventDateId })
+    const [row] = await db
+      .select({ value: count() })
       .from(itemDateLimits)
       .where(eq(itemDateLimits.itemId, itemId));
-    return rows.length;
+    return Number(row?.value ?? 0);
   },
 });
