@@ -15,25 +15,32 @@ Tracked source files: 7
 
 ### Config/build
 
-- [ ] check-agent-parity.mjs
-- [ ] check-pubsub-registry-sync.mjs
-- [ ] check-required-env.mjs
-- [ ] check-storybook-boundaries.mjs
-- [ ] check-storybook-coverage.mjs
-- [ ] run-storybook-keepalive.mjs
-- [ ] storybook-coverage.config.mjs
+- [x] check-agent-parity.mjs
+- [x] check-pubsub-registry-sync.mjs
+- [x] check-required-env.mjs
+- [x] check-storybook-boundaries.mjs
+- [x] check-storybook-coverage.mjs
+- [x] run-storybook-keepalive.mjs
+- [x] storybook-coverage.config.mjs
 
 ## Excluded Files
 
 - None.
 
+## Batch Notes
+
+- Reviewed all tracked root scripts and the Storybook coverage config under the shared config/build template.
+- Verified diagnostic `console.log`/`console.error`/`console.warn` calls are intentional CLI output and failure reporting.
+- No source cleanup was useful: the scripts are small, command-specific guards; extracting shared helpers would add indirection without removing meaningful duplication.
+- Validation passed: `pnpm ai:check`, `pnpm check:storybook-boundaries`, `pnpm check:storybook-coverage`, `pnpm check:pubsub-sync`, `pnpm check:required-env`.
+
 ## Area Verification
 
-- [ ] Local validation command completed where possible
-- [ ] Scripts, package exports, and CI command compatibility reviewed
-- [ ] Environment variables and secret handling reviewed
-- [ ] Generated files and build outputs remain excluded
-- [ ] No unused config, duplicated config, or stale commands remain
+- [x] Local validation command completed where possible
+- [x] Scripts, package exports, and CI command compatibility reviewed
+- [x] Environment variables and secret handling reviewed
+- [x] Generated files and build outputs remain excluded
+- [x] No unused config, duplicated config, or stale commands remain
 
 ## Progress Rules
 
@@ -246,10 +253,10 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for scripts are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for scripts are documented

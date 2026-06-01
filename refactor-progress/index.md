@@ -195,7 +195,7 @@ The refactor is complete only when:
 | 15 | packages/ui | package-ui.md | 104 | 104 | Complete |
 | 16 | apps/dashboard | app-dashboard.md | 1117 | 1117 | Complete |
 | 17 | apps/web | app-web.md | 61 | 61 | Complete |
-| 18 | scripts | tooling-scripts.md | 7 | 0 | Not started |
+| 18 | scripts | tooling-scripts.md | 7 | 7 | Complete |
 | 19 | .github | github.md | 6 | 0 | Not started |
 | 20 | infra | infra.md | 149 | 0 | Not started |
 | 21 | .claude and .codex | agent-config.md | 53 | 0 | Not started |
