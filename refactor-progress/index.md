@@ -178,7 +178,7 @@ The refactor is complete only when:
 
 | Order | Area | Checklist | Files | Reviewed | Status |
 | ---: | --- | --- | ---: | ---: | --- |
-| 1 | packages/tsconfig | package-tsconfig.md | 4 | 0 | Not started |
+| 1 | packages/tsconfig | package-tsconfig.md | 4 | 4 | Complete |
 | 2 | packages/config | package-config.md | 20 | 0 | Not started |
 | 3 | packages/i18n | package-i18n.md | 30 | 0 | Not started |
 | 4 | packages/i18n2 | package-i18n2.md | 18 | 0 | Not started |

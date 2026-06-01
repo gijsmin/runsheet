@@ -11,13 +11,17 @@ Tracked source files: 4
 
 ### Utilities
 
-- [ ] base.json
-- [ ] node.json
-- [ ] react.json
+- [x] base.json
+  - Reviewed, no useful changes needed.
+- [x] node.json
+  - Reviewed, no useful changes needed.
+- [x] react.json
+  - Reviewed, no useful changes needed.
 
 ### Config/build
 
-- [ ] package.json
+- [x] package.json
+  - Reviewed, no useful changes needed.
 
 ## Excluded Files
 
@@ -25,10 +29,10 @@ Tracked source files: 4
 
 ## Area Verification
 
-- [ ] Root validation completed where possible
-- [ ] Package manager, TypeScript, Biome, Turbo, and workspace conventions reviewed
-- [ ] No generated files, lockfiles, or secret env files edited directly
-- [ ] CI/build/test compatibility reviewed
+- [x] Root validation completed where possible
+- [x] Package manager, TypeScript, Biome, Turbo, and workspace conventions reviewed
+- [x] No generated files, lockfiles, or secret env files edited directly
+- [x] CI/build/test compatibility reviewed
 
 ## Progress Rules
 
@@ -241,10 +245,17 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for packages/tsconfig are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for packages/tsconfig are documented
+
+## Batch Notes
+
+- Batch 1 reviewed all 4 files. No source changes were useful.
+- Validation: `pnpm verify:fast` passed.
+- Formatting note: progress Markdown files are ignored by Biome, so `pnpm exec biome check refactor-progress/package-tsconfig.md refactor-progress/index.md` processed 0 files.
+- Remaining risks: none known for this area.
