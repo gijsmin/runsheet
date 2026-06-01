@@ -45,7 +45,13 @@ export const PartnerFormFields = ({
           }
         >
           <SelectTrigger>
-            <SelectValue placeholder={t("partners.placeholders.type")} />
+            <SelectValue placeholder={t("partners.placeholders.type")}>
+              {(value) =>
+                value
+                  ? t(partnerTypeLabelKey(value as PartnerDraft["type"]))
+                  : null
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {PARTNER_TYPE_VALUES.map((type) => (
