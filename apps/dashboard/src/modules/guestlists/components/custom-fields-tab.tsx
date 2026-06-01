@@ -13,49 +13,23 @@ import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "@runsheet/i18n";
-import { Badge } from "@runsheet/ui/components/ui/badge";
 import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from "@runsheet/ui/components/ui/dropdown-menu";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@runsheet/ui/components/ui/empty";
 import { Switch } from "@runsheet/ui/components/ui/switch";
-import { cn } from "@runsheet/ui/lib/utils";
-import {
-  ArchiveIcon,
-  ArrowDownIcon,
-  ArrowUpIcon,
-  GripVerticalIcon,
-  ListPlusIcon,
-  MoreHorizontalIcon,
-  PlusIcon,
-  RotateCcwIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { ButtonLink } from "@/components/routing/button-link";
 import type {
   CustomFieldRecord,
   GuestlistRecord,
 } from "@/modules/guestlists/api/use-guestlists";
-import { fieldTypeLabel } from "@/modules/guestlists/lib/custom-field-form";
-import { parseOptionDrafts } from "@/modules/guestlists/lib/guestlist-form";
+import {
+  CustomFieldRow,
+  FieldDragPreview,
+} from "@/modules/guestlists/components/custom-fields-tab/custom-field-row";
+import { CustomFieldsEmptyState } from "@/modules/guestlists/components/custom-fields-tab/custom-fields-empty-state";
+import { CustomFieldsUpgradeBanner } from "@/modules/guestlists/components/custom-fields-tab/custom-fields-upgrade-banner";
 
 type CustomFieldsTabProps = {
   guestlist: GuestlistRecord;
@@ -154,7 +128,6 @@ export const CustomFieldsTab = ({
   }
 
   const hasArchivedFields = archivedCount > 0;
-  const showArchivedToggleVisible = hasArchivedFields;
   const hiddenArchivedState = hasArchivedFields && !showArchived;
 
   return (
@@ -169,7 +142,7 @@ export const CustomFieldsTab = ({
           </p>
         </div>
         <div className="flex items-center justify-end gap-2 sm:shrink-0">
-          {showArchivedToggleVisible ? (
+          {hasArchivedFields ? (
             <label
               htmlFor={showArchivedId}
               className="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-1.5 text-text-2 text-xs"
@@ -197,45 +170,11 @@ export const CustomFieldsTab = ({
       </div>
 
       {!customFieldsEnabled ? (
-        <div className="flex items-center gap-3 rounded-xl border border-brand/20 bg-brand-soft p-3 text-brand-soft-fg">
-          <SparklesIcon className="size-3.5" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium text-xs">
-              {t("guestlists.plan.customFieldsUnavailableTitle")}
-            </p>
-            <p className="text-or">
-              {t("guestlists.plan.customFieldsUnavailableDescription")}
-            </p>
-          </div>
-          <ButtonLink
-            to="/$workspaceSlug/settings/billing"
-            params={{ workspaceSlug }}
-            size="sm"
-            variant="outline"
-          >
-            {t("guestlists.actions.upgrade")}
-          </ButtonLink>
-        </div>
+        <CustomFieldsUpgradeBanner workspaceSlug={workspaceSlug} />
       ) : null}
 
       {fields.length === 0 ? (
-        <Empty className="min-h-0 gap-2 px-2 py-6">
-          <EmptyHeader className="gap-1.5">
-            <EmptyMedia variant="icon" className="size-8 [&_svg]:size-4">
-              <ListPlusIcon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle className="text-sm font-medium">
-              {hiddenArchivedState
-                ? t("guestlists.customFields.hiddenArchivedTitle")
-                : t("guestlists.customFields.emptyTitle")}
-            </EmptyTitle>
-            <EmptyDescription className="max-w-sm text-xs text-text-3">
-              {hiddenArchivedState
-                ? t("guestlists.customFields.hiddenArchivedDescription")
-                : t("guestlists.customFields.emptyDescription")}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <CustomFieldsEmptyState hiddenArchivedState={hiddenArchivedState} />
       ) : (
         <DndContext
           sensors={sensors}
@@ -275,171 +214,5 @@ export const CustomFieldsTab = ({
     </div>
   );
 };
-
-const CustomFieldRow = ({
-  field,
-  canManage,
-  canSort,
-  customFieldsEnabled,
-  onEdit,
-  onArchive,
-  onRestore,
-  onMoveUp,
-  onMoveDown,
-}: {
-  field: CustomFieldRecord;
-  canManage: boolean;
-  canSort: boolean;
-  customFieldsEnabled: boolean;
-  onEdit: () => void;
-  onArchive: () => void;
-  onRestore: () => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-}) => {
-  const t = useTranslation();
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: field.id, disabled: !canSort });
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-      }}
-      className={cn(
-        "grid grid-cols-[24px_minmax(0,1fr)_auto_28px] items-center gap-3 rounded-md border border-border-1 bg-surface px-2.5 py-2 transition-colors hover:bg-hover",
-        field.status === "ARCHIVED" && "opacity-70",
-        isDragging && "relative z-10 shadow-sm",
-      )}
-    >
-      <button
-        type="button"
-        className="grid size-6 place-items-center rounded text-text-4 hover:bg-muted hover:text-text-2 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={!canSort}
-        aria-label={t("guestlists.customFields.dragAria", {
-          name: field.label,
-        })}
-        {...attributes}
-        {...listeners}
-      >
-        <GripVerticalIcon className="size-3.5" aria-hidden="true" />
-      </button>
-      <button type="button" className="min-w-0 text-left" onClick={onEdit}>
-        <span className="truncate font-medium text-foreground text-sm">
-          {field.label}
-          {field.required ? (
-            <span className="ml-1 text-destructive">*</span>
-          ) : null}
-        </span>
-      </button>
-      <div className="flex flex-wrap justify-end gap-1.5">
-        <Badge variant="outline" className="rounded-md font-normal">
-          {fieldTypeLabel(field.type, t)}
-        </Badge>
-        {field.sticky ? (
-          <Badge variant="outline" className="rounded-md font-normal">
-            {t("guestlists.customFields.pinnedBadge")}
-          </Badge>
-        ) : null}
-        {field.defaultValue !== null && field.defaultValue !== undefined ? (
-          <Badge variant="outline" className="rounded-md font-normal">
-            {t("guestlists.customFields.defaultBadge")}
-          </Badge>
-        ) : null}
-        {optionCount(field) > 0 ? (
-          <Badge variant="outline" className="rounded-md font-normal">
-            {t("guestlists.customFields.optionsBadge", {
-              count: optionCount(field),
-            })}
-          </Badge>
-        ) : null}
-        {field.status === "ARCHIVED" ? (
-          <Badge
-            variant="outline"
-            className="rounded-md font-normal text-text-3"
-          >
-            {t("guestlists.customFields.archivedBadge")}
-          </Badge>
-        ) : null}
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={t("guestlists.customFields.actionsAria", {
-                name: field.label,
-              })}
-            />
-          }
-        >
-          <MoreHorizontalIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem disabled={!canSort} onClick={onMoveUp}>
-            <ArrowUpIcon aria-hidden="true" />
-            {t("guestlists.actions.moveUp")}
-            <DropdownMenuShortcut>
-              {t("guestlists.actions.moveUpShortcut")}
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canSort} onClick={onMoveDown}>
-            <ArrowDownIcon aria-hidden="true" />
-            {t("guestlists.actions.moveDown")}
-            <DropdownMenuShortcut>
-              {t("guestlists.actions.moveDownShortcut")}
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          {field.status === "ACTIVE" ? (
-            <DropdownMenuItem
-              disabled={!canManage || !customFieldsEnabled}
-              variant="destructive"
-              onClick={onArchive}
-            >
-              <ArchiveIcon aria-hidden="true" />
-              {t("guestlists.actions.archiveField")}
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={!canManage || !customFieldsEnabled}
-              onClick={onRestore}
-            >
-              <RotateCcwIcon aria-hidden="true" />
-              {t("guestlists.actions.restoreField")}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
-};
-
-const FieldDragPreview = ({ field }: { field: CustomFieldRecord }) => {
-  const t = useTranslation();
-  return (
-    <div className="flex w-96 items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3 shadow-sm">
-      <span className="truncate font-semibold text-foreground text-sm">
-        {field.label}
-      </span>
-      <Badge variant="outline" className="rounded-md">
-        {fieldTypeLabel(field.type, t)}
-      </Badge>
-    </div>
-  );
-};
-
-const optionCount = (field: CustomFieldRecord): number =>
-  parseOptionDrafts(field.options).length;
 
 const byId = (field: CustomFieldRecord): string => field.id;

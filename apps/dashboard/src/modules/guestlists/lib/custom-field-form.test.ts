@@ -3,6 +3,7 @@ import { AppError, type AppErrorCode } from "@/lib/app-error";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 import {
   applyFieldErrorsToForm,
+  customFieldOptionCount,
   defaultValuePlaceholder,
   draftToCreateInput,
   draftToUpdateInput,
@@ -106,6 +107,22 @@ describe("fieldTypeLabel", () => {
       "guestlists.types.MULTI_SELECT",
     );
     expect(fieldTypeLabel("CHECKBOX", t)).toBe("guestlists.types.CHECKBOX");
+  });
+});
+
+describe("customFieldOptionCount", () => {
+  it("counts parsed select options and ignores null option lists", () => {
+    expect(
+      customFieldOptionCount(
+        buildField({
+          options: [
+            { value: "wine", label: "Wine" },
+            { value: "beer", label: "Beer" },
+          ] as unknown as CustomFieldRecord["options"],
+        }),
+      ),
+    ).toBe(2);
+    expect(customFieldOptionCount(buildField({ options: null }))).toBe(0);
   });
 });
 
