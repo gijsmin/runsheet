@@ -167,9 +167,6 @@ export const PartnersListView = ({
             />
             <DataTable.Table />
           </DataTable.Body>
-          <DataTable.Footer className="hidden px-5 py-3 text-text-3 text-xxs md:flex">
-            {t("partners.list.countLabel", { count: counts.all })}
-          </DataTable.Footer>
         </DataTable.Root>
       </WorkspacePaneBody>
     </>

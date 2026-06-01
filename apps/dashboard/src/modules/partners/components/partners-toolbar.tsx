@@ -18,7 +18,6 @@ import {
 import { cn } from "@runsheet/ui/lib/utils";
 import { FilterIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { WorkspaceListSearchAndTabs } from "@/components/layout/workspace-list-search-and-tabs";
 import type {
   PartnerStatusTab,
   PartnersListSearch,
@@ -130,25 +129,27 @@ export const PartnersToolbar = ({
         </Sheet>
       </div>
 
-      {/* Desktop/tablet: search + status tabs (shared strip) then the type
-          filter row. Hidden on mobile, where the sheet above owns the filters. */}
-      <div className="hidden md:block">
-        <WorkspaceListSearchAndTabs
-          search={searchValue}
-          filter={search.status}
-          filterValues={STATUS_TAB_VALUES}
-          searchPlaceholder={t("partners.list.searchPlaceholder")}
-          filterAriaLabel={t("partners.filters.statusLabel")}
-          getFilterLabel={statusLabel}
-          onSearchChange={setSearchValue}
-          onFilterChange={(status) => onSearchChange({ ...search, status })}
+      {/* Desktop/tablet: one cohesive toolbar row — search grows, status tabs
+          and the type filter sit inline, and the live count is pinned right.
+          Hidden on mobile, where the sheet above owns the filters. */}
+      <div className="hidden items-center gap-2 border-border-1 border-b bg-surface-2 p-2.5 md:flex">
+        <SearchField
+          value={searchValue}
+          placeholder={t("partners.list.searchPlaceholder")}
+          onChange={setSearchValue}
         />
-        <div className="flex items-center gap-2 border-border-1 border-b bg-surface-2 px-2.5 py-2">
-          <TypeSelect
-            value={search.type}
-            onChange={(type) => onSearchChange({ ...search, type })}
-          />
-        </div>
+        <StatusSegmented
+          value={search.status}
+          getLabel={statusLabel}
+          onChange={(status) => onSearchChange({ ...search, status })}
+        />
+        <TypeSelect
+          value={search.type}
+          onChange={(type) => onSearchChange({ ...search, type })}
+        />
+        <span className="shrink-0 whitespace-nowrap pl-1 text-text-3 text-xxs tabular-nums">
+          {t("partners.list.countLabel", { count: counts[search.status] })}
+        </span>
       </div>
     </div>
   );
