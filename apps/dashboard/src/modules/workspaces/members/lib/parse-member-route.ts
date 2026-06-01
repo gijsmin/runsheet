@@ -7,11 +7,6 @@ export type MembersDrawerRoute =
     }
   | { kind: "invitation"; invitationId: string; tab: "details" | "activity" };
 
-export type OpenMembersDrawerRoute = Exclude<
-  MembersDrawerRoute,
-  { kind: "list" }
->;
-
 const INVITATIONS_SEGMENT = "invitations";
 const ACTIVITY_SEGMENT = "activity";
 

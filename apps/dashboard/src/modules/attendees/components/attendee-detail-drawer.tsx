@@ -46,7 +46,7 @@ import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists"
 type GuestlistOption = { id: string; name: string };
 
 /** Activity-feed slice the Activity tab renders (owned by the pane container). */
-export type AttendeeActivityState = {
+type AttendeeActivityState = {
   rows: readonly AttendeeActivityNode[];
   totalCount: number | null;
   fetching: boolean;

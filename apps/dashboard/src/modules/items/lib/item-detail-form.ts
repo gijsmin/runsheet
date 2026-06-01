@@ -5,7 +5,7 @@ import type { ItemDraft, ItemTab } from "@/modules/items/components/types";
 
 type Translate = ReturnType<typeof useTranslation>;
 
-export type ItemErrorField =
+type ItemErrorField =
   | "name"
   | "form"
   | "availability"
@@ -13,7 +13,7 @@ export type ItemErrorField =
   | "perDateLimits"
   | "guestlists";
 
-export type ItemErrors = Partial<Record<ItemErrorField, string>>;
+type ItemErrors = Partial<Record<ItemErrorField, string>>;
 
 /**
  * Per-field validation for an item draft. Covers the Details name guard plus

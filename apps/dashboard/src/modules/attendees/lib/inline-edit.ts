@@ -1,10 +1,9 @@
 /**
  * Pure, framework-free commit/cancel state machine for a single click-to-edit
- * inline field (USER-DIRECTED REFACTOR: read-first attendee detail). The Overview
- * detail grid renders each value as read text by default; clicking it enters edit
- * mode on THIS field only. Enter/blur commit, Escape cancels. These helpers own
- * the transitions and the per-commit decision so the inline-edit components stay
- * thin and the rules are unit-tested in isolation.
+ * inline field. The attendee detail surface renders each value as read text by
+ * default; clicking it enters edit mode on one field only. Enter/blur commit,
+ * Escape cancels. These helpers own the transitions and per-commit decision so
+ * the inline-edit components stay thin and unit-testable.
  *
  * A field holds an opaque draft value of type `T` (a string for text/email/date,
  * a `string | null` for selects). `getInlineCommit` decides, per commit, whether
@@ -15,7 +14,7 @@
  */
 
 /** Read vs active-edit mode for one inline field. */
-export type InlineEditMode = "read" | "edit";
+type InlineEditMode = "read" | "edit";
 
 /** State of one inline field: its mode, the in-flight draft, and any inline error. */
 export type InlineEditState<T> = {
@@ -110,12 +109,6 @@ export const inlineTextValueEquals = (
   next: string | null,
   stored: string | null,
 ): boolean => (next ?? "") === (stored ?? "");
-
-/* -------------------------------------------------------------------------- *
- * Value normalization for the attendee identity inline fields (name/email).
- * Custom-field inline values reuse `normalizeAttendeeCustomFieldValue` through
- * `attendee-detail-fields.ts`; these cover the two core fields the grid edits.
- * -------------------------------------------------------------------------- */
 
 const ATTENDEE_NAME_MAX_LENGTH = 120;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

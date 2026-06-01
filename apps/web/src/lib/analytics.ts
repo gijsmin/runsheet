@@ -5,13 +5,12 @@
  * params for the future submission payload.
  */
 
+/** Stable data-event names emitted by interactive marketing controls. */
 export const EVENTS = {
   earlyAccessClick: "early_access_click",
   earlyAccessSubmit: "early_access_submit",
   languageSwitch: "language_switch",
 } as const;
-
-export type AnalyticsEvent = (typeof EVENTS)[keyof typeof EVENTS];
 
 const UTM_KEYS = [
   "utm_source",

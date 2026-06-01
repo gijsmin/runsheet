@@ -34,7 +34,6 @@ Reuse these — do not introduce parallel utilities:
 - [`apps/dashboard/src/storybook/decorators/AppStoryProvider.tsx`](../../apps/dashboard/src/storybook/decorators/AppStoryProvider.tsx) — wires urql, `RouterContextProvider` (via [`createMockRouter`](../../apps/dashboard/src/storybook/utils/createMockRouter.tsx)), optional `WorkspaceProvider` / `EventProvider`, and the `Toaster`. Configurable via `parameters.app: { route?, appBootstrap?, user?, workspace?, event?, permissions? }`.
 - [`apps/dashboard/src/storybook/mocks/data.ts`](../../apps/dashboard/src/storybook/mocks/data.ts) — `STORYBOOK_ROUTE`, `STORYBOOK_WORKSPACE_PERMISSIONS`, `STORYBOOK_EVENT_PERMISSIONS`.
 - [`apps/dashboard/src/storybook/mocks/factories.ts`](../../apps/dashboard/src/storybook/mocks/factories.ts) — `createMockFile`, `createMockUser`, `createMockWorkspaceRole`, `createMockWorkspace`, `createMockMembershipWorkspace`, `createMockWorkspaceMembership`, `createMockEvent`, `createMockEventsIndexEvent`, `createMockGuestlist`, `createMockWorkspaceBilling`, `createMockWorkspaceBillingUsage`, `createMockPlan`.
-- [`apps/dashboard/src/storybook/mocks/handlers.ts`](../../apps/dashboard/src/storybook/mocks/handlers.ts) — MSW handlers for guestlists page.
 
 **New factories likely needed during Phase 6** (do not create until the batch using them lands):
 - `createMockWorkspaceMember` — for member-list and role-detail-assigned-users stories. Should compose `createMockUser` + role/status/joinedAt fields.

@@ -55,6 +55,7 @@ export type ItemDisplayMetadata = {
   quantityLimit: number | null;
 };
 
+/** Builds a fresh item draft with the default UI category, icon, color, and rules. */
 export const emptyItemDraft = (): ItemDraft => ({
   name: "",
   description: "",
@@ -76,6 +77,7 @@ export const emptyItemDraft = (): ItemDraft => ({
   guestlistIds: [],
 });
 
+/** Converts a loaded item record into the editor draft shape. */
 export const draftFromItem = (item: ItemSettingsRecord): ItemDraft => {
   const flags = assignmentFlagsFromScope(item.assignmentScope);
   const dates = dateScopeFromItem(item.dates);
@@ -112,6 +114,7 @@ const perDateLimitsFromItem = (
     .map((entry) => ({ eventDateId: entry.eventDate.id, limit: entry.limit }));
 };
 
+/** Filters settings items by status and normalized search text. */
 export const filterItemsForSettings = <TItem extends ItemSettingsRecord>(
   items: readonly TItem[],
   filter: ItemFilter,
@@ -128,18 +131,7 @@ export const filterItemsForSettings = <TItem extends ItemSettingsRecord>(
   });
 };
 
-export const countItemsByStatus = (
-  items: readonly ItemSettingsRecord[],
-): { active: number; archived: number } => {
-  let active = 0;
-  let archived = 0;
-  for (const item of items) {
-    if (item.status === "ACTIVE") active += 1;
-    if (item.status === "ARCHIVED") archived += 1;
-  }
-  return { active, archived };
-};
-
+/** Derives the display metadata shared by item rows and the editor header. */
 export const getItemDisplayMetadata = (
   item: ItemSettingsRecord,
 ): ItemDisplayMetadata => ({
@@ -152,6 +144,7 @@ export const getItemDisplayMetadata = (
   quantityLimit: item.quantityLimit,
 });
 
+/** Converts an item draft into the create mutation input payload. */
 export const draftToCreateInput = (
   draft: ItemDraft,
 ): VariablesOf<typeof CreateItemMutation>["input"] => {
@@ -182,6 +175,7 @@ export const draftToCreateInput = (
   };
 };
 
+/** Converts an item draft into the update mutation input payload. */
 export const draftToUpdateInput = (
   draft: ItemDraft,
 ): VariablesOf<typeof UpdateItemMutation>["input"] => {

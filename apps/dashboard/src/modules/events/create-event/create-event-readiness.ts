@@ -1,5 +1,6 @@
 import type { CreateEventFormState, CreateEventReadiness } from "./types";
 
+/** Derives the first create-event step that still needs attention. */
 export const getCreateEventReadiness = (
   state: CreateEventFormState,
 ): CreateEventReadiness => {
@@ -22,7 +23,7 @@ export const getCreateEventReadiness = (
   return "basics";
 };
 
-export const hasDateError = (date: {
+const hasDateError = (date: {
   startsAt: Date | null;
   endsAt: Date | null;
 }): boolean => {

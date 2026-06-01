@@ -14,6 +14,7 @@ export type WorkerServerOptions = {
   shutdownObservability?: () => Promise<void>;
 };
 
+/** Starts the worker's health, Pub/Sub push, and over-limit runtimes. */
 export const start = async (
   options: WorkerServerOptions = {},
 ): Promise<void> => {

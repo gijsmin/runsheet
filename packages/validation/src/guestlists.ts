@@ -98,7 +98,7 @@ export const guestlistColorSchema = z
   )
   .nullable();
 
-export const customFieldLabelSchema = z.string().trim().min(1).max(120);
+const customFieldLabelSchema = z.string().trim().min(1).max(120);
 
 export const customFieldKeySchema = z
   .string()
@@ -279,9 +279,11 @@ export type ReorderCustomFieldsInput = z.infer<
   typeof reorderCustomFieldsInputSchema
 >;
 
+/** Normalizes a guestlist code prefix to its canonical uppercase form. */
 export const normalizeGuestlistCodePrefix = (value: string): string =>
   value.trim().toUpperCase();
 
+/** Normalizes short or full hex guestlist colors to uppercase `#RRGGBB`. */
 export const normalizeGuestlistColor = (value: string): string => {
   const trimmed = value.trim().toUpperCase();
   const short = /^#([A-F0-9])([A-F0-9])([A-F0-9])$/.exec(trimmed);
@@ -308,9 +310,11 @@ const toAsciiKeyBase = (
   return (stripped || fallback).slice(0, maxLength);
 };
 
+/** Builds a URL-safe guestlist slug base from arbitrary text. */
 export const toGuestlistSlugBase = (value: string): string =>
   toAsciiKeyBase(value, "-", "guestlist", GUESTLIST_SLUG_MAX_LENGTH);
 
+/** Yields deterministic guestlist slug candidates with numeric suffixes. */
 export function* guestlistSlugCandidates(
   value: string,
   maxAttempts = 5,
@@ -323,6 +327,7 @@ export function* guestlistSlugCandidates(
   }
 }
 
+/** Builds a fixed-length guestlist code prefix base from arbitrary text. */
 export const toGuestlistCodePrefixBase = (value: string): string => {
   const normalized = value
     .normalize("NFD")
@@ -334,9 +339,11 @@ export const toGuestlistCodePrefixBase = (value: string): string => {
     .padEnd(GUESTLIST_CODE_PREFIX_LENGTH, "X");
 };
 
+/** Builds a snake_case custom-field key from a label. */
 export const generateCustomFieldKey = (label: string): string =>
   toAsciiKeyBase(label, "_", "field", CUSTOM_FIELD_KEY_MAX_LENGTH);
 
+/** Builds a unique snake_case custom-field option value from a label. */
 export const generateCustomFieldOptionValue = (
   label: string,
   existingValues: ReadonlySet<string> = new Set(),
@@ -361,6 +368,7 @@ export const generateCustomFieldOptionValue = (
   }
 };
 
+/** Normalizes custom-field options and generates missing option values. */
 export const normalizeCustomFieldOptions = (
   options: readonly CustomFieldOptionInput[],
 ): CustomFieldOption[] => {
@@ -384,6 +392,7 @@ export type CustomFieldDefinitionValidation =
   | { ok: true }
   | { ok: false; issues: { path: (string | number)[]; message: string }[] };
 
+/** Validates custom-field options and default values against the field type. */
 export const validateCustomFieldDefinition = (args: {
   type: CustomFieldType;
   options: readonly CustomFieldOption[] | null;
@@ -422,6 +431,7 @@ export const validateCustomFieldDefinition = (args: {
   return issues.length === 0 ? { ok: true } : { ok: false, issues };
 };
 
+/** Normalizes a custom-field default value according to its field type. */
 export const normalizeCustomFieldDefaultValue = (args: {
   type: CustomFieldType;
   options: readonly CustomFieldOption[];

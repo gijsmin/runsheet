@@ -8,8 +8,6 @@ export type RolesDrawerRoute =
       tab: "overview" | "permissions" | "assigned-users";
     };
 
-export type OpenRolesDrawerRoute = Exclude<RolesDrawerRoute, { kind: "list" }>;
-
 const NEW_SEGMENT = "new";
 const DUPLICATE_SEGMENT = "duplicate";
 const PERMISSIONS_SEGMENT = "permissions";

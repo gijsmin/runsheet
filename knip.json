@@ -7,6 +7,67 @@
     "@types/react",
     "@types/react-dom"
   ],
+  "workspaces": {
+    ".": {
+      "entry": [".claude/hooks/*.mjs"],
+      "ignoreBinaries": ["terraform"],
+      "ignoreDependencies": ["terraform"]
+    },
+    "apps/api": {
+      "entry": ["healthcheck.ts"],
+      "ignoreDependencies": [
+        "@google-cloud/opentelemetry-cloud-trace-propagator",
+        "@google-cloud/pubsub",
+        "@opentelemetry/auto-instrumentations-node",
+        "@opentelemetry/core",
+        "@opentelemetry/exporter-metrics-otlp-grpc",
+        "@opentelemetry/exporter-metrics-otlp-http",
+        "@opentelemetry/exporter-trace-otlp-grpc",
+        "@opentelemetry/exporter-trace-otlp-http",
+        "@opentelemetry/resources",
+        "@opentelemetry/sdk-metrics",
+        "@opentelemetry/sdk-node",
+        "@opentelemetry/sdk-trace-base",
+        "@opentelemetry/semantic-conventions",
+        "@sentry/node",
+        "@sentry/opentelemetry",
+        "pino",
+        "react-email",
+        "zod"
+      ]
+    },
+    "apps/web": {
+      "entry": ["src/router.tsx", "src/server.ts"]
+    },
+    "apps/worker": {
+      "entry": ["healthcheck.ts"],
+      "ignoreDependencies": [
+        "@google-cloud/opentelemetry-cloud-trace-propagator",
+        "@google-cloud/pubsub",
+        "@opentelemetry/auto-instrumentations-node",
+        "@opentelemetry/core",
+        "@opentelemetry/exporter-metrics-otlp-grpc",
+        "@opentelemetry/exporter-metrics-otlp-http",
+        "@opentelemetry/exporter-trace-otlp-grpc",
+        "@opentelemetry/exporter-trace-otlp-http",
+        "@opentelemetry/resources",
+        "@opentelemetry/sdk-metrics",
+        "@opentelemetry/sdk-node",
+        "@opentelemetry/sdk-trace-base",
+        "@opentelemetry/semantic-conventions",
+        "@sentry/node",
+        "@sentry/opentelemetry",
+        "drizzle-orm",
+        "pino",
+        "postgres",
+        "react",
+        "react-email",
+        "resend",
+        "stripe",
+        "zod"
+      ]
+    }
+  },
   "rules": {
     "duplicates": "off"
   }

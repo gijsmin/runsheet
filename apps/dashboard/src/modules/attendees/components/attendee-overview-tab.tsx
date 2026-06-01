@@ -44,7 +44,7 @@ const EMPTY_ACTOR_OPTIONS = new Map();
  * `screens/detail` RECENT ACTIVITY). Rows reuse the shared `ActivityRow`; the
  * drawer supplies the slice + a "View all" link to the Activity tab.
  */
-export type AttendeeActivityPreview = {
+type AttendeeActivityPreview = {
   workspaceSlug: string;
   rows: readonly AttendeeActivityNode[];
   viewAll: ReactNode;

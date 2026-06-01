@@ -7,25 +7,6 @@ type IconProps = SVGProps<SVGSVGElement>;
  * (`aria-hidden`); pass `aria-hidden={false}` + a `role`/`aria-label` to expose one.
  */
 
-/** Runsheet glyph — three run-sheet lines. Uses currentColor so the tile sets the hue. */
-export function LogoGlyph(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M6 8h12" />
-      <path d="M6 12h8.5" />
-      <path d="M6 16h5" />
-    </svg>
-  );
-}
-
 /** Right arrow with angled tail, used on primary CTAs. */
 export function ArrowIcon(props: IconProps) {
   return (
@@ -71,7 +52,7 @@ export function ChevronDownIcon(props: IconProps) {
   );
 }
 
-/** Feature-card icons (one per feature, paired with copy in src/lib/site-content.ts). */
+/** Guestlist columns icon paired with guestlist feature copy. */
 export function GuestlistsIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
@@ -97,6 +78,7 @@ export function GuestlistsIcon(props: IconProps) {
   );
 }
 
+/** Linked-chain icon paired with partner-order feature copy. */
 export function PartnerOrdersIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
@@ -122,6 +104,7 @@ export function PartnerOrdersIcon(props: IconProps) {
   );
 }
 
+/** Ticket icon paired with item allocation feature copy. */
 export function ItemsIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
@@ -141,6 +124,7 @@ export function ItemsIcon(props: IconProps) {
   );
 }
 
+/** Checklist icon paired with approval feature copy. */
 export function ApprovalsIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
@@ -161,6 +145,7 @@ export function ApprovalsIcon(props: IconProps) {
   );
 }
 
+/** Document icon paired with briefing feature copy. */
 export function BriefingsIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
@@ -183,6 +168,7 @@ export function BriefingsIcon(props: IconProps) {
   );
 }
 
+/** Badge icon paired with check-in feature copy. */
 export function CheckinIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>

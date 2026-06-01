@@ -39,6 +39,7 @@ export type AttendeeParent = {
   updatedAt: Date;
 };
 
+/** Maps a persisted attendee row into the GraphQL parent shape. */
 export const toAttendeeParent = (row: Attendee): AttendeeParent => ({
   id: row.id,
   workspaceId: row.workspaceId,
@@ -63,7 +64,7 @@ export type AttendeeConnectionParent = {
   totalCount: number;
 };
 
-export type AttendeeEdgeParent = {
+type AttendeeEdgeParent = {
   cursor: string;
   node: AttendeeParent;
 };
@@ -76,6 +77,7 @@ export type AttendeeCustomFieldValueParent = {
   value: AttendeeCustomFieldValue["value"];
 };
 
+/** Maps a custom field value row into the attendee field parent shape. */
 export const toAttendeeCustomFieldValueParent = (
   row: AttendeeCustomFieldValue,
 ): AttendeeCustomFieldValueParent => ({
@@ -96,6 +98,7 @@ export type AttendeeNoteParent = {
   updatedAt: Date;
 };
 
+/** Maps an attendee note row into the attendee note GraphQL parent shape. */
 export const toAttendeeNoteParent = (
   row: AttendeeNote,
 ): AttendeeNoteParent => ({
@@ -116,6 +119,7 @@ export type RelatedAttendeeParent = {
   relationType: string | null;
 };
 
+/** Maps a related-attendee row into the GraphQL parent shape. */
 export const toRelatedAttendeeParent = (
   row: RelatedAttendee,
 ): RelatedAttendeeParent => ({
@@ -136,6 +140,7 @@ export type AssignedItemParent = {
   createdAt: Date;
 };
 
+/** Maps an assigned-item row into the attendee assigned-item parent shape. */
 export const toAssignedItemParent = (
   row: AssignedItem,
 ): AssignedItemParent => ({

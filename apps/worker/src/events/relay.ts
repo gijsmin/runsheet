@@ -10,6 +10,130 @@ import {
 import { logger } from "@runsheet/observability";
 import type { DomainEventDispatcher } from "./dispatcher";
 
+export type RelayConfig = {
+  pollIntervalMs: number;
+  batchSize: number;
+  maxAttempts: number;
+  leaseMs: number;
+};
+
+type RelayHandle = {
+  start: () => void;
+  stop: () => Promise<void>;
+};
+
+export type RelayTickResult = {
+  claimed: number;
+  published: number;
+  failed: number;
+  deadLettered: number;
+  leaseLost: number;
+};
+
+/** Claims one relay batch, then dispatches rows outside the claim transaction. */
+export const runDomainEventRelayOnce = async (
+  db: DbProvider,
+  dispatcher: DomainEventDispatcher,
+  workerId: string,
+  config: Pick<RelayConfig, "batchSize" | "maxAttempts" | "leaseMs">,
+): Promise<RelayTickResult> => {
+  const now = new Date();
+  const leaseCutoff = new Date(now.getTime() - config.leaseMs);
+  const rows = await db.transaction(({ repos }) =>
+    repos.domainEvents.claimBatch({
+      workerId,
+      batchSize: config.batchSize,
+      maxAttempts: config.maxAttempts,
+      now,
+      leaseCutoff,
+    }),
+  );
+
+  let published = 0;
+  let failed = 0;
+  let deadLettered = 0;
+  let leaseLost = 0;
+  for (const row of rows) {
+    const outcome = await settleRow(
+      db,
+      dispatcher,
+      workerId,
+      row,
+      config.maxAttempts,
+    );
+    if (outcome === "published") published += 1;
+    else if (outcome === "dead-lettered") deadLettered += 1;
+    else if (outcome === "lease-lost") leaseLost += 1;
+    else failed += 1;
+  }
+
+  return { claimed: rows.length, published, failed, deadLettered, leaseLost };
+};
+
+/** Builds the dormant domain-event relay loop without starting it. */
+export const createDomainEventRelay = (
+  db: DbProvider,
+  dispatcher: DomainEventDispatcher,
+  config: RelayConfig,
+): RelayHandle => {
+  const workerId = buildWorkerId();
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
+  let tickInFlight = false;
+  let firstSuccessLogged = false;
+  let resolveStopped: (() => void) | null = null;
+
+  const runTick = async (): Promise<void> => {
+    if (stopped || tickInFlight) return;
+    tickInFlight = true;
+    try {
+      await runDomainEventRelayOnce(db, dispatcher, workerId, config);
+      if (!firstSuccessLogged) {
+        firstSuccessLogged = true;
+        logger.info({ msg: "Domain event relay first tick succeeded" });
+      }
+    } catch (err) {
+      logger.error({ err, msg: "Domain event relay tick failed" });
+    } finally {
+      tickInFlight = false;
+      if (stopped) resolveStopped?.();
+    }
+  };
+
+  return {
+    start: () => {
+      if (timer) return;
+      void runTick();
+      timer = setInterval(() => {
+        void runTick();
+      }, config.pollIntervalMs);
+      logger.info({
+        msg: "Domain event relay started",
+        pollIntervalMs: config.pollIntervalMs,
+        batchSize: config.batchSize,
+        workerId,
+      });
+    },
+    stop: () =>
+      new Promise<void>((resolve) => {
+        stopped = true;
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+        if (!tickInFlight) {
+          logger.info({ msg: "Domain event relay stopped" });
+          resolve();
+          return;
+        }
+        resolveStopped = () => {
+          logger.info({ msg: "Domain event relay stopped" });
+          resolve();
+        };
+      }),
+  };
+};
+
 type DomainEventKindValue =
   (typeof DomainEventKind)[keyof typeof DomainEventKind];
 
@@ -26,26 +150,6 @@ const collectUnknownPayloadKeys = (
   return Object.keys(payload as Record<string, unknown>).filter(
     (key) => !known.has(key),
   );
-};
-
-export type RelayConfig = {
-  pollIntervalMs: number;
-  batchSize: number;
-  maxAttempts: number;
-  leaseMs: number;
-};
-
-export type RelayHandle = {
-  start: () => void;
-  stop: () => Promise<void>;
-};
-
-export type RelayTickResult = {
-  claimed: number;
-  published: number;
-  failed: number;
-  deadLettered: number;
-  leaseLost: number;
 };
 
 const toPersistedDomainEvent = (row: DomainEvent): PersistedDomainEvent =>
@@ -120,108 +224,4 @@ const settleRow = async (
     });
     return deadLettered ? "dead-lettered" : "failed";
   }
-};
-
-// Claim a batch in a short transaction, then dispatch + settle each row
-// outside it so subscriber latency never holds row locks.
-export const runDomainEventRelayOnce = async (
-  db: DbProvider,
-  dispatcher: DomainEventDispatcher,
-  workerId: string,
-  config: Pick<RelayConfig, "batchSize" | "maxAttempts" | "leaseMs">,
-): Promise<RelayTickResult> => {
-  const now = new Date();
-  const leaseCutoff = new Date(now.getTime() - config.leaseMs);
-  const rows = await db.transaction(({ repos }) =>
-    repos.domainEvents.claimBatch({
-      workerId,
-      batchSize: config.batchSize,
-      maxAttempts: config.maxAttempts,
-      now,
-      leaseCutoff,
-    }),
-  );
-
-  let published = 0;
-  let failed = 0;
-  let deadLettered = 0;
-  let leaseLost = 0;
-  for (const row of rows) {
-    const outcome = await settleRow(
-      db,
-      dispatcher,
-      workerId,
-      row,
-      config.maxAttempts,
-    );
-    if (outcome === "published") published += 1;
-    else if (outcome === "dead-lettered") deadLettered += 1;
-    else if (outcome === "lease-lost") leaseLost += 1;
-    else failed += 1;
-  }
-
-  return { claimed: rows.length, published, failed, deadLettered, leaseLost };
-};
-
-export const createDomainEventRelay = (
-  db: DbProvider,
-  dispatcher: DomainEventDispatcher,
-  config: RelayConfig,
-): RelayHandle => {
-  const workerId = buildWorkerId();
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let stopped = false;
-  let tickInFlight = false;
-  let firstSuccessLogged = false;
-  let resolveStopped: (() => void) | null = null;
-
-  const runTick = async (): Promise<void> => {
-    if (stopped || tickInFlight) return;
-    tickInFlight = true;
-    try {
-      await runDomainEventRelayOnce(db, dispatcher, workerId, config);
-      if (!firstSuccessLogged) {
-        firstSuccessLogged = true;
-        logger.info({ msg: "Domain event relay first tick succeeded" });
-      }
-    } catch (err) {
-      logger.error({ err, msg: "Domain event relay tick failed" });
-    } finally {
-      tickInFlight = false;
-      if (stopped) resolveStopped?.();
-    }
-  };
-
-  return {
-    start: () => {
-      if (timer) return;
-      void runTick();
-      timer = setInterval(() => {
-        void runTick();
-      }, config.pollIntervalMs);
-      logger.info({
-        msg: "Domain event relay started",
-        pollIntervalMs: config.pollIntervalMs,
-        batchSize: config.batchSize,
-        workerId,
-      });
-    },
-    stop: () =>
-      new Promise<void>((resolve) => {
-        stopped = true;
-        if (timer) {
-          clearInterval(timer);
-          timer = null;
-        }
-        if (!tickInFlight) {
-          logger.info({ msg: "Domain event relay stopped" });
-          resolve();
-          return;
-        }
-        resolveStopped = () => {
-          logger.info({ msg: "Domain event relay stopped" });
-          resolve();
-        };
-      }),
-  };
 };

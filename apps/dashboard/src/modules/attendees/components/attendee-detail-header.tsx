@@ -19,7 +19,7 @@ import {
 import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
 
 /** Assigned-item credential shown as a soft pill under the attendee name. */
-export type AttendeeDetailHeaderItemBadge = {
+type AttendeeDetailHeaderItemBadge = {
   key: string;
   label: string;
   color: string | null;

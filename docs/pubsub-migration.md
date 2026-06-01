@@ -87,7 +87,8 @@ of effort:
 
 - **Email outbox poller** (`startEmailWorker` / `createEmailWorker` tick loop) — removed from startup.
 - **Billing action outbox poller** (`startBillingOutboxWorker` / `createBillingActionOutboxWorker` tick loop) — removed from startup.
-- **Domain-event relay** (`createDomainEventRelay`) — not started; the relay code + `events/` subscribers remain for future use (there are no producers today).
+- **Domain-event relay** (`createDomainEventRelay`) — not started; the relay
+  code remains for future use (there are no producers today).
 - Removed dead worker config: the `relay` config slice + `DOMAIN_EVENTS_RELAY_*`
   env vars, and the billing-outbox poll-interval/batch-size env vars. The
   billing push handler still reads `BILLING_OUTBOX_WORKER_LEASE_SECONDS` so

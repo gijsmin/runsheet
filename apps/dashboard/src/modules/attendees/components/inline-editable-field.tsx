@@ -31,7 +31,7 @@ import {
 } from "@/modules/attendees/lib/inline-edit";
 
 /** Validator shape every inline field supplies: normalize a draft or return an error key. */
-export type InlineValidator<TDraft, TValue> = (
+type InlineValidator<TDraft, TValue> = (
   draft: TDraft,
 ) => { ok: true; value: TValue } | { ok: false; errorKey: string };
 
@@ -301,7 +301,7 @@ type InlineEditableTextProps<TValue = string | null> = {
   placeholder: string;
   required?: boolean | undefined;
   readOnly?: boolean | undefined;
-  /** HTML input type (text/tel/number/date); email uses `InlineEditableEmail`. */
+  /** HTML input type (text/tel/number/date/email). */
   type?: string | undefined;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
   maxLength?: number | undefined;
@@ -450,18 +450,6 @@ export const InlineEditableText = <TValue = string | null>({
   );
 };
 
-/**
- * Click-to-edit email value. Optional: clearing it persists `null`
- * (`updateAttendee({ email: null })`). Otherwise identical to `InlineEditableText`
- * with email validation + an `email` input type.
- */
-export const InlineEditableEmail = (
-  props: Omit<InlineEditableTextProps, "type" | "value" | "commit"> & {
-    value: string | null;
-    commit: (value: string | null) => Promise<unknown>;
-  },
-) => <InlineEditableText {...props} type="email" />;
-
 type InlineSelectOption = { value: string; label: string };
 
 type InlineEditableSelectProps = {
@@ -605,5 +593,3 @@ const PendingHint = () => {
     </span>
   );
 };
-
-export type { InlineSelectOption };

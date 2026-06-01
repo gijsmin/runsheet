@@ -10,6 +10,7 @@ export type LoadedItem = {
   event: Event;
 };
 
+/** Loads an item with its visible event after verifying ownership alignment. */
 export const loadVisibleItem = async (
   ctx: GraphQLContext,
   itemId: string,
@@ -26,7 +27,18 @@ export const loadVisibleItem = async (
   return { item, event };
 };
 
-export const requireItemAccess = async (
+/** Requires event permission and editable event state for an item. */
+export const requireEditableItemAccess = async (
+  ctx: GraphQLContext,
+  itemId: string,
+  requiredKey: string,
+): Promise<LoadedItem> => {
+  const loaded = await requireItemAccess(ctx, itemId, requiredKey);
+  assertEventEditable(loaded.event);
+  return loaded;
+};
+
+const requireItemAccess = async (
   ctx: GraphQLContext,
   itemId: string,
   requiredKey: string,
@@ -41,17 +53,7 @@ export const requireItemAccess = async (
   return loaded;
 };
 
-export const requireEditableItemAccess = async (
-  ctx: GraphQLContext,
-  itemId: string,
-  requiredKey: string,
-): Promise<LoadedItem> => {
-  const loaded = await requireItemAccess(ctx, itemId, requiredKey);
-  assertEventEditable(loaded.event);
-  return loaded;
-};
-
-export const assertItemEventOwnership = (item: Item, event: Event): void => {
+const assertItemEventOwnership = (item: Item, event: Event): void => {
   if (item.eventId !== event.id || item.workspaceId !== event.workspaceId) {
     throw new ApiError("INTERNAL_SERVER_ERROR", "Item ownership mismatch");
   }

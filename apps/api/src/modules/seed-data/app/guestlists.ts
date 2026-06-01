@@ -15,7 +15,7 @@ export type SeededGuestlist = {
 };
 
 /** Guestlists for a seeded event, mirroring the spec 0029 sidebar mock. */
-export const APP_SEED_GUESTLISTS: readonly SeedGuestlistFixture[] = [
+const APP_SEED_GUESTLISTS: readonly SeedGuestlistFixture[] = [
   { name: "Crew", codePrefix: "CRW", color: "#5E6AD2", attendeeCount: 18 },
   { name: "Guests", codePrefix: "GST", color: "#26B5CE", attendeeCount: 32 },
   { name: "Artists", codePrefix: "ART", color: "#9B51E0", attendeeCount: 9 },

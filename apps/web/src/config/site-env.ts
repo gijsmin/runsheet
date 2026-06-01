@@ -5,7 +5,7 @@
  * `SITE` constant.
  */
 
-export type SiteEnv = "dev" | "prod";
+type SiteEnv = "dev" | "prod";
 
 export type SiteConfig = {
   /** Deployment environment, used for non-SEO environment display or diagnostics. */

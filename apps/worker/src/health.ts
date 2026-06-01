@@ -24,8 +24,7 @@ const sendJson = (res: ServerResponse, status: number, body: unknown): void => {
   res.end(JSON.stringify(body));
 };
 
-// Liveness (/health) stays 200 while the process is up; readiness (/ready)
-// reports 503 while draining, otherwise confirms the DB pool.
+/** Starts the worker health/readiness HTTP server. */
 export const startHealthServer = async (
   args: StartHealthServerArgs,
 ): Promise<HealthServer> => {

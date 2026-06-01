@@ -39,7 +39,7 @@ type UseItemEditorFormArgs = {
   onDirtyChange: (dirty: boolean) => void;
 };
 
-export type ItemEditorWatchedDraft = {
+type ItemEditorWatchedDraft = {
   name: string;
   description: string;
   category: ItemDraft["category"];

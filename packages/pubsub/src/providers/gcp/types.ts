@@ -14,7 +14,7 @@ export type GcpPubSubPublisherOptions = {
  * `messageId`/`publishTime`, and `deliveryAttempt` may appear here or at the top
  * level of the push body.
  */
-export const gcpPushMessageSchema = z.object({
+const gcpPushMessageSchema = z.object({
   data: z.string(),
   messageId: z.string().optional(),
   message_id: z.string().optional(),

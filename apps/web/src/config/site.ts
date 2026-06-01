@@ -9,5 +9,3 @@ import { resolveSiteConfig } from "./site-env";
 export const SITE = resolveSiteConfig(
   import.meta.env as unknown as Record<string, string | undefined>,
 );
-
-export type { SiteConfig, SiteEnv } from "./site-env";

@@ -46,7 +46,7 @@ export const assignmentScopeLabel = (
 };
 
 /** i18n label for an item's quantity-limit mode, including the formatted count for TOTAL. */
-export const limitLabel = (
+const limitLabel = (
   mode: ItemRecord["quantityLimitMode"],
   quantityLimit: number | null,
   t: Translate,

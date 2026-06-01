@@ -17,16 +17,6 @@ export const sortEventDates = <T extends SortableEventDate>(
     return (a.name ?? "").localeCompare(b.name ?? "");
   });
 
-/** Returns a `YYYY-MM-DDTHH:mm` value (local wall-clock) for a datetime-local input. */
-export const toDateTimeLocalValue = (iso: string): string => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
 /** Converts a datetime-local value to an ISO instant, or null when blank/invalid. */
 export const fromDateTimeLocalValue = (value: string): string | null => {
   if (!value) return null;

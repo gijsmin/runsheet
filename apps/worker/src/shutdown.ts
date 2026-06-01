@@ -12,10 +12,7 @@ export type ShutdownController = {
   readonly isShuttingDown: boolean;
 };
 
-// Handlers are installed immediately and read hooks lazily, so a SIGTERM (or an
-// escaping unhandledRejection/uncaughtException) during startup still tears down
-// whatever has been started. The startup sequence checks `isShuttingDown`
-// between steps to stop launching more.
+/** Installs process shutdown handlers that read the latest runtime hooks lazily. */
 export const installSignalHandlers = (
   getHooks: () => ShutdownHooks,
 ): ShutdownController => {

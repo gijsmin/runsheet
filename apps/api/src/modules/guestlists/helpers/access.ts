@@ -15,17 +15,7 @@ export type LoadedCustomField = LoadedGuestlist & {
   customField: CustomField;
 };
 
-export const loadVisibleEvent = async (
-  ctx: GraphQLContext,
-  eventId: string,
-): Promise<Event | null> => {
-  const event = ctx.loaders
-    ? await ctx.loaders.eventById.load(eventId)
-    : await ctx.repos.events.findById(eventId);
-  if (!event || event.deletedAt !== null) return null;
-  return event;
-};
-
+/** Loads a guestlist and its visible event after verifying ownership alignment. */
 export const loadVisibleGuestlist = async (
   ctx: GraphQLContext,
   guestlistId: string,
@@ -40,7 +30,56 @@ export const loadVisibleGuestlist = async (
   return { guestlist, event };
 };
 
-export const loadVisibleCustomField = async (
+/** Requires event permission and editable event state for a guestlist. */
+export const requireEditableGuestlistAccess = async (
+  ctx: GraphQLContext,
+  guestlistId: string,
+  requiredKey: string,
+): Promise<LoadedGuestlist> => {
+  const loaded = await requireGuestlistAccess(ctx, guestlistId, requiredKey);
+  assertEventEditable(loaded.event);
+  return loaded;
+};
+
+/** Requires event permission and editable event state for a custom field. */
+export const requireEditableCustomFieldAccess = async (
+  ctx: GraphQLContext,
+  customFieldId: string,
+  requiredKey = "guestlist.custom_fields.manage",
+): Promise<LoadedCustomField> => {
+  const loaded = await requireCustomFieldAccess(
+    ctx,
+    customFieldId,
+    requiredKey,
+  );
+  assertEventEditable(loaded.event);
+  return loaded;
+};
+
+/** Enforces the workspace custom-fields entitlement before field mutations. */
+export const assertCustomFieldsFeature = async (
+  ctx: GraphQLContext,
+  workspaceId: string,
+): Promise<void> => {
+  if (await hasFeature(ctx.repos, workspaceId, "customFields")) return;
+  throw new ApiError("FEATURE_NOT_AVAILABLE", "Feature not available", {
+    exposeDetails: true,
+    details: { feature: "customFields", resource: "custom_fields" },
+  });
+};
+
+const loadVisibleEvent = async (
+  ctx: GraphQLContext,
+  eventId: string,
+): Promise<Event | null> => {
+  const event = ctx.loaders
+    ? await ctx.loaders.eventById.load(eventId)
+    : await ctx.repos.events.findById(eventId);
+  if (!event || event.deletedAt !== null) return null;
+  return event;
+};
+
+const loadVisibleCustomField = async (
   ctx: GraphQLContext,
   customFieldId: string,
 ): Promise<LoadedCustomField | null> => {
@@ -60,7 +99,7 @@ export const loadVisibleCustomField = async (
   return { ...loaded, customField };
 };
 
-export const requireGuestlistAccess = async (
+const requireGuestlistAccess = async (
   ctx: GraphQLContext,
   guestlistId: string,
   requiredKey: string,
@@ -75,17 +114,7 @@ export const requireGuestlistAccess = async (
   return loaded;
 };
 
-export const requireEditableGuestlistAccess = async (
-  ctx: GraphQLContext,
-  guestlistId: string,
-  requiredKey: string,
-): Promise<LoadedGuestlist> => {
-  const loaded = await requireGuestlistAccess(ctx, guestlistId, requiredKey);
-  assertEventEditable(loaded.event);
-  return loaded;
-};
-
-export const requireCustomFieldAccess = async (
+const requireCustomFieldAccess = async (
   ctx: GraphQLContext,
   customFieldId: string,
   requiredKey: string,
@@ -98,29 +127,4 @@ export const requireCustomFieldAccess = async (
     requiredKey,
   });
   return loaded;
-};
-
-export const requireEditableCustomFieldAccess = async (
-  ctx: GraphQLContext,
-  customFieldId: string,
-  requiredKey = "guestlist.custom_fields.manage",
-): Promise<LoadedCustomField> => {
-  const loaded = await requireCustomFieldAccess(
-    ctx,
-    customFieldId,
-    requiredKey,
-  );
-  assertEventEditable(loaded.event);
-  return loaded;
-};
-
-export const assertCustomFieldsFeature = async (
-  ctx: GraphQLContext,
-  workspaceId: string,
-): Promise<void> => {
-  if (await hasFeature(ctx.repos, workspaceId, "customFields")) return;
-  throw new ApiError("FEATURE_NOT_AVAILABLE", "Feature not available", {
-    exposeDetails: true,
-    details: { feature: "customFields", resource: "custom_fields" },
-  });
 };

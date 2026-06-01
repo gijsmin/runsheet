@@ -2,7 +2,7 @@ import type { DbProvider, DomainEvent, Repositories } from "@runsheet/database";
 import { DomainEventKind } from "@runsheet/events";
 import { describe, expect, it, vi } from "vitest";
 import type { DomainEventDispatcher } from "./dispatcher";
-import { runDomainEventRelayOnce } from "./relay";
+import { createDomainEventRelay, runDomainEventRelayOnce } from "./relay";
 
 const EVENT_ID = "87117d87-8288-4e77-bd4b-55a2473b09b0";
 const WORKSPACE_ID = "b71d9a5f-2425-420c-8a69-367f793f345a";
@@ -236,5 +236,24 @@ describe("runDomainEventRelayOnce", () => {
     expect(markFailed).toHaveBeenCalledWith(
       expect.objectContaining({ id: bad.id }),
     );
+  });
+
+  it("starts the dormant relay loop and stops the interval cleanly", async () => {
+    const { claimBatch, markPublished, markFailed } = createMocks();
+    claimBatch.mockResolvedValue([]);
+    const dispatch = vi.fn<DomainEventDispatcher["dispatch"]>();
+    const relay = createDomainEventRelay(
+      createDbProvider({ claimBatch, markFailed, markPublished }),
+      { dispatch },
+      { ...config, pollIntervalMs: 60_000 },
+    );
+
+    relay.start();
+
+    try {
+      await vi.waitFor(() => expect(claimBatch).toHaveBeenCalledTimes(1));
+    } finally {
+      await relay.stop();
+    }
   });
 });
