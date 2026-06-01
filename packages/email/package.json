@@ -1,0 +1,57 @@
+{
+  "name": "@runsheet/email",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./registry": "./src/registry.ts",
+    "./render": "./src/render.ts",
+    "./template-key": "./src/template-key.ts",
+    "./preview-data": "./src/preview/preview-data.ts",
+    "./constants": "./src/constants.ts",
+    "./types": "./src/types.ts",
+    "./provider": "./src/provider/index.ts",
+    "./redaction": "./src/redaction.ts",
+    "./build-url": "./src/build-url.ts",
+    "./worker": "./src/worker/index.ts",
+    "./outbox": "./src/outbox/index.ts",
+    "./outbox/body-encryption": "./src/outbox/body-encryption.ts",
+    "./outbox/settle": "./src/outbox/settle.ts"
+  },
+  "scripts": {
+    "preview": "email dev --dir ./src/templates --port 3030",
+    "export-html": "tsx src/scripts/export-html.ts",
+    "screenshot": "tsx src/scripts/screenshot.ts",
+    "visual": "pnpm export-html && pnpm screenshot",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "test:watch": "vitest --config vitest.config.ts",
+    "test:integration": "vitest run --passWithNoTests --config vitest.integration.config.ts",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "lint:fix:unsafe": "biome lint --write --unsafe .",
+    "format:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@runsheet/database": "workspace:*",
+    "@runsheet/i18n": "workspace:*",
+    "@runsheet/observability": "workspace:*",
+    "@runsheet/validation": "workspace:*",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-email": "^6.5.0",
+    "resend": "^6.12.4"
+  },
+  "devDependencies": {
+    "@runsheet/tsconfig": "workspace:*",
+    "@react-email/ui": "6.5.0",
+    "@types/node": "^25.9.1",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "playwright": "^1.60.0",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.7"
+  }
+}

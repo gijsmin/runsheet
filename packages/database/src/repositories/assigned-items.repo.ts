@@ -1,0 +1,94 @@
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import type { AssignedItemStatus } from "../enums";
+import { throwRepoInvariant } from "../errors";
+import {
+  type AssignedItem,
+  assignedItems,
+  type NewAssignedItem,
+} from "../schema";
+import type { DbClient } from "../types";
+
+export type CreateAssignedItemInput = Pick<
+  NewAssignedItem,
+  "workspaceId" | "eventId" | "attendeeId" | "itemId"
+> &
+  Partial<Pick<NewAssignedItem, "eventDateId" | "status" | "createdByUserId">>;
+
+export type AssignedItemsRepository = ReturnType<
+  typeof createAssignedItemsRepository
+>;
+
+/** Repository factory for the `assigned_items` table (foundation slice). */
+export const createAssignedItemsRepository = (db: DbClient) => ({
+  create: (input: CreateAssignedItemInput): Promise<AssignedItem> =>
+    db
+      .insert(assignedItems)
+      .values(input)
+      .returning()
+      .then(([row]) => {
+        if (!row) {
+          return throwRepoInvariant(
+            "assignedItems",
+            "create",
+            "insert returned no rows",
+          );
+        }
+        return row;
+      }),
+
+  /** Inserts one row per unit for a quantity assignment (one row = one unit). */
+  createMany: (
+    inputs: readonly CreateAssignedItemInput[],
+  ): Promise<AssignedItem[]> => {
+    if (inputs.length === 0) return Promise.resolve([]);
+    return db
+      .insert(assignedItems)
+      .values([...inputs])
+      .returning();
+  },
+
+  findById: (id: string): Promise<AssignedItem | null> =>
+    db
+      .select()
+      .from(assignedItems)
+      .where(eq(assignedItems.id, id))
+      .limit(1)
+      .then(([row]) => row ?? null),
+
+  listByAttendeeIds: (args: {
+    attendeeIds: readonly string[];
+    includeDeleted?: boolean;
+    status?: AssignedItemStatus;
+  }): Promise<AssignedItem[]> => {
+    if (args.attendeeIds.length === 0) return Promise.resolve([]);
+    const filters = [inArray(assignedItems.attendeeId, [...args.attendeeIds])];
+    if (!args.includeDeleted) filters.push(isNull(assignedItems.deletedAt));
+    if (args.status) filters.push(eq(assignedItems.status, args.status));
+    return db
+      .select()
+      .from(assignedItems)
+      .where(and(...filters))
+      .orderBy(asc(assignedItems.attendeeId), asc(assignedItems.createdAt));
+  },
+
+  /** Soft-removes an assigned item (foundation slice has no issuing path). */
+  softDelete: (args: { id: string; deletedAt?: Date }): Promise<AssignedItem> =>
+    db
+      .update(assignedItems)
+      .set({
+        deletedAt: args.deletedAt ?? new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(assignedItems.id, args.id))
+      .returning()
+      .then(([row]) => {
+        if (!row) {
+          return throwRepoInvariant(
+            "assignedItems",
+            "softDelete",
+            "update returned no rows",
+          );
+        }
+        return row;
+      }),
+});

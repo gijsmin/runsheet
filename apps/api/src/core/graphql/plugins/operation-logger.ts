@@ -1,0 +1,54 @@
+import { logger } from "@runsheet/observability";
+import { type DocumentNode, Kind } from "graphql";
+import type { Plugin } from "graphql-yoga";
+import type { GraphQLContext } from "../context";
+
+const getOperationType = (
+  document: DocumentNode,
+  operationName: string | null | undefined,
+): string => {
+  for (const def of document.definitions) {
+    if (def.kind !== Kind.OPERATION_DEFINITION) continue;
+    if (!operationName || def.name?.value === operationName) {
+      return def.operation;
+    }
+  }
+  return "query";
+};
+
+export const operationLoggerPlugin: Plugin<GraphQLContext> = {
+  onExecute({ args }) {
+    const operationName = args.operationName ?? "anonymous";
+    const operationType = getOperationType(args.document, args.operationName);
+    const start = performance.now();
+    logger.debug({
+      event: "graphql.request_started",
+      operationName,
+      operationType,
+      msg: `${operationType} ${operationName} · started`,
+    });
+    return {
+      onExecuteDone({ result }) {
+        const durationMs =
+          Math.round((performance.now() - start) * 1000) / 1000;
+        const hasErrors =
+          typeof result === "object" &&
+          result !== null &&
+          "errors" in result &&
+          Array.isArray((result as { errors?: unknown[] }).errors) &&
+          (result as { errors: unknown[] }).errors.length > 0;
+        logger.info({
+          event: "graphql.request_completed",
+          operationName,
+          operationType,
+          durationMs,
+          ok: !hasErrors,
+          hasErrors,
+          msg: `${operationType} ${operationName} · ${durationMs}ms${
+            hasErrors ? " · errors" : ""
+          }`,
+        });
+      },
+    };
+  },
+};

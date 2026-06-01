@@ -1,0 +1,186 @@
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum EventScheduleState {
+  UPCOMING
+  CURRENT
+  PAST
+}
+
+type Event {
+  id: ID!
+  workspace: Workspace!
+  slug: String!
+  name: String!
+  image: File
+  description: String
+  location: String
+  timezone: String!
+  status: EventStatus!
+  scheduleState: EventScheduleState
+  dates: [EventDate!]!
+  items(filter: ItemsFilter): [Item!]!
+  permissions: [String!]!
+  archivedAt: DateTime
+  """
+  Set when the event is soft-deleted. Exposed so consumers (e.g. invitation
+  event-grant classifiers) can render a stale state when an event grant
+  references a now-deleted event.
+  """
+  deletedAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type EventDate {
+  id: ID!
+  startsAt: DateTime!
+  endsAt: DateTime!
+  name: String
+  isShowDay: Boolean!
+}
+
+type EventMembership {
+  id: ID!
+  workspace: Workspace!
+  event: Event!
+  workspaceMember: WorkspaceMember!
+  role: Role!
+  createdBy: User
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type EventRoleOption {
+  id: ID!
+  name: String!
+  description: String
+  key: String
+  isSystem: Boolean!
+}
+
+type EventMemberOption {
+  id: ID!
+  user: User!
+}
+
+"""
+At most one of status and scheduleState may be set per request. Setting both
+is rejected with extensions.code INVALID_FILTER. When scheduleState is set,
+the resolver server-side forces status = ACTIVE.
+"""
+input EventsFilter {
+  status: EventStatus
+  scheduleState: EventScheduleState
+  search: String
+}
+
+input EventsSort {
+  field: EventsSortField!
+  direction: SortDirection!
+}
+
+enum EventsSortField {
+  DATE
+  UPDATED
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+type EventsConnection {
+  edges: [EventsEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventsEdge {
+  cursor: String!
+  node: Event!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+input EventMembershipFilter {
+  eventId: ID
+  memberId: ID
+}
+
+input CreateEventInput {
+  name: String!
+  description: String
+  location: String
+  timezone: String!
+  slug: String
+  dates: [CreateEventSetupDateInput!]!
+  guestlists: [CreateEventSetupGuestlistInput!]!
+  items: [CreateEventSetupItemInput!]
+}
+
+input CreateEventSetupDateInput {
+  startsAt: DateTime!
+  endsAt: DateTime!
+  name: String
+  isShowDay: Boolean!
+}
+
+input CreateEventSetupGuestlistInput {
+  name: String!
+  description: String
+  color: String
+}
+
+input CreateEventSetupItemInput {
+  name: String!
+  description: String
+  category: ItemCategory!
+  appliesToMode: ItemAppliesToMode!
+  assignmentScope: ItemAssignmentScope
+  quantityLimitMode: ItemQuantityLimitMode
+  quantityLimit: Int
+  color: String
+  icon: String
+  eventDateIndices: [Int!]
+  guestlistIndices: [Int!]
+}
+
+input UpdateEventInput {
+  name: String
+  description: String
+  location: String
+  timezone: String
+  slug: String
+}
+
+input CreateEventDateInput {
+  startsAt: DateTime!
+  endsAt: DateTime!
+  name: String
+  isShowDay: Boolean
+}
+
+input UpdateEventDateInput {
+  startsAt: DateTime
+  endsAt: DateTime
+  name: String
+  isShowDay: Boolean
+}
+
+input GrantEventMembershipInput {
+  workspaceMembershipId: ID!
+  roleId: ID!
+  eventId: ID!
+}
+
+extend type Query {
+  eventRoleOptions(eventId: ID!): [EventRoleOption!]!
+  eventMemberOptions(eventId: ID!): [EventMemberOption!]!
+}

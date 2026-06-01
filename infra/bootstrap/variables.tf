@@ -1,0 +1,120 @@
+variable "project_id" {
+  type        = string
+  description = "Shared GCP project ID. EXAMPLE PLACEHOLDER: runsheet-shared. No real project ID is committed; set it in terraform.tfvars."
+}
+
+variable "region" {
+  type        = string
+  description = "Default region for Artifact Registry and KMS."
+  default     = "europe-west4"
+}
+
+variable "enabled_services" {
+  type        = list(string)
+  description = "Shared-project Google service APIs to enable for the bootstrap foundation and later shared stacks."
+  default = [
+    "cloudresourcemanager.googleapis.com",
+    "serviceusage.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "cloudkms.googleapis.com",
+    "storage.googleapis.com",
+  ]
+}
+
+# --- Terraform state bucket ---
+
+variable "state_bucket_name" {
+  type        = string
+  description = "Globally-unique GCS bucket name for Terraform remote state. EXAMPLE: runsheet-shared-tfstate."
+}
+
+variable "state_bucket_location" {
+  type        = string
+  description = "Location for the Terraform state bucket."
+  default     = "europe-west4"
+}
+
+# --- Artifact Registry ---
+
+variable "artifact_registry_repository_id" {
+  type        = string
+  description = "Artifact Registry Docker repository ID."
+  default     = "runsheet"
+}
+
+variable "artifact_registry_immutable_tags" {
+  type        = bool
+  description = "Enable immutable tags. Keep false — we deploy by digest, not by tag."
+  default     = false
+}
+
+# --- GitHub OIDC / Workload Identity Federation ---
+
+variable "github_org" {
+  type        = string
+  description = "GitHub organization/owner of the repository. EXAMPLE PLACEHOLDER (set in terraform.tfvars)."
+}
+
+variable "github_repo" {
+  type        = string
+  description = "GitHub repository name permitted to impersonate the deploy SA. EXAMPLE PLACEHOLDER (set in terraform.tfvars)."
+}
+
+variable "wif_pool_id" {
+  type        = string
+  description = "Workload Identity Pool ID."
+  default     = "github-pool"
+}
+
+variable "wif_provider_id" {
+  type        = string
+  description = "Workload Identity Pool Provider ID."
+  default     = "github-oidc"
+}
+
+variable "deploy_service_account_id" {
+  type        = string
+  description = "Account ID (local part) for the GitHub Actions deploy service account."
+  default     = "github-deploy"
+}
+
+variable "deploy_allowed_branch" {
+  type        = string
+  description = "If set (e.g. \"main\"), only that branch may impersonate the deploy SA. Null allows any ref in the repository (still gated to this repo)."
+  default     = null
+}
+
+# --- SOPS KMS ---
+
+variable "kms_location" {
+  type        = string
+  description = "Location for the SOPS KMS key ring."
+  default     = "europe-west4"
+}
+
+variable "kms_keyring_name" {
+  type        = string
+  description = "SOPS KMS key ring name."
+  default     = "sops"
+}
+
+variable "kms_key_name" {
+  type        = string
+  description = "SOPS KMS crypto key name."
+  default     = "sops"
+}
+
+variable "kms_rotation_period" {
+  type        = string
+  description = "Crypto key rotation period for the SOPS key. Defaults to 90 days (\"7776000s\"). Set to null to disable automatic rotation."
+  default     = "7776000s"
+}
+
+variable "sops_kms_encrypter_decrypter_members" {
+  type        = list(string)
+  description = "Optional members (e.g. an operator group) granted encrypt+decrypt on the SOPS key. The CI deploy SA gets decrypt-only automatically. EXAMPLE: [\"group:platform@example.com\"]."
+  default     = []
+}

@@ -1,0 +1,120 @@
+import type { MutationResolvers } from "@generated/resolvers";
+import type { Repositories } from "@runsheet/database";
+import { updateAttendeeInputSchema } from "@runsheet/validation";
+import { parseInput } from "@/core/errors/validation";
+import { requireAuth } from "@/core/graphql/guards";
+import { assertEventEditable } from "@/modules/events/helpers/assertions";
+import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import {
+  type AttendeeUpdateActivityMetadata,
+  recordAttendeeUpdated,
+} from "../activity";
+import { requireAttendeeForMutation } from "../helpers/access";
+import { applyGuestlistMove } from "../helpers/move-guestlist";
+import { applySetCustomFieldValues } from "../helpers/set-values";
+import { toAttendeeParent } from "../mapper";
+
+type AttendeeCorePatch = Pick<
+  Parameters<Repositories["attendees"]["update"]>[1],
+  "name" | "email"
+>;
+
+/**
+ * Patch-style attendee edit. Applies (in one transaction):
+ * - `name`/`email` changes to the core row — recorded as `attendee.updated` with
+ *   MARKER metadata only (`{ name: { changed: true } }`, `{ email: { changed: true } }`);
+ *   an explicit `null` email clears it.
+ * - a `guestlistId` change via the shared guestlist-move semantics (records
+ *   `attendee.moved_guestlist`).
+ * - a `customFieldValues` change via the shared set-values semantics (records
+ *   `attendee.custom_field_value_updated` per changed field).
+ *
+ * A true no-op (nothing actually changes) writes no row update and no activity.
+ */
+export const updateAttendeeResolver: NonNullable<
+  MutationResolvers["updateAttendee"]
+> = async (_parent, { attendeeId, input }, ctx) => {
+  requireAuth(ctx);
+  const { attendee, event, workspaceId } = await requireAttendeeForMutation(
+    ctx,
+    attendeeId,
+  );
+
+  await requireEventPermission(ctx, {
+    workspaceId,
+    eventId: event.id,
+    requiredKey: "attendee.update",
+  });
+  assertEventEditable(event);
+
+  const parsed = parseInput(updateAttendeeInputSchema, input);
+  const actorUserId = ctx.user.id;
+
+  // Build the core (name/email) patch + its marker metadata, skipping unchanged
+  // fields so a resubmitted value is a no-op.
+  const corePatch: AttendeeCorePatch = {};
+  const updatedMetadata: AttendeeUpdateActivityMetadata = {};
+  if (parsed.name !== undefined && parsed.name !== attendee.name) {
+    corePatch.name = parsed.name;
+    updatedMetadata.name = { changed: true };
+  }
+  if (parsed.email !== undefined) {
+    const nextEmail = parsed.email; // string | null (explicit null clears)
+    if (nextEmail !== attendee.email) {
+      corePatch.email = nextEmail;
+      updatedMetadata.email = { changed: true };
+    }
+  }
+  const hasCorePatch = Object.keys(corePatch).length > 0;
+  const wantsMove =
+    parsed.guestlistId !== undefined &&
+    parsed.guestlistId !== attendee.guestlistId;
+  const wantsValues = parsed.customFieldValues !== undefined;
+
+  if (!hasCorePatch && !wantsMove && !wantsValues) {
+    return toAttendeeParent(attendee);
+  }
+
+  const updated = await ctx.db.transaction(async ({ repos }) => {
+    let current = attendee;
+
+    if (hasCorePatch) {
+      current = await repos.attendees.update(current.id, {
+        ...corePatch,
+        updatedByUserId: actorUserId,
+      });
+      await recordAttendeeUpdated(repos, {
+        workspaceId,
+        eventId: event.id,
+        actorUserId,
+        attendeeId: current.id,
+        metadata: updatedMetadata,
+      });
+    }
+
+    if (wantsMove && parsed.guestlistId !== undefined) {
+      const moveResult = await applyGuestlistMove({
+        repos,
+        attendee: current,
+        workspaceId,
+        targetGuestlistId: parsed.guestlistId,
+        actorUserId,
+      });
+      current = moveResult.attendee;
+    }
+
+    if (wantsValues && parsed.customFieldValues !== undefined) {
+      await applySetCustomFieldValues({
+        repos,
+        attendee: current,
+        workspaceId,
+        inputValues: parsed.customFieldValues,
+        actorUserId,
+      });
+    }
+
+    return current;
+  });
+
+  return toAttendeeParent(updated);
+};

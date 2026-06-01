@@ -1,0 +1,149 @@
+import type {
+  AssignedItemStatus,
+  AttendeeSource,
+  AttendeeStatus,
+} from "@generated/resolvers";
+import type {
+  AssignedItem,
+  Attendee,
+  AttendeeCustomFieldValue,
+  AttendeeNote,
+  ListAttendeesFilter,
+  RelatedAttendee,
+} from "@runsheet/database";
+import {
+  toGqlAssignedItemStatus,
+  toGqlAttendeeSource,
+  toGqlAttendeeStatus,
+} from "./helpers/graphql-enums";
+
+/**
+ * Parent shape passed from attendee resolvers to the `Attendee` field
+ * resolvers. Scalars are already in GraphQL form; relations (`event`,
+ * `guestlist`, child collections) are hydrated by the field resolvers from the
+ * ids carried here. The soft-delete marker is intentionally absent from the
+ * exposed fields but retained on the parent so field resolvers can re-check
+ * ownership and the `attendee(id)` restore/audit path can surface it.
+ */
+export type AttendeeParent = {
+  id: string;
+  workspaceId: string;
+  eventId: string;
+  guestlistId: string;
+  displayNumber: number;
+  name: string;
+  email: string | null;
+  status: AttendeeStatus;
+  source: AttendeeSource;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export const toAttendeeParent = (row: Attendee): AttendeeParent => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  eventId: row.eventId,
+  guestlistId: row.guestlistId,
+  displayNumber: row.displayNumber,
+  name: row.name,
+  email: row.email,
+  status: toGqlAttendeeStatus(row.status),
+  source: toGqlAttendeeSource(row.source),
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+});
+
+/** Connection parent for `Event.attendees`; carries the scope `groupCounts` re-checks. */
+export type AttendeeConnectionParent = {
+  workspaceId: string;
+  eventId: string;
+  filter: ListAttendeesFilter;
+  edges: AttendeeEdgeParent[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  totalCount: number;
+};
+
+export type AttendeeEdgeParent = {
+  cursor: string;
+  node: AttendeeParent;
+};
+
+export type AttendeeCustomFieldValueParent = {
+  id: string;
+  workspaceId: string;
+  eventId: string;
+  customFieldId: string;
+  value: AttendeeCustomFieldValue["value"];
+};
+
+export const toAttendeeCustomFieldValueParent = (
+  row: AttendeeCustomFieldValue,
+): AttendeeCustomFieldValueParent => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  eventId: row.eventId,
+  customFieldId: row.customFieldId,
+  value: row.value,
+});
+
+export type AttendeeNoteParent = {
+  id: string;
+  workspaceId: string;
+  eventId: string;
+  body: string;
+  createdByUserId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export const toAttendeeNoteParent = (
+  row: AttendeeNote,
+): AttendeeNoteParent => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  eventId: row.eventId,
+  body: row.body,
+  createdByUserId: row.createdByUserId,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+});
+
+export type RelatedAttendeeParent = {
+  id: string;
+  workspaceId: string;
+  eventId: string;
+  relatedAttendeeId: string;
+  relationType: string | null;
+};
+
+export const toRelatedAttendeeParent = (
+  row: RelatedAttendee,
+): RelatedAttendeeParent => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  eventId: row.eventId,
+  relatedAttendeeId: row.relatedAttendeeId,
+  relationType: row.relationType,
+});
+
+export type AssignedItemParent = {
+  id: string;
+  workspaceId: string;
+  eventId: string;
+  itemId: string;
+  eventDateId: string | null;
+  status: AssignedItemStatus;
+  createdAt: Date;
+};
+
+export const toAssignedItemParent = (
+  row: AssignedItem,
+): AssignedItemParent => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  eventId: row.eventId,
+  itemId: row.itemId,
+  eventDateId: row.eventDateId,
+  status: toGqlAssignedItemStatus(row.status),
+  createdAt: row.createdAt,
+});

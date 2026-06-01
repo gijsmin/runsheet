@@ -1,0 +1,27 @@
+# Example bootstrap variables. Copy to terraform.tfvars and edit.
+# DO NOT commit a real terraform.tfvars. All values below are EXAMPLE PLACEHOLDERS.
+
+# Shared GCP project (must already exist, with billing enabled).
+project_id = "runsheet-shared" # example placeholder
+region     = "europe-west4"
+
+# Globally-unique GCS bucket name for Terraform remote state.
+state_bucket_name     = "runsheet-shared-tfstate" # example placeholder — must be globally unique
+state_bucket_location = "europe-west4"
+
+# Artifact Registry Docker repo (image paths: europe-west4-docker.pkg.dev/<project>/runsheet/<service>).
+artifact_registry_repository_id = "runsheet"
+
+# GitHub repository allowed to authenticate via Workload Identity Federation.
+github_org  = "your-github-org" # example placeholder
+github_repo = "runsheet"       # example placeholder
+
+# Restrict CI impersonation to your default deploy branch.
+# Leaving this null allows ANY ref in the configured repo to impersonate the deploy SA — use null only temporarily.
+deploy_allowed_branch = "main"
+
+# SOPS KMS key rotation defaults to 90 days ("7776000s"). Override the period here, or set to null to disable.
+# kms_rotation_period = "7776000s"
+
+# Optional: operators who may re-encrypt SOPS payloads with KMS (CI gets decrypt-only automatically).
+# sops_kms_encrypter_decrypter_members = ["group:platform@example.com"] # example placeholder

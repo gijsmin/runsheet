@@ -1,0 +1,89 @@
+import type {
+  AssignedItem,
+  Attendee,
+  AttendeeCustomFieldValue,
+  AttendeeNote,
+  RelatedAttendee,
+} from "@runsheet/database";
+import DataLoader from "dataloader";
+import type { CreateDataLoadersDeps } from "./types";
+import { groupBy, mapById } from "./utils";
+
+/** Batches attendee lookups by id; missing keys resolve to null. */
+export const createAttendeeByIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, Attendee | null> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const rows = await deps.repos.attendees.findByIds({ ids: keys });
+    const byId = mapById(rows);
+    return keys.map((id) => byId.get(id) ?? null);
+  });
+
+/** Batches an attendee's custom-field value rows. */
+export const createAttendeeCustomFieldValuesByAttendeeIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, AttendeeCustomFieldValue[]> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const rows = await deps.repos.attendeeCustomFieldValues.listByAttendeeIds({
+      attendeeIds: keys,
+    });
+    const grouped = groupBy(rows, (row) => row.attendeeId);
+    return keys.map((id) => grouped.get(id) ?? []);
+  });
+
+/** Batches an attendee's non-deleted notes. */
+export const createAttendeeNotesByAttendeeIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, AttendeeNote[]> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const rows = await deps.repos.attendeeNotes.listByAttendeeIds({
+      attendeeIds: keys,
+    });
+    const grouped = groupBy(rows, (row) => row.attendeeId);
+    return keys.map((id) => grouped.get(id) ?? []);
+  });
+
+/** Batches an attendee's related-attendee rows. */
+export const createRelatedAttendeesByAttendeeIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, RelatedAttendee[]> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const rows = await deps.repos.relatedAttendees.listByAttendeeIds({
+      attendeeIds: keys,
+    });
+    const grouped = groupBy(rows, (row) => row.attendeeId);
+    return keys.map((id) => grouped.get(id) ?? []);
+  });
+
+/** Batches non-deleted attendee counts by guestlist id; missing keys resolve to 0. */
+export const createAttendeeCountByGuestlistIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, number> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const rows = await deps.repos.attendees.countActiveByGuestlistIds({
+      guestlistIds: keys,
+    });
+    const byGuestlistId = new Map(
+      rows.map((row) => [row.guestlistId, row.count]),
+    );
+    return keys.map((id) => byGuestlistId.get(id) ?? 0);
+  });
+
+/** Batches an attendee's non-deleted approved assigned-item rows. */
+export const createAssignedItemsByAttendeeIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, AssignedItem[]> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const rows = await deps.repos.assignedItems.listByAttendeeIds({
+      attendeeIds: keys,
+      status: "approved",
+    });
+    const grouped = groupBy(rows, (row) => row.attendeeId);
+    return keys.map((id) => grouped.get(id) ?? []);
+  });

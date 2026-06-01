@@ -1,0 +1,395 @@
+name: Deploy (Cloud Run)
+
+# Proves the plan (detect-and-plan gate) BEFORE anything mutates, then builds changed
+# services and has Terraform apply the digest (ADR 0006: Terraform owns the image).
+# Jobs: plan -> build -> deploy. Migrations run ONCE, before any apply. For prd the deploy
+# job's Environment approval gates BOTH migrate and apply. Pull requests run plan only (dry-run).
+#
+# Required GitHub VARIABLES (vars.*):
+#   repo-level: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT,
+#               GCP_ARTIFACT_REGISTRY (…/runsheet-shared/runsheet), GCP_REGION (europe-west4)
+#   per-Environment (dev, prd): GCP_PROJECT_ID (runsheet-dev|runsheet-prd), CLOUD_SQL_INSTANCE (runsheet-db)
+#   optional: SENTRY_ORG, SENTRY_PROJECT (vars) + SENTRY_AUTH_TOKEN (secret) for source maps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prd]
+        default: dev
+      service:
+        description: Service(s) to deploy
+        type: choice
+        options: [all, api, worker]
+        default: all
+      config_only:
+        description: Reuse the current image (config-only apply; no rebuild)
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'dev' }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: read
+
+env:
+  CI: "true"
+  TURBO_TELEMETRY_DISABLED: "1"
+  ENVIRONMENT: ${{ github.event.inputs.environment || 'dev' }}
+
+jobs:
+  plan:
+    name: Detect & plan
+    runs-on: ubuntu-latest
+    outputs:
+      env: ${{ steps.plan.outputs.env }}
+      api_mode: ${{ steps.plan.outputs.api_mode }}
+      worker_mode: ${{ steps.plan.outputs.worker_mode }}
+      migrate: ${{ steps.plan.outputs.migrate }}
+      any_deploy: ${{ steps.plan.outputs.any_deploy }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          # Env-agnostic code + module filters, and dev live-config filters (push targets dev).
+          filters: |
+            api_code:
+              - 'apps/api/**'
+              - 'packages/{database,billing,email,config,pubsub,i18n,observability,validation,builder}/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.github/workflows/deploy.yml'
+            worker_code:
+              - 'apps/worker/**'
+              - 'packages/{database,billing,email,config,pubsub,events,observability,validation,builder}/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.github/workflows/deploy.yml'
+            api_config:
+              - 'infra/live/dev/cloud-run-api/**'
+              - 'infra/modules/cloud-run-service/**'
+            worker_config:
+              - 'infra/live/dev/cloud-run-worker/**'
+              - 'infra/modules/cloud-run-service/**'
+            pubsub_foundation:
+              - 'infra/live/dev/pubsub/**'
+              - 'infra/live/dev/pubsub-worker-subscriptions/**'
+              - 'infra/modules/{pubsub,pubsub-subscriptions}/**'
+            secrets_foundation:
+              - 'infra/live/dev/{secrets,iam,project-services,cloud-sql}/**'
+              - 'infra/modules/{secrets,service-accounts,cloud-sql}/**'
+            web:
+              - 'apps/web/**'
+              - 'packages/{ui,tsconfig}/**'
+              - '.github/workflows/deploy-web.yml'
+            dashboard:
+              - 'apps/dashboard/**'
+              - 'packages/{ui,tsconfig,validation,i18n}/**'
+              - '.github/workflows/deploy-dashboard.yml'
+
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          DISPATCH_SERVICE: ${{ github.event.inputs.service }}
+          CONFIG_ONLY: ${{ github.event.inputs.config_only }}
+          API_CODE: ${{ steps.changes.outputs.api_code }}
+          WORKER_CODE: ${{ steps.changes.outputs.worker_code }}
+          API_CONFIG: ${{ steps.changes.outputs.api_config }}
+          WORKER_CONFIG: ${{ steps.changes.outputs.worker_config }}
+          PUBSUB_FOUNDATION: ${{ steps.changes.outputs.pubsub_foundation }}
+          SECRETS_FOUNDATION: ${{ steps.changes.outputs.secrets_foundation }}
+          WEB: ${{ steps.changes.outputs.web }}
+          DASHBOARD: ${{ steps.changes.outputs.dashboard }}
+        run: |
+          set -euo pipefail
+          # Touch env-provided inputs so shellcheck sees them assigned (no-op for set vars).
+          : "${API_CODE:=}" "${WORKER_CODE:=}" "${API_CONFIG:=}" "${WORKER_CONFIG:=}"
+          API_MODE=none ; WORKER_MODE=none
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            M=new ; [ "$CONFIG_ONLY" = "true" ] && M=current || true
+            case "$DISPATCH_SERVICE" in
+              all)    API_MODE=$M ; WORKER_MODE=$M ;;
+              api)    API_MODE=$M ;;
+              worker) WORKER_MODE=$M ;;
+            esac
+          else
+            if   [ "$API_CODE" = "true" ];   then API_MODE=new
+            elif [ "$API_CONFIG" = "true" ]; then API_MODE=current ; fi
+            if   [ "$WORKER_CODE" = "true" ];   then WORKER_MODE=new
+            elif [ "$WORKER_CONFIG" = "true" ]; then WORKER_MODE=current ; fi
+          fi
+          ANY=false ; MIGRATE=false
+          if [ "$API_MODE" != none ] || [ "$WORKER_MODE" != none ]; then ANY=true ; fi
+          # A packages/database change implies api_code, so "api deploys" covers schema changes.
+          if [ "$API_MODE" != none ]; then MIGRATE=true ; fi
+          {
+            echo "env=$ENVIRONMENT"
+            echo "api_mode=$API_MODE"
+            echo "worker_mode=$WORKER_MODE"
+            echo "any_deploy=$ANY"
+            echo "migrate=$MIGRATE"
+          } >> "$GITHUB_OUTPUT"
+
+          act() { case "$1" in
+            new) echo "build new image + apply" ;;
+            current) echo "apply current image (config-only)" ;;
+            *) echo "untouched" ;;
+          esac ; }
+          {
+            echo "## CI/CD plan — env=\`$ENVIRONMENT\` (event: $EVENT)"
+            echo ""
+            echo "| target | code | config | action |"
+            echo "| --- | :-: | :-: | --- |"
+            echo "| api | ${API_CODE:-n/a} | ${API_CONFIG:-n/a} | $(act "$API_MODE") |"
+            echo "| worker | ${WORKER_CODE:-n/a} | ${WORKER_CONFIG:-n/a} | $(act "$WORKER_MODE") |"
+            echo "| pubsub foundation | — | ${PUBSUB_FOUNDATION:-n/a} | reported (infra-apply / manual) |"
+            echo "| secrets foundation | — | ${SECRETS_FOUNDATION:-n/a} | reported (infra-apply / manual) |"
+            echo "| web (Pages) | ${WEB:-n/a} | — | own workflow |"
+            echo "| dashboard (Pages) | ${DASHBOARD:-n/a} | — | own workflow |"
+            echo ""
+            echo "migrate: \`$MIGRATE\` · any deploy: \`$ANY\`"
+            if [ "$EVENT" = "pull_request" ]; then echo "" ; echo "_Pull request → dry-run: no build / migrate / apply._" ; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate plan (fail before any mutation)
+        run: |
+          set -euo pipefail
+          fail=0
+          node scripts/check-pubsub-registry-sync.mjs || fail=1
+          node scripts/check-required-env.mjs || fail=1
+          # prd hard gate: no dev placeholders, no public worker. (prd stacks may not exist yet.)
+          if [ "$ENVIRONMENT" = "prd" ]; then
+            if grep -rqE 'set-real-|price_set_me' infra/live/prd/cloud-run-api infra/live/prd/cloud-run-worker 2>/dev/null; then
+              echo "::error::prd Cloud Run stacks still contain placeholder values (set-real-* / price_set_me)" ; fail=1
+            fi
+            if grep -qE 'allow_unauthenticated[[:space:]]*=[[:space:]]*true' infra/live/prd/cloud-run-worker/terragrunt.hcl 2>/dev/null; then
+              echo "::error::prd worker must not be allUsers-invokable" ; fail=1
+            fi
+          fi
+          [ "$fail" = 0 ]
+
+  build:
+    name: Build images
+    needs: plan
+    if: needs.plan.outputs.any_deploy == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      api_image: ${{ steps.images.outputs.api_image }}
+      worker_image: ${{ steps.images.outputs.worker_image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to GCP (Workload Identity Federation)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.GCP_REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - uses: docker/setup-buildx-action@v3
+        if: needs.plan.outputs.api_mode == 'new' || needs.plan.outputs.worker_mode == 'new'
+
+      - name: Build & push api
+        id: build_api
+        if: needs.plan.outputs.api_mode == 'new'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ vars.GCP_ARTIFACT_REGISTRY }}/api:sha-${{ github.sha }}
+          build-args: |
+            SENTRY_RELEASE=${{ github.sha }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build & push worker
+        id: build_worker
+        if: needs.plan.outputs.worker_mode == 'new'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/worker/Dockerfile
+          push: true
+          tags: ${{ vars.GCP_ARTIFACT_REGISTRY }}/worker:sha-${{ github.sha }}
+          build-args: |
+            SENTRY_RELEASE=${{ github.sha }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
+
+      - name: Resolve image refs (by digest)
+        id: images
+        env:
+          AR: ${{ vars.GCP_ARTIFACT_REGISTRY }}
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+          API_MODE: ${{ needs.plan.outputs.api_mode }}
+          WORKER_MODE: ${{ needs.plan.outputs.worker_mode }}
+          API_BUILT: ${{ steps.build_api.outputs.digest }}
+          WORKER_BUILT: ${{ steps.build_worker.outputs.digest }}
+        run: |
+          set -euo pipefail
+          resolve_current() { # $1 = service -> full @sha256 ref of the currently-deployed image
+            local cur
+            cur=$(gcloud run services describe "${ENVIRONMENT}-$1" \
+              --project "$PROJECT" --region "$REGION" \
+              --format='value(spec.template.spec.containers[0].image)')
+            case "$cur" in
+              *@sha256:*) echo "$cur" ;;
+              *) local d ; d=$(gcloud artifacts docker images describe "$cur" --format='value(image_summary.digest)') ; echo "${cur%%:*}@${d}" ;;
+            esac
+          }
+          api_image="" ; worker_image=""
+          if   [ "$API_MODE" = new ];     then api_image="${AR}/api@${API_BUILT}"
+          elif [ "$API_MODE" = current ]; then api_image=$(resolve_current api) ; fi
+          if   [ "$WORKER_MODE" = new ];     then worker_image="${AR}/worker@${WORKER_BUILT}"
+          elif [ "$WORKER_MODE" = current ]; then worker_image=$(resolve_current worker) ; fi
+          echo "api_image=$api_image" >> "$GITHUB_OUTPUT"
+          echo "worker_image=$worker_image" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy
+    needs: [plan, build]
+    if: needs.plan.outputs.any_deploy == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # The Environment approval (prd) gates this whole job, so it precedes migrate AND apply.
+    environment: ${{ needs.plan.outputs.env }}
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      API_MODE: ${{ needs.plan.outputs.api_mode }}
+      WORKER_MODE: ${{ needs.plan.outputs.worker_mode }}
+      API_IMAGE: ${{ needs.build.outputs.api_image }}
+      WORKER_IMAGE: ${{ needs.build.outputs.worker_image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to GCP (Workload Identity Federation)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: jdx/mise-action@v2
+
+      - name: Record current digests (rollback evidence)
+        run: |
+          set -euo pipefail
+          prev() { gcloud run services describe "${ENVIRONMENT}-$1" --project "$PROJECT" --region "$REGION" \
+            --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || echo "(none)"; }
+          {
+            echo "## Deploy — env=\`$ENVIRONMENT\`"
+            echo ""
+            echo "| service | previous image | new image |"
+            echo "| --- | --- | --- |"
+            if [ "$API_MODE" != none ]; then echo "| api | \`$(prev api)\` | \`$API_IMAGE\` |"; fi
+            if [ "$WORKER_MODE" != none ]; then echo "| worker | \`$(prev worker)\` | \`$WORKER_IMAGE\` |"; fi
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Migrations run ONCE, before any apply (backward-compatible / expand-contract).
+      - name: Set up workspace
+        if: needs.plan.outputs.migrate == 'true'
+        uses: ./.github/actions/setup-workspace
+
+      - name: Fetch migration DB URL
+        if: needs.plan.outputs.migrate == 'true'
+        id: dbsecret
+        uses: google-github-actions/get-secretmanager-secrets@v2
+        with:
+          secrets: |-
+            database_url:${{ vars.GCP_PROJECT_ID }}/DATABASE_URL
+
+      - name: Run migrations (Cloud SQL Auth Proxy)
+        if: needs.plan.outputs.migrate == 'true'
+        env:
+          RUNTIME_DATABASE_URL: ${{ steps.dbsecret.outputs.database_url }}
+          INSTANCE_CONNECTION: ${{ vars.GCP_PROJECT_ID }}:${{ vars.GCP_REGION }}:${{ vars.CLOUD_SQL_INSTANCE }}
+        run: |
+          set -euo pipefail
+          curl -sSLo cloud-sql-proxy \
+            "https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.14.1/cloud-sql-proxy.linux.amd64"
+          chmod +x cloud-sql-proxy
+          ./cloud-sql-proxy --port 5432 "$INSTANCE_CONNECTION" &
+          PROXY_PID=$!
+          trap 'kill "$PROXY_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null; then break; fi
+            sleep 1
+          done
+          # Migrate through the local proxy, never the private IP (unreachable from the runner).
+          MIGRATION_DATABASE_URL=$(node -e "const u=new URL(process.env.RUNTIME_DATABASE_URL); u.host='127.0.0.1:5432'; process.stdout.write(u.toString());")
+          DATABASE_URL="$MIGRATION_DATABASE_URL" pnpm --filter @runsheet/database db:migrate
+          count=$(find packages/database/migrations -name '*.sql' | wc -l | tr -d ' ')
+          echo "- migrations applied (total migration files: \`$count\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply api
+        if: needs.plan.outputs.api_mode != 'none'
+        run: TF_VAR_image="$API_IMAGE" terragrunt apply -auto-approve --working-dir "infra/live/${ENVIRONMENT}/cloud-run-api"
+
+      - name: Apply worker
+        if: needs.plan.outputs.worker_mode != 'none'
+        run: TF_VAR_image="$WORKER_IMAGE" terragrunt apply -auto-approve --working-dir "infra/live/${ENVIRONMENT}/cloud-run-worker"
+
+      - name: Smoke + drift evidence
+        run: |
+          set -euo pipefail
+          ok=0
+          if [ "$API_MODE" != none ]; then
+            URL=$(gcloud run services describe "${ENVIRONMENT}-api" --project "$PROJECT" --region "$REGION" --format='value(status.url)')
+            for _ in $(seq 1 30); do if curl -fsS "${URL}/readiness"; then ok=1; break; fi; sleep 2; done
+            [ "$ok" = 1 ] || { echo "::error::api /readiness did not pass"; exit 1; }
+            # Drift evidence: a post-apply plan should be empty (Terraform owns the image).
+            if TF_VAR_image="$API_IMAGE" terragrunt plan -detailed-exitcode --working-dir "infra/live/${ENVIRONMENT}/cloud-run-api"; then
+              echo "- api post-apply plan: no diff ✅" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::api post-apply plan shows a diff (possible drift)"
+              echo "- api post-apply plan: ⚠ diff detected" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          if [ "$WORKER_MODE" != none ]; then
+            # Worker is private (no public invoker) — assert the Cloud Run Ready condition specifically.
+            READY=$(gcloud run services describe "${ENVIRONMENT}-worker" --project "$PROJECT" --region "$REGION" --format=json \
+              | jq -r '.status.conditions[]? | select(.type=="Ready") | .status')
+            [ "$READY" = "True" ] || { echo "::error::worker is not Ready (status=$READY)"; exit 1; }
+            echo "- worker revision Ready ✅ (dev canary: publish a handled event + check unacked→0)" >> "$GITHUB_STEP_SUMMARY"
+          fi

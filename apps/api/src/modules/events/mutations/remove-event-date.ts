@@ -1,0 +1,60 @@
+import type { MutationResolvers } from "@generated/resolvers";
+import { ApiError } from "@/core/errors/api-error";
+import { assertFound } from "@/core/errors/assertions";
+import { recordEventDateRemoved } from "../dates/activity";
+import { assertEventEditable } from "../helpers/assertions";
+import { requireEventSettingsWritePermission } from "../helpers/permissions";
+
+/** Removes an event date and serializes active-event last-date checks with sibling schedule mutations. */
+export const removeEventDateResolver: NonNullable<
+  MutationResolvers["removeEventDate"]
+> = async (_parent, { eventDateId }, ctx) => {
+  const current = await ctx.repos.eventDates.findById(eventDateId);
+  assertFound(current, "Event date not found");
+
+  const event = await ctx.repos.events.findById(current.eventId);
+  assertEventEditable(event);
+
+  const access = await requireEventSettingsWritePermission(ctx, {
+    workspaceId: event.workspaceId,
+    eventId: event.id,
+    writePermission: "event.update",
+  });
+
+  await ctx.db.transaction(async ({ repos }) => {
+    await repos.eventDates.lockEventSchedule(current.eventId);
+    if (event.status === "active") {
+      const count = await repos.eventDates.countForEvent(current.eventId);
+      if (count <= 1) {
+        throw new ApiError(
+          "INVALID_INPUT",
+          "Active event must keep at least one date",
+        );
+      }
+    }
+    const itemReferences = await repos.itemDates.listReferencesForEventDateIds({
+      eventDateIds: [current.id],
+    });
+    if (itemReferences.length > 0) {
+      throw new ApiError(
+        "INVALID_INPUT",
+        "Event date is referenced by item definitions",
+        {
+          path: ["eventDateId"],
+          details: {
+            itemIds: itemReferences.map((reference) => reference.itemId),
+          },
+        },
+      );
+    }
+    await repos.eventDates.remove(current.id);
+    await recordEventDateRemoved(repos, {
+      workspaceId: event.workspaceId,
+      actorUserId: access.membership.userId,
+      eventId: current.eventId,
+      eventDateId: current.id,
+    });
+  });
+
+  return current.id;
+};

@@ -1,0 +1,19 @@
+{
+  "extends": "@runsheet/tsconfig/node",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "run.ts",
+    "healthcheck.ts",
+    "build.ts",
+    "vitest.config.ts",
+    "vitest.integration.config.ts"
+  ]
+}

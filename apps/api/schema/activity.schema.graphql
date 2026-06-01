@@ -1,0 +1,44 @@
+type ActivityLogEntry {
+  id: ID!
+  workspace: Workspace!
+  event: Event
+  eventId: ID
+  actorType: String!
+  actorUser: User
+  actorUserId: ID
+  actorLabel: String
+  type: String!
+  summary: String!
+  targetType: String!
+  targetId: String!
+  metadata: JSON!
+  createdAt: DateTime!
+}
+
+type ActivityConnection {
+  edges: [ActivityEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ActivityEdge {
+  cursor: String!
+  node: ActivityLogEntry!
+}
+
+input WorkspaceActivityFilterInput {
+  actorUserIds: [ID!]
+  types: [String!]
+  since: DateTime
+  until: DateTime
+  includeEventScoped: Boolean
+}
+
+extend type Query {
+  workspaceActivity(
+    workspaceId: ID!
+    filter: WorkspaceActivityFilterInput
+    first: Int
+    after: String
+  ): ActivityConnection!
+}

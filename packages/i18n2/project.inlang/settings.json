@@ -1,0 +1,17 @@
+{
+  "$schema": "https://inlang.com/schema/project-settings",
+  "baseLocale": "en",
+  "locales": ["en", "nl"],
+  "modules": [
+    "https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@latest/dist/index.js"
+  ],
+  "plugin.inlang.messageFormat": {
+    "pathPattern": [
+      "./messages/{locale}/common.json",
+      "./messages/{locale}/seo.json",
+      "./messages/{locale}/web.json",
+      "./messages/{locale}/not-found.json"
+    ],
+    "sort": "asc"
+  }
+}

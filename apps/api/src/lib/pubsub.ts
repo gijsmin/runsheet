@@ -1,0 +1,12 @@
+import { createPublisher, type PubSubPublisher } from "@runsheet/pubsub";
+import { env } from "@/app/config";
+
+/** Builds a publisher from runtime config (GCP when configured, else in-memory). */
+export const createPubSubPublisher = (): PubSubPublisher =>
+  createPublisher(env.pubsub);
+
+/**
+ * Process-level publisher singleton. In dev/test (no GCP configuration) this is
+ * an in-memory publisher, so publishing is a safe no-op locally.
+ */
+export const pubsub = createPubSubPublisher();

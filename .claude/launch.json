@@ -1,0 +1,41 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/web", "dev"],
+      "port": 3400
+    },
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/dashboard", "dev"],
+      "port": 3300
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/api", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "worker",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/worker", "dev"],
+      "autoPort": true
+    },
+    {
+      "name": "email-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/email", "preview"],
+      "autoPort": true
+    },
+    {
+      "name": "storybook",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/dashboard", "storybook"],
+      "port": 6006
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+enum WorkspaceMembershipStatus {
+  ACTIVE
+  REMOVED
+}
+
+enum RoleScope {
+  WORKSPACE
+  EVENT
+}
+
+enum WorkspaceInvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum WorkspaceStartOfWeek {
+  SUNDAY
+  MONDAY
+}
+
+type Workspace {
+  id: ID!
+  name: String!
+  slug: String!
+  logo: File
+  defaultTimezone: String
+  defaultLocale: String
+  startOfWeek: WorkspaceStartOfWeek
+  deactivatedAt: DateTime
+  deactivatedBy: User
+  role: Role
+  permissions: [String!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WorkspaceMembership {
+  id: ID!
+  workspace: Workspace!
+  user: User!
+  role: Role!
+  status: WorkspaceMembershipStatus!
+  joinedAt: DateTime
+}
+
+type Permission {
+  key: String!
+  label: String!
+  description: String!
+  category: String!
+}
+
+type Role {
+  id: ID!
+  scope: RoleScope!
+  isSystem: Boolean!
+  key: String
+  name: String!
+  description: String
+  permissions: [Permission!]!
+  assignedMemberCount: Int!
+  assignedMembers(after: String, first: Int): WorkspaceMemberConnection!
+  assignedEventMemberships(after: String, first: Int): EventMembershipConnection!
+  assignedInvitations(after: String, first: Int): WorkspaceInvitationConnection!
+  isDeleted: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WorkspaceMemberConnection {
+  edges: [WorkspaceMemberEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WorkspaceMemberEdge {
+  cursor: String!
+  node: WorkspaceMember!
+}
+
+type EventMembershipConnection {
+  edges: [EventMembershipEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventMembershipEdge {
+  cursor: String!
+  node: EventMembership!
+}
+
+type WorkspaceInvitationConnection {
+  edges: [WorkspaceInvitationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WorkspaceInvitationEdge {
+  cursor: String!
+  node: WorkspaceInvitation!
+}
+
+type EventAccessSummary {
+  allEvents: Boolean!
+  specificEventCount: Int!
+}
+
+input WorkspaceMemberActivityFilterInput {
+  types: [String!]
+  eventIds: [ID!]
+  query: String
+}
+
+type WorkspaceMember {
+  id: ID!
+  workspace: Workspace!
+  user: User!
+  role: Role!
+  status: WorkspaceMembershipStatus!
+  invitedBy: User
+  joinedAt: DateTime!
+  removedAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  eventAccessSummary: EventAccessSummary!
+  eventMemberships: [EventMembership!]!
+  activity(after: String, first: Int, filter: WorkspaceMemberActivityFilterInput): ActivityConnection!
+}
+
+type WorkspaceInvitation {
+  id: ID!
+  workspace: Workspace!
+  email: String!
+  role: Role!
+  invitedBy: User!
+  eventAccessSummary: EventAccessSummary!
+  eventGrants: [WorkspaceInvitationEventGrant!]!
+  expiresAt: DateTime!
+  acceptedAt: DateTime
+  acceptedBy: User
+  revokedAt: DateTime
+  status: WorkspaceInvitationStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WorkspaceInvitationEventGrant {
+  event: Event!
+  role: Role!
+  grantedBy: User!
+  createdAt: DateTime!
+}
+
+input CreateWorkspaceInput {
+  name: String!
+  slug: String
+}
+
+input UpdateWorkspaceInput {
+  name: String
+  slug: String
+  defaultTimezone: String
+  defaultLocale: String
+  startOfWeek: WorkspaceStartOfWeek
+}
+
+input DeactivateWorkspaceInput {
+  reason: String
+}
+
+input InviteWorkspaceMemberInput {
+  email: String!
+  roleId: ID!
+  eventGrants: [InviteWorkspaceMemberEventGrantInput!]
+}
+
+input InviteWorkspaceMemberEventGrantInput {
+  eventId: ID!
+  roleId: ID!
+}
+
+input CreateRoleInput {
+  scope: RoleScope!
+  name: String!
+  description: String
+  permissionKeys: [String!]
+}
+
+input UpdateRoleInput {
+  name: String
+  description: String
+}
+
+type InviteWorkspaceMemberPayload {
+  invitation: WorkspaceInvitation!
+  emailSent: Boolean!
+}
+
+type TransferWorkspaceOwnershipPayload {
+  workspace: Workspace!
+  previousOwner: WorkspaceMember!
+  newOwner: WorkspaceMember!
+}
+
+type DeactivateWorkspacePayload {
+  workspace: Workspace!
+}
+
+type RestoreWorkspacePayload {
+  workspace: Workspace!
+}

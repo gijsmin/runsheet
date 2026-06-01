@@ -1,0 +1,41 @@
+import { EventDateFieldsFragment } from "@/graphql/fragments/event-date";
+import { ItemFieldsFragment } from "@/graphql/fragments/item";
+import { graphql } from "@/lib/graphql";
+
+/**
+ * Fetches the Items management surface data. Also loads the event's active
+ * guestlists so the Rules tab can render the targeting picker without a
+ * second round trip.
+ */
+export const EventItemsQuery = graphql(
+  `
+    query EventItems(
+      $workspaceSlug: String!
+      $eventSlug: String!
+      $eventId: ID!
+      $itemsFilter: ItemsFilter
+    ) {
+      eventBySlug(workspaceSlug: $workspaceSlug, eventSlug: $eventSlug) {
+        id
+        slug
+        name
+        status
+        permissions
+        dates {
+          ...EventDateFields
+        }
+        items(filter: $itemsFilter) {
+          ...ItemFields
+        }
+      }
+      guestlists(eventId: $eventId) {
+        id
+        name
+        color
+        status
+        sortOrder
+      }
+    }
+  `,
+  [EventDateFieldsFragment, ItemFieldsFragment],
+);

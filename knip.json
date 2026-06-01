@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["docs/**", "apps/api/generated/**"],
+  "ignoreDependencies": [
+    "tailwindcss",
+    "@tailwindcss/vite",
+    "@types/react",
+    "@types/react-dom"
+  ],
+  "rules": {
+    "duplicates": "off"
+  }
+}

@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import {
+  ALL_GUESTLISTS_SLUG,
+  type AttendeeDrawerTab,
+  parseAttendeeRoute,
+} from "./parse-attendee-route";
+
+describe("parseAttendeeRoute", () => {
+  it("exposes the Overview, Items, Notes, and Activity tabs", () => {
+    const tabs = [
+      "overview",
+      "items",
+      "notes",
+      "activity",
+    ] satisfies AttendeeDrawerTab[];
+
+    expect(tabs).toEqual(["overview", "items", "notes", "activity"]);
+  });
+
+  it("normalizes a missing guestlist segment to the all scope", () => {
+    expect(parseAttendeeRoute({})).toEqual({
+      guestlistSlug: ALL_GUESTLISTS_SLUG,
+      drawer: { kind: "list" },
+    });
+  });
+
+  it("reads a guestlist scope with no open attendee", () => {
+    expect(parseAttendeeRoute({ drawerSegment: "crew" })).toEqual({
+      guestlistSlug: "crew",
+      drawer: { kind: "list" },
+    });
+  });
+
+  it("opens an attendee by display id on Overview by default", () => {
+    expect(
+      parseAttendeeRoute({
+        drawerSegment: "crew",
+        drawerDetailSegment: "CRW-12",
+      }),
+    ).toEqual({
+      guestlistSlug: "crew",
+      drawer: { kind: "attendee", displayId: "CRW-12", tab: "overview" },
+    });
+  });
+
+  it("maps the third segment to the active tab", () => {
+    expect(
+      parseAttendeeRoute({
+        drawerSegment: "crew",
+        drawerDetailSegment: "CRW-12",
+        drawerTabSegment: "notes",
+      }),
+    ).toEqual({
+      guestlistSlug: "crew",
+      drawer: { kind: "attendee", displayId: "CRW-12", tab: "notes" },
+    });
+  });
+
+  it("keeps the all scope when an attendee is open", () => {
+    expect(
+      parseAttendeeRoute({
+        drawerSegment: ALL_GUESTLISTS_SLUG,
+        drawerDetailSegment: "GST-7",
+        drawerTabSegment: "items",
+      }),
+    ).toEqual({
+      guestlistSlug: "all",
+      drawer: { kind: "attendee", displayId: "GST-7", tab: "items" },
+    });
+  });
+
+  it("falls back to Overview for an unknown tab segment", () => {
+    expect(
+      parseAttendeeRoute({
+        drawerSegment: "crew",
+        drawerDetailSegment: "CRW-12",
+        drawerTabSegment: "related",
+      }),
+    ).toEqual({
+      guestlistSlug: "crew",
+      drawer: { kind: "attendee", displayId: "CRW-12", tab: "overview" },
+    });
+  });
+});

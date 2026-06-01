@@ -1,0 +1,101 @@
+enum ItemCategory {
+  ACCESS
+  VOUCHER
+  LOGISTICS
+  EQUIPMENT
+  MERCH
+  OTHER
+}
+
+enum ItemAssignmentScope {
+  ATTENDEES
+  ORDERS
+  ATTENDEES_AND_ORDERS
+  OPERATIONAL
+}
+
+enum ItemAppliesToMode {
+  SPECIFIC_DATES
+  NOT_DATE_SPECIFIC
+}
+
+enum ItemQuantityLimitMode {
+  UNLIMITED
+  TOTAL
+  PER_DATE
+}
+
+enum ItemStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+type Item {
+  id: ID!
+  event: Event!
+  name: String!
+  description: String
+  category: ItemCategory!
+  appliesToMode: ItemAppliesToMode!
+  assignmentScope: ItemAssignmentScope!
+  quantityLimitMode: ItemQuantityLimitMode!
+  quantityLimit: Int
+  color: String
+  icon: String
+  sortOrder: Int!
+  status: ItemStatus!
+  dates: [EventDate!]!
+  dateLimits: [ItemDateLimit!]!
+  targetGuestlists: [Guestlist!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ItemDateLimit {
+  eventDate: EventDate!
+  limit: Int!
+}
+
+input ItemsFilter {
+  status: ItemStatus
+  includeArchived: Boolean = false
+}
+
+input CreateItemInput {
+  name: String!
+  description: String
+  category: ItemCategory!
+  appliesToMode: ItemAppliesToMode!
+  assignmentScope: ItemAssignmentScope
+  quantityLimitMode: ItemQuantityLimitMode
+  quantityLimit: Int
+  color: String
+  icon: String
+  eventDateIds: [ID!]
+  guestlistIds: [ID!]
+  perDateLimits: [PerDateLimitInput!]
+}
+
+input UpdateItemInput {
+  name: String
+  description: String
+  category: ItemCategory
+  appliesToMode: ItemAppliesToMode
+  assignmentScope: ItemAssignmentScope
+  quantityLimitMode: ItemQuantityLimitMode
+  quantityLimit: Int
+  color: String
+  icon: String
+  eventDateIds: [ID!]
+  guestlistIds: [ID!]
+  perDateLimits: [PerDateLimitInput!]
+}
+
+input PerDateLimitInput {
+  eventDateId: ID!
+  limit: Int!
+}
+
+input ReorderItemsInput {
+  itemIds: [ID!]!
+}

@@ -1,0 +1,107 @@
+/**
+ * Runsheet coming-soon app layer. Shared Tailwind, font, token, and primitive
+ * styling comes from @runsheet/ui; keep only marketing-specific effects here.
+ * `@import` rules must precede everything else per the CSS spec.
+ */
+@import "@runsheet/ui/styles.css";
+
+@source "./**/*.{ts,tsx}";
+
+@theme {
+  --shadow-hair: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-soft:
+    0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-card:
+    0 4px 10px -2px rgba(16, 24, 40, 0.08),
+    0 2px 4px -2px rgba(16, 24, 40, 0.05);
+  --shadow-lift:
+    0 14px 28px -10px rgba(16, 24, 40, 0.14),
+    0 6px 12px -6px rgba(16, 24, 40, 0.06);
+  --shadow-float:
+    0 32px 64px -20px rgba(16, 24, 40, 0.22),
+    0 8px 16px -8px rgba(16, 24, 40, 0.06);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  letter-spacing: -0.006em;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--brand-soft-fg);
+}
+
+/* Mono uppercase eyebrow/label, used across badges and captions. */
+.label {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 4px var(--ring);
+  border-radius: 8px;
+}
+
+/* Pulsing status dots. */
+.pulse {
+  animation: pulse 2.4s ease-out infinite;
+}
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 40%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent);
+  }
+}
+.pulse-ok {
+  animation: pulse-ok 2.4s ease-out infinite;
+}
+@keyframes pulse-ok {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--s-green) 40%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--s-green) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--s-green) 0%, transparent);
+  }
+}
+
+/* Scroll-reveal: content is visible by default; only hidden once JS opts in (.js). */
+.js .fade {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.fade.in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .pulse,
+  .pulse-ok {
+    animation: none;
+  }
+  .js .fade {
+    opacity: 1;
+    transform: none;
+  }
+}

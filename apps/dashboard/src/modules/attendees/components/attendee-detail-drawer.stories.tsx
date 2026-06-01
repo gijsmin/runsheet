@@ -1,0 +1,620 @@
+import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
+import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
+import type { AttendeeDetailDrawerProps } from "@/modules/attendees/components/attendee-detail-drawer";
+import { AttendeeDetailDrawer } from "@/modules/attendees/components/attendee-detail-drawer";
+import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
+import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
+
+const NOW = "2026-05-20T10:00:00.000Z";
+
+const ALL_ATTENDEE_PERMISSIONS = [
+  "attendee.view",
+  "attendee.create",
+  "attendee.update",
+  "attendee.delete",
+  "attendee.restore",
+  "attendee.approve",
+  "attendee.decline",
+  "attendee.change_guestlist",
+  "attendee.notes.view",
+  "attendee.notes.manage",
+  "attendee.related.view",
+  "attendee.related.manage",
+  "attendee.activity.view",
+  "event.activity.view",
+  "item.assign",
+];
+
+const COMPANY_FIELD: CustomFieldRecord = {
+  id: "field_company",
+  label: "Company",
+  type: "TEXT",
+  required: true,
+  sticky: true,
+  sortOrder: 0,
+  description: null,
+  options: null,
+  defaultValue: null,
+  status: "ACTIVE",
+  createdAt: NOW,
+  updatedAt: NOW,
+};
+
+const ROLE_FIELD: CustomFieldRecord = {
+  id: "field_role",
+  label: "Role",
+  type: "TEXT",
+  required: false,
+  sticky: false,
+  sortOrder: 1,
+  description: null,
+  options: null,
+  defaultValue: null,
+  status: "ACTIVE",
+  createdAt: NOW,
+  updatedAt: NOW,
+};
+
+const DIET_FIELD: CustomFieldRecord = {
+  id: "field_diet",
+  label: "Dietary",
+  type: "SELECT",
+  required: false,
+  sticky: false,
+  sortOrder: 2,
+  description: null,
+  options: [
+    { value: "none", label: "No restrictions", sortOrder: 0 },
+    { value: "vegetarian", label: "Vegetarian", sortOrder: 1 },
+    { value: "vegan", label: "Vegan", sortOrder: 2 },
+  ],
+  defaultValue: null,
+  status: "ACTIVE",
+  createdAt: NOW,
+  updatedAt: NOW,
+};
+
+/** ACTIVE custom fields of the attendee's current guestlist. */
+const ACTIVE_FIELDS: CustomFieldRecord[] = [
+  COMPANY_FIELD,
+  ROLE_FIELD,
+  DIET_FIELD,
+];
+
+const makeAttendee = (
+  overrides: Partial<AttendeeDetailRecord> = {},
+): AttendeeDetailRecord => ({
+  id: "att_1",
+  displayId: "CRW-1248",
+  displayNumber: 1248,
+  name: "Lina Brandt",
+  status: "PENDING",
+  email: "lina@mainstage.co",
+  source: "INTERNAL",
+  createdAt: NOW,
+  updatedAt: NOW,
+  event: { id: "event_1" },
+  guestlist: {
+    id: "gl_crew",
+    name: "Mainstage Crew",
+    slug: "mainstage-crew",
+    color: "#5E6AD2",
+    codePrefix: "CRW",
+    status: "ACTIVE",
+  },
+  customFieldValues: [
+    {
+      id: "val_company",
+      value: "Mainstage GmbH",
+      customField: COMPANY_FIELD,
+    },
+    {
+      id: "val_role",
+      value: "Stage Manager",
+      customField: ROLE_FIELD,
+    },
+    {
+      id: "val_diet",
+      value: "vegetarian",
+      customField: DIET_FIELD,
+    },
+  ],
+  notes: [],
+  relatedAttendees: [],
+  assignedItems: [],
+  ...overrides,
+});
+
+const GUESTLISTS = [
+  { id: "gl_crew", name: "Mainstage Crew" },
+  { id: "gl_press", name: "Press" },
+  { id: "gl_vip", name: "Sponsors" },
+];
+
+const okMutation = () => Promise.resolve({});
+
+const MUTATIONS = {
+  createAttendee: okMutation,
+  updateAttendee: okMutation,
+  approveAttendee: okMutation,
+  declineAttendee: okMutation,
+  changeAttendeeGuestlist: okMutation,
+  deleteAttendee: okMutation,
+  restoreAttendee: okMutation,
+  setAttendeeCustomFieldValues: okMutation,
+} as unknown as AttendeeDetailDrawerProps["mutations"];
+
+const ASSIGNED_ITEM_MUTATIONS = {
+  assignItem: okMutation,
+  removeAssignedItem: okMutation,
+} as unknown as AttendeeDetailDrawerProps["assignedItemMutations"];
+
+const NOTE_MUTATIONS = {
+  addAttendeeNote: okMutation,
+  updateAttendeeNote: okMutation,
+  deleteAttendeeNote: okMutation,
+} as unknown as AttendeeDetailDrawerProps["noteMutations"];
+
+const RELATED_MUTATIONS = {
+  addRelatedAttendee: okMutation,
+  removeRelatedAttendee: okMutation,
+} as unknown as AttendeeDetailDrawerProps["relatedMutations"];
+
+const ELIGIBLE_ITEMS: AttendeeDetailDrawerProps["eligibleItems"] = [
+  { id: "item_lanyard", name: "Crew Lanyard" },
+  { id: "item_meal", name: "Meal Voucher" },
+];
+
+const EVENT_DATES: AttendeeDetailDrawerProps["eventDates"] = [
+  { id: "date_1", label: "Fri, May 22" },
+  { id: "date_2", label: "Sat, May 23" },
+];
+
+const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
+  {
+    id: "assigned_lanyard",
+    status: "APPROVED",
+    createdAt: NOW,
+    item: {
+      id: "item_lanyard",
+      name: "Crew Lanyard",
+      category: "ACCESS",
+      color: "#5E6AD2",
+      icon: "badge",
+      status: "ACTIVE",
+    },
+    eventDate: null,
+  },
+  {
+    id: "assigned_meal",
+    status: "APPROVED",
+    createdAt: NOW,
+    item: {
+      id: "item_meal",
+      name: "Meal Voucher",
+      category: "VOUCHER",
+      color: "#15824B",
+      icon: "ticket",
+      status: "ACTIVE",
+    },
+    eventDate: null,
+  },
+  {
+    id: "assigned_parking",
+    status: "APPROVED",
+    createdAt: NOW,
+    item: {
+      id: "item_parking",
+      name: "Parking",
+      category: "LOGISTICS",
+      color: "#3772D6",
+      icon: "car",
+      status: "ACTIVE",
+    },
+    eventDate: null,
+  },
+];
+
+const COUNTED_NOTES: AttendeeDetailRecord["notes"] = [
+  {
+    id: "note_ops",
+    body: "Needs early load-in access.",
+    createdBy: {
+      id: "user_ops",
+      email: "ops@example.com",
+      firstName: "D.",
+      lastName: "Park",
+      language: "EN",
+      timezone: "Europe/Berlin",
+      emailVerifiedAt: NOW,
+      googleIdentity: null,
+      avatar: null,
+      pendingEmailChange: null,
+    },
+    createdAt: NOW,
+    updatedAt: NOW,
+  },
+  {
+    id: "note_arrival",
+    body: "Parking team has been briefed to meet Lina at the north gate.",
+    createdBy: {
+      id: "user_guest",
+      email: "guest@example.com",
+      firstName: "Sam",
+      lastName: "Lee",
+      language: "EN",
+      timezone: "Europe/Berlin",
+      emailVerifiedAt: NOW,
+      googleIdentity: null,
+      avatar: null,
+      pendingEmailChange: null,
+    },
+    createdAt: "2026-05-20T08:45:00.000Z",
+    updatedAt: "2026-05-20T09:00:00.000Z",
+  },
+];
+
+const RELATED_CANDIDATES: AttendeeDetailDrawerProps["relatedCandidates"] = [
+  { id: "att_2", name: "Marko Vidic", displayId: "CRW-1310" },
+  { id: "att_3", name: "Priya Nair", displayId: "PRS-204" },
+];
+
+const EMPTY_ACTIVITY: AttendeeDetailDrawerProps["activity"] = {
+  rows: [],
+  totalCount: 0,
+  fetching: false,
+  loadingMore: false,
+  error: null,
+  hasNextPage: false,
+  loadMore: fn(),
+  refetch: fn(),
+};
+
+const SAMPLE_ACTIVITY_ROWS: AttendeeDetailDrawerProps["activity"]["rows"] = [
+  {
+    id: "act_approved",
+    type: "attendee.approved",
+    summary: "Lina Brandt",
+    actorLabel: "D. Park",
+    actorType: "USER",
+    actorUserId: null,
+    actorUser: null,
+    eventId: "event_1",
+    event: {
+      id: "event_1",
+      slug: "mainstage-fest-2026",
+      name: "Mainstage Fest",
+    },
+    targetType: "attendee",
+    targetId: "att_1",
+    metadata: {},
+    createdAt: "2026-05-20T10:15:00.000Z",
+  },
+  {
+    id: "act_item",
+    type: "assigned_item.created",
+    summary: "Lina Brandt",
+    actorLabel: "System",
+    actorType: "SYSTEM",
+    actorUserId: null,
+    actorUser: null,
+    eventId: "event_1",
+    event: {
+      id: "event_1",
+      slug: "mainstage-fest-2026",
+      name: "Mainstage Fest",
+    },
+    targetType: "assigned_item",
+    targetId: "assigned_lanyard",
+    metadata: {},
+    createdAt: "2026-05-20T09:40:00.000Z",
+  },
+  {
+    id: "act_note",
+    type: "attendee.note_added",
+    summary: "Lina Brandt",
+    actorLabel: "Sam Lee",
+    actorType: "USER",
+    actorUserId: null,
+    actorUser: null,
+    eventId: "event_1",
+    event: {
+      id: "event_1",
+      slug: "mainstage-fest-2026",
+      name: "Mainstage Fest",
+    },
+    targetType: "attendee_note",
+    targetId: "note_ops",
+    metadata: {},
+    createdAt: "2026-05-20T08:45:00.000Z",
+  },
+];
+
+const meta = {
+  title: "Dashboard/Attendees/AttendeeDetailDrawer",
+  component: AttendeeDetailDrawer,
+  args: {
+    workspaceSlug: "demo",
+    eventSlug: "mainstage-fest-2026",
+    guestlistSlug: "mainstage-crew",
+    attendee: makeAttendee(),
+    activeTab: "overview",
+    activeFields: ACTIVE_FIELDS,
+    guestlists: GUESTLISTS,
+    permissions: getAttendeePermissions(ALL_ATTENDEE_PERMISSIONS),
+    isArchived: false,
+    timezone: "Europe/Berlin",
+    eligibleItems: ELIGIBLE_ITEMS,
+    eventDates: EVENT_DATES,
+    relatedCandidates: RELATED_CANDIDATES,
+    activity: EMPTY_ACTIVITY,
+    mutations: MUTATIONS,
+    assignedItemMutations: ASSIGNED_ITEM_MUTATIONS,
+    noteMutations: NOTE_MUTATIONS,
+    relatedMutations: RELATED_MUTATIONS,
+    onClose: fn(),
+    onChanged: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <SidebarProvider>
+        {/* Bounded-height column so the drawer's flex-1 body scrolls and the
+            footer action bar pins, matching the real WorkspaceSide pane. */}
+        <div className="flex h-[720px] w-[40rem] min-h-0 flex-col border-border-1 border-l">
+          <Story />
+        </div>
+      </SidebarProvider>
+    ),
+  ],
+  parameters: {
+    layout: "fullscreen",
+    viewport: { defaultViewport: "desktop" },
+    // Provides the mock router (drawer tab Links) + event/workspace context.
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+} satisfies Meta<typeof AttendeeDetailDrawer>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/**
+ * Read-first PROFILE · QUICK FIELDS grid: the viewer has `attendee.update`, so
+ * each value reads as plain detail text and becomes an input only on click
+ * (per-field inline edit). There is no save footer — the footer holds only
+ * approve/decline.
+ */
+export const Overview: Story = {};
+
+/** Approved attendee: the action bar reflects the approved state. */
+export const Approved: Story = {
+  args: {
+    attendee: makeAttendee({ status: "APPROVED" }),
+  },
+};
+
+/** Declined attendee. */
+export const Declined: Story = {
+  args: {
+    attendee: makeAttendee({ status: "DECLINED" }),
+  },
+};
+
+/**
+ * Viewer lacks `attendee.update` (and approve/decline/change/delete): the
+ * Overview is a READ-ONLY detail display — values render as static text with no
+ * edit affordance and never enter edit mode, and there is no action bar.
+ */
+export const ViewOnly: Story = {
+  args: {
+    permissions: getAttendeePermissions([
+      "attendee.view",
+      "attendee.notes.view",
+      "attendee.related.view",
+      "attendee.activity.view",
+    ]),
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248",
+      permissions: ["attendee.view"],
+    },
+  },
+};
+
+/**
+ * Editable grid with optional values left empty: empty fields read their muted
+ * "Add" placeholder (clicking enters edit), while the required Company field still
+ * shows its `*`. Email is cleared, so it reads its optional placeholder too.
+ */
+export const MissingOptionalFields: Story = {
+  args: {
+    attendee: makeAttendee({
+      email: null,
+      customFieldValues: [
+        {
+          id: "val_company",
+          value: "Mainstage GmbH",
+          customField: COMPANY_FIELD,
+        },
+      ],
+    }),
+  },
+};
+
+/** No email + a guestlist with no custom fields: the empty-value + no-fields copy. */
+export const MinimalAttendee: Story = {
+  args: {
+    attendee: makeAttendee({ email: null, customFieldValues: [] }),
+    activeFields: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("heading", { name: "Details" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText("This guestlist has no custom fields."),
+    ).toBeVisible();
+  },
+};
+
+/** Overview summarizes assigned items without duplicating the Items tab manager. */
+export const OverviewWithAssignedItems: Story = {
+  args: {
+    attendee: makeAttendee({
+      assignedItems: COUNTED_ASSIGNED_ITEMS,
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("Crew Lanyard").length).toBeGreaterThan(0);
+    await expect(
+      canvas.getByRole("link", {
+        name: /^(View assigned items|attendees\.items\.viewAssignedItems)$/,
+      }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Assign" }),
+    ).not.toBeInTheDocument();
+  },
+};
+
+/** Items tab owns the assign/remove item-management view. */
+export const Items: Story = {
+  args: {
+    activeTab: "items",
+    attendee: makeAttendee({
+      assignedItems: COUNTED_ASSIGNED_ITEMS,
+    }),
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/items",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("Crew Lanyard").length).toBeGreaterThan(0);
+    await expect(canvas.getByRole("button", { name: "Assign" })).toBeVisible();
+  },
+};
+
+/** Tab count badges for Notes / Activity only (design `DetailTabs`). */
+export const WithCountBadges: Story = {
+  args: {
+    attendee: makeAttendee({
+      assignedItems: COUNTED_ASSIGNED_ITEMS,
+      notes: COUNTED_NOTES,
+    }),
+    activity: {
+      ...EMPTY_ACTIVITY,
+      totalCount: 6,
+    },
+  },
+};
+
+/** Notes tab: compact composer and internal notes styled like operational rows. */
+export const Notes: Story = {
+  args: {
+    activeTab: "notes",
+    attendee: makeAttendee({
+      notes: COUNTED_NOTES,
+    }),
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/notes",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+};
+
+/** Notes tab empty state mirrors the NoNotes design panel. */
+export const NotesEmpty: Story = {
+  args: {
+    activeTab: "notes",
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/notes",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+};
+
+/** Activity tab: dense timeline inside the same drawer section rhythm. */
+export const Activity: Story = {
+  args: {
+    activeTab: "activity",
+    activity: {
+      ...EMPTY_ACTIVITY,
+      rows: SAMPLE_ACTIVITY_ROWS,
+      totalCount: SAMPLE_ACTIVITY_ROWS.length,
+      hasNextPage: true,
+    },
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/activity",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+};
+
+/** Activity tab empty state mirrors the NoActivity design panel. */
+export const ActivityEmpty: Story = {
+  args: {
+    activeTab: "activity",
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/activity",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+};
+
+/**
+ * Archived event ⇒ read-only: the viewer keeps every attendee permission, but
+ * `isArchived` hides/disables all mutating affordances — no inline edit, no
+ * approve/decline, no delete menu, no assign/notes/related controls (spec 0029
+ * §State Transitions; the backend `assertEventEditable` rule stays authoritative).
+ * The action bar shows the read-only note instead of buttons.
+ */
+export const Archived: Story = {
+  args: {
+    isArchived: true,
+  },
+};
+
+/**
+ * Narrow viewport (320px): the drawer becomes the full-width mobile detail pane
+ * (design `mobile-detail.html`). The header shows the mobile back affordance, the
+ * tab strip stays scannable, and the action bar pins. No overlap with the shell.
+ */
+export const MobileNarrow: Story = {
+  decorators: [
+    (Story) => (
+      <SidebarProvider>
+        {/* Mobile detail fills the viewport width (no fixed pane width). */}
+        <div className="flex h-[720px] min-h-0 flex-col">
+          <Story />
+        </div>
+      </SidebarProvider>
+    ),
+  ],
+  parameters: {
+    viewport: { defaultViewport: "mobileSm" },
+  },
+};

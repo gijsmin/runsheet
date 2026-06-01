@@ -1,0 +1,118 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describeWithTestApp, type TestApp } from "@test/helpers/app";
+import { truncateAll } from "@test/helpers/db";
+import { sql } from "drizzle-orm";
+import { beforeEach, expect, it } from "vitest";
+import { seedSystemData } from "@/modules/seed-data/system";
+
+/**
+ * Negative schema guarantees (spec 0029 §Non-Goals / §Token Handling; Task 15):
+ * - the `attendees` table has NO `briefing_token_hash` column and no briefing /
+ *   order-linkage columns (those belong to future Briefing / Orders specs);
+ * - the `assigned_items` table exposes only the foundation columns (no issuing /
+ *   download / order columns);
+ * - the GraphQL SDL exposes no briefing/token output field and the AssignedItem
+ *   type has no request/approve/decline/revoke/issue lifecycle surface.
+ */
+
+const SCHEMA_DIR = path.resolve(__dirname, "../../../schema");
+const readSchema = (file: string): string =>
+  readFileSync(path.join(SCHEMA_DIR, file), "utf8");
+
+describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
+  let testApp: TestApp;
+
+  beforeEach(async () => {
+    testApp = getTestApp();
+    await truncateAll(testApp.getDb());
+    await seedSystemData(testApp.getDb());
+  });
+
+  const columnsOf = async (table: string): Promise<Set<string>> => {
+    // drizzle postgres-js `execute` returns the row list directly (see
+    // events/connection.ts), so cast to the row shape rather than `{ rows }`.
+    const rows = (await testApp.getDb().execute(sql`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = ${table}
+    `)) as unknown as Array<{ column_name: string }>;
+    return new Set(rows.map((r) => r.column_name));
+  };
+
+  it("attendees table has no briefing or order-linkage columns", async () => {
+    const columns = await columnsOf("attendees");
+    expect(columns.has("display_number")).toBe(true); // sanity: table exists
+    for (const forbidden of [
+      "briefing_token_hash",
+      "briefing_last_opened_at",
+      "briefing_open_count",
+      "order_id",
+    ]) {
+      expect(columns.has(forbidden), forbidden).toBe(false);
+    }
+  });
+
+  it("assigned_items table exposes only foundation columns (no issuing/download/order)", async () => {
+    const columns = await columnsOf("assigned_items");
+    expect(columns.has("status")).toBe(true); // sanity
+    for (const forbidden of [
+      "issued_at",
+      "issued_by_actor_type",
+      "issued_by_actor_id",
+      "issue_source",
+      "download_file_id",
+      "order_id",
+    ]) {
+      expect(columns.has(forbidden), forbidden).toBe(false);
+    }
+  });
+
+  it("the attendee SDL exposes no briefing/token output field", () => {
+    const sdl = readSchema("attendee.schema.graphql");
+    expect(sdl).toMatch(/type Attendee /);
+    expect(sdl.toLowerCase()).not.toContain("briefing");
+    expect(sdl.toLowerCase()).not.toContain("token");
+    // Internal delete/order markers are not exposed either.
+    expect(sdl).not.toContain("deletedAt");
+    expect(sdl.toLowerCase()).not.toContain("orderid");
+  });
+
+  it("the AssignedItem SDL type exposes no request/approval/revocation/issuing flow", () => {
+    const sdl = readSchema("attendee.schema.graphql");
+    const assignedItemBlock =
+      sdl.slice(sdl.indexOf("type AssignedItem")).split("}")[0] ?? "";
+    expect(assignedItemBlock).toContain("status");
+    for (const forbidden of [
+      "issued",
+      "issue",
+      "download",
+      "revoke",
+      "approve",
+      "decline",
+      "request",
+    ]) {
+      expect(assignedItemBlock.toLowerCase(), forbidden).not.toContain(
+        forbidden,
+      );
+    }
+    // No assigned-item request/approve/revoke/issue mutations exist anywhere.
+    expect(sdl).not.toMatch(
+      /requestItem|approveAssignedItem|revokeAssignedItem|issueAssignedItem/,
+    );
+  });
+
+  it("CreateAttendeeInput / UpdateAttendeeInput accept no source/status/order fields", () => {
+    const sdl = readSchema("attendee.schema.graphql");
+    const inputBlock = (name: string) =>
+      sdl.slice(sdl.indexOf(`input ${name}`)).split("}")[0] ?? "";
+    for (const block of [
+      inputBlock("CreateAttendeeInput"),
+      inputBlock("UpdateAttendeeInput"),
+    ]) {
+      expect(block.toLowerCase()).not.toContain("source");
+      expect(block.toLowerCase()).not.toContain("status");
+      expect(block.toLowerCase()).not.toContain("displaynumber");
+      expect(block.toLowerCase()).not.toContain("order");
+    }
+  });
+});

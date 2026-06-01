@@ -1,0 +1,161 @@
+enum AttendeeStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum AttendeeSource {
+  INTERNAL
+  ORDER_PORTAL
+}
+
+enum AssignedItemStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  REVOKED
+}
+
+type Attendee {
+  id: ID!
+  event: Event!
+  guestlist: Guestlist!
+  displayNumber: Int!
+  """
+  Rendered display ID (code_prefix-displayNumber, e.g. CRW-42). Resolver-derived
+  from the attendee's current guestlist prefix and never stored.
+  """
+  displayId: String!
+  name: String!
+  email: String
+  status: AttendeeStatus!
+  source: AttendeeSource!
+  customFieldValues: [AttendeeCustomFieldValue!]!
+  notes: [AttendeeNote!]!
+  relatedAttendees: [RelatedAttendee!]!
+  assignedItems: [AssignedItem!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type AttendeeCustomFieldValue {
+  id: ID!
+  customField: CustomField!
+  value: JSON
+}
+
+type AttendeeNote {
+  id: ID!
+  body: String!
+  createdBy: User
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type RelatedAttendee {
+  id: ID!
+  attendee: Attendee!
+  relationType: String
+}
+
+type AssignedItem {
+  id: ID!
+  item: Item!
+  eventDate: EventDate
+  status: AssignedItemStatus!
+  createdAt: DateTime!
+}
+
+type AttendeeStatusCount {
+  status: AttendeeStatus!
+  count: Int!
+}
+
+type AttendeeConnection {
+  edges: [AttendeeEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+  groupCounts: [AttendeeStatusCount!]!
+}
+
+type AttendeeEdge {
+  node: Attendee!
+  cursor: String!
+}
+
+input AttendeesFilter {
+  guestlistId: ID
+  status: AttendeeStatus
+  search: String
+  includeDeleted: Boolean = false
+}
+
+input AttendeeCustomFieldValueInput {
+  customFieldId: ID!
+  value: JSON
+}
+
+input CreateAttendeeInput {
+  guestlistId: ID!
+  name: String!
+  email: String
+  customFieldValues: [AttendeeCustomFieldValueInput!]
+}
+
+input UpdateAttendeeInput {
+  name: String
+  email: String
+  guestlistId: ID
+  customFieldValues: [AttendeeCustomFieldValueInput!]
+}
+
+input SetAttendeeCustomFieldValuesInput {
+  values: [AttendeeCustomFieldValueInput!]!
+}
+
+input AddAttendeeNoteInput {
+  body: String!
+}
+
+input UpdateAttendeeNoteInput {
+  body: String!
+}
+
+input AddRelatedAttendeeInput {
+  relatedAttendeeId: ID!
+  relationType: String
+}
+
+input AssignItemInput {
+  itemId: ID!
+  eventDateId: ID
+  quantity: Int
+}
+
+extend type Event {
+  attendees(filter: AttendeesFilter, first: Int, after: String): AttendeeConnection!
+}
+
+extend type Query {
+  attendee(id: ID!): Attendee
+  attendeeByDisplayNumber(eventId: ID!, displayNumber: Int!): Attendee
+  attendeeActivity(attendeeId: ID!, first: Int, after: String): ActivityConnection!
+}
+
+extend type Mutation {
+  createAttendee(eventId: ID!, input: CreateAttendeeInput!): Attendee!
+  updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
+  approveAttendee(attendeeId: ID!): Attendee!
+  declineAttendee(attendeeId: ID!): Attendee!
+  changeAttendeeGuestlist(attendeeId: ID!, guestlistId: ID!): Attendee!
+  deleteAttendee(attendeeId: ID!): Attendee!
+  restoreAttendee(attendeeId: ID!): Attendee!
+  setAttendeeCustomFieldValues(attendeeId: ID!, input: SetAttendeeCustomFieldValuesInput!): Attendee!
+  addAttendeeNote(attendeeId: ID!, input: AddAttendeeNoteInput!): Attendee!
+  updateAttendeeNote(noteId: ID!, input: UpdateAttendeeNoteInput!): Attendee!
+  deleteAttendeeNote(noteId: ID!): Attendee!
+  addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
+  removeRelatedAttendee(attendeeId: ID!, relatedAttendeeId: ID!): Attendee!
+  assignItem(attendeeId: ID!, input: AssignItemInput!): Attendee!
+  removeAssignedItem(assignedItemId: ID!): Attendee!
+}

@@ -1,0 +1,190 @@
+enum PlanKey {
+  FREE
+  PRO
+  SCALE
+  ENTERPRISE
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  FREE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+  INCOMPLETE
+}
+
+type BillingPaymentMethod {
+  brand: String!
+  last4: String!
+  expMonth: Int
+  expYear: Int
+}
+
+type WorkspaceBilling {
+  workspaceId: ID!
+  planKey: PlanKey!
+  billingInterval: BillingInterval
+  subscriptionStatus: SubscriptionStatus!
+  currentPeriodEnd: DateTime
+  cancelAtPeriodEnd: Boolean!
+  overLimit: Boolean!
+  lastSyncedAt: DateTime
+  pendingPlanKey: PlanKey
+  pendingInterval: BillingInterval
+  pendingEffectiveAt: DateTime
+  billingEmail: String
+  defaultPaymentMethod: BillingPaymentMethod
+  nextPaymentAttemptAt: DateTime
+}
+
+type WorkspaceBillingUsage {
+  workspaceId: ID!
+  usagePeriodStart: DateTime!
+  largestEventName: String
+  activeEventsUsed: Int!
+  activeEventsLimit: Int
+  largestEventAttendeesUsed: Int!
+  attendeesPerEventLimit: Int
+  largestEventGuestlistsUsed: Int!
+  guestlistsPerEventLimit: Int
+  largestEventPartnerOrdersUsed: Int!
+  partnerOrdersPerEventLimit: Int
+  workspaceUsersUsed: Int!
+  workspaceUsersLimit: Int
+}
+
+type PlanDowngradeOverrunViolation {
+  resource: String!
+  current: Int!
+  targetLimit: Int!
+}
+
+type PlanDowngradeOverrun {
+  workspaceId: ID!
+  targetPlanKey: PlanKey!
+  violations: [PlanDowngradeOverrunViolation!]!
+}
+
+type Plan {
+  key: PlanKey!
+  displayName: String!
+  yearlyMonthlyPriceCents: Int!
+  monthlyPriceCents: Int!
+  currency: String!
+  limits: PlanLimits!
+  features: PlanFeatures!
+}
+
+type PlanLimits {
+  activeEvents: Int
+  attendeesPerEvent: Int
+  guestlistsPerEvent: Int
+  partnerOrdersPerEvent: Int
+  workspaceUsers: Int
+}
+
+type PlanFeatures {
+  basicCheckIn: Boolean!
+  basicQrCodes: Boolean!
+  csvImportExport: Boolean!
+  runsheetBrandingRequired: Boolean!
+  customEventBranding: Boolean!
+  emailConfirmations: Boolean!
+  basicAnalytics: Boolean!
+  guestlistFilters: Boolean!
+  duplicateDetection: Boolean!
+  approvalWorkflows: Boolean!
+  customFields: Boolean!
+  advancedOrderForms: Boolean!
+  reusableTemplates: Boolean!
+  segmentedEmails: Boolean!
+  customSenderName: Boolean!
+  advancedAnalytics: Boolean!
+  advancedRolesAndPermissions: Boolean!
+  webhooksIntegrations: Boolean!
+  apiAccess: Boolean!
+  advancedExports: Boolean!
+  communitySupport: Boolean!
+  standardSupport: Boolean!
+  prioritySupport: Boolean!
+  advancedAuditLog: Boolean!
+  auditExport: Boolean!
+  extendedAuditRetention: Boolean!
+  customDomain: Boolean!
+  multiTeamPortals: Boolean!
+  advancedAccessZones: Boolean!
+  multiVenue: Boolean!
+  sso: Boolean!
+  dedicatedSupport: Boolean!
+  hardwareSupport: Boolean!
+  customSla: Boolean!
+  dataProcessingReview: Boolean!
+  dedicatedOnboarding: Boolean!
+  customIntegrations: Boolean!
+}
+
+type CheckoutSessionPayload {
+  checkoutUrl: String!
+}
+
+type BillingPortalPayload {
+  portalUrl: String!
+}
+
+type Invoice {
+  id: ID!
+  amountDueCents: Int!
+  currency: String!
+  status: String!
+  createdAt: DateTime!
+  hostedInvoiceUrl: String
+  invoicePdfUrl: String
+}
+
+type InvoiceConnection {
+  edges: [InvoiceEdge!]!
+  pageInfo: PageInfo!
+}
+
+type InvoiceEdge {
+  cursor: String!
+  node: Invoice!
+}
+
+extend type Query {
+  workspaceBilling(workspaceId: ID!): WorkspaceBilling!
+  workspaceBillingUsage(workspaceId: ID!): WorkspaceBillingUsage!
+  planDowngradeOverrun(
+    workspaceId: ID!
+    targetPlanKey: PlanKey!
+  ): PlanDowngradeOverrun!
+  workspaceBillingInvoices(
+    workspaceId: ID!
+    first: Int
+    after: String
+  ): InvoiceConnection!
+  planCatalog: [Plan!]!
+}
+
+extend type Mutation {
+  startWorkspaceCheckout(
+    workspaceId: ID!
+    planKey: PlanKey!
+    interval: BillingInterval!
+  ): CheckoutSessionPayload!
+  openWorkspaceBillingPortal(workspaceId: ID!): BillingPortalPayload!
+  changeWorkspaceSubscriptionPlan(
+    workspaceId: ID!
+    planKey: PlanKey!
+    interval: BillingInterval!
+  ): WorkspaceBilling!
+  cancelWorkspaceSubscription(workspaceId: ID!): WorkspaceBilling!
+  reactivateWorkspaceSubscription(workspaceId: ID!): WorkspaceBilling!
+}

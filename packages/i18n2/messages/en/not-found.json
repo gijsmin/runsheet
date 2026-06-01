@@ -1,0 +1,8 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "not_found_badge": "Error 404",
+  "not_found_heading": "This page isn't on the guestlist.",
+  "not_found_body": "The link may be broken or the page may have moved. Let's get you back to a place that checks out.",
+  "not_found_status_label": "Status",
+  "not_found_status": "No matching record found"
+}

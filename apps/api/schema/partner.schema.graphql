@@ -1,0 +1,124 @@
+enum PartnerType {
+  ARTIST
+  AGENCY
+  CREW_COMPANY
+  SUPPLIER
+  SPONSOR
+  PRESS
+  SECURITY
+  HOSPITALITY
+  VOLUNTEER_ORGANIZATION
+  OTHER
+}
+
+enum PartnerStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum PartnerContactStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+type Partner {
+  id: ID!
+  name: String!
+  type: PartnerType!
+  status: PartnerStatus!
+  website: String
+  emailDomain: String
+  phone: String
+  notes: String
+  "All non-deleted contacts (active + archived), ordered primary -> active -> archived. Requires partner.contacts.view."
+  contacts: [PartnerContact!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type PartnerContact {
+  id: ID!
+  firstName: String!
+  lastName: String
+  email: String
+  phone: String
+  role: String
+  notes: String
+  isPrimary: Boolean!
+  status: PartnerContactStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input PartnersFilter {
+  status: PartnerStatus
+  type: PartnerType
+  search: String
+  includeArchived: Boolean = false
+}
+
+input CreatePartnerInput {
+  name: String!
+  type: PartnerType!
+  website: String
+  emailDomain: String
+  phone: String
+  notes: String
+}
+
+input UpdatePartnerInput {
+  name: String
+  type: PartnerType
+  website: String
+  emailDomain: String
+  phone: String
+  notes: String
+}
+
+input CreatePartnerContactInput {
+  firstName: String!
+  lastName: String
+  email: String
+  phone: String
+  role: String
+  notes: String
+  isPrimary: Boolean
+}
+
+input UpdatePartnerContactInput {
+  firstName: String
+  lastName: String
+  email: String
+  phone: String
+  role: String
+  notes: String
+  isPrimary: Boolean
+}
+
+extend type Query {
+  partners(workspaceId: ID!, filter: PartnersFilter): [Partner!]!
+  partner(id: ID!): Partner
+  partnerActivity(
+    partnerId: ID!
+    first: Int
+    after: String
+  ): ActivityConnection!
+}
+
+extend type Mutation {
+  createPartner(workspaceId: ID!, input: CreatePartnerInput!): Partner!
+  updatePartner(partnerId: ID!, input: UpdatePartnerInput!): Partner!
+  archivePartner(partnerId: ID!): Partner!
+  restorePartner(partnerId: ID!): Partner!
+  createPartnerContact(
+    partnerId: ID!
+    input: CreatePartnerContactInput!
+  ): PartnerContact!
+  updatePartnerContact(
+    contactId: ID!
+    input: UpdatePartnerContactInput!
+  ): PartnerContact!
+  archivePartnerContact(contactId: ID!): PartnerContact!
+  restorePartnerContact(contactId: ID!): PartnerContact!
+  setPrimaryPartnerContact(contactId: ID!): PartnerContact!
+}

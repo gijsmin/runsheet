@@ -1,0 +1,130 @@
+enum GuestlistStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum CustomFieldType {
+  TEXT
+  LONG_TEXT
+  EMAIL
+  PHONE
+  NUMBER
+  DATE
+  SELECT
+  MULTI_SELECT
+  CHECKBOX
+}
+
+enum CustomFieldStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+type Guestlist {
+  id: ID!
+  event: Event!
+  name: String!
+  slug: String!
+  codePrefix: String!
+  description: String
+  color: String
+  sortOrder: Int!
+  status: GuestlistStatus!
+  briefingTemplateId: ID
+  customFields(filter: CustomFieldsFilter): [CustomField!]!
+  "Count of non-deleted attendees in this guestlist (all statuses). Requires attendee.view."
+  attendeeCount: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type CustomField {
+  id: ID!
+  guestlist: Guestlist!
+  label: String!
+  key: String!
+  type: CustomFieldType!
+  required: Boolean!
+  sticky: Boolean!
+  sortOrder: Int!
+  description: String
+  options: JSON
+  defaultValue: JSON
+  portalEditable: Boolean!
+  status: CustomFieldStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input GuestlistsFilter {
+  status: GuestlistStatus
+  includeArchived: Boolean = false
+}
+
+input CustomFieldsFilter {
+  status: CustomFieldStatus
+  includeArchived: Boolean = false
+}
+
+input CreateGuestlistInput {
+  name: String!
+  slug: String
+  codePrefix: String
+  description: String
+  color: String
+}
+
+input UpdateGuestlistInput {
+  name: String
+  slug: String
+  codePrefix: String
+  description: String
+  color: String
+}
+
+input ReorderGuestlistsInput {
+  guestlistIds: [ID!]!
+}
+
+input CreateCustomFieldInput {
+  label: String!
+  type: CustomFieldType!
+  description: String
+  required: Boolean
+  sticky: Boolean
+  portalEditable: Boolean
+  options: JSON
+  defaultValue: JSON
+}
+
+input UpdateCustomFieldInput {
+  label: String
+  description: String
+  required: Boolean
+  sticky: Boolean
+  portalEditable: Boolean
+  options: JSON
+  defaultValue: JSON
+}
+
+input ReorderCustomFieldsInput {
+  customFieldIds: [ID!]!
+}
+
+extend type Query {
+  guestlists(eventId: ID!, filter: GuestlistsFilter): [Guestlist!]!
+  guestlist(id: ID!): Guestlist
+}
+
+extend type Mutation {
+  createGuestlist(eventId: ID!, input: CreateGuestlistInput!): Guestlist!
+  updateGuestlist(guestlistId: ID!, input: UpdateGuestlistInput!): Guestlist!
+  archiveGuestlist(guestlistId: ID!): Guestlist!
+  restoreGuestlist(guestlistId: ID!): Guestlist!
+  reorderGuestlists(eventId: ID!, input: ReorderGuestlistsInput!): [Guestlist!]!
+  createCustomField(guestlistId: ID!, input: CreateCustomFieldInput!): CustomField!
+  updateCustomField(customFieldId: ID!, input: UpdateCustomFieldInput!): CustomField!
+  archiveCustomField(customFieldId: ID!): CustomField!
+  restoreCustomField(customFieldId: ID!): CustomField!
+  reorderCustomFields(guestlistId: ID!, input: ReorderCustomFieldsInput!): [CustomField!]!
+}

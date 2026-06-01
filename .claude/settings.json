@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm test:unit)",
+      "Bash(pnpm test)",
+      "Bash(pnpm codegen:check)",
+      "Bash(pnpm db:check)",
+      "Bash(pnpm verify:fast)",
+      "Bash(pnpm knip)",
+      "Bash(pnpm --filter * typecheck)",
+      "Bash(pnpm --filter * test)",
+      "Bash(pnpm --filter * test:integration)",
+      "Bash(pnpm --filter @runsheet/dashboard storybook:test)",
+      "Bash(pnpm --filter @runsheet/dashboard storybook:build)",
+      "Bash(node scripts/check-agent-parity.mjs)"
+    ],
+    "ask": [
+      "Bash(pnpm add *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm db:push)",
+      "Bash(pnpm db:migrate)",
+      "Bash(git push *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.test)",
+      "Read(.env.local)",
+      "Read(.env.production)",
+      "Read(.env.staging)",
+      "Read(.envrc)",
+      "Edit(/apps/api/generated/**)",
+      "Edit(/apps/dashboard/graphql-env.d.ts)",
+      "Edit(/apps/dashboard/src/routeTree.gen.ts)",
+      "Edit(/packages/database/migrations/**)",
+      "Edit(/pnpm-lock.yaml)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/enforce-agent-scope.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/block-dangerous-bash.mjs\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/biome-format.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+type EmailPreference {
+  emailType: String!
+  enabled: Boolean!
+  mandatory: Boolean!
+  category: EmailPreferenceCategory!
+}
+
+enum EmailPreferenceCategory {
+  SECURITY
+  WORKSPACE
+  BILLING
+  PRODUCT
+}
+
+input EmailPreferenceInput {
+  emailType: String!
+  enabled: Boolean!
+}
+
+input UpdateEmailPreferencesInput {
+  preferences: [EmailPreferenceInput!]!
+}
+
+extend type Query {
+  myEmailPreferences: [EmailPreference!]!
+}
+
+extend type Mutation {
+  updateEmailPreferences(input: UpdateEmailPreferencesInput!): [EmailPreference!]!
+}

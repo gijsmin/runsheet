@@ -1,0 +1,218 @@
+import type { RoleScope } from "@runsheet/database";
+import { PERMISSION_KEYS, type PermissionKey } from "./permissions.constants";
+
+export type { RoleScope };
+
+export type SystemRoleSeed = {
+  readonly scope: RoleScope;
+  readonly key: string;
+  readonly name: string;
+  readonly description: string;
+  readonly permissions: readonly PermissionKey[];
+};
+
+// Admin: every catalog key EXCEPT workspace role mutation, lifecycle, and billing-management keys.
+const ADMIN_EXCLUDED_KEYS = new Set<PermissionKey>([
+  "workspace.roles.create",
+  "workspace.roles.update",
+  "workspace.roles.delete",
+  "workspace.roles.restore",
+  "workspace.roles.permissions.update",
+  "workspace.deactivate",
+  "workspace.restore",
+  "workspace.billing.manage",
+  "workspace.billing.change_plan",
+  "workspace.billing.open_portal",
+]);
+
+const OWNER_PERMISSIONS: readonly PermissionKey[] = PERMISSION_KEYS;
+const ADMIN_PERMISSIONS: readonly PermissionKey[] = PERMISSION_KEYS.filter(
+  (k) => !ADMIN_EXCLUDED_KEYS.has(k),
+);
+const ALL_GUESTLIST_PERMISSIONS: readonly PermissionKey[] = [
+  "guestlist.view",
+  "guestlist.create",
+  "guestlist.update",
+  "guestlist.archive",
+  "guestlist.restore",
+  "guestlist.reorder",
+  "guestlist.custom_fields.view",
+  "guestlist.custom_fields.manage",
+];
+const READONLY_GUESTLIST_PERMISSIONS: readonly PermissionKey[] = [
+  "guestlist.view",
+  "guestlist.custom_fields.view",
+];
+const ALL_ITEM_PERMISSIONS: readonly PermissionKey[] = [
+  "item.view",
+  "item.create",
+  "item.update",
+  "item.archive",
+  "item.restore",
+  "item.reorder",
+];
+const READONLY_ITEM_PERMISSIONS: readonly PermissionKey[] = ["item.view"];
+// Full attendee management set: every attendee.* key + item.assign (0029 spec
+// §Permissions). Granted to Event Manager (Owner/Admin receive it through the
+// full catalog).
+const ALL_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
+  "attendee.view",
+  "attendee.create",
+  "attendee.update",
+  "attendee.delete",
+  "attendee.restore",
+  "attendee.approve",
+  "attendee.decline",
+  "attendee.change_guestlist",
+  "attendee.notes.view",
+  "attendee.notes.manage",
+  "attendee.related.view",
+  "attendee.related.manage",
+  "attendee.activity.view",
+  "item.assign",
+];
+// Event Guestlist Manager subset: create/update/move + notes/related manage +
+// item.assign, but NOT approve/decline/delete/restore (reserved to Event
+// Manager / Owner / Admin per the 0029 matrix).
+const GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
+  "attendee.view",
+  "attendee.create",
+  "attendee.update",
+  "attendee.change_guestlist",
+  "attendee.notes.view",
+  "attendee.notes.manage",
+  "attendee.related.view",
+  "attendee.related.manage",
+  "attendee.activity.view",
+  "item.assign",
+];
+// Event Viewer: read-only attendee access (no item.assign).
+const READONLY_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
+  "attendee.view",
+  "attendee.notes.view",
+  "attendee.related.view",
+  "attendee.activity.view",
+];
+
+// Partner permission grants (0030). Owner + Admin receive every partner.* key
+// automatically through the full catalog. The Event-Creator write grant and
+// the read-only grants below are an explicit maintainer decision (2026-05-30)
+// that overrides the conservative Owner/Admin-only default recorded in
+// docs/tasks/0030-workspace-partners-and-partner-contacts/01-implementation-readiness-and-scope-decisions.md.
+const EVENT_CREATOR_PARTNER_PERMISSIONS: readonly PermissionKey[] = [
+  "partner.view",
+  "partner.create",
+  "partner.update",
+  "partner.contacts.view",
+  "partner.contacts.create",
+  "partner.contacts.update",
+  "partner.contacts.restore",
+  "partner.activity.view",
+];
+const READONLY_PARTNER_PERMISSIONS: readonly PermissionKey[] = [
+  "partner.view",
+  "partner.contacts.view",
+];
+
+export const SYSTEM_WORKSPACE_ROLES: readonly SystemRoleSeed[] = [
+  {
+    scope: "workspace",
+    key: "owner",
+    name: "Owner",
+    description: "",
+    permissions: OWNER_PERMISSIONS,
+  },
+  {
+    scope: "workspace",
+    key: "admin",
+    name: "Admin",
+    description: "",
+    permissions: ADMIN_PERMISSIONS,
+  },
+  {
+    scope: "workspace",
+    key: "event_creator",
+    name: "Event Creator",
+    description: "",
+    permissions: [
+      "workspace.view",
+      "event.create",
+      ...EVENT_CREATOR_PARTNER_PERMISSIONS,
+    ],
+  },
+  {
+    scope: "workspace",
+    key: "guestlist_manager",
+    name: "Guestlist Manager",
+    description: "",
+    permissions: ["workspace.view", ...READONLY_PARTNER_PERMISSIONS],
+  },
+  {
+    scope: "workspace",
+    key: "checkin_staff",
+    name: "Check-in Staff",
+    description: "",
+    permissions: ["workspace.view", ...READONLY_PARTNER_PERMISSIONS],
+  },
+  {
+    scope: "workspace",
+    key: "viewer",
+    name: "Viewer",
+    description: "",
+    permissions: ["workspace.view", ...READONLY_PARTNER_PERMISSIONS],
+  },
+];
+
+export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
+  {
+    scope: "event",
+    key: "event_manager",
+    name: "Event Manager",
+    description: "",
+    permissions: [
+      "event.view",
+      "event.update",
+      "event.archive",
+      "event.restore",
+      "event.delete",
+      "event.settings.manage",
+      "event.members.manage",
+      "event.activity.view",
+      ...ALL_GUESTLIST_PERMISSIONS,
+      ...ALL_ITEM_PERMISSIONS,
+      ...ALL_ATTENDEE_PERMISSIONS,
+    ],
+  },
+  {
+    scope: "event",
+    key: "guestlist_manager",
+    name: "Guestlist Manager",
+    description: "",
+    permissions: [
+      "event.view",
+      "event.activity.view",
+      ...ALL_GUESTLIST_PERMISSIONS,
+      ...GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS,
+    ],
+  },
+  {
+    scope: "event",
+    key: "checkin_staff",
+    name: "Check-in Staff",
+    description: "",
+    permissions: ["event.view", "attendee.view"],
+  },
+  {
+    scope: "event",
+    key: "viewer",
+    name: "Viewer",
+    description: "",
+    permissions: [
+      "event.view",
+      "event.activity.view",
+      ...READONLY_GUESTLIST_PERMISSIONS,
+      ...READONLY_ITEM_PERMISSIONS,
+      ...READONLY_ATTENDEE_PERMISSIONS,
+    ],
+  },
+];

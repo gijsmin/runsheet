@@ -1,0 +1,1429 @@
+input AcceptWorkspaceInvitationInput {
+  token: String!
+}
+
+type ActivityConnection {
+  edges: [ActivityEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ActivityEdge {
+  cursor: String!
+  node: ActivityLogEntry!
+}
+
+type ActivityLogEntry {
+  actorLabel: String
+  actorType: String!
+  actorUser: User
+  actorUserId: ID
+  createdAt: DateTime!
+  event: Event
+  eventId: ID
+  id: ID!
+  metadata: JSON!
+  summary: String!
+  targetId: String!
+  targetType: String!
+  type: String!
+  workspace: Workspace!
+}
+
+input AddAttendeeNoteInput {
+  body: String!
+}
+
+input AddRelatedAttendeeInput {
+  relatedAttendeeId: ID!
+  relationType: String
+}
+
+input AssignItemInput {
+  eventDateId: ID
+  itemId: ID!
+  quantity: Int
+}
+
+type AssignedItem {
+  createdAt: DateTime!
+  eventDate: EventDate
+  id: ID!
+  item: Item!
+  status: AssignedItemStatus!
+}
+
+enum AssignedItemStatus {
+  APPROVED
+  DECLINED
+  PENDING
+  REVOKED
+}
+
+type Attendee {
+  assignedItems: [AssignedItem!]!
+  createdAt: DateTime!
+  customFieldValues: [AttendeeCustomFieldValue!]!
+
+  """
+  Rendered display ID (code_prefix-displayNumber, e.g. CRW-42). Resolver-derived
+  from the attendee's current guestlist prefix and never stored.
+  """
+  displayId: String!
+  displayNumber: Int!
+  email: String
+  event: Event!
+  guestlist: Guestlist!
+  id: ID!
+  name: String!
+  notes: [AttendeeNote!]!
+  relatedAttendees: [RelatedAttendee!]!
+  source: AttendeeSource!
+  status: AttendeeStatus!
+  updatedAt: DateTime!
+}
+
+type AttendeeConnection {
+  edges: [AttendeeEdge!]!
+  groupCounts: [AttendeeStatusCount!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type AttendeeCustomFieldValue {
+  customField: CustomField!
+  id: ID!
+  value: JSON
+}
+
+input AttendeeCustomFieldValueInput {
+  customFieldId: ID!
+  value: JSON
+}
+
+type AttendeeEdge {
+  cursor: String!
+  node: Attendee!
+}
+
+type AttendeeNote {
+  body: String!
+  createdAt: DateTime!
+  createdBy: User
+  id: ID!
+  updatedAt: DateTime!
+}
+
+enum AttendeeSource {
+  INTERNAL
+  ORDER_PORTAL
+}
+
+enum AttendeeStatus {
+  APPROVED
+  DECLINED
+  PENDING
+}
+
+type AttendeeStatusCount {
+  count: Int!
+  status: AttendeeStatus!
+}
+
+input AttendeesFilter {
+  guestlistId: ID
+  includeDeleted: Boolean = false
+  search: String
+  status: AttendeeStatus
+}
+
+type AuthSessionInfo {
+  city: String
+  country: String
+  createdAt: DateTime!
+  expiresAt: DateTime!
+  id: ID!
+  ipAddress: String
+  isCurrent: Boolean!
+  userAgent: String
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+type BillingPaymentMethod {
+  brand: String!
+  expMonth: Int
+  expYear: Int
+  last4: String!
+}
+
+type BillingPortalPayload {
+  portalUrl: String!
+}
+
+type CancelEmailChangePayload {
+  user: User!
+}
+
+input ChangePasswordInput {
+  currentPassword: String!
+  newPassword: String!
+  signOutOtherSessions: Boolean
+}
+
+type CheckoutSessionPayload {
+  checkoutUrl: String!
+}
+
+type ConfirmEmailChangePayload {
+  user: User!
+}
+
+input CreateAttendeeInput {
+  customFieldValues: [AttendeeCustomFieldValueInput!]
+  email: String
+  guestlistId: ID!
+  name: String!
+}
+
+input CreateCustomFieldInput {
+  defaultValue: JSON
+  description: String
+  label: String!
+  options: JSON
+  portalEditable: Boolean
+  required: Boolean
+  sticky: Boolean
+  type: CustomFieldType!
+}
+
+input CreateEventDateInput {
+  endsAt: DateTime!
+  isShowDay: Boolean
+  name: String
+  startsAt: DateTime!
+}
+
+input CreateEventInput {
+  dates: [CreateEventSetupDateInput!]!
+  description: String
+  guestlists: [CreateEventSetupGuestlistInput!]!
+  items: [CreateEventSetupItemInput!]
+  location: String
+  name: String!
+  slug: String
+  timezone: String!
+}
+
+input CreateEventSetupDateInput {
+  endsAt: DateTime!
+  isShowDay: Boolean!
+  name: String
+  startsAt: DateTime!
+}
+
+input CreateEventSetupGuestlistInput {
+  color: String
+  description: String
+  name: String!
+}
+
+input CreateEventSetupItemInput {
+  appliesToMode: ItemAppliesToMode!
+  assignmentScope: ItemAssignmentScope
+  category: ItemCategory!
+  color: String
+  description: String
+  eventDateIndices: [Int!]
+  guestlistIndices: [Int!]
+  icon: String
+  name: String!
+  quantityLimit: Int
+  quantityLimitMode: ItemQuantityLimitMode
+}
+
+input CreateFileUploadInput {
+  contentType: String!
+  eventId: ID
+  kind: FileKind!
+  name: String!
+  sizeBytes: Int!
+  workspaceId: ID
+}
+
+type CreateFileUploadPayload {
+  expiresAt: DateTime!
+  file: File!
+  headers: [UploadHeader!]!
+  method: String!
+  uploadUrl: String!
+}
+
+input CreateGuestlistInput {
+  codePrefix: String
+  color: String
+  description: String
+  name: String!
+  slug: String
+}
+
+input CreateItemInput {
+  appliesToMode: ItemAppliesToMode!
+  assignmentScope: ItemAssignmentScope
+  category: ItemCategory!
+  color: String
+  description: String
+  eventDateIds: [ID!]
+  guestlistIds: [ID!]
+  icon: String
+  name: String!
+  perDateLimits: [PerDateLimitInput!]
+  quantityLimit: Int
+  quantityLimitMode: ItemQuantityLimitMode
+}
+
+input CreatePartnerContactInput {
+  email: String
+  firstName: String!
+  isPrimary: Boolean
+  lastName: String
+  notes: String
+  phone: String
+  role: String
+}
+
+input CreatePartnerInput {
+  emailDomain: String
+  name: String!
+  notes: String
+  phone: String
+  type: PartnerType!
+  website: String
+}
+
+input CreateRoleInput {
+  description: String
+  name: String!
+  permissionKeys: [String!]
+  scope: RoleScope!
+}
+
+input CreateWorkspaceInput {
+  name: String!
+  slug: String
+}
+
+type CustomField {
+  createdAt: DateTime!
+  defaultValue: JSON
+  description: String
+  guestlist: Guestlist!
+  id: ID!
+  key: String!
+  label: String!
+  options: JSON
+  portalEditable: Boolean!
+  required: Boolean!
+  sortOrder: Int!
+  status: CustomFieldStatus!
+  sticky: Boolean!
+  type: CustomFieldType!
+  updatedAt: DateTime!
+}
+
+enum CustomFieldStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum CustomFieldType {
+  CHECKBOX
+  DATE
+  EMAIL
+  LONG_TEXT
+  MULTI_SELECT
+  NUMBER
+  PHONE
+  SELECT
+  TEXT
+}
+
+input CustomFieldsFilter {
+  includeArchived: Boolean = false
+  status: CustomFieldStatus
+}
+
+scalar DateTime
+
+input DeactivateWorkspaceInput {
+  reason: String
+}
+
+type DeactivateWorkspacePayload {
+  workspace: Workspace!
+}
+
+"""
+A pending account-email change for the currently signed-in user. Visible only
+to the owner; pendingEmailChange returns null for every other caller.
+"""
+type EmailChangeRequest {
+  createdAt: DateTime!
+  expiresAt: DateTime!
+  id: ID!
+  newEmail: String!
+}
+
+type EmailPreference {
+  category: EmailPreferenceCategory!
+  emailType: String!
+  enabled: Boolean!
+  mandatory: Boolean!
+}
+
+enum EmailPreferenceCategory {
+  BILLING
+  PRODUCT
+  SECURITY
+  WORKSPACE
+}
+
+input EmailPreferenceInput {
+  emailType: String!
+  enabled: Boolean!
+}
+
+type Event {
+  archivedAt: DateTime
+  attendees(after: String, filter: AttendeesFilter, first: Int): AttendeeConnection!
+  createdAt: DateTime!
+  dates: [EventDate!]!
+
+  """
+  Set when the event is soft-deleted. Exposed so consumers (e.g. invitation
+  event-grant classifiers) can render a stale state when an event grant
+  references a now-deleted event.
+  """
+  deletedAt: DateTime
+  description: String
+  id: ID!
+  image: File
+  items(filter: ItemsFilter): [Item!]!
+  location: String
+  name: String!
+  permissions: [String!]!
+  scheduleState: EventScheduleState
+  slug: String!
+  status: EventStatus!
+  timezone: String!
+  updatedAt: DateTime!
+  workspace: Workspace!
+}
+
+type EventAccessSummary {
+  allEvents: Boolean!
+  specificEventCount: Int!
+}
+
+type EventDate {
+  endsAt: DateTime!
+  id: ID!
+  isShowDay: Boolean!
+  name: String
+  startsAt: DateTime!
+}
+
+type EventMemberOption {
+  id: ID!
+  user: User!
+}
+
+type EventMembership {
+  createdAt: DateTime!
+  createdBy: User
+  event: Event!
+  id: ID!
+  role: Role!
+  updatedAt: DateTime!
+  workspace: Workspace!
+  workspaceMember: WorkspaceMember!
+}
+
+type EventMembershipConnection {
+  edges: [EventMembershipEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventMembershipEdge {
+  cursor: String!
+  node: EventMembership!
+}
+
+input EventMembershipFilter {
+  eventId: ID
+  memberId: ID
+}
+
+type EventRoleOption {
+  description: String
+  id: ID!
+  isSystem: Boolean!
+  key: String
+  name: String!
+}
+
+enum EventScheduleState {
+  CURRENT
+  PAST
+  UPCOMING
+}
+
+enum EventStatus {
+  ACTIVE
+  ARCHIVED
+  DRAFT
+}
+
+type EventsConnection {
+  edges: [EventsEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventsEdge {
+  cursor: String!
+  node: Event!
+}
+
+"""
+At most one of status and scheduleState may be set per request. Setting both
+is rejected with extensions.code INVALID_FILTER. When scheduleState is set,
+the resolver server-side forces status = ACTIVE.
+"""
+input EventsFilter {
+  scheduleState: EventScheduleState
+  search: String
+  status: EventStatus
+}
+
+input EventsSort {
+  direction: SortDirection!
+  field: EventsSortField!
+}
+
+enum EventsSortField {
+  DATE
+  UPDATED
+}
+
+type File {
+  completedAt: DateTime
+  createdAt: DateTime!
+  deletedAt: DateTime
+  id: ID!
+  kind: FileKind!
+  mimeType: String
+  name: String!
+  sizeBytes: Int
+  status: FileStatus!
+  updatedAt: DateTime!
+  url: String
+  urlExpiresAt: DateTime
+}
+
+enum FileKind {
+  EVENT_IMAGE
+  USER_AVATAR
+  WORKSPACE_LOGO
+}
+
+enum FileStatus {
+  FAILED
+  PENDING
+  UPLOADED
+}
+
+type GoogleIdentity {
+  email: String!
+  id: ID!
+  linkedAt: DateTime!
+}
+
+input GrantEventMembershipInput {
+  eventId: ID!
+  roleId: ID!
+  workspaceMembershipId: ID!
+}
+
+type Guestlist {
+  """
+  Count of non-deleted attendees in this guestlist (all statuses). Requires attendee.view.
+  """
+  attendeeCount: Int!
+  briefingTemplateId: ID
+  codePrefix: String!
+  color: String
+  createdAt: DateTime!
+  customFields(filter: CustomFieldsFilter): [CustomField!]!
+  description: String
+  event: Event!
+  id: ID!
+  name: String!
+  slug: String!
+  sortOrder: Int!
+  status: GuestlistStatus!
+  updatedAt: DateTime!
+}
+
+enum GuestlistStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+input GuestlistsFilter {
+  includeArchived: Boolean = false
+  status: GuestlistStatus
+}
+
+type InvitationUser {
+  firstName: String
+  id: ID!
+  lastName: String
+}
+
+type InvitationWorkspace {
+  id: ID!
+  name: String!
+  slug: String!
+}
+
+input InviteWorkspaceMemberEventGrantInput {
+  eventId: ID!
+  roleId: ID!
+}
+
+input InviteWorkspaceMemberInput {
+  email: String!
+  eventGrants: [InviteWorkspaceMemberEventGrantInput!]
+  roleId: ID!
+}
+
+type InviteWorkspaceMemberPayload {
+  emailSent: Boolean!
+  invitation: WorkspaceInvitation!
+}
+
+type Invoice {
+  amountDueCents: Int!
+  createdAt: DateTime!
+  currency: String!
+  hostedInvoiceUrl: String
+  id: ID!
+  invoicePdfUrl: String
+  status: String!
+}
+
+type InvoiceConnection {
+  edges: [InvoiceEdge!]!
+  pageInfo: PageInfo!
+}
+
+type InvoiceEdge {
+  cursor: String!
+  node: Invoice!
+}
+
+type Item {
+  appliesToMode: ItemAppliesToMode!
+  assignmentScope: ItemAssignmentScope!
+  category: ItemCategory!
+  color: String
+  createdAt: DateTime!
+  dateLimits: [ItemDateLimit!]!
+  dates: [EventDate!]!
+  description: String
+  event: Event!
+  icon: String
+  id: ID!
+  name: String!
+  quantityLimit: Int
+  quantityLimitMode: ItemQuantityLimitMode!
+  sortOrder: Int!
+  status: ItemStatus!
+  targetGuestlists: [Guestlist!]!
+  updatedAt: DateTime!
+}
+
+enum ItemAppliesToMode {
+  NOT_DATE_SPECIFIC
+  SPECIFIC_DATES
+}
+
+enum ItemAssignmentScope {
+  ATTENDEES
+  ATTENDEES_AND_ORDERS
+  OPERATIONAL
+  ORDERS
+}
+
+enum ItemCategory {
+  ACCESS
+  EQUIPMENT
+  LOGISTICS
+  MERCH
+  OTHER
+  VOUCHER
+}
+
+type ItemDateLimit {
+  eventDate: EventDate!
+  limit: Int!
+}
+
+enum ItemQuantityLimitMode {
+  PER_DATE
+  TOTAL
+  UNLIMITED
+}
+
+enum ItemStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+input ItemsFilter {
+  includeArchived: Boolean = false
+  status: ItemStatus
+}
+
+scalar JSON
+
+enum Language {
+  EN
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  acceptWorkspaceInvitation(input: AcceptWorkspaceInvitationInput!): WorkspaceMembership!
+  activateEvent(eventId: ID!): Event!
+  addAttendeeNote(attendeeId: ID!, input: AddAttendeeNoteInput!): Attendee!
+  addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
+  approveAttendee(attendeeId: ID!): Attendee!
+  archiveCustomField(customFieldId: ID!): CustomField!
+  archiveEvent(eventId: ID!): Event!
+  archiveGuestlist(guestlistId: ID!): Guestlist!
+  archiveItem(itemId: ID!): Item!
+  archivePartner(partnerId: ID!): Partner!
+  archivePartnerContact(contactId: ID!): PartnerContact!
+  assignItem(attendeeId: ID!, input: AssignItemInput!): Attendee!
+
+  """
+  Cancels the active pending email-change for the signed-in user. No-op when
+  none exists.
+  """
+  cancelEmailChange: CancelEmailChangePayload!
+
+  """
+  Cancels a pending email-change via the link delivered to the old email.
+  Public (token-proven). Does not touch sessions or cookies.
+  """
+  cancelEmailChangeByToken(token: String!): SuccessResponse!
+  cancelWorkspaceSubscription(workspaceId: ID!): WorkspaceBilling!
+  changeAttendeeGuestlist(attendeeId: ID!, guestlistId: ID!): Attendee!
+  changePassword(input: ChangePasswordInput!): SuccessResponse!
+  changeWorkspaceSubscriptionPlan(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): WorkspaceBilling!
+  completeFileUpload(fileId: ID!): File!
+
+  """
+  Completes an email change. Public (token-proven). Revokes all sessions and
+  clears auth cookies on success; the caller must sign in again with the
+  new email.
+  """
+  confirmEmailChange(token: String!): ConfirmEmailChangePayload!
+  createAttendee(eventId: ID!, input: CreateAttendeeInput!): Attendee!
+  createCustomField(guestlistId: ID!, input: CreateCustomFieldInput!): CustomField!
+  createEvent(input: CreateEventInput!, workspaceId: ID!): Event!
+  createEventDate(eventId: ID!, input: CreateEventDateInput!): EventDate!
+  createFileUpload(input: CreateFileUploadInput!): CreateFileUploadPayload!
+  createGuestlist(eventId: ID!, input: CreateGuestlistInput!): Guestlist!
+  createItem(eventId: ID!, input: CreateItemInput!): Item!
+  createPartner(input: CreatePartnerInput!, workspaceId: ID!): Partner!
+  createPartnerContact(input: CreatePartnerContactInput!, partnerId: ID!): PartnerContact!
+  createRole(input: CreateRoleInput!, workspaceId: ID!): Role!
+  createWorkspace(input: CreateWorkspaceInput!): Workspace!
+  deactivateWorkspace(input: DeactivateWorkspaceInput, workspaceId: ID!): DeactivateWorkspacePayload!
+  declineAttendee(attendeeId: ID!): Attendee!
+  deleteAttendee(attendeeId: ID!): Attendee!
+  deleteAttendeeNote(noteId: ID!): Attendee!
+  deleteEvent(eventId: ID!): Event!
+  deleteFile(fileId: ID!): File!
+  deleteRole(roleId: ID!): Role!
+  disconnectGoogleIdentity: User!
+  grantEventMembership(input: GrantEventMembershipInput!): EventMembership!
+  inviteWorkspaceMember(input: InviteWorkspaceMemberInput!, workspaceId: ID!): InviteWorkspaceMemberPayload!
+  leaveWorkspace(workspaceId: ID!): SuccessResponse!
+  login(input: LoginInput!): SuccessResponse!
+  logout: SuccessResponse!
+  openWorkspaceBillingPortal(workspaceId: ID!): BillingPortalPayload!
+  reactivateWorkspaceSubscription(workspaceId: ID!): WorkspaceBilling!
+  register(input: RegisterInput!): SuccessResponse!
+  removeAssignedItem(assignedItemId: ID!): Attendee!
+  removeEventDate(eventDateId: ID!): ID!
+  removeRelatedAttendee(attendeeId: ID!, relatedAttendeeId: ID!): Attendee!
+  removeWorkspaceMember(memberId: ID!): WorkspaceMember!
+  reorderCustomFields(guestlistId: ID!, input: ReorderCustomFieldsInput!): [CustomField!]!
+  reorderGuestlists(eventId: ID!, input: ReorderGuestlistsInput!): [Guestlist!]!
+  reorderItems(eventId: ID!, input: ReorderItemsInput!): [Item!]!
+
+  """
+  Starts an account-email-change flow. Requires authentication. Sends a
+  verification link to the new email and a security notification to the old
+  email. Rejects when the new email is already in use or rate limits are hit.
+  """
+  requestEmailChange(newEmail: String!): RequestEmailChangePayload!
+  requestEmailVerification: SuccessResponse!
+  requestPasswordReset(input: RequestPasswordResetInput!): SuccessResponse!
+  resetPassword(input: ResetPasswordInput!): SuccessResponse!
+  restoreAttendee(attendeeId: ID!): Attendee!
+  restoreCustomField(customFieldId: ID!): CustomField!
+  restoreEvent(eventId: ID!): Event!
+  restoreGuestlist(guestlistId: ID!): Guestlist!
+  restoreItem(itemId: ID!): Item!
+  restorePartner(partnerId: ID!): Partner!
+  restorePartnerContact(contactId: ID!): PartnerContact!
+  restoreRole(roleId: ID!): Role!
+  restoreWorkspace(workspaceId: ID!): RestoreWorkspacePayload!
+  revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
+  revokeEventMembership(eventMembershipId: ID!): ID!
+  revokeSession(sessionId: ID!): RevokeSessionPayload!
+  revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!
+  setAttendeeCustomFieldValues(attendeeId: ID!, input: SetAttendeeCustomFieldValuesInput!): Attendee!
+  setEventImage(eventId: ID!, fileId: ID): Event!
+  setPrimaryPartnerContact(contactId: ID!): PartnerContact!
+  setUserAvatar(fileId: ID): User!
+  setWorkspaceLogo(fileId: ID, workspaceId: ID!): Workspace!
+  startWorkspaceCheckout(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): CheckoutSessionPayload!
+  transferWorkspaceOwnership(demoteCallerToRoleId: ID!, targetMembershipId: ID!, workspaceId: ID!): TransferWorkspaceOwnershipPayload!
+  updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
+  updateAttendeeNote(input: UpdateAttendeeNoteInput!, noteId: ID!): Attendee!
+  updateCustomField(customFieldId: ID!, input: UpdateCustomFieldInput!): CustomField!
+  updateEmailPreferences(input: UpdateEmailPreferencesInput!): [EmailPreference!]!
+  updateEvent(eventId: ID!, input: UpdateEventInput!): Event!
+  updateEventDate(eventDateId: ID!, input: UpdateEventDateInput!): EventDate!
+  updateGuestlist(guestlistId: ID!, input: UpdateGuestlistInput!): Guestlist!
+  updateItem(input: UpdateItemInput!, itemId: ID!): Item!
+  updateMe(input: UpdateMeInput!): User!
+  updatePartner(input: UpdatePartnerInput!, partnerId: ID!): Partner!
+  updatePartnerContact(contactId: ID!, input: UpdatePartnerContactInput!): PartnerContact!
+  updateRole(input: UpdateRoleInput!, roleId: ID!): Role!
+  updateRolePermissions(permissionKeys: [String!]!, roleId: ID!): Role!
+  updateWorkspace(input: UpdateWorkspaceInput!, workspaceId: ID!): Workspace!
+  updateWorkspaceMemberRole(memberId: ID!, roleId: ID!): WorkspaceMember!
+  verifyEmail(token: String!): VerifyEmailPayload!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Partner {
+  """
+  All non-deleted contacts (active + archived), ordered primary -> active -> archived. Requires partner.contacts.view.
+  """
+  contacts: [PartnerContact!]!
+  createdAt: DateTime!
+  emailDomain: String
+  id: ID!
+  name: String!
+  notes: String
+  phone: String
+  status: PartnerStatus!
+  type: PartnerType!
+  updatedAt: DateTime!
+  website: String
+}
+
+type PartnerContact {
+  createdAt: DateTime!
+  email: String
+  firstName: String!
+  id: ID!
+  isPrimary: Boolean!
+  lastName: String
+  notes: String
+  phone: String
+  role: String
+  status: PartnerContactStatus!
+  updatedAt: DateTime!
+}
+
+enum PartnerContactStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum PartnerStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum PartnerType {
+  AGENCY
+  ARTIST
+  CREW_COMPANY
+  HOSPITALITY
+  OTHER
+  PRESS
+  SECURITY
+  SPONSOR
+  SUPPLIER
+  VOLUNTEER_ORGANIZATION
+}
+
+input PartnersFilter {
+  includeArchived: Boolean = false
+  search: String
+  status: PartnerStatus
+  type: PartnerType
+}
+
+input PerDateLimitInput {
+  eventDateId: ID!
+  limit: Int!
+}
+
+type Permission {
+  category: String!
+  description: String!
+  key: String!
+  label: String!
+}
+
+type Plan {
+  currency: String!
+  displayName: String!
+  features: PlanFeatures!
+  key: PlanKey!
+  limits: PlanLimits!
+  monthlyPriceCents: Int!
+  yearlyMonthlyPriceCents: Int!
+}
+
+type PlanDowngradeOverrun {
+  targetPlanKey: PlanKey!
+  violations: [PlanDowngradeOverrunViolation!]!
+  workspaceId: ID!
+}
+
+type PlanDowngradeOverrunViolation {
+  current: Int!
+  resource: String!
+  targetLimit: Int!
+}
+
+type PlanFeatures {
+  advancedAccessZones: Boolean!
+  advancedAnalytics: Boolean!
+  advancedAuditLog: Boolean!
+  advancedExports: Boolean!
+  advancedOrderForms: Boolean!
+  advancedRolesAndPermissions: Boolean!
+  apiAccess: Boolean!
+  approvalWorkflows: Boolean!
+  auditExport: Boolean!
+  basicAnalytics: Boolean!
+  basicCheckIn: Boolean!
+  basicQrCodes: Boolean!
+  communitySupport: Boolean!
+  csvImportExport: Boolean!
+  customDomain: Boolean!
+  customEventBranding: Boolean!
+  customFields: Boolean!
+  customIntegrations: Boolean!
+  customSenderName: Boolean!
+  customSla: Boolean!
+  dataProcessingReview: Boolean!
+  dedicatedOnboarding: Boolean!
+  dedicatedSupport: Boolean!
+  duplicateDetection: Boolean!
+  emailConfirmations: Boolean!
+  extendedAuditRetention: Boolean!
+  guestlistFilters: Boolean!
+  hardwareSupport: Boolean!
+  multiTeamPortals: Boolean!
+  multiVenue: Boolean!
+  prioritySupport: Boolean!
+  reusableTemplates: Boolean!
+  runsheetBrandingRequired: Boolean!
+  segmentedEmails: Boolean!
+  sso: Boolean!
+  standardSupport: Boolean!
+  webhooksIntegrations: Boolean!
+}
+
+enum PlanKey {
+  ENTERPRISE
+  FREE
+  PRO
+  SCALE
+}
+
+type PlanLimits {
+  activeEvents: Int
+  attendeesPerEvent: Int
+  guestlistsPerEvent: Int
+  partnerOrdersPerEvent: Int
+  workspaceUsers: Int
+}
+
+type Query {
+  attendee(id: ID!): Attendee
+  attendeeActivity(after: String, attendeeId: ID!, first: Int): ActivityConnection!
+  attendeeByDisplayNumber(displayNumber: Int!, eventId: ID!): Attendee
+  event(id: ID!): Event
+  eventBySlug(eventSlug: String!, workspaceSlug: String!): Event
+  eventDates(eventId: ID!): [EventDate!]!
+  eventMemberOptions(eventId: ID!): [EventMemberOption!]!
+  eventMemberships(filter: EventMembershipFilter, workspaceId: ID!): [EventMembership!]!
+  eventRoleOptions(eventId: ID!): [EventRoleOption!]!
+  events(after: String, filter: EventsFilter, first: Int, sort: EventsSort, workspaceSlug: String!): EventsConnection!
+  file(id: ID!): File
+  guestlist(id: ID!): Guestlist
+  guestlists(eventId: ID!, filter: GuestlistsFilter): [Guestlist!]!
+  invitationByToken(token: String!): WorkspaceInvitationPreview
+  item(id: ID!): Item
+  me: User!
+  myActiveSessions: [AuthSessionInfo!]!
+  myEmailPreferences: [EmailPreference!]!
+  myWorkspaces: [WorkspaceMembership!]!
+  partner(id: ID!): Partner
+  partnerActivity(after: String, first: Int, partnerId: ID!): ActivityConnection!
+  partners(filter: PartnersFilter, workspaceId: ID!): [Partner!]!
+  permissionCatalog(workspaceId: ID!): [Permission!]!
+  planCatalog: [Plan!]!
+  planDowngradeOverrun(targetPlanKey: PlanKey!, workspaceId: ID!): PlanDowngradeOverrun!
+  restorableWorkspace(workspaceId: ID!): Workspace
+  role(roleId: ID!, workspaceId: ID!): Role
+  roles(includeDeleted: Boolean = false, scope: RoleScope, workspaceId: ID!): [Role!]!
+  workspace(id: ID, slug: String): Workspace
+  workspaceActivity(after: String, filter: WorkspaceActivityFilterInput, first: Int, workspaceId: ID!): ActivityConnection!
+  workspaceBilling(workspaceId: ID!): WorkspaceBilling!
+  workspaceBillingInvoices(after: String, first: Int, workspaceId: ID!): InvoiceConnection!
+  workspaceBillingUsage(workspaceId: ID!): WorkspaceBillingUsage!
+  workspaceBySlug(slug: String!): Workspace
+  workspaceInvitations(includeAccepted: Boolean = false, includeRevoked: Boolean = false, workspaceId: ID!): [WorkspaceInvitation!]!
+  workspaceMember(memberId: ID!, workspaceId: ID!): WorkspaceMember
+  workspaceMembers(status: [WorkspaceMembershipStatus!], workspaceId: ID!): [WorkspaceMember!]!
+}
+
+input RegisterInput {
+  email: String!
+  firstName: String
+  lastName: String
+  password: String!
+}
+
+type RelatedAttendee {
+  attendee: Attendee!
+  id: ID!
+  relationType: String
+}
+
+input ReorderCustomFieldsInput {
+  customFieldIds: [ID!]!
+}
+
+input ReorderGuestlistsInput {
+  guestlistIds: [ID!]!
+}
+
+input ReorderItemsInput {
+  itemIds: [ID!]!
+}
+
+type RequestEmailChangePayload {
+  request: EmailChangeRequest!
+}
+
+input RequestPasswordResetInput {
+  email: String!
+}
+
+input ResetPasswordInput {
+  newPassword: String!
+  token: String!
+}
+
+type RestoreWorkspacePayload {
+  workspace: Workspace!
+}
+
+type RevokeAllOtherSessionsPayload {
+  revokedCount: Int!
+}
+
+type RevokeSessionPayload {
+  signedOutCurrent: Boolean!
+  success: Boolean!
+}
+
+type Role {
+  assignedEventMemberships(after: String, first: Int): EventMembershipConnection!
+  assignedInvitations(after: String, first: Int): WorkspaceInvitationConnection!
+  assignedMemberCount: Int!
+  assignedMembers(after: String, first: Int): WorkspaceMemberConnection!
+  createdAt: DateTime!
+  description: String
+  id: ID!
+  isDeleted: Boolean!
+  isSystem: Boolean!
+  key: String
+  name: String!
+  permissions: [Permission!]!
+  scope: RoleScope!
+  updatedAt: DateTime!
+}
+
+enum RoleScope {
+  EVENT
+  WORKSPACE
+}
+
+input SetAttendeeCustomFieldValuesInput {
+  values: [AttendeeCustomFieldValueInput!]!
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+type Subscription {
+  _empty: String
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  FREE
+  INCOMPLETE
+  PAST_DUE
+  TRIALING
+  UNPAID
+}
+
+"""
+Generic success acknowledgement for mutations and endpoints whose
+side-effect lives outside the GraphQL response body (e.g. cookies set
+by the server). Reuse instead of inventing per-mutation Ack types.
+"""
+type SuccessResponse {
+  success: Boolean!
+}
+
+type TransferWorkspaceOwnershipPayload {
+  newOwner: WorkspaceMember!
+  previousOwner: WorkspaceMember!
+  workspace: Workspace!
+}
+
+input UpdateAttendeeInput {
+  customFieldValues: [AttendeeCustomFieldValueInput!]
+  email: String
+  guestlistId: ID
+  name: String
+}
+
+input UpdateAttendeeNoteInput {
+  body: String!
+}
+
+input UpdateCustomFieldInput {
+  defaultValue: JSON
+  description: String
+  label: String
+  options: JSON
+  portalEditable: Boolean
+  required: Boolean
+  sticky: Boolean
+}
+
+input UpdateEmailPreferencesInput {
+  preferences: [EmailPreferenceInput!]!
+}
+
+input UpdateEventDateInput {
+  endsAt: DateTime
+  isShowDay: Boolean
+  name: String
+  startsAt: DateTime
+}
+
+input UpdateEventInput {
+  description: String
+  location: String
+  name: String
+  slug: String
+  timezone: String
+}
+
+input UpdateGuestlistInput {
+  codePrefix: String
+  color: String
+  description: String
+  name: String
+  slug: String
+}
+
+input UpdateItemInput {
+  appliesToMode: ItemAppliesToMode
+  assignmentScope: ItemAssignmentScope
+  category: ItemCategory
+  color: String
+  description: String
+  eventDateIds: [ID!]
+  guestlistIds: [ID!]
+  icon: String
+  name: String
+  perDateLimits: [PerDateLimitInput!]
+  quantityLimit: Int
+  quantityLimitMode: ItemQuantityLimitMode
+}
+
+input UpdateMeInput {
+  firstName: String
+  language: Language
+  lastName: String
+  timezone: String
+}
+
+input UpdatePartnerContactInput {
+  email: String
+  firstName: String
+  isPrimary: Boolean
+  lastName: String
+  notes: String
+  phone: String
+  role: String
+}
+
+input UpdatePartnerInput {
+  emailDomain: String
+  name: String
+  notes: String
+  phone: String
+  type: PartnerType
+  website: String
+}
+
+input UpdateRoleInput {
+  description: String
+  name: String
+}
+
+input UpdateWorkspaceInput {
+  defaultLocale: String
+  defaultTimezone: String
+  name: String
+  slug: String
+  startOfWeek: WorkspaceStartOfWeek
+}
+
+type UploadHeader {
+  name: String!
+  value: String!
+}
+
+type User {
+  avatar: File
+  createdAt: DateTime!
+  email: String!
+  emailVerifiedAt: DateTime
+  firstName: String
+  googleIdentity: GoogleIdentity
+  id: ID!
+  language: Language!
+  lastName: String
+
+  """
+  The pending account-email change for this user, when one is active. Only
+  visible to the owner. Null for every other authed or anonymous caller.
+  """
+  pendingEmailChange: EmailChangeRequest
+  timezone: String
+}
+
+type VerifyEmailPayload {
+  success: Boolean!
+  user: User
+}
+
+type Workspace {
+  createdAt: DateTime!
+  deactivatedAt: DateTime
+  deactivatedBy: User
+  defaultLocale: String
+  defaultTimezone: String
+  id: ID!
+  logo: File
+  name: String!
+  permissions: [String!]!
+  role: Role
+  slug: String!
+  startOfWeek: WorkspaceStartOfWeek
+  updatedAt: DateTime!
+}
+
+input WorkspaceActivityFilterInput {
+  actorUserIds: [ID!]
+  includeEventScoped: Boolean
+  since: DateTime
+  types: [String!]
+  until: DateTime
+}
+
+type WorkspaceBilling {
+  billingEmail: String
+  billingInterval: BillingInterval
+  cancelAtPeriodEnd: Boolean!
+  currentPeriodEnd: DateTime
+  defaultPaymentMethod: BillingPaymentMethod
+  lastSyncedAt: DateTime
+  nextPaymentAttemptAt: DateTime
+  overLimit: Boolean!
+  pendingEffectiveAt: DateTime
+  pendingInterval: BillingInterval
+  pendingPlanKey: PlanKey
+  planKey: PlanKey!
+  subscriptionStatus: SubscriptionStatus!
+  workspaceId: ID!
+}
+
+type WorkspaceBillingUsage {
+  activeEventsLimit: Int
+  activeEventsUsed: Int!
+  attendeesPerEventLimit: Int
+  guestlistsPerEventLimit: Int
+  largestEventAttendeesUsed: Int!
+  largestEventGuestlistsUsed: Int!
+  largestEventName: String
+  largestEventPartnerOrdersUsed: Int!
+  partnerOrdersPerEventLimit: Int
+  usagePeriodStart: DateTime!
+  workspaceId: ID!
+  workspaceUsersLimit: Int
+  workspaceUsersUsed: Int!
+}
+
+type WorkspaceInvitation {
+  acceptedAt: DateTime
+  acceptedBy: User
+  createdAt: DateTime!
+  email: String!
+  eventAccessSummary: EventAccessSummary!
+  eventGrants: [WorkspaceInvitationEventGrant!]!
+  expiresAt: DateTime!
+  id: ID!
+  invitedBy: User!
+  revokedAt: DateTime
+  role: Role!
+  status: WorkspaceInvitationStatus!
+  updatedAt: DateTime!
+  workspace: Workspace!
+}
+
+type WorkspaceInvitationConnection {
+  edges: [WorkspaceInvitationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WorkspaceInvitationEdge {
+  cursor: String!
+  node: WorkspaceInvitation!
+}
+
+type WorkspaceInvitationEventGrant {
+  createdAt: DateTime!
+  event: Event!
+  grantedBy: User!
+  role: Role!
+}
+
+type WorkspaceInvitationPreview {
+  email: String!
+  expiresAt: DateTime!
+  id: ID!
+  invitedBy: InvitationUser!
+  role: Role!
+  status: WorkspaceInvitationStatus!
+  workspace: InvitationWorkspace!
+}
+
+enum WorkspaceInvitationStatus {
+  ACCEPTED
+  EXPIRED
+  PENDING
+  REVOKED
+}
+
+type WorkspaceMember {
+  activity(after: String, filter: WorkspaceMemberActivityFilterInput, first: Int): ActivityConnection!
+  createdAt: DateTime!
+  eventAccessSummary: EventAccessSummary!
+  eventMemberships: [EventMembership!]!
+  id: ID!
+  invitedBy: User
+  joinedAt: DateTime!
+  removedAt: DateTime
+  role: Role!
+  status: WorkspaceMembershipStatus!
+  updatedAt: DateTime!
+  user: User!
+  workspace: Workspace!
+}
+
+input WorkspaceMemberActivityFilterInput {
+  eventIds: [ID!]
+  query: String
+  types: [String!]
+}
+
+type WorkspaceMemberConnection {
+  edges: [WorkspaceMemberEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WorkspaceMemberEdge {
+  cursor: String!
+  node: WorkspaceMember!
+}
+
+type WorkspaceMembership {
+  id: ID!
+  joinedAt: DateTime
+  role: Role!
+  status: WorkspaceMembershipStatus!
+  user: User!
+  workspace: Workspace!
+}
+
+enum WorkspaceMembershipStatus {
+  ACTIVE
+  REMOVED
+}
+
+enum WorkspaceStartOfWeek {
+  MONDAY
+  SUNDAY
+}

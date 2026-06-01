@@ -1,0 +1,173 @@
+import type { BillingInterval, Repositories } from "@runsheet/database";
+import {
+  billingIntervalSchema,
+  getPlanConfig,
+  type PlanConfig,
+  type PlanKey,
+  type PlanLimits,
+  planKeySchema,
+} from "../plan-catalog";
+import { BillingLimitUsageError } from "./errors";
+
+export type ResourceKey =
+  | "active_events"
+  | "workspace_users"
+  | "attendees_per_event"
+  | "guestlists_per_event"
+  | "partner_orders_per_event";
+
+export type LimitViolation = {
+  resource: ResourceKey;
+  current: number;
+  limit: number;
+};
+
+export type WorkspaceLimitUsage = {
+  workspaceId: string;
+  planKey: PlanKey;
+  limits: PlanLimits;
+  usagePeriodStart: Date;
+  largestEventName: string | null;
+  counts: {
+    activeEvents: number;
+    workspaceUsers: number;
+    largestEventAttendees: number;
+    largestEventGuestlists: number;
+    largestEventPartnerOrders: number;
+  };
+  violations: LimitViolation[];
+};
+
+export type WorkspaceBillingPlanState = {
+  workspaceId: string;
+  planKey: PlanKey;
+  plan: PlanConfig;
+  billingInterval: BillingInterval | null;
+  currentPeriodEnd: Date | null;
+  billingCreatedAt: Date;
+};
+
+/** Loads the workspace billing plan and validates the stored plan key. */
+export const getWorkspaceBillingPlanState = async (
+  repos: Repositories,
+  workspaceId: string,
+): Promise<WorkspaceBillingPlanState> => {
+  const row = await repos.workspaceBilling.findByWorkspaceId(workspaceId);
+  if (!row) {
+    throw new BillingLimitUsageError(
+      "INTERNAL_SERVER_ERROR",
+      "Workspace billing row is missing",
+    );
+  }
+
+  const parsedPlanKey = planKeySchema.safeParse(row.planKey);
+  if (!parsedPlanKey.success) {
+    throw new BillingLimitUsageError(
+      "INTERNAL_SERVER_ERROR",
+      "Invalid workspace plan",
+    );
+  }
+
+  const parsedInterval = row.billingInterval
+    ? billingIntervalSchema.safeParse(row.billingInterval)
+    : null;
+
+  return {
+    workspaceId,
+    planKey: parsedPlanKey.data,
+    plan: getPlanConfig(parsedPlanKey.data),
+    billingInterval: parsedInterval?.success ? parsedInterval.data : null,
+    currentPeriodEnd: row.currentPeriodEnd ?? null,
+    billingCreatedAt: row.createdAt,
+  };
+};
+
+/** Reads all plan-limited workspace usage counts from one shared source. */
+export const getWorkspaceLimitUsage = async (
+  repos: Repositories,
+  workspaceId: string,
+): Promise<WorkspaceLimitUsage> => {
+  const billing = await getWorkspaceBillingPlanState(repos, workspaceId);
+  const [activeEvents, workspaceUsers, largestGuestlists] = await Promise.all([
+    repos.events.countActiveForBillingUsage(workspaceId),
+    repos.workspaceMemberships.countActiveForBillingUsage(workspaceId),
+    repos.guestlists.countLargestActiveForWorkspace(workspaceId),
+  ]);
+  const counts = {
+    activeEvents,
+    workspaceUsers,
+    largestEventAttendees: 0,
+    largestEventGuestlists: largestGuestlists.count,
+    largestEventPartnerOrders: 0,
+  };
+
+  return {
+    workspaceId,
+    planKey: billing.planKey,
+    limits: billing.plan.limits,
+    usagePeriodStart: computeUsagePeriodStart({
+      billingInterval: billing.billingInterval,
+      currentPeriodEnd: billing.currentPeriodEnd,
+      billingCreatedAt: billing.billingCreatedAt,
+    }),
+    largestEventName:
+      largestGuestlists.count > 0 ? largestGuestlists.eventName : null,
+    counts,
+    violations: collectLimitViolations(counts, billing.plan.limits),
+  };
+};
+
+/** Compares a usage snapshot against arbitrary plan limits. */
+export const collectLimitViolations = (
+  counts: WorkspaceLimitUsage["counts"],
+  limits: PlanLimits,
+): LimitViolation[] =>
+  [
+    violationFor("active_events", counts.activeEvents, limits.activeEvents),
+    violationFor(
+      "workspace_users",
+      counts.workspaceUsers,
+      limits.workspaceUsers,
+    ),
+    violationFor(
+      "attendees_per_event",
+      counts.largestEventAttendees,
+      limits.attendeesPerEvent,
+    ),
+    violationFor(
+      "guestlists_per_event",
+      counts.largestEventGuestlists,
+      limits.guestlistsPerEvent,
+    ),
+    violationFor(
+      "partner_orders_per_event",
+      counts.largestEventPartnerOrders,
+      limits.partnerOrdersPerEvent,
+    ),
+  ].filter((violation): violation is LimitViolation => violation !== null);
+
+const violationFor = (
+  resource: ResourceKey,
+  current: number,
+  limit: number | null,
+): LimitViolation | null => {
+  if (limit === null || current <= limit) return null;
+  return { resource, current, limit };
+};
+
+const computeUsagePeriodStart = (args: {
+  billingInterval: BillingInterval | null;
+  currentPeriodEnd: Date | null;
+  billingCreatedAt: Date;
+}): Date => {
+  if (args.currentPeriodEnd && args.billingInterval) {
+    const start = new Date(args.currentPeriodEnd);
+    if (args.billingInterval === "yearly") {
+      start.setUTCFullYear(start.getUTCFullYear() - 1);
+    } else {
+      start.setUTCMonth(start.getUTCMonth() - 1);
+    }
+    return start;
+  }
+  return args.billingCreatedAt;
+};

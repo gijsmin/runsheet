@@ -1,0 +1,52 @@
+name: Terraform plan (infra)
+
+# Previews FOUNDATION infra changes on PRs that touch infra/. Read-only — plan only, never
+# apply — using a VIEWER plan identity (vars.GCP_PLAN_SERVICE_ACCOUNT), NOT the github-deploy
+# SA. The cloud-run-* service stacks are owned by deploy.yml's plan (and need a real image
+# digest), so they're excluded here; pubsub-worker-subscriptions is excluded too (it depends
+# on the worker URL). Plans both dev and prd.
+#
+# vars.GCP_PLAN_SERVICE_ACCOUNT needs read + Terraform-state access for dev and prd.
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra-plan.yml"
+
+concurrency:
+  group: infra-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  plan:
+    name: Plan (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prd]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to GCP (read-only plan identity)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_PLAN_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: jdx/mise-action@v2
+
+      - name: Terragrunt plan (${{ matrix.env }})
+        run: |
+          terragrunt run-all plan \
+            --working-dir "infra/live/${{ matrix.env }}" \
+            --non-interactive \
+            --queue-exclude-dir "infra/live/${{ matrix.env }}/cloud-run-api" \
+            --queue-exclude-dir "infra/live/${{ matrix.env }}/cloud-run-worker" \
+            --queue-exclude-dir "infra/live/${{ matrix.env }}/pubsub-worker-subscriptions"

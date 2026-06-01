@@ -1,0 +1,14 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "common_language_name_en": "English",
+  "common_language_name_nl": "Nederlands",
+  "common_coming_soon": "Coming soon",
+  "common_cta_early_access": "Get early access",
+  "common_cta_back_home": "Back to home",
+  "common_home_aria": "Runsheet home",
+  "common_language_label": "Language",
+  "common_choose_language": "Choose language",
+  "common_footer_summary": "Events, guestlists, attendees, partners, items, briefings, check-in, and reporting — one operational source of truth for the teams who run events.",
+  "common_footer_copyright": "© 2026 Runsheet. All rights reserved.",
+  "common_footer_status": "Launching soon"
+}

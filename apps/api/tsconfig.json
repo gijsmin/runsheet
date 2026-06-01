@@ -1,0 +1,13 @@
+{
+  "extends": "@runsheet/tsconfig/node",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "paths": {
+      "@generated/*": ["./generated/*"],
+      "@test/*": ["./test/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "test", "generated", "run.ts", "healthcheck.ts"]
+}

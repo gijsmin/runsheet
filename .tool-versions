@@ -1,0 +1,5 @@
+# Pins the infra toolchain to the latest releases so every machine + CI converges.
+# Read by asdf and mise (https://mise.jdx.dev / https://asdf-vm.com). Inert if you use neither.
+# Node + pnpm are pinned separately via package.json (engines + packageManager).
+opentofu 1.12.1
+terragrunt 1.0.6

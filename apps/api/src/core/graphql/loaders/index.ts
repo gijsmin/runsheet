@@ -1,0 +1,85 @@
+import {
+  createAssignedItemsByAttendeeIdLoader,
+  createAttendeeByIdLoader,
+  createAttendeeCountByGuestlistIdLoader,
+  createAttendeeCustomFieldValuesByAttendeeIdLoader,
+  createAttendeeNotesByAttendeeIdLoader,
+  createRelatedAttendeesByAttendeeIdLoader,
+} from "./attendees";
+import {
+  createEventByIdLoader,
+  createEventDateByIdLoader,
+  createEventDatesByEventIdLoader,
+} from "./events";
+import { createFileByIdLoader } from "./files";
+import {
+  createCustomFieldByIdLoader,
+  createCustomFieldsByGuestlistIdLoader,
+  createGuestlistByIdLoader,
+  createGuestlistsByEventIdLoader,
+} from "./guestlists";
+import { createItemDateLimitsByItemIdLoader } from "./item-date-limits";
+import { createItemDatesByItemIdLoader } from "./item-dates";
+import { createItemGuestlistsByItemIdLoader } from "./item-guestlists";
+import { createItemByIdLoader, createItemsByEventIdLoader } from "./items";
+import {
+  createEventAccessSummaryByMembershipIdLoader,
+  createEventMembershipsByMembershipIdLoader,
+  createWorkspaceMembershipByIdActiveLoader,
+  createWorkspaceMembershipByUserAndWorkspaceLoader,
+} from "./memberships";
+import {
+  createContactsByPartnerIdLoader,
+  createPartnerByIdLoader,
+} from "./partners";
+import { createRoleAssignedCountLoader, createRoleByIdLoader } from "./roles";
+import type { CreateDataLoadersDeps, DataLoaders } from "./types";
+import { createUserByIdLoader } from "./users";
+import {
+  createViewerEventPermissionsLoader,
+  createViewerWorkspacePermissionsLoader,
+} from "./viewer-permissions";
+import { createWorkspaceByIdLoader } from "./workspaces";
+
+export type { CreateDataLoadersDeps, DataLoaders } from "./types";
+
+export const createDataLoaders = (
+  deps: CreateDataLoadersDeps,
+): DataLoaders => ({
+  workspaceById: createWorkspaceByIdLoader(deps),
+  userById: createUserByIdLoader(deps),
+  roleById: createRoleByIdLoader(deps),
+  roleAssignedCount: createRoleAssignedCountLoader(deps),
+  eventById: createEventByIdLoader(deps),
+  attendeeById: createAttendeeByIdLoader(deps),
+  attendeeCustomFieldValuesByAttendeeId:
+    createAttendeeCustomFieldValuesByAttendeeIdLoader(deps),
+  attendeeNotesByAttendeeId: createAttendeeNotesByAttendeeIdLoader(deps),
+  relatedAttendeesByAttendeeId: createRelatedAttendeesByAttendeeIdLoader(deps),
+  assignedItemsByAttendeeId: createAssignedItemsByAttendeeIdLoader(deps),
+  attendeeCountByGuestlistId: createAttendeeCountByGuestlistIdLoader(deps),
+  itemsByEventId: createItemsByEventIdLoader(deps),
+  itemById: createItemByIdLoader(deps),
+  itemDateLimitsByItemId: createItemDateLimitsByItemIdLoader(deps),
+  itemDatesByItemId: createItemDatesByItemIdLoader(deps),
+  itemGuestlistsByItemId: createItemGuestlistsByItemIdLoader(deps),
+  guestlistById: createGuestlistByIdLoader(deps),
+  guestlistsByEventId: createGuestlistsByEventIdLoader(deps),
+  customFieldById: createCustomFieldByIdLoader(deps),
+  customFieldsByGuestlistId: createCustomFieldsByGuestlistIdLoader(deps),
+  partnerById: createPartnerByIdLoader(deps),
+  contactsByPartnerId: createContactsByPartnerIdLoader(deps),
+  fileById: createFileByIdLoader(deps),
+  eventDateById: createEventDateByIdLoader(deps),
+  eventDatesByEventId: createEventDatesByEventIdLoader(deps),
+  workspaceMembershipByIdActive:
+    createWorkspaceMembershipByIdActiveLoader(deps),
+  eventAccessSummaryByMembershipId:
+    createEventAccessSummaryByMembershipIdLoader(deps),
+  eventMembershipsByMembershipId:
+    createEventMembershipsByMembershipIdLoader(deps),
+  workspaceMembershipByUserAndWorkspace:
+    createWorkspaceMembershipByUserAndWorkspaceLoader(deps),
+  workspacePermissions: createViewerWorkspacePermissionsLoader(deps),
+  eventPermissions: createViewerEventPermissionsLoader(deps),
+});

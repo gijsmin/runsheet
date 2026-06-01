@@ -1,0 +1,29 @@
+import { EventDateFieldsFragment } from "@/graphql/fragments/event-date";
+import { FileFieldsFragment } from "@/graphql/fragments/file";
+import { graphql } from "@/lib/graphql";
+
+/** Fetches the active event boundary data for an event-scoped route shell. */
+export const EventBySlugQuery = graphql(
+  `
+    query EventBySlug($workspaceSlug: String!, $eventSlug: String!) {
+      eventBySlug(workspaceSlug: $workspaceSlug, eventSlug: $eventSlug) {
+        id
+        slug
+        name
+        status
+        scheduleState
+        timezone
+        description
+        location
+        permissions
+        dates {
+          ...EventDateFields
+        }
+        image {
+          ...FileFields
+        }
+      }
+    }
+  `,
+  [EventDateFieldsFragment, FileFieldsFragment],
+);

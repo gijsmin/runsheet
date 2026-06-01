@@ -1,0 +1,18 @@
+{
+  "extends": "@runsheet/tsconfig/react",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "plugins": [
+      {
+        "name": "gql.tada/ts-plugin",
+        "schema": "../api/generated/schema.graphql",
+        "tadaOutputLocation": "./graphql-env.d.ts"
+      }
+    ]
+  },
+  "include": ["src", "graphql-env.d.ts"]
+}

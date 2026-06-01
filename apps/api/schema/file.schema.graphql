@@ -1,0 +1,61 @@
+enum FileKind {
+  WORKSPACE_LOGO
+  EVENT_IMAGE
+  USER_AVATAR
+}
+
+enum FileStatus {
+  PENDING
+  UPLOADED
+  FAILED
+}
+
+type File {
+  id: ID!
+  kind: FileKind!
+  status: FileStatus!
+  name: String!
+  mimeType: String
+  sizeBytes: Int
+  url: String
+  urlExpiresAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  completedAt: DateTime
+  deletedAt: DateTime
+}
+
+type UploadHeader {
+  name: String!
+  value: String!
+}
+
+type CreateFileUploadPayload {
+  file: File!
+  uploadUrl: String!
+  method: String!
+  headers: [UploadHeader!]!
+  expiresAt: DateTime!
+}
+
+input CreateFileUploadInput {
+  kind: FileKind!
+  workspaceId: ID
+  eventId: ID
+  name: String!
+  contentType: String!
+  sizeBytes: Int!
+}
+
+extend type Query {
+  file(id: ID!): File
+}
+
+extend type Mutation {
+  createFileUpload(input: CreateFileUploadInput!): CreateFileUploadPayload!
+  completeFileUpload(fileId: ID!): File!
+  setWorkspaceLogo(workspaceId: ID!, fileId: ID): Workspace!
+  setEventImage(eventId: ID!, fileId: ID): Event!
+  setUserAvatar(fileId: ID): User!
+  deleteFile(fileId: ID!): File!
+}

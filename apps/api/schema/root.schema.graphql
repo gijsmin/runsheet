@@ -1,0 +1,80 @@
+type Query {
+  me: User!
+
+  myWorkspaces: [WorkspaceMembership!]!
+  workspace(id: ID, slug: String): Workspace
+  workspaceBySlug(slug: String!): Workspace
+  restorableWorkspace(workspaceId: ID!): Workspace
+  workspaceMember(workspaceId: ID!, memberId: ID!): WorkspaceMember
+  workspaceMembers(workspaceId: ID!, status: [WorkspaceMembershipStatus!]): [WorkspaceMember!]!
+  workspaceInvitations(workspaceId: ID!, includeAccepted: Boolean = false, includeRevoked: Boolean = false): [WorkspaceInvitation!]!
+  role(workspaceId: ID!, roleId: ID!): Role
+  roles(workspaceId: ID!, scope: RoleScope, includeDeleted: Boolean = false): [Role!]!
+  permissionCatalog(workspaceId: ID!): [Permission!]!
+
+  events(
+    workspaceSlug: String!
+    filter: EventsFilter
+    sort: EventsSort
+    first: Int
+    after: String
+  ): EventsConnection!
+  event(id: ID!): Event
+  eventBySlug(workspaceSlug: String!, eventSlug: String!): Event
+  eventDates(eventId: ID!): [EventDate!]!
+  item(id: ID!): Item
+  eventMemberships(workspaceId: ID!, filter: EventMembershipFilter): [EventMembership!]!
+}
+
+type Mutation {
+  register(input: RegisterInput!): SuccessResponse!
+  login(input: LoginInput!): SuccessResponse!
+  logout: SuccessResponse!
+
+  createWorkspace(input: CreateWorkspaceInput!): Workspace!
+  updateWorkspace(workspaceId: ID!, input: UpdateWorkspaceInput!): Workspace!
+  deactivateWorkspace(workspaceId: ID!, input: DeactivateWorkspaceInput): DeactivateWorkspacePayload!
+  restoreWorkspace(workspaceId: ID!): RestoreWorkspacePayload!
+
+  createRole(workspaceId: ID!, input: CreateRoleInput!): Role!
+  updateRole(roleId: ID!, input: UpdateRoleInput!): Role!
+  deleteRole(roleId: ID!): Role!
+  restoreRole(roleId: ID!): Role!
+  updateRolePermissions(roleId: ID!, permissionKeys: [String!]!): Role!
+
+  inviteWorkspaceMember(workspaceId: ID!, input: InviteWorkspaceMemberInput!): InviteWorkspaceMemberPayload!
+  acceptWorkspaceInvitation(input: AcceptWorkspaceInvitationInput!): WorkspaceMembership!
+  revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!
+  updateWorkspaceMemberRole(memberId: ID!, roleId: ID!): WorkspaceMember!
+  removeWorkspaceMember(memberId: ID!): WorkspaceMember!
+  leaveWorkspace(workspaceId: ID!): SuccessResponse!
+  transferWorkspaceOwnership(
+    workspaceId: ID!
+    targetMembershipId: ID!
+    demoteCallerToRoleId: ID!
+  ): TransferWorkspaceOwnershipPayload!
+
+  createEvent(workspaceId: ID!, input: CreateEventInput!): Event!
+  updateEvent(eventId: ID!, input: UpdateEventInput!): Event!
+  activateEvent(eventId: ID!): Event!
+  archiveEvent(eventId: ID!): Event!
+  restoreEvent(eventId: ID!): Event!
+  deleteEvent(eventId: ID!): Event!
+
+  createEventDate(eventId: ID!, input: CreateEventDateInput!): EventDate!
+  updateEventDate(eventDateId: ID!, input: UpdateEventDateInput!): EventDate!
+  removeEventDate(eventDateId: ID!): ID!
+
+  createItem(eventId: ID!, input: CreateItemInput!): Item!
+  updateItem(itemId: ID!, input: UpdateItemInput!): Item!
+  archiveItem(itemId: ID!): Item!
+  restoreItem(itemId: ID!): Item!
+  reorderItems(eventId: ID!, input: ReorderItemsInput!): [Item!]!
+
+  grantEventMembership(input: GrantEventMembershipInput!): EventMembership!
+  revokeEventMembership(eventMembershipId: ID!): ID!
+}
+
+type Subscription {
+  _empty: String
+}

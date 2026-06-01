@@ -1,0 +1,92 @@
+import type {
+  AssignedItem,
+  Attendee,
+  AttendeeCustomFieldValue,
+  AttendeeNote,
+  CustomField,
+  Event,
+  EventDate,
+  EventMembership,
+  File,
+  Guestlist,
+  Item,
+  ItemDateLimitSummary,
+  Partner,
+  PartnerContact,
+  RelatedAttendee,
+  Repositories,
+  Role,
+  User,
+  Workspace,
+  WorkspaceMembership,
+} from "@runsheet/database";
+import type DataLoader from "dataloader";
+import type { EventAccessSummary } from "@/modules/workspaces/members/constants";
+
+export type WorkspaceMembershipByUserAndWorkspaceKey = {
+  userId: string;
+  workspaceId: string;
+};
+
+export type WorkspacePermissionsKey = {
+  userId: string;
+  workspaceId: string;
+};
+
+export type EventPermissionsKey = {
+  userId: string;
+  eventId: string;
+};
+
+export type RoleAssignedCountKey = {
+  workspaceId: string;
+  roleId: string;
+  scope: "WORKSPACE" | "EVENT";
+};
+
+export type DataLoaders = {
+  workspaceById: DataLoader<string, Workspace | null>;
+  userById: DataLoader<string, User | null>;
+  roleById: DataLoader<string, Role | null>;
+  roleAssignedCount: DataLoader<RoleAssignedCountKey, number>;
+  eventById: DataLoader<string, Event | null>;
+  attendeeById: DataLoader<string, Attendee | null>;
+  attendeeCustomFieldValuesByAttendeeId: DataLoader<
+    string,
+    AttendeeCustomFieldValue[]
+  >;
+  attendeeNotesByAttendeeId: DataLoader<string, AttendeeNote[]>;
+  relatedAttendeesByAttendeeId: DataLoader<string, RelatedAttendee[]>;
+  assignedItemsByAttendeeId: DataLoader<string, AssignedItem[]>;
+  attendeeCountByGuestlistId: DataLoader<string, number>;
+  itemsByEventId: DataLoader<string, Item[]>;
+  itemById: DataLoader<string, Item | null>;
+  itemDateLimitsByItemId: DataLoader<string, ItemDateLimitSummary[]>;
+  itemDatesByItemId: DataLoader<string, EventDate[]>;
+  itemGuestlistsByItemId: DataLoader<string, Guestlist[]>;
+  guestlistById: DataLoader<string, Guestlist | null>;
+  guestlistsByEventId: DataLoader<string, Guestlist[]>;
+  customFieldById: DataLoader<string, CustomField | null>;
+  customFieldsByGuestlistId: DataLoader<string, CustomField[]>;
+  partnerById: DataLoader<string, Partner | null>;
+  contactsByPartnerId: DataLoader<string, PartnerContact[]>;
+  fileById: DataLoader<string, File | null>;
+  eventDateById: DataLoader<string, EventDate | null>;
+  eventDatesByEventId: DataLoader<string, EventDate[]>;
+  workspaceMembershipByIdActive: DataLoader<string, WorkspaceMembership | null>;
+  eventAccessSummaryByMembershipId: DataLoader<string, EventAccessSummary>;
+  eventMembershipsByMembershipId: DataLoader<string, EventMembership[]>;
+  workspaceMembershipByUserAndWorkspace: DataLoader<
+    WorkspaceMembershipByUserAndWorkspaceKey,
+    WorkspaceMembership | null
+  >;
+  workspacePermissions: DataLoader<
+    WorkspacePermissionsKey,
+    ReadonlySet<string>
+  >;
+  eventPermissions: DataLoader<EventPermissionsKey, ReadonlySet<string>>;
+};
+
+export type CreateDataLoadersDeps = {
+  repos: Repositories;
+};

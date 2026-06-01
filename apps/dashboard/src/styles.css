@@ -1,0 +1,25 @@
+@import "@runsheet/ui/styles.css";
+
+@source "./**/*.{ts,tsx}";
+
+@theme {
+  --animate-saved-pulse: savedPulse 1.8s ease-in-out both;
+  --text-settings-subtitle: 13.5px;
+  --text-settings-subtitle--line-height: 1.55;
+}
+
+@keyframes savedPulse {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1px);
+  }
+}

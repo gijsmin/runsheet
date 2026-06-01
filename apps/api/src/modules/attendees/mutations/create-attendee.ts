@@ -1,0 +1,93 @@
+import type { MutationResolvers } from "@generated/resolvers";
+import { createAttendeeInputSchema } from "@runsheet/validation";
+import { parseInput } from "@/core/errors/validation";
+import { requireAuth } from "@/core/graphql/guards";
+import {
+  assertEventEditable,
+  assertEventExists,
+} from "@/modules/events/helpers/assertions";
+import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import { recordAttendeeCreated } from "../activity";
+import { resolveAttendeeCustomFieldValues } from "../helpers/custom-field-values";
+import { requireTargetGuestlist } from "../helpers/guestlist";
+import { toAttendeeParent } from "../mapper";
+
+/**
+ * Creates an internal attendee in a guestlist. Allocates the per-event
+ * `display_number` under an advisory lock, defaults `status` to `approved`, and
+ * forces `source = internal` (never client-supplied). Required active custom
+ * fields on the guestlist must receive a valid value. All writes (attendee row,
+ * value rows, activity) commit in one transaction.
+ */
+export const createAttendeeResolver: NonNullable<
+  MutationResolvers["createAttendee"]
+> = async (_parent, { eventId, input }, ctx) => {
+  requireAuth(ctx);
+  const event = await ctx.repos.events.findById(eventId);
+  assertEventExists(event);
+
+  await requireEventPermission(ctx, {
+    workspaceId: event.workspaceId,
+    eventId,
+    requiredKey: "attendee.create",
+  });
+  assertEventEditable(event);
+
+  const parsed = parseInput(createAttendeeInputSchema, input);
+  const actorUserId = ctx.user.id;
+
+  const created = await ctx.db.transaction(async ({ repos }) => {
+    await repos.attendees.lockEventAttendees(eventId);
+
+    const guestlist = await requireTargetGuestlist(repos, {
+      guestlistId: parsed.guestlistId,
+      eventId,
+      workspaceId: event.workspaceId,
+    });
+
+    const { values } = await resolveAttendeeCustomFieldValues({
+      repos,
+      guestlistId: guestlist.id,
+      inputValues: parsed.customFieldValues,
+    });
+
+    const displayNumber =
+      await repos.attendees.nextDisplayNumberForEvent(eventId);
+
+    const attendee = await repos.attendees.create({
+      workspaceId: event.workspaceId,
+      eventId,
+      guestlistId: guestlist.id,
+      displayNumber,
+      name: parsed.name,
+      email: parsed.email ?? null,
+      source: "internal",
+      createdByUserId: actorUserId,
+      updatedByUserId: actorUserId,
+    });
+
+    for (const value of values) {
+      await repos.attendeeCustomFieldValues.upsert({
+        workspaceId: event.workspaceId,
+        eventId,
+        attendeeId: attendee.id,
+        customFieldId: value.customFieldId,
+        value: value.value,
+        createdByUserId: actorUserId,
+        updatedByUserId: actorUserId,
+      });
+    }
+
+    await recordAttendeeCreated(repos, {
+      workspaceId: event.workspaceId,
+      eventId,
+      actorUserId,
+      attendeeId: attendee.id,
+      guestlistId: guestlist.id,
+    });
+
+    return attendee;
+  });
+
+  return toAttendeeParent(created);
+};

@@ -1,0 +1,32 @@
+enum Language {
+  EN
+}
+
+type User {
+  id: ID!
+  email: String!
+  firstName: String
+  lastName: String
+  avatar: File
+  language: Language!
+  timezone: String
+  emailVerifiedAt: DateTime
+  googleIdentity: GoogleIdentity
+  """
+  The pending account-email change for this user, when one is active. Only
+  visible to the owner. Null for every other authed or anonymous caller.
+  """
+  pendingEmailChange: EmailChangeRequest
+  createdAt: DateTime!
+}
+
+input UpdateMeInput {
+  firstName: String
+  lastName: String
+  language: Language
+  timezone: String
+}
+
+extend type Mutation {
+  updateMe(input: UpdateMeInput!): User!
+}

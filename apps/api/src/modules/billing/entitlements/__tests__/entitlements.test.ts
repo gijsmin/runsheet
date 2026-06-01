@@ -1,0 +1,211 @@
+import { randomUUID } from "node:crypto";
+import type { PlanKey } from "@runsheet/billing";
+import type { Repositories } from "@runsheet/database";
+import { describe, expect, it } from "vitest";
+import { ApiError } from "@/core/errors/api-error";
+import { toGraphQLError } from "@/core/errors/graphql-error";
+import { createPlanLimitExceededError } from "../errors";
+import {
+  assertPlanLimitAllowed,
+  canCreateActiveEvent,
+  canCreateGuestlist,
+  canInviteWorkspaceUser,
+  canPublishEvent,
+  getWorkspaceLimitUsage,
+  hasFeature,
+  planDowngradeOverrun,
+} from "../index";
+
+const workspaceId = randomUUID();
+const eventId = randomUUID();
+
+type FakeReposOptions = {
+  planKey?: PlanKey;
+  activeEvents?: number;
+  workspaceUsers?: number;
+  largestEventGuestlists?: number;
+  eventGuestlists?: number;
+};
+
+const fakeRepos = (options: FakeReposOptions = {}): Repositories =>
+  ({
+    workspaceBilling: {
+      findByWorkspaceId: async () => ({
+        workspaceId,
+        planKey: options.planKey ?? "free",
+        billingInterval: null,
+        currentPeriodEnd: null,
+        createdAt: new Date("2026-05-21T00:00:00.000Z"),
+      }),
+    },
+    events: {
+      countActiveForBillingUsage: async () => options.activeEvents ?? 0,
+      findById: async () => ({
+        id: eventId,
+        workspaceId,
+        deletedAt: null,
+      }),
+    },
+    guestlists: {
+      countLargestActiveForWorkspace: async () => ({
+        eventId,
+        eventName: "Test event",
+        count: options.largestEventGuestlists ?? 0,
+      }),
+      countActiveForEvent: async () => options.eventGuestlists ?? 0,
+    },
+    workspaceMemberships: {
+      countActiveForBillingUsage: async () => options.workspaceUsers ?? 0,
+    },
+  }) as unknown as Repositories;
+
+describe("billing entitlements", () => {
+  it("builds one usage read model with current counts, limits, and violations", async () => {
+    const usage = await getWorkspaceLimitUsage(
+      fakeRepos({ activeEvents: 2, workspaceUsers: 2 }),
+      workspaceId,
+    );
+
+    expect(usage.counts).toMatchObject({
+      activeEvents: 2,
+      workspaceUsers: 2,
+      largestEventAttendees: 0,
+      largestEventGuestlists: 0,
+      largestEventPartnerOrders: 0,
+    });
+    expect(usage.violations).toEqual([
+      { resource: "active_events", current: 2, limit: 1 },
+      { resource: "workspace_users", current: 2, limit: 1 },
+    ]);
+  });
+
+  it("wraps package limit-usage errors back into the canonical ApiError", async () => {
+    const repos = fakeRepos();
+    repos.workspaceBilling.findByWorkspaceId = async () => null;
+
+    await expect(
+      getWorkspaceLimitUsage(repos, workspaceId),
+    ).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Workspace billing row is missing",
+    });
+
+    try {
+      await getWorkspaceLimitUsage(repos, workspaceId);
+      throw new Error("Expected getWorkspaceLimitUsage to throw");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiError);
+      const graphQLError = toGraphQLError(err as ApiError, false);
+      expect(graphQLError.message).toBe("Unexpected error");
+      expect(graphQLError.extensions).toEqual({
+        code: "INTERNAL_SERVER_ERROR",
+      });
+    }
+  });
+
+  it("rejects active-event creates at the current plan limit", async () => {
+    const result = await canCreateActiveEvent(
+      fakeRepos({ activeEvents: 1 }),
+      workspaceId,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "limit",
+      resource: "active_events",
+      current: 1,
+      limit: 1,
+    });
+  });
+
+  it("allows workspace-user invites while under the current plan limit", async () => {
+    const result = await canInviteWorkspaceUser(
+      fakeRepos({ workspaceUsers: 0 }),
+      workspaceId,
+    );
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("rejects guestlist creates at the event plan limit", async () => {
+    const result = await canCreateGuestlist(
+      fakeRepos({ eventGuestlists: 2 }),
+      eventId,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "limit",
+      resource: "guestlists_per_event",
+      current: 2,
+      limit: 2,
+    });
+  });
+
+  it("treats null limits as unlimited", async () => {
+    const result = await canCreateActiveEvent(
+      fakeRepos({ planKey: "enterprise", activeEvents: 10_000 }),
+      workspaceId,
+    );
+
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("reads boolean features from the workspace plan", async () => {
+    await expect(
+      hasFeature(fakeRepos({ planKey: "free" }), workspaceId, "basicCheckIn"),
+    ).resolves.toBe(true);
+    await expect(
+      hasFeature(fakeRepos({ planKey: "free" }), workspaceId, "sso"),
+    ).resolves.toBe(false);
+  });
+
+  it("keeps canPublishEvent as an unwired MVP scaffold with no violations", async () => {
+    const result = await canPublishEvent(fakeRepos(), eventId);
+
+    expect(result).toEqual({ ok: true, violations: [] });
+  });
+
+  it("computes downgrade overruns against the target plan limits", async () => {
+    const result = await planDowngradeOverrun(
+      fakeRepos({ planKey: "pro", activeEvents: 4, workspaceUsers: 7 }),
+      workspaceId,
+      "free",
+    );
+
+    expect(result.violations).toEqual([
+      { resource: "active_events", current: 4, limit: 1 },
+      { resource: "workspace_users", current: 7, limit: 1 },
+    ]);
+  });
+
+  it("creates a public ApiError whose details survive production GraphQL masking", () => {
+    const error = createPlanLimitExceededError({
+      resource: "workspace_users",
+      current: 1,
+      limit: 1,
+    });
+
+    const graphQLError = toGraphQLError(error, false);
+
+    expect(graphQLError.extensions).toEqual({
+      code: "PLAN_LIMIT_EXCEEDED",
+      details: {
+        resource: "workspace_users",
+        current: 1,
+        limit: 1,
+      },
+    });
+  });
+
+  it("asserts plan-limit checks with the canonical ApiError", () => {
+    expect(() =>
+      assertPlanLimitAllowed({
+        ok: false,
+        resource: "active_events",
+        current: 1,
+        limit: 1,
+      }),
+    ).toThrowError("Plan limit reached");
+  });
+});

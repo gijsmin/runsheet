@@ -1,0 +1,28 @@
+{
+  "name": "@runsheet/builder",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "test:watch": "vitest --config vitest.config.ts",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "lint:fix:unsafe": "biome lint --write --unsafe .",
+    "format:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@sentry/esbuild-plugin": "^5.3.0",
+    "esbuild": "^0.28.0"
+  },
+  "devDependencies": {
+    "@runsheet/tsconfig": "workspace:*",
+    "@types/node": "^25.9.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.7"
+  }
+}

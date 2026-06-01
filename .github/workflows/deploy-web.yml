@@ -1,0 +1,99 @@
+name: Deploy web (Cloudflare Pages)
+
+# Marketing site -> Cloudflare Pages (direct upload via wrangler).
+# Push to main deploys PRD; use the manual trigger to deploy DEV (dev.runsheet.events).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/ui/**"
+      - "packages/tsconfig/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prd]
+        default: prd
+
+concurrency:
+  group: deploy-web-${{ github.event.inputs.environment || 'prd' }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & deploy marketing site
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'prd' }}
+    env:
+      CI: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Public (non-secret) per-environment config. Domains are env-specific; SEO
+      # indexing is controlled by the rendered route metadata, not the deploy target.
+      - name: Resolve environment config
+        run: |
+          ENV="${{ github.event.inputs.environment || 'prd' }}"
+          echo "Deploying web to: $ENV"
+          if [ "$ENV" = "prd" ]; then
+            {
+              echo "PUBLIC_SITE_ENV=prd"
+              echo "PUBLIC_SITE_URL=https://runsheet.events"
+              echo "PUBLIC_APP_URL=https://app.runsheet.events"
+              echo "PUBLIC_API_URL=https://api.runsheet.events"
+              echo "CF_PROJECT=runsheet-web-prd"
+            } >> "$GITHUB_ENV"
+          else
+            {
+              echo "PUBLIC_SITE_ENV=dev"
+              echo "PUBLIC_SITE_URL=https://dev.runsheet.events"
+              echo "PUBLIC_APP_URL=https://app.dev.runsheet.events"
+              echo "PUBLIC_API_URL=https://api.dev.runsheet.events"
+              echo "CF_PROJECT=runsheet-web-dev"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Restore Turbo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'apps/*/package.json', 'packages/*/package.json') }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build marketing site (static prerender)
+        run: pnpm --filter @runsheet/web build
+
+      # Gate: never deploy unless every route prerendered to real static HTML.
+      - name: Verify prerendered output
+        run: |
+          base=apps/web/dist/client
+          for f in index.html features/index.html pricing/index.html contact/index.html privacy/index.html terms/index.html 404.html sitemap.xml robots.txt; do
+            if [ ! -f "$base/$f" ]; then echo "missing $base/$f"; exit 1; fi
+          done
+          echo "All prerendered routes present."
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/web/dist/client --project-name=${{ env.CF_PROJECT }} --branch=main

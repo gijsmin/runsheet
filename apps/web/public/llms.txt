@@ -1,0 +1,38 @@
+# Runsheet
+
+> Event operations software that brings an event's whole attendee operation into one
+> workspace — guestlists, attendees, partner orders, item allocation, approvals,
+> briefing pages, check-in, and reporting. Launching soon.
+
+Runsheet replaces the spreadsheets, generic forms, email threads, and manual check-in
+lists that events outgrow, giving the whole team — and their partners — one operational
+source of truth.
+
+## Product
+- Name: Runsheet
+- Category: Event operations software (attendee operations)
+- Status: Launching soon
+- Audience: event organizers, agencies, venues, festivals
+- Primary action: request early access
+
+## Workflows
+- Guestlists and custom fields
+- Attendees
+- Partner orders and secure portals
+- Items and allocation
+- Approvals and review queues
+- Personalized briefing pages
+- Check-in and reporting
+
+## Trust and control
+- Workspace roles and per-event permissions
+- Full activity history
+- Workspace-level data isolation
+
+## Pages
+- English (default): https://runsheet.events/
+- Nederlands (Dutch): https://runsheet.events/nl
+
+## Languages
+- en
+- nl

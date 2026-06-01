@@ -1,0 +1,62 @@
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+terraform {
+  source = "../../../modules/cloudflare-dns"
+}
+
+locals {
+  env    = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  domain = local.env.locals.domain
+}
+
+# The Pages projects provide the *.pages.dev CNAME targets. mock_outputs let validate/plan
+# run before the Pages stacks are applied; `terragrunt run --all -- apply` orders DNS last.
+dependency "web" {
+  config_path = "../cloudflare-pages-web"
+
+  mock_outputs = {
+    subdomain = "web-mock.pages.dev"
+  }
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
+}
+
+dependency "dashboard" {
+  config_path = "../cloudflare-pages-dashboard"
+
+  mock_outputs = {
+    subdomain = "dashboard-mock.pages.dev"
+  }
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
+}
+
+inputs = {
+  zone_id             = local.env.locals.cloudflare_zone_id
+  domain              = local.domain
+  enable_www_redirect = true
+
+  records = {
+    # Marketing on the apex — the acquisition surface.
+    apex = {
+      name    = local.domain
+      content = dependency.web.outputs.subdomain
+      proxied = true
+    }
+    # Authenticated dashboard on app.<domain>.
+    app = {
+      name    = "app.${local.domain}"
+      content = dependency.dashboard.outputs.subdomain
+      proxied = true
+    }
+    # www points at the marketing project; the ruleset 301s it to the apex.
+    www = {
+      name    = "www.${local.domain}"
+      content = dependency.web.outputs.subdomain
+      proxied = true
+    }
+    # NOTE: api.<domain> is intentionally NOT managed here yet — it is the Cloud Run `api`
+    # custom domain, added by the future cloud-run-api stack once that origin exists.
+    # A proxied record now would resolve to nothing.
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "@runsheet/tsconfig/react",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "paths": {
+      "@runsheet/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

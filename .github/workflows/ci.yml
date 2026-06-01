@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+env:
+  CI: "true"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  quality:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: https://api.example.invalid
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Check AI agent setup (parity + hook syntax)
+        run: pnpm ai:check
+
+      - name: Pub/Sub registry ↔ Terraform sync
+        run: pnpm check:pubsub-sync
+
+      - name: Required-env coverage
+        run: pnpm check:required-env
+
+      - name: Check generated artifacts
+        run: pnpm codegen:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Dead-code scan
+        run: pnpm knip
+        continue-on-error: true
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Build
+        run: pnpm build
+
+      - name: Ensure dashboard bundle has no localhost API
+        run: '! grep -R "http://localhost:3000" apps/dashboard/dist'
+
+  integration:
+    name: API integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: runsheet_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d runsheet_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/runsheet_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/runsheet_test
+      # Per-worker test DBs are provisioned at runtime by apps/api/test/global-setup.ts.
+      # Pin the worker count for predictable parallelism on the 4-vCPU runner.
+      INTEGRATION_TEST_WORKERS: "4"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Check migration history
+        run: pnpm db:check
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+  production-smoke:
+    name: Production smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: runsheet_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d runsheet_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      VITE_API_URL: https://api.example.invalid
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/runsheet_smoke
+      NODE_ENV: production
+      TOKEN_SECRET: ci-token-secret-32-characters-minimum
+      EMAIL_CHANGE_CANCEL_TOKEN_SECRET: ci-email-change-secret-32-characters
+      DASHBOARD_ORIGIN: https://app.example.invalid
+      S3_BUCKET: ci-smoke-bucket
+      S3_ACCESS_KEY_ID: ci-smoke-access-key
+      S3_SECRET_ACCESS_KEY: ci-smoke-secret-key
+      MAIL_FROM_ADDRESS: no-reply@example.invalid
+      MAIL_RECIPIENT_HASH_SECRET: ci-recipient-hash-secret-32-chars
+      MAIL_INTERNAL_HMAC_SECRET: ci-mail-hmac-secret-32-characters-min
+      MAIL_PUBLIC_API_ORIGIN: https://api.example.invalid
+      MAIL_OUTBOX_BODY_ENCRYPTION_KEY: ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI
+      GOOGLE_CLIENT_ID: ci-google-client-id
+      GOOGLE_CLIENT_SECRET: ci-google-client-secret
+      GOOGLE_OAUTH_REDIRECT_URI: https://api.example.invalid/auth/oauth/google/callback
+      STRIPE_SECRET_KEY: sk_test_ci_smoke_fixture
+      STRIPE_WEBHOOK_SECRET: whsec_ci_smoke_fixture
+      STRIPE_PRICE_PRO_MONTHLY: price_ci_pro_monthly
+      STRIPE_PRICE_PRO_YEARLY: price_ci_pro_yearly
+      STRIPE_PRICE_SCALE_MONTHLY: price_ci_scale_monthly
+      STRIPE_PRICE_SCALE_YEARLY: price_ci_scale_yearly
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Build API
+        run: pnpm --filter @runsheet/api build
+
+      - name: Build worker
+        run: pnpm --filter @runsheet/worker build
+
+      - name: Smoke test API readiness
+        run: |
+          pnpm --filter @runsheet/api start &
+          api_pid=$!
+          trap 'kill "$api_pid"' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/readiness; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+
+      - name: Smoke test worker health
+        env:
+          DOMAIN_EVENTS_RELAY_ENABLED: "false"
+          EMAIL_WORKER_ENABLED: "false"
+          BILLING_OUTBOX_WORKER_ENABLED: "false"
+          BILLING_OVER_LIMIT_RECONCILIATION_ENABLED: "false"
+          WORKER_HEALTH_PORT: "3001"
+        run: |
+          pnpm --filter @runsheet/worker start &
+          worker_pid=$!
+          trap 'kill "$worker_pid"' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3001/health && curl -fsS http://127.0.0.1:3001/ready; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+
+      - name: Build dashboard
+        run: pnpm --filter @runsheet/dashboard build
+
+      - name: Ensure dashboard bundle has no localhost API
+        run: '! grep -R "http://localhost:3000" apps/dashboard/dist'

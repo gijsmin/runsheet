@@ -1,0 +1,41 @@
+# Keep the Docker build context small and never ship local/dev/secret/infra files.
+# Build context is the REPO ROOT (build with: docker build -f apps/<app>/Dockerfile .).
+
+# Dependencies + build outputs (reinstalled / rebuilt inside the image)
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+.turbo
+**/.turbo
+**/*.tsbuildinfo
+out
+**/out
+
+# VCS / CI
+.git
+.gitignore
+.github
+
+# Secrets / local env — must never enter an image (keep .env.example for docs; unused at build).
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# Terraform / Terragrunt state + local infra artifacts
+**/.terraform
+*.tfstate
+*.tfstate.*
+**/.terragrunt-cache
+
+# Editor / OS cruft
+**/.vscode
+**/.idea
+**/.DS_Store
+
+# Frontend tooling artifacts not needed to build app images
+**/storybook-static

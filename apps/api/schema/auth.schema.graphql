@@ -1,0 +1,126 @@
+input RegisterInput {
+  email: String!
+  password: String!
+  firstName: String
+  lastName: String
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input RequestPasswordResetInput {
+  email: String!
+}
+
+input ResetPasswordInput {
+  token: String!
+  newPassword: String!
+}
+
+input ChangePasswordInput {
+  currentPassword: String!
+  newPassword: String!
+  signOutOtherSessions: Boolean
+}
+
+"""
+Generic success acknowledgement for mutations and endpoints whose
+side-effect lives outside the GraphQL response body (e.g. cookies set
+by the server). Reuse instead of inventing per-mutation Ack types.
+"""
+type SuccessResponse {
+  success: Boolean!
+}
+
+type AuthSessionInfo {
+  id: ID!
+  userAgent: String
+  ipAddress: String
+  city: String
+  country: String
+  isCurrent: Boolean!
+  createdAt: DateTime!
+  expiresAt: DateTime!
+}
+
+type GoogleIdentity {
+  id: ID!
+  email: String!
+  linkedAt: DateTime!
+}
+
+type RevokeSessionPayload {
+  success: Boolean!
+  signedOutCurrent: Boolean!
+}
+
+type RevokeAllOtherSessionsPayload {
+  revokedCount: Int!
+}
+
+type VerifyEmailPayload {
+  success: Boolean!
+  user: User
+}
+
+"""
+A pending account-email change for the currently signed-in user. Visible only
+to the owner; pendingEmailChange returns null for every other caller.
+"""
+type EmailChangeRequest {
+  id: ID!
+  newEmail: String!
+  expiresAt: DateTime!
+  createdAt: DateTime!
+}
+
+type RequestEmailChangePayload {
+  request: EmailChangeRequest!
+}
+
+type CancelEmailChangePayload {
+  user: User!
+}
+
+type ConfirmEmailChangePayload {
+  user: User!
+}
+
+extend type Query {
+  myActiveSessions: [AuthSessionInfo!]!
+}
+
+extend type Mutation {
+  requestEmailVerification: SuccessResponse!
+  requestPasswordReset(input: RequestPasswordResetInput!): SuccessResponse!
+  resetPassword(input: ResetPasswordInput!): SuccessResponse!
+  verifyEmail(token: String!): VerifyEmailPayload!
+  changePassword(input: ChangePasswordInput!): SuccessResponse!
+  disconnectGoogleIdentity: User!
+  revokeSession(sessionId: ID!): RevokeSessionPayload!
+  revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
+  """
+  Starts an account-email-change flow. Requires authentication. Sends a
+  verification link to the new email and a security notification to the old
+  email. Rejects when the new email is already in use or rate limits are hit.
+  """
+  requestEmailChange(newEmail: String!): RequestEmailChangePayload!
+  """
+  Cancels the active pending email-change for the signed-in user. No-op when
+  none exists.
+  """
+  cancelEmailChange: CancelEmailChangePayload!
+  """
+  Completes an email change. Public (token-proven). Revokes all sessions and
+  clears auth cookies on success; the caller must sign in again with the
+  new email.
+  """
+  confirmEmailChange(token: String!): ConfirmEmailChangePayload!
+  """
+  Cancels a pending email-change via the link delivered to the old email.
+  Public (token-proven). Does not touch sessions or cookies.
+  """
+  cancelEmailChangeByToken(token: String!): SuccessResponse!
+}

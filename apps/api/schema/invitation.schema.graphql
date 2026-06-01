@@ -1,0 +1,37 @@
+# Public preview surface for `invitationByToken`. Narrow types prevent
+# leakage of admin-only fields (e.g. acceptedAt, revokedAt) to token-only
+# callers. The existing internal `WorkspaceInvitation` type is unchanged
+# and continues to back admin queries (`workspaceInvitations`,
+# `inviteWorkspaceMember`, `revokeWorkspaceInvitation`).
+
+# 0003 integration point — InvitationWorkspace.logo: File will be added by spec 0003.
+type InvitationWorkspace {
+  id: ID!
+  name: String!
+  slug: String!
+}
+
+# 0003 integration point — InvitationUser.avatar: File will be added by spec 0003.
+type InvitationUser {
+  id: ID!
+  firstName: String
+  lastName: String
+}
+
+type WorkspaceInvitationPreview {
+  id: ID!
+  workspace: InvitationWorkspace!
+  email: String!
+  role: Role!
+  invitedBy: InvitationUser!
+  expiresAt: DateTime!
+  status: WorkspaceInvitationStatus!
+}
+
+input AcceptWorkspaceInvitationInput {
+  token: String!
+}
+
+extend type Query {
+  invitationByToken(token: String!): WorkspaceInvitationPreview
+}

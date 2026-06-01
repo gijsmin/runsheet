@@ -1,0 +1,14 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "common_language_name_en": "English",
+  "common_language_name_nl": "Nederlands",
+  "common_coming_soon": "Binnenkort",
+  "common_cta_early_access": "Early access aanvragen",
+  "common_cta_back_home": "Terug naar home",
+  "common_home_aria": "Runsheet startpagina",
+  "common_language_label": "Taal",
+  "common_choose_language": "Kies een taal",
+  "common_footer_summary": "Events, gastenlijsten, deelnemers, partners, items, briefings, check-in en rapportage — één operationele bron van waarheid voor de teams die events draaien.",
+  "common_footer_copyright": "© 2026 Runsheet. Alle rechten voorbehouden.",
+  "common_footer_status": "Binnenkort live"
+}

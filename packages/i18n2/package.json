@@ -1,0 +1,28 @@
+{
+  "name": "@runsheet/i18n2",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./messages": "./src/messages.ts",
+    "./messages-native": "./src/paraglide/messages.js",
+    "./runtime": "./src/runtime.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "build": "node ./scripts/compile.mjs",
+    "compile": "node ./scripts/compile.mjs",
+    "dev": "node ./scripts/compile.mjs",
+    "validate": "node ./scripts/validate-messages.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write ."
+  },
+  "devDependencies": {
+    "@runsheet/tsconfig": "workspace:*",
+    "@inlang/paraglide-js": "^2.18.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.7"
+  }
+}

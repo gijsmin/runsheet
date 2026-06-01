@@ -1,0 +1,175 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "turbo.json",
+    "biome.json",
+    "tsconfig.json",
+    "packages/tsconfig/*.json"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build", "typecheck"],
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "generated/**/*.{ts,tsx,graphql}",
+        "build.ts",
+        "healthcheck.ts",
+        "run.ts",
+        "vite.config.ts",
+        "index.html",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "test/**/*.{ts,tsx}",
+        "generated/**/*.{ts,tsx,graphql}",
+        "graphql-env.d.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": [".tsbuildinfo"]
+    },
+    "codegen": {
+      "inputs": [
+        "schema/**/*.graphql",
+        "schema/**/*.schema.graphql",
+        "codegen.ts",
+        "package.json"
+      ],
+      "outputs": ["generated/**", "graphql-env.d.ts"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "test/**/*.{ts,tsx}",
+        "generated/**/*.{ts,tsx}",
+        "vitest*.config.ts",
+        "package.json"
+      ],
+      "outputs": []
+    },
+    "test:integration": {
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "test/**/*.{ts,tsx}",
+        "generated/**/*.{ts,tsx}",
+        "vitest*.config.ts",
+        "package.json"
+      ],
+      "outputs": [],
+      "env": ["TEST_DATABASE_URL"]
+    },
+    "check:gql": {
+      "cache": true
+    },
+    "@runsheet/dashboard#codegen": {
+      "dependsOn": ["@runsheet/api#codegen"],
+      "inputs": [
+        "../api/generated/schema.graphql",
+        "src/**/*.{ts,tsx}",
+        "vite.config.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["graphql-env.d.ts", "src/routeTree.gen.ts"]
+    },
+    "@runsheet/dashboard#typecheck": {
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "test/**/*.{ts,tsx}",
+        "graphql-env.d.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": [".tsbuildinfo"]
+    },
+    "@runsheet/dashboard#build": {
+      "dependsOn": ["typecheck"],
+      "env": ["VITE_API_URL", "NODE_ENV"],
+      "inputs": [
+        ".env*",
+        "src/**/*.{ts,tsx}",
+        "graphql-env.d.ts",
+        "vite.config.ts",
+        "index.html",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["dist/**"]
+    },
+    "@runsheet/web#build": {
+      "dependsOn": ["typecheck"],
+      "env": [
+        "PUBLIC_SITE_ENV",
+        "PUBLIC_SITE_URL",
+        "PUBLIC_APP_URL",
+        "PUBLIC_API_URL"
+      ],
+      "inputs": [
+        ".env*",
+        "src/**/*.{ts,tsx}",
+        "public/**",
+        "scripts/**",
+        "vite.config.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["dist/**"]
+    },
+    "@runsheet/i18n2#build": {
+      "inputs": ["messages/**", "project.inlang/**", "package.json"],
+      "outputs": ["src/paraglide/**"]
+    },
+    "@runsheet/i18n2#typecheck": {
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "messages/**",
+        "project.inlang/**",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": [".tsbuildinfo"]
+    },
+    "@runsheet/i18n2#test": {
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "messages/**",
+        "vitest*.config.ts",
+        "package.json"
+      ],
+      "outputs": []
+    },
+    "lint": {
+      "cache": true
+    },
+    "lint:fix": {
+      "cache": false
+    },
+    "lint:fix:unsafe": {
+      "cache": false
+    },
+    "format:fix": {
+      "cache": false
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

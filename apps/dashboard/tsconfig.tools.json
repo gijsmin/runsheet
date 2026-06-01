@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "tsBuildInfoFile": "./.tsbuildinfo.tools.tsbuildinfo"
+  },
+  "include": [
+    ".storybook/main.ts",
+    ".storybook/manager.ts",
+    ".storybook/vitest.setup.ts",
+    "vite.config.ts",
+    "vite.shared.ts",
+    "vitest.config.ts",
+    "vitest.storybook.config.ts"
+  ]
+}
