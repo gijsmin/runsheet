@@ -75,7 +75,11 @@ export const PartnersToolbar = ({
       count: counts[value],
     });
 
-  const activeFilterCount = search.type === "all" ? 0 : 1;
+  const activeFilterCount =
+    (search.status === "active" ? 0 : 1) + (search.type === "all" ? 0 : 1);
+  const hasActiveFilters = activeFilterCount > 0;
+  const clearFilters = () =>
+    onSearchChange({ ...search, status: "active", type: "all" });
 
   return (
     <div className="flex flex-col">
@@ -97,7 +101,7 @@ export const PartnersToolbar = ({
             }
           >
             <FilterIcon data-icon="inline-start" aria-hidden="true" />
-            {t("partners.filters.typeLabel")}
+            {t("partners.filters.title")}
             {activeFilterCount > 0 ? (
               <span className="ml-1 rounded-full bg-brand-soft px-1.5 text-brand-soft-fg text-xxs tabular-nums">
                 {activeFilterCount}
@@ -105,8 +109,19 @@ export const PartnersToolbar = ({
             ) : null}
           </SheetTrigger>
           <SheetContent side="bottom" className="rounded-t-2xl p-0">
-            <SheetHeader>
-              <SheetTitle>{t("partners.filters.typeLabel")}</SheetTitle>
+            <SheetHeader className="flex-row items-center justify-between gap-2">
+              <SheetTitle>{t("partners.filters.title")}</SheetTitle>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-text-2 text-xs"
+                  onClick={clearFilters}
+                >
+                  {t("partners.filters.clear")}
+                </Button>
+              ) : null}
             </SheetHeader>
             <div className="grid gap-4 p-4">
               <FilterGroup label={t("partners.filters.statusLabel")}>
