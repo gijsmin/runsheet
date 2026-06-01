@@ -1,0 +1,35 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/gijs/Projects/runsheet/.codex/hooks/enforce-agent-scope.mjs'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/gijs/Projects/runsheet/.codex/hooks/block-dangerous-bash.mjs'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/gijs/Projects/runsheet/.codex/hooks/biome-format.mjs'"
+          }
+        ]
+      }
+    ]
+  }
+}
