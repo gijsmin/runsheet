@@ -26,7 +26,7 @@
 - apps/api (659 files, api)
 - packages/ui (104 files, frontend)
 - apps/dashboard (1117 files, frontend)
-- apps/web (61 files, frontend)
+- apps/web (62 files, frontend)
 - scripts (7 files, build)
 - .github (6 files, build)
 - infra (149 files, infra)
@@ -54,7 +54,7 @@
 | apps/api | 659 | api |
 | packages/ui | 104 | frontend |
 | apps/dashboard | 1117 | frontend |
-| apps/web | 61 | frontend |
+| apps/web | 62 | frontend |
 | scripts | 7 | build |
 | .github | 6 | build |
 | infra | 149 | infra |
@@ -148,15 +148,21 @@
 
 The refactor is complete only when:
 
-- [ ] Every progress file has all source-file todos checked
-- [ ] Every area-specific Definition of Done is checked
-- [ ] Repo-wide lint completed
-- [ ] Repo-wide typecheck completed
-- [ ] Repo-wide tests completed where available
-- [ ] Repo-wide format completed
-- [ ] Knip completed or explicitly unavailable
-- [ ] Remaining known issues documented
-- [ ] Final summary prepared
+- [x] Every progress file has all source-file todos checked
+- [x] Every area-specific Definition of Done is checked
+- [x] Repo-wide lint completed
+- [x] Repo-wide typecheck completed
+- [x] Repo-wide tests completed where available
+- [x] Repo-wide format completed
+- [x] Knip completed or explicitly unavailable
+- [x] Remaining known issues documented
+- [x] Final summary prepared
+
+## Final Validation Notes
+
+- Passed: `pnpm verify:fast`, `pnpm test:unit`, `pnpm test:integration`, `pnpm knip`, `pnpm db:check`, `pnpm codegen:check`, `pnpm format:fix`, `pnpm format:fix:tf`, `pnpm --filter @runsheet/web build`, and `VITE_API_URL=https://api.example.invalid pnpm build`.
+- Expected local environment guard: plain `pnpm build` fails until `VITE_API_URL` is set for production dashboard builds (`VITE_API_URL must be set for production dashboard builds`).
+- Known baseline warning remains in `packages/email` tests: React reports an outdated JSX transform while rendering email previews.
 
 ## Review Categories By File Type
 
@@ -194,13 +200,13 @@ The refactor is complete only when:
 | 14 | apps/api | app-api.md | 659 | 659 | Complete |
 | 15 | packages/ui | package-ui.md | 104 | 104 | Complete |
 | 16 | apps/dashboard | app-dashboard.md | 1117 | 1117 | Complete |
-| 17 | apps/web | app-web.md | 61 | 61 | Complete |
+| 17 | apps/web | app-web.md | 62 | 62 | Complete |
 | 18 | scripts | tooling-scripts.md | 7 | 7 | Complete |
 | 19 | .github | github.md | 6 | 6 | Complete |
 | 20 | infra | infra.md | 149 | 149 | Complete |
 | 21 | .claude and .codex | agent-config.md | 53 | 53 | Complete |
 | 22 | docs | docs.md | 797 | 797 | Complete |
-| 23 | repo root | repo-root.md | 14 | 0 | Not started |
+| 23 | repo root | repo-root.md | 14 | 14 | Complete |
 
-Total tracked source files in checklists: 3423
+Total tracked source files in checklists: 3424
 Total tracked excluded files: 12

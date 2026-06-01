@@ -15,38 +15,48 @@ Tracked source files: 14
 
 ### Utilities
 
-- [ ] .dockerignore
-- [ ] .gitignore
-- [ ] .mcp.json
-- [ ] .tool-versions
+- [x] .dockerignore
+- [x] .gitignore
+- [x] .mcp.json
+- [x] .tool-versions
 
 ### Config/build
 
-- [ ] .env.example
-- [ ] biome.json
-- [ ] knip.json
-- [ ] package.json
-- [ ] pnpm-workspace.yaml
-- [ ] tsconfig.json
-- [ ] turbo.json
+- [x] .env.example
+- [x] biome.json
+- [x] knip.json
+- [x] package.json
+- [x] pnpm-workspace.yaml
+- [x] tsconfig.json
+- [x] turbo.json
 
 ### Docs
 
-- [ ] AGENTS.md
-- [ ] CLAUDE.md
-- [ ] README.md
+- [x] AGENTS.md
+- [x] CLAUDE.md
+- [x] README.md
 
 ## Excluded Files
 
 - pnpm-lock.yaml - lockfile; only change through pnpm install/add/update
 
+## Batch Notes
+
+- Reviewed root utilities, build/config files, and docs under the config/docs templates.
+- Added `dev:web` and included web route generation in root `codegen`/`codegen:check` so the committed web route tree is covered by repo-wide generated-artifact checks.
+- Updated root onboarding docs and Codex generated-file guidance for `apps/web`.
+- Repo-wide Knip surfaced one unused API cursor type re-export; removed it from `apps/api/src/modules/activity/helpers/workspace-feed-cursor.ts`.
+- Added `apps/web/tsr.config.json` so standalone `tsr generate` emits the same TanStack Start route tree footer as the Vite build.
+- Validation passed: `pnpm verify:fast`, `pnpm test:unit`, `pnpm test:integration`, `pnpm knip`, `pnpm db:check`, `pnpm codegen:check`, `pnpm format:fix`, `pnpm format:fix:tf`, `pnpm --filter @runsheet/web build`, and `VITE_API_URL=https://api.example.invalid pnpm build`.
+- Plain `pnpm build` stops on the expected dashboard production guard when `VITE_API_URL` is unset: `VITE_API_URL must be set for production dashboard builds`.
+
 ## Area Verification
 
-- [ ] Local validation command completed where possible
-- [ ] Scripts, package exports, and CI command compatibility reviewed
-- [ ] Environment variables and secret handling reviewed
-- [ ] Generated files and build outputs remain excluded
-- [ ] No unused config, duplicated config, or stale commands remain
+- [x] Local validation command completed where possible
+- [x] Scripts, package exports, and CI command compatibility reviewed
+- [x] Environment variables and secret handling reviewed
+- [x] Generated files and build outputs remain excluded
+- [x] No unused config, duplicated config, or stale commands remain
 
 ## Progress Rules
 
@@ -259,10 +269,10 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for repo root are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for repo root are documented

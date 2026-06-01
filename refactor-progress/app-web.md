@@ -1,7 +1,7 @@
 # apps/web
 
 Area type: frontend
-Tracked source files: 61
+Tracked source files: 62
 
 ## Validation Commands
 
@@ -63,6 +63,7 @@ Tracked source files: 61
 - [x] .env.example
 - [x] package.json
 - [x] scripts/emit-pages-assets.mjs
+- [x] tsr.config.json
 - [x] tsconfig.json
 - [x] tsconfig.tools.json
 - [x] vite.config.ts
@@ -97,6 +98,7 @@ Tracked source files: 61
 - Reviewed all tracked components/pages, utilities, tests, config/build files, and public assets under the shared frontend/config/test/asset templates.
 - Cleaned stale `.env.example` documentation that still described `PUBLIC_SITE_ENV` as an indexing switch; indexing is page-specific in SEO/build outputs.
 - Cleaned the app-facing site config comment so it describes environment/domain switching without the stale duplicated domain example.
+- Added `tsr.config.json` so `pnpm --filter @runsheet/web routes:generate` and the TanStack Start Vite build emit the same route tree footer.
 - Verified the `scripts/emit-pages-assets.mjs` `console.info` is intentional CLI output after writing Cloudflare Pages assets.
 - Validation passed: `pnpm --filter @runsheet/web format:fix`, `pnpm --filter @runsheet/web typecheck`, `pnpm --filter @runsheet/web lint`, `pnpm --filter @runsheet/web test`, `pnpm --filter @runsheet/web build`.
 

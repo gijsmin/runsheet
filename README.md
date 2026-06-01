@@ -8,6 +8,8 @@ Event guestlist SaaS in a pnpm monorepo.
   outbox, runs over-limit reconciliation, runs the domain event relay, and
   consumes `@runsheet/pubsub` push deliveries. Running only the API is no
   longer sufficient for email or billing background work.
+- Web: `@runsheet/web` — TanStack Start static marketing site for the public
+  acquisition surface.
 - Dashboard: `@runsheet/dashboard` — Vite, React, TanStack Router, urql, gql.tada.
 - Packages: `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`,
   `@runsheet/billing`, `@runsheet/email`, `@runsheet/ui`, `@runsheet/i18n`,
@@ -24,17 +26,19 @@ Event guestlist SaaS in a pnpm monorepo.
 pnpm install
 cp .env.example .env
 cp apps/dashboard/.env.example apps/dashboard/.env
+cp apps/web/.env.example apps/web/.env
 pnpm codegen
 pnpm dev
 ```
 
-`pnpm dev` starts the API, the worker, and the dashboard through Turbo. Run only
-the API process and email/billing background work will not progress.
+`pnpm dev` starts the API, worker, web, and dashboard through Turbo. Run only the
+API process and email/billing background work will not progress.
 
 URLs:
 
 - API health: <http://localhost:3000/health>
 - GraphQL endpoint: <http://localhost:3000/graphql>
+- Web: <http://localhost:3400>
 - Dashboard: <http://localhost:3300>
 
 ## Environment
@@ -74,18 +78,23 @@ Dashboard variables are read only through `apps/dashboard/src/lib/env.ts`.
 | --- | --- | --- |
 | `VITE_API_URL` | production / staging builds | API base origin, for example `http://localhost:3000` in development. Production and staging dashboard builds fail when this is missing or points at localhost. |
 
+Web variables are public build-time values under `apps/web/.env.example`.
+`PUBLIC_SITE_ENV` labels the deployment environment; route metadata and emitted
+Pages assets control indexing behavior.
+
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Run all apps (API, worker, dashboard) through Turbo. |
+| `pnpm dev` | Run all apps (API, worker, web, dashboard) through Turbo. |
 | `pnpm dev:api` | Run just the API. |
 | `pnpm --filter @runsheet/worker dev` | Run just the worker. |
+| `pnpm dev:web` | Run the marketing site on port 3400. |
 | `pnpm dev:dashboard` | Run the dashboard on port 3300. |
 | `pnpm storybook` | Run dashboard Storybook on port 6006, restarting it if it exits unexpectedly. |
 | `pnpm build` | Build all workspaces. |
 | `pnpm typecheck` | Run `gql.tada check`, then TypeScript checks. |
-| `pnpm codegen` | Run API GraphQL codegen, dashboard route generation, then dashboard gql.tada environment generation. |
+| `pnpm codegen` | Run API GraphQL codegen, dashboard route generation, dashboard gql.tada environment generation, and web route generation. |
 | `pnpm codegen:check` | Regenerate committed artifacts and fail if they drift. |
 | `pnpm test` / `pnpm test:unit` | Run unit and non-DB workspace tests. |
 | `pnpm test:integration` | Run DB/app-backed API integration tests. |
@@ -121,6 +130,11 @@ apps/
       config/               # worker env validation (per-domain slices via @runsheet/config)
       shutdown.ts           # signal handlers
       email/, billing/, events/, handlers/, pubsub/  # runtime wiring per concern
+  web/
+    src/
+      routes/               # TanStack Start file routes
+      routeTree.gen.ts      # committed TanStack Router generated artifact
+      components/, config/, lib/
   dashboard/
     graphql-env.d.ts        # committed gql.tada introspection
     src/
@@ -191,6 +205,7 @@ pnpm typecheck
 | `@generated/resolvers` | API | `apps/api/generated/resolvers.ts` |
 | `@generated/type-defs` | API | `apps/api/generated/type-defs.ts` |
 | `@/*` | Dashboard | `apps/dashboard/src/*` |
+| `@/*` | Web | `apps/web/src/*` |
 | `@runsheet/<pkg>` | all workspaces | workspace packages under `packages/*` |
 
 Do not deep-import package internals; import through each package's public
