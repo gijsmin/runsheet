@@ -44,15 +44,15 @@ flowchart LR
   may require a redeploy of the affected service — see the secret-only release type in
   [releases-and-versioning.md](releases-and-versioning.md).
 
-## 5. Likely secrets (illustrative — names only, never values)
+## 5. Runtime secrets (names only, never values)
 
-`DATABASE_URL` · `INTERNAL_API_TOKEN` · `JWT_SECRET` · `COOKIE_SECRET` · `STRIPE_SECRET_KEY` · email provider secret ·
-`R2_ACCESS_KEY_ID` · `R2_SECRET_ACCESS_KEY` · `R2_BUCKET` · `R2_ENDPOINT`.
+`DATABASE_URL` · `TOKEN_SECRET` · `EMAIL_CHANGE_CANCEL_TOKEN_SECRET` · `GOOGLE_CLIENT_SECRET` · `STRIPE_SECRET_KEY` ·
+`STRIPE_WEBHOOK_SECRET` · `MAIL_RECIPIENT_HASH_SECRET` · `MAIL_INTERNAL_HMAC_SECRET` ·
+`MAIL_OUTBOX_BODY_ENCRYPTION_KEY` · `RESEND_API_KEY` · `S3_ACCESS_KEY_ID` · `S3_SECRET_ACCESS_KEY`.
 
-> **Naming note (open):** the running code today consumes object storage via **`S3_*`** env vars
-> (`S3_ENDPOINT`/`S3_REGION`/`S3_BUCKET`/`S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`/`S3_FORCE_PATH_STYLE`), pointed at the
-> R2 endpoint. We either keep `S3_*` (R2 is S3-compatible) or introduce `R2_*` aliases. Tracked in
-> [open-questions.md](open-questions.md). The repo's authoritative env reference is the repo-root `.env.example`.
+Object storage uses Cloudflare R2 through the S3-compatible SDK, so secret credentials intentionally use `S3_*` env var
+names. Non-secret object-storage config (`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_FORCE_PATH_STYLE`) stays in Cloud
+Run plain env.
 
 ## 6. Non-secret config (Decided — keep separate)
 

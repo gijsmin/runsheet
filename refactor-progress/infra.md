@@ -13,172 +13,182 @@ Tracked source files: 149
 
 ### Utilities
 
-- [ ] .gitignore
-- [ ] bootstrap/terraform.tfvars.example
-- [ ] live/dev/cloud-run-api/terragrunt.hcl
-- [ ] live/dev/cloud-run-worker/terragrunt.hcl
-- [ ] live/dev/cloud-sql/terragrunt.hcl
-- [ ] live/dev/cloudflare-dns/terragrunt.hcl
-- [ ] live/dev/cloudflare-pages-dashboard/terragrunt.hcl
-- [ ] live/dev/cloudflare-pages-web/terragrunt.hcl
-- [ ] live/dev/cloudflare-r2/terragrunt.hcl
-- [ ] live/dev/env.hcl
-- [ ] live/dev/iam/terragrunt.hcl
-- [ ] live/dev/network/terragrunt.hcl
-- [ ] live/dev/project-services/terragrunt.hcl
-- [ ] live/dev/pubsub-worker-subscriptions/terragrunt.hcl
-- [ ] live/dev/pubsub/terragrunt.hcl
-- [ ] live/dev/secrets/terragrunt.hcl
-- [ ] live/prd/cloud-run-api/terragrunt.hcl
-- [ ] live/prd/cloud-run-worker/terragrunt.hcl
-- [ ] live/prd/cloud-sql/terragrunt.hcl
-- [ ] live/prd/cloudflare-dns/terragrunt.hcl
-- [ ] live/prd/cloudflare-pages-dashboard/terragrunt.hcl
-- [ ] live/prd/cloudflare-pages-web/terragrunt.hcl
-- [ ] live/prd/cloudflare-r2/terragrunt.hcl
-- [ ] live/prd/env.hcl
-- [ ] live/prd/iam/terragrunt.hcl
-- [ ] live/prd/network/terragrunt.hcl
-- [ ] live/prd/project-services/terragrunt.hcl
-- [ ] live/prd/pubsub-worker-subscriptions/terragrunt.hcl
-- [ ] live/prd/pubsub/terragrunt.hcl
-- [ ] live/prd/secrets/terragrunt.hcl
-- [ ] live/root.hcl
+- [x] .gitignore
+- [x] bootstrap/terraform.tfvars.example
+- [x] live/dev/cloud-run-api/terragrunt.hcl
+- [x] live/dev/cloud-run-worker/terragrunt.hcl
+- [x] live/dev/cloud-sql/terragrunt.hcl
+- [x] live/dev/cloudflare-dns/terragrunt.hcl
+- [x] live/dev/cloudflare-pages-dashboard/terragrunt.hcl
+- [x] live/dev/cloudflare-pages-web/terragrunt.hcl
+- [x] live/dev/cloudflare-r2/terragrunt.hcl
+- [x] live/dev/env.hcl
+- [x] live/dev/iam/terragrunt.hcl
+- [x] live/dev/network/terragrunt.hcl
+- [x] live/dev/project-services/terragrunt.hcl
+- [x] live/dev/pubsub-worker-subscriptions/terragrunt.hcl
+- [x] live/dev/pubsub/terragrunt.hcl
+- [x] live/dev/secrets/terragrunt.hcl
+- [x] live/prd/cloud-run-api/terragrunt.hcl
+- [x] live/prd/cloud-run-worker/terragrunt.hcl
+- [x] live/prd/cloud-sql/terragrunt.hcl
+- [x] live/prd/cloudflare-dns/terragrunt.hcl
+- [x] live/prd/cloudflare-pages-dashboard/terragrunt.hcl
+- [x] live/prd/cloudflare-pages-web/terragrunt.hcl
+- [x] live/prd/cloudflare-r2/terragrunt.hcl
+- [x] live/prd/env.hcl
+- [x] live/prd/iam/terragrunt.hcl
+- [x] live/prd/network/terragrunt.hcl
+- [x] live/prd/project-services/terragrunt.hcl
+- [x] live/prd/pubsub-worker-subscriptions/terragrunt.hcl
+- [x] live/prd/pubsub/terragrunt.hcl
+- [x] live/prd/secrets/terragrunt.hcl
+- [x] live/root.hcl
 
 ### Docs
 
-- [ ] adr/0001-use-gcp-cloudflare.md
-- [ ] adr/0002-use-cloud-run-not-kubernetes.md
-- [ ] adr/0003-use-cloud-sql-not-self-hosted-postgres.md
-- [ ] adr/0004-use-sops-secret-manager.md
-- [ ] adr/0005-use-terraform-terragrunt.md
-- [ ] adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md
-- [ ] adr/0007-use-changesets-for-release-prs.md
-- [ ] adr/0008-adopt-pubsub-push-as-async-target.md
-- [ ] adr/0009-ssr-web-on-cloud-run.md
-- [ ] adr/0010-separate-marketing-and-dashboard.md
-- [ ] bootstrap/README.md
-- [ ] docs/ci-cd.md
-- [ ] docs/cloud-run-deploy-runbook.md
-- [ ] docs/cloud-run.md
-- [ ] docs/cloud-sql.md
-- [ ] docs/cloudflare-pages.md
-- [ ] docs/cost-strategy.md
-- [ ] docs/docker-images.md
-- [ ] docs/environments.md
-- [ ] docs/gcp-projects.md
-- [ ] docs/iam.md
-- [ ] docs/implementation-roadmap.md
-- [ ] docs/internal-api-and-ssr.md
-- [ ] docs/networking.md
-- [ ] docs/observability.md
-- [ ] docs/open-questions.md
-- [ ] docs/operations.md
-- [ ] docs/overview.md
-- [ ] docs/pubsub-worker.md
-- [ ] docs/releases-and-versioning.md
-- [ ] docs/secrets-sops.md
-- [ ] docs/terraform-terragrunt.md
-- [ ] live/dev/cloud-sql/README.md
-- [ ] live/dev/network/README.md
-- [ ] live/dev/pubsub/README.md
-- [ ] live/dev/README.md
-- [ ] live/README.md
-- [ ] modules/artifact-registry/README.md
-- [ ] modules/cloud-run-service/README.md
-- [ ] modules/cloud-sql/README.md
-- [ ] modules/cloudflare-dns/README.md
-- [ ] modules/cloudflare-pages/README.md
-- [ ] modules/cloudflare-r2/README.md
-- [ ] modules/github-oidc/README.md
-- [ ] modules/network/README.md
-- [ ] modules/project-services/README.md
-- [ ] modules/pubsub-subscriptions/README.md
-- [ ] modules/pubsub/README.md
-- [ ] modules/secrets/README.md
-- [ ] modules/service-accounts/README.md
-- [ ] modules/sops-kms/README.md
-- [ ] modules/tfstate/README.md
-- [ ] README.md
+- [x] adr/0001-use-gcp-cloudflare.md
+- [x] adr/0002-use-cloud-run-not-kubernetes.md
+- [x] adr/0003-use-cloud-sql-not-self-hosted-postgres.md
+- [x] adr/0004-use-sops-secret-manager.md
+- [x] adr/0005-use-terraform-terragrunt.md
+- [x] adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md
+- [x] adr/0007-use-changesets-for-release-prs.md
+- [x] adr/0008-adopt-pubsub-push-as-async-target.md
+- [x] adr/0009-ssr-web-on-cloud-run.md
+- [x] adr/0010-separate-marketing-and-dashboard.md
+- [x] bootstrap/README.md
+- [x] docs/ci-cd.md
+- [x] docs/cloud-run-deploy-runbook.md
+- [x] docs/cloud-run.md
+- [x] docs/cloud-sql.md
+- [x] docs/cloudflare-pages.md
+- [x] docs/cost-strategy.md
+- [x] docs/docker-images.md
+- [x] docs/environments.md
+- [x] docs/gcp-projects.md
+- [x] docs/iam.md
+- [x] docs/implementation-roadmap.md
+- [x] docs/internal-api-and-ssr.md
+- [x] docs/networking.md
+- [x] docs/observability.md
+- [x] docs/open-questions.md
+- [x] docs/operations.md
+- [x] docs/overview.md
+- [x] docs/pubsub-worker.md
+- [x] docs/releases-and-versioning.md
+- [x] docs/secrets-sops.md
+- [x] docs/terraform-terragrunt.md
+- [x] live/dev/cloud-sql/README.md
+- [x] live/dev/network/README.md
+- [x] live/dev/pubsub/README.md
+- [x] live/dev/README.md
+- [x] live/README.md
+- [x] modules/artifact-registry/README.md
+- [x] modules/cloud-run-service/README.md
+- [x] modules/cloud-sql/README.md
+- [x] modules/cloudflare-dns/README.md
+- [x] modules/cloudflare-pages/README.md
+- [x] modules/cloudflare-r2/README.md
+- [x] modules/github-oidc/README.md
+- [x] modules/network/README.md
+- [x] modules/project-services/README.md
+- [x] modules/pubsub-subscriptions/README.md
+- [x] modules/pubsub/README.md
+- [x] modules/secrets/README.md
+- [x] modules/service-accounts/README.md
+- [x] modules/sops-kms/README.md
+- [x] modules/tfstate/README.md
+- [x] README.md
 
 ### Infrastructure
 
-- [ ] bootstrap/main.tf
-- [ ] bootstrap/outputs.tf
-- [ ] bootstrap/providers.tf
-- [ ] bootstrap/variables.tf
-- [ ] bootstrap/versions.tf
-- [ ] modules/artifact-registry/main.tf
-- [ ] modules/artifact-registry/outputs.tf
-- [ ] modules/artifact-registry/variables.tf
-- [ ] modules/artifact-registry/versions.tf
-- [ ] modules/cloud-run-service/main.tf
-- [ ] modules/cloud-run-service/outputs.tf
-- [ ] modules/cloud-run-service/variables.tf
-- [ ] modules/cloud-run-service/versions.tf
-- [ ] modules/cloud-sql/main.tf
-- [ ] modules/cloud-sql/outputs.tf
-- [ ] modules/cloud-sql/variables.tf
-- [ ] modules/cloud-sql/versions.tf
-- [ ] modules/cloudflare-dns/main.tf
-- [ ] modules/cloudflare-dns/outputs.tf
-- [ ] modules/cloudflare-dns/variables.tf
-- [ ] modules/cloudflare-dns/versions.tf
-- [ ] modules/cloudflare-pages/main.tf
-- [ ] modules/cloudflare-pages/outputs.tf
-- [ ] modules/cloudflare-pages/variables.tf
-- [ ] modules/cloudflare-pages/versions.tf
-- [ ] modules/cloudflare-r2/main.tf
-- [ ] modules/cloudflare-r2/outputs.tf
-- [ ] modules/cloudflare-r2/variables.tf
-- [ ] modules/cloudflare-r2/versions.tf
-- [ ] modules/github-oidc/main.tf
-- [ ] modules/github-oidc/outputs.tf
-- [ ] modules/github-oidc/variables.tf
-- [ ] modules/github-oidc/versions.tf
-- [ ] modules/network/main.tf
-- [ ] modules/network/outputs.tf
-- [ ] modules/network/variables.tf
-- [ ] modules/network/versions.tf
-- [ ] modules/project-services/main.tf
-- [ ] modules/project-services/outputs.tf
-- [ ] modules/project-services/variables.tf
-- [ ] modules/project-services/versions.tf
-- [ ] modules/pubsub-subscriptions/main.tf
-- [ ] modules/pubsub-subscriptions/outputs.tf
-- [ ] modules/pubsub-subscriptions/variables.tf
-- [ ] modules/pubsub-subscriptions/versions.tf
-- [ ] modules/pubsub/main.tf
-- [ ] modules/pubsub/outputs.tf
-- [ ] modules/pubsub/variables.tf
-- [ ] modules/pubsub/versions.tf
-- [ ] modules/secrets/main.tf
-- [ ] modules/secrets/outputs.tf
-- [ ] modules/secrets/variables.tf
-- [ ] modules/secrets/versions.tf
-- [ ] modules/service-accounts/main.tf
-- [ ] modules/service-accounts/outputs.tf
-- [ ] modules/service-accounts/variables.tf
-- [ ] modules/service-accounts/versions.tf
-- [ ] modules/sops-kms/main.tf
-- [ ] modules/sops-kms/outputs.tf
-- [ ] modules/sops-kms/variables.tf
-- [ ] modules/sops-kms/versions.tf
-- [ ] modules/tfstate/main.tf
-- [ ] modules/tfstate/outputs.tf
-- [ ] modules/tfstate/variables.tf
-- [ ] modules/tfstate/versions.tf
+- [x] bootstrap/main.tf
+- [x] bootstrap/outputs.tf
+- [x] bootstrap/providers.tf
+- [x] bootstrap/variables.tf
+- [x] bootstrap/versions.tf
+- [x] modules/artifact-registry/main.tf
+- [x] modules/artifact-registry/outputs.tf
+- [x] modules/artifact-registry/variables.tf
+- [x] modules/artifact-registry/versions.tf
+- [x] modules/cloud-run-service/main.tf
+- [x] modules/cloud-run-service/outputs.tf
+- [x] modules/cloud-run-service/variables.tf
+- [x] modules/cloud-run-service/versions.tf
+- [x] modules/cloud-sql/main.tf
+- [x] modules/cloud-sql/outputs.tf
+- [x] modules/cloud-sql/variables.tf
+- [x] modules/cloud-sql/versions.tf
+- [x] modules/cloudflare-dns/main.tf
+- [x] modules/cloudflare-dns/outputs.tf
+- [x] modules/cloudflare-dns/variables.tf
+- [x] modules/cloudflare-dns/versions.tf
+- [x] modules/cloudflare-pages/main.tf
+- [x] modules/cloudflare-pages/outputs.tf
+- [x] modules/cloudflare-pages/variables.tf
+- [x] modules/cloudflare-pages/versions.tf
+- [x] modules/cloudflare-r2/main.tf
+- [x] modules/cloudflare-r2/outputs.tf
+- [x] modules/cloudflare-r2/variables.tf
+- [x] modules/cloudflare-r2/versions.tf
+- [x] modules/github-oidc/main.tf
+- [x] modules/github-oidc/outputs.tf
+- [x] modules/github-oidc/variables.tf
+- [x] modules/github-oidc/versions.tf
+- [x] modules/network/main.tf
+- [x] modules/network/outputs.tf
+- [x] modules/network/variables.tf
+- [x] modules/network/versions.tf
+- [x] modules/project-services/main.tf
+- [x] modules/project-services/outputs.tf
+- [x] modules/project-services/variables.tf
+- [x] modules/project-services/versions.tf
+- [x] modules/pubsub-subscriptions/main.tf
+- [x] modules/pubsub-subscriptions/outputs.tf
+- [x] modules/pubsub-subscriptions/variables.tf
+- [x] modules/pubsub-subscriptions/versions.tf
+- [x] modules/pubsub/main.tf
+- [x] modules/pubsub/outputs.tf
+- [x] modules/pubsub/variables.tf
+- [x] modules/pubsub/versions.tf
+- [x] modules/secrets/main.tf
+- [x] modules/secrets/outputs.tf
+- [x] modules/secrets/variables.tf
+- [x] modules/secrets/versions.tf
+- [x] modules/service-accounts/main.tf
+- [x] modules/service-accounts/outputs.tf
+- [x] modules/service-accounts/variables.tf
+- [x] modules/service-accounts/versions.tf
+- [x] modules/sops-kms/main.tf
+- [x] modules/sops-kms/outputs.tf
+- [x] modules/sops-kms/variables.tf
+- [x] modules/sops-kms/versions.tf
+- [x] modules/tfstate/main.tf
+- [x] modules/tfstate/outputs.tf
+- [x] modules/tfstate/variables.tf
+- [x] modules/tfstate/versions.tf
 
 ## Excluded Files
 
 - None.
 
+## Batch Notes
+
+- Reviewed tracked live stacks, reusable Terraform modules, bootstrap files, ADRs, infra docs, and module docs under the shared infra/docs/config templates.
+- Removed the stale SSR-era `web-runtime` service account from dev/prd IAM stacks and unused secrets dependency mocks. Blast radius: next apply will delete that unused service account if it exists in state; there is no Cloud Run web service after ADR 0010.
+- Replaced hard-coded `(dev)` service-account display names with `${local.env.locals.env}` so the same live-stack shape stays correct in dev and prd.
+- Fixed the prd Pub/Sub subscription mock worker URL from `dev-worker-example` to `prd-worker-example`.
+- Updated infra docs for current Cloudflare Pages behavior, runtime secret names (`TOKEN_SECRET`, `S3_*`, mail/billing secrets), Cloud SQL `POSTGRES_18` + proxy-only public migration path, and the current dev stack order.
+- Validation passed: `pnpm format:fix:tf`, `terraform fmt -check -recursive infra`, `pnpm check:pubsub-sync`, `pnpm check:required-env`, `terraform init -backend=false` + `terraform validate` for `infra/bootstrap` and every `infra/modules/*` module.
+- Not run: Terragrunt live-stack `validate`/`plan`, because `terragrunt` is not installed in this environment and cloud credentials are not configured.
+
 ## Area Verification
 
-- [ ] Terraform formatting/validation completed where available
-- [ ] Variables, outputs, modules, and live stack assumptions reviewed
-- [ ] Secrets and state handling reviewed
-- [ ] Blast radius documented for non-trivial changes
+- [x] Terraform formatting/validation completed where available
+- [x] Variables, outputs, modules, and live stack assumptions reviewed
+- [x] Secrets and state handling reviewed
+- [x] Blast radius documented for non-trivial changes
 
 ## Progress Rules
 
@@ -392,10 +402,10 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for infra are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for infra are documented

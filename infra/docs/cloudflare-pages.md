@@ -32,8 +32,8 @@ Required CI values: `CLOUDFLARE_API_TOKEN` (secret) + `CLOUDFLARE_ACCOUNT_ID`. S
 
 Public client config is **baked into the bundle at build time**, so each Pages build is environment-specific:
 
-- **web:** `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`. `PUBLIC_SITE_ENV=prd` makes the
-  output **indexable**; anything else (incl. unset) emits `Disallow` robots + `X-Robots-Tag: noindex` (safe default).
+- **web:** `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`. `PUBLIC_SITE_ENV` labels the
+  deployment environment for non-SEO diagnostics; indexability is controlled by route metadata and emitted Pages assets.
 - **dashboard:** `VITE_API_URL` (dev → `https://api.dev.runsheet.events`, prd → `https://api.runsheet.events`).
 
 Never put secrets behind `PUBLIC_*` / `VITE_*` — anything in the bundle is public.
@@ -49,8 +49,8 @@ Never put secrets behind `PUBLIC_*` / `VITE_*` — anything in the bundle is pub
 
 Each app emits a `_headers` file in its output:
 
-- **web** — security headers + immutable caching for `/assets/*`; **prd is indexable**, **dev is `noindex`** (generated
-  by `apps/web/scripts/emit-pages-assets.mjs` from `PUBLIC_SITE_ENV`).
+- **web** — security headers + immutable caching for `/assets/*`; route metadata controls robots behavior, and
+  `apps/web/scripts/emit-pages-assets.mjs` emits `robots.txt`, `_headers`, and `_redirects`.
 - **dashboard** — `X-Robots-Tag: noindex, nofollow` (authenticated app), immutable `/assets/*`, plus a `_redirects` SPA
   fallback (`/* /index.html 200`).
 

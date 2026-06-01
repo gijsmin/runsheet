@@ -26,19 +26,15 @@ inputs = {
   #   - run.invoker (pubsub-push)-> dev/cloud-run-worker (later), on the worker service ONLY
   service_accounts = {
     "api-runtime" = {
-      display_name = "Runsheet api runtime (dev)"
+      display_name = "Runsheet api runtime (${local.env.locals.env})"
       description  = "Runtime SA for the api Cloud Run service. Reads its secrets; later: Cloud SQL client + Pub/Sub publisher."
     }
-    "web-runtime" = {
-      display_name = "Runsheet web runtime (dev)"
-      description  = "Runtime SA for the web (SSR) service. Reads INTERNAL_API_TOKEN + origin secret only; no Cloud SQL, no Pub/Sub."
-    }
     "worker-runtime" = {
-      display_name = "Runsheet worker runtime (dev)"
+      display_name = "Runsheet worker runtime (${local.env.locals.env})"
       description  = "Runtime SA for the worker service. Reads its secrets; later: Cloud SQL client. Processes Pub/Sub push (no Subscriber role)."
     }
     "pubsub-push" = {
-      display_name = "Runsheet Pub/Sub push (dev)"
+      display_name = "Runsheet Pub/Sub push (${local.env.locals.env})"
       description  = "Identity Pub/Sub uses to push to the worker. Later granted roles/run.invoker on the worker service ONLY."
     }
   }

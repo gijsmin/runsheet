@@ -73,5 +73,5 @@ Anything not yet built is described in the present-tense **target** with the cur
 
 The repo currently ships **no** deployment artifacts. Services build to `dist/run.js` and run as plain Node processes;
 CI is `.github/workflows/ci.yml` (quality gate + integration + production-smoke). Apps are `apps/api`, `apps/worker`, and
-`apps/dashboard` (the SSR `web` target is a migration — see [overview.md](docs/overview.md)). Async messaging goes through
+`apps/dashboard` and the static marketing app `apps/web`. Async messaging goes through
 **`@runsheet/pubsub`** (GCP Pub/Sub push); the worker also runs Postgres-backed relay/outbox loops — see [pubsub-worker.md](docs/pubsub-worker.md).

@@ -31,7 +31,7 @@ credential into Terraform state. Instead:
 
 ## Dev defaults (cloud-sql.md §1)
 
-`POSTGRES_16` · `db-f1-micro` · `europe-west4` · 10 GiB `PD_SSD` · `ZONAL` · backups off · PITR off ·
+`POSTGRES_18` · `db-f1-micro` · `europe-west4` · 10 GiB `PD_SSD` · `ZONAL` · backups off · PITR off ·
 `deletion_protection = false` · `disk_autoresize = true`. Raise these per the prd-beta / first-customers tiers later.
 
 ## Usage
@@ -54,7 +54,7 @@ module "cloud_sql" {
 | `project_id` | string | — | Owning project. |
 | `region` | string | `europe-west4` | Instance region. |
 | `instance_name` | string | — | Instance name (no reuse for ~1 week after delete). |
-| `database_version` | string | `POSTGRES_16` | Engine version. |
+| `database_version` | string | `POSTGRES_18` | Engine version. |
 | `tier` | string | `db-f1-micro` | Machine tier. |
 | `disk_size_gb` | number | `10` | Data disk size. |
 | `disk_type` | string | `PD_SSD` | Disk type. |

@@ -3,9 +3,7 @@
 Least privilege everywhere. No broad `owner`/`editor`. No long-lived JSON keys — CI uses GitHub OIDC/WIF.
 
 > **Updated by [ADR 0010](../adr/0010-separate-marketing-and-dashboard.md):** there is no Cloud Run `web` service, so
-> **`web-runtime` is being retired**. It is still listed below because the applied `dev` `iam`/`secrets` stacks
-> reference it; removing the SA (a destroy, with the `ORIGIN_SHARED_SECRET`/`INTERNAL_API_TOKEN` grants) is a deliberate
-> follow-up, not part of this change.
+> the former `web-runtime` service account has been removed from the live `iam` stacks.
 
 ## 1. Service accounts (Decided)
 
@@ -13,7 +11,6 @@ Least privilege everywhere. No broad `owner`/`editor`. No long-lived JSON keys �
 | --- | --- | --- | --- |
 | `github-deploy` | shared (+ env via impersonation) | CI deploy identity (OIDC) | Push to Artifact Registry; apply Cloud Run/Terraform in target env; maybe run migrations. **No** owner/editor. |
 | `api-runtime` | dev / prd | `api` Cloud Run runtime | Read required secrets; connect Cloud SQL; **publish** Pub/Sub; read R2-credential secret. |
-| `web-runtime` *(retiring — see ADR 0010)* | dev / prd | _was_ the `web` Cloud Run runtime | Read `INTERNAL_API_TOKEN` (+ origin-header secret). Pending removal from the `iam`/`secrets` stacks. |
 | `worker-runtime` | dev / prd | `worker` Cloud Run runtime | Read required secrets; connect Cloud SQL; **process Pub/Sub-delivered requests**; read R2/email secrets. (No Pub/Sub Subscriber role needed for push.) |
 | `pubsub-push` | dev / prd | Identity Pub/Sub uses to push | `roles/run.invoker` **only** on the `worker` service. |
 
@@ -22,15 +19,13 @@ Plus: the Cloud Run **service agents** in dev/prd need **Artifact Registry Reade
 
 ## 2. Least-privilege matrix (Decided)
 
-| Capability | `api-runtime` | `web-runtime` | `worker-runtime` |
-| --- | :-: | :-: | :-: |
-| Read its own secrets | ✅ | ✅ (token only) | ✅ |
-| Connect Cloud SQL | ✅ | ❌ | ✅ |
-| Publish to Pub/Sub | ✅ | ❌* | ❌ |
-| Process Pub/Sub-delivered requests† | ❌ | ❌ | ✅ |
-| R2 access (via secret) | ✅ | ❌ | ✅ |
-
-\* `web-runtime` gets Pub/Sub publish **only** if `web` ever directly publishes analytics/contact events. Default: no.
+| Capability | `api-runtime` | `worker-runtime` |
+| --- | :-: | :-: |
+| Read its own secrets | ✅ | ✅ |
+| Connect Cloud SQL | ✅ | ✅ |
+| Publish to Pub/Sub | ✅ | ❌ |
+| Process Pub/Sub-delivered requests† | ❌ | ✅ |
+| R2 access (via secret) | ✅ | ❌ |
 
 † Push *invocation* is authorized by the dedicated **`pubsub-push`** SA's `roles/run.invoker` on the `worker` service —
 **not** by a `worker-runtime` permission. The worker runtime simply handles the inbound HTTP request; it needs no

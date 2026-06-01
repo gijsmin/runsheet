@@ -19,7 +19,7 @@ module "secrets" {
   project_id = "ado-dev" # example placeholder
   secrets = {
     "DATABASE_URL"       = { accessor_members = ["serviceAccount:api-runtime@ado-dev.iam.gserviceaccount.com"] }
-    "INTERNAL_API_TOKEN" = { accessor_members = ["serviceAccount:web-runtime@ado-dev.iam.gserviceaccount.com"] }
+    "STRIPE_SECRET_KEY"  = { accessor_members = ["serviceAccount:api-runtime@ado-dev.iam.gserviceaccount.com"] }
   }
 }
 ```

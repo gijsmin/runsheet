@@ -14,7 +14,6 @@ module "runtime_sas" {
   project_id = "ado-dev" # example placeholder
   service_accounts = {
     "api-runtime"    = { display_name = "Runsheet api runtime (dev)" }
-    "web-runtime"    = { display_name = "Runsheet web runtime (dev)" }
     "worker-runtime" = { display_name = "Runsheet worker runtime (dev)" }
     "pubsub-push"    = { display_name = "Runsheet Pub/Sub push (dev)" }
   }

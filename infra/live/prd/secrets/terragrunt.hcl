@@ -20,7 +20,6 @@ dependency "iam" {
   mock_outputs = {
     members = {
       "api-runtime"    = "serviceAccount:api-runtime@example-prd.iam.gserviceaccount.com"
-      "web-runtime"    = "serviceAccount:web-runtime@example-prd.iam.gserviceaccount.com"
       "worker-runtime" = "serviceAccount:worker-runtime@example-prd.iam.gserviceaccount.com"
       "pubsub-push"    = "serviceAccount:pubsub-push@example-prd.iam.gserviceaccount.com"
     }

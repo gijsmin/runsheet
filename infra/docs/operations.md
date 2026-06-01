@@ -57,7 +57,7 @@ Because rollback of an app is just "deploy the previous digest," keeping immutab
 Before a serious paid live event where downtime would damage reputation:
 
 - [ ] Upgrade Cloud SQL to **HA** ahead of time ([cloud-sql.md](cloud-sql.md)).
-- [ ] Raise Cloud Run **min instances** for `api` (and `web`) for the event window to avoid cold starts.
+- [ ] Raise Cloud Run **min instances** for `api` for the event window to avoid cold starts.
 - [ ] Confirm `worker` capacity for the expected check-in/email burst.
 - [ ] Verify backups + PITR are healthy.
 - [ ] Pre-check dashboards/alerts ([observability.md](observability.md)).

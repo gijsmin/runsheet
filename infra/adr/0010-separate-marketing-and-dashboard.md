@@ -43,8 +43,8 @@ scale-to-zero cost, a global CDN, and a clean separation from the GCP runtime.
   never blanket-cached and is `noindex`.
 - The root domain is owned by marketing for acquisition; the app gets its own subdomain.
 - Cloud Run footprint shrinks to two services (`api`, `worker`) — no always-on `web` instance.
-- The dev marketing site (`dev.runsheet.events`) must be non-indexable to avoid duplicate-content dilution; indexability is
-  environment-gated at build time (`PUBLIC_SITE_ENV`).
+- Indexability is controlled per route and emitted asset. `PUBLIC_SITE_ENV` labels the deployment environment; it is not
+  an indexing switch.
 
 ## Alternatives considered
 
