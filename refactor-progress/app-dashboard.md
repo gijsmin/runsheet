@@ -15,1144 +15,1144 @@ Tracked source files: 1117
 
 ### Components and pages
 
-- [ ] .storybook/preview.tsx
-- [ ] src/app/App.tsx
-- [ ] src/app/providers.tsx
-- [ ] src/app/router.tsx
-- [ ] src/components/data-display/url-slug-preview.tsx
-- [ ] src/components/data-display/workspace-avatar.tsx
-- [ ] src/components/drawer/drawer-section.tsx
-- [ ] src/components/drawer/drawer-tab-link.tsx
-- [ ] src/components/drawer/member-drawer-header.tsx
-- [ ] src/components/drawer/member-drawer-role-card.tsx
-- [ ] src/components/drawer/member-drawer-status.tsx
-- [ ] src/components/form/danger-action-button.tsx
-- [ ] src/components/form/form.tsx
-- [ ] src/components/layout/dashboard-layout.tsx
-- [ ] src/components/layout/settings-workspace-topbar.tsx
-- [ ] src/components/layout/workspace-detail-layout.tsx
-- [ ] src/components/layout/workspace-list-search-and-tabs.tsx
-- [ ] src/components/routing/button-link.tsx
-- [ ] src/components/routing/route-error-state.tsx
-- [ ] src/components/routing/route-not-found-state.tsx
-- [ ] src/components/routing/unfinished-route-state.tsx
-- [ ] src/components/shell/breadcrumbs.tsx
-- [ ] src/components/shell/dashboard-sidebar.tsx
-- [ ] src/components/shell/dashboard-topbar.tsx
-- [ ] src/components/shell/route-shell/provider.tsx
-- [ ] src/components/shell/sidebar-nav.tsx
-- [ ] src/components/shell/user-menu.tsx
-- [ ] src/components/shell/workspace-switcher.tsx
-- [ ] src/main.tsx
-- [ ] src/modules/account/components/account-dialog-identity.tsx
-- [ ] src/modules/account/components/account-dialog.tsx
-- [ ] src/modules/account/components/account-tab-nav.tsx
-- [ ] src/modules/account/components/account-tab-panel.tsx
-- [ ] src/modules/account/components/avatar-control.tsx
-- [ ] src/modules/account/components/email-field.tsx
-- [ ] src/modules/account/components/google-tab.tsx
-- [ ] src/modules/account/components/language-field.tsx
-- [ ] src/modules/account/components/name-fields.tsx
-- [ ] src/modules/account/components/notifications-tab.tsx
-- [ ] src/modules/account/components/password-tab.tsx
-- [ ] src/modules/account/components/profile-tab.tsx
-- [ ] src/modules/account/components/remove-avatar-confirm-dialog.tsx
-- [ ] src/modules/account/components/session-row.tsx
-- [ ] src/modules/account/components/sessions-tab.tsx
-- [ ] src/modules/account/components/sign-out-others-confirm-dialog.tsx
-- [ ] src/modules/account/components/tab-coming-soon.tsx
-- [ ] src/modules/account/components/timezone-field.tsx
-- [ ] src/modules/attendees/components/attendee-activity-tab.tsx
-- [ ] src/modules/attendees/components/attendee-assign-item-dialog.tsx
-- [ ] src/modules/attendees/components/attendee-assigned-item-row.tsx
-- [ ] src/modules/attendees/components/attendee-assigned-items-section.tsx
-- [ ] src/modules/attendees/components/attendee-create-form.tsx
-- [ ] src/modules/attendees/components/attendee-detail-actions-menu.tsx
-- [ ] src/modules/attendees/components/attendee-detail-drawer.tsx
-- [ ] src/modules/attendees/components/attendee-detail-field-row.tsx
-- [ ] src/modules/attendees/components/attendee-detail-header.tsx
-- [ ] src/modules/attendees/components/attendee-detail-pane.tsx
-- [ ] src/modules/attendees/components/attendee-detail-tabs.tsx
-- [ ] src/modules/attendees/components/attendee-field-editor.tsx
-- [ ] src/modules/attendees/components/attendee-note-row.tsx
-- [ ] src/modules/attendees/components/attendee-notes-tab.tsx
-- [ ] src/modules/attendees/components/attendee-overview-tab.tsx
-- [ ] src/modules/attendees/components/attendee-related-section.tsx
-- [ ] src/modules/attendees/components/attendee-tab-empty-state.tsx
-- [ ] src/modules/attendees/components/attendees-list-page.tsx
-- [ ] src/modules/attendees/components/attendees-list-table.tsx
-- [ ] src/modules/attendees/components/attendees-list-view.tsx
-- [ ] src/modules/attendees/components/attendees-toolbar.tsx
-- [ ] src/modules/attendees/components/inline-editable-field.tsx
-- [ ] src/modules/auth/components/auth-card.tsx
-- [ ] src/modules/auth/components/auth-footer.tsx
-- [ ] src/modules/auth/components/auth-input-field.tsx
-- [ ] src/modules/auth/components/auth-layout.tsx
-- [ ] src/modules/auth/components/auth-legal-links.tsx
-- [ ] src/modules/auth/components/forgot-password-form.tsx
-- [ ] src/modules/auth/components/form-divider.tsx
-- [ ] src/modules/auth/components/google-oauth-button.tsx
-- [ ] src/modules/auth/components/login-form.tsx
-- [ ] src/modules/auth/components/register-form.tsx
-- [ ] src/modules/auth/components/reset-password-form.tsx
-- [ ] src/modules/auth/components/runsheet-mark.tsx
-- [ ] src/modules/auth/components/status-feedback-card.tsx
-- [ ] src/modules/events/components/add-event-member-dialog.tsx
-- [ ] src/modules/events/components/change-event-role-dialog.tsx
-- [ ] src/modules/events/components/chip-button.tsx
-- [ ] src/modules/events/components/event-archived-banner.tsx
-- [ ] src/modules/events/components/event-danger-zone-section.tsx
-- [ ] src/modules/events/components/event-date-ranges-section.tsx
-- [ ] src/modules/events/components/event-date-row.tsx
-- [ ] src/modules/events/components/event-dates-settings-section.tsx
-- [ ] src/modules/events/components/event-general-settings-page.tsx
-- [ ] src/modules/events/components/event-general-settings-view.tsx
-- [ ] src/modules/events/components/event-image-control.tsx
-- [ ] src/modules/events/components/event-members-view.tsx
-- [ ] src/modules/events/components/event-membership-role-select-field.tsx
-- [ ] src/modules/events/components/event-membership-row.tsx
-- [ ] src/modules/events/components/event-memberships-page.tsx
-- [ ] src/modules/events/components/event-nav-attendees-section.tsx
-- [ ] src/modules/events/components/event-nav-group.tsx
-- [ ] src/modules/events/components/event-nav-item.tsx
-- [ ] src/modules/events/components/event-nav-nested-item.tsx
-- [ ] src/modules/events/components/event-nav.tsx
-- [ ] src/modules/events/components/event-section-placeholder.tsx
-- [ ] src/modules/events/components/event-sidebar-skeleton.tsx
-- [ ] src/modules/events/components/event-sidebar.tsx
-- [ ] src/modules/events/components/event-slug-change-confirm-dialog.tsx
-- [ ] src/modules/events/components/event-switcher.tsx
-- [ ] src/modules/events/components/event-timezone-field.tsx
-- [ ] src/modules/events/components/events-empty-state.tsx
-- [ ] src/modules/events/components/events-index-page.tsx
-- [ ] src/modules/events/components/events-mobile-row.tsx
-- [ ] src/modules/events/components/events-table-columns.tsx
-- [ ] src/modules/events/components/events-toolbar.tsx
-- [ ] src/modules/events/components/quick-add-tray.tsx
-- [ ] src/modules/events/components/revoke-event-access-dialog.tsx
-- [ ] src/modules/events/components/row-actions.tsx
-- [ ] src/modules/events/components/show-day-toggle.tsx
-- [ ] src/modules/events/context/event-context.tsx
-- [ ] src/modules/events/create-event/components/applies-to-control.tsx
-- [ ] src/modules/events/create-event/components/create-event-footer.tsx
-- [ ] src/modules/events/create-event/components/create-event-status-pill.tsx
-- [ ] src/modules/events/create-event/components/event-create-basics-section.tsx
-- [ ] src/modules/events/create-event/components/event-create-dates-section.tsx
-- [ ] src/modules/events/create-event/components/event-create-guestlist-row.tsx
-- [ ] src/modules/events/create-event/components/event-create-guestlists-section.tsx
-- [ ] src/modules/events/create-event/components/event-create-item-row.tsx
-- [ ] src/modules/events/create-event/components/event-create-items-section.tsx
-- [ ] src/modules/events/create-event/components/section-pill.tsx
-- [ ] src/modules/events/create-event/components/section-placeholder-row.tsx
-- [ ] src/modules/events/create-event/create-event-page.tsx
-- [ ] src/modules/guestlists/components/custom-field-drawer.tsx
-- [ ] src/modules/guestlists/components/custom-field-options-editor.tsx
-- [ ] src/modules/guestlists/components/custom-fields-tab.tsx
-- [ ] src/modules/guestlists/components/guestlist-detail-header.tsx
-- [ ] src/modules/guestlists/components/guestlist-detail-panel.tsx
-- [ ] src/modules/guestlists/components/guestlist-empty-state.tsx
-- [ ] src/modules/guestlists/components/guestlist-list-panel.tsx
-- [ ] src/modules/guestlists/components/guestlist-list-row.tsx
-- [ ] src/modules/guestlists/components/guestlist-more-actions-menu.tsx
-- [ ] src/modules/guestlists/components/guestlist-status-badge.tsx
-- [ ] src/modules/guestlists/components/guestlists-list-header.tsx
-- [ ] src/modules/guestlists/components/guestlists-page.tsx
-- [ ] src/modules/guestlists/components/guestlists-view.tsx
-- [ ] src/modules/invite/components/invitation-acceptance.tsx
-- [ ] src/modules/invite/components/invitation-details-card.tsx
-- [ ] src/modules/items/components/item-action-bar.tsx
-- [ ] src/modules/items/components/item-assignment-rules-section.tsx
-- [ ] src/modules/items/components/item-availability-section.tsx
-- [ ] src/modules/items/components/item-color-picker.tsx
-- [ ] src/modules/items/components/item-details-form.tsx
-- [ ] src/modules/items/components/item-editor-header.tsx
-- [ ] src/modules/items/components/item-editor-panel.tsx
-- [ ] src/modules/items/components/item-editor-tabs.tsx
-- [ ] src/modules/items/components/item-glyph.tsx
-- [ ] src/modules/items/components/item-icon-picker.tsx
-- [ ] src/modules/items/components/item-limits-section.tsx
-- [ ] src/modules/items/components/item-list-page.tsx
-- [ ] src/modules/items/components/item-list-row.tsx
-- [ ] src/modules/items/components/item-more-actions-menu.tsx
-- [ ] src/modules/items/components/item-rules-section-shared.tsx
-- [ ] src/modules/items/components/item-rules-tab.tsx
-- [ ] src/modules/items/components/item-status-badge.tsx
-- [ ] src/modules/items/components/item-visibility-section.tsx
-- [ ] src/modules/items/components/items-empty-state.tsx
-- [ ] src/modules/items/components/items-list-header.tsx
-- [ ] src/modules/items/components/items-list-panel.tsx
-- [ ] src/modules/items/components/items-skeleton-state.tsx
-- [ ] src/modules/items/components/items-view.tsx
-- [ ] src/modules/partners/components/partner-access-limited.tsx
-- [ ] src/modules/partners/components/partner-drawer.tsx
-- [ ] src/modules/partners/components/partners-list-page.tsx
-- [ ] src/modules/partners/components/partners-list-table.tsx
-- [ ] src/modules/partners/components/partners-list-view.tsx
-- [ ] src/modules/partners/components/partners-toolbar.tsx
-- [ ] src/modules/workspaces/activity/components/activity-empty-state.tsx
-- [ ] src/modules/workspaces/activity/components/activity-filter-bar.tsx
-- [ ] src/modules/workspaces/activity/components/activity-filter-sheet.tsx
-- [ ] src/modules/workspaces/activity/components/activity-row.tsx
-- [ ] src/modules/workspaces/activity/components/activity-timeline.tsx
-- [ ] src/modules/workspaces/activity/components/workspace-activity-page.tsx
-- [ ] src/modules/workspaces/activity/components/workspace-activity-view.tsx
-- [ ] src/modules/workspaces/billing/components/billing-interval-toggle.tsx
-- [ ] src/modules/workspaces/billing/components/billing-page-skeleton.tsx
-- [ ] src/modules/workspaces/billing/components/billing-settings-page.tsx
-- [ ] src/modules/workspaces/billing/components/billing-settings-view.tsx
-- [ ] src/modules/workspaces/billing/components/billing-status-badge.tsx
-- [ ] src/modules/workspaces/billing/components/billing-success-confirmed.tsx
-- [ ] src/modules/workspaces/billing/components/billing-success-page.tsx
-- [ ] src/modules/workspaces/billing/components/billing-success-pending.tsx
-- [ ] src/modules/workspaces/billing/components/billing-success-surface.tsx
-- [ ] src/modules/workspaces/billing/components/billing-success-view.tsx
-- [ ] src/modules/workspaces/billing/components/canceling-notice.tsx
-- [ ] src/modules/workspaces/billing/components/change-plan-modal-content.tsx
-- [ ] src/modules/workspaces/billing/components/change-plan-modal.tsx
-- [ ] src/modules/workspaces/billing/components/current-plan-card.tsx
-- [ ] src/modules/workspaces/billing/components/downgrade-warning.tsx
-- [ ] src/modules/workspaces/billing/components/enterprise-plan-card.tsx
-- [ ] src/modules/workspaces/billing/components/feature-comparison-accordion.tsx
-- [ ] src/modules/workspaces/billing/components/feature-comparison-table.tsx
-- [ ] src/modules/workspaces/billing/components/free-limits-reaching-banner.tsx
-- [ ] src/modules/workspaces/billing/components/invoice-list.tsx
-- [ ] src/modules/workspaces/billing/components/invoice-row.tsx
-- [ ] src/modules/workspaces/billing/components/over-limit-banner.tsx
-- [ ] src/modules/workspaces/billing/components/past-due-banner.tsx
-- [ ] src/modules/workspaces/billing/components/payment-and-invoices-section.tsx
-- [ ] src/modules/workspaces/billing/components/pending-change-notice.tsx
-- [ ] src/modules/workspaces/billing/components/plan-card.tsx
-- [ ] src/modules/workspaces/billing/components/plan-limit-upgrade-prompt.tsx
-- [ ] src/modules/workspaces/billing/components/plans-pricing-page.tsx
-- [ ] src/modules/workspaces/billing/components/plans-pricing-view.tsx
-- [ ] src/modules/workspaces/billing/components/portal-retry-alert.tsx
-- [ ] src/modules/workspaces/billing/components/read-only-billing-notice.tsx
-- [ ] src/modules/workspaces/billing/components/usage-limit-row.tsx
-- [ ] src/modules/workspaces/billing/components/usage-summary-panel.tsx
-- [ ] src/modules/workspaces/components/create-workspace-form.tsx
-- [ ] src/modules/workspaces/components/workspace-picker-row.tsx
-- [ ] src/modules/workspaces/components/workspace-picker.tsx
-- [ ] src/modules/workspaces/context/workspace-context.tsx
-- [ ] src/modules/workspaces/invitations/components/invitation-detail-drawer.tsx
-- [ ] src/modules/workspaces/invitations/components/invitation-event-access-editor.tsx
-- [ ] src/modules/workspaces/invitations/components/invite-member-dialog.tsx
-- [ ] src/modules/workspaces/members/components/leave-workspace-dialog.tsx
-- [ ] src/modules/workspaces/members/components/member-activity-tab.tsx
-- [ ] src/modules/workspaces/members/components/member-detail-drawer.tsx
-- [ ] src/modules/workspaces/members/components/member-details-tab.tsx
-- [ ] src/modules/workspaces/members/components/member-event-access-card.tsx
-- [ ] src/modules/workspaces/members/components/members-list-page.tsx
-- [ ] src/modules/workspaces/members/components/members-list-table.tsx
-- [ ] src/modules/workspaces/members/components/members-list-toolbar.tsx
-- [ ] src/modules/workspaces/members/components/members-list-view.tsx
-- [ ] src/modules/workspaces/roles/components/permission-draft-editor.tsx
-- [ ] src/modules/workspaces/roles/components/role-assign-user-dialog.tsx
-- [ ] src/modules/workspaces/roles/components/role-badges.tsx
-- [ ] src/modules/workspaces/roles/components/role-create-drawer.tsx
-- [ ] src/modules/workspaces/roles/components/role-delete-action.tsx
-- [ ] src/modules/workspaces/roles/components/role-detail-assigned-users-tab.tsx
-- [ ] src/modules/workspaces/roles/components/role-detail-assignment-rows.tsx
-- [ ] src/modules/workspaces/roles/components/role-detail-drawer.tsx
-- [ ] src/modules/workspaces/roles/components/role-detail-overview-tab.tsx
-- [ ] src/modules/workspaces/roles/components/role-detail-permissions-tab.tsx
-- [ ] src/modules/workspaces/roles/components/roles-settings-filters.tsx
-- [ ] src/modules/workspaces/roles/components/roles-settings-page.tsx
-- [ ] src/modules/workspaces/roles/components/roles-settings-table.tsx
-- [ ] src/modules/workspaces/roles/components/roles-settings-view.tsx
-- [ ] src/modules/workspaces/settings/components/danger-zone-section.tsx
-- [ ] src/modules/workspaces/settings/components/deactivate-workspace-dialog.tsx
-- [ ] src/modules/workspaces/settings/components/slug-change-confirm-dialog.tsx
-- [ ] src/modules/workspaces/settings/components/time-region-fields.tsx
-- [ ] src/modules/workspaces/settings/components/time-region-section.tsx
-- [ ] src/modules/workspaces/settings/components/transfer-ownership-settings-dialog.tsx
-- [ ] src/modules/workspaces/settings/components/workspace-logo-control.tsx
-- [ ] src/modules/workspaces/settings/components/workspace-settings-form.tsx
-- [ ] src/modules/workspaces/settings/components/workspace-settings-index-page.tsx
-- [ ] src/routes/__root.tsx
-- [ ] src/routes/_app/$workspaceSlug.closed.tsx
-- [ ] src/routes/_app/$workspaceSlug/$.tsx
-- [ ] src/routes/_app/$workspaceSlug/activity.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/activity/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/attendees/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/briefings/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/check-in/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/guestlists/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/items/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/members/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/orders/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/reports/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/route.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/memberships/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/route.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/$eventSlug/templates/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/events/new.tsx
-- [ ] src/routes/_app/$workspaceSlug/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
-- [ ] src/routes/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
-- [ ] src/routes/_app/$workspaceSlug/route.tsx
-- [ ] src/routes/_app/$workspaceSlug/settings/billing/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/settings/billing/plans.tsx
-- [ ] src/routes/_app/$workspaceSlug/settings/billing/upgrade.tsx
-- [ ] src/routes/_app/$workspaceSlug/settings/index.tsx
-- [ ] src/routes/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
-- [ ] src/routes/_app/$workspaceSlug/settings/route.tsx
-- [ ] src/routes/_app/route.tsx
-- [ ] src/routes/_app/workspaces.index.tsx
-- [ ] src/routes/_app/workspaces.new.tsx
-- [ ] src/routes/_auth/cancel-email-change.tsx
-- [ ] src/routes/_auth/forgot-password.tsx
-- [ ] src/routes/_auth/invite.$token.tsx
-- [ ] src/routes/_auth/login.tsx
-- [ ] src/routes/_auth/oauth-error.tsx
-- [ ] src/routes/_auth/register.tsx
-- [ ] src/routes/_auth/reset-password.tsx
-- [ ] src/routes/_auth/route.tsx
-- [ ] src/routes/_auth/verify-email.tsx
-- [ ] src/routes/index.tsx
-- [ ] src/storybook/decorators/AppStoryProvider.tsx
-- [ ] src/storybook/decorators/withAppProviders.tsx
-- [ ] src/storybook/utils/createMockRouter.tsx
+- [x] .storybook/preview.tsx
+- [x] src/app/App.tsx
+- [x] src/app/providers.tsx
+- [x] src/app/router.tsx
+- [x] src/components/data-display/url-slug-preview.tsx
+- [x] src/components/data-display/workspace-avatar.tsx
+- [x] src/components/drawer/drawer-section.tsx
+- [x] src/components/drawer/drawer-tab-link.tsx
+- [x] src/components/drawer/member-drawer-header.tsx
+- [x] src/components/drawer/member-drawer-role-card.tsx
+- [x] src/components/drawer/member-drawer-status.tsx
+- [x] src/components/form/danger-action-button.tsx
+- [x] src/components/form/form.tsx
+- [x] src/components/layout/dashboard-layout.tsx
+- [x] src/components/layout/settings-workspace-topbar.tsx
+- [x] src/components/layout/workspace-detail-layout.tsx
+- [x] src/components/layout/workspace-list-search-and-tabs.tsx
+- [x] src/components/routing/button-link.tsx
+- [x] src/components/routing/route-error-state.tsx
+- [x] src/components/routing/route-not-found-state.tsx
+- [x] src/components/routing/unfinished-route-state.tsx
+- [x] src/components/shell/breadcrumbs.tsx
+- [x] src/components/shell/dashboard-sidebar.tsx
+- [x] src/components/shell/dashboard-topbar.tsx
+- [x] src/components/shell/route-shell/provider.tsx
+- [x] src/components/shell/sidebar-nav.tsx
+- [x] src/components/shell/user-menu.tsx
+- [x] src/components/shell/workspace-switcher.tsx
+- [x] src/main.tsx
+- [x] src/modules/account/components/account-dialog-identity.tsx
+- [x] src/modules/account/components/account-dialog.tsx
+- [x] src/modules/account/components/account-tab-nav.tsx
+- [x] src/modules/account/components/account-tab-panel.tsx
+- [x] src/modules/account/components/avatar-control.tsx
+- [x] src/modules/account/components/email-field.tsx
+- [x] src/modules/account/components/google-tab.tsx
+- [x] src/modules/account/components/language-field.tsx
+- [x] src/modules/account/components/name-fields.tsx
+- [x] src/modules/account/components/notifications-tab.tsx
+- [x] src/modules/account/components/password-tab.tsx
+- [x] src/modules/account/components/profile-tab.tsx
+- [x] src/modules/account/components/remove-avatar-confirm-dialog.tsx
+- [x] src/modules/account/components/session-row.tsx
+- [x] src/modules/account/components/sessions-tab.tsx
+- [x] src/modules/account/components/sign-out-others-confirm-dialog.tsx
+- [x] src/modules/account/components/tab-coming-soon.tsx
+- [x] src/modules/account/components/timezone-field.tsx
+- [x] src/modules/attendees/components/attendee-activity-tab.tsx
+- [x] src/modules/attendees/components/attendee-assign-item-dialog.tsx
+- [x] src/modules/attendees/components/attendee-assigned-item-row.tsx
+- [x] src/modules/attendees/components/attendee-assigned-items-section.tsx
+- [x] src/modules/attendees/components/attendee-create-form.tsx
+- [x] src/modules/attendees/components/attendee-detail-actions-menu.tsx
+- [x] src/modules/attendees/components/attendee-detail-drawer.tsx
+- [x] src/modules/attendees/components/attendee-detail-field-row.tsx
+- [x] src/modules/attendees/components/attendee-detail-header.tsx
+- [x] src/modules/attendees/components/attendee-detail-pane.tsx
+- [x] src/modules/attendees/components/attendee-detail-tabs.tsx
+- [x] src/modules/attendees/components/attendee-field-editor.tsx
+- [x] src/modules/attendees/components/attendee-note-row.tsx
+- [x] src/modules/attendees/components/attendee-notes-tab.tsx
+- [x] src/modules/attendees/components/attendee-overview-tab.tsx
+- [x] src/modules/attendees/components/attendee-related-section.tsx
+- [x] src/modules/attendees/components/attendee-tab-empty-state.tsx
+- [x] src/modules/attendees/components/attendees-list-page.tsx
+- [x] src/modules/attendees/components/attendees-list-table.tsx
+- [x] src/modules/attendees/components/attendees-list-view.tsx
+- [x] src/modules/attendees/components/attendees-toolbar.tsx
+- [x] src/modules/attendees/components/inline-editable-field.tsx
+- [x] src/modules/auth/components/auth-card.tsx
+- [x] src/modules/auth/components/auth-footer.tsx
+- [x] src/modules/auth/components/auth-input-field.tsx
+- [x] src/modules/auth/components/auth-layout.tsx
+- [x] src/modules/auth/components/auth-legal-links.tsx
+- [x] src/modules/auth/components/forgot-password-form.tsx
+- [x] src/modules/auth/components/form-divider.tsx
+- [x] src/modules/auth/components/google-oauth-button.tsx
+- [x] src/modules/auth/components/login-form.tsx
+- [x] src/modules/auth/components/register-form.tsx
+- [x] src/modules/auth/components/reset-password-form.tsx
+- [x] src/modules/auth/components/runsheet-mark.tsx
+- [x] src/modules/auth/components/status-feedback-card.tsx
+- [x] src/modules/events/components/add-event-member-dialog.tsx
+- [x] src/modules/events/components/change-event-role-dialog.tsx
+- [x] src/modules/events/components/chip-button.tsx
+- [x] src/modules/events/components/event-archived-banner.tsx
+- [x] src/modules/events/components/event-danger-zone-section.tsx
+- [x] src/modules/events/components/event-date-ranges-section.tsx
+- [x] src/modules/events/components/event-date-row.tsx
+- [x] src/modules/events/components/event-dates-settings-section.tsx
+- [x] src/modules/events/components/event-general-settings-page.tsx
+- [x] src/modules/events/components/event-general-settings-view.tsx
+- [x] src/modules/events/components/event-image-control.tsx
+- [x] src/modules/events/components/event-members-view.tsx
+- [x] src/modules/events/components/event-membership-role-select-field.tsx
+- [x] src/modules/events/components/event-membership-row.tsx
+- [x] src/modules/events/components/event-memberships-page.tsx
+- [x] src/modules/events/components/event-nav-attendees-section.tsx
+- [x] src/modules/events/components/event-nav-group.tsx
+- [x] src/modules/events/components/event-nav-item.tsx
+- [x] src/modules/events/components/event-nav-nested-item.tsx
+- [x] src/modules/events/components/event-nav.tsx
+- [x] src/modules/events/components/event-section-placeholder.tsx
+- [x] src/modules/events/components/event-sidebar-skeleton.tsx
+- [x] src/modules/events/components/event-sidebar.tsx
+- [x] src/modules/events/components/event-slug-change-confirm-dialog.tsx
+- [x] src/modules/events/components/event-switcher.tsx
+- [x] src/modules/events/components/event-timezone-field.tsx
+- [x] src/modules/events/components/events-empty-state.tsx
+- [x] src/modules/events/components/events-index-page.tsx
+- [x] src/modules/events/components/events-mobile-row.tsx
+- [x] src/modules/events/components/events-table-columns.tsx
+- [x] src/modules/events/components/events-toolbar.tsx
+- [x] src/modules/events/components/quick-add-tray.tsx
+- [x] src/modules/events/components/revoke-event-access-dialog.tsx
+- [x] src/modules/events/components/row-actions.tsx
+- [x] src/modules/events/components/show-day-toggle.tsx
+- [x] src/modules/events/context/event-context.tsx
+- [x] src/modules/events/create-event/components/applies-to-control.tsx
+- [x] src/modules/events/create-event/components/create-event-footer.tsx
+- [x] src/modules/events/create-event/components/create-event-status-pill.tsx
+- [x] src/modules/events/create-event/components/event-create-basics-section.tsx
+- [x] src/modules/events/create-event/components/event-create-dates-section.tsx
+- [x] src/modules/events/create-event/components/event-create-guestlist-row.tsx
+- [x] src/modules/events/create-event/components/event-create-guestlists-section.tsx
+- [x] src/modules/events/create-event/components/event-create-item-row.tsx
+- [x] src/modules/events/create-event/components/event-create-items-section.tsx
+- [x] src/modules/events/create-event/components/section-pill.tsx
+- [x] src/modules/events/create-event/components/section-placeholder-row.tsx
+- [x] src/modules/events/create-event/create-event-page.tsx
+- [x] src/modules/guestlists/components/custom-field-drawer.tsx
+- [x] src/modules/guestlists/components/custom-field-options-editor.tsx
+- [x] src/modules/guestlists/components/custom-fields-tab.tsx
+- [x] src/modules/guestlists/components/guestlist-detail-header.tsx
+- [x] src/modules/guestlists/components/guestlist-detail-panel.tsx
+- [x] src/modules/guestlists/components/guestlist-empty-state.tsx
+- [x] src/modules/guestlists/components/guestlist-list-panel.tsx
+- [x] src/modules/guestlists/components/guestlist-list-row.tsx
+- [x] src/modules/guestlists/components/guestlist-more-actions-menu.tsx
+- [x] src/modules/guestlists/components/guestlist-status-badge.tsx
+- [x] src/modules/guestlists/components/guestlists-list-header.tsx
+- [x] src/modules/guestlists/components/guestlists-page.tsx
+- [x] src/modules/guestlists/components/guestlists-view.tsx
+- [x] src/modules/invite/components/invitation-acceptance.tsx
+- [x] src/modules/invite/components/invitation-details-card.tsx
+- [x] src/modules/items/components/item-action-bar.tsx
+- [x] src/modules/items/components/item-assignment-rules-section.tsx
+- [x] src/modules/items/components/item-availability-section.tsx
+- [x] src/modules/items/components/item-color-picker.tsx
+- [x] src/modules/items/components/item-details-form.tsx
+- [x] src/modules/items/components/item-editor-header.tsx
+- [x] src/modules/items/components/item-editor-panel.tsx
+- [x] src/modules/items/components/item-editor-tabs.tsx
+- [x] src/modules/items/components/item-glyph.tsx
+- [x] src/modules/items/components/item-icon-picker.tsx
+- [x] src/modules/items/components/item-limits-section.tsx
+- [x] src/modules/items/components/item-list-page.tsx
+- [x] src/modules/items/components/item-list-row.tsx
+- [x] src/modules/items/components/item-more-actions-menu.tsx
+- [x] src/modules/items/components/item-rules-section-shared.tsx
+- [x] src/modules/items/components/item-rules-tab.tsx
+- [x] src/modules/items/components/item-status-badge.tsx
+- [x] src/modules/items/components/item-visibility-section.tsx
+- [x] src/modules/items/components/items-empty-state.tsx
+- [x] src/modules/items/components/items-list-header.tsx
+- [x] src/modules/items/components/items-list-panel.tsx
+- [x] src/modules/items/components/items-skeleton-state.tsx
+- [x] src/modules/items/components/items-view.tsx
+- [x] src/modules/partners/components/partner-access-limited.tsx
+- [x] src/modules/partners/components/partner-drawer.tsx
+- [x] src/modules/partners/components/partners-list-page.tsx
+- [x] src/modules/partners/components/partners-list-table.tsx
+- [x] src/modules/partners/components/partners-list-view.tsx
+- [x] src/modules/partners/components/partners-toolbar.tsx
+- [x] src/modules/workspaces/activity/components/activity-empty-state.tsx
+- [x] src/modules/workspaces/activity/components/activity-filter-bar.tsx
+- [x] src/modules/workspaces/activity/components/activity-filter-sheet.tsx
+- [x] src/modules/workspaces/activity/components/activity-row.tsx
+- [x] src/modules/workspaces/activity/components/activity-timeline.tsx
+- [x] src/modules/workspaces/activity/components/workspace-activity-page.tsx
+- [x] src/modules/workspaces/activity/components/workspace-activity-view.tsx
+- [x] src/modules/workspaces/billing/components/billing-interval-toggle.tsx
+- [x] src/modules/workspaces/billing/components/billing-page-skeleton.tsx
+- [x] src/modules/workspaces/billing/components/billing-settings-page.tsx
+- [x] src/modules/workspaces/billing/components/billing-settings-view.tsx
+- [x] src/modules/workspaces/billing/components/billing-status-badge.tsx
+- [x] src/modules/workspaces/billing/components/billing-success-confirmed.tsx
+- [x] src/modules/workspaces/billing/components/billing-success-page.tsx
+- [x] src/modules/workspaces/billing/components/billing-success-pending.tsx
+- [x] src/modules/workspaces/billing/components/billing-success-surface.tsx
+- [x] src/modules/workspaces/billing/components/billing-success-view.tsx
+- [x] src/modules/workspaces/billing/components/canceling-notice.tsx
+- [x] src/modules/workspaces/billing/components/change-plan-modal-content.tsx
+- [x] src/modules/workspaces/billing/components/change-plan-modal.tsx
+- [x] src/modules/workspaces/billing/components/current-plan-card.tsx
+- [x] src/modules/workspaces/billing/components/downgrade-warning.tsx
+- [x] src/modules/workspaces/billing/components/enterprise-plan-card.tsx
+- [x] src/modules/workspaces/billing/components/feature-comparison-accordion.tsx
+- [x] src/modules/workspaces/billing/components/feature-comparison-table.tsx
+- [x] src/modules/workspaces/billing/components/free-limits-reaching-banner.tsx
+- [x] src/modules/workspaces/billing/components/invoice-list.tsx
+- [x] src/modules/workspaces/billing/components/invoice-row.tsx
+- [x] src/modules/workspaces/billing/components/over-limit-banner.tsx
+- [x] src/modules/workspaces/billing/components/past-due-banner.tsx
+- [x] src/modules/workspaces/billing/components/payment-and-invoices-section.tsx
+- [x] src/modules/workspaces/billing/components/pending-change-notice.tsx
+- [x] src/modules/workspaces/billing/components/plan-card.tsx
+- [x] src/modules/workspaces/billing/components/plan-limit-upgrade-prompt.tsx
+- [x] src/modules/workspaces/billing/components/plans-pricing-page.tsx
+- [x] src/modules/workspaces/billing/components/plans-pricing-view.tsx
+- [x] src/modules/workspaces/billing/components/portal-retry-alert.tsx
+- [x] src/modules/workspaces/billing/components/read-only-billing-notice.tsx
+- [x] src/modules/workspaces/billing/components/usage-limit-row.tsx
+- [x] src/modules/workspaces/billing/components/usage-summary-panel.tsx
+- [x] src/modules/workspaces/components/create-workspace-form.tsx
+- [x] src/modules/workspaces/components/workspace-picker-row.tsx
+- [x] src/modules/workspaces/components/workspace-picker.tsx
+- [x] src/modules/workspaces/context/workspace-context.tsx
+- [x] src/modules/workspaces/invitations/components/invitation-detail-drawer.tsx
+- [x] src/modules/workspaces/invitations/components/invitation-event-access-editor.tsx
+- [x] src/modules/workspaces/invitations/components/invite-member-dialog.tsx
+- [x] src/modules/workspaces/members/components/leave-workspace-dialog.tsx
+- [x] src/modules/workspaces/members/components/member-activity-tab.tsx
+- [x] src/modules/workspaces/members/components/member-detail-drawer.tsx
+- [x] src/modules/workspaces/members/components/member-details-tab.tsx
+- [x] src/modules/workspaces/members/components/member-event-access-card.tsx
+- [x] src/modules/workspaces/members/components/members-list-page.tsx
+- [x] src/modules/workspaces/members/components/members-list-table.tsx
+- [x] src/modules/workspaces/members/components/members-list-toolbar.tsx
+- [x] src/modules/workspaces/members/components/members-list-view.tsx
+- [x] src/modules/workspaces/roles/components/permission-draft-editor.tsx
+- [x] src/modules/workspaces/roles/components/role-assign-user-dialog.tsx
+- [x] src/modules/workspaces/roles/components/role-badges.tsx
+- [x] src/modules/workspaces/roles/components/role-create-drawer.tsx
+- [x] src/modules/workspaces/roles/components/role-delete-action.tsx
+- [x] src/modules/workspaces/roles/components/role-detail-assigned-users-tab.tsx
+- [x] src/modules/workspaces/roles/components/role-detail-assignment-rows.tsx
+- [x] src/modules/workspaces/roles/components/role-detail-drawer.tsx
+- [x] src/modules/workspaces/roles/components/role-detail-overview-tab.tsx
+- [x] src/modules/workspaces/roles/components/role-detail-permissions-tab.tsx
+- [x] src/modules/workspaces/roles/components/roles-settings-filters.tsx
+- [x] src/modules/workspaces/roles/components/roles-settings-page.tsx
+- [x] src/modules/workspaces/roles/components/roles-settings-table.tsx
+- [x] src/modules/workspaces/roles/components/roles-settings-view.tsx
+- [x] src/modules/workspaces/settings/components/danger-zone-section.tsx
+- [x] src/modules/workspaces/settings/components/deactivate-workspace-dialog.tsx
+- [x] src/modules/workspaces/settings/components/slug-change-confirm-dialog.tsx
+- [x] src/modules/workspaces/settings/components/time-region-fields.tsx
+- [x] src/modules/workspaces/settings/components/time-region-section.tsx
+- [x] src/modules/workspaces/settings/components/transfer-ownership-settings-dialog.tsx
+- [x] src/modules/workspaces/settings/components/workspace-logo-control.tsx
+- [x] src/modules/workspaces/settings/components/workspace-settings-form.tsx
+- [x] src/modules/workspaces/settings/components/workspace-settings-index-page.tsx
+- [x] src/routes/__root.tsx
+- [x] src/routes/_app/$workspaceSlug.closed.tsx
+- [x] src/routes/_app/$workspaceSlug/$.tsx
+- [x] src/routes/_app/$workspaceSlug/activity.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/activity/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/attendees/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/briefings/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/check-in/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/guestlists/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/items/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/members/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/orders/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/reports/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/route.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/memberships/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/settings/route.tsx
+- [x] src/routes/_app/$workspaceSlug/events/$eventSlug/templates/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/index.tsx
+- [x] src/routes/_app/$workspaceSlug/events/new.tsx
+- [x] src/routes/_app/$workspaceSlug/index.tsx
+- [x] src/routes/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
+- [x] src/routes/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
+- [x] src/routes/_app/$workspaceSlug/route.tsx
+- [x] src/routes/_app/$workspaceSlug/settings/billing/index.tsx
+- [x] src/routes/_app/$workspaceSlug/settings/billing/plans.tsx
+- [x] src/routes/_app/$workspaceSlug/settings/billing/upgrade.tsx
+- [x] src/routes/_app/$workspaceSlug/settings/index.tsx
+- [x] src/routes/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}.tsx
+- [x] src/routes/_app/$workspaceSlug/settings/route.tsx
+- [x] src/routes/_app/route.tsx
+- [x] src/routes/_app/workspaces.index.tsx
+- [x] src/routes/_app/workspaces.new.tsx
+- [x] src/routes/_auth/cancel-email-change.tsx
+- [x] src/routes/_auth/forgot-password.tsx
+- [x] src/routes/_auth/invite.$token.tsx
+- [x] src/routes/_auth/login.tsx
+- [x] src/routes/_auth/oauth-error.tsx
+- [x] src/routes/_auth/register.tsx
+- [x] src/routes/_auth/reset-password.tsx
+- [x] src/routes/_auth/route.tsx
+- [x] src/routes/_auth/verify-email.tsx
+- [x] src/routes/index.tsx
+- [x] src/storybook/decorators/AppStoryProvider.tsx
+- [x] src/storybook/decorators/withAppProviders.tsx
+- [x] src/storybook/utils/createMockRouter.tsx
 
 ### Hooks
 
-- [ ] src/components/form/use-autosave-form.ts
-- [ ] src/modules/account/api/use-cancel-email-change.ts
-- [ ] src/modules/account/api/use-change-password.ts
-- [ ] src/modules/account/api/use-disconnect-google-identity.ts
-- [ ] src/modules/account/api/use-email-preferences.ts
-- [ ] src/modules/account/api/use-my-active-sessions.ts
-- [ ] src/modules/account/api/use-request-email-change.ts
-- [ ] src/modules/account/api/use-revoke-all-other-sessions.ts
-- [ ] src/modules/account/api/use-revoke-session.ts
-- [ ] src/modules/account/api/use-set-user-avatar.ts
-- [ ] src/modules/account/api/use-update-email-preferences.ts
-- [ ] src/modules/account/api/use-update-me.ts
-- [ ] src/modules/account/api/use-viewer.ts
-- [ ] src/modules/account/hooks/use-profile-form.ts
-- [ ] src/modules/attendees/api/use-assigned-item-mutations.ts
-- [ ] src/modules/attendees/api/use-attendee-activity.ts
-- [ ] src/modules/attendees/api/use-attendee-by-display-id.ts
-- [ ] src/modules/attendees/api/use-attendee-detail.ts
-- [ ] src/modules/attendees/api/use-attendee-mutations.ts
-- [ ] src/modules/attendees/api/use-attendee-note-mutations.ts
-- [ ] src/modules/attendees/api/use-attendees-list.ts
-- [ ] src/modules/attendees/api/use-related-attendee-mutations.ts
-- [ ] src/modules/auth/api/use-app-bootstrap.ts
-- [ ] src/modules/auth/api/use-cancel-email-change-by-token.ts
-- [ ] src/modules/auth/api/use-confirm-email-change.ts
-- [ ] src/modules/auth/api/use-login.ts
-- [ ] src/modules/auth/api/use-logout.ts
-- [ ] src/modules/auth/api/use-register.ts
-- [ ] src/modules/auth/api/use-request-password-reset.ts
-- [ ] src/modules/auth/api/use-reset-password.ts
-- [ ] src/modules/auth/api/use-verify-email-landing.ts
-- [ ] src/modules/events/api/use-create-event.ts
-- [ ] src/modules/events/api/use-event-by-slug-query.ts
-- [ ] src/modules/events/api/use-event-dates.ts
-- [ ] src/modules/events/api/use-event-lifecycle.ts
-- [ ] src/modules/events/api/use-event-membership-options.ts
-- [ ] src/modules/events/api/use-event-memberships-query.ts
-- [ ] src/modules/events/api/use-event-nav-guestlists.ts
-- [ ] src/modules/events/api/use-events-index-query.ts
-- [ ] src/modules/events/api/use-set-event-image.ts
-- [ ] src/modules/events/api/use-update-event.ts
-- [ ] src/modules/events/hooks/use-event-dates-autosave.ts
-- [ ] src/modules/events/hooks/use-event-settings-form.ts
-- [ ] src/modules/files/api/use-file-upload.ts
-- [ ] src/modules/guestlists/api/use-guestlists.ts
-- [ ] src/modules/invite/api/use-accept-invitation.ts
-- [ ] src/modules/invite/api/use-invitation-by-token.ts
-- [ ] src/modules/items/api/use-event-items-query.ts
-- [ ] src/modules/items/api/use-item-mutations.ts
-- [ ] src/modules/items/lib/use-item-editor-form.ts
-- [ ] src/modules/partners/api/use-archive-partner-contact.ts
-- [ ] src/modules/partners/api/use-archive-partner.ts
-- [ ] src/modules/partners/api/use-create-partner-contact.ts
-- [ ] src/modules/partners/api/use-create-partner.ts
-- [ ] src/modules/partners/api/use-partner-activity.ts
-- [ ] src/modules/partners/api/use-partner-detail.ts
-- [ ] src/modules/partners/api/use-partners.ts
-- [ ] src/modules/partners/api/use-restore-partner-contact.ts
-- [ ] src/modules/partners/api/use-restore-partner.ts
-- [ ] src/modules/partners/api/use-set-primary-partner-contact.ts
-- [ ] src/modules/partners/api/use-update-partner-contact.ts
-- [ ] src/modules/partners/api/use-update-partner.ts
-- [ ] src/modules/workspaces/access/api/use-event-role-options.ts
-- [ ] src/modules/workspaces/access/api/use-workspace-role-options.ts
-- [ ] src/modules/workspaces/activity/api/use-workspace-activity.ts
-- [ ] src/modules/workspaces/api/use-create-workspace.ts
-- [ ] src/modules/workspaces/api/use-workspace-by-slug.ts
-- [ ] src/modules/workspaces/billing/api/use-cancel-workspace-subscription.ts
-- [ ] src/modules/workspaces/billing/api/use-change-workspace-subscription-plan.ts
-- [ ] src/modules/workspaces/billing/api/use-open-workspace-billing-portal.ts
-- [ ] src/modules/workspaces/billing/api/use-plan-catalog.ts
-- [ ] src/modules/workspaces/billing/api/use-plan-downgrade-overrun.ts
-- [ ] src/modules/workspaces/billing/api/use-reactivate-workspace-subscription.ts
-- [ ] src/modules/workspaces/billing/api/use-start-workspace-checkout.ts
-- [ ] src/modules/workspaces/billing/api/use-workspace-billing-invoices.ts
-- [ ] src/modules/workspaces/billing/api/use-workspace-billing-usage.ts
-- [ ] src/modules/workspaces/billing/api/use-workspace-billing.ts
-- [ ] src/modules/workspaces/billing/components/use-change-plan-modal-state.ts
-- [ ] src/modules/workspaces/invitations/api/use-invite-workspace-member.ts
-- [ ] src/modules/workspaces/invitations/api/use-revoke-workspace-invitation.ts
-- [ ] src/modules/workspaces/members/api/use-grant-event-membership.ts
-- [ ] src/modules/workspaces/members/api/use-leave-workspace.ts
-- [ ] src/modules/workspaces/members/api/use-remove-workspace-member.ts
-- [ ] src/modules/workspaces/members/api/use-revoke-event-membership.ts
-- [ ] src/modules/workspaces/members/api/use-transfer-workspace-ownership.ts
-- [ ] src/modules/workspaces/members/api/use-update-workspace-member-role.ts
-- [ ] src/modules/workspaces/members/api/use-workspace-member-activity.ts
-- [ ] src/modules/workspaces/members/api/use-workspace-members.ts
-- [ ] src/modules/workspaces/roles/api/use-assign-event-role.ts
-- [ ] src/modules/workspaces/roles/api/use-assign-workspace-role.ts
-- [ ] src/modules/workspaces/roles/api/use-create-role.ts
-- [ ] src/modules/workspaces/roles/api/use-delete-role.ts
-- [ ] src/modules/workspaces/roles/api/use-permission-catalog.ts
-- [ ] src/modules/workspaces/roles/api/use-restore-role.ts
-- [ ] src/modules/workspaces/roles/api/use-role-assigned-event-memberships.ts
-- [ ] src/modules/workspaces/roles/api/use-role-assigned-invitations.ts
-- [ ] src/modules/workspaces/roles/api/use-role-assigned-members.ts
-- [ ] src/modules/workspaces/roles/api/use-role-detail.ts
-- [ ] src/modules/workspaces/roles/api/use-roles.ts
-- [ ] src/modules/workspaces/roles/api/use-update-role-permissions.ts
-- [ ] src/modules/workspaces/roles/api/use-update-role.ts
-- [ ] src/modules/workspaces/settings/api/use-deactivate-workspace.ts
-- [ ] src/modules/workspaces/settings/api/use-restorable-workspace.ts
-- [ ] src/modules/workspaces/settings/api/use-restore-workspace.ts
-- [ ] src/modules/workspaces/settings/api/use-set-workspace-logo.ts
-- [ ] src/modules/workspaces/settings/api/use-update-workspace.ts
-- [ ] src/modules/workspaces/settings/api/use-workspace-settings.ts
-- [ ] src/modules/workspaces/settings/hooks/use-time-region-form.ts
-- [ ] src/modules/workspaces/settings/hooks/use-workspace-settings-form.ts
+- [x] src/components/form/use-autosave-form.ts
+- [x] src/modules/account/api/use-cancel-email-change.ts
+- [x] src/modules/account/api/use-change-password.ts
+- [x] src/modules/account/api/use-disconnect-google-identity.ts
+- [x] src/modules/account/api/use-email-preferences.ts
+- [x] src/modules/account/api/use-my-active-sessions.ts
+- [x] src/modules/account/api/use-request-email-change.ts
+- [x] src/modules/account/api/use-revoke-all-other-sessions.ts
+- [x] src/modules/account/api/use-revoke-session.ts
+- [x] src/modules/account/api/use-set-user-avatar.ts
+- [x] src/modules/account/api/use-update-email-preferences.ts
+- [x] src/modules/account/api/use-update-me.ts
+- [x] src/modules/account/api/use-viewer.ts
+- [x] src/modules/account/hooks/use-profile-form.ts
+- [x] src/modules/attendees/api/use-assigned-item-mutations.ts
+- [x] src/modules/attendees/api/use-attendee-activity.ts
+- [x] src/modules/attendees/api/use-attendee-by-display-id.ts
+- [x] src/modules/attendees/api/use-attendee-detail.ts
+- [x] src/modules/attendees/api/use-attendee-mutations.ts
+- [x] src/modules/attendees/api/use-attendee-note-mutations.ts
+- [x] src/modules/attendees/api/use-attendees-list.ts
+- [x] src/modules/attendees/api/use-related-attendee-mutations.ts
+- [x] src/modules/auth/api/use-app-bootstrap.ts
+- [x] src/modules/auth/api/use-cancel-email-change-by-token.ts
+- [x] src/modules/auth/api/use-confirm-email-change.ts
+- [x] src/modules/auth/api/use-login.ts
+- [x] src/modules/auth/api/use-logout.ts
+- [x] src/modules/auth/api/use-register.ts
+- [x] src/modules/auth/api/use-request-password-reset.ts
+- [x] src/modules/auth/api/use-reset-password.ts
+- [x] src/modules/auth/api/use-verify-email-landing.ts
+- [x] src/modules/events/api/use-create-event.ts
+- [x] src/modules/events/api/use-event-by-slug-query.ts
+- [x] src/modules/events/api/use-event-dates.ts
+- [x] src/modules/events/api/use-event-lifecycle.ts
+- [x] src/modules/events/api/use-event-membership-options.ts
+- [x] src/modules/events/api/use-event-memberships-query.ts
+- [x] src/modules/events/api/use-event-nav-guestlists.ts
+- [x] src/modules/events/api/use-events-index-query.ts
+- [x] src/modules/events/api/use-set-event-image.ts
+- [x] src/modules/events/api/use-update-event.ts
+- [x] src/modules/events/hooks/use-event-dates-autosave.ts
+- [x] src/modules/events/hooks/use-event-settings-form.ts
+- [x] src/modules/files/api/use-file-upload.ts
+- [x] src/modules/guestlists/api/use-guestlists.ts
+- [x] src/modules/invite/api/use-accept-invitation.ts
+- [x] src/modules/invite/api/use-invitation-by-token.ts
+- [x] src/modules/items/api/use-event-items-query.ts
+- [x] src/modules/items/api/use-item-mutations.ts
+- [x] src/modules/items/lib/use-item-editor-form.ts
+- [x] src/modules/partners/api/use-archive-partner-contact.ts
+- [x] src/modules/partners/api/use-archive-partner.ts
+- [x] src/modules/partners/api/use-create-partner-contact.ts
+- [x] src/modules/partners/api/use-create-partner.ts
+- [x] src/modules/partners/api/use-partner-activity.ts
+- [x] src/modules/partners/api/use-partner-detail.ts
+- [x] src/modules/partners/api/use-partners.ts
+- [x] src/modules/partners/api/use-restore-partner-contact.ts
+- [x] src/modules/partners/api/use-restore-partner.ts
+- [x] src/modules/partners/api/use-set-primary-partner-contact.ts
+- [x] src/modules/partners/api/use-update-partner-contact.ts
+- [x] src/modules/partners/api/use-update-partner.ts
+- [x] src/modules/workspaces/access/api/use-event-role-options.ts
+- [x] src/modules/workspaces/access/api/use-workspace-role-options.ts
+- [x] src/modules/workspaces/activity/api/use-workspace-activity.ts
+- [x] src/modules/workspaces/api/use-create-workspace.ts
+- [x] src/modules/workspaces/api/use-workspace-by-slug.ts
+- [x] src/modules/workspaces/billing/api/use-cancel-workspace-subscription.ts
+- [x] src/modules/workspaces/billing/api/use-change-workspace-subscription-plan.ts
+- [x] src/modules/workspaces/billing/api/use-open-workspace-billing-portal.ts
+- [x] src/modules/workspaces/billing/api/use-plan-catalog.ts
+- [x] src/modules/workspaces/billing/api/use-plan-downgrade-overrun.ts
+- [x] src/modules/workspaces/billing/api/use-reactivate-workspace-subscription.ts
+- [x] src/modules/workspaces/billing/api/use-start-workspace-checkout.ts
+- [x] src/modules/workspaces/billing/api/use-workspace-billing-invoices.ts
+- [x] src/modules/workspaces/billing/api/use-workspace-billing-usage.ts
+- [x] src/modules/workspaces/billing/api/use-workspace-billing.ts
+- [x] src/modules/workspaces/billing/components/use-change-plan-modal-state.ts
+- [x] src/modules/workspaces/invitations/api/use-invite-workspace-member.ts
+- [x] src/modules/workspaces/invitations/api/use-revoke-workspace-invitation.ts
+- [x] src/modules/workspaces/members/api/use-grant-event-membership.ts
+- [x] src/modules/workspaces/members/api/use-leave-workspace.ts
+- [x] src/modules/workspaces/members/api/use-remove-workspace-member.ts
+- [x] src/modules/workspaces/members/api/use-revoke-event-membership.ts
+- [x] src/modules/workspaces/members/api/use-transfer-workspace-ownership.ts
+- [x] src/modules/workspaces/members/api/use-update-workspace-member-role.ts
+- [x] src/modules/workspaces/members/api/use-workspace-member-activity.ts
+- [x] src/modules/workspaces/members/api/use-workspace-members.ts
+- [x] src/modules/workspaces/roles/api/use-assign-event-role.ts
+- [x] src/modules/workspaces/roles/api/use-assign-workspace-role.ts
+- [x] src/modules/workspaces/roles/api/use-create-role.ts
+- [x] src/modules/workspaces/roles/api/use-delete-role.ts
+- [x] src/modules/workspaces/roles/api/use-permission-catalog.ts
+- [x] src/modules/workspaces/roles/api/use-restore-role.ts
+- [x] src/modules/workspaces/roles/api/use-role-assigned-event-memberships.ts
+- [x] src/modules/workspaces/roles/api/use-role-assigned-invitations.ts
+- [x] src/modules/workspaces/roles/api/use-role-assigned-members.ts
+- [x] src/modules/workspaces/roles/api/use-role-detail.ts
+- [x] src/modules/workspaces/roles/api/use-roles.ts
+- [x] src/modules/workspaces/roles/api/use-update-role-permissions.ts
+- [x] src/modules/workspaces/roles/api/use-update-role.ts
+- [x] src/modules/workspaces/settings/api/use-deactivate-workspace.ts
+- [x] src/modules/workspaces/settings/api/use-restorable-workspace.ts
+- [x] src/modules/workspaces/settings/api/use-restore-workspace.ts
+- [x] src/modules/workspaces/settings/api/use-set-workspace-logo.ts
+- [x] src/modules/workspaces/settings/api/use-update-workspace.ts
+- [x] src/modules/workspaces/settings/api/use-workspace-settings.ts
+- [x] src/modules/workspaces/settings/hooks/use-time-region-form.ts
+- [x] src/modules/workspaces/settings/hooks/use-workspace-settings-form.ts
 
 ### Utilities
 
-- [ ] .storybook/main.ts
-- [ ] .storybook/manager.ts
-- [ ] public/_headers
-- [ ] public/_redirects
-- [ ] public/mockServiceWorker.js
-- [ ] src/components/shell/route-shell/resolver.ts
-- [ ] src/components/shell/route-shell/slots.ts
-- [ ] src/components/shell/route-shell/types.ts
-- [ ] src/components/shell/types.ts
-- [ ] src/graphql/fragments/assigned-item.ts
-- [ ] src/graphql/fragments/attendee-custom-field-value.ts
-- [ ] src/graphql/fragments/attendee-detail.ts
-- [ ] src/graphql/fragments/attendee-list-item.ts
-- [ ] src/graphql/fragments/attendee-note.ts
-- [ ] src/graphql/fragments/billing-payment-method.ts
-- [ ] src/graphql/fragments/custom-field.ts
-- [ ] src/graphql/fragments/email-preference.ts
-- [ ] src/graphql/fragments/event-date.ts
-- [ ] src/graphql/fragments/event-list-item.ts
-- [ ] src/graphql/fragments/event-membership-row.ts
-- [ ] src/graphql/fragments/event-settings-membership-row.ts
-- [ ] src/graphql/fragments/file.ts
-- [ ] src/graphql/fragments/guestlist.ts
-- [ ] src/graphql/fragments/invitation-preview.ts
-- [ ] src/graphql/fragments/invitation-row.ts
-- [ ] src/graphql/fragments/invoice.ts
-- [ ] src/graphql/fragments/item.ts
-- [ ] src/graphql/fragments/member-detail.ts
-- [ ] src/graphql/fragments/member-row.ts
-- [ ] src/graphql/fragments/partner-contact.ts
-- [ ] src/graphql/fragments/partner-detail.ts
-- [ ] src/graphql/fragments/partner-row.ts
-- [ ] src/graphql/fragments/pending-email-change.ts
-- [ ] src/graphql/fragments/permission.ts
-- [ ] src/graphql/fragments/plan-limits.ts
-- [ ] src/graphql/fragments/plan.ts
-- [ ] src/graphql/fragments/related-attendee.ts
-- [ ] src/graphql/fragments/role-detail.ts
-- [ ] src/graphql/fragments/role-row.ts
-- [ ] src/graphql/fragments/user.ts
-- [ ] src/graphql/fragments/workspace-activity-row.ts
-- [ ] src/graphql/fragments/workspace-billing-usage.ts
-- [ ] src/graphql/fragments/workspace-billing.ts
-- [ ] src/graphql/fragments/workspace-membership-summary.ts
-- [ ] src/graphql/fragments/workspace-settings.ts
-- [ ] src/graphql/mutations/.gitkeep
-- [ ] src/graphql/mutations/accept-workspace-invitation.ts
-- [ ] src/graphql/mutations/add-attendee-note.ts
-- [ ] src/graphql/mutations/add-related-attendee.ts
-- [ ] src/graphql/mutations/approve-attendee.ts
-- [ ] src/graphql/mutations/archive-custom-field.ts
-- [ ] src/graphql/mutations/archive-event.ts
-- [ ] src/graphql/mutations/archive-guestlist.ts
-- [ ] src/graphql/mutations/archive-item.ts
-- [ ] src/graphql/mutations/archive-partner-contact.ts
-- [ ] src/graphql/mutations/archive-partner.ts
-- [ ] src/graphql/mutations/assign-item.ts
-- [ ] src/graphql/mutations/cancel-email-change-by-token.ts
-- [ ] src/graphql/mutations/cancel-email-change.ts
-- [ ] src/graphql/mutations/cancel-workspace-subscription.ts
-- [ ] src/graphql/mutations/change-attendee-guestlist.ts
-- [ ] src/graphql/mutations/change-password.ts
-- [ ] src/graphql/mutations/change-workspace-subscription-plan.ts
-- [ ] src/graphql/mutations/complete-file-upload.ts
-- [ ] src/graphql/mutations/confirm-email-change.ts
-- [ ] src/graphql/mutations/create-attendee.ts
-- [ ] src/graphql/mutations/create-custom-field.ts
-- [ ] src/graphql/mutations/create-event-date.ts
-- [ ] src/graphql/mutations/create-event.ts
-- [ ] src/graphql/mutations/create-file-upload.ts
-- [ ] src/graphql/mutations/create-guestlist.ts
-- [ ] src/graphql/mutations/create-item.ts
-- [ ] src/graphql/mutations/create-partner-contact.ts
-- [ ] src/graphql/mutations/create-partner.ts
-- [ ] src/graphql/mutations/create-role.ts
-- [ ] src/graphql/mutations/create-workspace.ts
-- [ ] src/graphql/mutations/deactivate-workspace.ts
-- [ ] src/graphql/mutations/decline-attendee.ts
-- [ ] src/graphql/mutations/delete-attendee-note.ts
-- [ ] src/graphql/mutations/delete-attendee.ts
-- [ ] src/graphql/mutations/delete-event.ts
-- [ ] src/graphql/mutations/delete-role.ts
-- [ ] src/graphql/mutations/disconnect-google-identity.ts
-- [ ] src/graphql/mutations/grant-event-membership.ts
-- [ ] src/graphql/mutations/invite-workspace-member.ts
-- [ ] src/graphql/mutations/leave-workspace.ts
-- [ ] src/graphql/mutations/login.ts
-- [ ] src/graphql/mutations/logout.ts
-- [ ] src/graphql/mutations/open-workspace-billing-portal.ts
-- [ ] src/graphql/mutations/reactivate-workspace-subscription.ts
-- [ ] src/graphql/mutations/register.ts
-- [ ] src/graphql/mutations/remove-assigned-item.ts
-- [ ] src/graphql/mutations/remove-event-date.ts
-- [ ] src/graphql/mutations/remove-related-attendee.ts
-- [ ] src/graphql/mutations/remove-workspace-member.ts
-- [ ] src/graphql/mutations/reorder-custom-fields.ts
-- [ ] src/graphql/mutations/reorder-guestlists.ts
-- [ ] src/graphql/mutations/reorder-items.ts
-- [ ] src/graphql/mutations/request-email-change.ts
-- [ ] src/graphql/mutations/request-password-reset.ts
-- [ ] src/graphql/mutations/reset-password.ts
-- [ ] src/graphql/mutations/restore-attendee.ts
-- [ ] src/graphql/mutations/restore-custom-field.ts
-- [ ] src/graphql/mutations/restore-event.ts
-- [ ] src/graphql/mutations/restore-guestlist.ts
-- [ ] src/graphql/mutations/restore-item.ts
-- [ ] src/graphql/mutations/restore-partner-contact.ts
-- [ ] src/graphql/mutations/restore-partner.ts
-- [ ] src/graphql/mutations/restore-role.ts
-- [ ] src/graphql/mutations/restore-workspace.ts
-- [ ] src/graphql/mutations/revoke-all-other-sessions.ts
-- [ ] src/graphql/mutations/revoke-event-membership.ts
-- [ ] src/graphql/mutations/revoke-session.ts
-- [ ] src/graphql/mutations/revoke-workspace-invitation.ts
-- [ ] src/graphql/mutations/set-attendee-custom-field-values.ts
-- [ ] src/graphql/mutations/set-event-image.ts
-- [ ] src/graphql/mutations/set-primary-partner-contact.ts
-- [ ] src/graphql/mutations/set-user-avatar.ts
-- [ ] src/graphql/mutations/set-workspace-logo.ts
-- [ ] src/graphql/mutations/start-workspace-checkout.ts
-- [ ] src/graphql/mutations/transfer-workspace-ownership.ts
-- [ ] src/graphql/mutations/update-attendee-note.ts
-- [ ] src/graphql/mutations/update-attendee.ts
-- [ ] src/graphql/mutations/update-custom-field.ts
-- [ ] src/graphql/mutations/update-email-preferences.ts
-- [ ] src/graphql/mutations/update-event-date.ts
-- [ ] src/graphql/mutations/update-event.ts
-- [ ] src/graphql/mutations/update-guestlist.ts
-- [ ] src/graphql/mutations/update-item.ts
-- [ ] src/graphql/mutations/update-me.ts
-- [ ] src/graphql/mutations/update-partner-contact.ts
-- [ ] src/graphql/mutations/update-partner.ts
-- [ ] src/graphql/mutations/update-role-permissions.ts
-- [ ] src/graphql/mutations/update-role.ts
-- [ ] src/graphql/mutations/update-workspace-member-role.ts
-- [ ] src/graphql/mutations/update-workspace.ts
-- [ ] src/graphql/mutations/verify-email.ts
-- [ ] src/graphql/queries/app-bootstrap.ts
-- [ ] src/graphql/queries/attendee-activity.ts
-- [ ] src/graphql/queries/attendee-by-display-number.ts
-- [ ] src/graphql/queries/attendee.ts
-- [ ] src/graphql/queries/event-attendees.ts
-- [ ] src/graphql/queries/event-by-slug.ts
-- [ ] src/graphql/queries/event-items.ts
-- [ ] src/graphql/queries/event-membership-options.ts
-- [ ] src/graphql/queries/event-memberships.ts
-- [ ] src/graphql/queries/event-nav-guestlists.ts
-- [ ] src/graphql/queries/event-role-options.ts
-- [ ] src/graphql/queries/events.ts
-- [ ] src/graphql/queries/guestlists.ts
-- [ ] src/graphql/queries/invitation-by-token.ts
-- [ ] src/graphql/queries/my-active-sessions.ts
-- [ ] src/graphql/queries/my-email-preferences.ts
-- [ ] src/graphql/queries/partner-activity.ts
-- [ ] src/graphql/queries/partner-detail.ts
-- [ ] src/graphql/queries/permission-catalog.ts
-- [ ] src/graphql/queries/plan-catalog.ts
-- [ ] src/graphql/queries/plan-downgrade-overrun.ts
-- [ ] src/graphql/queries/restorable-workspace.ts
-- [ ] src/graphql/queries/role-assigned-event-memberships.ts
-- [ ] src/graphql/queries/role-assigned-invitations.ts
-- [ ] src/graphql/queries/role-assigned-members.ts
-- [ ] src/graphql/queries/role.ts
-- [ ] src/graphql/queries/roles.ts
-- [ ] src/graphql/queries/workspace-activity.ts
-- [ ] src/graphql/queries/workspace-billing-invoices.ts
-- [ ] src/graphql/queries/workspace-billing-usage.ts
-- [ ] src/graphql/queries/workspace-billing.ts
-- [ ] src/graphql/queries/workspace-by-slug.ts
-- [ ] src/graphql/queries/workspace-member-activity.ts
-- [ ] src/graphql/queries/workspace-members.ts
-- [ ] src/graphql/queries/workspace-partners.ts
-- [ ] src/graphql/queries/workspace-role-options.ts
-- [ ] src/graphql/queries/workspace-settings.ts
-- [ ] src/lib/api-url.ts
-- [ ] src/lib/app-error.ts
-- [ ] src/lib/aria.ts
-- [ ] src/lib/auth-route-guards.ts
-- [ ] src/lib/csrf.ts
-- [ ] src/lib/env.ts
-- [ ] src/lib/form-errors.ts
-- [ ] src/lib/format-date.ts
-- [ ] src/lib/graphql-result.ts
-- [ ] src/lib/graphql.ts
-- [ ] src/lib/index-redirect.ts
-- [ ] src/lib/permissions.ts
-- [ ] src/lib/preload-error.ts
-- [ ] src/lib/routes.ts
-- [ ] src/lib/safe-next.ts
-- [ ] src/lib/sortable-list-reorder.ts
-- [ ] src/lib/storage.ts
-- [ ] src/lib/theme.ts
-- [ ] src/lib/urql-client.ts
-- [ ] src/lib/zod-resolver.ts
-- [ ] src/modules/account/api/session-mutation-refetch.ts
-- [ ] src/modules/account/lib/account-dialog-router.ts
-- [ ] src/modules/account/lib/account-dialog-search.ts
-- [ ] src/modules/account/lib/account-error-map.ts
-- [ ] src/modules/account/lib/email-change-pending.ts
-- [ ] src/modules/account/lib/email-preferences-state.ts
-- [ ] src/modules/account/lib/format-session-row.ts
-- [ ] src/modules/account/lib/google-disconnect-error-map.ts
-- [ ] src/modules/account/lib/parse-user-agent.ts
-- [ ] src/modules/account/lib/password-change-form.ts
-- [ ] src/modules/account/lib/profile-form-helpers.ts
-- [ ] src/modules/account/lib/session-error-map.ts
-- [ ] src/modules/account/lib/timezone-options.ts
-- [ ] src/modules/attendees/lib/assigned-item-display.ts
-- [ ] src/modules/attendees/lib/attendee-detail-fields.ts
-- [ ] src/modules/attendees/lib/attendee-detail-records.ts
-- [ ] src/modules/attendees/lib/attendee-detail-status.ts
-- [ ] src/modules/attendees/lib/attendee-filter-chips.ts
-- [ ] src/modules/attendees/lib/attendee-form-model.ts
-- [ ] src/modules/attendees/lib/attendee-list-row-presentation.ts
-- [ ] src/modules/attendees/lib/attendee-list-search.ts
-- [ ] src/modules/attendees/lib/attendee-note-form.ts
-- [ ] src/modules/attendees/lib/attendee-note-timestamp.ts
-- [ ] src/modules/attendees/lib/drawer-focus.ts
-- [ ] src/modules/attendees/lib/eligible-items.ts
-- [ ] src/modules/attendees/lib/inline-edit.ts
-- [ ] src/modules/attendees/lib/parse-attendee-route.ts
-- [ ] src/modules/attendees/lib/permissions.ts
-- [ ] src/modules/attendees/lib/related-attendee-picker.ts
-- [ ] src/modules/attendees/lib/relation-type.ts
-- [ ] src/modules/attendees/lib/status-groups.ts
-- [ ] src/modules/auth/lib/app-bootstrap-state.ts
-- [ ] src/modules/auth/lib/auth-boundary.ts
-- [ ] src/modules/auth/lib/cancel-email-change-landing-state.ts
-- [ ] src/modules/auth/lib/google-oauth-url.ts
-- [ ] src/modules/auth/lib/parse-full-name.ts
-- [ ] src/modules/auth/lib/password-reset-form.ts
-- [ ] src/modules/auth/lib/verify-email-landing-state.ts
-- [ ] src/modules/events/create-event/constants.ts
-- [ ] src/modules/events/create-event/create-event-payload.ts
-- [ ] src/modules/events/create-event/create-event-readiness.ts
-- [ ] src/modules/events/create-event/lib/item-category-icon.ts
-- [ ] src/modules/events/create-event/test-builders.ts
-- [ ] src/modules/events/create-event/types.ts
-- [ ] src/modules/events/lib/event-date-chip.ts
-- [ ] src/modules/events/lib/event-date-draft.ts
-- [ ] src/modules/events/lib/event-date-form.ts
-- [ ] src/modules/events/lib/event-date-refresh.ts
-- [ ] src/modules/events/lib/event-display.ts
-- [ ] src/modules/events/lib/event-lifecycle-actions.ts
-- [ ] src/modules/events/lib/event-list-pages.ts
-- [ ] src/modules/events/lib/event-list-search.ts
-- [ ] src/modules/events/lib/event-membership-display.ts
-- [ ] src/modules/events/lib/event-membership-error-map.ts
-- [ ] src/modules/events/lib/event-membership-options.ts
-- [ ] src/modules/events/lib/event-nav-active.ts
-- [ ] src/modules/events/lib/event-nav-items.ts
-- [ ] src/modules/events/lib/event-settings-autosave.ts
-- [ ] src/modules/events/lib/event-slug-route.ts
-- [ ] src/modules/events/lib/format-event-display.ts
-- [ ] src/modules/guestlists/components/types.ts
-- [ ] src/modules/guestlists/lib/custom-field-form.ts
-- [ ] src/modules/guestlists/lib/guestlist-detail-form.ts
-- [ ] src/modules/guestlists/lib/guestlist-form.ts
-- [ ] src/modules/guestlists/lib/guestlist-route-state.ts
-- [ ] src/modules/invite/lib/email.ts
-- [ ] src/modules/invite/lib/next-token.ts
-- [ ] src/modules/items/components/constants.ts
-- [ ] src/modules/items/components/types.ts
-- [ ] src/modules/items/lib/applies-to-helpers.ts
-- [ ] src/modules/items/lib/guestlist-targeting.ts
-- [ ] src/modules/items/lib/id-selection.ts
-- [ ] src/modules/items/lib/item-detail-form.ts
-- [ ] src/modules/items/lib/item-labels.ts
-- [ ] src/modules/items/lib/item-list-state.ts
-- [ ] src/modules/items/lib/item-route-state.ts
-- [ ] src/modules/items/lib/item-rule-form.ts
-- [ ] src/modules/items/lib/item-settings-model.ts
-- [ ] src/modules/items/lib/quantity-limit.ts
-- [ ] src/modules/items/lib/sort-items.ts
-- [ ] src/modules/partners/lib/format-last-updated.ts
-- [ ] src/modules/partners/lib/parse-partner-route.ts
-- [ ] src/modules/partners/lib/partner-badges.ts
-- [ ] src/modules/partners/lib/partner-form.ts
-- [ ] src/modules/partners/lib/partner-list-filtering.ts
-- [ ] src/modules/partners/lib/partner-row-model.ts
-- [ ] src/modules/partners/lib/partner-types.ts
-- [ ] src/modules/workspaces/access/lib/all-events-collapse.ts
-- [ ] src/modules/workspaces/access/lib/event-access-options.ts
-- [ ] src/modules/workspaces/access/lib/role-visibility.ts
-- [ ] src/modules/workspaces/activity/lib/activity-feed.ts
-- [ ] src/modules/workspaces/activity/lib/activity-filter-options.ts
-- [ ] src/modules/workspaces/activity/lib/activity-format.ts
-- [ ] src/modules/workspaces/activity/lib/activity-grouping.ts
-- [ ] src/modules/workspaces/activity/lib/activity-model.ts
-- [ ] src/modules/workspaces/activity/lib/activity-search.ts
-- [ ] src/modules/workspaces/activity/lib/activity-type-display.ts
-- [ ] src/modules/workspaces/billing/components/change-plan-modal.types.ts
-- [ ] src/modules/workspaces/billing/lib/billing-change-plan-flow.ts
-- [ ] src/modules/workspaces/billing/lib/billing-error-map.ts
-- [ ] src/modules/workspaces/billing/lib/billing-permissions.ts
-- [ ] src/modules/workspaces/billing/lib/billing-pricing-config.ts
-- [ ] src/modules/workspaces/billing/lib/billing-route.ts
-- [ ] src/modules/workspaces/billing/lib/billing-settings-cta-layout.ts
-- [ ] src/modules/workspaces/billing/lib/calculate-savings-percentage.ts
-- [ ] src/modules/workspaces/billing/lib/change-plan-modal-display.ts
-- [ ] src/modules/workspaces/billing/lib/change-plan-modal-target.ts
-- [ ] src/modules/workspaces/billing/lib/checkout-return-poller.ts
-- [ ] src/modules/workspaces/billing/lib/current-plan-fields.ts
-- [ ] src/modules/workspaces/billing/lib/enterprise-contact.ts
-- [ ] src/modules/workspaces/billing/lib/format-billing-date.ts
-- [ ] src/modules/workspaces/billing/lib/format-limit.ts
-- [ ] src/modules/workspaces/billing/lib/format-plan-price.ts
-- [ ] src/modules/workspaces/billing/lib/format-status-banner.ts
-- [ ] src/modules/workspaces/billing/lib/format-status-label.ts
-- [ ] src/modules/workspaces/billing/lib/invoice-pagination-state.ts
-- [ ] src/modules/workspaces/billing/lib/parse-checkout-redirect-params.ts
-- [ ] src/modules/workspaces/billing/lib/plan-card-cta-state.ts
-- [ ] src/modules/workspaces/billing/lib/plan-key.ts
-- [ ] src/modules/workspaces/billing/lib/plan-limit-error.ts
-- [ ] src/modules/workspaces/billing/lib/safe-external-navigate.ts
-- [ ] src/modules/workspaces/billing/lib/usage-limit-rows.ts
-- [ ] src/modules/workspaces/billing/lib/usage-progress-percentage.ts
-- [ ] src/modules/workspaces/billing/lib/usage-row-flag.ts
-- [ ] src/modules/workspaces/invitations/lib/build-grant-replacement-payload.ts
-- [ ] src/modules/workspaces/invitations/lib/classify-invitation-event-grant.ts
-- [ ] src/modules/workspaces/invitations/lib/invite-error-map.ts
-- [ ] src/modules/workspaces/invitations/lib/invite-event-grant-draft.ts
-- [ ] src/modules/workspaces/invitations/lib/invite-event-grant-payload.ts
-- [ ] src/modules/workspaces/lib/workspace-selection.ts
-- [ ] src/modules/workspaces/lib/workspace-slug-sync.ts
-- [ ] src/modules/workspaces/members/lib/event-role-change-plan.ts
-- [ ] src/modules/workspaces/members/lib/format-invite.ts
-- [ ] src/modules/workspaces/members/lib/leave-workspace.ts
-- [ ] src/modules/workspaces/members/lib/member-activity.ts
-- [ ] src/modules/workspaces/members/lib/member-error-map.ts
-- [ ] src/modules/workspaces/members/lib/member-list-filtering.ts
-- [ ] src/modules/workspaces/members/lib/member-row-model.ts
-- [ ] src/modules/workspaces/members/lib/members-list-search.ts
-- [ ] src/modules/workspaces/members/lib/parse-member-route.ts
-- [ ] src/modules/workspaces/members/lib/role-swatch.ts
-- [ ] src/modules/workspaces/members/lib/transfer-ownership.ts
-- [ ] src/modules/workspaces/roles/lib/delete-role-branch.ts
-- [ ] src/modules/workspaces/roles/lib/duplicate-name-suffix.ts
-- [ ] src/modules/workspaces/roles/lib/parse-role-route.ts
-- [ ] src/modules/workspaces/roles/lib/permission-copy.ts
-- [ ] src/modules/workspaces/roles/lib/permission-draft-editor-model.ts
-- [ ] src/modules/workspaces/roles/lib/permission-set-diff.ts
-- [ ] src/modules/workspaces/roles/lib/role-detail-formatting.ts
-- [ ] src/modules/workspaces/roles/lib/role-display.ts
-- [ ] src/modules/workspaces/roles/lib/role-error-map.ts
-- [ ] src/modules/workspaces/roles/lib/role-permission-count.ts
-- [ ] src/modules/workspaces/roles/lib/scope-aware-key-filter.ts
-- [ ] src/modules/workspaces/settings/lib/deactivate-workspace-confirmation.ts
-- [ ] src/modules/workspaces/settings/lib/settings-route-shell.ts
-- [ ] src/modules/workspaces/settings/lib/time-region-preferences.ts
-- [ ] src/modules/workspaces/settings/lib/workspace-closed-route.ts
-- [ ] src/modules/workspaces/settings/lib/workspace-lifecycle-error-map.ts
-- [ ] src/modules/workspaces/settings/lib/workspace-settings-autosave.ts
-- [ ] src/storybook/mocks/data.ts
-- [ ] src/storybook/mocks/factories.ts
-- [ ] src/storybook/types.ts
-- [ ] src/storybook/utils/createMockSession.ts
-- [ ] src/storybook/workspace-pane-assertions.ts
-- [ ] src/styles.css
+- [x] .storybook/main.ts
+- [x] .storybook/manager.ts
+- [x] public/_headers
+- [x] public/_redirects
+- [x] public/mockServiceWorker.js
+- [x] src/components/shell/route-shell/resolver.ts
+- [x] src/components/shell/route-shell/slots.ts
+- [x] src/components/shell/route-shell/types.ts
+- [x] src/components/shell/types.ts
+- [x] src/graphql/fragments/assigned-item.ts
+- [x] src/graphql/fragments/attendee-custom-field-value.ts
+- [x] src/graphql/fragments/attendee-detail.ts
+- [x] src/graphql/fragments/attendee-list-item.ts
+- [x] src/graphql/fragments/attendee-note.ts
+- [x] src/graphql/fragments/billing-payment-method.ts
+- [x] src/graphql/fragments/custom-field.ts
+- [x] src/graphql/fragments/email-preference.ts
+- [x] src/graphql/fragments/event-date.ts
+- [x] src/graphql/fragments/event-list-item.ts
+- [x] src/graphql/fragments/event-membership-row.ts
+- [x] src/graphql/fragments/event-settings-membership-row.ts
+- [x] src/graphql/fragments/file.ts
+- [x] src/graphql/fragments/guestlist.ts
+- [x] src/graphql/fragments/invitation-preview.ts
+- [x] src/graphql/fragments/invitation-row.ts
+- [x] src/graphql/fragments/invoice.ts
+- [x] src/graphql/fragments/item.ts
+- [x] src/graphql/fragments/member-detail.ts
+- [x] src/graphql/fragments/member-row.ts
+- [x] src/graphql/fragments/partner-contact.ts
+- [x] src/graphql/fragments/partner-detail.ts
+- [x] src/graphql/fragments/partner-row.ts
+- [x] src/graphql/fragments/pending-email-change.ts
+- [x] src/graphql/fragments/permission.ts
+- [x] src/graphql/fragments/plan-limits.ts
+- [x] src/graphql/fragments/plan.ts
+- [x] src/graphql/fragments/related-attendee.ts
+- [x] src/graphql/fragments/role-detail.ts
+- [x] src/graphql/fragments/role-row.ts
+- [x] src/graphql/fragments/user.ts
+- [x] src/graphql/fragments/workspace-activity-row.ts
+- [x] src/graphql/fragments/workspace-billing-usage.ts
+- [x] src/graphql/fragments/workspace-billing.ts
+- [x] src/graphql/fragments/workspace-membership-summary.ts
+- [x] src/graphql/fragments/workspace-settings.ts
+- [x] src/graphql/mutations/.gitkeep
+- [x] src/graphql/mutations/accept-workspace-invitation.ts
+- [x] src/graphql/mutations/add-attendee-note.ts
+- [x] src/graphql/mutations/add-related-attendee.ts
+- [x] src/graphql/mutations/approve-attendee.ts
+- [x] src/graphql/mutations/archive-custom-field.ts
+- [x] src/graphql/mutations/archive-event.ts
+- [x] src/graphql/mutations/archive-guestlist.ts
+- [x] src/graphql/mutations/archive-item.ts
+- [x] src/graphql/mutations/archive-partner-contact.ts
+- [x] src/graphql/mutations/archive-partner.ts
+- [x] src/graphql/mutations/assign-item.ts
+- [x] src/graphql/mutations/cancel-email-change-by-token.ts
+- [x] src/graphql/mutations/cancel-email-change.ts
+- [x] src/graphql/mutations/cancel-workspace-subscription.ts
+- [x] src/graphql/mutations/change-attendee-guestlist.ts
+- [x] src/graphql/mutations/change-password.ts
+- [x] src/graphql/mutations/change-workspace-subscription-plan.ts
+- [x] src/graphql/mutations/complete-file-upload.ts
+- [x] src/graphql/mutations/confirm-email-change.ts
+- [x] src/graphql/mutations/create-attendee.ts
+- [x] src/graphql/mutations/create-custom-field.ts
+- [x] src/graphql/mutations/create-event-date.ts
+- [x] src/graphql/mutations/create-event.ts
+- [x] src/graphql/mutations/create-file-upload.ts
+- [x] src/graphql/mutations/create-guestlist.ts
+- [x] src/graphql/mutations/create-item.ts
+- [x] src/graphql/mutations/create-partner-contact.ts
+- [x] src/graphql/mutations/create-partner.ts
+- [x] src/graphql/mutations/create-role.ts
+- [x] src/graphql/mutations/create-workspace.ts
+- [x] src/graphql/mutations/deactivate-workspace.ts
+- [x] src/graphql/mutations/decline-attendee.ts
+- [x] src/graphql/mutations/delete-attendee-note.ts
+- [x] src/graphql/mutations/delete-attendee.ts
+- [x] src/graphql/mutations/delete-event.ts
+- [x] src/graphql/mutations/delete-role.ts
+- [x] src/graphql/mutations/disconnect-google-identity.ts
+- [x] src/graphql/mutations/grant-event-membership.ts
+- [x] src/graphql/mutations/invite-workspace-member.ts
+- [x] src/graphql/mutations/leave-workspace.ts
+- [x] src/graphql/mutations/login.ts
+- [x] src/graphql/mutations/logout.ts
+- [x] src/graphql/mutations/open-workspace-billing-portal.ts
+- [x] src/graphql/mutations/reactivate-workspace-subscription.ts
+- [x] src/graphql/mutations/register.ts
+- [x] src/graphql/mutations/remove-assigned-item.ts
+- [x] src/graphql/mutations/remove-event-date.ts
+- [x] src/graphql/mutations/remove-related-attendee.ts
+- [x] src/graphql/mutations/remove-workspace-member.ts
+- [x] src/graphql/mutations/reorder-custom-fields.ts
+- [x] src/graphql/mutations/reorder-guestlists.ts
+- [x] src/graphql/mutations/reorder-items.ts
+- [x] src/graphql/mutations/request-email-change.ts
+- [x] src/graphql/mutations/request-password-reset.ts
+- [x] src/graphql/mutations/reset-password.ts
+- [x] src/graphql/mutations/restore-attendee.ts
+- [x] src/graphql/mutations/restore-custom-field.ts
+- [x] src/graphql/mutations/restore-event.ts
+- [x] src/graphql/mutations/restore-guestlist.ts
+- [x] src/graphql/mutations/restore-item.ts
+- [x] src/graphql/mutations/restore-partner-contact.ts
+- [x] src/graphql/mutations/restore-partner.ts
+- [x] src/graphql/mutations/restore-role.ts
+- [x] src/graphql/mutations/restore-workspace.ts
+- [x] src/graphql/mutations/revoke-all-other-sessions.ts
+- [x] src/graphql/mutations/revoke-event-membership.ts
+- [x] src/graphql/mutations/revoke-session.ts
+- [x] src/graphql/mutations/revoke-workspace-invitation.ts
+- [x] src/graphql/mutations/set-attendee-custom-field-values.ts
+- [x] src/graphql/mutations/set-event-image.ts
+- [x] src/graphql/mutations/set-primary-partner-contact.ts
+- [x] src/graphql/mutations/set-user-avatar.ts
+- [x] src/graphql/mutations/set-workspace-logo.ts
+- [x] src/graphql/mutations/start-workspace-checkout.ts
+- [x] src/graphql/mutations/transfer-workspace-ownership.ts
+- [x] src/graphql/mutations/update-attendee-note.ts
+- [x] src/graphql/mutations/update-attendee.ts
+- [x] src/graphql/mutations/update-custom-field.ts
+- [x] src/graphql/mutations/update-email-preferences.ts
+- [x] src/graphql/mutations/update-event-date.ts
+- [x] src/graphql/mutations/update-event.ts
+- [x] src/graphql/mutations/update-guestlist.ts
+- [x] src/graphql/mutations/update-item.ts
+- [x] src/graphql/mutations/update-me.ts
+- [x] src/graphql/mutations/update-partner-contact.ts
+- [x] src/graphql/mutations/update-partner.ts
+- [x] src/graphql/mutations/update-role-permissions.ts
+- [x] src/graphql/mutations/update-role.ts
+- [x] src/graphql/mutations/update-workspace-member-role.ts
+- [x] src/graphql/mutations/update-workspace.ts
+- [x] src/graphql/mutations/verify-email.ts
+- [x] src/graphql/queries/app-bootstrap.ts
+- [x] src/graphql/queries/attendee-activity.ts
+- [x] src/graphql/queries/attendee-by-display-number.ts
+- [x] src/graphql/queries/attendee.ts
+- [x] src/graphql/queries/event-attendees.ts
+- [x] src/graphql/queries/event-by-slug.ts
+- [x] src/graphql/queries/event-items.ts
+- [x] src/graphql/queries/event-membership-options.ts
+- [x] src/graphql/queries/event-memberships.ts
+- [x] src/graphql/queries/event-nav-guestlists.ts
+- [x] src/graphql/queries/event-role-options.ts
+- [x] src/graphql/queries/events.ts
+- [x] src/graphql/queries/guestlists.ts
+- [x] src/graphql/queries/invitation-by-token.ts
+- [x] src/graphql/queries/my-active-sessions.ts
+- [x] src/graphql/queries/my-email-preferences.ts
+- [x] src/graphql/queries/partner-activity.ts
+- [x] src/graphql/queries/partner-detail.ts
+- [x] src/graphql/queries/permission-catalog.ts
+- [x] src/graphql/queries/plan-catalog.ts
+- [x] src/graphql/queries/plan-downgrade-overrun.ts
+- [x] src/graphql/queries/restorable-workspace.ts
+- [x] src/graphql/queries/role-assigned-event-memberships.ts
+- [x] src/graphql/queries/role-assigned-invitations.ts
+- [x] src/graphql/queries/role-assigned-members.ts
+- [x] src/graphql/queries/role.ts
+- [x] src/graphql/queries/roles.ts
+- [x] src/graphql/queries/workspace-activity.ts
+- [x] src/graphql/queries/workspace-billing-invoices.ts
+- [x] src/graphql/queries/workspace-billing-usage.ts
+- [x] src/graphql/queries/workspace-billing.ts
+- [x] src/graphql/queries/workspace-by-slug.ts
+- [x] src/graphql/queries/workspace-member-activity.ts
+- [x] src/graphql/queries/workspace-members.ts
+- [x] src/graphql/queries/workspace-partners.ts
+- [x] src/graphql/queries/workspace-role-options.ts
+- [x] src/graphql/queries/workspace-settings.ts
+- [x] src/lib/api-url.ts
+- [x] src/lib/app-error.ts
+- [x] src/lib/aria.ts
+- [x] src/lib/auth-route-guards.ts
+- [x] src/lib/csrf.ts
+- [x] src/lib/env.ts
+- [x] src/lib/form-errors.ts
+- [x] src/lib/format-date.ts
+- [x] src/lib/graphql-result.ts
+- [x] src/lib/graphql.ts
+- [x] src/lib/index-redirect.ts
+- [x] src/lib/permissions.ts
+- [x] src/lib/preload-error.ts
+- [x] src/lib/routes.ts
+- [x] src/lib/safe-next.ts
+- [x] src/lib/sortable-list-reorder.ts
+- [x] src/lib/storage.ts
+- [x] src/lib/theme.ts
+- [x] src/lib/urql-client.ts
+- [x] src/lib/zod-resolver.ts
+- [x] src/modules/account/api/session-mutation-refetch.ts
+- [x] src/modules/account/lib/account-dialog-router.ts
+- [x] src/modules/account/lib/account-dialog-search.ts
+- [x] src/modules/account/lib/account-error-map.ts
+- [x] src/modules/account/lib/email-change-pending.ts
+- [x] src/modules/account/lib/email-preferences-state.ts
+- [x] src/modules/account/lib/format-session-row.ts
+- [x] src/modules/account/lib/google-disconnect-error-map.ts
+- [x] src/modules/account/lib/parse-user-agent.ts
+- [x] src/modules/account/lib/password-change-form.ts
+- [x] src/modules/account/lib/profile-form-helpers.ts
+- [x] src/modules/account/lib/session-error-map.ts
+- [x] src/modules/account/lib/timezone-options.ts
+- [x] src/modules/attendees/lib/assigned-item-display.ts
+- [x] src/modules/attendees/lib/attendee-detail-fields.ts
+- [x] src/modules/attendees/lib/attendee-detail-records.ts
+- [x] src/modules/attendees/lib/attendee-detail-status.ts
+- [x] src/modules/attendees/lib/attendee-filter-chips.ts
+- [x] src/modules/attendees/lib/attendee-form-model.ts
+- [x] src/modules/attendees/lib/attendee-list-row-presentation.ts
+- [x] src/modules/attendees/lib/attendee-list-search.ts
+- [x] src/modules/attendees/lib/attendee-note-form.ts
+- [x] src/modules/attendees/lib/attendee-note-timestamp.ts
+- [x] src/modules/attendees/lib/drawer-focus.ts
+- [x] src/modules/attendees/lib/eligible-items.ts
+- [x] src/modules/attendees/lib/inline-edit.ts
+- [x] src/modules/attendees/lib/parse-attendee-route.ts
+- [x] src/modules/attendees/lib/permissions.ts
+- [x] src/modules/attendees/lib/related-attendee-picker.ts
+- [x] src/modules/attendees/lib/relation-type.ts
+- [x] src/modules/attendees/lib/status-groups.ts
+- [x] src/modules/auth/lib/app-bootstrap-state.ts
+- [x] src/modules/auth/lib/auth-boundary.ts
+- [x] src/modules/auth/lib/cancel-email-change-landing-state.ts
+- [x] src/modules/auth/lib/google-oauth-url.ts
+- [x] src/modules/auth/lib/parse-full-name.ts
+- [x] src/modules/auth/lib/password-reset-form.ts
+- [x] src/modules/auth/lib/verify-email-landing-state.ts
+- [x] src/modules/events/create-event/constants.ts
+- [x] src/modules/events/create-event/create-event-payload.ts
+- [x] src/modules/events/create-event/create-event-readiness.ts
+- [x] src/modules/events/create-event/lib/item-category-icon.ts
+- [x] src/modules/events/create-event/test-builders.ts
+- [x] src/modules/events/create-event/types.ts
+- [x] src/modules/events/lib/event-date-chip.ts
+- [x] src/modules/events/lib/event-date-draft.ts
+- [x] src/modules/events/lib/event-date-form.ts
+- [x] src/modules/events/lib/event-date-refresh.ts
+- [x] src/modules/events/lib/event-display.ts
+- [x] src/modules/events/lib/event-lifecycle-actions.ts
+- [x] src/modules/events/lib/event-list-pages.ts
+- [x] src/modules/events/lib/event-list-search.ts
+- [x] src/modules/events/lib/event-membership-display.ts
+- [x] src/modules/events/lib/event-membership-error-map.ts
+- [x] src/modules/events/lib/event-membership-options.ts
+- [x] src/modules/events/lib/event-nav-active.ts
+- [x] src/modules/events/lib/event-nav-items.ts
+- [x] src/modules/events/lib/event-settings-autosave.ts
+- [x] src/modules/events/lib/event-slug-route.ts
+- [x] src/modules/events/lib/format-event-display.ts
+- [x] src/modules/guestlists/components/types.ts
+- [x] src/modules/guestlists/lib/custom-field-form.ts
+- [x] src/modules/guestlists/lib/guestlist-detail-form.ts
+- [x] src/modules/guestlists/lib/guestlist-form.ts
+- [x] src/modules/guestlists/lib/guestlist-route-state.ts
+- [x] src/modules/invite/lib/email.ts
+- [x] src/modules/invite/lib/next-token.ts
+- [x] src/modules/items/components/constants.ts
+- [x] src/modules/items/components/types.ts
+- [x] src/modules/items/lib/applies-to-helpers.ts
+- [x] src/modules/items/lib/guestlist-targeting.ts
+- [x] src/modules/items/lib/id-selection.ts
+- [x] src/modules/items/lib/item-detail-form.ts
+- [x] src/modules/items/lib/item-labels.ts
+- [x] src/modules/items/lib/item-list-state.ts
+- [x] src/modules/items/lib/item-route-state.ts
+- [x] src/modules/items/lib/item-rule-form.ts
+- [x] src/modules/items/lib/item-settings-model.ts
+- [x] src/modules/items/lib/quantity-limit.ts
+- [x] src/modules/items/lib/sort-items.ts
+- [x] src/modules/partners/lib/format-last-updated.ts
+- [x] src/modules/partners/lib/parse-partner-route.ts
+- [x] src/modules/partners/lib/partner-badges.ts
+- [x] src/modules/partners/lib/partner-form.ts
+- [x] src/modules/partners/lib/partner-list-filtering.ts
+- [x] src/modules/partners/lib/partner-row-model.ts
+- [x] src/modules/partners/lib/partner-types.ts
+- [x] src/modules/workspaces/access/lib/all-events-collapse.ts
+- [x] src/modules/workspaces/access/lib/event-access-options.ts
+- [x] src/modules/workspaces/access/lib/role-visibility.ts
+- [x] src/modules/workspaces/activity/lib/activity-feed.ts
+- [x] src/modules/workspaces/activity/lib/activity-filter-options.ts
+- [x] src/modules/workspaces/activity/lib/activity-format.ts
+- [x] src/modules/workspaces/activity/lib/activity-grouping.ts
+- [x] src/modules/workspaces/activity/lib/activity-model.ts
+- [x] src/modules/workspaces/activity/lib/activity-search.ts
+- [x] src/modules/workspaces/activity/lib/activity-type-display.ts
+- [x] src/modules/workspaces/billing/components/change-plan-modal.types.ts
+- [x] src/modules/workspaces/billing/lib/billing-change-plan-flow.ts
+- [x] src/modules/workspaces/billing/lib/billing-error-map.ts
+- [x] src/modules/workspaces/billing/lib/billing-permissions.ts
+- [x] src/modules/workspaces/billing/lib/billing-pricing-config.ts
+- [x] src/modules/workspaces/billing/lib/billing-route.ts
+- [x] src/modules/workspaces/billing/lib/billing-settings-cta-layout.ts
+- [x] src/modules/workspaces/billing/lib/calculate-savings-percentage.ts
+- [x] src/modules/workspaces/billing/lib/change-plan-modal-display.ts
+- [x] src/modules/workspaces/billing/lib/change-plan-modal-target.ts
+- [x] src/modules/workspaces/billing/lib/checkout-return-poller.ts
+- [x] src/modules/workspaces/billing/lib/current-plan-fields.ts
+- [x] src/modules/workspaces/billing/lib/enterprise-contact.ts
+- [x] src/modules/workspaces/billing/lib/format-billing-date.ts
+- [x] src/modules/workspaces/billing/lib/format-limit.ts
+- [x] src/modules/workspaces/billing/lib/format-plan-price.ts
+- [x] src/modules/workspaces/billing/lib/format-status-banner.ts
+- [x] src/modules/workspaces/billing/lib/format-status-label.ts
+- [x] src/modules/workspaces/billing/lib/invoice-pagination-state.ts
+- [x] src/modules/workspaces/billing/lib/parse-checkout-redirect-params.ts
+- [x] src/modules/workspaces/billing/lib/plan-card-cta-state.ts
+- [x] src/modules/workspaces/billing/lib/plan-key.ts
+- [x] src/modules/workspaces/billing/lib/plan-limit-error.ts
+- [x] src/modules/workspaces/billing/lib/safe-external-navigate.ts
+- [x] src/modules/workspaces/billing/lib/usage-limit-rows.ts
+- [x] src/modules/workspaces/billing/lib/usage-progress-percentage.ts
+- [x] src/modules/workspaces/billing/lib/usage-row-flag.ts
+- [x] src/modules/workspaces/invitations/lib/build-grant-replacement-payload.ts
+- [x] src/modules/workspaces/invitations/lib/classify-invitation-event-grant.ts
+- [x] src/modules/workspaces/invitations/lib/invite-error-map.ts
+- [x] src/modules/workspaces/invitations/lib/invite-event-grant-draft.ts
+- [x] src/modules/workspaces/invitations/lib/invite-event-grant-payload.ts
+- [x] src/modules/workspaces/lib/workspace-selection.ts
+- [x] src/modules/workspaces/lib/workspace-slug-sync.ts
+- [x] src/modules/workspaces/members/lib/event-role-change-plan.ts
+- [x] src/modules/workspaces/members/lib/format-invite.ts
+- [x] src/modules/workspaces/members/lib/leave-workspace.ts
+- [x] src/modules/workspaces/members/lib/member-activity.ts
+- [x] src/modules/workspaces/members/lib/member-error-map.ts
+- [x] src/modules/workspaces/members/lib/member-list-filtering.ts
+- [x] src/modules/workspaces/members/lib/member-row-model.ts
+- [x] src/modules/workspaces/members/lib/members-list-search.ts
+- [x] src/modules/workspaces/members/lib/parse-member-route.ts
+- [x] src/modules/workspaces/members/lib/role-swatch.ts
+- [x] src/modules/workspaces/members/lib/transfer-ownership.ts
+- [x] src/modules/workspaces/roles/lib/delete-role-branch.ts
+- [x] src/modules/workspaces/roles/lib/duplicate-name-suffix.ts
+- [x] src/modules/workspaces/roles/lib/parse-role-route.ts
+- [x] src/modules/workspaces/roles/lib/permission-copy.ts
+- [x] src/modules/workspaces/roles/lib/permission-draft-editor-model.ts
+- [x] src/modules/workspaces/roles/lib/permission-set-diff.ts
+- [x] src/modules/workspaces/roles/lib/role-detail-formatting.ts
+- [x] src/modules/workspaces/roles/lib/role-display.ts
+- [x] src/modules/workspaces/roles/lib/role-error-map.ts
+- [x] src/modules/workspaces/roles/lib/role-permission-count.ts
+- [x] src/modules/workspaces/roles/lib/scope-aware-key-filter.ts
+- [x] src/modules/workspaces/settings/lib/deactivate-workspace-confirmation.ts
+- [x] src/modules/workspaces/settings/lib/settings-route-shell.ts
+- [x] src/modules/workspaces/settings/lib/time-region-preferences.ts
+- [x] src/modules/workspaces/settings/lib/workspace-closed-route.ts
+- [x] src/modules/workspaces/settings/lib/workspace-lifecycle-error-map.ts
+- [x] src/modules/workspaces/settings/lib/workspace-settings-autosave.ts
+- [x] src/storybook/mocks/data.ts
+- [x] src/storybook/mocks/factories.ts
+- [x] src/storybook/types.ts
+- [x] src/storybook/utils/createMockSession.ts
+- [x] src/storybook/workspace-pane-assertions.ts
+- [x] src/styles.css
 
 ### Schemas/validation
 
-- [ ] src/modules/account/lib/avatar-file-validation.ts
-- [ ] src/modules/items/components/item-validation-message.tsx
-- [ ] src/modules/workspaces/lib/create-workspace-form-schema.ts
+- [x] src/modules/account/lib/avatar-file-validation.ts
+- [x] src/modules/items/components/item-validation-message.tsx
+- [x] src/modules/workspaces/lib/create-workspace-form-schema.ts
 
 ### Tests
 
-- [ ] src/app/router.test.ts
-- [ ] src/components/data-display/avatar.test.ts
-- [ ] src/components/data-display/payment-card-brand-icon.test.ts
-- [ ] src/components/data-display/UrlSlugPreview.stories.tsx
-- [ ] src/components/drawer/DrawerSection.stories.tsx
-- [ ] src/components/drawer/DrawerTabLink.stories.tsx
-- [ ] src/components/drawer/MemberDrawerHeader.stories.tsx
-- [ ] src/components/drawer/MemberDrawerRoleCard.stories.tsx
-- [ ] src/components/drawer/MemberDrawerStatus.stories.tsx
-- [ ] src/components/form/DangerActionButton.stories.tsx
-- [ ] src/components/form/use-autosave-form.test.ts
-- [ ] src/components/layout/SettingsWorkspaceTopbar.stories.tsx
-- [ ] src/components/layout/WorkspaceDetailLayout.stories.tsx
-- [ ] src/components/layout/WorkspaceListSearchAndTabs.stories.tsx
-- [ ] src/components/routing/ButtonLink.stories.tsx
-- [ ] src/components/routing/RouteErrorState.stories.tsx
-- [ ] src/components/routing/RouteNotFoundState.stories.tsx
-- [ ] src/components/routing/UnfinishedRouteState.stories.tsx
-- [ ] src/components/shell/route-shell.test.ts
-- [ ] src/components/shell/ShellBreadcrumbs.stories.tsx
-- [ ] src/components/shell/SidebarNav.stories.tsx
-- [ ] src/components/shell/WorkspaceSwitcher.stories.tsx
-- [ ] src/lib/api-url.test.ts
-- [ ] src/lib/app-error.test.ts
-- [ ] src/lib/aria.test.ts
-- [ ] src/lib/auth-route-guards.test.ts
-- [ ] src/lib/csrf.test.ts
-- [ ] src/lib/form-errors.test.ts
-- [ ] src/lib/format-date.test.ts
-- [ ] src/lib/graphql-result.test.ts
-- [ ] src/lib/index-redirect.test.ts
-- [ ] src/lib/permissions.test.ts
-- [ ] src/lib/preload-error.test.ts
-- [ ] src/lib/safe-next.test.ts
-- [ ] src/lib/sortable-list-reorder.test.ts
-- [ ] src/lib/storage.test.ts
-- [ ] src/lib/urql-client.test.ts
-- [ ] src/modules/account/api/session-mutation-refetch.test.ts
-- [ ] src/modules/account/lib/account-dialog-search.test.ts
-- [ ] src/modules/account/lib/account-error-map.test.ts
-- [ ] src/modules/account/lib/avatar-file-validation.test.ts
-- [ ] src/modules/account/lib/email-change-pending.test.ts
-- [ ] src/modules/account/lib/email-preferences-state.test.ts
-- [ ] src/modules/account/lib/format-session-row.test.ts
-- [ ] src/modules/account/lib/google-disconnect-error-map.test.ts
-- [ ] src/modules/account/lib/parse-user-agent.test.ts
-- [ ] src/modules/account/lib/password-change-form.test.ts
-- [ ] src/modules/account/lib/profile-form-helpers.test.ts
-- [ ] src/modules/account/lib/session-error-map.test.ts
-- [ ] src/modules/attendees/api/assigned-items-permissions.test.ts
-- [ ] src/modules/attendees/components/attendee-assigned-items-section.stories.tsx
-- [ ] src/modules/attendees/components/attendee-detail-drawer.stories.tsx
-- [ ] src/modules/attendees/components/attendee-overview-tab.stories.tsx
-- [ ] src/modules/attendees/components/attendees-list-view.stories.tsx
-- [ ] src/modules/attendees/lib/attendee-detail-fields.test.ts
-- [ ] src/modules/attendees/lib/attendee-filter-chips.test.ts
-- [ ] src/modules/attendees/lib/attendee-form-model.test.ts
-- [ ] src/modules/attendees/lib/attendee-list-row-presentation.test.ts
-- [ ] src/modules/attendees/lib/attendee-list-search.test.ts
-- [ ] src/modules/attendees/lib/attendee-note-form.test.ts
-- [ ] src/modules/attendees/lib/drawer-focus.test.ts
-- [ ] src/modules/attendees/lib/eligible-items.test.ts
-- [ ] src/modules/attendees/lib/inline-edit.test.ts
-- [ ] src/modules/attendees/lib/parse-attendee-route.test.ts
-- [ ] src/modules/attendees/lib/permissions.test.ts
-- [ ] src/modules/attendees/lib/related-attendee-picker.test.ts
-- [ ] src/modules/attendees/lib/relation-type.test.ts
-- [ ] src/modules/attendees/lib/status-groups.test.ts
-- [ ] src/modules/auth/components/AuthCard.stories.tsx
-- [ ] src/modules/auth/components/AuthInputField.stories.tsx
-- [ ] src/modules/auth/components/AuthLayout.stories.tsx
-- [ ] src/modules/auth/components/AuthLegalLinks.stories.tsx
-- [ ] src/modules/auth/components/GoogleOAuthButton.stories.tsx
-- [ ] src/modules/auth/components/StatusFeedbackCard.stories.tsx
-- [ ] src/modules/auth/lib/app-bootstrap-state.test.ts
-- [ ] src/modules/auth/lib/auth-boundary.test.ts
-- [ ] src/modules/auth/lib/cancel-email-change-landing-state.test.ts
-- [ ] src/modules/auth/lib/google-oauth-url.test.ts
-- [ ] src/modules/auth/lib/parse-full-name.test.ts
-- [ ] src/modules/auth/lib/password-reset-form.test.ts
-- [ ] src/modules/auth/lib/verify-email-landing-state.test.ts
-- [ ] src/modules/events/components/ChipButton.stories.tsx
-- [ ] src/modules/events/components/event-nav-attendees-section.stories.tsx
-- [ ] src/modules/events/components/EventArchivedBanner.stories.tsx
-- [ ] src/modules/events/components/EventDateRangesSection.stories.tsx
-- [ ] src/modules/events/components/EventDateRow.stories.tsx
-- [ ] src/modules/events/components/EventGeneralSettingsView.stories.tsx
-- [ ] src/modules/events/components/EventMembershipRow.stories.tsx
-- [ ] src/modules/events/components/EventMembersView.stories.tsx
-- [ ] src/modules/events/components/EventSidebarSkeleton.stories.tsx
-- [ ] src/modules/events/components/EventsMobileRow.stories.tsx
-- [ ] src/modules/events/components/EventsToolbar.stories.tsx
-- [ ] src/modules/events/components/EventSwitcher.stories.tsx
-- [ ] src/modules/events/components/EventTimezoneSelect.stories.tsx
-- [ ] src/modules/events/components/QuickAddTray.stories.tsx
-- [ ] src/modules/events/components/RowActions.stories.tsx
-- [ ] src/modules/events/components/ShowDayToggle.stories.tsx
-- [ ] src/modules/events/create-event/components/AppliesToControl.stories.tsx
-- [ ] src/modules/events/create-event/components/CreateEventFooter.stories.tsx
-- [ ] src/modules/events/create-event/components/EventCreateBasicsSection.stories.tsx
-- [ ] src/modules/events/create-event/components/EventCreateDatesSection.stories.tsx
-- [ ] src/modules/events/create-event/components/EventCreateGuestlistRow.stories.tsx
-- [ ] src/modules/events/create-event/components/EventCreateGuestlistsSection.stories.tsx
-- [ ] src/modules/events/create-event/components/EventCreateItemRow.stories.tsx
-- [ ] src/modules/events/create-event/components/EventCreateItemsSection.stories.tsx
-- [ ] src/modules/events/create-event/components/SectionPill.stories.tsx
-- [ ] src/modules/events/create-event/components/SectionPlaceholderRow.stories.tsx
-- [ ] src/modules/events/create-event/create-event-payload.test.ts
-- [ ] src/modules/events/create-event/create-event-readiness.test.ts
-- [ ] src/modules/events/lib/event-date-chip.test.ts
-- [ ] src/modules/events/lib/event-date-draft.test.ts
-- [ ] src/modules/events/lib/event-date-form.test.ts
-- [ ] src/modules/events/lib/event-date-refresh.test.ts
-- [ ] src/modules/events/lib/event-display.test.ts
-- [ ] src/modules/events/lib/event-lifecycle-actions.test.ts
-- [ ] src/modules/events/lib/event-list-pages.test.ts
-- [ ] src/modules/events/lib/event-list-search.test.ts
-- [ ] src/modules/events/lib/event-membership-display.test.ts
-- [ ] src/modules/events/lib/event-membership-options.test.ts
-- [ ] src/modules/events/lib/event-nav-active.test.ts
-- [ ] src/modules/events/lib/event-nav-items.test.ts
-- [ ] src/modules/events/lib/event-settings-autosave.test.ts
-- [ ] src/modules/events/lib/event-slug-route.test.ts
-- [ ] src/modules/events/lib/format-event-display.test.ts
-- [ ] src/modules/guestlists/components/CustomFieldDrawer.stories.tsx
-- [ ] src/modules/guestlists/components/CustomFieldsTab.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistDetailHeader.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistDetailPanel.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistEmptyState.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistListPanel.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistListRow.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistStatusBadge.stories.tsx
-- [ ] src/modules/guestlists/components/GuestlistsView.stories.tsx
-- [ ] src/modules/guestlists/lib/custom-field-form.test.ts
-- [ ] src/modules/guestlists/lib/guestlist-detail-form.test.ts
-- [ ] src/modules/guestlists/lib/guestlist-form.test.ts
-- [ ] src/modules/guestlists/lib/guestlist-route-state.test.ts
-- [ ] src/modules/invite/lib/email.test.ts
-- [ ] src/modules/invite/lib/next-token.test.ts
-- [ ] src/modules/items/components/ItemActionBar.stories.tsx
-- [ ] src/modules/items/components/ItemAssignmentRulesSection.stories.tsx
-- [ ] src/modules/items/components/ItemAvailabilitySection.stories.tsx
-- [ ] src/modules/items/components/ItemDetailsForm.stories.tsx
-- [ ] src/modules/items/components/ItemEditorHeader.stories.tsx
-- [ ] src/modules/items/components/ItemEditorPanel.stories.tsx
-- [ ] src/modules/items/components/ItemEditorTabs.stories.tsx
-- [ ] src/modules/items/components/ItemLimitsSection.stories.tsx
-- [ ] src/modules/items/components/ItemListRow.stories.tsx
-- [ ] src/modules/items/components/ItemMoreActionsMenu.stories.tsx
-- [ ] src/modules/items/components/ItemRulesTab.stories.tsx
-- [ ] src/modules/items/components/ItemsEmptyState.stories.tsx
-- [ ] src/modules/items/components/ItemsListHeader.stories.tsx
-- [ ] src/modules/items/components/ItemsListPanel.stories.tsx
-- [ ] src/modules/items/components/ItemsSkeletonState.stories.tsx
-- [ ] src/modules/items/components/ItemsView.stories.tsx
-- [ ] src/modules/items/components/ItemValidationMessage.stories.tsx
-- [ ] src/modules/items/components/ItemVisibilitySection.stories.tsx
-- [ ] src/modules/items/lib/applies-to-helpers.test.ts
-- [ ] src/modules/items/lib/guestlist-targeting.test.ts
-- [ ] src/modules/items/lib/item-detail-form.test.ts
-- [ ] src/modules/items/lib/item-list-state.test.ts
-- [ ] src/modules/items/lib/item-route-state.test.ts
-- [ ] src/modules/items/lib/item-rule-form.test.ts
-- [ ] src/modules/items/lib/item-settings-model.test.ts
-- [ ] src/modules/items/lib/quantity-limit.test.ts
-- [ ] src/modules/items/lib/sort-items.test.ts
-- [ ] src/modules/partners/components/PartnerDrawerFrame.stories.tsx
-- [ ] src/modules/partners/components/PartnersListView.stories.tsx
-- [ ] src/modules/partners/lib/format-last-updated.test.ts
-- [ ] src/modules/partners/lib/parse-partner-route.test.ts
-- [ ] src/modules/partners/lib/partner-form.test.ts
-- [ ] src/modules/partners/lib/partner-list-filtering.test.ts
-- [ ] src/modules/partners/lib/partner-row-model.test.ts
-- [ ] src/modules/workspaces/access/lib/all-events-collapse.test.ts
-- [ ] src/modules/workspaces/access/lib/event-access-options.test.ts
-- [ ] src/modules/workspaces/access/lib/role-visibility.test.ts
-- [ ] src/modules/workspaces/activity/components/ActivityEmptyState.stories.tsx
-- [ ] src/modules/workspaces/activity/components/ActivityFilterControls.stories.tsx
-- [ ] src/modules/workspaces/activity/components/ActivityRow.stories.tsx
-- [ ] src/modules/workspaces/activity/components/ActivityTimeline.stories.tsx
-- [ ] src/modules/workspaces/activity/components/WorkspaceActivityView.stories.tsx
-- [ ] src/modules/workspaces/activity/lib/activity-feed.test.ts
-- [ ] src/modules/workspaces/activity/lib/activity-grouping.test.ts
-- [ ] src/modules/workspaces/activity/lib/activity-search.test.ts
-- [ ] src/modules/workspaces/activity/lib/activity-type-display.test.ts
-- [ ] src/modules/workspaces/billing/components/alert-message-billing-tones.test.ts
-- [ ] src/modules/workspaces/billing/components/BillingIntervalToggle.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingPageSkeleton.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingSettingsView.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingStatusBadge.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingSuccessConfirmed.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingSuccessPending.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingSuccessSurface.stories.tsx
-- [ ] src/modules/workspaces/billing/components/BillingSuccessView.stories.tsx
-- [ ] src/modules/workspaces/billing/components/CancelingNotice.stories.tsx
-- [ ] src/modules/workspaces/billing/components/ChangePlanModal.stories.tsx
-- [ ] src/modules/workspaces/billing/components/ChangePlanModalContent.stories.tsx
-- [ ] src/modules/workspaces/billing/components/CurrentPlanCard.stories.tsx
-- [ ] src/modules/workspaces/billing/components/DowngradeWarning.stories.tsx
-- [ ] src/modules/workspaces/billing/components/EnterprisePlanCard.stories.tsx
-- [ ] src/modules/workspaces/billing/components/FeatureComparisonAccordion.stories.tsx
-- [ ] src/modules/workspaces/billing/components/FeatureComparisonTable.stories.tsx
-- [ ] src/modules/workspaces/billing/components/FreeLimitsReachingBanner.stories.tsx
-- [ ] src/modules/workspaces/billing/components/InvoiceList.stories.tsx
-- [ ] src/modules/workspaces/billing/components/InvoiceRow.stories.tsx
-- [ ] src/modules/workspaces/billing/components/OverLimitBanner.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PastDueBanner.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PaymentAndInvoicesSection.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PendingChangeNotice.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PlanCard.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PlanLimitUpgradePrompt.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PlansPricingView.stories.tsx
-- [ ] src/modules/workspaces/billing/components/PortalRetryAlert.stories.tsx
-- [ ] src/modules/workspaces/billing/components/ReadOnlyBillingNotice.stories.tsx
-- [ ] src/modules/workspaces/billing/components/UsageLimitRow.stories.tsx
-- [ ] src/modules/workspaces/billing/components/UsageSummaryPanel.stories.tsx
-- [ ] src/modules/workspaces/billing/lib/billing-change-plan-flow.test.ts
-- [ ] src/modules/workspaces/billing/lib/billing-error-map.test.ts
-- [ ] src/modules/workspaces/billing/lib/billing-overview-copy.test.ts
-- [ ] src/modules/workspaces/billing/lib/billing-permissions.test.ts
-- [ ] src/modules/workspaces/billing/lib/billing-pricing-config.test.ts
-- [ ] src/modules/workspaces/billing/lib/billing-route.test.ts
-- [ ] src/modules/workspaces/billing/lib/billing-settings-cta-layout.test.ts
-- [ ] src/modules/workspaces/billing/lib/calculate-savings-percentage.test.ts
-- [ ] src/modules/workspaces/billing/lib/change-plan-modal-display.test.ts
-- [ ] src/modules/workspaces/billing/lib/change-plan-modal-target.test.ts
-- [ ] src/modules/workspaces/billing/lib/checkout-return-poller.test.ts
-- [ ] src/modules/workspaces/billing/lib/current-plan-fields.test.ts
-- [ ] src/modules/workspaces/billing/lib/enterprise-contact.test.ts
-- [ ] src/modules/workspaces/billing/lib/format-billing-date.test.ts
-- [ ] src/modules/workspaces/billing/lib/format-limit.test.ts
-- [ ] src/modules/workspaces/billing/lib/format-plan-price.test.ts
-- [ ] src/modules/workspaces/billing/lib/format-status-banner.test.ts
-- [ ] src/modules/workspaces/billing/lib/format-status-label.test.ts
-- [ ] src/modules/workspaces/billing/lib/invoice-pagination-state.test.ts
-- [ ] src/modules/workspaces/billing/lib/parse-checkout-redirect-params.test.ts
-- [ ] src/modules/workspaces/billing/lib/plan-card-cta-state.test.ts
-- [ ] src/modules/workspaces/billing/lib/plan-limit-error.test.ts
-- [ ] src/modules/workspaces/billing/lib/safe-external-navigate.test.ts
-- [ ] src/modules/workspaces/billing/lib/usage-limit-rows.test.ts
-- [ ] src/modules/workspaces/billing/lib/usage-progress-percentage.test.ts
-- [ ] src/modules/workspaces/billing/lib/usage-row-flag.test.ts
-- [ ] src/modules/workspaces/invitations/components/InvitationEventAccessEditor.stories.tsx
-- [ ] src/modules/workspaces/invitations/lib/build-grant-replacement-payload.test.ts
-- [ ] src/modules/workspaces/invitations/lib/classify-invitation-event-grant.test.ts
-- [ ] src/modules/workspaces/invitations/lib/invite-error-map.test.ts
-- [ ] src/modules/workspaces/invitations/lib/invite-event-grant-draft.test.ts
-- [ ] src/modules/workspaces/invitations/lib/invite-event-grant-payload.test.ts
-- [ ] src/modules/workspaces/lib/create-workspace-form-schema.test.ts
-- [ ] src/modules/workspaces/lib/workspace-selection.test.ts
-- [ ] src/modules/workspaces/lib/workspace-slug-sync.test.ts
-- [ ] src/modules/workspaces/members/components/MemberActivityTab.stories.tsx
-- [ ] src/modules/workspaces/members/components/MemberDetailDrawer.stories.tsx
-- [ ] src/modules/workspaces/members/components/MemberDetailsTab.stories.tsx
-- [ ] src/modules/workspaces/members/components/MemberEventAccessCard.stories.tsx
-- [ ] src/modules/workspaces/members/components/MembersListTable.stories.tsx
-- [ ] src/modules/workspaces/members/components/MembersListToolbar.stories.tsx
-- [ ] src/modules/workspaces/members/components/MembersListView.stories.tsx
-- [ ] src/modules/workspaces/members/lib/event-role-change-plan.test.ts
-- [ ] src/modules/workspaces/members/lib/format-invite.test.ts
-- [ ] src/modules/workspaces/members/lib/leave-workspace.test.ts
-- [ ] src/modules/workspaces/members/lib/member-activity.test.ts
-- [ ] src/modules/workspaces/members/lib/member-error-map.test.ts
-- [ ] src/modules/workspaces/members/lib/member-list-filtering.test.ts
-- [ ] src/modules/workspaces/members/lib/member-row-model.test.ts
-- [ ] src/modules/workspaces/members/lib/members-list-search.test.ts
-- [ ] src/modules/workspaces/members/lib/parse-member-route.test.ts
-- [ ] src/modules/workspaces/members/lib/role-swatch.test.ts
-- [ ] src/modules/workspaces/members/lib/transfer-ownership.test.ts
-- [ ] src/modules/workspaces/members/lib/workspace-ownership-error-map.test.ts
-- [ ] src/modules/workspaces/roles/components/PermissionDraftEditor.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleBadges.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleCreateDrawer.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleDeleteAction.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleDetailAssignedUsersTab.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleDetailDrawer.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleDetailOverviewTab.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RoleDetailPermissionsTab.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RolesSettingsFilters.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RolesSettingsTable.stories.tsx
-- [ ] src/modules/workspaces/roles/components/RolesSettingsView.stories.tsx
-- [ ] src/modules/workspaces/roles/lib/delete-role-branch.test.ts
-- [ ] src/modules/workspaces/roles/lib/duplicate-name-suffix.test.ts
-- [ ] src/modules/workspaces/roles/lib/parse-role-route.test.ts
-- [ ] src/modules/workspaces/roles/lib/permission-copy.test.ts
-- [ ] src/modules/workspaces/roles/lib/permission-draft-editor-model.test.ts
-- [ ] src/modules/workspaces/roles/lib/permission-set-diff.test.ts
-- [ ] src/modules/workspaces/roles/lib/role-detail-formatting.test.ts
-- [ ] src/modules/workspaces/roles/lib/role-display.test.ts
-- [ ] src/modules/workspaces/roles/lib/role-error-map.test.ts
-- [ ] src/modules/workspaces/roles/lib/role-permission-count.test.ts
-- [ ] src/modules/workspaces/roles/lib/scope-aware-key-filter.test.ts
-- [ ] src/modules/workspaces/settings/components/DangerZoneSection.stories.tsx
-- [ ] src/modules/workspaces/settings/components/DeactivateWorkspaceDialog.stories.tsx
-- [ ] src/modules/workspaces/settings/components/SlugChangeConfirmDialog.stories.tsx
-- [ ] src/modules/workspaces/settings/components/TimeRegionSection.stories.tsx
-- [ ] src/modules/workspaces/settings/components/TransferOwnershipSettingsDialog.stories.tsx
-- [ ] src/modules/workspaces/settings/components/WorkspaceLogoControl.stories.tsx
-- [ ] src/modules/workspaces/settings/components/WorkspaceSettingsForm.stories.tsx
-- [ ] src/modules/workspaces/settings/lib/deactivate-workspace-confirmation.test.ts
-- [ ] src/modules/workspaces/settings/lib/settings-route-shell.test.ts
-- [ ] src/modules/workspaces/settings/lib/time-region-preferences.test.ts
-- [ ] src/modules/workspaces/settings/lib/workspace-closed-route.test.ts
-- [ ] src/modules/workspaces/settings/lib/workspace-lifecycle-error-map.test.ts
-- [ ] src/modules/workspaces/settings/lib/workspace-settings-autosave.test.ts
-- [ ] src/routes/_auth/-verify-email-search.test.ts
+- [x] src/app/router.test.ts
+- [x] src/components/data-display/avatar.test.ts
+- [x] src/components/data-display/payment-card-brand-icon.test.ts
+- [x] src/components/data-display/UrlSlugPreview.stories.tsx
+- [x] src/components/drawer/DrawerSection.stories.tsx
+- [x] src/components/drawer/DrawerTabLink.stories.tsx
+- [x] src/components/drawer/MemberDrawerHeader.stories.tsx
+- [x] src/components/drawer/MemberDrawerRoleCard.stories.tsx
+- [x] src/components/drawer/MemberDrawerStatus.stories.tsx
+- [x] src/components/form/DangerActionButton.stories.tsx
+- [x] src/components/form/use-autosave-form.test.ts
+- [x] src/components/layout/SettingsWorkspaceTopbar.stories.tsx
+- [x] src/components/layout/WorkspaceDetailLayout.stories.tsx
+- [x] src/components/layout/WorkspaceListSearchAndTabs.stories.tsx
+- [x] src/components/routing/ButtonLink.stories.tsx
+- [x] src/components/routing/RouteErrorState.stories.tsx
+- [x] src/components/routing/RouteNotFoundState.stories.tsx
+- [x] src/components/routing/UnfinishedRouteState.stories.tsx
+- [x] src/components/shell/route-shell.test.ts
+- [x] src/components/shell/ShellBreadcrumbs.stories.tsx
+- [x] src/components/shell/SidebarNav.stories.tsx
+- [x] src/components/shell/WorkspaceSwitcher.stories.tsx
+- [x] src/lib/api-url.test.ts
+- [x] src/lib/app-error.test.ts
+- [x] src/lib/aria.test.ts
+- [x] src/lib/auth-route-guards.test.ts
+- [x] src/lib/csrf.test.ts
+- [x] src/lib/form-errors.test.ts
+- [x] src/lib/format-date.test.ts
+- [x] src/lib/graphql-result.test.ts
+- [x] src/lib/index-redirect.test.ts
+- [x] src/lib/permissions.test.ts
+- [x] src/lib/preload-error.test.ts
+- [x] src/lib/safe-next.test.ts
+- [x] src/lib/sortable-list-reorder.test.ts
+- [x] src/lib/storage.test.ts
+- [x] src/lib/urql-client.test.ts
+- [x] src/modules/account/api/session-mutation-refetch.test.ts
+- [x] src/modules/account/lib/account-dialog-search.test.ts
+- [x] src/modules/account/lib/account-error-map.test.ts
+- [x] src/modules/account/lib/avatar-file-validation.test.ts
+- [x] src/modules/account/lib/email-change-pending.test.ts
+- [x] src/modules/account/lib/email-preferences-state.test.ts
+- [x] src/modules/account/lib/format-session-row.test.ts
+- [x] src/modules/account/lib/google-disconnect-error-map.test.ts
+- [x] src/modules/account/lib/parse-user-agent.test.ts
+- [x] src/modules/account/lib/password-change-form.test.ts
+- [x] src/modules/account/lib/profile-form-helpers.test.ts
+- [x] src/modules/account/lib/session-error-map.test.ts
+- [x] src/modules/attendees/api/assigned-items-permissions.test.ts
+- [x] src/modules/attendees/components/attendee-assigned-items-section.stories.tsx
+- [x] src/modules/attendees/components/attendee-detail-drawer.stories.tsx
+- [x] src/modules/attendees/components/attendee-overview-tab.stories.tsx
+- [x] src/modules/attendees/components/attendees-list-view.stories.tsx
+- [x] src/modules/attendees/lib/attendee-detail-fields.test.ts
+- [x] src/modules/attendees/lib/attendee-filter-chips.test.ts
+- [x] src/modules/attendees/lib/attendee-form-model.test.ts
+- [x] src/modules/attendees/lib/attendee-list-row-presentation.test.ts
+- [x] src/modules/attendees/lib/attendee-list-search.test.ts
+- [x] src/modules/attendees/lib/attendee-note-form.test.ts
+- [x] src/modules/attendees/lib/drawer-focus.test.ts
+- [x] src/modules/attendees/lib/eligible-items.test.ts
+- [x] src/modules/attendees/lib/inline-edit.test.ts
+- [x] src/modules/attendees/lib/parse-attendee-route.test.ts
+- [x] src/modules/attendees/lib/permissions.test.ts
+- [x] src/modules/attendees/lib/related-attendee-picker.test.ts
+- [x] src/modules/attendees/lib/relation-type.test.ts
+- [x] src/modules/attendees/lib/status-groups.test.ts
+- [x] src/modules/auth/components/AuthCard.stories.tsx
+- [x] src/modules/auth/components/AuthInputField.stories.tsx
+- [x] src/modules/auth/components/AuthLayout.stories.tsx
+- [x] src/modules/auth/components/AuthLegalLinks.stories.tsx
+- [x] src/modules/auth/components/GoogleOAuthButton.stories.tsx
+- [x] src/modules/auth/components/StatusFeedbackCard.stories.tsx
+- [x] src/modules/auth/lib/app-bootstrap-state.test.ts
+- [x] src/modules/auth/lib/auth-boundary.test.ts
+- [x] src/modules/auth/lib/cancel-email-change-landing-state.test.ts
+- [x] src/modules/auth/lib/google-oauth-url.test.ts
+- [x] src/modules/auth/lib/parse-full-name.test.ts
+- [x] src/modules/auth/lib/password-reset-form.test.ts
+- [x] src/modules/auth/lib/verify-email-landing-state.test.ts
+- [x] src/modules/events/components/ChipButton.stories.tsx
+- [x] src/modules/events/components/event-nav-attendees-section.stories.tsx
+- [x] src/modules/events/components/EventArchivedBanner.stories.tsx
+- [x] src/modules/events/components/EventDateRangesSection.stories.tsx
+- [x] src/modules/events/components/EventDateRow.stories.tsx
+- [x] src/modules/events/components/EventGeneralSettingsView.stories.tsx
+- [x] src/modules/events/components/EventMembershipRow.stories.tsx
+- [x] src/modules/events/components/EventMembersView.stories.tsx
+- [x] src/modules/events/components/EventSidebarSkeleton.stories.tsx
+- [x] src/modules/events/components/EventsMobileRow.stories.tsx
+- [x] src/modules/events/components/EventsToolbar.stories.tsx
+- [x] src/modules/events/components/EventSwitcher.stories.tsx
+- [x] src/modules/events/components/EventTimezoneSelect.stories.tsx
+- [x] src/modules/events/components/QuickAddTray.stories.tsx
+- [x] src/modules/events/components/RowActions.stories.tsx
+- [x] src/modules/events/components/ShowDayToggle.stories.tsx
+- [x] src/modules/events/create-event/components/AppliesToControl.stories.tsx
+- [x] src/modules/events/create-event/components/CreateEventFooter.stories.tsx
+- [x] src/modules/events/create-event/components/EventCreateBasicsSection.stories.tsx
+- [x] src/modules/events/create-event/components/EventCreateDatesSection.stories.tsx
+- [x] src/modules/events/create-event/components/EventCreateGuestlistRow.stories.tsx
+- [x] src/modules/events/create-event/components/EventCreateGuestlistsSection.stories.tsx
+- [x] src/modules/events/create-event/components/EventCreateItemRow.stories.tsx
+- [x] src/modules/events/create-event/components/EventCreateItemsSection.stories.tsx
+- [x] src/modules/events/create-event/components/SectionPill.stories.tsx
+- [x] src/modules/events/create-event/components/SectionPlaceholderRow.stories.tsx
+- [x] src/modules/events/create-event/create-event-payload.test.ts
+- [x] src/modules/events/create-event/create-event-readiness.test.ts
+- [x] src/modules/events/lib/event-date-chip.test.ts
+- [x] src/modules/events/lib/event-date-draft.test.ts
+- [x] src/modules/events/lib/event-date-form.test.ts
+- [x] src/modules/events/lib/event-date-refresh.test.ts
+- [x] src/modules/events/lib/event-display.test.ts
+- [x] src/modules/events/lib/event-lifecycle-actions.test.ts
+- [x] src/modules/events/lib/event-list-pages.test.ts
+- [x] src/modules/events/lib/event-list-search.test.ts
+- [x] src/modules/events/lib/event-membership-display.test.ts
+- [x] src/modules/events/lib/event-membership-options.test.ts
+- [x] src/modules/events/lib/event-nav-active.test.ts
+- [x] src/modules/events/lib/event-nav-items.test.ts
+- [x] src/modules/events/lib/event-settings-autosave.test.ts
+- [x] src/modules/events/lib/event-slug-route.test.ts
+- [x] src/modules/events/lib/format-event-display.test.ts
+- [x] src/modules/guestlists/components/CustomFieldDrawer.stories.tsx
+- [x] src/modules/guestlists/components/CustomFieldsTab.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistDetailHeader.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistDetailPanel.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistEmptyState.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistListPanel.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistListRow.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistStatusBadge.stories.tsx
+- [x] src/modules/guestlists/components/GuestlistsView.stories.tsx
+- [x] src/modules/guestlists/lib/custom-field-form.test.ts
+- [x] src/modules/guestlists/lib/guestlist-detail-form.test.ts
+- [x] src/modules/guestlists/lib/guestlist-form.test.ts
+- [x] src/modules/guestlists/lib/guestlist-route-state.test.ts
+- [x] src/modules/invite/lib/email.test.ts
+- [x] src/modules/invite/lib/next-token.test.ts
+- [x] src/modules/items/components/ItemActionBar.stories.tsx
+- [x] src/modules/items/components/ItemAssignmentRulesSection.stories.tsx
+- [x] src/modules/items/components/ItemAvailabilitySection.stories.tsx
+- [x] src/modules/items/components/ItemDetailsForm.stories.tsx
+- [x] src/modules/items/components/ItemEditorHeader.stories.tsx
+- [x] src/modules/items/components/ItemEditorPanel.stories.tsx
+- [x] src/modules/items/components/ItemEditorTabs.stories.tsx
+- [x] src/modules/items/components/ItemLimitsSection.stories.tsx
+- [x] src/modules/items/components/ItemListRow.stories.tsx
+- [x] src/modules/items/components/ItemMoreActionsMenu.stories.tsx
+- [x] src/modules/items/components/ItemRulesTab.stories.tsx
+- [x] src/modules/items/components/ItemsEmptyState.stories.tsx
+- [x] src/modules/items/components/ItemsListHeader.stories.tsx
+- [x] src/modules/items/components/ItemsListPanel.stories.tsx
+- [x] src/modules/items/components/ItemsSkeletonState.stories.tsx
+- [x] src/modules/items/components/ItemsView.stories.tsx
+- [x] src/modules/items/components/ItemValidationMessage.stories.tsx
+- [x] src/modules/items/components/ItemVisibilitySection.stories.tsx
+- [x] src/modules/items/lib/applies-to-helpers.test.ts
+- [x] src/modules/items/lib/guestlist-targeting.test.ts
+- [x] src/modules/items/lib/item-detail-form.test.ts
+- [x] src/modules/items/lib/item-list-state.test.ts
+- [x] src/modules/items/lib/item-route-state.test.ts
+- [x] src/modules/items/lib/item-rule-form.test.ts
+- [x] src/modules/items/lib/item-settings-model.test.ts
+- [x] src/modules/items/lib/quantity-limit.test.ts
+- [x] src/modules/items/lib/sort-items.test.ts
+- [x] src/modules/partners/components/PartnerDrawerFrame.stories.tsx
+- [x] src/modules/partners/components/PartnersListView.stories.tsx
+- [x] src/modules/partners/lib/format-last-updated.test.ts
+- [x] src/modules/partners/lib/parse-partner-route.test.ts
+- [x] src/modules/partners/lib/partner-form.test.ts
+- [x] src/modules/partners/lib/partner-list-filtering.test.ts
+- [x] src/modules/partners/lib/partner-row-model.test.ts
+- [x] src/modules/workspaces/access/lib/all-events-collapse.test.ts
+- [x] src/modules/workspaces/access/lib/event-access-options.test.ts
+- [x] src/modules/workspaces/access/lib/role-visibility.test.ts
+- [x] src/modules/workspaces/activity/components/ActivityEmptyState.stories.tsx
+- [x] src/modules/workspaces/activity/components/ActivityFilterControls.stories.tsx
+- [x] src/modules/workspaces/activity/components/ActivityRow.stories.tsx
+- [x] src/modules/workspaces/activity/components/ActivityTimeline.stories.tsx
+- [x] src/modules/workspaces/activity/components/WorkspaceActivityView.stories.tsx
+- [x] src/modules/workspaces/activity/lib/activity-feed.test.ts
+- [x] src/modules/workspaces/activity/lib/activity-grouping.test.ts
+- [x] src/modules/workspaces/activity/lib/activity-search.test.ts
+- [x] src/modules/workspaces/activity/lib/activity-type-display.test.ts
+- [x] src/modules/workspaces/billing/components/alert-message-billing-tones.test.ts
+- [x] src/modules/workspaces/billing/components/BillingIntervalToggle.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingPageSkeleton.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingSettingsView.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingStatusBadge.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingSuccessConfirmed.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingSuccessPending.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingSuccessSurface.stories.tsx
+- [x] src/modules/workspaces/billing/components/BillingSuccessView.stories.tsx
+- [x] src/modules/workspaces/billing/components/CancelingNotice.stories.tsx
+- [x] src/modules/workspaces/billing/components/ChangePlanModal.stories.tsx
+- [x] src/modules/workspaces/billing/components/ChangePlanModalContent.stories.tsx
+- [x] src/modules/workspaces/billing/components/CurrentPlanCard.stories.tsx
+- [x] src/modules/workspaces/billing/components/DowngradeWarning.stories.tsx
+- [x] src/modules/workspaces/billing/components/EnterprisePlanCard.stories.tsx
+- [x] src/modules/workspaces/billing/components/FeatureComparisonAccordion.stories.tsx
+- [x] src/modules/workspaces/billing/components/FeatureComparisonTable.stories.tsx
+- [x] src/modules/workspaces/billing/components/FreeLimitsReachingBanner.stories.tsx
+- [x] src/modules/workspaces/billing/components/InvoiceList.stories.tsx
+- [x] src/modules/workspaces/billing/components/InvoiceRow.stories.tsx
+- [x] src/modules/workspaces/billing/components/OverLimitBanner.stories.tsx
+- [x] src/modules/workspaces/billing/components/PastDueBanner.stories.tsx
+- [x] src/modules/workspaces/billing/components/PaymentAndInvoicesSection.stories.tsx
+- [x] src/modules/workspaces/billing/components/PendingChangeNotice.stories.tsx
+- [x] src/modules/workspaces/billing/components/PlanCard.stories.tsx
+- [x] src/modules/workspaces/billing/components/PlanLimitUpgradePrompt.stories.tsx
+- [x] src/modules/workspaces/billing/components/PlansPricingView.stories.tsx
+- [x] src/modules/workspaces/billing/components/PortalRetryAlert.stories.tsx
+- [x] src/modules/workspaces/billing/components/ReadOnlyBillingNotice.stories.tsx
+- [x] src/modules/workspaces/billing/components/UsageLimitRow.stories.tsx
+- [x] src/modules/workspaces/billing/components/UsageSummaryPanel.stories.tsx
+- [x] src/modules/workspaces/billing/lib/billing-change-plan-flow.test.ts
+- [x] src/modules/workspaces/billing/lib/billing-error-map.test.ts
+- [x] src/modules/workspaces/billing/lib/billing-overview-copy.test.ts
+- [x] src/modules/workspaces/billing/lib/billing-permissions.test.ts
+- [x] src/modules/workspaces/billing/lib/billing-pricing-config.test.ts
+- [x] src/modules/workspaces/billing/lib/billing-route.test.ts
+- [x] src/modules/workspaces/billing/lib/billing-settings-cta-layout.test.ts
+- [x] src/modules/workspaces/billing/lib/calculate-savings-percentage.test.ts
+- [x] src/modules/workspaces/billing/lib/change-plan-modal-display.test.ts
+- [x] src/modules/workspaces/billing/lib/change-plan-modal-target.test.ts
+- [x] src/modules/workspaces/billing/lib/checkout-return-poller.test.ts
+- [x] src/modules/workspaces/billing/lib/current-plan-fields.test.ts
+- [x] src/modules/workspaces/billing/lib/enterprise-contact.test.ts
+- [x] src/modules/workspaces/billing/lib/format-billing-date.test.ts
+- [x] src/modules/workspaces/billing/lib/format-limit.test.ts
+- [x] src/modules/workspaces/billing/lib/format-plan-price.test.ts
+- [x] src/modules/workspaces/billing/lib/format-status-banner.test.ts
+- [x] src/modules/workspaces/billing/lib/format-status-label.test.ts
+- [x] src/modules/workspaces/billing/lib/invoice-pagination-state.test.ts
+- [x] src/modules/workspaces/billing/lib/parse-checkout-redirect-params.test.ts
+- [x] src/modules/workspaces/billing/lib/plan-card-cta-state.test.ts
+- [x] src/modules/workspaces/billing/lib/plan-limit-error.test.ts
+- [x] src/modules/workspaces/billing/lib/safe-external-navigate.test.ts
+- [x] src/modules/workspaces/billing/lib/usage-limit-rows.test.ts
+- [x] src/modules/workspaces/billing/lib/usage-progress-percentage.test.ts
+- [x] src/modules/workspaces/billing/lib/usage-row-flag.test.ts
+- [x] src/modules/workspaces/invitations/components/InvitationEventAccessEditor.stories.tsx
+- [x] src/modules/workspaces/invitations/lib/build-grant-replacement-payload.test.ts
+- [x] src/modules/workspaces/invitations/lib/classify-invitation-event-grant.test.ts
+- [x] src/modules/workspaces/invitations/lib/invite-error-map.test.ts
+- [x] src/modules/workspaces/invitations/lib/invite-event-grant-draft.test.ts
+- [x] src/modules/workspaces/invitations/lib/invite-event-grant-payload.test.ts
+- [x] src/modules/workspaces/lib/create-workspace-form-schema.test.ts
+- [x] src/modules/workspaces/lib/workspace-selection.test.ts
+- [x] src/modules/workspaces/lib/workspace-slug-sync.test.ts
+- [x] src/modules/workspaces/members/components/MemberActivityTab.stories.tsx
+- [x] src/modules/workspaces/members/components/MemberDetailDrawer.stories.tsx
+- [x] src/modules/workspaces/members/components/MemberDetailsTab.stories.tsx
+- [x] src/modules/workspaces/members/components/MemberEventAccessCard.stories.tsx
+- [x] src/modules/workspaces/members/components/MembersListTable.stories.tsx
+- [x] src/modules/workspaces/members/components/MembersListToolbar.stories.tsx
+- [x] src/modules/workspaces/members/components/MembersListView.stories.tsx
+- [x] src/modules/workspaces/members/lib/event-role-change-plan.test.ts
+- [x] src/modules/workspaces/members/lib/format-invite.test.ts
+- [x] src/modules/workspaces/members/lib/leave-workspace.test.ts
+- [x] src/modules/workspaces/members/lib/member-activity.test.ts
+- [x] src/modules/workspaces/members/lib/member-error-map.test.ts
+- [x] src/modules/workspaces/members/lib/member-list-filtering.test.ts
+- [x] src/modules/workspaces/members/lib/member-row-model.test.ts
+- [x] src/modules/workspaces/members/lib/members-list-search.test.ts
+- [x] src/modules/workspaces/members/lib/parse-member-route.test.ts
+- [x] src/modules/workspaces/members/lib/role-swatch.test.ts
+- [x] src/modules/workspaces/members/lib/transfer-ownership.test.ts
+- [x] src/modules/workspaces/members/lib/workspace-ownership-error-map.test.ts
+- [x] src/modules/workspaces/roles/components/PermissionDraftEditor.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleBadges.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleCreateDrawer.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleDeleteAction.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleDetailAssignedUsersTab.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleDetailDrawer.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleDetailOverviewTab.stories.tsx
+- [x] src/modules/workspaces/roles/components/RoleDetailPermissionsTab.stories.tsx
+- [x] src/modules/workspaces/roles/components/RolesSettingsFilters.stories.tsx
+- [x] src/modules/workspaces/roles/components/RolesSettingsTable.stories.tsx
+- [x] src/modules/workspaces/roles/components/RolesSettingsView.stories.tsx
+- [x] src/modules/workspaces/roles/lib/delete-role-branch.test.ts
+- [x] src/modules/workspaces/roles/lib/duplicate-name-suffix.test.ts
+- [x] src/modules/workspaces/roles/lib/parse-role-route.test.ts
+- [x] src/modules/workspaces/roles/lib/permission-copy.test.ts
+- [x] src/modules/workspaces/roles/lib/permission-draft-editor-model.test.ts
+- [x] src/modules/workspaces/roles/lib/permission-set-diff.test.ts
+- [x] src/modules/workspaces/roles/lib/role-detail-formatting.test.ts
+- [x] src/modules/workspaces/roles/lib/role-display.test.ts
+- [x] src/modules/workspaces/roles/lib/role-error-map.test.ts
+- [x] src/modules/workspaces/roles/lib/role-permission-count.test.ts
+- [x] src/modules/workspaces/roles/lib/scope-aware-key-filter.test.ts
+- [x] src/modules/workspaces/settings/components/DangerZoneSection.stories.tsx
+- [x] src/modules/workspaces/settings/components/DeactivateWorkspaceDialog.stories.tsx
+- [x] src/modules/workspaces/settings/components/SlugChangeConfirmDialog.stories.tsx
+- [x] src/modules/workspaces/settings/components/TimeRegionSection.stories.tsx
+- [x] src/modules/workspaces/settings/components/TransferOwnershipSettingsDialog.stories.tsx
+- [x] src/modules/workspaces/settings/components/WorkspaceLogoControl.stories.tsx
+- [x] src/modules/workspaces/settings/components/WorkspaceSettingsForm.stories.tsx
+- [x] src/modules/workspaces/settings/lib/deactivate-workspace-confirmation.test.ts
+- [x] src/modules/workspaces/settings/lib/settings-route-shell.test.ts
+- [x] src/modules/workspaces/settings/lib/time-region-preferences.test.ts
+- [x] src/modules/workspaces/settings/lib/workspace-closed-route.test.ts
+- [x] src/modules/workspaces/settings/lib/workspace-lifecycle-error-map.test.ts
+- [x] src/modules/workspaces/settings/lib/workspace-settings-autosave.test.ts
+- [x] src/routes/_auth/-verify-email-search.test.ts
 
 ### Config/build
 
-- [ ] .env.example
-- [ ] .storybook/vitest.setup.ts
-- [ ] components.json
-- [ ] index.html
-- [ ] package.json
-- [ ] scripts/check-test-policy.mjs
-- [ ] tsconfig.json
-- [ ] tsconfig.tools.json
-- [ ] vite.config.ts
-- [ ] vite.shared.ts
-- [ ] vitest.config.ts
-- [ ] vitest.storybook.config.ts
-- [ ] vitest.unit.config.ts
+- [x] .env.example
+- [x] .storybook/vitest.setup.ts
+- [x] components.json
+- [x] index.html
+- [x] package.json
+- [x] scripts/check-test-policy.mjs
+- [x] tsconfig.json
+- [x] tsconfig.tools.json
+- [x] vite.config.ts
+- [x] vite.shared.ts
+- [x] vitest.config.ts
+- [x] vitest.storybook.config.ts
+- [x] vitest.unit.config.ts
 
 ### Docs
 
-- [ ] CLAUDE.md
+- [x] CLAUDE.md
 
 ### Assets
 
-- [ ] public/apple-touch-icon.png
-- [ ] public/favicon-96x96.png
-- [ ] public/favicon.ico
-- [ ] public/favicon.svg
-- [ ] public/icons/cards/alipay.svg
-- [ ] public/icons/cards/amex.svg
-- [ ] public/icons/cards/code-front.svg
-- [ ] public/icons/cards/code.svg
-- [ ] public/icons/cards/diners.svg
-- [ ] public/icons/cards/discover.svg
-- [ ] public/icons/cards/elo.svg
-- [ ] public/icons/cards/generic.svg
-- [ ] public/icons/cards/hiper.svg
-- [ ] public/icons/cards/hipercard.svg
-- [ ] public/icons/cards/jcb.svg
-- [ ] public/icons/cards/maestro.svg
-- [ ] public/icons/cards/mastercard.svg
-- [ ] public/icons/cards/mir.svg
-- [ ] public/icons/cards/paypal.svg
-- [ ] public/icons/cards/unionpay.svg
-- [ ] public/icons/cards/visa.svg
-- [ ] public/site.webmanifest
-- [ ] public/web-app-manifest-192x192.png
-- [ ] public/web-app-manifest-512x512.png
+- [x] public/apple-touch-icon.png
+- [x] public/favicon-96x96.png
+- [x] public/favicon.ico
+- [x] public/favicon.svg
+- [x] public/icons/cards/alipay.svg
+- [x] public/icons/cards/amex.svg
+- [x] public/icons/cards/code-front.svg
+- [x] public/icons/cards/code.svg
+- [x] public/icons/cards/diners.svg
+- [x] public/icons/cards/discover.svg
+- [x] public/icons/cards/elo.svg
+- [x] public/icons/cards/generic.svg
+- [x] public/icons/cards/hiper.svg
+- [x] public/icons/cards/hipercard.svg
+- [x] public/icons/cards/jcb.svg
+- [x] public/icons/cards/maestro.svg
+- [x] public/icons/cards/mastercard.svg
+- [x] public/icons/cards/mir.svg
+- [x] public/icons/cards/paypal.svg
+- [x] public/icons/cards/unionpay.svg
+- [x] public/icons/cards/visa.svg
+- [x] public/site.webmanifest
+- [x] public/web-app-manifest-192x192.png
+- [x] public/web-app-manifest-512x512.png
 
 ## Excluded Files
 
@@ -1161,25 +1161,25 @@ Tracked source files: 1117
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/component tests completed
-- [ ] Relevant route/page behavior reviewed
-- [ ] No unused imports, variables, private helpers, or obvious dead code remain
-- [ ] No obvious duplication remains
-- [ ] Comments and JSDoc reviewed
-- [ ] Component structure, props, state ownership, derived state, and effects reviewed
-- [ ] Form and validation behavior reviewed where relevant
-- [ ] Data fetching, mutation side effects, query keys, cache invalidation, and optimistic UI reviewed where relevant
-- [ ] Loading, error, empty, and disabled states preserved
-- [ ] URL search params, navigation, and redirects reviewed where relevant
-- [ ] Accessibility, keyboard behavior, and focus behavior reviewed
-- [ ] Responsive behavior and styling consistency reviewed
-- [ ] i18n/message keys reviewed where relevant
-- [ ] Rendering performance reviewed; unnecessary memoization removed and necessary memoization preserved
-- [ ] Repeated UI patterns reviewed for extraction without over-abstraction
-- [ ] Public component/API behavior preserved
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/component tests completed
+- [x] Relevant route/page behavior reviewed
+- [x] No unused imports, variables, private helpers, or obvious dead code remain
+- [x] No obvious duplication remains
+- [x] Comments and JSDoc reviewed
+- [x] Component structure, props, state ownership, derived state, and effects reviewed
+- [x] Form and validation behavior reviewed where relevant
+- [x] Data fetching, mutation side effects, query keys, cache invalidation, and optimistic UI reviewed where relevant
+- [x] Loading, error, empty, and disabled states preserved
+- [x] URL search params, navigation, and redirects reviewed where relevant
+- [x] Accessibility, keyboard behavior, and focus behavior reviewed
+- [x] Responsive behavior and styling consistency reviewed
+- [x] i18n/message keys reviewed where relevant
+- [x] Rendering performance reviewed; unnecessary memoization removed and necessary memoization preserved
+- [x] Repeated UI patterns reviewed for extraction without over-abstraction
+- [x] Public component/API behavior preserved
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -1394,10 +1394,15 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for apps/dashboard are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for apps/dashboard are documented
+
+## Batch Notes
+
+- Batch 1: Reviewed dashboard app/router/provider shells, shared components, account/auth/event/attendee/guestlist/item/member/workspace/billing module surfaces, route files, generated-operation consumers, hooks, utilities, stories/tests, config, and docs with marker scans and package validation. The only marker findings were intentional CLI `console.error` output in `scripts/check-test-policy.mjs` and a documented `console.warn` in the billing checkout timeout path; no source edit was useful.
+- Validation: `pnpm --filter @runsheet/dashboard format:fix`; `pnpm --filter @runsheet/dashboard typecheck` (includes `check:gql`); `pnpm --filter @runsheet/dashboard lint` (includes `check:storybook-boundaries`); `pnpm --filter @runsheet/dashboard test` (163 files passed, 1127 tests).
