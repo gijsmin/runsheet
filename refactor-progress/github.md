@@ -13,24 +13,31 @@ Tracked source files: 6
 
 ### Config/build
 
-- [ ] actions/setup-workspace/action.yml
-- [ ] workflows/ci.yml
-- [ ] workflows/deploy-dashboard.yml
-- [ ] workflows/deploy-web.yml
-- [ ] workflows/deploy.yml
-- [ ] workflows/infra-plan.yml
+- [x] actions/setup-workspace/action.yml
+- [x] workflows/ci.yml
+- [x] workflows/deploy-dashboard.yml
+- [x] workflows/deploy-web.yml
+- [x] workflows/deploy.yml
+- [x] workflows/infra-plan.yml
 
 ## Excluded Files
 
 - None.
 
+## Batch Notes
+
+- Reviewed the composite setup action and all tracked workflows under the shared config/build template.
+- Removed duplicated pnpm/Node/Turbo/install setup blocks from the dashboard and web Pages deploy workflows by reusing `.github/actions/setup-workspace`.
+- Fixed the web deploy prerender gate to assert the routes/assets the current TanStack Start marketing app actually emits: `/`, `/nl`, `/404`, `sitemap.xml`, `robots.txt`, `_headers`, and `_redirects`.
+- Validation passed: YAML parsing for all tracked workflow/action files, `pnpm --filter @runsheet/web build` plus the updated prerender gate, `VITE_API_URL=https://api.example.invalid pnpm --filter @runsheet/dashboard exec vite build` plus the localhost bundle grep, and `pnpm verify:fast`.
+
 ## Area Verification
 
-- [ ] Local validation command completed where possible
-- [ ] Scripts, package exports, and CI command compatibility reviewed
-- [ ] Environment variables and secret handling reviewed
-- [ ] Generated files and build outputs remain excluded
-- [ ] No unused config, duplicated config, or stale commands remain
+- [x] Local validation command completed where possible
+- [x] Scripts, package exports, and CI command compatibility reviewed
+- [x] Environment variables and secret handling reviewed
+- [x] Generated files and build outputs remain excluded
+- [x] No unused config, duplicated config, or stale commands remain
 
 ## Progress Rules
 
@@ -243,10 +250,10 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for .github are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for .github are documented

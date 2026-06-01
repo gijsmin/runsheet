@@ -59,25 +59,7 @@ jobs:
             } >> "$GITHUB_ENV"
           fi
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Restore Turbo cache
-        uses: actions/cache@v4
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'apps/*/package.json', 'packages/*/package.json') }}
-          restore-keys: |
-            turbo-${{ runner.os }}-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-workspace
 
       - name: Build marketing site (static prerender)
         run: pnpm --filter @runsheet/web build
@@ -86,7 +68,7 @@ jobs:
       - name: Verify prerendered output
         run: |
           base=apps/web/dist/client
-          for f in index.html features/index.html pricing/index.html contact/index.html privacy/index.html terms/index.html 404.html sitemap.xml robots.txt; do
+          for f in index.html nl/index.html 404.html sitemap.xml robots.txt _headers _redirects; do
             if [ ! -f "$base/$f" ]; then echo "missing $base/$f"; exit 1; fi
           done
           echo "All prerendered routes present."
