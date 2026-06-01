@@ -184,6 +184,22 @@ export const Empty: Story = {
   },
 };
 
+/** Empty list for a viewer who can read partners but lacks `partner.create`:
+ *  no in-body CTA, just the borderless centred empty state. */
+export const EmptyWithoutCreate: Story = {
+  args: {
+    workspace: createMockWorkspace({
+      name: "Runsheet HQ",
+      slug: "runsheet-hq",
+      permissions: ["workspace.view", "partner.view", "partner.contacts.view"],
+    }),
+    canCreate: false,
+    rows: [],
+    totalRowCount: 0,
+    counts: { active: 0, archived: 0, all: 0 },
+  },
+};
+
 export const FilteredEmpty: Story = {
   args: {
     rows: [],
