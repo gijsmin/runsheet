@@ -4,7 +4,7 @@ import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-to
 import { Button } from "@runsheet/ui/components/ui/button";
 import { DataTable, useDataTable } from "@runsheet/ui/data-table";
 import { cn } from "@runsheet/ui/lib/utils";
-import { PlusIcon } from "lucide-react";
+import { Building2Icon, PlusIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
 import { PartnerAccessLimited } from "@/modules/partners/components/partner-access-limited";
@@ -134,19 +134,25 @@ export const PartnersListView = ({
         }
       />
       <WorkspacePaneBody>
-        <DataTable.Root instance={table} variant="full" className="gap-0">
+        <DataTable.Root
+          instance={table}
+          variant="full"
+          className="min-h-full gap-0"
+        >
           <PartnersToolbar
             search={search}
             counts={counts}
             onSearchChange={onSearchChange}
           />
-          <DataTable.Body>
+          <DataTable.Body className="flex min-h-0 flex-1 flex-col">
             <DataTable.ErrorState
               title={t("partners.list.errorTitle")}
               description={(err) => getErrorDescription(err, t)}
               retryLabel={t("partners.list.retry")}
             />
             <DataTable.EmptyState
+              variant="plain"
+              icon={Building2Icon}
               isFiltered={isFiltered}
               empty={{
                 title: t("partners.list.emptyTitle"),

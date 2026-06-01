@@ -22,6 +22,13 @@ type EmptyStateProps = React.ComponentProps<"div"> & {
   icon?: React.ElementType | React.ReactNode;
   empty: EmptyStateContent;
   filtered?: EmptyStateContent | undefined;
+  /**
+   * `card` (default) keeps the bordered panel used by most list surfaces.
+   * `plain` drops the border/background so the state can sit borderless inside
+   * the content area — pair it with a flex-column body to fill remaining
+   * height and centre vertically (the `Empty` primitive is already `flex-1`).
+   */
+  variant?: "card" | "plain" | undefined;
 };
 
 /** Empty dataset state that switches copy for active filters. */
@@ -31,6 +38,7 @@ export const EmptyState = ({
   icon,
   empty,
   filtered,
+  variant = "card",
   ...props
 }: EmptyStateProps) => {
   const instance = useOptionalDataTableInstanceContext();
@@ -47,7 +55,8 @@ export const EmptyState = ({
     <EmptyPrimitive
       data-slot="data-table-empty"
       className={cn(
-        "rounded-lg border border-border bg-background py-12",
+        variant === "card" && "rounded-lg border border-border bg-background",
+        "py-12",
         className,
       )}
       {...props}
