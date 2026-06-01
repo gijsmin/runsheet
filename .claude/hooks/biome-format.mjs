@@ -29,6 +29,7 @@ const GENERATED = [
   "apps/api/generated/",
   "apps/dashboard/graphql-env.d.ts",
   "apps/dashboard/src/routeTree.gen.ts",
+  "apps/web/src/routeTree.gen.ts",
   "packages/database/migrations/",
 ];
 

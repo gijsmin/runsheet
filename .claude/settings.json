@@ -34,6 +34,7 @@
       "Edit(/apps/api/generated/**)",
       "Edit(/apps/dashboard/graphql-env.d.ts)",
       "Edit(/apps/dashboard/src/routeTree.gen.ts)",
+      "Edit(/apps/web/src/routeTree.gen.ts)",
       "Edit(/packages/database/migrations/**)",
       "Edit(/pnpm-lock.yaml)"
     ]

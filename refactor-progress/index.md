@@ -198,7 +198,7 @@ The refactor is complete only when:
 | 18 | scripts | tooling-scripts.md | 7 | 7 | Complete |
 | 19 | .github | github.md | 6 | 6 | Complete |
 | 20 | infra | infra.md | 149 | 149 | Complete |
-| 21 | .claude and .codex | agent-config.md | 53 | 0 | Not started |
+| 21 | .claude and .codex | agent-config.md | 53 | 53 | Complete |
 | 22 | docs | docs.md | 797 | 0 | Not started |
 | 23 | repo root | repo-root.md | 14 | 0 | Not started |
 

@@ -12,76 +12,82 @@ Tracked source files: 53
 
 ### Utilities
 
-- [ ] .claude/launch.json
-- [ ] .claude/settings.json
-- [ ] .claude/settings.local.json
-- [ ] .codex/agents/runsheet-backend-implementer.toml
-- [ ] .codex/agents/runsheet-docs-consistency.toml
-- [ ] .codex/agents/runsheet-domain-model.toml
-- [ ] .codex/agents/runsheet-frontend-implementer.toml
-- [ ] .codex/agents/runsheet-graphql-codegen-implementer.toml
-- [ ] .codex/agents/runsheet-implementation-orchestrator.toml
-- [ ] .codex/agents/runsheet-implementation-review.toml
-- [ ] .codex/agents/runsheet-implementation-verifier.toml
-- [ ] .codex/agents/runsheet-orchestrator.toml
-- [ ] .codex/agents/runsheet-product-spec.toml
-- [ ] .codex/agents/runsheet-qa-review.toml
-- [ ] .codex/agents/runsheet-refactor-cleanup.toml
-- [ ] .codex/agents/runsheet-security-permissions.toml
-- [ ] .codex/agents/runsheet-task-implementer.toml
-- [ ] .codex/agents/runsheet-task-planner.toml
-- [ ] .codex/agents/runsheet-technical-architecture.toml
-- [ ] .codex/agents/runsheet-test-implementer.toml
-- [ ] .codex/agents/runsheet-ux-ui-flow.toml
-- [ ] .codex/agents/runsheet-worker-async-implementer.toml
+- [x] .claude/launch.json
+- [x] .claude/settings.json
+- [x] .claude/settings.local.json
+- [x] .codex/agents/runsheet-backend-implementer.toml
+- [x] .codex/agents/runsheet-docs-consistency.toml
+- [x] .codex/agents/runsheet-domain-model.toml
+- [x] .codex/agents/runsheet-frontend-implementer.toml
+- [x] .codex/agents/runsheet-graphql-codegen-implementer.toml
+- [x] .codex/agents/runsheet-implementation-orchestrator.toml
+- [x] .codex/agents/runsheet-implementation-review.toml
+- [x] .codex/agents/runsheet-implementation-verifier.toml
+- [x] .codex/agents/runsheet-orchestrator.toml
+- [x] .codex/agents/runsheet-product-spec.toml
+- [x] .codex/agents/runsheet-qa-review.toml
+- [x] .codex/agents/runsheet-refactor-cleanup.toml
+- [x] .codex/agents/runsheet-security-permissions.toml
+- [x] .codex/agents/runsheet-task-implementer.toml
+- [x] .codex/agents/runsheet-task-planner.toml
+- [x] .codex/agents/runsheet-technical-architecture.toml
+- [x] .codex/agents/runsheet-test-implementer.toml
+- [x] .codex/agents/runsheet-ux-ui-flow.toml
+- [x] .codex/agents/runsheet-worker-async-implementer.toml
 
 ### Config/build
 
-- [ ] .claude/hooks/biome-format.mjs
-- [ ] .claude/hooks/block-dangerous-bash.mjs
-- [ ] .claude/hooks/enforce-agent-scope.mjs
+- [x] .claude/hooks/biome-format.mjs
+- [x] .claude/hooks/block-dangerous-bash.mjs
+- [x] .claude/hooks/enforce-agent-scope.mjs
 
 ### Docs
 
-- [ ] .claude/agents/runsheet-backend-implementer.md
-- [ ] .claude/agents/runsheet-docs-consistency.md
-- [ ] .claude/agents/runsheet-domain-model.md
-- [ ] .claude/agents/runsheet-frontend-implementer.md
-- [ ] .claude/agents/runsheet-graphql-codegen-implementer.md
-- [ ] .claude/agents/runsheet-implementation-orchestrator.md
-- [ ] .claude/agents/runsheet-implementation-review.md
-- [ ] .claude/agents/runsheet-implementation-verifier.md
-- [ ] .claude/agents/runsheet-orchestrator.md
-- [ ] .claude/agents/runsheet-product-spec.md
-- [ ] .claude/agents/runsheet-qa-review.md
-- [ ] .claude/agents/runsheet-refactor-cleanup.md
-- [ ] .claude/agents/runsheet-security-permissions.md
-- [ ] .claude/agents/runsheet-task-implementer.md
-- [ ] .claude/agents/runsheet-task-planner.md
-- [ ] .claude/agents/runsheet-technical-architecture.md
-- [ ] .claude/agents/runsheet-test-implementer.md
-- [ ] .claude/agents/runsheet-ux-ui-flow.md
-- [ ] .claude/agents/runsheet-worker-async-implementer.md
-- [ ] .claude/prompts/ui-component-audit.md
-- [ ] .claude/skills/runsheet-codegen/SKILL.md
-- [ ] .claude/skills/runsheet-dashboard-surface/SKILL.md
-- [ ] .claude/skills/runsheet-db-migration/SKILL.md
-- [ ] .claude/skills/runsheet-drizzle/SKILL.md
-- [ ] .claude/skills/runsheet-resolver/SKILL.md
-- [ ] .claude/skills/runsheet-rest-route/SKILL.md
-- [ ] .claude/skills/runsheet-verify/SKILL.md
-- [ ] .claude/skills/ui-component-audit/SKILL.md
+- [x] .claude/agents/runsheet-backend-implementer.md
+- [x] .claude/agents/runsheet-docs-consistency.md
+- [x] .claude/agents/runsheet-domain-model.md
+- [x] .claude/agents/runsheet-frontend-implementer.md
+- [x] .claude/agents/runsheet-graphql-codegen-implementer.md
+- [x] .claude/agents/runsheet-implementation-orchestrator.md
+- [x] .claude/agents/runsheet-implementation-review.md
+- [x] .claude/agents/runsheet-implementation-verifier.md
+- [x] .claude/agents/runsheet-orchestrator.md
+- [x] .claude/agents/runsheet-product-spec.md
+- [x] .claude/agents/runsheet-qa-review.md
+- [x] .claude/agents/runsheet-refactor-cleanup.md
+- [x] .claude/agents/runsheet-security-permissions.md
+- [x] .claude/agents/runsheet-task-implementer.md
+- [x] .claude/agents/runsheet-task-planner.md
+- [x] .claude/agents/runsheet-technical-architecture.md
+- [x] .claude/agents/runsheet-test-implementer.md
+- [x] .claude/agents/runsheet-ux-ui-flow.md
+- [x] .claude/agents/runsheet-worker-async-implementer.md
+- [x] .claude/prompts/ui-component-audit.md
+- [x] .claude/skills/runsheet-codegen/SKILL.md
+- [x] .claude/skills/runsheet-dashboard-surface/SKILL.md
+- [x] .claude/skills/runsheet-db-migration/SKILL.md
+- [x] .claude/skills/runsheet-drizzle/SKILL.md
+- [x] .claude/skills/runsheet-resolver/SKILL.md
+- [x] .claude/skills/runsheet-rest-route/SKILL.md
+- [x] .claude/skills/runsheet-verify/SKILL.md
+- [x] .claude/skills/ui-component-audit/SKILL.md
 
 ## Excluded Files
 
 - None.
 
+## Batch Notes
+
+- Reviewed Claude settings/hooks, Claude/Codex agent twins, local skills, and UI audit prompt under the shared config/docs templates.
+- Added `apps/web/src/routeTree.gen.ts` to the Claude generated-file guardrails in both the Biome formatter hook and edit deny list.
+- Validation passed: `pnpm ai:check` and explicit `node --check` for all `.claude/hooks/*.mjs`.
+
 ## Area Verification
 
-- [ ] Agent parity and hook validation completed
-- [ ] Claude/Codex twin behavior reviewed
-- [ ] No generated or secret files edited
-- [ ] Instructions remain consistent with repo operating manual
+- [x] Agent parity and hook validation completed
+- [x] Claude/Codex twin behavior reviewed
+- [x] No generated or secret files edited
+- [x] Instructions remain consistent with repo operating manual
 
 ## Progress Rules
 
@@ -294,10 +300,10 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for .claude and .codex are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for .claude and .codex are documented
