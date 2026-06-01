@@ -25,11 +25,9 @@ import {
 } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
 import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
-import {
-  filterGuestlists,
-  GuestlistsView,
-} from "@/modules/guestlists/components/guestlists-view";
+import { GuestlistsView } from "@/modules/guestlists/components/guestlists-view";
 import type { GuestlistDetailMode } from "@/modules/guestlists/components/types";
+import { filterGuestlists } from "@/modules/guestlists/lib/guestlist-filters";
 import {
   GUESTLIST_FIELDS_TAB_SEGMENT,
   GUESTLIST_LIST_ROUTE_PATH,
