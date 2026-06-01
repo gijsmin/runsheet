@@ -39,6 +39,16 @@ export const DEFAULT_MEMBER_LIST_FILTERS: MemberListFilters = {
   dir: "asc",
 };
 
+export const readMemberListSortKey = (value: unknown): MemberListSortKey =>
+  value === "member" || value === "role"
+    ? value
+    : DEFAULT_MEMBER_LIST_FILTERS.sort;
+
+export const readMemberListSortDirection = (
+  value: unknown,
+): MemberListSortDirection =>
+  value === "asc" || value === "desc" ? value : DEFAULT_MEMBER_LIST_FILTERS.dir;
+
 /** Applies the MVP members-list filters to already-normalized row models. */
 export const filterMemberListRows = <TRow extends MemberListRowForFiltering>(
   rows: readonly TRow[],

@@ -4,6 +4,8 @@ import {
   isOpenPendingInvitation,
   type MemberListFilters,
   type MemberListRowForFiltering,
+  readMemberListSortDirection,
+  readMemberListSortKey,
   sortMemberListRows,
 } from "@/modules/workspaces/members/lib/member-list-filtering";
 
@@ -159,6 +161,13 @@ describe("member-list filtering", () => {
         now,
       ),
     ).toBe(false);
+  });
+
+  it("coerces route sort values back to supported defaults", () => {
+    expect(readMemberListSortKey("role")).toBe("role");
+    expect(readMemberListSortKey("created")).toBe("member");
+    expect(readMemberListSortDirection("desc")).toBe("desc");
+    expect(readMemberListSortDirection("sideways")).toBe("asc");
   });
 });
 
