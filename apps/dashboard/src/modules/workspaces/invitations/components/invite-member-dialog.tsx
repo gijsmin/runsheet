@@ -18,11 +18,9 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@runsheet/ui/components/ui/select";
-import { inviteWorkspaceMemberInputSchema } from "@runsheet/validation";
 import { UserPlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { isAppError } from "@/lib/app-error";
 import {
   canInviteWorkspaceMembers,
   canManageEventMembers,
@@ -33,21 +31,20 @@ import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-r
 import { roleCollapsesToAllEvents } from "@/modules/workspaces/access/lib/all-events-collapse";
 import { getAssignableWorkspaceRoles } from "@/modules/workspaces/access/lib/role-visibility";
 import { PlanLimitUpgradePrompt } from "@/modules/workspaces/billing/components/plan-limit-upgrade-prompt";
-import {
-  type PlanLimitErrorInfo,
-  parsePlanLimitError,
-} from "@/modules/workspaces/billing/lib/plan-limit-error";
+import type { PlanLimitErrorInfo } from "@/modules/workspaces/billing/lib/plan-limit-error";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useInviteWorkspaceMember } from "@/modules/workspaces/invitations/api/use-invite-workspace-member";
 import { InvitationEventAccessEditor } from "@/modules/workspaces/invitations/components/invitation-event-access-editor";
-import { classifyInviteError } from "@/modules/workspaces/invitations/lib/invite-error-map";
 import {
   addGrantToDraft,
   type InviteEventGrantDraftRow,
   removeGrantFromDraftAt,
   setGrantRoleAt,
 } from "@/modules/workspaces/invitations/lib/invite-event-grant-draft";
-import { buildInviteEventGrantPayload } from "@/modules/workspaces/invitations/lib/invite-event-grant-payload";
+import {
+  type InviteMemberRowError,
+  submitInviteMember,
+} from "@/modules/workspaces/invitations/lib/submit-invite-member";
 
 type RoleOption = {
   id: string;
@@ -55,9 +52,6 @@ type RoleOption = {
   key?: string | null;
   permissions?: ReadonlyArray<{ key: string }> | null;
 };
-
-type RowError = { eventId: string; roleId: string; key: string };
-type Translate = ReturnType<typeof useTranslation>;
 
 export const InviteMemberDialog = ({
   workspace,
@@ -76,7 +70,7 @@ export const InviteMemberDialog = ({
   const [roleId, setRoleId] = useState("");
   const [draft, setDraft] = useState<InviteEventGrantDraftRow[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<RowError | null>(null);
+  const [rowError, setRowError] = useState<InviteMemberRowError | null>(null);
   const [planLimitError, setPlanLimitError] =
     useState<PlanLimitErrorInfo | null>(null);
   const { inviteWorkspaceMember, fetching } = useInviteWorkspaceMember(
@@ -185,7 +179,7 @@ export const InviteMemberDialog = ({
           aria-describedby={errorDescriptionIds}
           onSubmit={(event) => {
             event.preventDefault();
-            void handleSubmit({
+            void submitInviteMember({
               email,
               roleId: selectedRoleId,
               draft,
@@ -352,72 +346,4 @@ export const InviteMemberDialog = ({
       </DialogContent>
     </Dialog>
   );
-};
-
-const handleSubmit = async (args: {
-  email: string;
-  roleId: string;
-  draft: readonly InviteEventGrantDraftRow[];
-  allEvents: boolean;
-  inviteWorkspaceMember: (input: {
-    email: string;
-    roleId: string;
-    eventGrants?: { eventId: string; roleId: string }[] | null;
-  }) => Promise<unknown>;
-  onError: (
-    error: { level: "row"; row: RowError } | { level: "form"; message: string },
-  ) => void;
-  onPlanLimitError: (error: PlanLimitErrorInfo) => void;
-  onSuccess: () => void;
-  translateKey: Translate;
-}) => {
-  const payload = buildInviteEventGrantPayload({
-    draft: args.draft,
-    allEvents: args.allEvents,
-  });
-  const parsed = inviteWorkspaceMemberInputSchema.safeParse({
-    email: args.email,
-    roleId: args.roleId,
-    ...(payload === undefined ? {} : { eventGrants: [...payload] }),
-  });
-  if (!parsed.success) {
-    args.onError({
-      level: "form",
-      message: args.translateKey("members.invite.errors.invalid"),
-    });
-    return;
-  }
-
-  try {
-    await args.inviteWorkspaceMember({
-      email: parsed.data.email,
-      roleId: parsed.data.roleId,
-      eventGrants: parsed.data.eventGrants ?? null,
-    });
-    args.onSuccess();
-  } catch (error) {
-    const appError = isAppError(error) ? error : null;
-    const planLimitError = parsePlanLimitError(appError);
-    if (planLimitError) {
-      args.onPlanLimitError(planLimitError);
-      return;
-    }
-    const classification = classifyInviteError(appError);
-    if (classification.level === "row") {
-      const last = args.draft[args.draft.length - 1];
-      args.onError({
-        level: "row",
-        row: {
-          eventId: last?.eventId ?? "",
-          roleId: last?.roleId ?? "",
-          key: args.translateKey(classification.key),
-        },
-      });
-    } else {
-      args.onError({
-        level: "form",
-        message: args.translateKey(classification.key),
-      });
-    }
-  }
 };
