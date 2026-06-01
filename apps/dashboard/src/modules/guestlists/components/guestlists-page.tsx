@@ -25,11 +25,13 @@ import {
 } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
 import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
+import { GuestlistsView } from "@/modules/guestlists/components/guestlists-view";
+import { filterGuestlists } from "@/modules/guestlists/lib/guestlist-filters";
 import {
-  filterGuestlists,
-  GuestlistsView,
-} from "@/modules/guestlists/components/guestlists-view";
-import type { GuestlistDetailMode } from "@/modules/guestlists/components/types";
+  getGuestlistDetailMode,
+  guestlistActionWouldDiscardDetails,
+  type PendingGuestlistAction,
+} from "@/modules/guestlists/lib/guestlist-list-state";
 import {
   GUESTLIST_FIELDS_TAB_SEGMENT,
   GUESTLIST_LIST_ROUTE_PATH,
@@ -42,13 +44,6 @@ import { useWorkspaceBilling } from "@/modules/workspaces/billing/api/use-worksp
 import { useWorkspaceBillingUsage } from "@/modules/workspaces/billing/api/use-workspace-billing-usage";
 import { parsePlanLimitError } from "@/modules/workspaces/billing/lib/plan-limit-error";
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
-
-type PendingGuestlistAction =
-  | { kind: "select"; guestlistId: string }
-  | { kind: "create" }
-  | { kind: "close" }
-  | { kind: "archive"; guestlistId: string }
-  | { kind: "restore"; guestlistId: string };
 
 /** Settings → Guestlists container: hooks + URL-driven state; delegates rendering to GuestlistsView. */
 export const GuestlistsPage = () => {
@@ -316,25 +311,6 @@ export const GuestlistsPage = () => {
     }
   };
 
-  const actionWouldDiscardDetails = (
-    action: PendingGuestlistAction,
-  ): boolean => {
-    if (!detailsDirty) return false;
-    if (action.kind === "select") {
-      return (
-        routeState.kind === "create" ||
-        (routeState.kind === "edit" &&
-          action.guestlistId !== routeState.guestlistId)
-      );
-    }
-    if (action.kind === "create") return true;
-    if (action.kind === "close") return true;
-    return (
-      routeState.kind === "edit" &&
-      action.guestlistId === routeState.guestlistId
-    );
-  };
-
   const requestGuestlistAction = (action: PendingGuestlistAction): void => {
     if (
       action.kind === "select" &&
@@ -343,7 +319,13 @@ export const GuestlistsPage = () => {
     ) {
       return;
     }
-    if (actionWouldDiscardDetails(action)) {
+    if (
+      guestlistActionWouldDiscardDetails({
+        detailsDirty,
+        routeState,
+        action,
+      })
+    ) {
       setPendingDiscardAction(action);
       return;
     }
@@ -364,17 +346,12 @@ export const GuestlistsPage = () => {
     );
   };
 
-  const detailMode: GuestlistDetailMode =
-    routeState.kind === "create"
-      ? { kind: "create" }
-      : selectedGuestlist
-        ? { kind: "edit", guestlist: selectedGuestlist }
-        : routeState.kind === "edit"
-          ? // Guard against showing not-found while the initial list is loading.
-            query.fetching && guestlists.length === 0
-            ? { kind: "empty" }
-            : { kind: "not-found" }
-          : { kind: "empty" };
+  const detailMode = getGuestlistDetailMode({
+    routeState,
+    selectedGuestlist,
+    fetching: query.fetching,
+    guestlistCount: guestlists.length,
+  });
 
   const activeTab: GuestlistEditorTab =
     routeState.kind === "edit" ? routeState.tab : "details";

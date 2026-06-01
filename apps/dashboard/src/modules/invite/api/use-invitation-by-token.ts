@@ -1,5 +1,11 @@
 import { useQuery } from "urql";
+import type { InvitationPreviewFragment } from "@/graphql/fragments/invitation-preview";
 import { InvitationByTokenQuery } from "@/graphql/queries/invitation-by-token";
+import type { FragmentOf } from "@/lib/graphql";
+
+export type InvitationPreviewRecord = FragmentOf<
+  typeof InvitationPreviewFragment
+>;
 
 /** Fetches the public invitation preview for a raw invitation token. */
 export const useInvitationByToken = (token: string | null | undefined) => {

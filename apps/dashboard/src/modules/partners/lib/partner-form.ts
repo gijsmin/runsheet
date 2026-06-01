@@ -40,6 +40,15 @@ export type PartnerContactDraftSource = {
   isPrimary: boolean;
 };
 
+type DraftValidationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      errorKey:
+        | "partners.validation.partnerNameRequired"
+        | "partners.validation.contactFirstNameRequired";
+    };
+
 export const emptyPartnerDraft = (): PartnerDraft => ({
   name: "",
   type: "AGENCY",
@@ -81,6 +90,22 @@ export const contactDraftFromRecord = (
   notes: record.notes ?? "",
   isPrimary: record.isPrimary,
 });
+
+/** Validates the partner draft before create/update submission. */
+export const validatePartnerDraft = (
+  draft: PartnerDraft,
+): DraftValidationResult =>
+  draft.name.trim().length > 0
+    ? { ok: true }
+    : { ok: false, errorKey: "partners.validation.partnerNameRequired" };
+
+/** Validates the partner contact draft before create/update submission. */
+export const validatePartnerContactDraft = (
+  draft: PartnerContactDraft,
+): DraftValidationResult =>
+  draft.firstName.trim().length > 0
+    ? { ok: true }
+    : { ok: false, errorKey: "partners.validation.contactFirstNameRequired" };
 
 export const partnerDraftToMutationInput = (
   draft: PartnerDraft,

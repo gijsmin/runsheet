@@ -201,6 +201,10 @@ export const fieldTypeLabel = (type: FieldType, t: Translate): string => {
   }
 };
 
+/** Number of configured select options for compact field-list badges. */
+export const customFieldOptionCount = (field: CustomFieldRecord): number =>
+  parseOptionDrafts(field.options).length;
+
 /** Placeholder copy for the default-value input, varies by field type. */
 export const defaultValuePlaceholder = (
   type: FieldType,

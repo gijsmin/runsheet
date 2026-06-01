@@ -50,11 +50,24 @@ export type EventSettingsPostSaveAction =
   | { kind: "refresh-shell" }
   | { kind: "navigate-to-slug"; slug: string };
 
+export type EventSettingsSaveStatus = "saving" | "saved" | null;
+
 type EventSettingsAutosaveInput = {
   draftValue: string;
   field: EventSettingsField;
   savedValue: string;
 };
+
+export const getEventSettingsSaveStatus = ({
+  field,
+  savedField,
+  savingField,
+}: {
+  field: EventSettingsField;
+  savedField: EventSettingsField | null;
+  savingField: EventSettingsField | null;
+}): EventSettingsSaveStatus =>
+  savingField === field ? "saving" : savedField === field ? "saved" : null;
 
 /** Computes whether an event settings field should autosave and with which payload. */
 export const getEventSettingsAutosaveDecision = ({

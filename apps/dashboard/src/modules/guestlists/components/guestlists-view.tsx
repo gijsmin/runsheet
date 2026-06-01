@@ -4,21 +4,7 @@ import {
   WorkspacePaneBody,
   WorkspaceRoot,
 } from "@runsheet/ui/components/layout/workspace";
-import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@runsheet/ui/components/ui/dialog";
-import { Progress } from "@runsheet/ui/components/ui/progress";
-import { cn } from "@runsheet/ui/lib/utils";
-import { PlusIcon, SparklesIcon } from "lucide-react";
-import { SettingsWorkspaceTopbar } from "@/components/layout/settings-workspace-topbar";
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
-import { ButtonLink } from "@/components/routing/button-link";
 import type {
   CreateCustomFieldInput,
   CreateGuestlistInput,
@@ -34,6 +20,9 @@ import {
   type GuestlistFilter,
   GuestlistListPanel,
 } from "@/modules/guestlists/components/guestlist-list-panel";
+import { GuestlistsMainTopbar } from "@/modules/guestlists/components/guestlists-view/guestlists-main-topbar";
+import { LimitReachedBanner } from "@/modules/guestlists/components/guestlists-view/limit-reached-banner";
+import { UnsavedGuestlistChangesDialog } from "@/modules/guestlists/components/guestlists-view/unsaved-guestlist-changes-dialog";
 import type { GuestlistDetailMode } from "@/modules/guestlists/components/types";
 import type { GuestlistEditorTab } from "@/modules/guestlists/lib/guestlist-route-state";
 
@@ -168,33 +157,13 @@ export const GuestlistsView = ({
   const detailActive = detailMode.kind !== "empty";
 
   const mainTopbar = (
-    <SettingsWorkspaceTopbar
-      title={t("guestlists.title")}
-      action={
-        limit !== null || hasGuestlists ? (
-          <div className="flex items-center gap-2">
-            {limit !== null ? (
-              <UsagePill
-                current={activeCount}
-                limit={limit}
-                full={limitReached}
-                className="hidden sm:flex"
-              />
-            ) : null}
-            {hasGuestlists ? (
-              <Button
-                type="button"
-                size="sm"
-                disabled={!canCreate}
-                onClick={onStartCreate}
-              >
-                <PlusIcon data-icon="inline-start" aria-hidden="true" />
-                {t("guestlists.actions.newGuestlist")}
-              </Button>
-            ) : null}
-          </div>
-        ) : null
-      }
+    <GuestlistsMainTopbar
+      activeCount={activeCount}
+      canCreate={canCreate}
+      hasGuestlists={hasGuestlists}
+      limit={limit}
+      limitReached={limitReached}
+      onStartCreate={onStartCreate}
     />
   );
 
@@ -325,125 +294,4 @@ export const GuestlistsView = ({
       />
     </>
   );
-};
-
-const UsagePill = ({
-  current,
-  limit,
-  full,
-  className,
-}: {
-  current: number;
-  limit: number;
-  full: boolean;
-  className?: string;
-}) => {
-  const t = useTranslation();
-  return (
-    <div
-      className={cn(
-        "flex h-9 items-center gap-3 rounded-lg border bg-surface px-3 text-sm",
-        full
-          ? "border-status-yellow/30 bg-status-yellow-soft text-status-yellow-fg"
-          : "border-border text-text-2",
-        className,
-      )}
-    >
-      <Progress
-        value={Math.min(100, (current / Math.max(limit, 1)) * 100)}
-        className="h-1.5 w-14"
-      />
-      <span className="font-medium">
-        {t("guestlists.plan.usage", { current, limit })}
-      </span>
-    </div>
-  );
-};
-
-const LimitReachedBanner = ({
-  workspaceSlug,
-  eventName,
-  limit,
-}: {
-  workspaceSlug: string;
-  eventName: string;
-  limit: number;
-}) => {
-  const t = useTranslation();
-  return (
-    <div className="mx-2 mt-2 flex items-center gap-4 rounded-xl border border-brand/20 bg-brand-soft p-4 text-brand-soft-fg md:mx-3 md:mt-3">
-      <div className="grid size-10 place-items-center rounded-lg bg-background/60">
-        <SparklesIcon className="size-5" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold text-foreground">
-          {t("guestlists.plan.limitTitle")}
-        </p>
-        <p className="text-sm">
-          {t("guestlists.plan.limitDescription", { eventName, limit })}
-        </p>
-      </div>
-      <ButtonLink
-        to="/$workspaceSlug/settings/billing"
-        params={{ workspaceSlug }}
-        variant="outline"
-      >
-        {t("guestlists.actions.upgradePlan")}
-      </ButtonLink>
-    </div>
-  );
-};
-
-const UnsavedGuestlistChangesDialog = ({
-  open,
-  onOpenChange,
-  onCancel,
-  onConfirm,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) => {
-  const t = useTranslation();
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="gap-5 p-5 sm:max-w-md">
-        <DialogHeader className="gap-1.5">
-          <DialogTitle className="font-semibold text-sm leading-5">
-            {t("guestlists.dialogs.discardTitle")}
-          </DialogTitle>
-          <DialogDescription className="text-text-2 text-xs leading-5">
-            {t("guestlists.dialogs.discardDescription")}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 border-border-1 border-t pt-4">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            {t("guestlists.actions.keepEditing")}
-          </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm}>
-            {t("guestlists.actions.discardChanges")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-export const filterGuestlists = (
-  guestlists: readonly GuestlistRecord[],
-  filter: GuestlistFilter,
-  search: string,
-): GuestlistRecord[] => {
-  const normalized = search.trim().toLocaleLowerCase();
-  return guestlists.filter((guestlist) => {
-    const statusMatches =
-      filter === "all" ||
-      guestlist.status === (filter === "active" ? "ACTIVE" : "ARCHIVED");
-    const searchMatches =
-      normalized.length === 0 ||
-      guestlist.name.toLocaleLowerCase().includes(normalized) ||
-      guestlist.codePrefix.toLocaleLowerCase().includes(normalized);
-    return statusMatches && searchMatches;
-  });
 };

@@ -1,13 +1,10 @@
 import { useTranslation } from "@runsheet/i18n";
 import type { ReactNode } from "react";
 import { WorkspaceAvatar } from "@/components/data-display/workspace-avatar";
-import type { InvitationPreviewFragment } from "@/graphql/fragments/invitation-preview";
-import type { FragmentOf } from "@/lib/graphql";
-
-type InvitationPreview = FragmentOf<typeof InvitationPreviewFragment>;
+import type { InvitationPreviewRecord } from "@/modules/invite/api/use-invitation-by-token";
 
 type Props = {
-  invitation: InvitationPreview;
+  invitation: InvitationPreviewRecord;
   action: ReactNode;
 };
 

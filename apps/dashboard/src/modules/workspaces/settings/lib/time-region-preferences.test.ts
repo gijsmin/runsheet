@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTimeRegionUpdatePayload,
+  getStartOfWeekLabelKey,
   getTimeRegionAutosaveDecision,
   getWorkspaceLocaleOptions,
   getWorkspaceStartOfWeekOptions,
@@ -38,6 +39,18 @@ describe("time region preference helpers", () => {
         value: "MONDAY",
       },
     ]);
+  });
+
+  it("resolves start-of-week display labels including the fallback value", () => {
+    expect(getStartOfWeekLabelKey(null)).toBe(
+      "workspaceSettings.timeRegion.startOfWeek.fallback",
+    );
+    expect(getStartOfWeekLabelKey("MONDAY")).toBe(
+      "workspaceSettings.timeRegion.startOfWeek.options.monday",
+    );
+    expect(getStartOfWeekLabelKey("SOMEDAY")).toBe(
+      "workspaceSettings.timeRegion.startOfWeek.label",
+    );
   });
 
   it("builds explicit single-field update payloads for every preference", () => {

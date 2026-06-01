@@ -20,11 +20,14 @@ import {
 } from "@/modules/items/api/use-item-mutations";
 import { ItemsView } from "@/modules/items/components/items-view";
 import type {
-  ItemDetailMode,
   ItemFilter,
   PendingItemAction,
 } from "@/modules/items/components/types";
-import { canReorderItemList } from "@/modules/items/lib/item-list-state";
+import {
+  canReorderItemList,
+  getItemDetailMode,
+  itemActionWouldDiscardDetails,
+} from "@/modules/items/lib/item-list-state";
 import {
   ITEM_LIST_ROUTE_PATH,
   ITEM_NEW_RESERVED_ID,
@@ -196,19 +199,6 @@ export const ItemListPage = () => {
     }
   };
 
-  const actionWouldDiscardDetails = (action: PendingItemAction): boolean => {
-    if (!detailsDirty) return false;
-    if (action.kind === "select") {
-      return (
-        routeState.kind === "create" ||
-        (routeState.kind === "edit" && action.itemId !== routeState.itemId)
-      );
-    }
-    if (action.kind === "create") return true;
-    if (action.kind === "close") return true;
-    return routeState.kind === "edit" && action.itemId === routeState.itemId;
-  };
-
   const requestItemAction = (action: PendingItemAction): void => {
     if (
       action.kind === "select" &&
@@ -217,7 +207,13 @@ export const ItemListPage = () => {
     ) {
       return;
     }
-    if (actionWouldDiscardDetails(action)) {
+    if (
+      itemActionWouldDiscardDetails({
+        detailsDirty,
+        routeState,
+        action,
+      })
+    ) {
       setPendingDiscardAction(action);
       return;
     }
@@ -241,17 +237,12 @@ export const ItemListPage = () => {
     goItems(itemId, tab === "rules" ? ITEM_RULES_TAB_SEGMENT : undefined);
   };
 
-  const detailMode: ItemDetailMode =
-    routeState.kind === "create"
-      ? { kind: "create" }
-      : selectedItem
-        ? { kind: "edit", item: selectedItem }
-        : routeState.kind === "edit"
-          ? // Guard against showing not-found while the initial list is loading.
-            fetching && allItems.length === 0
-            ? { kind: "empty" }
-            : { kind: "not-found" }
-          : { kind: "empty" };
+  const detailMode = getItemDetailMode({
+    routeState,
+    selectedItem,
+    fetching,
+    itemCount: allItems.length,
+  });
 
   const activeTab: ItemEditorTab =
     routeState.kind === "list" ? "details" : routeState.tab;
