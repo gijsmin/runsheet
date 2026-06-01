@@ -32,6 +32,21 @@ import {
 } from "@/modules/workspaces/activity/lib/activity-feed";
 import { DEFAULT_MEMBER_LIST_FILTERS } from "@/modules/workspaces/members/lib/member-list-filtering";
 
+// Dashboard locale selection is not exposed yet, so activity timestamps follow
+// the current English-only dashboard behavior.
+const COMPACT_ACTIVITY_TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+const ACTIVITY_TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 export type ActorOption = {
   id: string;
   label: string;
@@ -326,24 +341,9 @@ const activityIconToneClassName = (
   }
 };
 
-// TODO(locale): the dashboard is English-only at the time of writing, so the
-// activity timestamp is hard-coded to en-US. When viewer-language i18n lands,
-// thread the active locale through (likely via i18n's `useLocale()` once it
-// exists) and pass it as the Intl.DateTimeFormat constructor's first arg.
 const formatActivityTimestamp = (value: string, compact: boolean): string => {
   const date = new Date(value);
-  if (compact) {
-    return new Intl.DateTimeFormat("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(date);
-  }
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
+  return compact
+    ? COMPACT_ACTIVITY_TIME_FORMAT.format(date)
+    : ACTIVITY_TIMESTAMP_FORMAT.format(date);
 };

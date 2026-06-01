@@ -128,7 +128,6 @@ export const GuestlistDetailPanel = ({
       guestlist !== null
         ? draftFromGuestlist(guestlist)
         : emptyGuestlistDraft(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       guestlist?.id,
       guestlist?.name,

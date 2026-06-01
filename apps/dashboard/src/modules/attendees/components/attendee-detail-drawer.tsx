@@ -89,15 +89,9 @@ export type AttendeeDetailDrawerProps = {
 };
 
 /**
- * Presentational attendee detail drawer (spec 0029 §UI Notes; USER-DIRECTED
- * REFACTOR — read-first inspection surface). Fully prop-driven (no fetching, no
- * router data) so it is story-able: header (identity + status + an overflow
- * delete menu) + the locked 3-tab strip (Overview / Notes / Activity) + the
- * active tab body + a footer that holds ONLY the approve/decline actions.
- * Overview reads as detail values with per-field inline editing and owns assigned
- * items + related attendees; Notes is add/edit/soft-delete; Activity renders the
- * feed. The matching `AttendeeDetailPane` container owns the detail hook,
- * guestlist resolution, permissions, sub-record data, and route state.
+ * Presentational attendee detail drawer for the read-first inspection surface.
+ * The matching pane container owns fetching, permissions, sub-record data, and
+ * route state.
  */
 export const AttendeeDetailDrawer = ({
   workspaceSlug,

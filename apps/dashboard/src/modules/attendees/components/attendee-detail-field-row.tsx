@@ -46,13 +46,9 @@ type AttendeeDetailFieldRowProps = {
 };
 
 /**
- * One read-first quick-field row for a guestlist custom field (USER-DIRECTED
- * REFACTOR). Reads as plain text by default; clicking the value enters per-field
- * inline edit. Text/email/phone/number/date and select reuse the inline-edit
- * primitives; checkbox toggles inline; multi-select edits in a popover. Every
- * commit rebuilds the FULL value-set (this field changed, siblings preserved)
- * and persists via `setAttendeeCustomFieldValues`. Values for fields not on the
- * current guestlist never reach this row (the container filters to active fields).
+ * Renders one read-first custom-field row with the right inline editor for its
+ * field type. Each commit rebuilds the active guestlist value set while
+ * preserving sibling values.
  */
 export const AttendeeDetailFieldRow = ({
   field,

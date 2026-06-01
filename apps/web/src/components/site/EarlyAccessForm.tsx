@@ -42,8 +42,8 @@ export function EarlyAccessForm() {
       locale: getLocale(),
       utm: getUtmParams(),
     };
-    // TODO: POST `payload` to the real early-access endpoint when it exists. Until then
-    // nothing is persisted; the success message below stays honest about that.
+    // No endpoint exists yet; nothing is persisted, and the success copy stays
+    // honest about that.
     void payload;
     setStatus("success");
   }

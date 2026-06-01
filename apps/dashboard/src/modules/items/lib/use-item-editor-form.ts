@@ -84,7 +84,6 @@ export const useItemEditorForm = ({
   const item = mode.kind === "edit" ? mode.item : null;
   const initialDraft = useMemo(
     () => (item ? draftFromItem(item) : emptyItemDraft()),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       item?.id,
       item?.name,

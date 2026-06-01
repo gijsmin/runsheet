@@ -8,17 +8,6 @@ import {
 } from "@/modules/attendees/lib/attendee-form-model";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
-/**
- * Pure read-display + per-field inline-commit helpers for the read-first Overview
- * detail grid (USER-DIRECTED REFACTOR). Each custom field renders as plain text by
- * default and only becomes an input on click. These helpers format the stored
- * value for the read display and validate a single committed field, then build the
- * FULL value-set replacement `setAttendeeCustomFieldValues` expects (one field
- * changed, every other stored value preserved). Reuses the 0026 per-type rules via
- * `normalizeAttendeeCustomFieldValue` so inline edits and the create/edit form
- * agree on validation.
- */
-
 /** Maps the validation error code to the editor's per-field i18n key. */
 const errorKeyForCode = (
   code: "REQUIRED" | "INVALID_TYPE" | "INVALID_OPTION",

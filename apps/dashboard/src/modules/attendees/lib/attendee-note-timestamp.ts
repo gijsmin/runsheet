@@ -1,6 +1,5 @@
-// TODO(locale): dashboard is English-only today, so this is hard-coded to en-US.
-// Thread the viewer locale through once i18n exposes one (mirrors the activity
-// timestamp note in activity-row.tsx).
+// Dashboard locale selection is not exposed yet, so note timestamps follow the
+// current English-only dashboard behavior.
 const NOTE_TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
