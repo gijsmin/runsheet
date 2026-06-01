@@ -16,6 +16,7 @@ export const partners = {
     clearFilters: "Clear filters",
   },
   filters: {
+    title: "Filters",
     statusLabel: "Status",
     active: "Active",
     archived: "Archived",
@@ -23,6 +24,7 @@ export const partners = {
     typeLabel: "Type",
     allTypes: "All types",
     tabWithCount: "{label} {count}",
+    clear: "Clear filters",
   },
   table: {
     partner: "Partner",
