@@ -104,6 +104,17 @@ const START_OF_WEEK_OPTIONS = [
 /** Returns the supported start-of-week choices for workspace defaults. */
 export const getWorkspaceStartOfWeekOptions = () => [...START_OF_WEEK_OPTIONS];
 
+/** Resolves the display copy key for the selected start-of-week value. */
+export const getStartOfWeekLabelKey = (
+  value: WorkspaceStartOfWeekInput | string | null,
+): TranslationKey => {
+  if (!value) return "workspaceSettings.timeRegion.startOfWeek.fallback";
+  return (
+    START_OF_WEEK_OPTIONS.find((option) => option.value === value)?.labelKey ??
+    "workspaceSettings.timeRegion.startOfWeek.label"
+  );
+};
+
 /** Builds a single-field workspace preference update payload. */
 export const buildTimeRegionUpdatePayload = ({
   field,
