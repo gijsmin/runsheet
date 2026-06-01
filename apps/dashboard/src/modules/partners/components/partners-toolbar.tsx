@@ -291,7 +291,17 @@ const TypeSelect = ({
         <span className="shrink-0 font-medium text-text-2">
           {t("partners.filters.typeLabel")}
         </span>
-        <SelectValue className="min-w-0 truncate text-text-3" />
+        <SelectValue className="min-w-0 truncate text-text-3">
+          {(selected) =>
+            selected === "all"
+              ? t("partners.filters.allTypes")
+              : t(
+                  partnerTypeLabelKey(
+                    selected as Exclude<PartnerTypeFilter, "all">,
+                  ),
+                )
+          }
+        </SelectValue>
       </SelectTrigger>
       <SelectContent align="start">
         <SelectItem value="all">{t("partners.filters.allTypes")}</SelectItem>
