@@ -14,105 +14,113 @@ Tracked source files: 61
 
 ### Components and pages
 
-- [ ] src/components/site/Badge.tsx
-- [ ] src/components/site/ComingSoonPage.tsx
-- [ ] src/components/site/EarlyAccessForm.tsx
-- [ ] src/components/site/EarlyAccessSection.tsx
-- [ ] src/components/site/FadeIn.tsx
-- [ ] src/components/site/FeatureCard.tsx
-- [ ] src/components/site/FeaturesSection.tsx
-- [ ] src/components/site/Footer.tsx
-- [ ] src/components/site/Header.tsx
-- [ ] src/components/site/HeroDashboardMockup.tsx
-- [ ] src/components/site/HeroSection.tsx
-- [ ] src/components/site/icons.tsx
-- [ ] src/components/site/LanguageSwitcher.tsx
-- [ ] src/components/site/Logo.tsx
-- [ ] src/components/site/NotFoundPage.tsx
-- [ ] src/components/site/PricingCard.tsx
-- [ ] src/components/site/PricingSection.tsx
-- [ ] src/components/site/TrustSection.tsx
-- [ ] src/router.tsx
-- [ ] src/routes/__root.tsx
-- [ ] src/routes/404.tsx
-- [ ] src/routes/index.tsx
-- [ ] src/routes/nl.tsx
+- [x] src/components/site/Badge.tsx
+- [x] src/components/site/ComingSoonPage.tsx
+- [x] src/components/site/EarlyAccessForm.tsx
+- [x] src/components/site/EarlyAccessSection.tsx
+- [x] src/components/site/FadeIn.tsx
+- [x] src/components/site/FeatureCard.tsx
+- [x] src/components/site/FeaturesSection.tsx
+- [x] src/components/site/Footer.tsx
+- [x] src/components/site/Header.tsx
+- [x] src/components/site/HeroDashboardMockup.tsx
+- [x] src/components/site/HeroSection.tsx
+- [x] src/components/site/icons.tsx
+- [x] src/components/site/LanguageSwitcher.tsx
+- [x] src/components/site/Logo.tsx
+- [x] src/components/site/NotFoundPage.tsx
+- [x] src/components/site/PricingCard.tsx
+- [x] src/components/site/PricingSection.tsx
+- [x] src/components/site/TrustSection.tsx
+- [x] src/router.tsx
+- [x] src/routes/__root.tsx
+- [x] src/routes/404.tsx
+- [x] src/routes/index.tsx
+- [x] src/routes/nl.tsx
 
 ### Utilities
 
-- [ ] src/components/site/backgrounds.ts
-- [ ] src/config/site-env.ts
-- [ ] src/config/site.ts
-- [ ] src/lib/analytics.ts
-- [ ] src/lib/i18n.ts
-- [ ] src/lib/json-ld.ts
-- [ ] src/lib/seo.ts
-- [ ] src/lib/site-content.ts
-- [ ] src/server.ts
-- [ ] src/styles.css
+- [x] src/components/site/backgrounds.ts
+- [x] src/config/site-env.ts
+- [x] src/config/site.ts
+- [x] src/lib/analytics.ts
+- [x] src/lib/i18n.ts
+- [x] src/lib/json-ld.ts
+- [x] src/lib/seo.ts
+- [x] src/lib/site-content.ts
+- [x] src/server.ts
+- [x] src/styles.css
 
 ### Tests
 
-- [ ] src/components/site/button-rendering.test.ts
-- [ ] src/config/site-env.test.ts
-- [ ] src/lib/i18n.test.ts
-- [ ] src/lib/seo.test.ts
+- [x] src/components/site/button-rendering.test.ts
+- [x] src/config/site-env.test.ts
+- [x] src/lib/i18n.test.ts
+- [x] src/lib/seo.test.ts
 
 ### Config/build
 
-- [ ] .env.example
-- [ ] package.json
-- [ ] scripts/emit-pages-assets.mjs
-- [ ] tsconfig.json
-- [ ] tsconfig.tools.json
-- [ ] vite.config.ts
-- [ ] vitest.config.ts
+- [x] .env.example
+- [x] package.json
+- [x] scripts/emit-pages-assets.mjs
+- [x] tsconfig.json
+- [x] tsconfig.tools.json
+- [x] vite.config.ts
+- [x] vitest.config.ts
 
 ### Assets
 
-- [ ] public/apple-touch-icon.png
-- [ ] public/favicon-96x96.png
-- [ ] public/favicon.ico
-- [ ] public/favicon.svg
-- [ ] public/llms.txt
-- [ ] public/logo/favicon.svg
-- [ ] public/logo/icon-canvas-black.svg
-- [ ] public/logo/icon-canvas-grey.svg
-- [ ] public/logo/icon-canvas-purple.svg
-- [ ] public/logo/icon-white.svg
-- [ ] public/logo/icon.svg
-- [ ] public/logo/logo-full-white.svg
-- [ ] public/logo/logo-full.svg
-- [ ] public/og/runsheet-og.png
-- [ ] public/site.webmanifest
-- [ ] public/web-app-manifest-192x192.png
-- [ ] public/web-app-manifest-512x512.png
+- [x] public/apple-touch-icon.png
+- [x] public/favicon-96x96.png
+- [x] public/favicon.ico
+- [x] public/favicon.svg
+- [x] public/llms.txt
+- [x] public/logo/favicon.svg
+- [x] public/logo/icon-canvas-black.svg
+- [x] public/logo/icon-canvas-grey.svg
+- [x] public/logo/icon-canvas-purple.svg
+- [x] public/logo/icon-white.svg
+- [x] public/logo/icon.svg
+- [x] public/logo/logo-full-white.svg
+- [x] public/logo/logo-full.svg
+- [x] public/og/runsheet-og.png
+- [x] public/site.webmanifest
+- [x] public/web-app-manifest-192x192.png
+- [x] public/web-app-manifest-512x512.png
 
 ## Excluded Files
 
 - src/routeTree.gen.ts - generated TanStack Router artifact; regenerate with route generation
 
+## Batch Notes
+
+- Reviewed all tracked components/pages, utilities, tests, config/build files, and public assets under the shared frontend/config/test/asset templates.
+- Cleaned stale `.env.example` documentation that still described `PUBLIC_SITE_ENV` as an indexing switch; indexing is page-specific in SEO/build outputs.
+- Cleaned the app-facing site config comment so it describes environment/domain switching without the stale duplicated domain example.
+- Verified the `scripts/emit-pages-assets.mjs` `console.info` is intentional CLI output after writing Cloudflare Pages assets.
+- Validation passed: `pnpm --filter @runsheet/web format:fix`, `pnpm --filter @runsheet/web typecheck`, `pnpm --filter @runsheet/web lint`, `pnpm --filter @runsheet/web test`, `pnpm --filter @runsheet/web build`.
+
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/component tests completed
-- [ ] Relevant route/page behavior reviewed
-- [ ] No unused imports, variables, private helpers, or obvious dead code remain
-- [ ] No obvious duplication remains
-- [ ] Comments and JSDoc reviewed
-- [ ] Component structure, props, state ownership, derived state, and effects reviewed
-- [ ] Form and validation behavior reviewed where relevant
-- [ ] Data fetching, mutation side effects, query keys, cache invalidation, and optimistic UI reviewed where relevant
-- [ ] Loading, error, empty, and disabled states preserved
-- [ ] URL search params, navigation, and redirects reviewed where relevant
-- [ ] Accessibility, keyboard behavior, and focus behavior reviewed
-- [ ] Responsive behavior and styling consistency reviewed
-- [ ] i18n/message keys reviewed where relevant
-- [ ] Rendering performance reviewed; unnecessary memoization removed and necessary memoization preserved
-- [ ] Repeated UI patterns reviewed for extraction without over-abstraction
-- [ ] Public component/API behavior preserved
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/component tests completed
+- [x] Relevant route/page behavior reviewed
+- [x] No unused imports, variables, private helpers, or obvious dead code remain
+- [x] No obvious duplication remains
+- [x] Comments and JSDoc reviewed
+- [x] Component structure, props, state ownership, derived state, and effects reviewed
+- [x] Form and validation behavior reviewed where relevant
+- [x] Data fetching, mutation side effects, query keys, cache invalidation, and optimistic UI reviewed where relevant
+- [x] Loading, error, empty, and disabled states preserved
+- [x] URL search params, navigation, and redirects reviewed where relevant
+- [x] Accessibility, keyboard behavior, and focus behavior reviewed
+- [x] Responsive behavior and styling consistency reviewed
+- [x] i18n/message keys reviewed where relevant
+- [x] Rendering performance reviewed; unnecessary memoization removed and necessary memoization preserved
+- [x] Repeated UI patterns reviewed for extraction without over-abstraction
+- [x] Public component/API behavior preserved
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -327,10 +335,10 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for apps/web are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for apps/web are documented
