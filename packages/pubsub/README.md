@@ -43,10 +43,11 @@ versioned. The naming convention encodes the event-vs-command distinction
 
 ```ts
 import { z } from "zod";
-import { defineTopic, TopicKind } from "@runsheet/pubsub";
+import { defineTopic, PubSubChannel, TopicKind } from "@runsheet/pubsub";
 
 const workspaceMemberInvited = defineTopic({
   name: "workspace.member.invited.v1",
+  channel: PubSubChannel.WorkspaceEvents,
   kind: TopicKind.Event,
   schema: z.object({ workspaceId: z.uuid(), invitationId: z.uuid() }),
 });
@@ -181,9 +182,10 @@ Producer (API):
 | `PUBSUB_PROVIDER` | `in-memory` | `gcp` to publish to GCP Pub/Sub |
 | `GCP_PROJECT_ID` | — | Required when provider is `gcp` (falls back to `GOOGLE_CLOUD_PROJECT`) |
 
-GCP topic names are the bare envelope topic names (e.g. `workspace.member.invited.v1`)
-and are identical in every GCP project — dev and prod are separate projects, so
-there is no environment prefix. Provision the topics under those exact names.
+GCP topic names are coarse channels such as `workspace-events` and `email`;
+the envelope topic name (for example `workspace.member.invited.v1`) travels in
+the message body and attributes. Dev and prod are separate projects, so there is
+no environment prefix. Provision the channel topics under those exact names.
 
 Consumer (worker push):
 
