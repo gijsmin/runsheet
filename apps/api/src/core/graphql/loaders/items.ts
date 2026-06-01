@@ -1,7 +1,7 @@
 import type { Item } from "@runsheet/database";
 import DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { groupBy, mapById } from "./utils";
+import { createNullableByIdLoader, groupBy } from "./utils";
 
 export const createItemsByEventIdLoader = (
   deps: CreateDataLoadersDeps,
@@ -17,9 +17,4 @@ export const createItemsByEventIdLoader = (
 export const createItemByIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, Item | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.items.findByIds({ ids: keys });
-    const byId = mapById(rows);
-    return keys.map((id) => byId.get(id) ?? null);
-  });
+  createNullableByIdLoader((ids) => deps.repos.items.findByIds({ ids }));

@@ -3,37 +3,24 @@ import type {
   WorkspaceActivityFilterInput,
 } from "@generated/resolvers";
 import { ApiError } from "@/core/errors/api-error";
-import { resolveWorkspaceActivityEventScope } from "@/modules/activity/helpers/workspace-feed-access";
 import {
-  decodeWorkspaceActivityCursor,
-  type WorkspaceActivityCursor,
-} from "@/modules/activity/helpers/workspace-feed-cursor";
+  type ActivityConnectionResult,
+  parseActivityConnectionCursor,
+  parseActivityConnectionFirst,
+  toActivityConnection,
+} from "@/modules/activity/helpers/connection";
+import { resolveWorkspaceActivityEventScope } from "@/modules/activity/helpers/workspace-feed-access";
 import type { WorkspaceActivityFeedFilter } from "@/modules/activity/helpers/workspace-feed-query";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
-import { toActivityLogEntryParent } from "../mapper";
 
-const DEFAULT_FIRST = 25;
-const MAX_FIRST = 100;
 const MAX_ACTOR_FILTER_VALUES = 50;
-
-type WorkspaceActivityConnection = {
-  edges: Array<{
-    cursor: string;
-    node: ReturnType<typeof toActivityLogEntryParent>;
-  }>;
-  pageInfo: {
-    hasNextPage: boolean;
-    endCursor: string | null;
-  };
-  totalCount: number;
-};
 
 /** Lists workspace and authorized event-scoped activity rows for a workspace. */
 export const workspaceActivityResolver: NonNullable<
   QueryResolvers["workspaceActivity"]
-> = async (_parent, args, ctx): Promise<WorkspaceActivityConnection> => {
-  const first = parseFirst(args.first);
-  const cursor = parseCursor(args.after);
+> = async (_parent, args, ctx): Promise<ActivityConnectionResult> => {
+  const first = parseActivityConnectionFirst(args.first);
+  const cursor = parseActivityConnectionCursor(args.after);
   const { filter, includeEventScoped } = parseFilter(args.filter);
   const access = await requireWorkspacePermission(
     ctx,
@@ -56,34 +43,7 @@ export const workspaceActivityResolver: NonNullable<
     includeAllWorkspaceEvents: eventScope.includeAllWorkspaceEvents,
   });
 
-  return {
-    edges: page.rows.map((row, index) => ({
-      cursor: page.cursors[index] ?? "",
-      node: toActivityLogEntryParent(row),
-    })),
-    pageInfo: {
-      hasNextPage: page.hasNextPage,
-      endCursor: page.endCursor,
-    },
-    totalCount: page.totalCount,
-  };
-};
-
-const parseFirst = (first: number | null | undefined): number => {
-  const value = first ?? DEFAULT_FIRST;
-  if (!Number.isInteger(value) || value < 1 || value > MAX_FIRST) {
-    throw new ApiError("INVALID_INPUT", "Invalid page size");
-  }
-  return value;
-};
-
-const parseCursor = (
-  after: string | null | undefined,
-): WorkspaceActivityCursor | null => {
-  if (!after) return null;
-  const cursor = decodeWorkspaceActivityCursor(after);
-  if (!cursor) throw new ApiError("INVALID_INPUT", "Invalid cursor");
-  return cursor;
+  return toActivityConnection(page);
 };
 
 const parseFilter = (

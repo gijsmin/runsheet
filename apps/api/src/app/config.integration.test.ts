@@ -1,37 +1,41 @@
+import { coreFields, observabilityFields } from "@runsheet/config";
 import { describe, expect, it, vi } from "vitest";
+import { authFields } from "./config/auth";
+import { dashboardFields } from "./config/dashboard";
+import { databaseFields } from "./config/database";
+import { googleOAuthFields } from "./config/google-oauth";
+import { pubsubFields } from "./config/pubsub";
+import { serverFields } from "./config/server";
+import { storageFields } from "./config/storage";
+import { stripeFields } from "./config/stripe";
 
-const CURRENT_CONFIG_ENV_KEYS = [
-  "NODE_ENV",
-  "LOG_LEVEL",
-  "TOKEN_SECRET",
-  "EMAIL_CHANGE_CANCEL_TOKEN_SECRET",
-  "DASHBOARD_ORIGIN",
-  "DATABASE_URL",
-  "S3_BUCKET",
-  "S3_ACCESS_KEY_ID",
-  "S3_SECRET_ACCESS_KEY",
+const APP_CONFIG_FIELD_KEYS = Object.keys({
+  ...coreFields,
+  ...serverFields,
+  ...databaseFields,
+  ...dashboardFields,
+  ...authFields,
+  ...googleOAuthFields,
+  ...storageFields,
+  ...stripeFields,
+  ...pubsubFields,
+  ...observabilityFields,
+});
+
+const EMAIL_CONFIG_ENV_KEYS = [
   "MAIL_FROM_ADDRESS",
+  "MAIL_FROM_NAME",
+  "MAIL_REPLY_TO",
   "MAIL_RECIPIENT_HASH_SECRET",
   "MAIL_INTERNAL_HMAC_SECRET",
   "MAIL_PUBLIC_API_ORIGIN",
   "MAIL_OUTBOX_BODY_ENCRYPTION_KEY",
-  "GOOGLE_CLIENT_ID",
-  "GOOGLE_CLIENT_SECRET",
-  "GOOGLE_OAUTH_REDIRECT_URI",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
-  "STRIPE_PRICE_PRO_MONTHLY",
-  "STRIPE_PRICE_PRO_YEARLY",
-  "STRIPE_PRICE_SCALE_MONTHLY",
-  "STRIPE_PRICE_SCALE_YEARLY",
-  "SENTRY_DSN",
-  "OTEL_EXPORTER_OTLP_ENDPOINT",
-  "OTEL_EXPORTER_OTLP_PROTOCOL",
-  "OTEL_PROPAGATORS",
-  "GOOGLE_CLOUD_PROJECT",
-  "K_SERVICE",
-  "K_REVISION",
-] as const;
+];
+
+const CURRENT_CONFIG_ENV_KEYS = [
+  ...APP_CONFIG_FIELD_KEYS,
+  ...EMAIL_CONFIG_ENV_KEYS,
+];
 
 describe("transport hardening (production config)", () => {
   it("requires S3 storage env when NODE_ENV=production", async () => {
@@ -298,6 +302,26 @@ describe("transport hardening (production config)", () => {
 
       expect(env.observability.openTelemetry).toMatchObject({
         cloudTracePropagation: false,
+      });
+    } finally {
+      restoreEnv(previous);
+      vi.resetModules();
+    }
+  });
+
+  it("maps Pub/Sub publisher config and project fallback", async () => {
+    const previous = snapshotEnv();
+    process.env.NODE_ENV = "development";
+    process.env.PUBSUB_PROVIDER = "gcp";
+    process.env.GOOGLE_CLOUD_PROJECT = "runsheet-prod";
+
+    vi.resetModules();
+    try {
+      const { env } = await import("@/app/config");
+
+      expect(env.pubsub).toEqual({
+        provider: "gcp",
+        gcp: { projectId: "runsheet-prod" },
       });
     } finally {
       restoreEnv(previous);

@@ -1,17 +1,12 @@
 import type { Partner, PartnerContact } from "@runsheet/database";
 import DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { groupBy, mapById } from "./utils";
+import { createNullableByIdLoader, groupBy } from "./utils";
 
 export const createPartnerByIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, Partner | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.partners.findByIds({ ids: keys });
-    const byId = mapById(rows);
-    return keys.map((id) => byId.get(id) ?? null);
-  });
+  createNullableByIdLoader((ids) => deps.repos.partners.findByIds({ ids }));
 
 export const createContactsByPartnerIdLoader = (
   deps: CreateDataLoadersDeps,

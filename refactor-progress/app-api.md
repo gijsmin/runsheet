@@ -1,7 +1,7 @@
 # apps/api
 
 Area type: api
-Tracked source files: 654
+Tracked source files: 656
 
 ## Validation Commands
 
@@ -15,91 +15,92 @@ Tracked source files: 654
 
 ### API/handlers/routes
 
-- [ ] src/app/app-context.ts
-- [ ] src/app/config/auth.ts
-- [ ] src/app/config/email.ts
-- [ ] src/app/config/google-oauth.ts
-- [ ] src/app/config/pubsub.ts
-- [ ] src/app/config/server.ts
-- [ ] src/app/security/csrf.ts
-- [ ] src/core/activity/changes.ts
-- [ ] src/core/activity/metadata.ts
-- [ ] src/core/activity/record.ts
-- [ ] src/core/activity/types.ts
-- [ ] src/core/graphql/context.ts
-- [ ] src/core/graphql/guards.ts
-- [ ] src/core/graphql/loaders/attendees.ts
-- [ ] src/core/graphql/loaders/events.ts
-- [ ] src/core/graphql/loaders/files.ts
-- [ ] src/core/graphql/loaders/guestlists.ts
-- [ ] src/core/graphql/loaders/index.ts
-- [ ] src/core/graphql/loaders/item-date-limits.ts
-- [ ] src/core/graphql/loaders/item-dates.ts
-- [ ] src/core/graphql/loaders/item-guestlists.ts
-- [ ] src/core/graphql/loaders/items.ts
-- [ ] src/core/graphql/loaders/memberships.ts
-- [ ] src/core/graphql/loaders/partners.ts
-- [ ] src/core/graphql/loaders/required.ts
-- [ ] src/core/graphql/loaders/roles.ts
-- [ ] src/core/graphql/loaders/types.ts
-- [ ] src/core/graphql/loaders/users.ts
-- [ ] src/core/graphql/loaders/utils.ts
-- [ ] src/core/graphql/loaders/viewer-permissions.ts
-- [ ] src/core/graphql/loaders/workspaces.ts
-- [ ] src/core/graphql/route.ts
-- [ ] src/core/graphql/server.ts
-- [ ] src/core/http/health.routes.ts
-- [ ] src/core/http/readiness.routes.ts
-- [ ] src/core/http/routes.ts
-- [ ] src/core/permissions/index.ts
-- [ ] src/core/permissions/permissions.constants.ts
-- [ ] src/core/permissions/roles.constants.ts
-- [ ] src/lib/pubsub.ts
-- [ ] src/modules/activity/fields.ts
-- [ ] src/modules/activity/helpers/workspace-feed-access.ts
-- [ ] src/modules/activity/helpers/workspace-feed-cursor.ts
-- [ ] src/modules/activity/helpers/workspace-feed-query.ts
-- [ ] src/modules/activity/mapper.ts
-- [ ] src/modules/activity/module.ts
-- [ ] src/modules/activity/queries/workspace-activity.ts
-- [ ] src/modules/attendees/activity.ts
-- [ ] src/modules/attendees/mutations/add-attendee-note.ts
-- [ ] src/modules/attendees/mutations/add-related-attendee.ts
-- [ ] src/modules/attendees/mutations/approve-attendee.ts
-- [ ] src/modules/attendees/mutations/assign-item.ts
-- [ ] src/modules/attendees/mutations/change-attendee-guestlist.ts
-- [ ] src/modules/attendees/mutations/create-attendee.ts
-- [ ] src/modules/attendees/mutations/decline-attendee.ts
-- [ ] src/modules/attendees/mutations/delete-attendee-note.ts
-- [ ] src/modules/attendees/mutations/delete-attendee.ts
-- [ ] src/modules/attendees/mutations/remove-assigned-item.ts
-- [ ] src/modules/attendees/mutations/remove-related-attendee.ts
-- [ ] src/modules/attendees/mutations/restore-attendee.ts
-- [ ] src/modules/attendees/mutations/set-attendee-custom-field-values.ts
-- [ ] src/modules/attendees/mutations/update-attendee-note.ts
-- [ ] src/modules/attendees/mutations/update-attendee.ts
-- [ ] src/modules/attendees/queries/attendee-activity.ts
-- [ ] src/modules/attendees/queries/attendee-by-display-number.ts
-- [ ] src/modules/attendees/queries/attendee.ts
-- [ ] src/modules/attendees/queries/attendees.ts
-- [ ] src/modules/attendees/resolvers.ts
-- [ ] src/modules/auth/constants.ts
-- [ ] src/modules/auth/helpers/action-token.ts
-- [ ] src/modules/auth/helpers/cookies.ts
-- [ ] src/modules/auth/helpers/email-change-cancel-token.ts
-- [ ] src/modules/auth/helpers/email-change-logging.ts
-- [ ] src/modules/auth/helpers/email-change-token.ts
-- [ ] src/modules/auth/helpers/email-verification-token.ts
-- [ ] src/modules/auth/helpers/email-verification.ts
-- [ ] src/modules/auth/helpers/email.ts
-- [ ] src/modules/auth/helpers/logout.ts
-- [ ] src/modules/auth/helpers/password-reset-token.ts
-- [ ] src/modules/auth/helpers/password.ts
-- [ ] src/modules/auth/helpers/security-email.ts
-- [ ] src/modules/auth/helpers/sessions.ts
-- [ ] src/modules/auth/helpers/tokens.ts
-- [ ] src/modules/auth/mapper.ts
-- [ ] src/modules/auth/mappers/email-change-request.ts
+- [x] src/app/app-context.ts
+- [x] src/app/config/auth.ts
+- [x] src/app/config/email.ts
+- [x] src/app/config/google-oauth.ts
+- [x] src/app/config/pubsub.ts
+- [x] src/app/config/server.ts
+- [x] src/app/security/csrf.ts
+- [x] src/core/activity/changes.ts
+- [x] src/core/activity/metadata.ts
+- [x] src/core/activity/record.ts
+- [x] src/core/activity/types.ts
+- [x] src/core/graphql/context.ts
+- [x] src/core/graphql/guards.ts
+- [x] src/core/graphql/loaders/attendees.ts
+- [x] src/core/graphql/loaders/events.ts
+- [x] src/core/graphql/loaders/files.ts
+- [x] src/core/graphql/loaders/guestlists.ts
+- [x] src/core/graphql/loaders/index.ts
+- [x] src/core/graphql/loaders/item-date-limits.ts
+- [x] src/core/graphql/loaders/item-dates.ts
+- [x] src/core/graphql/loaders/item-guestlists.ts
+- [x] src/core/graphql/loaders/items.ts
+- [x] src/core/graphql/loaders/memberships.ts
+- [x] src/core/graphql/loaders/partners.ts
+- [x] src/core/graphql/loaders/required.ts
+- [x] src/core/graphql/loaders/roles.ts
+- [x] src/core/graphql/loaders/types.ts
+- [x] src/core/graphql/loaders/users.ts
+- [x] src/core/graphql/loaders/utils.ts
+- [x] src/core/graphql/loaders/viewer-permissions.ts
+- [x] src/core/graphql/loaders/workspaces.ts
+- [x] src/core/graphql/route.ts
+- [x] src/core/graphql/server.ts
+- [x] src/core/http/health.routes.ts
+- [x] src/core/http/readiness.routes.ts
+- [x] src/core/http/routes.ts
+- [x] src/core/permissions/index.ts
+- [x] src/core/permissions/permissions.constants.ts
+- [x] src/core/permissions/roles.constants.ts
+- [x] src/lib/pubsub.ts
+- [x] src/modules/activity/fields.ts
+- [x] src/modules/activity/helpers/connection.ts
+- [x] src/modules/activity/helpers/workspace-feed-access.ts
+- [x] src/modules/activity/helpers/workspace-feed-cursor.ts
+- [x] src/modules/activity/helpers/workspace-feed-query.ts
+- [x] src/modules/activity/mapper.ts
+- [x] src/modules/activity/module.ts
+- [x] src/modules/activity/queries/workspace-activity.ts
+- [x] src/modules/attendees/activity.ts
+- [x] src/modules/attendees/mutations/add-attendee-note.ts
+- [x] src/modules/attendees/mutations/add-related-attendee.ts
+- [x] src/modules/attendees/mutations/approve-attendee.ts
+- [x] src/modules/attendees/mutations/assign-item.ts
+- [x] src/modules/attendees/mutations/change-attendee-guestlist.ts
+- [x] src/modules/attendees/mutations/create-attendee.ts
+- [x] src/modules/attendees/mutations/decline-attendee.ts
+- [x] src/modules/attendees/mutations/delete-attendee-note.ts
+- [x] src/modules/attendees/mutations/delete-attendee.ts
+- [x] src/modules/attendees/mutations/remove-assigned-item.ts
+- [x] src/modules/attendees/mutations/remove-related-attendee.ts
+- [x] src/modules/attendees/mutations/restore-attendee.ts
+- [x] src/modules/attendees/mutations/set-attendee-custom-field-values.ts
+- [x] src/modules/attendees/mutations/update-attendee-note.ts
+- [x] src/modules/attendees/mutations/update-attendee.ts
+- [x] src/modules/attendees/queries/attendee-activity.ts
+- [x] src/modules/attendees/queries/attendee-by-display-number.ts
+- [x] src/modules/attendees/queries/attendee.ts
+- [x] src/modules/attendees/queries/attendees.ts
+- [x] src/modules/attendees/resolvers.ts
+- [x] src/modules/auth/constants.ts
+- [x] src/modules/auth/helpers/action-token.ts
+- [x] src/modules/auth/helpers/cookies.ts
+- [x] src/modules/auth/helpers/email-change-cancel-token.ts
+- [x] src/modules/auth/helpers/email-change-logging.ts
+- [x] src/modules/auth/helpers/email-change-token.ts
+- [x] src/modules/auth/helpers/email-verification-token.ts
+- [x] src/modules/auth/helpers/email-verification.ts
+- [x] src/modules/auth/helpers/email.ts
+- [x] src/modules/auth/helpers/logout.ts
+- [x] src/modules/auth/helpers/password-reset-token.ts
+- [x] src/modules/auth/helpers/password.ts
+- [x] src/modules/auth/helpers/security-email.ts
+- [x] src/modules/auth/helpers/sessions.ts
+- [x] src/modules/auth/helpers/tokens.ts
+- [x] src/modules/auth/mapper.ts
+- [x] src/modules/auth/mappers/email-change-request.ts
 - [ ] src/modules/auth/module.ts
 - [ ] src/modules/auth/mutations/cancel-email-change-by-token.ts
 - [ ] src/modules/auth/mutations/cancel-email-change.ts
@@ -284,7 +285,7 @@ Tracked source files: 654
 - [ ] src/modules/partners/mutations/create-partner.ts
 - [ ] src/modules/partners/mutations/restore-partner.ts
 - [ ] src/modules/partners/mutations/update-partner.ts
-- [ ] src/modules/partners/queries/partner-activity.ts
+- [x] src/modules/partners/queries/partner-activity.ts
 - [ ] src/modules/partners/queries/partner.ts
 - [ ] src/modules/partners/queries/partners.ts
 - [ ] src/modules/partners/resolvers.ts
@@ -326,54 +327,54 @@ Tracked source files: 654
 - [ ] src/modules/workspaces/roles/permissions.ts
 - [ ] src/modules/workspaces/workspace/activity.ts
 - [ ] src/modules/workspaces/workspace/viewer-permissions.ts
-- [ ] src/server.ts
+- [x] src/server.ts
 - [ ] test/helpers/activity.ts
 - [ ] test/helpers/billing.ts
 
 ### Utilities
 
-- [ ] run.ts
+- [x] run.ts
 - [ ] seed.ts
-- [ ] src/app/build-app.ts
-- [ ] src/app/config/dashboard.ts
-- [ ] src/app/config/database.ts
-- [ ] src/app/config/index.ts
-- [ ] src/app/config/observability.ts
-- [ ] src/app/config/storage.ts
-- [ ] src/app/config/stripe.ts
-- [ ] src/app/config/url.ts
-- [ ] src/app/request-id.ts
-- [ ] src/app/shutdown.ts
-- [ ] src/core/assert-never.ts
-- [ ] src/core/db/errors.ts
-- [ ] src/core/errors/api-error.ts
-- [ ] src/core/errors/assertions.ts
-- [ ] src/core/errors/graphql-error.ts
-- [ ] src/core/errors/http-status.ts
-- [ ] src/core/errors/invariants.ts
-- [ ] src/core/graphql/cursor.ts
-- [ ] src/core/graphql/plugins/depth-limit.ts
-- [ ] src/core/graphql/plugins/operation-logger.ts
-- [ ] src/core/graphql/scalars.ts
-- [ ] src/core/http/rate-limit.ts
-- [ ] src/core/storage/constants.ts
-- [ ] src/core/storage/s3.provider.ts
-- [ ] src/core/storage/storage-key.ts
-- [ ] src/core/storage/storage.provider.ts
-- [ ] src/core/storage/storage.types.ts
-- [ ] src/modules/attendees/fields.ts
-- [ ] src/modules/attendees/helpers/access.ts
-- [ ] src/modules/attendees/helpers/assign-eligibility.ts
-- [ ] src/modules/attendees/helpers/assigned-item-rows.ts
-- [ ] src/modules/attendees/helpers/custom-field-values.ts
-- [ ] src/modules/attendees/helpers/delete-eligibility.ts
-- [ ] src/modules/attendees/helpers/graphql-enums.ts
-- [ ] src/modules/attendees/helpers/guestlist.ts
-- [ ] src/modules/attendees/helpers/move-guestlist.ts
-- [ ] src/modules/attendees/helpers/references.ts
-- [ ] src/modules/attendees/helpers/set-values.ts
-- [ ] src/modules/attendees/mapper.ts
-- [ ] src/modules/attendees/module.ts
+- [x] src/app/build-app.ts
+- [x] src/app/config/dashboard.ts
+- [x] src/app/config/database.ts
+- [x] src/app/config/index.ts
+- [x] src/app/config/observability.ts
+- [x] src/app/config/storage.ts
+- [x] src/app/config/stripe.ts
+- [x] src/app/config/url.ts
+- [x] src/app/request-id.ts
+- [x] src/app/shutdown.ts
+- [x] src/core/assert-never.ts
+- [x] src/core/db/errors.ts
+- [x] src/core/errors/api-error.ts
+- [x] src/core/errors/assertions.ts
+- [x] src/core/errors/graphql-error.ts
+- [x] src/core/errors/http-status.ts
+- [x] src/core/errors/invariants.ts
+- [x] src/core/graphql/cursor.ts
+- [x] src/core/graphql/plugins/depth-limit.ts
+- [x] src/core/graphql/plugins/operation-logger.ts
+- [x] src/core/graphql/scalars.ts
+- [x] src/core/http/rate-limit.ts
+- [x] src/core/storage/constants.ts
+- [x] src/core/storage/s3.provider.ts
+- [x] src/core/storage/storage-key.ts
+- [x] src/core/storage/storage.provider.ts
+- [x] src/core/storage/storage.types.ts
+- [x] src/modules/attendees/fields.ts
+- [x] src/modules/attendees/helpers/access.ts
+- [x] src/modules/attendees/helpers/assign-eligibility.ts
+- [x] src/modules/attendees/helpers/assigned-item-rows.ts
+- [x] src/modules/attendees/helpers/custom-field-values.ts
+- [x] src/modules/attendees/helpers/delete-eligibility.ts
+- [x] src/modules/attendees/helpers/graphql-enums.ts
+- [x] src/modules/attendees/helpers/guestlist.ts
+- [x] src/modules/attendees/helpers/move-guestlist.ts
+- [x] src/modules/attendees/helpers/references.ts
+- [x] src/modules/attendees/helpers/set-values.ts
+- [x] src/modules/attendees/mapper.ts
+- [x] src/modules/attendees/module.ts
 - [ ] src/modules/events/dates/mapper.ts
 - [ ] src/modules/events/event/slug.ts
 - [ ] src/modules/events/fields.ts
@@ -390,7 +391,7 @@ Tracked source files: 654
 - [ ] src/modules/events/module.ts
 - [ ] src/modules/files/helpers/assertions.ts
 - [ ] src/modules/files/helpers/linking.ts
-- [ ] src/modules/files/helpers/magic-bytes.ts
+- [x] src/modules/files/helpers/magic-bytes.ts
 - [ ] src/modules/files/helpers/storage.ts
 - [ ] src/modules/files/helpers/visibility.ts
 - [ ] src/modules/files/helpers/workspace-status.ts
@@ -510,65 +511,66 @@ Tracked source files: 654
 - [ ] schema/scalars.schema.graphql
 - [ ] schema/user.schema.graphql
 - [ ] schema/workspace.schema.graphql
-- [ ] src/core/errors/validation.ts
-- [ ] src/core/http/schemas.ts
-- [ ] src/modules/files/helpers/validation.ts
+- [x] src/core/errors/validation.ts
+- [x] src/core/http/schemas.ts
+- [x] src/modules/files/helpers/validation.ts
 
 ### Tests
 
-- [ ] src/app/build-app.integration.test.ts
+- [x] src/app/build-app.integration.test.ts
 - [ ] src/app/concurrency-hardening.integration.test.ts
-- [ ] src/app/config.integration.test.ts
+- [x] src/app/config.integration.test.ts
 - [ ] src/app/rate-limit.test.ts
 - [ ] src/app/security/csrf.test.ts
-- [ ] src/core/activity/activity-hardening.integration.test.ts
-- [ ] src/core/activity/changes.test.ts
-- [ ] src/core/activity/metadata.test.ts
-- [ ] src/core/activity/types.test.ts
-- [ ] src/core/assert-never.test.ts
-- [ ] src/core/db/errors.test.ts
-- [ ] src/core/errors/api-error.test.ts
-- [ ] src/core/errors/assertions.test.ts
-- [ ] src/core/errors/graphql-error.test.ts
-- [ ] src/core/errors/invariants.test.ts
-- [ ] src/core/errors/validation.test.ts
-- [ ] src/core/graphql/guards.test.ts
-- [ ] src/core/graphql/route.integration.test.ts
+- [x] src/core/activity/activity-hardening.integration.test.ts
+- [x] src/core/activity/changes.test.ts
+- [x] src/core/activity/metadata.test.ts
+- [x] src/core/activity/types.test.ts
+- [x] src/core/assert-never.test.ts
+- [x] src/core/db/errors.test.ts
+- [x] src/core/errors/api-error.test.ts
+- [x] src/core/errors/assertions.test.ts
+- [x] src/core/errors/graphql-error.test.ts
+- [x] src/core/errors/invariants.test.ts
+- [x] src/core/errors/validation.test.ts
+- [x] src/core/graphql/guards.test.ts
+- [x] src/core/graphql/route.integration.test.ts
 - [ ] src/core/http/routes.integration.test.ts
 - [ ] src/core/id-validation.test.ts
 - [ ] src/core/logging-redaction.test.ts
-- [ ] src/core/permissions/permissions.constants.test.ts
-- [ ] src/core/permissions/stacked-roles.integration.test.ts
-- [ ] src/core/storage/storage-key.test.ts
-- [ ] src/modules/activity/fields.test.ts
-- [ ] src/modules/activity/helpers/workspace-feed-access.test.ts
-- [ ] src/modules/activity/helpers/workspace-feed-cursor.test.ts
-- [ ] src/modules/activity/helpers/workspace-feed-query.test.ts
-- [ ] src/modules/activity/workspace-activity.integration.test.ts
-- [ ] src/modules/attendees/attendee-activity.integration.test.ts
-- [ ] src/modules/attendees/attendees-permissions.integration.test.ts
-- [ ] src/modules/attendees/attendees-schema.integration.test.ts
-- [ ] src/modules/attendees/helpers/assigned-item-rows.test.ts
-- [ ] src/modules/attendees/helpers/delete-eligibility.test.ts
-- [ ] src/modules/attendees/helpers/graphql-enums.test.ts
-- [ ] src/modules/attendees/mutations/assigned-items.integration.test.ts
-- [ ] src/modules/attendees/mutations/attendee-status.integration.test.ts
-- [ ] src/modules/attendees/mutations/create-attendee.integration.test.ts
-- [ ] src/modules/attendees/mutations/custom-field-values.integration.test.ts
-- [ ] src/modules/attendees/mutations/notes-and-related.integration.test.ts
-- [ ] src/modules/attendees/mutations/soft-delete.integration.test.ts
-- [ ] src/modules/attendees/queries/attendees-read.integration.test.ts
+- [x] src/core/permissions/permissions.constants.test.ts
+- [x] src/core/permissions/stacked-roles.integration.test.ts
+- [x] src/core/storage/storage-key.test.ts
+- [x] src/modules/activity/fields.test.ts
+- [x] src/modules/activity/helpers/connection.test.ts
+- [x] src/modules/activity/helpers/workspace-feed-access.test.ts
+- [x] src/modules/activity/helpers/workspace-feed-cursor.test.ts
+- [x] src/modules/activity/helpers/workspace-feed-query.test.ts
+- [x] src/modules/activity/workspace-activity.integration.test.ts
+- [x] src/modules/attendees/attendee-activity.integration.test.ts
+- [x] src/modules/attendees/attendees-permissions.integration.test.ts
+- [x] src/modules/attendees/attendees-schema.integration.test.ts
+- [x] src/modules/attendees/helpers/assigned-item-rows.test.ts
+- [x] src/modules/attendees/helpers/delete-eligibility.test.ts
+- [x] src/modules/attendees/helpers/graphql-enums.test.ts
+- [x] src/modules/attendees/mutations/assigned-items.integration.test.ts
+- [x] src/modules/attendees/mutations/attendee-status.integration.test.ts
+- [x] src/modules/attendees/mutations/create-attendee.integration.test.ts
+- [x] src/modules/attendees/mutations/custom-field-values.integration.test.ts
+- [x] src/modules/attendees/mutations/notes-and-related.integration.test.ts
+- [x] src/modules/attendees/mutations/soft-delete.integration.test.ts
+- [x] src/modules/attendees/queries/attendees-read.integration.test.ts
 - [ ] src/modules/auth/auth.integration.test.ts
 - [ ] src/modules/auth/email-change.integration.test.ts
 - [ ] src/modules/auth/email-verification.integration.test.ts
-- [ ] src/modules/auth/helpers/email-change-cancel-token.test.ts
-- [ ] src/modules/auth/helpers/email-change-token.test.ts
-- [ ] src/modules/auth/helpers/email-verification-token.test.ts
-- [ ] src/modules/auth/helpers/email-verification.test.ts
-- [ ] src/modules/auth/helpers/password-reset-token.test.ts
-- [ ] src/modules/auth/helpers/security-email.test.ts
-- [ ] src/modules/auth/helpers/sessions.integration.test.ts
-- [ ] src/modules/auth/helpers/tokens.test.ts
+- [x] src/modules/auth/helpers/email-change-cancel-token.test.ts
+- [x] src/modules/auth/helpers/email-change-token.test.ts
+- [x] src/modules/auth/helpers/email-verification-token.test.ts
+- [x] src/modules/auth/helpers/email-verification.test.ts
+- [x] src/modules/auth/helpers/password-reset-token.test.ts
+- [x] src/modules/auth/helpers/security-email.test.ts
+- [x] src/modules/auth/helpers/sessions.integration.test.ts
+- [x] src/modules/auth/helpers/tokens.test.ts
 - [ ] src/modules/auth/mutations/disconnect-google-identity.integration.test.ts
 - [ ] src/modules/auth/mutations/revoke-all-other-sessions.integration.test.ts
 - [ ] src/modules/auth/mutations/revoke-session.integration.test.ts
@@ -620,8 +622,8 @@ Tracked source files: 654
 - [ ] src/modules/events/resolvers.integration.test.ts
 - [ ] src/modules/events/slug.integration.test.ts
 - [ ] src/modules/files/helpers/assertions.test.ts
-- [ ] src/modules/files/helpers/magic-bytes.test.ts
-- [ ] src/modules/files/helpers/validation.test.ts
+- [x] src/modules/files/helpers/magic-bytes.test.ts
+- [x] src/modules/files/helpers/validation.test.ts
 - [ ] src/modules/files/mutations/complete-file-upload.test.ts
 - [ ] src/modules/files/mutations/link-delete.integration.test.ts
 - [ ] src/modules/files/mutations/upload.integration.test.ts
@@ -676,7 +678,7 @@ Tracked source files: 654
 - [ ] codegen.ts
 - [ ] Dockerfile
 - [ ] healthcheck.ts
-- [ ] package.json
+- [x] package.json
 - [ ] tsconfig.json
 - [ ] tsconfig.tools.json
 - [ ] vitest.config.ts
@@ -931,3 +933,20 @@ This area is complete only when:
 - [ ] Knip/dead-code findings for this area have been reviewed where applicable
 - [ ] No known refactor-introduced failures remain
 - [ ] Remaining risks or skipped files for apps/api are documented
+
+## Batch Notes
+
+- Batch 1: Reviewed API startup/app context, server bootstrap/shutdown, request ids, config slices, dashboard/origin validation, CSRF/origin handling, health/readiness/REST error handling, rate-limit helpers, and the related config/build-app tests. Replaced the production-config test's manual env cleanup list with one derived from the app config field objects, kept email-only env keys explicit, and added Pub/Sub publisher config fallback coverage.
+- Validation: `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/app/config.integration.test.ts` (3 files passed, remaining integration files skipped by pattern/import graph); `pnpm --filter @runsheet/api format:fix`.
+- Batch 2: Reviewed shared API error, Postgres error mapping, validation, assert-never, object storage provider/key, and file magic-byte/upload validation helpers. No source edit was useful; existing boundaries are typed, covered, and scoped to their concerns.
+- Validation: `pnpm --filter @runsheet/api test -- src/core/assert-never.test.ts src/core/db/errors.test.ts src/core/errors/api-error.test.ts src/core/errors/assertions.test.ts src/core/errors/graphql-error.test.ts src/core/errors/invariants.test.ts src/core/errors/validation.test.ts src/core/storage/storage-key.test.ts src/modules/files/helpers/validation.test.ts src/modules/files/helpers/magic-bytes.test.ts` (Vitest selected 93 files / 474 tests via import graph; all passed).
+- Batch 3: Reviewed GraphQL context/auth guard, route/Yoga setup, scalar/plugins/cursor helpers, and all DataLoader factories. Extracted the repeated nullable-by-id DataLoader pattern into `createNullableByIdLoader` and reused the existing grouping helper in membership loaders; grouped/linking loaders remain local where their behavior differs.
+- Validation: `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/core/graphql/guards.test.ts` (Vitest selected 93 files / 474 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/core/graphql/route.integration.test.ts` (3 files passed, remaining integration files skipped by pattern/import graph); `pnpm --filter @runsheet/api format:fix`.
+- Batch 4: Reviewed core activity metadata/type/diff helpers, activity field hydration, workspace feed access/filter/cursor helpers, and workspace/attendee/partner activity feed resolvers. Extracted repeated activity page-size parsing, cursor parsing, and GraphQL connection mapping into `src/modules/activity/helpers/connection.ts`; workspace, attendee, and partner activity feeds now share the same helper.
+- Validation: `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api test -- src/modules/activity/helpers/connection.test.ts src/modules/activity/helpers/workspace-feed-access.test.ts src/modules/activity/fields.test.ts src/modules/attendees/queries/attendee-activity.ts src/modules/partners/queries/partner-activity.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/activity/workspace-activity.integration.test.ts src/modules/attendees/attendee-activity.integration.test.ts src/modules/partners/partners-permissions.integration.test.ts` (3 files passed, 57 skipped); `pnpm --filter @runsheet/api test -- src/core/activity/changes.test.ts src/core/activity/metadata.test.ts src/core/activity/types.test.ts src/modules/activity/helpers/connection.test.ts src/modules/activity/helpers/workspace-feed-access.test.ts src/modules/activity/helpers/workspace-feed-cursor.test.ts src/modules/activity/helpers/workspace-feed-query.test.ts src/modules/activity/fields.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/core/activity/activity-hardening.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 5: Reviewed core permission exports, permission catalog derivation, system role seeds, and the API Pub/Sub singleton boundary. Left the permission arrays explicit because they mirror the product/spec matrices and the tests use independent expected sets as useful oracle coverage rather than accidental duplication.
+- Validation: `pnpm --filter @runsheet/api test -- src/core/permissions/permissions.constants.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/core/permissions/stacked-roles.integration.test.ts src/app/config.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 6: Reviewed the attendee module, including field resolvers, mapper/module wiring, attendee queries, mutation entry points, shared attendee access/guestlist/custom-field/assignment/delete helpers, and attendee test coverage. Extracted the repeated attendee activity-log scaffolding into the local `recordAttendeeActivity` helper so each exported activity writer only declares its activity type and metadata.
+- Validation: `pnpm --filter @runsheet/api test -- src/modules/attendees` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api test:integration -- src/modules/attendees` (3 files passed, 57 skipped); `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/attendees/attendee-activity.integration.test.ts src/modules/attendees/attendees-permissions.integration.test.ts src/modules/attendees/attendees-schema.integration.test.ts src/modules/attendees/mutations/assigned-items.integration.test.ts src/modules/attendees/mutations/attendee-status.integration.test.ts src/modules/attendees/mutations/create-attendee.integration.test.ts src/modules/attendees/mutations/custom-field-values.integration.test.ts src/modules/attendees/mutations/notes-and-related.integration.test.ts src/modules/attendees/mutations/soft-delete.integration.test.ts src/modules/attendees/queries/attendees-read.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 7: Reviewed auth constants, token/cookie/password/session/security-email helpers, safe auth mappers, and the helper tests. Reused the shared action-token generation/hash/format helper for email-change cancel tokens while preserving the separate cancel-token secret.
+- Validation: `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api test -- src/modules/auth/helpers/email-change-cancel-token.test.ts src/modules/auth/helpers/email-change-token.test.ts src/modules/auth/helpers/email-verification-token.test.ts src/modules/auth/helpers/password-reset-token.test.ts src/modules/auth/helpers/tokens.test.ts src/modules/auth/helpers/security-email.test.ts src/modules/auth/helpers/email-verification.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/auth/helpers/sessions.integration.test.ts src/modules/auth/email-verification.integration.test.ts src/modules/auth/email-change.integration.test.ts` (3 files passed, 57 skipped).

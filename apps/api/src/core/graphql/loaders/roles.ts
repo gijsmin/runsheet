@@ -1,17 +1,12 @@
 import type { Role } from "@runsheet/database";
 import DataLoader from "dataloader";
 import type { CreateDataLoadersDeps, RoleAssignedCountKey } from "./types";
-import { mapById } from "./utils";
+import { createNullableByIdLoader } from "./utils";
 
 export const createRoleByIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, Role | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.roles.findByIds({ ids: keys });
-    const byId = mapById(rows);
-    return keys.map((id) => byId.get(id) ?? null);
-  });
+  createNullableByIdLoader((ids) => deps.repos.roles.findByIds({ ids }));
 
 export const createRoleAssignedCountLoader = (
   deps: CreateDataLoadersDeps,

@@ -8,19 +8,15 @@ import type {
   CreateDataLoadersDeps,
   WorkspaceMembershipByUserAndWorkspaceKey,
 } from "./types";
+import { createNullableByIdLoader, groupBy } from "./utils";
 
 /** Batches active workspace-membership lookups by membership id. */
 export const createWorkspaceMembershipByIdActiveLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, WorkspaceMembership | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.workspaceMemberships.findByIdsActive({
-      ids: keys,
-    });
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    return keys.map((id) => byId.get(id) ?? null);
-  });
+  createNullableByIdLoader((ids) =>
+    deps.repos.workspaceMemberships.findByIdsActive({ ids }),
+  );
 
 export const createWorkspaceMembershipByUserAndWorkspaceLoader = (
   deps: CreateDataLoadersDeps,
@@ -79,12 +75,6 @@ export const createEventMembershipsByMembershipIdLoader = (
         workspaceMembershipIds: keys,
       },
     );
-    const byMembershipId = new Map<string, EventMembership[]>(
-      keys.map((id) => [id, []]),
-    );
-    for (const row of rows) {
-      const list = byMembershipId.get(row.workspaceMembershipId);
-      if (list) list.push(row);
-    }
+    const byMembershipId = groupBy(rows, (row) => row.workspaceMembershipId);
     return keys.map((id) => byMembershipId.get(id) ?? []);
   });

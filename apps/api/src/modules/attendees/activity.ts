@@ -1,11 +1,38 @@
 import type { AssignedItemStatus, Repositories } from "@runsheet/database";
 import { recordActivity } from "@/core/activity/record";
+import type { ActivityType } from "@/core/activity/types";
 
 type AttendeeActivityBase = {
   workspaceId: string;
   eventId: string;
   actorUserId: string;
 };
+
+type AttendeeActivityType = Extract<
+  ActivityType,
+  `attendee.${string}` | `assigned_item.${string}`
+>;
+
+type AttendeeActivityInput = AttendeeActivityBase & {
+  attendeeId: string;
+  type: AttendeeActivityType;
+  metadata?: Record<string, unknown>;
+};
+
+const recordAttendeeActivity = (
+  repos: Repositories,
+  args: AttendeeActivityInput,
+): Promise<void> =>
+  recordActivity(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorType: "user",
+    actorUserId: args.actorUserId,
+    type: args.type,
+    targetType: "attendee",
+    targetId: args.attendeeId,
+    ...(args.metadata !== undefined ? { metadata: args.metadata } : {}),
+  });
 
 /**
  * Caller-built metadata for `attendee.updated`. Uses the `{ field: { from, to } }`
@@ -20,14 +47,9 @@ export const recordAttendeeCreated = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string; guestlistId: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.created",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { guestlist_id: args.guestlistId },
   });
 
@@ -38,14 +60,9 @@ export const recordAttendeeUpdated = (
     metadata: AttendeeUpdateActivityMetadata;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.updated",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: args.metadata,
   });
 
@@ -57,14 +74,9 @@ export const recordAttendeeApproved = (
     toStatus: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.approved",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { status: { from: args.fromStatus, to: args.toStatus } },
   });
 
@@ -76,14 +88,9 @@ export const recordAttendeeDeclined = (
     toStatus: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.declined",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { status: { from: args.fromStatus, to: args.toStatus } },
   });
 
@@ -97,14 +104,9 @@ export const recordAttendeeMovedGuestlist = (
     toDisplayId: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.moved_guestlist",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     // Rendered display IDs are non-secret per-event ordinals (CRW-42); they let
     // the entry stay understandable after a guestlist code-prefix changes.
     metadata: {
@@ -119,42 +121,27 @@ export const recordAttendeeDeleted = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.deleted",
-    targetType: "attendee",
-    targetId: args.attendeeId,
   });
 
 export const recordAttendeeRestored = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.restored",
-    targetType: "attendee",
-    targetId: args.attendeeId,
   });
 
 export const recordAttendeeNoteAdded = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string; noteId: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.note_added",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     // Note body is free-text and is never recorded; only the note id.
     metadata: { note_id: args.noteId },
   });
@@ -163,14 +150,9 @@ export const recordAttendeeNoteUpdated = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string; noteId: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.note_updated",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { note_id: args.noteId },
   });
 
@@ -181,14 +163,9 @@ export const recordRelatedAttendeeAdded = (
     relatedAttendeeId: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.related_added",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { related_attendee_id: args.relatedAttendeeId },
   });
 
@@ -199,14 +176,9 @@ export const recordRelatedAttendeeRemoved = (
     relatedAttendeeId: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.related_removed",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { related_attendee_id: args.relatedAttendeeId },
   });
 
@@ -214,14 +186,9 @@ export const recordAttendeeCustomFieldValueUpdated = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string; customFieldId: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "attendee.custom_field_value_updated",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     // Value contents are never recorded; only which field changed.
     metadata: { custom_field_id: args.customFieldId, changed: true },
   });
@@ -236,14 +203,9 @@ export const recordAssignedItemCreated = (
     status: AssignedItemStatus;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "assigned_item.created",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: {
       assigned_item_id: args.assignedItemId,
       item_id: args.itemId,
@@ -260,13 +222,8 @@ export const recordAssignedItemRemoved = (
     itemId: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordAttendeeActivity(repos, {
+    ...args,
     type: "assigned_item.removed",
-    targetType: "attendee",
-    targetId: args.attendeeId,
     metadata: { assigned_item_id: args.assignedItemId, item_id: args.itemId },
   });

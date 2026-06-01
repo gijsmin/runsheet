@@ -1,27 +1,17 @@
 import type { Event, EventDate } from "@runsheet/database";
 import DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { groupBy, mapById } from "./utils";
+import { createNullableByIdLoader, groupBy } from "./utils";
 
 export const createEventByIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, Event | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.events.findByIds({ ids: keys });
-    const byId = mapById(rows);
-    return keys.map((id) => byId.get(id) ?? null);
-  });
+  createNullableByIdLoader((ids) => deps.repos.events.findByIds({ ids }));
 
 export const createEventDateByIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, EventDate | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.eventDates.findByIds({ ids: keys });
-    const byId = mapById(rows);
-    return keys.map((id) => byId.get(id) ?? null);
-  });
+  createNullableByIdLoader((ids) => deps.repos.eventDates.findByIds({ ids }));
 
 export const createEventDatesByEventIdLoader = (
   deps: CreateDataLoadersDeps,
