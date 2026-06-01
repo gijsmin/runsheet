@@ -4,26 +4,9 @@ import {
   WorkspacePaneBody,
   WorkspacePaneFooter,
 } from "@runsheet/ui/components/layout/workspace";
-import { WorkspaceCloseButton } from "@runsheet/ui/components/layout/workspace-topbar";
 import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@runsheet/ui/components/ui/dialog";
-import { Input } from "@runsheet/ui/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@runsheet/ui/components/ui/select";
-import { Textarea } from "@runsheet/ui/components/ui/textarea";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeftIcon, SaveIcon } from "lucide-react";
+import { SaveIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { isAppError } from "@/lib/app-error";
@@ -32,11 +15,14 @@ import { useCreateRole } from "@/modules/workspaces/roles/api/use-create-role";
 import { usePermissionCatalog } from "@/modules/workspaces/roles/api/use-permission-catalog";
 import { useRoleDetail } from "@/modules/workspaces/roles/api/use-role-detail";
 import { useRoles } from "@/modules/workspaces/roles/api/use-roles";
+import { DiscardRoleCreateDialog } from "@/modules/workspaces/roles/components/role-create-drawer/discard-role-create-dialog";
+import { RoleCreateFormFields } from "@/modules/workspaces/roles/components/role-create-drawer/role-create-form-fields";
+import { RoleCreatePaneHeader } from "@/modules/workspaces/roles/components/role-create-drawer/role-create-pane-header";
 import { getDuplicateRoleName } from "@/modules/workspaces/roles/lib/duplicate-name-suffix";
+import { validateRoleCreateDraft } from "@/modules/workspaces/roles/lib/role-create-draft";
 import { mapCreateRoleError } from "@/modules/workspaces/roles/lib/role-error-map";
+import type { RoleScopeValue } from "@/modules/workspaces/roles/lib/scope-aware-key-filter";
 import { filterPermissionsForRoleScope } from "@/modules/workspaces/roles/lib/scope-aware-key-filter";
-import { PermissionDraftEditor } from "./permission-draft-editor";
-import { RoleScopeBadge } from "./role-badges";
 
 type RoleCreatePaneProps = {
   workspace: ActiveWorkspace;
@@ -61,8 +47,9 @@ export const RoleCreatePane = ({
   const roles = useRoles(workspace.id, { includeDeleted: false });
   const catalog = usePermissionCatalog(workspace.id);
   const mutation = useCreateRole(workspace.id);
-  const defaultScope = initialScope === "event" ? "EVENT" : "WORKSPACE";
-  const [scope, setScope] = useState<"WORKSPACE" | "EVENT">(defaultScope);
+  const defaultScope: RoleScopeValue =
+    initialScope === "event" ? "EVENT" : "WORKSPACE";
+  const [scope, setScope] = useState<RoleScopeValue>(defaultScope);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [permissionKeys, setPermissionKeys] = useState<Set<string>>(
@@ -79,7 +66,7 @@ export const RoleCreatePane = ({
     permissionKeys.size > 0;
 
   const changeScope = useCallback(
-    (nextScope: "WORKSPACE" | "EVENT") => {
+    (nextScope: RoleScopeValue) => {
       setScope(nextScope);
       setPermissionKeys((current) => {
         const allowedKeys = new Set(
@@ -149,20 +136,16 @@ export const RoleCreatePane = ({
   };
 
   const submit = async () => {
-    const trimmedName = name.trim();
-    if (trimmedName.length < 1 || trimmedName.length > 60) {
-      toast.error(t("roles.errors.roleNameInvalid"));
-      return;
-    }
-    if (description.trim().length > 500) {
-      toast.error(t("roles.errors.roleDescriptionTooLong"));
+    const validation = validateRoleCreateDraft({ name, description });
+    if (!validation.ok) {
+      toast.error(t(validation.errorKey));
       return;
     }
     try {
       const created = await mutation.createRole({
         scope,
-        name: trimmedName,
-        description: description.trim() || null,
+        name: validation.value.name,
+        description: validation.value.description,
         permissionKeys: [...permissionKeys],
       });
       toast.success(t("roles.create.created"));
@@ -186,35 +169,7 @@ export const RoleCreatePane = ({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={requestClose}
-        className="flex h-11 shrink-0 items-center gap-1 border-border-1 border-b px-3 font-medium text-sm text-text-2 transition-colors hover:text-foreground lg:hidden"
-      >
-        <ChevronLeftIcon className="-ml-1 size-4" aria-hidden="true" />
-        {t("roles.drawer.back")}
-      </button>
-      <div className="shrink-0 border-border-1 border-b px-5 py-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="font-semibold text-base">
-              {isDuplicate
-                ? t("roles.duplicate.title")
-                : t("roles.create.title")}
-            </h2>
-            <p className="text-xs text-text-3">
-              {isDuplicate
-                ? t("roles.duplicate.description")
-                : t("roles.create.description")}
-            </p>
-          </div>
-          <WorkspaceCloseButton
-            onClick={requestClose}
-            label={t("roles.drawer.close")}
-            className="hidden lg:inline-flex"
-          />
-        </div>
-      </div>
+      <RoleCreatePaneHeader mode={mode} onRequestClose={requestClose} />
       {isDeletedSource ? (
         <WorkspacePaneBody className="p-5">
           <AlertMessage title={t("roles.duplicate.deletedTitle")}>
@@ -230,76 +185,18 @@ export const RoleCreatePane = ({
           }}
         >
           <WorkspacePaneBody className="flex flex-col gap-5 p-5">
-            <div className="grid gap-1.5 text-sm">
-              <label className="font-medium" htmlFor="role-create-scope">
-                {t("roles.create.scopeLabel")}
-              </label>
-              {isDuplicate ? (
-                <div className="flex items-center gap-2">
-                  <RoleScopeBadge scope={scope} />
-                  <span className="text-xs text-text-3">
-                    {t("roles.create.scopeLocked")}
-                  </span>
-                </div>
-              ) : (
-                <Select
-                  value={scope}
-                  onValueChange={(value) =>
-                    changeScope(value as "WORKSPACE" | "EVENT")
-                  }
-                >
-                  <SelectTrigger id="role-create-scope">
-                    {scope === "WORKSPACE"
-                      ? t("roles.scope.workspace")
-                      : t("roles.scope.event")}
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="WORKSPACE">
-                      {t("roles.scope.workspace")}
-                    </SelectItem>
-                    <SelectItem value="EVENT">
-                      {t("roles.scope.event")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="grid gap-1.5 text-sm">
-              <label className="font-medium" htmlFor="role-create-name">
-                {t("roles.create.nameLabel")}
-              </label>
-              <Input
-                id="role-create-name"
-                value={name}
-                maxLength={60}
-                placeholder={t("roles.create.namePlaceholder")}
-                onChange={(event) => setName(event.currentTarget.value)}
-              />
-            </div>
-            <div className="grid gap-1.5 text-sm">
-              <label className="font-medium" htmlFor="role-create-description">
-                {t("roles.create.descriptionLabel")}
-              </label>
-              <Textarea
-                id="role-create-description"
-                value={description}
-                maxLength={500}
-                placeholder={t("roles.create.descriptionPlaceholder")}
-                onChange={(event) => setDescription(event.currentTarget.value)}
-              />
-            </div>
-            <section className="grid gap-3">
-              <h2 className="text-xs font-semibold tracking-[0.08em] text-text-3 uppercase">
-                {t("roles.tabs.permissions")}
-              </h2>
-              <PermissionDraftEditor
-                permissions={catalog.permissions}
-                roleScope={scope}
-                selectedPermissionKeys={permissionKeys}
-                onSelectedPermissionKeysChange={setPermissionKeys}
-                canEdit={true}
-              />
-            </section>
+            <RoleCreateFormFields
+              description={description}
+              isDuplicate={isDuplicate}
+              name={name}
+              permissionKeys={permissionKeys}
+              permissions={catalog.permissions}
+              scope={scope}
+              onDescriptionChange={setDescription}
+              onNameChange={setName}
+              onPermissionKeysChange={setPermissionKeys}
+              onScopeChange={changeScope}
+            />
           </WorkspacePaneBody>
           <WorkspacePaneFooter className="justify-end">
             <Button type="button" variant="outline" onClick={requestClose}>
@@ -314,45 +211,15 @@ export const RoleCreatePane = ({
           </WorkspacePaneFooter>
         </form>
       )}
-      <Dialog
+      <DiscardRoleCreateDialog
+        fetching={mutation.fetching}
         open={discardConfirmOpen}
         onOpenChange={(nextOpen) => {
           if (!mutation.fetching) setDiscardConfirmOpen(nextOpen);
         }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          className="gap-5 p-5 sm:max-w-md"
-        >
-          <DialogHeader className="gap-1.5">
-            <DialogTitle className="text-sm leading-5 font-semibold">
-              {t("roles.create.unsavedTitle")}
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-5 text-text-2">
-              {t("roles.create.unsavedDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 border-t border-border-1 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={mutation.fetching}
-              onClick={() => setDiscardConfirmOpen(false)}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={mutation.fetching}
-              onClick={close}
-            >
-              {t("roles.create.discard")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onCancel={() => setDiscardConfirmOpen(false)}
+        onDiscard={close}
+      />
     </>
   );
 };
