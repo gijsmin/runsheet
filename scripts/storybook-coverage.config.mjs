@@ -27,5 +27,26 @@ export const storybookCoverageConfig = {
       pattern: "**/components/*.tsx",
     },
   ],
-  ignore: [],
+  ignore: [
+    {
+      path: "apps/dashboard/src/modules/partners/components/partner-activity-tab.tsx",
+      reason: "Internal partner drawer split; covered by PartnerDrawerFrame stories.",
+    },
+    {
+      path: "apps/dashboard/src/modules/partners/components/partner-contacts-tab.tsx",
+      reason: "Internal partner drawer split; covered by PartnerDrawerFrame stories.",
+    },
+    {
+      path: "apps/dashboard/src/modules/partners/components/partner-details-tab.tsx",
+      reason: "Internal partner drawer split; covered by PartnerDrawerFrame stories.",
+    },
+    {
+      path: "apps/dashboard/src/modules/partners/components/partner-drawer-header.tsx",
+      reason: "Internal partner drawer split; covered by PartnerDrawerFrame stories.",
+    },
+    {
+      path: "apps/dashboard/src/modules/partners/components/partner-editor-panes.tsx",
+      reason: "Internal partner drawer split; covered by PartnerDrawerFrame stories.",
+    },
+  ],
 };
