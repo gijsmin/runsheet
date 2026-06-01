@@ -7,6 +7,7 @@ import { seedAppEvents } from "./app/events";
 import { seedAppGuestlists } from "./app/guestlists";
 import { seedAppInvitations } from "./app/invitations";
 import { seedAppItems } from "./app/items";
+import { seedAppPartners } from "./app/partners";
 import { resolveAppSeedRoles } from "./app/roles";
 import { seedAppUsers } from "./app/users";
 import { seedAppWorkspace } from "./app/workspace";
@@ -30,6 +31,11 @@ export const seedAppData = async (
   });
   await seedAppBilling(repos, {
     workspaceId: workspace.workspace.id,
+  });
+  // Workspace-level demo partners + contacts (reused across all events).
+  await seedAppPartners(repos, {
+    workspaceId: workspace.workspace.id,
+    createdBy: users.admin.id,
   });
   const events = await seedAppEvents(repos, {
     workspaceId: workspace.workspace.id,
