@@ -5,13 +5,13 @@ import { env } from "@/app/config";
 import { assertNever } from "@/core/assert-never";
 import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import {
   acceptWorkspaceInvitationForUser,
   assertWorkspaceInvitationCanBeAccepted,
 } from "@/modules/invitations/helpers/accept-workspace-invitation";
 import { AUTH_PROVIDER_GOOGLE } from "../constants";
 import { normalizeEmail } from "../helpers/email";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { enqueueGoogleIdentityLinkedEmail } from "../helpers/security-email";
 import { issueSession } from "../helpers/sessions";
 import type { AuthSessionContext, AuthUser } from "../types";
@@ -149,13 +149,12 @@ const handleSignIn = async (args: {
 
   // Best-effort post-commit trigger over the durable security-notification
   // email outbox row. There is no poller fallback.
-  if (result.linkedEmailId) {
-    await publishEmailSendRequested(appContext.pubsub, {
-      outboxId: result.linkedEmailId,
-      correlationId: String(request.id),
-      actorId: result.userId,
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: appContext.pubsub,
+    outboxIds: result.linkedEmailId ? [result.linkedEmailId] : [],
+    correlationId: String(request.id),
+    actorId: result.userId,
+  });
 
   logSuccess(logger, {
     event: "auth.oauth_sign_up_succeeded",
@@ -285,13 +284,12 @@ const handleLink = async (args: {
 
   // Best-effort post-commit trigger over the durable security-notification
   // email outbox row. There is no poller fallback.
-  if (linkedEmailId) {
-    await publishEmailSendRequested(appContext.pubsub, {
-      outboxId: linkedEmailId,
-      correlationId: String(request.id),
-      actorId: currentAuth.user.id,
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: appContext.pubsub,
+    outboxIds: linkedEmailId ? [linkedEmailId] : [],
+    correlationId: String(request.id),
+    actorId: currentAuth.user.id,
+  });
 
   logSuccess(logger, {
     event: "auth.identity_linked",
@@ -444,13 +442,12 @@ const handleInvitationAccept = async (args: {
 
   // Best-effort post-commit trigger over the durable security-notification
   // email outbox row. There is no poller fallback.
-  if (result.linkedEmailId) {
-    await publishEmailSendRequested(appContext.pubsub, {
-      outboxId: result.linkedEmailId,
-      correlationId: String(request.id),
-      actorId: result.userId,
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: appContext.pubsub,
+    outboxIds: result.linkedEmailId ? [result.linkedEmailId] : [],
+    correlationId: String(request.id),
+    actorId: result.userId,
+  });
 
   logSuccess(logger, {
     event: "auth.oauth_sign_up_succeeded",

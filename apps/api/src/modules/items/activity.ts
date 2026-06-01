@@ -8,20 +8,18 @@ type ItemActivityBase = {
   actorUserId: string;
 };
 
+type ItemActivityArgs = ItemActivityBase & {
+  itemId: string;
+  itemName: string;
+  type: "item.created" | "item.updated" | "item.archived" | "item.restored";
+  metadata?: Record<string, unknown>;
+};
+
 export const recordItemCreated = (
   repos: Repositories,
   args: ItemActivityBase & { itemId: string; itemName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "item.created",
-    summary: args.itemName,
-    targetType: "item",
-    targetId: args.itemId,
-  });
+  recordItemActivity(repos, { ...args, type: "item.created" });
 
 export const recordItemUpdated = (
   repos: Repositories,
@@ -31,47 +29,19 @@ export const recordItemUpdated = (
     metadata: ItemUpdateActivityMetadata;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "item.updated",
-    summary: args.itemName,
-    targetType: "item",
-    targetId: args.itemId,
-    metadata: args.metadata,
-  });
+  recordItemActivity(repos, { ...args, type: "item.updated" });
 
 export const recordItemArchived = (
   repos: Repositories,
   args: ItemActivityBase & { itemId: string; itemName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "item.archived",
-    summary: args.itemName,
-    targetType: "item",
-    targetId: args.itemId,
-  });
+  recordItemActivity(repos, { ...args, type: "item.archived" });
 
 export const recordItemRestored = (
   repos: Repositories,
   args: ItemActivityBase & { itemId: string; itemName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "item.restored",
-    summary: args.itemName,
-    targetType: "item",
-    targetId: args.itemId,
-  });
+  recordItemActivity(repos, { ...args, type: "item.restored" });
 
 export const recordItemsReordered = (
   repos: Repositories,
@@ -87,4 +57,20 @@ export const recordItemsReordered = (
     targetType: "event",
     targetId: args.eventId,
     metadata: { ordered_ids: [...args.orderedIds] },
+  });
+
+const recordItemActivity = (
+  repos: Repositories,
+  args: ItemActivityArgs,
+): Promise<void> =>
+  recordActivity(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorType: "user",
+    actorUserId: args.actorUserId,
+    type: args.type,
+    summary: args.itemName,
+    targetType: "item",
+    targetId: args.itemId,
+    ...(args.metadata ? { metadata: args.metadata } : {}),
   });

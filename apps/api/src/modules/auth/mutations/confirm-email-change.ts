@@ -2,7 +2,6 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { toAuthUser } from "@/modules/auth/mapper";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { toUser } from "@/modules/users/mapper";
 import {
   clearAccessCookie,
@@ -14,6 +13,7 @@ import {
   hashEmailChangeToken,
   isEmailChangeTokenFormat,
 } from "../helpers/email-change-token";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { enqueueEmailChangeConfirmedEmail } from "../helpers/security-email";
 
 const INVALID_LINK_MESSAGE = "This email change link is invalid or has expired";
@@ -130,13 +130,12 @@ export const confirmEmailChangeResolver: NonNullable<
     return { user: updatedUser, sessionsRevokedCount: activeSessions.length };
   });
 
-  for (const outboxId of emailOutboxIds) {
-    await publishEmailSendRequested(ctx.pubsub, {
-      outboxId,
-      correlationId: ctx.requestId,
-      ...(ctx.session ? { actorId: ctx.session.userId } : {}),
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: ctx.pubsub,
+    outboxIds: emailOutboxIds,
+    correlationId: ctx.requestId,
+    actorId: ctx.session?.userId,
+  });
 
   clearAccessCookie(ctx.reply);
   clearRefreshCookie(ctx.reply);

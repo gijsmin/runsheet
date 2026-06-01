@@ -1,7 +1,7 @@
 # apps/api
 
 Area type: api
-Tracked source files: 656
+Tracked source files: 659
 
 ## Validation Commands
 
@@ -90,6 +90,7 @@ Tracked source files: 656
 - [x] src/modules/auth/helpers/email-change-cancel-token.ts
 - [x] src/modules/auth/helpers/email-change-logging.ts
 - [x] src/modules/auth/helpers/email-change-token.ts
+- [x] src/modules/auth/helpers/email-publish.ts
 - [x] src/modules/auth/helpers/email-verification-token.ts
 - [x] src/modules/auth/helpers/email-verification.ts
 - [x] src/modules/auth/helpers/email.ts
@@ -101,240 +102,242 @@ Tracked source files: 656
 - [x] src/modules/auth/helpers/tokens.ts
 - [x] src/modules/auth/mapper.ts
 - [x] src/modules/auth/mappers/email-change-request.ts
-- [ ] src/modules/auth/module.ts
-- [ ] src/modules/auth/mutations/cancel-email-change-by-token.ts
-- [ ] src/modules/auth/mutations/cancel-email-change.ts
-- [ ] src/modules/auth/mutations/change-password.ts
-- [ ] src/modules/auth/mutations/confirm-email-change.ts
-- [ ] src/modules/auth/mutations/disconnect-google-identity.ts
-- [ ] src/modules/auth/mutations/login.ts
-- [ ] src/modules/auth/mutations/logout.ts
-- [ ] src/modules/auth/mutations/register.ts
-- [ ] src/modules/auth/mutations/request-email-change.ts
-- [ ] src/modules/auth/mutations/request-email-verification.ts
-- [ ] src/modules/auth/mutations/request-password-reset.ts
-- [ ] src/modules/auth/mutations/reset-password.ts
-- [ ] src/modules/auth/mutations/revoke-all-other-sessions.ts
-- [ ] src/modules/auth/mutations/revoke-session.ts
-- [ ] src/modules/auth/mutations/verify-email.ts
-- [ ] src/modules/auth/oauth/avatar-import.ts
-- [ ] src/modules/auth/oauth/cookie.ts
-- [ ] src/modules/auth/oauth/flows.ts
-- [ ] src/modules/auth/oauth/google-client.ts
-- [ ] src/modules/auth/oauth/google-token.ts
-- [ ] src/modules/auth/oauth/redirects.ts
-- [ ] src/modules/auth/oauth/request-auth.ts
-- [ ] src/modules/auth/oauth/state.ts
-- [ ] src/modules/auth/oauth/types.ts
-- [ ] src/modules/auth/queries/my-active-sessions.ts
-- [ ] src/modules/auth/queries/sessions.mapper.ts
-- [ ] src/modules/auth/resolvers.ts
-- [ ] src/modules/auth/routes.ts
-- [ ] src/modules/auth/routes/csrf.ts
-- [ ] src/modules/auth/routes/google-oauth-callback.ts
-- [ ] src/modules/auth/routes/google-oauth-start.ts
-- [ ] src/modules/auth/routes/logout.ts
-- [ ] src/modules/auth/routes/refresh.ts
-- [ ] src/modules/auth/types.ts
-- [ ] src/modules/billing/activity.ts
-- [ ] src/modules/billing/entitlements/can-create-active-event.ts
-- [ ] src/modules/billing/entitlements/can-create-guestlist.ts
-- [ ] src/modules/billing/entitlements/can-invite-workspace-user.ts
-- [ ] src/modules/billing/entitlements/can-publish-event.ts
-- [ ] src/modules/billing/entitlements/can-submit-order.ts
-- [ ] src/modules/billing/entitlements/errors.ts
-- [ ] src/modules/billing/entitlements/get-attendee-soft-limit-status.ts
-- [ ] src/modules/billing/entitlements/has-feature.ts
-- [ ] src/modules/billing/entitlements/index.ts
-- [ ] src/modules/billing/entitlements/limit-usage.ts
-- [ ] src/modules/billing/entitlements/plan-downgrade-overrun.ts
-- [ ] src/modules/billing/helpers/billing-email-enqueue.ts
-- [ ] src/modules/billing/helpers/billing-email-formatting.ts
-- [ ] src/modules/billing/helpers/billing-email-recipient.ts
-- [ ] src/modules/billing/helpers/billing-emails.ts
-- [ ] src/modules/billing/helpers/coerce.ts
-- [ ] src/modules/billing/helpers/dashboard-urls.ts
-- [ ] src/modules/billing/helpers/enqueue-deactivation-cancel.ts
-- [ ] src/modules/billing/helpers/enqueue-sync-billing-summary.ts
-- [ ] src/modules/billing/helpers/get-or-create-stripe-customer.ts
-- [ ] src/modules/billing/helpers/idempotency.ts
-- [ ] src/modules/billing/helpers/invoice-cursor.ts
-- [ ] src/modules/billing/helpers/publish-billing-action-requested.ts
-- [ ] src/modules/billing/helpers/webhook-logging.ts
-- [ ] src/modules/billing/helpers/webhook-stages.ts
-- [ ] src/modules/billing/mapper.ts
-- [ ] src/modules/billing/module.ts
-- [ ] src/modules/billing/mutations/cancel-workspace-subscription.ts
-- [ ] src/modules/billing/mutations/change-workspace-subscription-plan.ts
-- [ ] src/modules/billing/mutations/open-workspace-billing-portal.ts
-- [ ] src/modules/billing/mutations/reactivate-workspace-subscription.ts
-- [ ] src/modules/billing/mutations/start-workspace-checkout.ts
-- [ ] src/modules/billing/queries/plan-catalog.ts
-- [ ] src/modules/billing/queries/plan-downgrade-overrun.ts
-- [ ] src/modules/billing/queries/workspace-billing-invoices.ts
-- [ ] src/modules/billing/queries/workspace-billing-usage.ts
-- [ ] src/modules/billing/queries/workspace-billing.ts
-- [ ] src/modules/billing/resolvers.ts
-- [ ] src/modules/billing/routes.ts
-- [ ] src/modules/billing/routes/webhook.ts
-- [ ] src/modules/billing/scripts/backfill-billing-summary.ts
-- [ ] src/modules/billing/usage.ts
-- [ ] src/modules/billing/webhook/billing-normalizers.ts
-- [ ] src/modules/billing/webhook/billing-resolution.ts
-- [ ] src/modules/billing/webhook/context.ts
-- [ ] src/modules/billing/webhook/deferred-publishes.ts
-- [ ] src/modules/billing/webhook/dispatch.ts
-- [ ] src/modules/billing/webhook/handlers/charge-succeeded.ts
-- [ ] src/modules/billing/webhook/handlers/checkout-session-completed.ts
-- [ ] src/modules/billing/webhook/handlers/customer-subscription-created.ts
-- [ ] src/modules/billing/webhook/handlers/customer-subscription-deleted.ts
-- [ ] src/modules/billing/webhook/handlers/customer-subscription-updated.ts
-- [ ] src/modules/billing/webhook/handlers/customer-updated.ts
-- [ ] src/modules/billing/webhook/handlers/invoice-paid.ts
-- [ ] src/modules/billing/webhook/handlers/invoice-payment-failed.ts
-- [ ] src/modules/billing/webhook/handlers/invoice-payment-succeeded.ts
-- [ ] src/modules/billing/webhook/handlers/invoice-updated.ts
-- [ ] src/modules/billing/webhook/handlers/payment-method-attached.ts
-- [ ] src/modules/billing/webhook/handlers/payment-method-automatically-updated.ts
-- [ ] src/modules/billing/webhook/handlers/payment-method-detached.ts
-- [ ] src/modules/billing/webhook/process.ts
-- [ ] src/modules/billing/webhook/stripe-objects.ts
-- [ ] src/modules/email/config.ts
-- [ ] src/modules/email/module.ts
-- [ ] src/modules/email/mutations/update-email-preferences.ts
-- [ ] src/modules/email/outbox/enqueue.ts
-- [ ] src/modules/email/outbox/outbox.types.ts
-- [ ] src/modules/email/outbox/publish-email-send-requested.ts
-- [ ] src/modules/email/preferences/catalog.ts
-- [ ] src/modules/email/preferences/email-type.ts
-- [ ] src/modules/email/preferences/mapper.ts
-- [ ] src/modules/email/queries/my-email-preferences.ts
-- [ ] src/modules/email/resolvers.ts
-- [ ] src/modules/email/routes.ts
-- [ ] src/modules/email/routes/internal-email-routes.ts
-- [ ] src/modules/email/routes/unsubscribe.ts
-- [ ] src/modules/email/unsubscribe/apply.ts
-- [ ] src/modules/email/unsubscribe/token.ts
-- [ ] src/modules/events/activity.ts
-- [ ] src/modules/events/dates/activity.ts
-- [ ] src/modules/events/event/viewer-permissions.ts
-- [ ] src/modules/events/helpers/event-permission-union.ts
-- [ ] src/modules/events/helpers/load-event-membership-permissions.ts
-- [ ] src/modules/events/helpers/permissions.ts
-- [ ] src/modules/events/memberships/activity.ts
-- [ ] src/modules/events/mutations/activate-event.ts
-- [ ] src/modules/events/mutations/archive-event.ts
-- [ ] src/modules/events/mutations/create-event-date.ts
-- [ ] src/modules/events/mutations/create-event.ts
-- [ ] src/modules/events/mutations/delete-event.ts
-- [ ] src/modules/events/mutations/grant-event-membership.ts
-- [ ] src/modules/events/mutations/remove-event-date.ts
-- [ ] src/modules/events/mutations/restore-event.ts
-- [ ] src/modules/events/mutations/revoke-event-membership.ts
-- [ ] src/modules/events/mutations/update-event-date.ts
-- [ ] src/modules/events/mutations/update-event.ts
-- [ ] src/modules/events/queries/event-by-slug.ts
-- [ ] src/modules/events/queries/event-dates.ts
-- [ ] src/modules/events/queries/event-member-options.ts
-- [ ] src/modules/events/queries/event-memberships.ts
-- [ ] src/modules/events/queries/event-role-options.ts
-- [ ] src/modules/events/queries/event.ts
-- [ ] src/modules/events/queries/events.ts
-- [ ] src/modules/events/resolvers.ts
-- [ ] src/modules/files/activity.ts
-- [ ] src/modules/files/mutations/complete-file-upload.ts
-- [ ] src/modules/files/mutations/create-file-upload.ts
-- [ ] src/modules/files/mutations/delete-file.ts
-- [ ] src/modules/files/mutations/set-event-image.ts
-- [ ] src/modules/files/mutations/set-user-avatar.ts
-- [ ] src/modules/files/mutations/set-workspace-logo.ts
-- [ ] src/modules/files/queries/file.ts
-- [ ] src/modules/files/resolvers.ts
-- [ ] src/modules/guestlists/activity.ts
-- [ ] src/modules/guestlists/mutations/archive-custom-field.ts
-- [ ] src/modules/guestlists/mutations/archive-guestlist.ts
-- [ ] src/modules/guestlists/mutations/create-custom-field.ts
-- [ ] src/modules/guestlists/mutations/create-guestlist.ts
-- [ ] src/modules/guestlists/mutations/reorder-custom-fields.ts
-- [ ] src/modules/guestlists/mutations/reorder-guestlists.ts
-- [ ] src/modules/guestlists/mutations/restore-custom-field.ts
-- [ ] src/modules/guestlists/mutations/restore-guestlist.ts
-- [ ] src/modules/guestlists/mutations/update-custom-field.ts
-- [ ] src/modules/guestlists/mutations/update-guestlist.ts
-- [ ] src/modules/guestlists/queries/guestlist.ts
-- [ ] src/modules/guestlists/queries/guestlists.ts
-- [ ] src/modules/guestlists/resolvers.ts
-- [ ] src/modules/invitations/mutations/accept-workspace-invitation.ts
-- [ ] src/modules/invitations/queries/invitation-by-token.ts
-- [ ] src/modules/invitations/resolvers.ts
-- [ ] src/modules/items/activity.ts
-- [ ] src/modules/items/mutations/archive-item.ts
-- [ ] src/modules/items/mutations/create-item.ts
-- [ ] src/modules/items/mutations/reorder-items.ts
-- [ ] src/modules/items/mutations/restore-item.ts
-- [ ] src/modules/items/mutations/update-item.ts
-- [ ] src/modules/items/queries/item.ts
-- [ ] src/modules/items/resolvers.ts
-- [ ] src/modules/partners/activity.ts
-- [ ] src/modules/partners/contacts/mutations/archive-partner-contact.ts
-- [ ] src/modules/partners/contacts/mutations/create-partner-contact.ts
-- [ ] src/modules/partners/contacts/mutations/restore-partner-contact.ts
-- [ ] src/modules/partners/contacts/mutations/set-primary-partner-contact.ts
-- [ ] src/modules/partners/contacts/mutations/update-partner-contact.ts
-- [ ] src/modules/partners/mutations/archive-partner.ts
-- [ ] src/modules/partners/mutations/create-partner.ts
-- [ ] src/modules/partners/mutations/restore-partner.ts
-- [ ] src/modules/partners/mutations/update-partner.ts
+- [x] src/modules/auth/module.ts
+- [x] src/modules/auth/mutations/cancel-email-change-by-token.ts
+- [x] src/modules/auth/mutations/cancel-email-change.ts
+- [x] src/modules/auth/mutations/change-password.ts
+- [x] src/modules/auth/mutations/confirm-email-change.ts
+- [x] src/modules/auth/mutations/disconnect-google-identity.ts
+- [x] src/modules/auth/mutations/login.ts
+- [x] src/modules/auth/mutations/logout.ts
+- [x] src/modules/auth/mutations/register.ts
+- [x] src/modules/auth/mutations/request-email-change.ts
+- [x] src/modules/auth/mutations/request-email-verification.ts
+- [x] src/modules/auth/mutations/request-password-reset.ts
+- [x] src/modules/auth/mutations/reset-password.ts
+- [x] src/modules/auth/mutations/revoke-all-other-sessions.ts
+- [x] src/modules/auth/mutations/revoke-session.ts
+- [x] src/modules/auth/mutations/verify-email.ts
+- [x] src/modules/auth/oauth/avatar-import.ts
+- [x] src/modules/auth/oauth/cookie.ts
+- [x] src/modules/auth/oauth/flows.ts
+- [x] src/modules/auth/oauth/google-client.ts
+- [x] src/modules/auth/oauth/google-token.ts
+- [x] src/modules/auth/oauth/redirects.ts
+- [x] src/modules/auth/oauth/request-auth.ts
+- [x] src/modules/auth/oauth/state.ts
+- [x] src/modules/auth/oauth/types.ts
+- [x] src/modules/auth/queries/my-active-sessions.ts
+- [x] src/modules/auth/queries/sessions.mapper.ts
+- [x] src/modules/auth/resolvers.ts
+- [x] src/modules/auth/routes.ts
+- [x] src/modules/auth/routes/csrf.ts
+- [x] src/modules/auth/routes/google-oauth-callback.ts
+- [x] src/modules/auth/routes/google-oauth-start.ts
+- [x] src/modules/auth/routes/logout.ts
+- [x] src/modules/auth/routes/refresh.ts
+- [x] src/modules/auth/types.ts
+- [x] src/modules/billing/activity.ts
+- [x] src/modules/billing/entitlements/can-create-active-event.ts
+- [x] src/modules/billing/entitlements/can-create-guestlist.ts
+- [x] src/modules/billing/entitlements/can-invite-workspace-user.ts
+- [x] src/modules/billing/entitlements/can-publish-event.ts
+- [x] src/modules/billing/entitlements/can-submit-order.ts
+- [x] src/modules/billing/entitlements/errors.ts
+- [x] src/modules/billing/entitlements/get-attendee-soft-limit-status.ts
+- [x] src/modules/billing/entitlements/has-feature.ts
+- [x] src/modules/billing/entitlements/index.ts
+- [x] src/modules/billing/entitlements/limit-usage.ts
+- [x] src/modules/billing/entitlements/plan-downgrade-overrun.ts
+- [x] src/modules/billing/helpers/billing-email-enqueue.ts
+- [x] src/modules/billing/helpers/billing-email-formatting.ts
+- [x] src/modules/billing/helpers/billing-email-recipient.ts
+- [x] src/modules/billing/helpers/billing-emails.ts
+- [x] src/modules/billing/helpers/coerce.ts
+- [x] src/modules/billing/helpers/dashboard-urls.ts
+- [x] src/modules/billing/helpers/enqueue-deactivation-cancel.ts
+- [x] src/modules/billing/helpers/enqueue-sync-billing-summary.ts
+- [x] src/modules/billing/helpers/get-or-create-stripe-customer.ts
+- [x] src/modules/billing/helpers/idempotency.ts
+- [x] src/modules/billing/helpers/invoice-cursor.ts
+- [x] src/modules/billing/helpers/publish-billing-action-requested.ts
+- [x] src/modules/billing/helpers/webhook-logging.ts
+- [x] src/modules/billing/helpers/webhook-stages.ts
+- [x] src/modules/billing/mapper.ts
+- [x] src/modules/billing/module.ts
+- [x] src/modules/billing/mutations/cancel-workspace-subscription.ts
+- [x] src/modules/billing/mutations/change-workspace-subscription-plan.ts
+- [x] src/modules/billing/mutations/open-workspace-billing-portal.ts
+- [x] src/modules/billing/mutations/reactivate-workspace-subscription.ts
+- [x] src/modules/billing/mutations/start-workspace-checkout.ts
+- [x] src/modules/billing/queries/plan-catalog.ts
+- [x] src/modules/billing/queries/plan-downgrade-overrun.ts
+- [x] src/modules/billing/queries/workspace-billing-invoices.ts
+- [x] src/modules/billing/queries/workspace-billing-usage.ts
+- [x] src/modules/billing/queries/workspace-billing.ts
+- [x] src/modules/billing/resolvers.ts
+- [x] src/modules/billing/routes.ts
+- [x] src/modules/billing/routes/webhook.ts
+- [x] src/modules/billing/scripts/backfill-billing-summary.ts
+- [x] src/modules/billing/usage.ts
+- [x] src/modules/billing/webhook/billing-normalizers.ts
+- [x] src/modules/billing/webhook/billing-resolution.ts
+- [x] src/modules/billing/webhook/context.ts
+- [x] src/modules/billing/webhook/deferred-publishes.ts
+- [x] src/modules/billing/webhook/dispatch.ts
+- [x] src/modules/billing/webhook/handlers/charge-succeeded.ts
+- [x] src/modules/billing/webhook/handlers/checkout-session-completed.ts
+- [x] src/modules/billing/webhook/handlers/customer-subscription-created.ts
+- [x] src/modules/billing/webhook/handlers/customer-subscription-deleted.ts
+- [x] src/modules/billing/webhook/handlers/customer-subscription-updated.ts
+- [x] src/modules/billing/webhook/handlers/customer-updated.ts
+- [x] src/modules/billing/webhook/handlers/invoice-paid.ts
+- [x] src/modules/billing/webhook/handlers/invoice-payment-failed.ts
+- [x] src/modules/billing/webhook/handlers/invoice-payment-succeeded.ts
+- [x] src/modules/billing/webhook/handlers/invoice-updated.ts
+- [x] src/modules/billing/webhook/handlers/payment-method-attached.ts
+- [x] src/modules/billing/webhook/handlers/payment-method-automatically-updated.ts
+- [x] src/modules/billing/webhook/handlers/payment-method-detached.ts
+- [x] src/modules/billing/webhook/handlers/payment-method-summary.ts
+- [x] src/modules/billing/webhook/process.ts
+- [x] src/modules/billing/webhook/stripe-objects.ts
+- [x] src/modules/email/config.ts
+- [x] src/modules/email/module.ts
+- [x] src/modules/email/mutations/update-email-preferences.ts
+- [x] src/modules/email/outbox/enqueue.ts
+- [x] src/modules/email/outbox/outbox.types.ts
+- [x] src/modules/email/outbox/publish-email-send-requested.ts
+- [x] src/modules/email/preferences/catalog.ts
+- [x] src/modules/email/preferences/email-type.ts
+- [x] src/modules/email/preferences/mapper.ts
+- [x] src/modules/email/queries/my-email-preferences.ts
+- [x] src/modules/email/resolvers.ts
+- [x] src/modules/email/routes.ts
+- [x] src/modules/email/routes/internal-email-routes.ts
+- [x] src/modules/email/routes/unsubscribe.ts
+- [x] src/modules/email/unsubscribe/apply.ts
+- [x] src/modules/email/unsubscribe/token.ts
+- [x] src/modules/events/activity.ts
+- [x] src/modules/events/dates/activity.ts
+- [x] src/modules/events/event/viewer-permissions.ts
+- [x] src/modules/events/helpers/event-permission-union.ts
+- [x] src/modules/events/helpers/load-event-membership-permissions.ts
+- [x] src/modules/events/helpers/permissions.ts
+- [x] src/modules/events/memberships/activity.ts
+- [x] src/modules/events/mutations/activate-event.ts
+- [x] src/modules/events/mutations/archive-event.ts
+- [x] src/modules/events/mutations/create-event-date.ts
+- [x] src/modules/events/mutations/create-event.ts
+- [x] src/modules/events/mutations/delete-event.ts
+- [x] src/modules/events/mutations/grant-event-membership.ts
+- [x] src/modules/events/mutations/remove-event-date.ts
+- [x] src/modules/events/mutations/restore-event.ts
+- [x] src/modules/events/mutations/revoke-event-membership.ts
+- [x] src/modules/events/mutations/update-event-date.ts
+- [x] src/modules/events/mutations/update-event.ts
+- [x] src/modules/events/queries/event-by-slug.ts
+- [x] src/modules/events/queries/event-dates.ts
+- [x] src/modules/events/queries/event-member-options.ts
+- [x] src/modules/events/queries/event-memberships.ts
+- [x] src/modules/events/queries/event-role-options.ts
+- [x] src/modules/events/queries/event.ts
+- [x] src/modules/events/queries/events.ts
+- [x] src/modules/events/resolvers.ts
+- [x] src/modules/files/activity.ts
+- [x] src/modules/files/mutations/complete-file-upload.ts
+- [x] src/modules/files/mutations/create-file-upload.ts
+- [x] src/modules/files/mutations/delete-file.ts
+- [x] src/modules/files/mutations/set-event-image.ts
+- [x] src/modules/files/mutations/set-user-avatar.ts
+- [x] src/modules/files/mutations/set-workspace-logo.ts
+- [x] src/modules/files/queries/file.ts
+- [x] src/modules/files/resolvers.ts
+- [x] src/modules/guestlists/activity.ts
+- [x] src/modules/guestlists/mutations/archive-custom-field.ts
+- [x] src/modules/guestlists/mutations/archive-guestlist.ts
+- [x] src/modules/guestlists/mutations/create-custom-field.ts
+- [x] src/modules/guestlists/mutations/create-guestlist.ts
+- [x] src/modules/guestlists/mutations/reorder-custom-fields.ts
+- [x] src/modules/guestlists/mutations/reorder-guestlists.ts
+- [x] src/modules/guestlists/mutations/restore-custom-field.ts
+- [x] src/modules/guestlists/mutations/restore-guestlist.ts
+- [x] src/modules/guestlists/mutations/update-custom-field.ts
+- [x] src/modules/guestlists/mutations/update-guestlist.ts
+- [x] src/modules/guestlists/queries/guestlist.ts
+- [x] src/modules/guestlists/queries/guestlists.ts
+- [x] src/modules/guestlists/resolvers.ts
+- [x] src/modules/invitations/mutations/accept-workspace-invitation.ts
+- [x] src/modules/invitations/queries/invitation-by-token.ts
+- [x] src/modules/invitations/resolvers.ts
+- [x] src/modules/items/activity.ts
+- [x] src/modules/items/mutations/archive-item.ts
+- [x] src/modules/items/mutations/create-item.ts
+- [x] src/modules/items/mutations/reorder-items.ts
+- [x] src/modules/items/mutations/restore-item.ts
+- [x] src/modules/items/mutations/update-item.ts
+- [x] src/modules/items/queries/item.ts
+- [x] src/modules/items/resolvers.ts
+- [x] src/modules/partners/activity.ts
+- [x] src/modules/partners/contacts/mutations/archive-partner-contact.ts
+- [x] src/modules/partners/contacts/mutations/create-partner-contact.ts
+- [x] src/modules/partners/contacts/mutations/primary-contact.ts
+- [x] src/modules/partners/contacts/mutations/restore-partner-contact.ts
+- [x] src/modules/partners/contacts/mutations/set-primary-partner-contact.ts
+- [x] src/modules/partners/contacts/mutations/update-partner-contact.ts
+- [x] src/modules/partners/mutations/archive-partner.ts
+- [x] src/modules/partners/mutations/create-partner.ts
+- [x] src/modules/partners/mutations/restore-partner.ts
+- [x] src/modules/partners/mutations/update-partner.ts
 - [x] src/modules/partners/queries/partner-activity.ts
-- [ ] src/modules/partners/queries/partner.ts
-- [ ] src/modules/partners/queries/partners.ts
-- [ ] src/modules/partners/resolvers.ts
-- [ ] src/modules/resolvers.ts
-- [ ] src/modules/seed-data/app/billing.ts
-- [ ] src/modules/users/mutations/update-me.ts
-- [ ] src/modules/users/queries/me.ts
-- [ ] src/modules/users/resolvers.ts
-- [ ] src/modules/workspaces/invitations/activity.ts
-- [ ] src/modules/workspaces/members/activity.ts
-- [ ] src/modules/workspaces/mutations/create-role.ts
-- [ ] src/modules/workspaces/mutations/create-workspace.ts
-- [ ] src/modules/workspaces/mutations/deactivate-workspace.ts
-- [ ] src/modules/workspaces/mutations/delete-role.ts
-- [ ] src/modules/workspaces/mutations/invite-workspace-member.ts
-- [ ] src/modules/workspaces/mutations/leave-workspace.ts
-- [ ] src/modules/workspaces/mutations/remove-workspace-member.ts
-- [ ] src/modules/workspaces/mutations/restore-role.ts
-- [ ] src/modules/workspaces/mutations/restore-workspace.ts
-- [ ] src/modules/workspaces/mutations/revoke-workspace-invitation.ts
-- [ ] src/modules/workspaces/mutations/transfer-workspace-ownership.ts
-- [ ] src/modules/workspaces/mutations/update-role-permissions.ts
-- [ ] src/modules/workspaces/mutations/update-role.ts
-- [ ] src/modules/workspaces/mutations/update-workspace-member-role.ts
-- [ ] src/modules/workspaces/mutations/update-workspace.ts
-- [ ] src/modules/workspaces/queries/my-workspaces.ts
-- [ ] src/modules/workspaces/queries/permission-catalog.ts
-- [ ] src/modules/workspaces/queries/restorable-workspace.ts
-- [ ] src/modules/workspaces/queries/role.ts
-- [ ] src/modules/workspaces/queries/roles.ts
-- [ ] src/modules/workspaces/queries/workspace-by-slug.ts
-- [ ] src/modules/workspaces/queries/workspace-invitations.ts
-- [ ] src/modules/workspaces/queries/workspace-member.ts
-- [ ] src/modules/workspaces/queries/workspace-members.ts
-- [ ] src/modules/workspaces/queries/workspace.ts
-- [ ] src/modules/workspaces/resolvers.ts
-- [ ] src/modules/workspaces/roles/activity.ts
-- [ ] src/modules/workspaces/roles/guards.ts
-- [ ] src/modules/workspaces/roles/permissions.ts
-- [ ] src/modules/workspaces/workspace/activity.ts
-- [ ] src/modules/workspaces/workspace/viewer-permissions.ts
+- [x] src/modules/partners/queries/partner.ts
+- [x] src/modules/partners/queries/partners.ts
+- [x] src/modules/partners/resolvers.ts
+- [x] src/modules/resolvers.ts
+- [x] src/modules/seed-data/app/billing.ts
+- [x] src/modules/users/mutations/update-me.ts
+- [x] src/modules/users/queries/me.ts
+- [x] src/modules/users/resolvers.ts
+- [x] src/modules/workspaces/invitations/activity.ts
+- [x] src/modules/workspaces/members/activity.ts
+- [x] src/modules/workspaces/mutations/create-role.ts
+- [x] src/modules/workspaces/mutations/create-workspace.ts
+- [x] src/modules/workspaces/mutations/deactivate-workspace.ts
+- [x] src/modules/workspaces/mutations/delete-role.ts
+- [x] src/modules/workspaces/mutations/invite-workspace-member.ts
+- [x] src/modules/workspaces/mutations/leave-workspace.ts
+- [x] src/modules/workspaces/mutations/remove-workspace-member.ts
+- [x] src/modules/workspaces/mutations/restore-role.ts
+- [x] src/modules/workspaces/mutations/restore-workspace.ts
+- [x] src/modules/workspaces/mutations/revoke-workspace-invitation.ts
+- [x] src/modules/workspaces/mutations/transfer-workspace-ownership.ts
+- [x] src/modules/workspaces/mutations/update-role-permissions.ts
+- [x] src/modules/workspaces/mutations/update-role.ts
+- [x] src/modules/workspaces/mutations/update-workspace-member-role.ts
+- [x] src/modules/workspaces/mutations/update-workspace.ts
+- [x] src/modules/workspaces/queries/my-workspaces.ts
+- [x] src/modules/workspaces/queries/permission-catalog.ts
+- [x] src/modules/workspaces/queries/restorable-workspace.ts
+- [x] src/modules/workspaces/queries/role.ts
+- [x] src/modules/workspaces/queries/roles.ts
+- [x] src/modules/workspaces/queries/workspace-by-slug.ts
+- [x] src/modules/workspaces/queries/workspace-invitations.ts
+- [x] src/modules/workspaces/queries/workspace-member.ts
+- [x] src/modules/workspaces/queries/workspace-members.ts
+- [x] src/modules/workspaces/queries/workspace.ts
+- [x] src/modules/workspaces/resolvers.ts
+- [x] src/modules/workspaces/roles/activity.ts
+- [x] src/modules/workspaces/roles/guards.ts
+- [x] src/modules/workspaces/roles/permissions.ts
+- [x] src/modules/workspaces/workspace/activity.ts
+- [x] src/modules/workspaces/workspace/viewer-permissions.ts
 - [x] src/server.ts
-- [ ] test/helpers/activity.ts
-- [ ] test/helpers/billing.ts
+- [x] test/helpers/activity.ts
+- [x] test/helpers/billing.ts
 
 ### Utilities
 
 - [x] run.ts
-- [ ] seed.ts
+- [x] seed.ts
 - [x] src/app/build-app.ts
 - [x] src/app/config/dashboard.ts
 - [x] src/app/config/database.ts
@@ -375,142 +378,142 @@ Tracked source files: 656
 - [x] src/modules/attendees/helpers/set-values.ts
 - [x] src/modules/attendees/mapper.ts
 - [x] src/modules/attendees/module.ts
-- [ ] src/modules/events/dates/mapper.ts
-- [ ] src/modules/events/event/slug.ts
-- [ ] src/modules/events/fields.ts
-- [ ] src/modules/events/helpers/assertions.ts
-- [ ] src/modules/events/helpers/cursor.ts
-- [ ] src/modules/events/helpers/graphql-enums.ts
-- [ ] src/modules/events/helpers/patches.ts
-- [ ] src/modules/events/helpers/schedule-state.ts
-- [ ] src/modules/events/helpers/timezone.ts
-- [ ] src/modules/events/mapper.ts
-- [ ] src/modules/events/memberships/fields.ts
-- [ ] src/modules/events/memberships/grantability.ts
-- [ ] src/modules/events/memberships/mapper.ts
-- [ ] src/modules/events/module.ts
-- [ ] src/modules/files/helpers/assertions.ts
-- [ ] src/modules/files/helpers/linking.ts
+- [x] src/modules/events/dates/mapper.ts
+- [x] src/modules/events/event/slug.ts
+- [x] src/modules/events/fields.ts
+- [x] src/modules/events/helpers/assertions.ts
+- [x] src/modules/events/helpers/cursor.ts
+- [x] src/modules/events/helpers/graphql-enums.ts
+- [x] src/modules/events/helpers/patches.ts
+- [x] src/modules/events/helpers/schedule-state.ts
+- [x] src/modules/events/helpers/timezone.ts
+- [x] src/modules/events/mapper.ts
+- [x] src/modules/events/memberships/fields.ts
+- [x] src/modules/events/memberships/grantability.ts
+- [x] src/modules/events/memberships/mapper.ts
+- [x] src/modules/events/module.ts
+- [x] src/modules/files/helpers/assertions.ts
+- [x] src/modules/files/helpers/linking.ts
 - [x] src/modules/files/helpers/magic-bytes.ts
-- [ ] src/modules/files/helpers/storage.ts
-- [ ] src/modules/files/helpers/visibility.ts
-- [ ] src/modules/files/helpers/workspace-status.ts
-- [ ] src/modules/files/mapper.ts
-- [ ] src/modules/files/module.ts
-- [ ] src/modules/guestlists/custom-fields/fields.ts
-- [ ] src/modules/guestlists/custom-fields/helpers/default-value.ts
-- [ ] src/modules/guestlists/custom-fields/mapper.ts
-- [ ] src/modules/guestlists/fields.ts
-- [ ] src/modules/guestlists/helpers/access.ts
-- [ ] src/modules/guestlists/helpers/filters.ts
-- [ ] src/modules/guestlists/helpers/graphql-enums.ts
-- [ ] src/modules/guestlists/helpers/reorder.ts
-- [ ] src/modules/guestlists/helpers/uniqueness.ts
-- [ ] src/modules/guestlists/mapper.ts
-- [ ] src/modules/guestlists/module.ts
-- [ ] src/modules/invitations/fields.ts
-- [ ] src/modules/invitations/helpers/accept-workspace-invitation.ts
-- [ ] src/modules/invitations/mapper.ts
-- [ ] src/modules/invitations/module.ts
-- [ ] src/modules/items/fields.ts
-- [ ] src/modules/items/helpers/access.ts
-- [ ] src/modules/items/helpers/filters.ts
-- [ ] src/modules/items/helpers/graphql-enums.ts
-- [ ] src/modules/items/helpers/id-diff.ts
-- [ ] src/modules/items/helpers/references.ts
-- [ ] src/modules/items/helpers/reorder.ts
-- [ ] src/modules/items/helpers/uniqueness.ts
-- [ ] src/modules/items/helpers/update-metadata.ts
-- [ ] src/modules/items/mapper.ts
-- [ ] src/modules/items/module.ts
-- [ ] src/modules/partners/contacts/mapper.ts
-- [ ] src/modules/partners/fields.ts
-- [ ] src/modules/partners/helpers/access.ts
-- [ ] src/modules/partners/helpers/assertions.ts
-- [ ] src/modules/partners/helpers/filters.ts
-- [ ] src/modules/partners/helpers/graphql-enums.ts
-- [ ] src/modules/partners/mapper.ts
-- [ ] src/modules/partners/module.ts
-- [ ] src/modules/seed-data/app/assigned-items.ts
-- [ ] src/modules/seed-data/app/attendees.ts
-- [ ] src/modules/seed-data/app/constants.ts
-- [ ] src/modules/seed-data/app/dates.ts
-- [ ] src/modules/seed-data/app/event-memberships.ts
-- [ ] src/modules/seed-data/app/events.ts
-- [ ] src/modules/seed-data/app/guestlists.ts
-- [ ] src/modules/seed-data/app/invitations.ts
-- [ ] src/modules/seed-data/app/items.ts
-- [ ] src/modules/seed-data/app/roles.ts
-- [ ] src/modules/seed-data/app/users.ts
-- [ ] src/modules/seed-data/app/workspace.ts
-- [ ] src/modules/seed-data/data.ts
-- [ ] src/modules/seed-data/system/index.ts
-- [ ] src/modules/seed-data/system/roles.ts
-- [ ] src/modules/users/fields.ts
-- [ ] src/modules/users/mapper.ts
-- [ ] src/modules/users/module.ts
-- [ ] src/modules/workspaces/helpers/assertions.ts
-- [ ] src/modules/workspaces/helpers/graphql-enums.ts
-- [ ] src/modules/workspaces/helpers/reserved-slugs.ts
-- [ ] src/modules/workspaces/invitations/constants.ts
-- [ ] src/modules/workspaces/invitations/event-grants.ts
-- [ ] src/modules/workspaces/invitations/fields.ts
-- [ ] src/modules/workspaces/invitations/mapper.ts
-- [ ] src/modules/workspaces/invitations/publish-invited-event.ts
-- [ ] src/modules/workspaces/invitations/token.ts
-- [ ] src/modules/workspaces/members/access.ts
-- [ ] src/modules/workspaces/members/constants.ts
-- [ ] src/modules/workspaces/members/fields.ts
-- [ ] src/modules/workspaces/members/labels.ts
-- [ ] src/modules/workspaces/members/last-owner.ts
-- [ ] src/modules/workspaces/members/mapper.ts
-- [ ] src/modules/workspaces/members/owner-target.ts
-- [ ] src/modules/workspaces/memberships/fields.ts
-- [ ] src/modules/workspaces/memberships/mapper.ts
-- [ ] src/modules/workspaces/module.ts
-- [ ] src/modules/workspaces/roles/assignability.ts
-- [ ] src/modules/workspaces/roles/fields.ts
-- [ ] src/modules/workspaces/roles/mapper.ts
-- [ ] src/modules/workspaces/roles/names.ts
-- [ ] src/modules/workspaces/roles/patches.ts
-- [ ] src/modules/workspaces/workspace/fields.ts
-- [ ] src/modules/workspaces/workspace/mapper.ts
-- [ ] src/modules/workspaces/workspace/patches.ts
-- [ ] src/modules/workspaces/workspace/slug.ts
-- [ ] src/modules/workspaces/workspace/timezone.ts
-- [ ] src/modules/workspaces/workspace/viewer-role.ts
-- [ ] src/types/graphql-depth-limit.d.ts
-- [ ] test/constants.ts
-- [ ] test/factories.ts
-- [ ] test/global-setup.ts
-- [ ] test/helpers/app.ts
-- [ ] test/helpers/attendee-seed.ts
-- [ ] test/helpers/db.ts
-- [ ] test/helpers/events.ts
-- [ ] test/helpers/graphql.ts
-- [ ] test/helpers/partner-seed.ts
-- [ ] test/helpers/storage.ts
-- [ ] test/helpers/worker-db.ts
-- [ ] test/helpers/workspaces.ts
-- [ ] test/setup.ts
+- [x] src/modules/files/helpers/storage.ts
+- [x] src/modules/files/helpers/visibility.ts
+- [x] src/modules/files/helpers/workspace-status.ts
+- [x] src/modules/files/mapper.ts
+- [x] src/modules/files/module.ts
+- [x] src/modules/guestlists/custom-fields/fields.ts
+- [x] src/modules/guestlists/custom-fields/helpers/default-value.ts
+- [x] src/modules/guestlists/custom-fields/mapper.ts
+- [x] src/modules/guestlists/fields.ts
+- [x] src/modules/guestlists/helpers/access.ts
+- [x] src/modules/guestlists/helpers/filters.ts
+- [x] src/modules/guestlists/helpers/graphql-enums.ts
+- [x] src/modules/guestlists/helpers/reorder.ts
+- [x] src/modules/guestlists/helpers/uniqueness.ts
+- [x] src/modules/guestlists/mapper.ts
+- [x] src/modules/guestlists/module.ts
+- [x] src/modules/invitations/fields.ts
+- [x] src/modules/invitations/helpers/accept-workspace-invitation.ts
+- [x] src/modules/invitations/mapper.ts
+- [x] src/modules/invitations/module.ts
+- [x] src/modules/items/fields.ts
+- [x] src/modules/items/helpers/access.ts
+- [x] src/modules/items/helpers/filters.ts
+- [x] src/modules/items/helpers/graphql-enums.ts
+- [x] src/modules/items/helpers/id-diff.ts
+- [x] src/modules/items/helpers/references.ts
+- [x] src/modules/items/helpers/reorder.ts
+- [x] src/modules/items/helpers/uniqueness.ts
+- [x] src/modules/items/helpers/update-metadata.ts
+- [x] src/modules/items/mapper.ts
+- [x] src/modules/items/module.ts
+- [x] src/modules/partners/contacts/mapper.ts
+- [x] src/modules/partners/fields.ts
+- [x] src/modules/partners/helpers/access.ts
+- [x] src/modules/partners/helpers/assertions.ts
+- [x] src/modules/partners/helpers/filters.ts
+- [x] src/modules/partners/helpers/graphql-enums.ts
+- [x] src/modules/partners/mapper.ts
+- [x] src/modules/partners/module.ts
+- [x] src/modules/seed-data/app/assigned-items.ts
+- [x] src/modules/seed-data/app/attendees.ts
+- [x] src/modules/seed-data/app/constants.ts
+- [x] src/modules/seed-data/app/dates.ts
+- [x] src/modules/seed-data/app/event-memberships.ts
+- [x] src/modules/seed-data/app/events.ts
+- [x] src/modules/seed-data/app/guestlists.ts
+- [x] src/modules/seed-data/app/invitations.ts
+- [x] src/modules/seed-data/app/items.ts
+- [x] src/modules/seed-data/app/roles.ts
+- [x] src/modules/seed-data/app/users.ts
+- [x] src/modules/seed-data/app/workspace.ts
+- [x] src/modules/seed-data/data.ts
+- [x] src/modules/seed-data/system/index.ts
+- [x] src/modules/seed-data/system/roles.ts
+- [x] src/modules/users/fields.ts
+- [x] src/modules/users/mapper.ts
+- [x] src/modules/users/module.ts
+- [x] src/modules/workspaces/helpers/assertions.ts
+- [x] src/modules/workspaces/helpers/graphql-enums.ts
+- [x] src/modules/workspaces/helpers/reserved-slugs.ts
+- [x] src/modules/workspaces/invitations/constants.ts
+- [x] src/modules/workspaces/invitations/event-grants.ts
+- [x] src/modules/workspaces/invitations/fields.ts
+- [x] src/modules/workspaces/invitations/mapper.ts
+- [x] src/modules/workspaces/invitations/publish-invited-event.ts
+- [x] src/modules/workspaces/invitations/token.ts
+- [x] src/modules/workspaces/members/access.ts
+- [x] src/modules/workspaces/members/constants.ts
+- [x] src/modules/workspaces/members/fields.ts
+- [x] src/modules/workspaces/members/labels.ts
+- [x] src/modules/workspaces/members/last-owner.ts
+- [x] src/modules/workspaces/members/mapper.ts
+- [x] src/modules/workspaces/members/owner-target.ts
+- [x] src/modules/workspaces/memberships/fields.ts
+- [x] src/modules/workspaces/memberships/mapper.ts
+- [x] src/modules/workspaces/module.ts
+- [x] src/modules/workspaces/roles/assignability.ts
+- [x] src/modules/workspaces/roles/fields.ts
+- [x] src/modules/workspaces/roles/mapper.ts
+- [x] src/modules/workspaces/roles/names.ts
+- [x] src/modules/workspaces/roles/patches.ts
+- [x] src/modules/workspaces/workspace/fields.ts
+- [x] src/modules/workspaces/workspace/mapper.ts
+- [x] src/modules/workspaces/workspace/patches.ts
+- [x] src/modules/workspaces/workspace/slug.ts
+- [x] src/modules/workspaces/workspace/timezone.ts
+- [x] src/modules/workspaces/workspace/viewer-role.ts
+- [x] src/types/graphql-depth-limit.d.ts
+- [x] test/constants.ts
+- [x] test/factories.ts
+- [x] test/global-setup.ts
+- [x] test/helpers/app.ts
+- [x] test/helpers/attendee-seed.ts
+- [x] test/helpers/db.ts
+- [x] test/helpers/events.ts
+- [x] test/helpers/graphql.ts
+- [x] test/helpers/partner-seed.ts
+- [x] test/helpers/storage.ts
+- [x] test/helpers/worker-db.ts
+- [x] test/helpers/workspaces.ts
+- [x] test/setup.ts
 
 ### Schemas/validation
 
-- [ ] schema/activity.schema.graphql
-- [ ] schema/attendee.schema.graphql
-- [ ] schema/auth.schema.graphql
-- [ ] schema/billing.schema.graphql
-- [ ] schema/email.schema.graphql
-- [ ] schema/event.schema.graphql
-- [ ] schema/file.schema.graphql
-- [ ] schema/guestlist.schema.graphql
-- [ ] schema/invitation.schema.graphql
-- [ ] schema/item.schema.graphql
-- [ ] schema/partner.schema.graphql
-- [ ] schema/root.schema.graphql
-- [ ] schema/scalars.schema.graphql
-- [ ] schema/user.schema.graphql
-- [ ] schema/workspace.schema.graphql
+- [x] schema/activity.schema.graphql
+- [x] schema/attendee.schema.graphql
+- [x] schema/auth.schema.graphql
+- [x] schema/billing.schema.graphql
+- [x] schema/email.schema.graphql
+- [x] schema/event.schema.graphql
+- [x] schema/file.schema.graphql
+- [x] schema/guestlist.schema.graphql
+- [x] schema/invitation.schema.graphql
+- [x] schema/item.schema.graphql
+- [x] schema/partner.schema.graphql
+- [x] schema/root.schema.graphql
+- [x] schema/scalars.schema.graphql
+- [x] schema/user.schema.graphql
+- [x] schema/workspace.schema.graphql
 - [x] src/core/errors/validation.ts
 - [x] src/core/http/schemas.ts
 - [x] src/modules/files/helpers/validation.ts
@@ -518,10 +521,10 @@ Tracked source files: 656
 ### Tests
 
 - [x] src/app/build-app.integration.test.ts
-- [ ] src/app/concurrency-hardening.integration.test.ts
+- [x] src/app/concurrency-hardening.integration.test.ts
 - [x] src/app/config.integration.test.ts
-- [ ] src/app/rate-limit.test.ts
-- [ ] src/app/security/csrf.test.ts
+- [x] src/app/rate-limit.test.ts
+- [x] src/app/security/csrf.test.ts
 - [x] src/core/activity/activity-hardening.integration.test.ts
 - [x] src/core/activity/changes.test.ts
 - [x] src/core/activity/metadata.test.ts
@@ -535,9 +538,9 @@ Tracked source files: 656
 - [x] src/core/errors/validation.test.ts
 - [x] src/core/graphql/guards.test.ts
 - [x] src/core/graphql/route.integration.test.ts
-- [ ] src/core/http/routes.integration.test.ts
-- [ ] src/core/id-validation.test.ts
-- [ ] src/core/logging-redaction.test.ts
+- [x] src/core/http/routes.integration.test.ts
+- [x] src/core/id-validation.test.ts
+- [x] src/core/logging-redaction.test.ts
 - [x] src/core/permissions/permissions.constants.test.ts
 - [x] src/core/permissions/stacked-roles.integration.test.ts
 - [x] src/core/storage/storage-key.test.ts
@@ -560,9 +563,9 @@ Tracked source files: 656
 - [x] src/modules/attendees/mutations/notes-and-related.integration.test.ts
 - [x] src/modules/attendees/mutations/soft-delete.integration.test.ts
 - [x] src/modules/attendees/queries/attendees-read.integration.test.ts
-- [ ] src/modules/auth/auth.integration.test.ts
-- [ ] src/modules/auth/email-change.integration.test.ts
-- [ ] src/modules/auth/email-verification.integration.test.ts
+- [x] src/modules/auth/auth.integration.test.ts
+- [x] src/modules/auth/email-change.integration.test.ts
+- [x] src/modules/auth/email-verification.integration.test.ts
 - [x] src/modules/auth/helpers/email-change-cancel-token.test.ts
 - [x] src/modules/auth/helpers/email-change-token.test.ts
 - [x] src/modules/auth/helpers/email-verification-token.test.ts
@@ -571,118 +574,118 @@ Tracked source files: 656
 - [x] src/modules/auth/helpers/security-email.test.ts
 - [x] src/modules/auth/helpers/sessions.integration.test.ts
 - [x] src/modules/auth/helpers/tokens.test.ts
-- [ ] src/modules/auth/mutations/disconnect-google-identity.integration.test.ts
-- [ ] src/modules/auth/mutations/revoke-all-other-sessions.integration.test.ts
-- [ ] src/modules/auth/mutations/revoke-session.integration.test.ts
-- [ ] src/modules/auth/mutations/session-revocation.logging.test.ts
-- [ ] src/modules/auth/oauth/avatar-import.test.ts
-- [ ] src/modules/auth/oauth/cookie.test.ts
-- [ ] src/modules/auth/oauth/google-token.test.ts
-- [ ] src/modules/auth/oauth/redirects.test.ts
-- [ ] src/modules/auth/oauth/state.test.ts
-- [ ] src/modules/auth/password-reset.integration.test.ts
-- [ ] src/modules/auth/queries/my-active-sessions.integration.test.ts
-- [ ] src/modules/auth/queries/sessions.mapper.test.ts
-- [ ] src/modules/billing/entitlements/__tests__/entitlements.test.ts
-- [ ] src/modules/billing/helpers/billing-emails.test.ts
-- [ ] src/modules/billing/helpers/invoice-cursor.test.ts
-- [ ] src/modules/billing/helpers/publish-billing-action-requested.test.ts
-- [ ] src/modules/billing/mapper.test.ts
-- [ ] src/modules/billing/no-scope.test.ts
-- [ ] src/modules/billing/plan-key-guardrail.test.ts
-- [ ] src/modules/billing/plan-limits.integration.test.ts
-- [ ] src/modules/billing/queries/workspace-billing-invoices.test.ts
-- [ ] src/modules/billing/read-model.integration.test.ts
-- [ ] src/modules/billing/stripe-mutations.integration.test.ts
-- [ ] src/modules/billing/stripe-subscription-management.integration.test.ts
-- [ ] src/modules/billing/stripe-webhook.integration.test.ts
-- [ ] src/modules/billing/webhook/deferred-publishes.test.ts
-- [ ] src/modules/billing/webhook/stripe-objects.test.ts
-- [ ] src/modules/billing/workspace-billing-invoices.integration.test.ts
-- [ ] src/modules/email/outbox/enqueue.test.ts
-- [ ] src/modules/email/outbox/publish-email-send-requested.test.ts
-- [ ] src/modules/email/preferences/catalog.test.ts
-- [ ] src/modules/email/preferences/email-type.test.ts
-- [ ] src/modules/email/preferences/resolvers.integration.test.ts
-- [ ] src/modules/email/routes/unsubscribe.test.ts
-- [ ] src/modules/email/unsubscribe/apply.test.ts
-- [ ] src/modules/email/unsubscribe/token.test.ts
-- [ ] src/modules/events/dates/resolvers.integration.test.ts
-- [ ] src/modules/events/event/slug.test.ts
-- [ ] src/modules/events/fields.test.ts
-- [ ] src/modules/events/helpers/assertions.test.ts
-- [ ] src/modules/events/helpers/cursor.test.ts
-- [ ] src/modules/events/helpers/event-permission-union.test.ts
-- [ ] src/modules/events/helpers/load-event-membership-permissions.test.ts
-- [ ] src/modules/events/helpers/schedule-state.test.ts
-- [ ] src/modules/events/memberships/grantability.test.ts
-- [ ] src/modules/events/memberships/resolvers.integration.test.ts
-- [ ] src/modules/events/queries/event-by-slug.integration.test.ts
-- [ ] src/modules/events/queries/events.integration.test.ts
-- [ ] src/modules/events/resolvers.integration.test.ts
-- [ ] src/modules/events/slug.integration.test.ts
-- [ ] src/modules/files/helpers/assertions.test.ts
+- [x] src/modules/auth/mutations/disconnect-google-identity.integration.test.ts
+- [x] src/modules/auth/mutations/revoke-all-other-sessions.integration.test.ts
+- [x] src/modules/auth/mutations/revoke-session.integration.test.ts
+- [x] src/modules/auth/mutations/session-revocation.logging.test.ts
+- [x] src/modules/auth/oauth/avatar-import.test.ts
+- [x] src/modules/auth/oauth/cookie.test.ts
+- [x] src/modules/auth/oauth/google-token.test.ts
+- [x] src/modules/auth/oauth/redirects.test.ts
+- [x] src/modules/auth/oauth/state.test.ts
+- [x] src/modules/auth/password-reset.integration.test.ts
+- [x] src/modules/auth/queries/my-active-sessions.integration.test.ts
+- [x] src/modules/auth/queries/sessions.mapper.test.ts
+- [x] src/modules/billing/entitlements/__tests__/entitlements.test.ts
+- [x] src/modules/billing/helpers/billing-emails.test.ts
+- [x] src/modules/billing/helpers/invoice-cursor.test.ts
+- [x] src/modules/billing/helpers/publish-billing-action-requested.test.ts
+- [x] src/modules/billing/mapper.test.ts
+- [x] src/modules/billing/no-scope.test.ts
+- [x] src/modules/billing/plan-key-guardrail.test.ts
+- [x] src/modules/billing/plan-limits.integration.test.ts
+- [x] src/modules/billing/queries/workspace-billing-invoices.test.ts
+- [x] src/modules/billing/read-model.integration.test.ts
+- [x] src/modules/billing/stripe-mutations.integration.test.ts
+- [x] src/modules/billing/stripe-subscription-management.integration.test.ts
+- [x] src/modules/billing/stripe-webhook.integration.test.ts
+- [x] src/modules/billing/webhook/deferred-publishes.test.ts
+- [x] src/modules/billing/webhook/stripe-objects.test.ts
+- [x] src/modules/billing/workspace-billing-invoices.integration.test.ts
+- [x] src/modules/email/outbox/enqueue.test.ts
+- [x] src/modules/email/outbox/publish-email-send-requested.test.ts
+- [x] src/modules/email/preferences/catalog.test.ts
+- [x] src/modules/email/preferences/email-type.test.ts
+- [x] src/modules/email/preferences/resolvers.integration.test.ts
+- [x] src/modules/email/routes/unsubscribe.test.ts
+- [x] src/modules/email/unsubscribe/apply.test.ts
+- [x] src/modules/email/unsubscribe/token.test.ts
+- [x] src/modules/events/dates/resolvers.integration.test.ts
+- [x] src/modules/events/event/slug.test.ts
+- [x] src/modules/events/fields.test.ts
+- [x] src/modules/events/helpers/assertions.test.ts
+- [x] src/modules/events/helpers/cursor.test.ts
+- [x] src/modules/events/helpers/event-permission-union.test.ts
+- [x] src/modules/events/helpers/load-event-membership-permissions.test.ts
+- [x] src/modules/events/helpers/schedule-state.test.ts
+- [x] src/modules/events/memberships/grantability.test.ts
+- [x] src/modules/events/memberships/resolvers.integration.test.ts
+- [x] src/modules/events/queries/event-by-slug.integration.test.ts
+- [x] src/modules/events/queries/events.integration.test.ts
+- [x] src/modules/events/resolvers.integration.test.ts
+- [x] src/modules/events/slug.integration.test.ts
+- [x] src/modules/files/helpers/assertions.test.ts
 - [x] src/modules/files/helpers/magic-bytes.test.ts
 - [x] src/modules/files/helpers/validation.test.ts
-- [ ] src/modules/files/mutations/complete-file-upload.test.ts
-- [ ] src/modules/files/mutations/link-delete.integration.test.ts
-- [ ] src/modules/files/mutations/upload.integration.test.ts
-- [ ] src/modules/guestlists/guestlists.integration.test.ts
-- [ ] src/modules/invitations/queries/invitation-by-token.integration.test.ts
-- [ ] src/modules/items/helpers/filters.test.ts
-- [ ] src/modules/items/helpers/reorder.test.ts
-- [ ] src/modules/items/helpers/update-metadata.test.ts
-- [ ] src/modules/items/items.integration.test.ts
-- [ ] src/modules/items/mutations/__tests__/create-item.test.ts
-- [ ] src/modules/items/mutations/__tests__/update-item.test.ts
-- [ ] src/modules/partners/activity.test.ts
-- [ ] src/modules/partners/helpers/assertions.test.ts
-- [ ] src/modules/partners/partner-contacts.integration.test.ts
-- [ ] src/modules/partners/partners-permissions.integration.test.ts
-- [ ] src/modules/partners/partners.integration.test.ts
-- [ ] src/modules/seed-data/app/billing.test.ts
-- [ ] src/modules/seed-data/system/roles.integration.test.ts
-- [ ] src/modules/users/mutations/update-me.integration.test.ts
-- [ ] src/modules/workspaces/helpers/assertions.test.ts
-- [ ] src/modules/workspaces/invitations/activity.test.ts
-- [ ] src/modules/workspaces/invitations/event-grants.integration.test.ts
-- [ ] src/modules/workspaces/invitations/event-grants.test.ts
-- [ ] src/modules/workspaces/invitations/mapper.test.ts
-- [ ] src/modules/workspaces/invitations/publish-invited-event.test.ts
-- [ ] src/modules/workspaces/invitations/resolvers.integration.test.ts
-- [ ] src/modules/workspaces/invitations/token.test.ts
-- [ ] src/modules/workspaces/members/access.test.ts
-- [ ] src/modules/workspaces/members/activity.test.ts
-- [ ] src/modules/workspaces/members/last-owner.test.ts
-- [ ] src/modules/workspaces/members/member-read-fields.integration.test.ts
-- [ ] src/modules/workspaces/members/owner-target.test.ts
-- [ ] src/modules/workspaces/members/ownership-flows.integration.test.ts
-- [ ] src/modules/workspaces/members/resolvers.integration.test.ts
-- [ ] src/modules/workspaces/mutations/deactivate-workspace.test.ts
-- [ ] src/modules/workspaces/queries/workspace-by-slug.integration.test.ts
-- [ ] src/modules/workspaces/queries/workspace.test.ts
-- [ ] src/modules/workspaces/roles/assignability.test.ts
-- [ ] src/modules/workspaces/roles/custom-event-roles.integration.test.ts
-- [ ] src/modules/workspaces/roles/guards.test.ts
-- [ ] src/modules/workspaces/roles/permissions.test.ts
-- [ ] src/modules/workspaces/roles/resolvers.integration.test.ts
-- [ ] src/modules/workspaces/workspace/deactivation.integration.test.ts
-- [ ] src/modules/workspaces/workspace/patches.test.ts
-- [ ] src/modules/workspaces/workspace/resolvers.integration.test.ts
-- [ ] src/modules/workspaces/workspace/slug.test.ts
-- [ ] src/modules/workspaces/workspace/timezone.test.ts
+- [x] src/modules/files/mutations/complete-file-upload.test.ts
+- [x] src/modules/files/mutations/link-delete.integration.test.ts
+- [x] src/modules/files/mutations/upload.integration.test.ts
+- [x] src/modules/guestlists/guestlists.integration.test.ts
+- [x] src/modules/invitations/queries/invitation-by-token.integration.test.ts
+- [x] src/modules/items/helpers/filters.test.ts
+- [x] src/modules/items/helpers/reorder.test.ts
+- [x] src/modules/items/helpers/update-metadata.test.ts
+- [x] src/modules/items/items.integration.test.ts
+- [x] src/modules/items/mutations/__tests__/create-item.test.ts
+- [x] src/modules/items/mutations/__tests__/update-item.test.ts
+- [x] src/modules/partners/activity.test.ts
+- [x] src/modules/partners/helpers/assertions.test.ts
+- [x] src/modules/partners/partner-contacts.integration.test.ts
+- [x] src/modules/partners/partners-permissions.integration.test.ts
+- [x] src/modules/partners/partners.integration.test.ts
+- [x] src/modules/seed-data/app/billing.test.ts
+- [x] src/modules/seed-data/system/roles.integration.test.ts
+- [x] src/modules/users/mutations/update-me.integration.test.ts
+- [x] src/modules/workspaces/helpers/assertions.test.ts
+- [x] src/modules/workspaces/invitations/activity.test.ts
+- [x] src/modules/workspaces/invitations/event-grants.integration.test.ts
+- [x] src/modules/workspaces/invitations/event-grants.test.ts
+- [x] src/modules/workspaces/invitations/mapper.test.ts
+- [x] src/modules/workspaces/invitations/publish-invited-event.test.ts
+- [x] src/modules/workspaces/invitations/resolvers.integration.test.ts
+- [x] src/modules/workspaces/invitations/token.test.ts
+- [x] src/modules/workspaces/members/access.test.ts
+- [x] src/modules/workspaces/members/activity.test.ts
+- [x] src/modules/workspaces/members/last-owner.test.ts
+- [x] src/modules/workspaces/members/member-read-fields.integration.test.ts
+- [x] src/modules/workspaces/members/owner-target.test.ts
+- [x] src/modules/workspaces/members/ownership-flows.integration.test.ts
+- [x] src/modules/workspaces/members/resolvers.integration.test.ts
+- [x] src/modules/workspaces/mutations/deactivate-workspace.test.ts
+- [x] src/modules/workspaces/queries/workspace-by-slug.integration.test.ts
+- [x] src/modules/workspaces/queries/workspace.test.ts
+- [x] src/modules/workspaces/roles/assignability.test.ts
+- [x] src/modules/workspaces/roles/custom-event-roles.integration.test.ts
+- [x] src/modules/workspaces/roles/guards.test.ts
+- [x] src/modules/workspaces/roles/permissions.test.ts
+- [x] src/modules/workspaces/roles/resolvers.integration.test.ts
+- [x] src/modules/workspaces/workspace/deactivation.integration.test.ts
+- [x] src/modules/workspaces/workspace/patches.test.ts
+- [x] src/modules/workspaces/workspace/resolvers.integration.test.ts
+- [x] src/modules/workspaces/workspace/slug.test.ts
+- [x] src/modules/workspaces/workspace/timezone.test.ts
 
 ### Config/build
 
-- [ ] build.ts
-- [ ] codegen.ts
-- [ ] Dockerfile
-- [ ] healthcheck.ts
+- [x] build.ts
+- [x] codegen.ts
+- [x] Dockerfile
+- [x] healthcheck.ts
 - [x] package.json
-- [ ] tsconfig.json
-- [ ] tsconfig.tools.json
-- [ ] vitest.config.ts
-- [ ] vitest.integration.config.ts
+- [x] tsconfig.json
+- [x] tsconfig.tools.json
+- [x] vitest.config.ts
+- [x] vitest.integration.config.ts
 
 ## Excluded Files
 
@@ -692,26 +695,26 @@ Tracked source files: 656
 
 ## Area Verification
 
-- [ ] Local lint completed for this area
-- [ ] Local typecheck completed for this area
-- [ ] Relevant unit/integration tests completed
-- [ ] Relevant handler/resolver/route tests reviewed or added where useful
-- [ ] No unused imports, variables, private helpers, or obvious dead code remain
-- [ ] No obvious duplication remains
-- [ ] Comments and JSDoc reviewed
-- [ ] Public API behavior preserved
-- [ ] Request validation reviewed
-- [ ] Response shape reviewed
-- [ ] Error handling and status codes reviewed
-- [ ] Auth checks, permission checks, and workspace scoping reviewed
-- [ ] Database transaction boundaries and query efficiency reviewed
-- [ ] Repository usage and N+1 query risks reviewed
-- [ ] External side effects, logging, and sensitive data exposure reviewed
-- [ ] Idempotency and race condition risks reviewed where relevant
-- [ ] Date/timezone and money/decimal/integer handling reviewed where relevant
-- [ ] Pagination/filter/sort and feature flag behavior reviewed where relevant
-- [ ] Backward compatibility reviewed
-- [ ] Tests still assert meaningful behavior
+- [x] Local lint completed for this area
+- [x] Local typecheck completed for this area
+- [x] Relevant unit/integration tests completed
+- [x] Relevant handler/resolver/route tests reviewed or added where useful
+- [x] No unused imports, variables, private helpers, or obvious dead code remain
+- [x] No obvious duplication remains
+- [x] Comments and JSDoc reviewed
+- [x] Public API behavior preserved
+- [x] Request validation reviewed
+- [x] Response shape reviewed
+- [x] Error handling and status codes reviewed
+- [x] Auth checks, permission checks, and workspace scoping reviewed
+- [x] Database transaction boundaries and query efficiency reviewed
+- [x] Repository usage and N+1 query risks reviewed
+- [x] External side effects, logging, and sensitive data exposure reviewed
+- [x] Idempotency and race condition risks reviewed where relevant
+- [x] Date/timezone and money/decimal/integer handling reviewed where relevant
+- [x] Pagination/filter/sort and feature flag behavior reviewed where relevant
+- [x] Backward compatibility reviewed
+- [x] Tests still assert meaningful behavior
 
 ## Progress Rules
 
@@ -926,13 +929,13 @@ An asset file may only be marked complete after checking:
 
 This area is complete only when:
 
-- [ ] Every listed source file is checked
-- [ ] Every changed file has been formatted
-- [ ] Every changed file has been typechecked through the strongest available command
-- [ ] Relevant tests have been run
-- [ ] Knip/dead-code findings for this area have been reviewed where applicable
-- [ ] No known refactor-introduced failures remain
-- [ ] Remaining risks or skipped files for apps/api are documented
+- [x] Every listed source file is checked
+- [x] Every changed file has been formatted
+- [x] Every changed file has been typechecked through the strongest available command
+- [x] Relevant tests have been run
+- [x] Knip/dead-code findings for this area have been reviewed where applicable
+- [x] No known refactor-introduced failures remain
+- [x] Remaining risks or skipped files for apps/api are documented
 
 ## Batch Notes
 
@@ -950,3 +953,23 @@ This area is complete only when:
 - Validation: `pnpm --filter @runsheet/api test -- src/modules/attendees` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api test:integration -- src/modules/attendees` (3 files passed, 57 skipped); `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/attendees/attendee-activity.integration.test.ts src/modules/attendees/attendees-permissions.integration.test.ts src/modules/attendees/attendees-schema.integration.test.ts src/modules/attendees/mutations/assigned-items.integration.test.ts src/modules/attendees/mutations/attendee-status.integration.test.ts src/modules/attendees/mutations/create-attendee.integration.test.ts src/modules/attendees/mutations/custom-field-values.integration.test.ts src/modules/attendees/mutations/notes-and-related.integration.test.ts src/modules/attendees/mutations/soft-delete.integration.test.ts src/modules/attendees/queries/attendees-read.integration.test.ts` (3 files passed, 57 skipped).
 - Batch 7: Reviewed auth constants, token/cookie/password/session/security-email helpers, safe auth mappers, and the helper tests. Reused the shared action-token generation/hash/format helper for email-change cancel tokens while preserving the separate cancel-token secret.
 - Validation: `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api test -- src/modules/auth/helpers/email-change-cancel-token.test.ts src/modules/auth/helpers/email-change-token.test.ts src/modules/auth/helpers/email-verification-token.test.ts src/modules/auth/helpers/password-reset-token.test.ts src/modules/auth/helpers/tokens.test.ts src/modules/auth/helpers/security-email.test.ts src/modules/auth/helpers/email-verification.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/auth/helpers/sessions.integration.test.ts src/modules/auth/email-verification.integration.test.ts src/modules/auth/email-change.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 8: Reviewed auth module/resolver wiring, auth mutations, OAuth routes/flows/helpers, session queries, and auth integration/unit coverage. Extracted the repeated auth email outbox publish loop into `src/modules/auth/helpers/email-publish.ts` so password, email-change, verification, registration, Google link/unlink, and OAuth sign-up flows publish queued security emails through one helper.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/modules/auth/oauth/avatar-import.test.ts src/modules/auth/oauth/cookie.test.ts src/modules/auth/oauth/google-token.test.ts src/modules/auth/oauth/redirects.test.ts src/modules/auth/oauth/state.test.ts src/modules/auth/queries/sessions.mapper.test.ts src/modules/auth/mutations/session-revocation.logging.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/modules/auth/auth.integration.test.ts src/modules/auth/email-change.integration.test.ts src/modules/auth/email-verification.integration.test.ts src/modules/auth/password-reset.integration.test.ts src/modules/auth/mutations/disconnect-google-identity.integration.test.ts src/modules/auth/mutations/revoke-all-other-sessions.integration.test.ts src/modules/auth/mutations/revoke-session.integration.test.ts src/modules/auth/queries/my-active-sessions.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 9: Reviewed billing entitlements, Stripe mutations, invoice queries, email helpers, webhook route/dispatcher/process flow, webhook normalizers/resolution, deferred publishes, and all billing webhook handlers. Extracted the repeated payment-method webhook summary-refresh flow into `src/modules/billing/webhook/handlers/payment-method-summary.ts`; the attached, automatically-updated, and detached handlers now only provide their event-specific refresh reason.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/modules/billing/entitlements/__tests__/entitlements.test.ts src/modules/billing/helpers/billing-emails.test.ts src/modules/billing/helpers/invoice-cursor.test.ts src/modules/billing/helpers/publish-billing-action-requested.test.ts src/modules/billing/mapper.test.ts src/modules/billing/no-scope.test.ts src/modules/billing/plan-key-guardrail.test.ts src/modules/billing/queries/workspace-billing-invoices.test.ts src/modules/billing/webhook/deferred-publishes.test.ts src/modules/billing/webhook/stripe-objects.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/modules/billing/plan-limits.integration.test.ts src/modules/billing/read-model.integration.test.ts src/modules/billing/stripe-mutations.integration.test.ts src/modules/billing/stripe-subscription-management.integration.test.ts src/modules/billing/stripe-webhook.integration.test.ts src/modules/billing/workspace-billing-invoices.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 10: Reviewed email config parsing, preference catalog/mapping/resolvers, outbox enqueue and publish helpers, internal health route, public unsubscribe route, and unsubscribe token application. No source edit was useful; the module already keeps preference enforcement, durable outbox writes, Pub/Sub triggers, and public unsubscribe handling separated with focused tests.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/modules/email/outbox/enqueue.test.ts src/modules/email/outbox/publish-email-send-requested.test.ts src/modules/email/preferences/catalog.test.ts src/modules/email/preferences/email-type.test.ts src/modules/email/routes/unsubscribe.test.ts src/modules/email/unsubscribe/apply.test.ts src/modules/email/unsubscribe/token.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/modules/email/preferences/resolvers.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 11: Reviewed event activity writers, event permission union/loading, event visibility resolvers, event/date/member mutations, and event list queries. Extracted repeated event, event-date, and event-membership activity scaffolding into private helpers inside the existing activity modules while keeping authorization and transaction behavior explicit at call sites.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/modules/events/helpers/event-permission-union.test.ts src/modules/events/helpers/load-event-membership-permissions.test.ts src/modules/events/helpers/assertions.test.ts src/modules/events/helpers/cursor.test.ts src/modules/events/helpers/schedule-state.test.ts src/modules/events/memberships/grantability.test.ts src/modules/events/fields.test.ts src/modules/events/event/slug.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/modules/events/dates/resolvers.integration.test.ts src/modules/events/memberships/resolvers.integration.test.ts src/modules/events/queries/event-by-slug.integration.test.ts src/modules/events/queries/events.integration.test.ts src/modules/events/resolvers.integration.test.ts src/modules/events/slug.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 12: Reviewed file activity logging, upload creation/completion, storage validation failure handling, link/delete mutations, workspace/event/avatar attachment mutations, file visibility, and signed URL field resolvers. No source edit was useful; the existing linkability, visibility, and workspace-deactivation helpers keep the scoping checks centralized without hiding mutation-specific behavior.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/modules/files/helpers/assertions.test.ts src/modules/files/helpers/magic-bytes.test.ts src/modules/files/helpers/validation.test.ts src/modules/files/mutations/complete-file-upload.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/modules/files/mutations/link-delete.integration.test.ts src/modules/files/mutations/upload.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 13: Reviewed guestlist activity logging, guestlist/custom-field create/update/archive/restore/reorder mutations, guestlist access helpers, feature gating, uniqueness handling, and guestlist queries/resolver wiring. No source edit was useful; shared access, reorder, feature, and uniqueness helpers already remove the meaningful duplication while preserving explicit mutation behavior.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test -- src/modules/guestlists/helpers/assigned-item-rows.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api test:integration -- src/modules/guestlists/guestlists.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 14: Reviewed public invitation previews, preview field narrowing, accept-workspace-invitation mutation, acceptance helper side effects, and invitation resolver wiring. No source edit was useful; the accept helper already centralizes the transaction, event grants, membership creation, invite status transition, and over-limit recompute.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/invitations/queries/invitation-by-token.integration.test.ts src/modules/workspaces/invitations/resolvers.integration.test.ts src/modules/workspaces/invitations/event-grants.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 15: Reviewed item activity logging, item create/update/archive/restore/reorder mutations, item query and field resolvers, item reference/filter/reorder/update-metadata helpers, mapper/module wiring, and item unit/integration coverage. Extracted repeated item activity-log scaffolding into a local `recordItemActivity` helper and removed an unreachable per-date action branch from the update mutation.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api test -- src/modules/items/helpers/filters.test.ts src/modules/items/helpers/reorder.test.ts src/modules/items/helpers/update-metadata.test.ts src/modules/items/mutations/__tests__/create-item.test.ts src/modules/items/mutations/__tests__/update-item.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/items/items.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 16: Reviewed partner activity logging, partner/contact mutations, partner queries and field resolvers, partner access/assertion/filter/enum helpers, mapper/module wiring, and partner unit/integration coverage. Extracted shared partner activity recording and moved duplicate primary-contact conflict handling into `contacts/mutations/primary-contact.ts` for the two primary-setting flows.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api test -- src/modules/partners/activity.test.ts src/modules/partners/helpers/assertions.test.ts` (Vitest selected 94 files / 481 tests via import graph); `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test:integration -- src/modules/partners/partner-contacts.integration.test.ts src/modules/partners/partners-permissions.integration.test.ts src/modules/partners/partners.integration.test.ts` (3 files passed, 57 skipped).
+- Batch 17: Reviewed root resolver composition, seed CLI/data modules, user profile resolvers, workspace invitation/member/role/workspace mutations and queries, workspace helper/mapper/field modules, schema files, API test helpers, and API build/test/Docker config. No source edit was useful in this final pass; workspace auth, owner-only lifecycle guards, transaction rechecks, durable outbox boundaries, and integration coverage already match the local patterns.
+- Validation: `pnpm --filter @runsheet/api format:fix`; `pnpm --filter @runsheet/api typecheck`; `pnpm --filter @runsheet/api lint`; `pnpm --filter @runsheet/api test` (94 files passed, 481 tests); `pnpm --filter @runsheet/api test:integration` (3 files passed, 57 skipped under the current integration test environment).

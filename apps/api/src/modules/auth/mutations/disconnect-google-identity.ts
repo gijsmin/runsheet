@@ -4,9 +4,9 @@ import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
 import { toAuthUser } from "@/modules/auth/mapper";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { toUser } from "@/modules/users/mapper";
 import { AUTH_PROVIDER_GOOGLE, AUTH_PROVIDER_PASSWORD } from "../constants";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { enqueueGoogleIdentityUnlinkedEmail } from "../helpers/security-email";
 import { dashboardOrigin } from "../oauth/redirects";
 import { hashProviderAccountIdForLog } from "../oauth/state";
@@ -70,13 +70,12 @@ export const disconnectGoogleIdentityResolver: NonNullable<
     };
   });
 
-  for (const outboxId of emailOutboxIds) {
-    await publishEmailSendRequested(ctx.pubsub, {
-      outboxId,
-      correlationId: ctx.requestId,
-      ...(ctx.session ? { actorId: ctx.session.userId } : {}),
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: ctx.pubsub,
+    outboxIds: emailOutboxIds,
+    correlationId: ctx.requestId,
+    actorId: ctx.session.userId,
+  });
 
   if (result.deletedProviderAccountId) {
     ctx.request.log.info({

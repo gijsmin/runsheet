@@ -23,7 +23,7 @@
 - packages/billing (37 files, backend)
 - packages/email (77 files, backend)
 - apps/worker (40 files, backend)
-- apps/api (656 files, api)
+- apps/api (659 files, api)
 - packages/ui (104 files, frontend)
 - apps/dashboard (1117 files, frontend)
 - apps/web (61 files, frontend)
@@ -51,7 +51,7 @@
 | packages/billing | 37 | backend |
 | packages/email | 77 | backend |
 | apps/worker | 40 | backend |
-| apps/api | 656 | api |
+| apps/api | 659 | api |
 | packages/ui | 104 | frontend |
 | apps/dashboard | 1117 | frontend |
 | apps/web | 61 | frontend |
@@ -191,7 +191,7 @@ The refactor is complete only when:
 | 11 | packages/billing | package-billing.md | 37 | 37 | Complete |
 | 12 | packages/email | package-email.md | 77 | 77 | Complete |
 | 13 | apps/worker | app-worker.md | 40 | 40 | Complete |
-| 14 | apps/api | app-api.md | 656 | 181 | In progress |
+| 14 | apps/api | app-api.md | 659 | 659 | Complete |
 | 15 | packages/ui | package-ui.md | 104 | 0 | Not started |
 | 16 | apps/dashboard | app-dashboard.md | 1117 | 0 | Not started |
 | 17 | apps/web | app-web.md | 61 | 0 | Not started |
@@ -202,5 +202,5 @@ The refactor is complete only when:
 | 22 | docs | docs.md | 797 | 0 | Not started |
 | 23 | repo root | repo-root.md | 14 | 0 | Not started |
 
-Total tracked source files in checklists: 3420
+Total tracked source files in checklists: 3423
 Total tracked excluded files: 12

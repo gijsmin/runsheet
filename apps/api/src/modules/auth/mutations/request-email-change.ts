@@ -3,7 +3,6 @@ import { logger } from "@runsheet/observability";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import {
   EMAIL_CHANGE_REQUESTS_PER_IP_PER_DAY,
   EMAIL_CHANGE_REQUESTS_PER_USER_PER_DAY,
@@ -19,6 +18,7 @@ import {
   generateEmailChangeToken,
   hashEmailChangeToken,
 } from "../helpers/email-change-token";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { getEmailVerificationFirstName } from "../helpers/email-verification";
 import {
   enqueueEmailChangeRequestedEmail,
@@ -184,13 +184,12 @@ export const requestEmailChangeResolver: NonNullable<
     throw new Error("Email-change token collision retry budget exhausted");
   });
 
-  for (const outboxId of emailOutboxIds) {
-    await publishEmailSendRequested(ctx.pubsub, {
-      outboxId,
-      correlationId: ctx.requestId,
-      ...(ctx.session ? { actorId: ctx.session.userId } : {}),
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: ctx.pubsub,
+    outboxIds: emailOutboxIds,
+    correlationId: ctx.requestId,
+    actorId: ctx.session.userId,
+  });
 
   logEmailChangeRequested({
     userId: ctx.user.id,

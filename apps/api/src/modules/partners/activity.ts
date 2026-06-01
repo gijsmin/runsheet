@@ -12,6 +12,31 @@ type PartnerActivityBase = {
 
 type BoundedDelta<T> = { from: T; to: T };
 
+type PartnerActivityArgs = PartnerActivityBase & {
+  type:
+    | "partner.created"
+    | "partner.updated"
+    | "partner.archived"
+    | "partner.restored"
+    | "partner_contact.created"
+    | "partner_contact.updated"
+    | "partner_contact.archived";
+  partnerId: string;
+  partnerName: string;
+  metadata?: Record<string, unknown>;
+};
+
+type PartnerContactActivityArgs = PartnerActivityBase & {
+  type:
+    | "partner_contact.created"
+    | "partner_contact.updated"
+    | "partner_contact.archived";
+  partnerId: string;
+  partnerName: string;
+  contactId: string;
+  metadata?: Record<string, unknown>;
+};
+
 // Builds `{ field: { changed: true } }` entries. Free-text / PII fields
 // (name, email, email_domain, phone, notes, role, website) record only that
 // they changed — never their raw values. The activity metadata denylist checks
@@ -26,15 +51,7 @@ export const recordPartnerCreated = (
   repos: Repositories,
   args: PartnerActivityBase & { partnerId: string; partnerName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "partner.created",
-    summary: args.partnerName,
-    targetType: "partner",
-    targetId: args.partnerId,
-  });
+  recordPartnerActivity(repos, { ...args, type: "partner.created" });
 
 /** Records `partner.updated` with a bounded `type` delta and changed-free-text markers. */
 export const recordPartnerUpdated = (
@@ -46,14 +63,9 @@ export const recordPartnerUpdated = (
     changedFields?: readonly string[];
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordPartnerActivity(repos, {
+    ...args,
     type: "partner.updated",
-    summary: args.partnerName,
-    targetType: "partner",
-    targetId: args.partnerId,
     metadata: {
       ...(args.typeChange ? { type: args.typeChange } : {}),
       ...freeTextChanged(args.changedFields ?? []),
@@ -65,30 +77,14 @@ export const recordPartnerArchived = (
   repos: Repositories,
   args: PartnerActivityBase & { partnerId: string; partnerName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "partner.archived",
-    summary: args.partnerName,
-    targetType: "partner",
-    targetId: args.partnerId,
-  });
+  recordPartnerActivity(repos, { ...args, type: "partner.archived" });
 
 /** Records `partner.restored`. */
 export const recordPartnerRestored = (
   repos: Repositories,
   args: PartnerActivityBase & { partnerId: string; partnerName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "partner.restored",
-    summary: args.partnerName,
-    targetType: "partner",
-    targetId: args.partnerId,
-  });
+  recordPartnerActivity(repos, { ...args, type: "partner.restored" });
 
 /** Records `partner_contact.created` against the partner; contact id in metadata. */
 export const recordPartnerContactCreated = (
@@ -99,15 +95,9 @@ export const recordPartnerContactCreated = (
     contactId: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordPartnerContactActivity(repos, {
+    ...args,
     type: "partner_contact.created",
-    summary: args.partnerName,
-    targetType: "partner",
-    targetId: args.partnerId,
-    metadata: { contactId: args.contactId },
   });
 
 /**
@@ -126,16 +116,10 @@ export const recordPartnerContactUpdated = (
     changedFields?: readonly string[];
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordPartnerContactActivity(repos, {
+    ...args,
     type: "partner_contact.updated",
-    summary: args.partnerName,
-    targetType: "partner",
-    targetId: args.partnerId,
     metadata: {
-      contactId: args.contactId,
       ...(args.statusChange ? { status: args.statusChange } : {}),
       ...(args.primaryChange ? { isPrimary: args.primaryChange } : {}),
       ...freeTextChanged(args.changedFields ?? []),
@@ -151,13 +135,34 @@ export const recordPartnerContactArchived = (
     contactId: string;
   },
 ): Promise<void> =>
+  recordPartnerContactActivity(repos, {
+    ...args,
+    type: "partner_contact.archived",
+  });
+
+const recordPartnerActivity = (
+  repos: Repositories,
+  args: PartnerActivityArgs,
+): Promise<void> =>
   recordActivity(repos, {
     workspaceId: args.workspaceId,
     actorType: "user",
     actorUserId: args.actorUserId,
-    type: "partner_contact.archived",
+    type: args.type,
     summary: args.partnerName,
     targetType: "partner",
     targetId: args.partnerId,
-    metadata: { contactId: args.contactId },
+    ...(args.metadata ? { metadata: args.metadata } : {}),
+  });
+
+const recordPartnerContactActivity = (
+  repos: Repositories,
+  args: PartnerContactActivityArgs,
+): Promise<void> =>
+  recordPartnerActivity(repos, {
+    ...args,
+    metadata: {
+      contactId: args.contactId,
+      ...(args.metadata ?? {}),
+    },
   });

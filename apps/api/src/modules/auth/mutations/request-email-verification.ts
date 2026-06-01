@@ -2,11 +2,11 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import {
   EMAIL_VERIFICATION_REQUESTS_PER_IP_PER_HOUR,
   EMAIL_VERIFICATION_REQUESTS_PER_USER_PER_HOUR,
 } from "../constants";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import {
   createEmailVerificationAndEnqueueEmail,
   getEmailVerificationExpiresAt,
@@ -68,13 +68,12 @@ export const requestEmailVerificationResolver: NonNullable<
     });
     verificationEmailOutboxId = verification.emailOutboxId;
   });
-  if (verificationEmailOutboxId) {
-    await publishEmailSendRequested(ctx.pubsub, {
-      outboxId: verificationEmailOutboxId,
-      correlationId: ctx.requestId,
-      actorId: ctx.user.id,
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: ctx.pubsub,
+    outboxIds: verificationEmailOutboxId ? [verificationEmailOutboxId] : [],
+    correlationId: ctx.requestId,
+    actorId: ctx.user.id,
+  });
   logEmailVerificationRequested(ctx.user, "manual");
 
   return { success: true };

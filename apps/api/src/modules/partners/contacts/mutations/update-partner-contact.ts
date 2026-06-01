@@ -11,6 +11,7 @@ import {
   assertPartnerEditable,
 } from "../../helpers/assertions";
 import { toPartnerContactParent } from "../mapper";
+import { setPrimaryContact } from "./primary-contact";
 
 type ContactUpdatePatch = Parameters<
   Repositories["partnerContacts"]["update"]
@@ -79,7 +80,7 @@ export const updatePartnerContactResolver: NonNullable<
         partnerId,
         updatedByUserId: actorUserId,
       });
-      row = await setPrimary(repos, {
+      row = await setPrimaryContact(repos, {
         id: contactId,
         updatedByUserId: actorUserId,
       });
@@ -106,22 +107,6 @@ export const updatePartnerContactResolver: NonNullable<
   });
 
   return toPartnerContactParent(updated);
-};
-
-const setPrimary = async (
-  repos: Repositories,
-  args: Parameters<Repositories["partnerContacts"]["setPrimary"]>[0],
-): Promise<PartnerContact> => {
-  try {
-    return await repos.partnerContacts.setPrimary(args);
-  } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Partner already has a primary contact", {
-        cause: err,
-      });
-    }
-    throw mapPostgresError(err) ?? err;
-  }
 };
 
 const updateContact = async (

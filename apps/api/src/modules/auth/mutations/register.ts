@@ -5,7 +5,6 @@ import { env } from "@/app/config";
 import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
 import { throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { ACCESS_TOKEN_TTL_SECONDS, AUTH_PROVIDER_PASSWORD } from "../constants";
 import {
   setAccessCookie,
@@ -13,6 +12,7 @@ import {
   setRefreshCookie,
 } from "../helpers/cookies";
 import { normalizeEmail } from "../helpers/email";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import {
   createEmailVerificationAndEnqueueEmail,
   getEmailVerificationExpiresAt,
@@ -101,13 +101,12 @@ export const registerResolver: NonNullable<
       });
       verificationEmailOutboxId = verification.emailOutboxId;
     });
-    if (verificationEmailOutboxId) {
-      await publishEmailSendRequested(ctx.pubsub, {
-        outboxId: verificationEmailOutboxId,
-        correlationId: ctx.requestId,
-        actorId: user.id,
-      });
-    }
+    await publishAuthEmailSendRequests({
+      pubsub: ctx.pubsub,
+      outboxIds: verificationEmailOutboxId ? [verificationEmailOutboxId] : [],
+      correlationId: ctx.requestId,
+      actorId: user.id,
+    });
     logEmailVerificationRequested(user, "registration");
   } catch {
     logger.error({

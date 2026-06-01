@@ -4,8 +4,8 @@ import { resetPasswordInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { clearAccessCookie, clearRefreshCookie } from "../helpers/cookies";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { hashPassword, verifyPassword } from "../helpers/password";
 import { hashPasswordResetToken } from "../helpers/password-reset-token";
 import { enqueuePasswordChangedEmail } from "../helpers/security-email";
@@ -65,13 +65,12 @@ export const resetPasswordResolver: NonNullable<
     if (changedEmail.status === "queued") emailOutboxIds.push(changedEmail.id);
   });
 
-  for (const outboxId of emailOutboxIds) {
-    await publishEmailSendRequested(ctx.pubsub, {
-      outboxId,
-      correlationId: ctx.requestId,
-      ...(ctx.session ? { actorId: ctx.session.userId } : {}),
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: ctx.pubsub,
+    outboxIds: emailOutboxIds,
+    correlationId: ctx.requestId,
+    actorId: ctx.session?.userId,
+  });
 
   clearAccessCookie(ctx.reply);
   clearRefreshCookie(ctx.reply);

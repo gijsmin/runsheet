@@ -5,7 +5,7 @@ import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { hashPassword, verifyPassword } from "../helpers/password";
 import { enqueuePasswordChangedEmail } from "../helpers/security-email";
 
@@ -72,13 +72,12 @@ export const changePasswordResolver: NonNullable<
     });
   });
 
-  for (const outboxId of emailOutboxIds) {
-    await publishEmailSendRequested(ctx.pubsub, {
-      outboxId,
-      correlationId: ctx.requestId,
-      ...(ctx.session ? { actorId: ctx.session.userId } : {}),
-    });
-  }
+  await publishAuthEmailSendRequests({
+    pubsub: ctx.pubsub,
+    outboxIds: emailOutboxIds,
+    correlationId: ctx.requestId,
+    actorId: ctx.session.userId,
+  });
 
   logger.info({
     event: "auth.password_changed",

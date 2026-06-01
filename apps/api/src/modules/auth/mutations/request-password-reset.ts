@@ -4,9 +4,9 @@ import { logger } from "@runsheet/observability";
 import { requestPasswordResetInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
 import { parseInput } from "@/core/errors/validation";
-import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { PASSWORD_RESET_TTL_MINUTES } from "../constants";
 import { normalizeEmail } from "../helpers/email";
+import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import {
   generatePasswordResetToken,
   hashPasswordResetToken,
@@ -72,13 +72,12 @@ export const requestPasswordResetResolver: NonNullable<
       });
       if (resetEmail.status === "queued") emailOutboxIds.push(resetEmail.id);
     });
-    for (const outboxId of emailOutboxIds) {
-      await publishEmailSendRequested(ctx.pubsub, {
-        outboxId,
-        correlationId: ctx.requestId,
-        ...(ctx.session ? { actorId: ctx.session.userId } : {}),
-      });
-    }
+    await publishAuthEmailSendRequests({
+      pubsub: ctx.pubsub,
+      outboxIds: emailOutboxIds,
+      correlationId: ctx.requestId,
+      actorId: ctx.session?.userId,
+    });
     logger.info({
       event: "auth.password_reset_requested",
       recipientHash,

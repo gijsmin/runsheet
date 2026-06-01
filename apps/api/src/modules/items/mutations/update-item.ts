@@ -86,8 +86,7 @@ export const updateItemResolver: NonNullable<
     dateDiff,
     guestlistDiff,
   });
-  const hasPerDateChanges =
-    perDateAction.kind !== "leave" && perDateAction.kind !== "shrink-only-noop";
+  const hasPerDateChanges = perDateAction.kind !== "leave";
   if (!itemUpdateMetadataHasChanges(metadata) && !hasPerDateChanges) {
     return toItemParent(item);
   }
@@ -138,7 +137,6 @@ export const updateItemResolver: NonNullable<
 
 type PerDateLimitsAction =
   | { kind: "leave" }
-  | { kind: "shrink-only-noop" }
   | { kind: "shrink"; keepEventDateIds: readonly string[] }
   | { kind: "delete-all" }
   | {
@@ -212,7 +210,6 @@ const applyPerDateLimitsAction = async (
 ): Promise<void> => {
   switch (args.action.kind) {
     case "leave":
-    case "shrink-only-noop":
       return;
     case "delete-all":
       await repos.itemDateLimits.removeByItem(args.itemId);
