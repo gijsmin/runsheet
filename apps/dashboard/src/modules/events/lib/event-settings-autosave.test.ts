@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getEventSettingsAutosaveDecision,
   getEventSettingsPostSaveAction,
+  getEventSettingsSaveStatus,
 } from "@/modules/events/lib/event-settings-autosave";
 
 describe("getEventSettingsAutosaveDecision", () => {
@@ -233,5 +234,31 @@ describe("getEventSettingsPostSaveAction", () => {
         savedSlug: "summer-fest",
       }),
     ).toEqual({ kind: "none" });
+  });
+});
+
+describe("getEventSettingsSaveStatus", () => {
+  it("prefers saving over saved and otherwise returns null", () => {
+    expect(
+      getEventSettingsSaveStatus({
+        field: "name",
+        savedField: "name",
+        savingField: "name",
+      }),
+    ).toBe("saving");
+    expect(
+      getEventSettingsSaveStatus({
+        field: "slug",
+        savedField: "slug",
+        savingField: null,
+      }),
+    ).toBe("saved");
+    expect(
+      getEventSettingsSaveStatus({
+        field: "timezone",
+        savedField: "slug",
+        savingField: null,
+      }),
+    ).toBeNull();
   });
 });
