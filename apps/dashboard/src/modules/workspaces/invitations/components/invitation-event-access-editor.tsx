@@ -21,6 +21,7 @@ import {
   classifyInvitationEventGrant,
   type InvitationEventGrantStaleness,
 } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
+import { getInvitationEventAccessPickerState } from "@/modules/workspaces/invitations/lib/invitation-event-access-editor-state";
 
 type EventOption = {
   id: string;
@@ -132,19 +133,22 @@ export const InvitationEventAccessEditor = ({
     );
   }
 
-  const grantedEventIds = new Set(rows.map((row) => row.event.id));
-  const pickerEvents = availableEvents.filter(
-    (event) => !grantedEventIds.has(event.id),
-  );
-  const canShowPicker = canManageInvitations && pickerEvents.length > 0;
-  const pickerVisible =
-    canShowPicker && (mode.kind === "dialog" || drawerPickerOpen);
-  const selectedRoleId =
-    pickerRoleId && eventRoles.some((role) => role.id === pickerRoleId)
-      ? pickerRoleId
-      : eventRoles[0]?.id || "";
-  const selectedRoleLabel =
-    eventRoles.find((role) => role.id === selectedRoleId)?.name ?? "";
+  const {
+    pickerEvents,
+    pickerVisible,
+    selectedRoleId,
+    selectedRoleLabel,
+    showEmptyState,
+    showHeaderToggle,
+  } = getInvitationEventAccessPickerState({
+    modeKind: mode.kind,
+    rows,
+    availableEvents,
+    eventRoles,
+    canManageInvitations,
+    drawerPickerOpen,
+    pickerRoleId,
+  });
   const helperKey =
     mode.kind === "dialog"
       ? "members.eventAccess.invite.helper"
@@ -157,9 +161,6 @@ export const InvitationEventAccessEditor = ({
     setPickerEventId("");
     setPickerRoleId("");
   };
-
-  const showEmptyState = rows.length === 0 && !pickerVisible;
-  const showHeaderToggle = mode.kind === "drawer" && canShowPicker;
 
   return (
     <DrawerSection
