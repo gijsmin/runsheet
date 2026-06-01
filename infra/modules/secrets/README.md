@@ -16,10 +16,10 @@ automatic (Google-managed) replication.
 module "secrets" {
   source = "../modules/secrets"
 
-  project_id = "runsheet-dev" # example placeholder
+  project_id = "ado-dev" # example placeholder
   secrets = {
-    "DATABASE_URL"       = { accessor_members = ["serviceAccount:api-runtime@runsheet-dev.iam.gserviceaccount.com"] }
-    "INTERNAL_API_TOKEN" = { accessor_members = ["serviceAccount:web-runtime@runsheet-dev.iam.gserviceaccount.com"] }
+    "DATABASE_URL"       = { accessor_members = ["serviceAccount:api-runtime@ado-dev.iam.gserviceaccount.com"] }
+    "INTERNAL_API_TOKEN" = { accessor_members = ["serviceAccount:web-runtime@ado-dev.iam.gserviceaccount.com"] }
   }
 }
 ```

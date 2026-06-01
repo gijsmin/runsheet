@@ -20,7 +20,7 @@ separate GCP projects, so the prefix carries no env. Follows the Pub/Sub directi
 module "pubsub" {
   source = "../modules/pubsub"
 
-  project_id  = "runsheet-dev" # example placeholder
+  project_id  = "ado-dev" # example placeholder
   name_prefix = "runsheet-"
   labels      = { managed_by = "terraform", env = "dev" }
   topics = {

@@ -22,7 +22,7 @@ decrypt). Broader per-environment apply permissions are granted later by the dev
 module "github_oidc" {
   source = "../modules/github-oidc"
 
-  project_id     = "runsheet-shared" # example placeholder
+  project_id     = "ado-shared" # example placeholder
   github_org     = "your-github-org"  # example placeholder
   github_repo    = "runsheet"        # example placeholder
   allowed_branch = "main"             # optional, recommended for deploy workflows

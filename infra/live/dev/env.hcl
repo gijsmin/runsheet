@@ -7,12 +7,12 @@
 locals {
   env = "dev"
 
-  project_id = "runsheet-dev" # example placeholder — the dev runtime project
+  project_id = "ado-dev" # example placeholder — the dev runtime project
 
   region = "europe-west4"
 
-  state_bucket  = "runsheet-shared-tfstate"
-  state_project = "runsheet-shared"
+  state_bucket  = "ado-shared-tfstate"
+  state_project = "ado-shared"
 
   cloudflare_account_id = "1bfee1daa398cd0d6f9a8f09ed4e4de5"
   cloudflare_zone_id    = "844555a4955d53b80527931c46673964"

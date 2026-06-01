@@ -7,8 +7,8 @@ name: Deploy (Cloud Run)
 #
 # Required GitHub VARIABLES (vars.*):
 #   repo-level: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT,
-#               GCP_ARTIFACT_REGISTRY (…/runsheet-shared/runsheet), GCP_REGION (europe-west4)
-#   per-Environment (dev, prd): GCP_PROJECT_ID (runsheet-dev|runsheet-prd), CLOUD_SQL_INSTANCE (runsheet-db)
+#               GCP_ARTIFACT_REGISTRY (…/ado-shared/runsheet), GCP_REGION (europe-west4)
+#   per-Environment (dev, prd): GCP_PROJECT_ID (ado-dev|ado-prd), CLOUD_SQL_INSTANCE (runsheet-db)
 #   optional: SENTRY_ORG, SENTRY_PROJECT (vars) + SENTRY_AUTH_TOKEN (secret) for source maps
 
 on:

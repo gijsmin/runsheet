@@ -12,9 +12,9 @@ credits now but must not depend on future credits. We want a CDN/WAF and S3-comp
 ## Decision
 
 Host compute and data on **GCP** (`europe-west4`); put **Cloudflare** in front for DNS, CDN/cache, and WAF; use
-Cloudflare **R2** (EU) for object storage. Use **separate GCP projects per environment** — `runsheet-shared`,
-`runsheet-dev`, `runsheet-prd` — with shared, cross-environment infrastructure (Terraform state, Artifact Registry,
-GitHub OIDC/WIF) in `runsheet-shared`. See [gcp-projects.md](../docs/gcp-projects.md).
+Cloudflare **R2** (EU) for object storage. Use **separate GCP projects per environment** — `ado-shared`,
+`ado-dev`, `ado-prd` — with shared, cross-environment infrastructure (Terraform state, Artifact Registry,
+GitHub OIDC/WIF) in `ado-shared`. See [gcp-projects.md](../docs/gcp-projects.md).
 
 ## Consequences
 

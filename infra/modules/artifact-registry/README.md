@@ -12,10 +12,10 @@ Deploys use **digests, never `latest`** (see [releases-and-versioning.md](../../
 module "artifact_registry" {
   source = "../modules/artifact-registry"
 
-  project_id     = "runsheet-shared" # example placeholder
+  project_id     = "ado-shared" # example placeholder
   location       = "europe-west4"
   repository_id  = "runsheet"
-  writer_members = ["serviceAccount:github-deploy@runsheet-shared.iam.gserviceaccount.com"] # example
+  writer_members = ["serviceAccount:github-deploy@ado-shared.iam.gserviceaccount.com"] # example
   # reader_members = [...] # dev/prd Cloud Run service agents, granted later from env stacks
 }
 ```

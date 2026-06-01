@@ -21,9 +21,9 @@ The `crypto_key_id` output is the value you put under `gcp_kms` in `.sops.yaml`:
 module "sops_kms" {
   source = "../modules/sops-kms"
 
-  project_id        = "runsheet-shared" # example placeholder
+  project_id        = "ado-shared" # example placeholder
   location          = "europe-west4"
-  decrypter_members = ["serviceAccount:github-deploy@runsheet-shared.iam.gserviceaccount.com"] # example
+  decrypter_members = ["serviceAccount:github-deploy@ado-shared.iam.gserviceaccount.com"] # example
 }
 ```
 

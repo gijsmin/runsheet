@@ -1,6 +1,6 @@
 variable "project_id" {
   type        = string
-  description = "Shared GCP project ID. EXAMPLE PLACEHOLDER: runsheet-shared. No real project ID is committed; set it in terraform.tfvars."
+  description = "Shared GCP project ID. EXAMPLE PLACEHOLDER: ado-shared. No real project ID is committed; set it in terraform.tfvars."
 }
 
 variable "region" {
@@ -28,7 +28,7 @@ variable "enabled_services" {
 
 variable "state_bucket_name" {
   type        = string
-  description = "Globally-unique GCS bucket name for Terraform remote state. EXAMPLE: runsheet-shared-tfstate."
+  description = "Globally-unique GCS bucket name for Terraform remote state. EXAMPLE: ado-shared-tfstate."
 }
 
 variable "state_bucket_location" {

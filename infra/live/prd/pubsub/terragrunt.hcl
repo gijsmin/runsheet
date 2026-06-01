@@ -32,7 +32,7 @@ dependency "iam" {
 inputs = {
   project_id = local.env.locals.project_id
 
-  # Bare CHANNEL names, stable across projects (runsheet-dev / runsheet-prd are separate GCP projects).
+  # Bare CHANNEL names, stable across projects (ado-dev / ado-prd are separate GCP projects).
   # There is one GCP topic per coarse channel; the @runsheet/pubsub publisher targets the
   # channel and the event name rides in the envelope. Keep in sync with the PubSubChannel enum
   # in packages/pubsub/src/constants.ts (the registry↔Terraform guard enforces this).

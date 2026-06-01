@@ -80,7 +80,7 @@ GCS remote state config is illustrative:
 # example only — not a working backend block
 terraform {
   backend "gcs" {
-    bucket = "runsheet-shared-tfstate"   # placeholder
+    bucket = "ado-shared-tfstate"   # placeholder
     prefix = "live/dev/cloud-run-api"
   }
 }

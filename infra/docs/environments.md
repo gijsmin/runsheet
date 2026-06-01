@@ -7,9 +7,9 @@ Three GCP projects: `shared`, `dev`, `prd`. Each is a hard isolation boundary. (
 
 | Environment | GCP project (placeholder) | Purpose | Deploy trigger | Approval |
 | --- | --- | --- | --- | --- |
-| `shared` | `runsheet-shared` | Cross-env infra: Artifact Registry, Terraform state, OIDC/WIF, SOPS KMS | Manual / rare | n/a |
-| `dev` | `runsheet-dev` | Integration + internal testing | Auto on push to `main` | None |
-| `prd` | `runsheet-prd` | Customer-facing | Version Packages PR merge → deploy *candidate* | **Required** before any apply (GitHub Environment) |
+| `shared` | `ado-shared` | Cross-env infra: Artifact Registry, Terraform state, OIDC/WIF, SOPS KMS | Manual / rare | n/a |
+| `dev` | `ado-dev` | Integration + internal testing | Auto on push to `main` | None |
+| `prd` | `ado-prd` | Customer-facing | Version Packages PR merge → deploy *candidate* | **Required** before any apply (GitHub Environment) |
 
 **Decided:** separate projects per environment (not one project with prefixes). Cleaner IAM blast radius, quotas, and
 billing visibility.

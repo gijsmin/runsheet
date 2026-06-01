@@ -21,7 +21,7 @@ Explicitly **not** here: Cloud NAT, Load Balancer, Serverless VPC Access connect
 module "network" {
   source = "../modules/network"
 
-  project_id   = "runsheet-dev" # example placeholder
+  project_id   = "ado-dev" # example placeholder
   region       = "europe-west4"
   network_name = "runsheet-vpc"
   subnet_name  = "runsheet-subnet"

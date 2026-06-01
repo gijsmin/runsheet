@@ -9,7 +9,7 @@ Enables a list of Google service APIs on a project. Thin wrapper around `google_
 module "project_services" {
   source = "../modules/project-services"
 
-  project_id = "runsheet-shared" # example placeholder
+  project_id = "ado-shared" # example placeholder
   services = [
     "artifactregistry.googleapis.com",
     "cloudkms.googleapis.com",

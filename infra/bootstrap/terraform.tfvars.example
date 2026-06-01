@@ -2,11 +2,11 @@
 # DO NOT commit a real terraform.tfvars. All values below are EXAMPLE PLACEHOLDERS.
 
 # Shared GCP project (must already exist, with billing enabled).
-project_id = "runsheet-shared" # example placeholder
+project_id = "ado-shared" # example placeholder
 region     = "europe-west4"
 
 # Globally-unique GCS bucket name for Terraform remote state.
-state_bucket_name     = "runsheet-shared-tfstate" # example placeholder — must be globally unique
+state_bucket_name     = "ado-shared-tfstate" # example placeholder — must be globally unique
 state_bucket_location = "europe-west4"
 
 # Artifact Registry Docker repo (image paths: europe-west4-docker.pkg.dev/<project>/runsheet/<service>).

@@ -11,7 +11,7 @@ All are **placeholders** today; set real values (no secrets) before applying:
 
 | Local | Meaning | Source |
 | --- | --- | --- |
-| `project_id` | Dev runtime project | your dev project (e.g. `runsheet-dev`) |
+| `project_id` | Dev runtime project | your dev project (e.g. `ado-dev`) |
 | `region` | Default region | `europe-west4` |
 | `state_bucket` | Terraform state bucket | bootstrap output `state_bucket_name` |
 | `state_project` | Project owning the state bucket | the shared project |

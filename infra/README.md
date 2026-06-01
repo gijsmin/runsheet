@@ -64,7 +64,7 @@ Anything not yet built is described in the present-tense **target** with the cur
 
 ## Guardrails for this directory
 
-- No real secrets, credentials, API keys, or live project IDs. Identifiers like `runsheet-shared`, `<shared-project>`,
+- No real secrets, credentials, API keys, or live project IDs. Identifiers like `ado-shared`, `<shared-project>`,
   and `europe-west4` are **placeholders/examples**.
 - Code and config snippets are **illustrative**, not runnable scripts.
 - No `latest` image tags anywhere — deploy by digest (see [releases-and-versioning.md](docs/releases-and-versioning.md)).

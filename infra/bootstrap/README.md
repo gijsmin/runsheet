@@ -81,7 +81,7 @@ Bootstrap can keep local state indefinitely. To move it into the bucket it creat
 # versions.tf (add later, then run: terraform init -migrate-state)
 # terraform {
 #   backend "gcs" {
-#     bucket = "runsheet-shared-tfstate" # = output state_bucket_name
+#     bucket = "ado-shared-tfstate" # = output state_bucket_name
 #     prefix = "bootstrap"
 #   }
 # }

@@ -4,9 +4,9 @@
 
 | Project (placeholder) | Role |
 | --- | --- |
-| `runsheet-shared` | Cross-environment infrastructure shared by dev and prd. |
-| `runsheet-dev` | Dev runtime. |
-| `runsheet-prd` | Prd runtime. |
+| `ado-shared` | Cross-environment infrastructure shared by dev and prd. |
+| `ado-dev` | Dev runtime. |
+| `ado-prd` | Prd runtime. |
 
 ## 1. What lives where
 
@@ -38,15 +38,15 @@ Only two cross-project grants are expected:
 
 ```mermaid
 flowchart LR
-  subgraph shared[runsheet-shared]
+  subgraph shared[ado-shared]
     ar[Artifact Registry]
     state[(TF state)]
     oidc[OIDC / WIF]
   end
-  subgraph dev[runsheet-dev]
+  subgraph dev[ado-dev]
     devrun[Cloud Run x2 (api, worker)]
   end
-  subgraph prd[runsheet-prd]
+  subgraph prd[ado-prd]
     prodrun[Cloud Run x2 (api, worker)]
   end
   gha[GitHub Actions] -->|OIDC| oidc

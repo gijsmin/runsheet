@@ -40,7 +40,7 @@ credential into Terraform state. Instead:
 module "cloud_sql" {
   source = "../modules/cloud-sql"
 
-  project_id         = "runsheet-dev"   # example placeholder
+  project_id         = "ado-dev"   # example placeholder
   instance_name      = "runsheet-db"
   private_network    = module.network.network_self_link
   allocated_ip_range = module.network.psa_range_name

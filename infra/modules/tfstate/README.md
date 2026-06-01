@@ -13,10 +13,10 @@ One bucket holds all stack states, separated by `prefix` (see [terraform-terragr
 module "tfstate_bucket" {
   source = "../modules/tfstate"
 
-  project_id           = "runsheet-shared"          # example placeholder
-  name                 = "runsheet-shared-tfstate"  # globally unique
+  project_id           = "ado-shared"          # example placeholder
+  name                 = "ado-shared-tfstate"  # globally unique
   location             = "europe-west4"
-  object_admin_members = ["serviceAccount:github-deploy@runsheet-shared.iam.gserviceaccount.com"] # example
+  object_admin_members = ["serviceAccount:github-deploy@ado-shared.iam.gserviceaccount.com"] # example
 }
 ```
 

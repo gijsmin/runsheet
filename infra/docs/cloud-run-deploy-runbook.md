@@ -29,9 +29,9 @@ the worker handler, ensure the channel has a subscription.
 Run as an operator with credentials (the committed project IDs are placeholders — use the real ones):
 
 ```sh
-gcloud projects describe runsheet-shared runsheet-dev runsheet-prd
-gcloud artifacts repositories list --project runsheet-shared            # expect: runsheet (europe-west4)
-gcloud iam workload-identity-pools list --location global --project runsheet-shared
+gcloud projects describe ado-shared ado-dev ado-prd
+gcloud artifacts repositories list --project ado-shared            # expect: runsheet (europe-west4)
+gcloud iam workload-identity-pools list --location global --project ado-shared
 # Foundation applied? (per env)
 cd infra/live/dev/network && terragrunt output
 ```
@@ -46,23 +46,23 @@ If the foundation is missing, apply `infra/bootstrap` then the dev/prd foundatio
 | Scope | Variable | Value |
 | --- | --- | --- |
 | repo | `GCP_WORKLOAD_IDENTITY_PROVIDER` | bootstrap output `workload_identity_provider` |
-| repo | `GCP_DEPLOY_SERVICE_ACCOUNT` | `github-deploy@runsheet-shared.iam.gserviceaccount.com` |
+| repo | `GCP_DEPLOY_SERVICE_ACCOUNT` | `github-deploy@ado-shared.iam.gserviceaccount.com` |
 | repo | `GCP_PLAN_SERVICE_ACCOUNT` | a **read-only** viewer SA (for `infra-plan.yml`) |
-| repo | `GCP_ARTIFACT_REGISTRY` | `europe-west4-docker.pkg.dev/runsheet-shared/runsheet` |
+| repo | `GCP_ARTIFACT_REGISTRY` | `europe-west4-docker.pkg.dev/ado-shared/runsheet` |
 | repo | `GCP_REGION` | `europe-west4` |
 | repo *(opt)* | `SENTRY_ORG`, `SENTRY_PROJECT` | source-map upload |
-| env `dev` | `GCP_PROJECT_ID`, `CLOUD_SQL_INSTANCE` | `runsheet-dev`, `runsheet-db` |
-| env `prd` | `GCP_PROJECT_ID`, `CLOUD_SQL_INSTANCE` | `runsheet-prd`, `runsheet-db` |
+| env `dev` | `GCP_PROJECT_ID`, `CLOUD_SQL_INSTANCE` | `ado-dev`, `runsheet-db` |
+| env `prd` | `GCP_PROJECT_ID`, `CLOUD_SQL_INSTANCE` | `ado-prd`, `runsheet-db` |
 
 **Secrets**: optional `SENTRY_AUTH_TOKEN`. **Environments**: create `dev` and `prd`; add **required
 reviewers** to `prd` (this is what gates prd migrate+apply).
 
 ## One-time IAM glue (gcloud)
 
-Per env project (`PROJECT=runsheet-dev`, then `runsheet-prd`), grant the deploy SA the scoped roles:
+Per env project (`PROJECT=ado-dev`, then `ado-prd`), grant the deploy SA the scoped roles:
 
 ```sh
-DEPLOY=github-deploy@runsheet-shared.iam.gserviceaccount.com
+DEPLOY=github-deploy@ado-shared.iam.gserviceaccount.com
 for ROLE in roles/run.admin roles/cloudsql.client; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$DEPLOY" --role="$ROLE"
 done
@@ -78,7 +78,7 @@ gcloud secrets add-iam-policy-binding DATABASE_URL --project="$PROJECT" \
   --member="serviceAccount:$DEPLOY" --role=roles/secretmanager.secretAccessor
 # Cross-project image pull: the Cloud Run service agent reads the shared Artifact Registry repo:
 NUM=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
-gcloud artifacts repositories add-iam-policy-binding runsheet --location=europe-west4 --project=runsheet-shared \
+gcloud artifacts repositories add-iam-policy-binding runsheet --location=europe-west4 --project=ado-shared \
   --member="serviceAccount:service-$NUM@serverless-robot-prod.iam.gserviceaccount.com" \
   --role=roles/artifactregistry.reader
 ```

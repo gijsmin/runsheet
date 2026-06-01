@@ -18,10 +18,10 @@ One **Cloud Run v2** service, used for both `api` and `worker` ([ADR 0002](../..
 module "cloud_run_api" {
   source = "../modules/cloud-run-service"
 
-  project_id                    = "runsheet-dev" # example placeholder
+  project_id                    = "ado-dev" # example placeholder
   service_name                  = "dev-api"
   image                         = var.image # …/api@sha256:… via TF_VAR_image
-  runtime_service_account_email = "api-runtime@runsheet-dev.iam.gserviceaccount.com"
+  runtime_service_account_email = "api-runtime@ado-dev.iam.gserviceaccount.com"
 
   ingress               = "INGRESS_TRAFFIC_ALL"
   allow_unauthenticated = true
@@ -32,8 +32,8 @@ module "cloud_run_api" {
   container_port        = 3000
   probe_port            = 3000
 
-  vpc_network    = "…/networks/runsheet-dev-vpc"
-  vpc_subnetwork = "…/subnetworks/runsheet-dev-subnet"
+  vpc_network    = "…/networks/ado-dev-vpc"
+  vpc_subnetwork = "…/subnetworks/ado-dev-subnet"
 
   env        = { NODE_ENV = "production" }
   secret_env = { DATABASE_URL = "DATABASE_URL" }

@@ -11,7 +11,7 @@ project-wide roles. See [iam.md](../../docs/iam.md).
 module "runtime_sas" {
   source = "../modules/service-accounts"
 
-  project_id = "runsheet-dev" # example placeholder
+  project_id = "ado-dev" # example placeholder
   service_accounts = {
     "api-runtime"    = { display_name = "Runsheet api runtime (dev)" }
     "web-runtime"    = { display_name = "Runsheet web runtime (dev)" }
