@@ -52,7 +52,8 @@ Never run these concurrently with anything that consumes the same contract:
 - **GraphQL SDL + codegen** — shared artifacts `apps/api/generated/**`, `apps/dashboard/graphql-env.d.ts`. Change SDL → run `pnpm codegen` → then backend/frontend consume.
 - **DB schema + migrations** — `pnpm db:generate` writes `packages/database/migrations/**`; one writer at a time.
 - **Async contracts** — new `@runsheet/pubsub` topics, `@runsheet/events` event kinds, outbox schemas.
-- **Route tree** — adding dashboard routes regenerates `routeTree.gen.ts`; regenerate after, never hand-edit.
+- **Route trees** — adding dashboard or web routes regenerates the app's `routeTree.gen.ts`; regenerate after, never
+  hand-edit.
 - **Agent files** — any `.claude/agents/*.md` edit serializes with its `.codex/agents/*.toml` twin.
 
 ## Running implementers concurrently

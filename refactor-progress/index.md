@@ -199,7 +199,7 @@ The refactor is complete only when:
 | 19 | .github | github.md | 6 | 6 | Complete |
 | 20 | infra | infra.md | 149 | 149 | Complete |
 | 21 | .claude and .codex | agent-config.md | 53 | 53 | Complete |
-| 22 | docs | docs.md | 797 | 0 | Not started |
+| 22 | docs | docs.md | 797 | 797 | Complete |
 | 23 | repo root | repo-root.md | 14 | 0 | Not started |
 
 Total tracked source files in checklists: 3423
