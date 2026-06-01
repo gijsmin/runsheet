@@ -1,0 +1,156 @@
+import { useTranslation } from "@runsheet/i18n";
+import { Spinner } from "@runsheet/ui/components/ui/spinner";
+import { cn } from "@runsheet/ui/lib/utils";
+import { PencilIcon } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
+import { getInlineReadDisplay } from "@/modules/attendees/lib/inline-edit-display";
+
+type InlineEditableFieldProps = {
+  /** Sentence-case row label (e.g. "Phone", "License plate"). */
+  label: string;
+  required?: boolean | undefined;
+  className?: string | undefined;
+  children: ReactNode;
+};
+
+/**
+ * One cell of the Overview DETAILS grid (design `screens/detail` `.qf`): an
+ * uppercase label stacked above the value, no leading icon and no row divider.
+ * The value reads as plain text at rest and only swaps to an input on
+ * interaction — the swap (and the hover fill + pencil affordance) is owned by
+ * the typed inline components below, which compose this via `children`.
+ */
+export const InlineEditableField = ({
+  label,
+  required,
+  className,
+  children,
+}: InlineEditableFieldProps) => (
+  <div
+    className={cn("group/quick-field flex min-w-0 flex-col py-1", className)}
+  >
+    <span className="px-2 font-medium text-[10.5px] text-text-3 uppercase leading-4 tracking-[0.03em]">
+      {label}
+      {required ? (
+        <span className="ml-0.5 text-destructive" aria-hidden="true">
+          *
+        </span>
+      ) : null}
+    </span>
+    <span className="flex min-w-0 flex-col items-start text-left">
+      {children}
+    </span>
+  </div>
+);
+
+type ReadValueButtonProps = {
+  display: string;
+  placeholder: string;
+  ariaLabel: string;
+  controlId: string;
+  errorId: string;
+  hasError: boolean;
+  onActivate: () => void;
+  buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
+};
+
+/**
+ * Shared base classes for the read affordance: an end-aligned value that fills
+ * with a subtle rounded `bg-hover` background and reveals a pencil on hover/focus
+ * (QuickFields redesign). At rest it reads as plain text — no border, no fill.
+ */
+const READ_VALUE_CLASS =
+  "group/inline flex w-full min-w-0 items-center justify-start gap-1.5 rounded-md px-2 py-1 text-left text-xs leading-5 outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft";
+
+/** The pencil edit hint revealed on hover/focus of an editable read value. */
+const ReadValuePencil = () => (
+  <PencilIcon
+    className="size-3 shrink-0 text-text-3 opacity-0 transition-opacity group-hover/inline:opacity-100 group-focus-visible/inline:opacity-100 group-hover/quick-field:opacity-100"
+    aria-hidden="true"
+  />
+);
+
+/**
+ * The at-rest read affordance: a borderless button that looks like a plain value
+ * and enters edit on click/Enter (a11y — keyboard reachable, focus returns here
+ * after save/cancel). An empty value renders the muted placeholder. Hovering
+ * fills the value with `bg-hover` and reveals the pencil edit hint.
+ */
+export const ReadValueButton = ({
+  display,
+  placeholder,
+  ariaLabel,
+  controlId,
+  errorId,
+  hasError,
+  onActivate,
+  buttonRef,
+}: ReadValueButtonProps) => {
+  const readDisplay = getInlineReadDisplay({ display, placeholder });
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      id={controlId}
+      aria-label={ariaLabel}
+      aria-describedby={hasError ? errorId : undefined}
+      onClick={onActivate}
+      className={cn(
+        READ_VALUE_CLASS,
+        readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
+      )}
+    >
+      <span className="min-w-0 break-words">{readDisplay.text}</span>
+      <ReadValuePencil />
+    </button>
+  );
+};
+
+/** Static read-only value (no edit affordance) for the permission/archived case. */
+export const StaticValue = ({
+  display,
+  placeholder,
+}: {
+  display: string;
+  placeholder: string;
+}) => {
+  const readDisplay = getInlineReadDisplay({ display, placeholder });
+  return (
+    <p
+      className={cn(
+        "min-w-0 break-words px-2 py-1 text-left text-xs leading-5",
+        readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
+      )}
+    >
+      {readDisplay.text}
+    </p>
+  );
+};
+
+/** Inline error message, associated with the control via `aria-describedby`. */
+export const InlineError = ({
+  id,
+  message,
+}: {
+  id: string;
+  message: string;
+}) => (
+  <p id={id} role="alert" className="text-left text-destructive text-xs">
+    {message}
+  </p>
+);
+
+/** Subtle per-field saving indicator (no global footer save bar). */
+export const PendingHint = () => {
+  const t = useTranslation();
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      className="flex items-center gap-1.5 text-text-3 text-xxs"
+    >
+      <Spinner className="size-3" aria-hidden="true" />
+      {t("attendees.overview.saving")}
+    </span>
+  );
+};
