@@ -8,6 +8,7 @@ import {
   canUpdateItems,
   canViewItems,
 } from "@/lib/permissions";
+import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import { ItemsView } from "@/modules/items/components/items-view";
@@ -50,8 +51,6 @@ export const ItemListPage = () => {
   const [filter, setFilter] = useState<ItemFilter>("active");
   const [search, setSearch] = useState("");
   const [detailsDirty, setDetailsDirty] = useState(false);
-  const [pendingDiscardAction, setPendingDiscardAction] =
-    useState<PendingItemAction | null>(null);
 
   const canView = canViewItems(permissions);
   const canCreatePermission = canCreateItems(permissions);
@@ -150,36 +149,23 @@ export const ItemListPage = () => {
     }
   };
 
-  const requestItemAction = (action: PendingItemAction): void => {
-    if (
-      action.kind === "select" &&
-      routeState.kind === "edit" &&
-      action.itemId === routeState.itemId
-    ) {
-      return;
-    }
-    if (
+  const discardAction = useDeferredDirtyAction({
+    runAction: runItemAction,
+    shouldDefer: (action: PendingItemAction) =>
       itemActionWouldDiscardDetails({
         detailsDirty,
         routeState,
         action,
-      })
-    ) {
-      setPendingDiscardAction(action);
-      return;
-    }
-    void runItemAction(action);
-  };
+      }),
+    shouldIgnore: (action: PendingItemAction) =>
+      action.kind === "select" &&
+      routeState.kind === "edit" &&
+      action.itemId === routeState.itemId,
+  });
 
   // The "New item" button lives in the main pane topbar (rendered by ItemsView);
   // only shown when there are items — the empty state owns its own create CTA.
   const hasItems = allItems.length > 0;
-
-  const confirmDiscardAndRunAction = () => {
-    const action = pendingDiscardAction;
-    setPendingDiscardAction(null);
-    if (action) void runItemAction(action);
-  };
 
   const handleChangeTab = (tab: ItemEditorTab) => {
     if (routeState.kind === "list") return;
@@ -218,27 +204,31 @@ export const ItemListPage = () => {
       search={search}
       fetching={fetching}
       hasError={Boolean(error)}
-      pendingDiscardOpen={pendingDiscardAction !== null}
+      pendingDiscardOpen={discardAction.pendingActionOpen}
       eventDates={eventDates}
       guestlists={guestlists}
       onSearchChange={setSearch}
       onFilterChange={setFilter}
-      onSelectItem={(itemId) => requestItemAction({ kind: "select", itemId })}
-      onStartCreate={() => requestItemAction({ kind: "create" })}
-      onArchiveItem={(itemId) => requestItemAction({ kind: "archive", itemId })}
-      onRestoreItem={(itemId) => requestItemAction({ kind: "restore", itemId })}
+      onSelectItem={(itemId) =>
+        discardAction.requestAction({ kind: "select", itemId })
+      }
+      onStartCreate={() => discardAction.requestAction({ kind: "create" })}
+      onArchiveItem={(itemId) =>
+        discardAction.requestAction({ kind: "archive", itemId })
+      }
+      onRestoreItem={(itemId) =>
+        discardAction.requestAction({ kind: "restore", itemId })
+      }
       onReorderItems={(itemIds) => void actions.reorderItems(itemIds)}
-      onCancelCreate={() => requestItemAction({ kind: "close" })}
-      onCloseEditor={() => requestItemAction({ kind: "close" })}
+      onCancelCreate={() => discardAction.requestAction({ kind: "close" })}
+      onCloseEditor={() => discardAction.requestAction({ kind: "close" })}
       onChangeTab={handleChangeTab}
       onCreateItem={actions.createItem}
       onUpdateItem={actions.updateItem}
       onDirtyChange={setDetailsDirty}
-      onDiscardOpenChange={(open) => {
-        if (!open) setPendingDiscardAction(null);
-      }}
-      onCancelDiscard={() => setPendingDiscardAction(null)}
-      onConfirmDiscard={confirmDiscardAndRunAction}
+      onDiscardOpenChange={discardAction.handlePendingOpenChange}
+      onCancelDiscard={discardAction.cancelPendingAction}
+      onConfirmDiscard={discardAction.confirmPendingAction}
     />
   );
 };

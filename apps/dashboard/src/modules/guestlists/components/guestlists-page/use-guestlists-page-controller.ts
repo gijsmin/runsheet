@@ -10,6 +10,7 @@ import {
   canViewGuestlistCustomFields,
   canViewGuestlists,
 } from "@/lib/permissions";
+import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
@@ -55,8 +56,6 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     kind: "closed",
   });
   const [detailsDirty, setDetailsDirty] = useState(false);
-  const [pendingDiscardAction, setPendingDiscardAction] =
-    useState<PendingGuestlistAction | null>(null);
 
   const canView = canViewGuestlists(permissions);
   const canCreatePermission = canCreateGuestlists(permissions);
@@ -181,32 +180,19 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     }
   };
 
-  const requestGuestlistAction = (action: PendingGuestlistAction): void => {
-    if (
-      action.kind === "select" &&
-      routeState.kind === "edit" &&
-      action.guestlistId === routeState.guestlistId
-    ) {
-      return;
-    }
-    if (
+  const discardAction = useDeferredDirtyAction({
+    runAction: runGuestlistAction,
+    shouldDefer: (action: PendingGuestlistAction) =>
       guestlistActionWouldDiscardDetails({
         detailsDirty,
         routeState,
         action,
-      })
-    ) {
-      setPendingDiscardAction(action);
-      return;
-    }
-    void runGuestlistAction(action);
-  };
-
-  const confirmDiscardAndRunAction = () => {
-    const action = pendingDiscardAction;
-    setPendingDiscardAction(null);
-    if (action) void runGuestlistAction(action);
-  };
+      }),
+    shouldIgnore: (action: PendingGuestlistAction) =>
+      action.kind === "select" &&
+      routeState.kind === "edit" &&
+      action.guestlistId === routeState.guestlistId,
+  });
 
   const handleChangeTab = (tab: GuestlistEditorTab) => {
     if (routeState.kind !== "edit") return;
@@ -246,20 +232,20 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     fetching: query.fetching,
     hasError: Boolean(query.error),
     fieldDrawer,
-    pendingDiscardOpen: pendingDiscardAction !== null,
+    pendingDiscardOpen: discardAction.pendingActionOpen,
     onSearchChange: setSearch,
     onFilterChange: setFilter,
     onSelectGuestlist: (guestlistId) =>
-      requestGuestlistAction({ kind: "select", guestlistId }),
-    onStartCreate: () => requestGuestlistAction({ kind: "create" }),
+      discardAction.requestAction({ kind: "select", guestlistId }),
+    onStartCreate: () => discardAction.requestAction({ kind: "create" }),
     onArchiveGuestlist: (guestlistId) =>
-      requestGuestlistAction({ kind: "archive", guestlistId }),
+      discardAction.requestAction({ kind: "archive", guestlistId }),
     onRestoreGuestlist: (guestlistId) =>
-      requestGuestlistAction({ kind: "restore", guestlistId }),
+      discardAction.requestAction({ kind: "restore", guestlistId }),
     onReorderGuestlists: (guestlistIds) =>
       void actions.reorderGuestlists(guestlistIds),
-    onCancelCreate: () => requestGuestlistAction({ kind: "close" }),
-    onCloseEditor: () => requestGuestlistAction({ kind: "close" }),
+    onCancelCreate: () => discardAction.requestAction({ kind: "close" }),
+    onCloseEditor: () => discardAction.requestAction({ kind: "close" }),
     onChangeTab: handleChangeTab,
     onCreateGuestlist: actions.createGuestlist,
     onUpdateGuestlist: actions.updateGuestlist,
@@ -274,10 +260,8 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     onArchiveFieldFromDrawer: actions.archiveCustomFieldFromDrawer,
     onRestoreFieldFromDrawer: actions.restoreCustomFieldFromDrawer,
     onCloseFieldDrawer: () => setFieldDrawer({ kind: "closed" }),
-    onDiscardOpenChange: (open) => {
-      if (!open) setPendingDiscardAction(null);
-    },
-    onConfirmDiscard: confirmDiscardAndRunAction,
-    onCancelDiscard: () => setPendingDiscardAction(null),
+    onDiscardOpenChange: discardAction.handlePendingOpenChange,
+    onConfirmDiscard: discardAction.confirmPendingAction,
+    onCancelDiscard: discardAction.cancelPendingAction,
   };
 };
