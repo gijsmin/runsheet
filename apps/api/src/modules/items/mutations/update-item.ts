@@ -10,6 +10,11 @@ import { recordItemUpdated } from "../activity";
 import { requireEditableItemAccess } from "../helpers/access";
 import { diffIds, type IdDiff, idDiffHasChanges } from "../helpers/id-diff";
 import {
+  buildChangedItemScalarPatch,
+  eventDateIdsForUpdate,
+  guestlistIdsForUpdate,
+} from "../helpers/item-mutation-normalization";
+import {
   loadValidItemEventDates,
   loadValidItemGuestlists,
   loadValidItemPerDateLimits,
@@ -17,7 +22,6 @@ import {
 import { assertItemNameAvailable } from "../helpers/uniqueness";
 import {
   buildItemUpdateActivityMetadata,
-  type ItemScalarPatch,
   itemUpdateMetadataHasChanges,
 } from "../helpers/update-metadata";
 import { toItemParent } from "../mapper";
@@ -35,13 +39,8 @@ export const updateItemResolver: NonNullable<
   );
   const parsed = parseInput(updateItemInputSchema, input);
 
-  const eventDateIds =
-    parsed.appliesToMode === undefined
-      ? undefined
-      : parsed.appliesToMode === "specific_dates"
-        ? (parsed.eventDateIds ?? [])
-        : [];
-  const guestlistIds = parsed.guestlistIds;
+  const eventDateIds = eventDateIdsForUpdate(parsed);
+  const guestlistIds = guestlistIdsForUpdate(parsed);
 
   if (eventDateIds !== undefined) {
     await loadValidItemEventDates(ctx.repos, { event, eventDateIds });
@@ -79,7 +78,7 @@ export const updateItemResolver: NonNullable<
     nextEventDateIds: eventDateIds,
   });
 
-  const scalarPatch = buildChangedScalarPatch(item, parsed);
+  const scalarPatch = buildChangedItemScalarPatch(item, parsed);
   const metadata = buildItemUpdateActivityMetadata({
     current: item,
     patch: scalarPatch,
@@ -228,43 +227,6 @@ const applyPerDateLimitsAction = async (
       });
       return;
   }
-};
-
-const buildChangedScalarPatch = (
-  item: Item,
-  parsed: {
-    name?: string | undefined;
-    description?: string | null | undefined;
-    category?: Item["category"] | undefined;
-    appliesToMode?: Item["appliesToMode"] | undefined;
-    assignmentScope?: Item["assignmentScope"] | undefined;
-    quantityLimitMode?: Item["quantityLimitMode"] | undefined;
-    quantityLimit?: number | null | undefined;
-    color?: string | null | undefined;
-    icon?: string | null | undefined;
-  },
-): ItemScalarPatch => {
-  const patch: ItemScalarPatch = {};
-  assignIfChanged(patch, item, "name", parsed.name);
-  assignIfChanged(patch, item, "description", parsed.description);
-  assignIfChanged(patch, item, "category", parsed.category);
-  assignIfChanged(patch, item, "appliesToMode", parsed.appliesToMode);
-  assignIfChanged(patch, item, "assignmentScope", parsed.assignmentScope);
-  assignIfChanged(patch, item, "quantityLimitMode", parsed.quantityLimitMode);
-  assignIfChanged(patch, item, "quantityLimit", parsed.quantityLimit);
-  assignIfChanged(patch, item, "color", parsed.color);
-  assignIfChanged(patch, item, "icon", parsed.icon);
-  return patch;
-};
-
-const assignIfChanged = <K extends keyof ItemScalarPatch>(
-  patch: ItemScalarPatch,
-  item: Pick<Item, K>,
-  key: K,
-  value: ItemScalarPatch[K] | undefined,
-): void => {
-  if (value === undefined || Object.is(item[key], value)) return;
-  patch[key] = value;
 };
 
 const loadLinkDiffs = async (

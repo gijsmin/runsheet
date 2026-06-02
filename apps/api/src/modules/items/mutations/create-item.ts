@@ -12,6 +12,11 @@ import {
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordItemCreated } from "../activity";
 import {
+  eventDateIdsForCreate,
+  guestlistIdsForCreate,
+  quantityLimitModeForCreate,
+} from "../helpers/item-mutation-normalization";
+import {
   loadValidItemEventDates,
   loadValidItemGuestlists,
   loadValidItemPerDateLimits,
@@ -33,11 +38,8 @@ export const createItemResolver: NonNullable<
   assertEventEditable(event);
 
   const parsed = parseInput(createItemInputSchema, input);
-  const eventDateIds =
-    parsed.appliesToMode === "specific_dates"
-      ? (parsed.eventDateIds ?? [])
-      : [];
-  const guestlistIds = parsed.guestlistIds ?? [];
+  const eventDateIds = eventDateIdsForCreate(parsed);
+  const guestlistIds = guestlistIdsForCreate(parsed);
   await loadValidItemEventDates(ctx.repos, { event, eventDateIds });
   await loadValidItemGuestlists(ctx.repos, { event, guestlistIds });
 
@@ -63,11 +65,7 @@ export const createItemResolver: NonNullable<
       category: parsed.category,
       appliesToMode: parsed.appliesToMode,
       assignmentScope: parsed.assignmentScope ?? "attendees",
-      quantityLimitMode:
-        parsed.quantityLimitMode ??
-        (parsed.quantityLimit === null || parsed.quantityLimit === undefined
-          ? "unlimited"
-          : "total"),
+      quantityLimitMode: quantityLimitModeForCreate(parsed),
       quantityLimit: parsed.quantityLimit ?? null,
       color: parsed.color ?? null,
       icon: parsed.icon ?? null,

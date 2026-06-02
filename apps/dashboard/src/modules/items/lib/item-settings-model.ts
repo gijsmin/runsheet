@@ -17,13 +17,10 @@ import type {
 } from "@/modules/items/components/types";
 import {
   assignmentFlagsFromScope,
-  dateInputFromScope,
   dateScopeFromItem,
-  guestlistInputFromScope,
   guestlistScopeFromItem,
-  scopeFromAssignmentFlags,
 } from "@/modules/items/lib/item-rule-form";
-import { validateItemQuantityLimitForSubmit } from "@/modules/items/lib/quantity-limit";
+import { draftToItemMutationInput } from "./item-command-input";
 
 export type ItemSettingsRecord = {
   id: string;
@@ -147,85 +144,14 @@ export const getItemDisplayMetadata = (
 /** Converts an item draft into the create mutation input payload. */
 export const draftToCreateInput = (
   draft: ItemDraft,
-): VariablesOf<typeof CreateItemMutation>["input"] => {
-  const dateInput = dateInputFromScope(draft.dateScope, draft.selectedDateIds);
-  const guestlistInput = guestlistInputFromScope(
-    draft.guestlistScope,
-    draft.selectedGuestlistIds,
-    draft.assignableToAttendees,
-  );
-  const assignmentScope = scopeFromAssignmentFlags({
-    attendees: draft.assignableToAttendees,
-    orders: draft.assignableToOrders,
-  });
-  const perDateLimits = perDateLimitsForSubmit(draft);
-  return {
-    name: draft.name.trim(),
-    description: normalizeNullableText(draft.description),
-    category: draft.category,
-    appliesToMode: dateInput.appliesToMode,
-    assignmentScope,
-    quantityLimitMode: draft.quantityLimitMode,
-    quantityLimit: normalizedQuantityLimit(draft),
-    color: draft.color,
-    icon: draft.icon,
-    eventDateIds: dateInput.eventDateIds,
-    guestlistIds: guestlistInput.guestlistIds,
-    ...(perDateLimits ? { perDateLimits } : {}),
-  };
-};
+): VariablesOf<typeof CreateItemMutation>["input"] =>
+  draftToItemMutationInput(draft);
 
 /** Converts an item draft into the update mutation input payload. */
 export const draftToUpdateInput = (
   draft: ItemDraft,
-): VariablesOf<typeof UpdateItemMutation>["input"] => {
-  const dateInput = dateInputFromScope(draft.dateScope, draft.selectedDateIds);
-  const guestlistInput = guestlistInputFromScope(
-    draft.guestlistScope,
-    draft.selectedGuestlistIds,
-    draft.assignableToAttendees,
-  );
-  const assignmentScope = scopeFromAssignmentFlags({
-    attendees: draft.assignableToAttendees,
-    orders: draft.assignableToOrders,
-  });
-  const perDateLimits = perDateLimitsForSubmit(draft);
-  return {
-    name: draft.name.trim(),
-    description: normalizeNullableText(draft.description),
-    category: draft.category,
-    appliesToMode: dateInput.appliesToMode,
-    assignmentScope,
-    quantityLimitMode: draft.quantityLimitMode,
-    quantityLimit: normalizedQuantityLimit(draft),
-    color: draft.color,
-    icon: draft.icon,
-    eventDateIds: dateInput.eventDateIds,
-    guestlistIds: guestlistInput.guestlistIds,
-    ...(perDateLimits ? { perDateLimits } : {}),
-  };
-};
-
-/**
- * Returns the `perDateLimits` payload value, or `undefined` when the input
- * key should be omitted entirely (mode !== PER_DATE).
- *
- * In PER_DATE mode this drops rows whose limit is `<= 0` and any row whose
- * date is no longer in scope (selected-date mode with the date unchecked).
- * An empty array stays — Decision A — and the backend keeps the mode with
- * zero rows.
- */
-const perDateLimitsForSubmit = (
-  draft: ItemDraft,
-): PerDateLimitEntry[] | undefined => {
-  if (draft.quantityLimitMode !== "PER_DATE") return undefined;
-  const allowed =
-    draft.dateScope === "all" ? null : new Set(draft.selectedDateIds);
-  return draft.perDateLimits
-    .filter((entry) => entry.limit > 0)
-    .filter((entry) => allowed === null || allowed.has(entry.eventDateId))
-    .map((entry) => ({ eventDateId: entry.eventDateId, limit: entry.limit }));
-};
+): VariablesOf<typeof UpdateItemMutation>["input"] =>
+  draftToItemMutationInput(draft);
 
 const getItemSearchText = (item: ItemSettingsRecord): string =>
   [
@@ -239,24 +165,3 @@ const getItemSearchText = (item: ItemSettingsRecord): string =>
   ]
     .join(" ")
     .toLocaleLowerCase();
-
-const normalizeNullableText = (value: string): string | null => {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-};
-
-/**
- * Sanitises the draft's `quantityLimit` against `quantityLimitMode` so the
- * payload never ships a known-invalid pair (e.g. `UNLIMITED` with a stale
- * numeric limit). When the pair is inconsistent in a way the form layer
- * should have caught (`TOTAL` without a positive limit), this falls back to
- * `null` — the form's submit guard surfaces the typed error before reaching
- * this point.
- */
-const normalizedQuantityLimit = (draft: ItemDraft): number | null => {
-  const result = validateItemQuantityLimitForSubmit(
-    draft.quantityLimitMode,
-    draft.quantityLimit,
-  );
-  return result.ok ? result.quantityLimit : null;
-};
