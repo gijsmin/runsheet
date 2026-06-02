@@ -50,17 +50,29 @@ type ReadValueButtonProps = {
   controlId: string;
   errorId: string;
   hasError: boolean;
+  multiline?: boolean | undefined;
   onActivate: () => void;
   buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
 };
 
 /**
- * Shared base classes for the read affordance: an end-aligned value that fills
- * with a subtle rounded `bg-hover` background and reveals a pencil on hover/focus
- * (QuickFields redesign). At rest it reads as plain text — no border, no fill.
+ * Shared base classes for the read affordance. The box geometry mirrors the
+ * edit control exactly — a reserved transparent 1px border + `px-2.5` reproduce
+ * the input's 11px text inset, so the value text never shifts when read swaps to
+ * the input. At rest it reads as plain text (border transparent, no fill);
+ * hovering fills with `bg-hover` and reveals the pencil edit hint.
  */
 const READ_VALUE_CLASS =
-  "group/inline flex w-full min-w-0 items-center justify-start gap-1.5 rounded-md px-2 py-1 text-left text-xs leading-5 outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft";
+  "group/inline flex w-full min-w-0 justify-start gap-1.5 rounded-md border border-transparent px-2.5 text-left text-xs leading-5 outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft";
+
+/**
+ * Per-variant sizing that keeps the read box identical to its edit control:
+ * single-line matches the `h-8` input/select (centered); multiline matches the
+ * textarea's top inset (`py-2` + the transparent border = its 9px) and grows
+ * downward so the first line stays put.
+ */
+const readValueSizing = (multiline: boolean): string =>
+  multiline ? "min-h-8 items-start py-2" : "h-8 items-center";
 
 /** The pencil edit hint revealed on hover/focus of an editable read value. */
 const ReadValuePencil = () => (
@@ -83,6 +95,7 @@ export const ReadValueButton = ({
   controlId,
   errorId,
   hasError,
+  multiline = false,
   onActivate,
   buttonRef,
 }: ReadValueButtonProps) => {
@@ -97,6 +110,7 @@ export const ReadValueButton = ({
       onClick={onActivate}
       className={cn(
         READ_VALUE_CLASS,
+        readValueSizing(multiline),
         readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
       )}
     >
@@ -110,15 +124,18 @@ export const ReadValueButton = ({
 export const StaticValue = ({
   display,
   placeholder,
+  multiline = false,
 }: {
   display: string;
   placeholder: string;
+  multiline?: boolean | undefined;
 }) => {
   const readDisplay = getInlineReadDisplay({ display, placeholder });
   return (
     <p
       className={cn(
-        "min-w-0 break-words px-2 py-1 text-left text-xs leading-5",
+        "flex w-full min-w-0 break-words border border-transparent px-2.5 text-left text-xs leading-5",
+        readValueSizing(multiline),
         readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
       )}
     >

@@ -110,7 +110,7 @@ export const InlineEditableSelect = ({
             size="sm"
             aria-label={label}
             aria-invalid={state.errorKey !== null}
-            className="w-full"
+            className="w-full text-xs"
           >
             <SelectValue>
               {selectedLabel || (

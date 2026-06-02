@@ -130,7 +130,11 @@ export const InlineEditableText = <TValue = string | null>({
       className={className}
     >
       {readOnly ? (
-        <StaticValue display={readDisplay} placeholder={placeholder} />
+        <StaticValue
+          display={readDisplay}
+          placeholder={placeholder}
+          multiline={multiline}
+        />
       ) : state.mode === "read" ? (
         <ReadValueButton
           display={readDisplay}
@@ -139,6 +143,7 @@ export const InlineEditableText = <TValue = string | null>({
           controlId={controlId}
           errorId={errorId}
           hasError={false}
+          multiline={multiline}
           onActivate={beginEdit}
           buttonRef={triggerRef}
         />
@@ -147,7 +152,7 @@ export const InlineEditableText = <TValue = string | null>({
           id={controlId}
           rows={3}
           autoFocus
-          className="w-full text-left"
+          className="w-full text-left text-xs"
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
