@@ -1,4 +1,7 @@
-import type { EmailOutbox, EmailOutboxMetadata } from "../schema/email-outbox";
+import type {
+  EmailOutbox,
+  EmailOutboxMetadata,
+} from "../../schema/email-outbox";
 
 export type InsertQueuedInput = {
   templateKey: string;

@@ -214,13 +214,13 @@ export const createRepositories = (db: DbClient): Repositories => ({
 export type {
   WorkspaceActivityCursor,
   WorkspaceActivityFeedFilter,
-} from "./activity-log.workspace-feed";
+} from "./activity-log/workspace-feed";
 export {
   buildWorkspaceFeedWhereCondition,
   decodeWorkspaceActivityCursor,
   describeWorkspaceFeedWhereClauses,
   encodeWorkspaceActivityCursor,
-} from "./activity-log.workspace-feed";
+} from "./activity-log/workspace-feed";
 export type { CreateAssignedItemInput } from "./assigned-items.repo";
 export type { UpsertAttendeeCustomFieldValueInput } from "./attendee-custom-field-values.repo";
 export type { CreateAttendeeNoteInput } from "./attendee-notes.repo";

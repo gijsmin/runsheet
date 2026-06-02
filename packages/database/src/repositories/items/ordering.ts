@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
-import { throwRepoInvariant } from "../errors";
-import { type Item, items } from "../schema";
-import type { DbClient } from "../types";
+import { throwRepoInvariant } from "../../errors";
+import { type Item, items } from "../../schema";
+import type { DbClient } from "../../types";
 
 /** Repository fragment for item ordering and event-scoped reorder locks. */
 export const createItemsOrderingRepository = (db: DbClient) => ({

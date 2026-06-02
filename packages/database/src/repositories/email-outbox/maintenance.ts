@@ -9,8 +9,8 @@ import {
   lt,
   lte,
 } from "drizzle-orm";
-import { emailOutbox } from "../schema/email-outbox";
-import type { DbClient } from "../types";
+import { emailOutbox } from "../../schema/email-outbox";
+import type { DbClient } from "../../types";
 
 export const createEmailOutboxMaintenanceRepository = (db: DbClient) => ({
   /** Returns rows to `queued` when their lock is older than the lease cutoff. */

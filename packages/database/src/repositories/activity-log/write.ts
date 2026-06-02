@@ -1,11 +1,11 @@
 import { and, count, eq, notInArray } from "drizzle-orm";
-import { throwRepoInvariant } from "../errors";
+import { throwRepoInvariant } from "../../errors";
 import {
   type ActivityLog,
   activityLog,
   type NewActivityLog,
-} from "../schema/activity-log";
-import type { DbClient } from "../types";
+} from "../../schema/activity-log";
+import type { DbClient } from "../../types";
 
 export type InsertActivityInput = Pick<
   NewActivityLog,

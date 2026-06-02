@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
-import { throwRepoInvariant } from "../errors";
-import { type Item, items, type NewItem } from "../schema";
-import type { DbClient } from "../types";
-import { nextSortOrderForEvent } from "./items.ordering";
-import type { CreateItemInput, UpdateItemInput } from "./items.types";
+import { throwRepoInvariant } from "../../errors";
+import { type Item, items, type NewItem } from "../../schema";
+import type { DbClient } from "../../types";
+import { nextSortOrderForEvent } from "./ordering";
+import type { CreateItemInput, UpdateItemInput } from "./types";
 
 /** Repository fragment for item creation and lifecycle writes. */
 export const createItemsWriteRepository = (db: DbClient) => ({

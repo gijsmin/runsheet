@@ -1,9 +1,9 @@
 import type { DbClient } from "../types";
-import { createEmailOutboxClaimRepository } from "./email-outbox.claim";
-import { createEmailOutboxEnqueueRepository } from "./email-outbox.enqueue";
-import { createEmailOutboxMaintenanceRepository } from "./email-outbox.maintenance";
-import { createEmailOutboxReadRepository } from "./email-outbox.read";
-import { createEmailOutboxSettleRepository } from "./email-outbox.settle";
+import { createEmailOutboxClaimRepository } from "./email-outbox/claim";
+import { createEmailOutboxEnqueueRepository } from "./email-outbox/enqueue";
+import { createEmailOutboxMaintenanceRepository } from "./email-outbox/maintenance";
+import { createEmailOutboxReadRepository } from "./email-outbox/read";
+import { createEmailOutboxSettleRepository } from "./email-outbox/settle";
 
 export type {
   ClaimByIdOptions,
@@ -13,7 +13,7 @@ export type {
   MarkFailedInput,
   MarkSentInput,
   ScheduleRetryInput,
-} from "./email-outbox.types";
+} from "./email-outbox/types";
 
 export type EmailOutboxRepository = ReturnType<
   typeof createEmailOutboxRepository

@@ -1,7 +1,7 @@
 import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { type Item, items } from "../schema";
-import type { DbClient } from "../types";
-import type { ListItemsFilter } from "./items.types";
+import { type Item, items } from "../../schema";
+import type { DbClient } from "../../types";
+import type { ListItemsFilter } from "./types";
 
 /** Repository fragment for item read models and request-scoped batch queries. */
 export const createItemsReadRepository = (db: DbClient) => ({

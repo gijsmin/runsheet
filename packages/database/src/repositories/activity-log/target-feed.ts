@@ -1,11 +1,11 @@
 import { and, count, desc, eq, isNull, lt, or } from "drizzle-orm";
-import { activityLog } from "../schema/activity-log";
-import type { DbClient } from "../types";
-import type { ActivityLogConnectionPage } from "./activity-log.repo";
+import { activityLog } from "../../schema/activity-log";
+import type { DbClient } from "../../types";
+import type { ActivityLogConnectionPage } from "../activity-log.repo";
 import {
   encodeWorkspaceActivityCursor,
   type WorkspaceActivityCursor,
-} from "./activity-log.workspace-feed";
+} from "./workspace-feed";
 
 export type ListTargetFeedArgs = {
   workspaceId: string;

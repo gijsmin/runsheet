@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
-import { type EmailOutbox, emailOutbox } from "../schema/email-outbox";
-import type { DbClient } from "../types";
+import { type EmailOutbox, emailOutbox } from "../../schema/email-outbox";
+import type { DbClient } from "../../types";
 
 export const createEmailOutboxReadRepository = (db: DbClient) => ({
   /** For tests: list rows by recipient hash. */

@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
-import { decodeNumericCursor, encodeNumericCursor } from "../cursor";
-import { throwRepoInvariant } from "../errors";
-import type { ActivityLog } from "../schema/activity-log";
-import type { DbClient } from "../types";
-import type { ActivityLogConnectionPage } from "./activity-log.repo";
+import { decodeNumericCursor, encodeNumericCursor } from "../../cursor";
+import { throwRepoInvariant } from "../../errors";
+import type { ActivityLog } from "../../schema/activity-log";
+import type { DbClient } from "../../types";
+import type { ActivityLogConnectionPage } from "../activity-log.repo";
 
 const ACTIVITY_CURSOR_FIELD = "CREATED" as const;
 const ACTIVITY_CURSOR_FIELDS = [ACTIVITY_CURSOR_FIELD] as const;

@@ -1,15 +1,12 @@
 import { eq } from "drizzle-orm";
-import { throwRepoInvariant } from "../errors";
+import { throwRepoInvariant } from "../../errors";
 import {
   type EmailOutbox,
   emailOutbox,
   type NewEmailOutbox,
-} from "../schema/email-outbox";
-import type { DbClient } from "../types";
-import type {
-  InsertQueuedInput,
-  InsertQueuedResult,
-} from "./email-outbox.types";
+} from "../../schema/email-outbox";
+import type { DbClient } from "../../types";
+import type { InsertQueuedInput, InsertQueuedResult } from "./types";
 
 export const createEmailOutboxEnqueueRepository = (db: DbClient) => ({
   /**

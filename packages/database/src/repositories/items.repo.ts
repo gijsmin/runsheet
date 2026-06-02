@@ -1,13 +1,13 @@
 import type { DbClient } from "../types";
-import { createItemsOrderingRepository } from "./items.ordering";
-import { createItemsReadRepository } from "./items.read";
-import { createItemsWriteRepository } from "./items.write";
+import { createItemsOrderingRepository } from "./items/ordering";
+import { createItemsReadRepository } from "./items/read";
+import { createItemsWriteRepository } from "./items/write";
 
 export type {
   CreateItemInput,
   ListItemsFilter,
   UpdateItemInput,
-} from "./items.types";
+} from "./items/types";
 
 export type ItemsRepository = ReturnType<typeof createItemsRepository>;
 

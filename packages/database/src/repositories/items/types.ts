@@ -1,5 +1,5 @@
-import type { ItemStatus } from "../enums";
-import type { NewItem } from "../schema";
+import type { ItemStatus } from "../../enums";
+import type { NewItem } from "../../schema";
 
 export type CreateItemInput = Pick<
   NewItem,

@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { emailOutbox } from "../schema/email-outbox";
-import type { DbClient } from "../types";
+import { emailOutbox } from "../../schema/email-outbox";
+import type { DbClient } from "../../types";
 import type {
   MarkFailedInput,
   MarkSentInput,
   ScheduleRetryInput,
-} from "./email-outbox.types";
+} from "./types";
 
 export const createEmailOutboxSettleRepository = (db: DbClient) => ({
   /** Marks a worker-owned row as sent and schedules body purging. */

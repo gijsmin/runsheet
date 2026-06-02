@@ -9,9 +9,9 @@ import {
   lte,
   or,
 } from "drizzle-orm";
-import { emailOutbox } from "../schema/email-outbox";
-import type { DbClient } from "../types";
-import type { ClaimByIdOptions, ClaimResult } from "./email-outbox.types";
+import { emailOutbox } from "../../schema/email-outbox";
+import type { DbClient } from "../../types";
+import type { ClaimByIdOptions, ClaimResult } from "./types";
 
 const baseDueFilter = and(
   eq(emailOutbox.status, "queued"),

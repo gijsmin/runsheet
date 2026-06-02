@@ -5,21 +5,21 @@ import type { DbClient } from "../types";
 import {
   createActivityLogMemberFeedRepository,
   type ListMemberActivityPageArgs,
-} from "./activity-log.member-feed";
+} from "./activity-log/member-feed";
 import {
   createActivityLogTargetFeedRepository,
   type ListTargetFeedArgs,
-} from "./activity-log.target-feed";
+} from "./activity-log/target-feed";
 import {
   buildWorkspaceFeedWhereCondition,
   encodeWorkspaceActivityCursor,
   type WorkspaceActivityCursor,
   type WorkspaceActivityFeedFilter,
-} from "./activity-log.workspace-feed";
+} from "./activity-log/workspace-feed";
 import {
   createActivityLogWriteRepository,
   type InsertActivityInput,
-} from "./activity-log.write";
+} from "./activity-log/write";
 
 export type {
   InsertActivityInput,

@@ -9,7 +9,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { activityLog } from "../schema/activity-log";
+import { activityLog } from "../../schema/activity-log";
 
 export type WorkspaceActivityCursor = {
   createdAt: Date;
