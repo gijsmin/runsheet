@@ -7,6 +7,7 @@ import {
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
+  createGraphQLWorkspaceRecord,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   postGraphQL,
@@ -54,19 +55,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("createWorkspace creates workspace + Owner membership + activity row", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const body = await postGraphQL<{
-      createWorkspace: { id: string; name: string; slug: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Acme" } },
-      headers: me.auth,
+    const ws = await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Acme",
     });
-
-    expectNoGraphQLErrors(body);
-    const ws = body.data?.createWorkspace;
-    expect(ws?.name).toBe("Acme");
-    expect(ws?.slug).toBe("acme");
+    expect(ws.name).toBe("Acme");
+    expect(ws.slug).toBe("acme");
 
     const db = testApp.getDb();
     const wsRows = await db.select().from(workspaces);
@@ -75,7 +68,7 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
     const billingRows = await db
       .select()
       .from(workspaceBilling)
-      .where(eq(workspaceBilling.workspaceId, ws?.id ?? ""));
+      .where(eq(workspaceBilling.workspaceId, ws.id));
     expect(billingRows).toHaveLength(1);
     expect(billingRows[0]?.planKey).toBe("free");
     expect(billingRows[0]?.subscriptionStatus).toBe("free");
@@ -83,7 +76,7 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
     const memberships = await db
       .select()
       .from(workspaceMemberships)
-      .where(eq(workspaceMemberships.workspaceId, ws?.id ?? ""));
+      .where(eq(workspaceMemberships.workspaceId, ws.id));
     expect(memberships).toHaveLength(1);
     expect(memberships[0]?.userId).toBe(me.id);
     expect(memberships[0]?.status).toBe("active");
@@ -93,7 +86,7 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
       .from(activityLog)
       .where(
         and(
-          eq(activityLog.workspaceId, ws?.id ?? ""),
+          eq(activityLog.workspaceId, ws.id),
           eq(activityLog.type, "workspace.created"),
         ),
       );
@@ -102,24 +95,14 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("createWorkspace generates -2 suffix on slug collision", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const first = await postGraphQL<{
-      createWorkspace: { slug: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Acme" } },
-      headers: me.auth,
+    const first = await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Acme",
     });
-    const second = await postGraphQL<{
-      createWorkspace: { slug: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Acme" } },
-      headers: me.auth,
+    const second = await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Acme",
     });
-    expect(first.data?.createWorkspace.slug).toBe("acme");
-    expect(second.data?.createWorkspace.slug).toBe("acme-2");
+    expect(first.slug).toBe("acme");
+    expect(second.slug).toBe("acme-2");
   });
 
   it("createWorkspace rejects supplied slug collision with SLUG_TAKEN", async () => {
@@ -144,15 +127,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace rejects malformed slug", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Acme" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Acme" },
+    );
 
     const body = await postGraphQL({
       app: testApp.app,
@@ -165,15 +144,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace rejects reserved slugs", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Acme" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Acme" },
+    );
 
     const body = await postGraphQL({
       app: testApp.app,
@@ -187,16 +162,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace with only name preserves slug (partial-update regression)", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string; slug: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Old" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
-    const originalSlug = created.data?.createWorkspace.slug;
+    const { id: wsId, slug: originalSlug } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Old" },
+    );
 
     const body = await postGraphQL<{
       updateWorkspace: { name: string; slug: string };
@@ -213,16 +183,10 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace writes canonical workspace.updated activity metadata", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string; name: string; slug: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Old Name" } },
-      headers: me.auth,
+    const ws = await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Old Name",
     });
-    const ws = created.data?.createWorkspace;
-    const wsId = ws?.id ?? "";
+    const wsId = ws.id;
 
     const body = await postGraphQL<{
       updateWorkspace: {
@@ -265,7 +229,7 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
     expect(activities[0]?.summary).toBe("New Name");
     expect(activities[0]?.metadata).toEqual({
       name: { from: "Old Name", to: "New Name" },
-      slug: { from: ws?.slug, to: "new-name" },
+      slug: { from: ws.slug, to: "new-name" },
       default_timezone: { from: null, to: "Europe/Amsterdam" },
       start_of_week: { from: null, to: "monday" },
     });
@@ -273,15 +237,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace persists and returns workspace default preferences", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Prefs" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Prefs" },
+    );
 
     const body = await postGraphQL<{
       updateWorkspace: {
@@ -320,15 +280,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace accepts each startOfWeek value", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Week" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Week" },
+    );
 
     for (const value of ["SUNDAY", "MONDAY"] as const) {
       const body = await postGraphQL<{
@@ -349,15 +305,10 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace rejects invalid default preference values without partial update", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string; name: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Invalid Prefs" } },
-      headers: me.auth,
+    const created = await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Invalid Prefs",
     });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const wsId = created.id;
 
     const badTimezone = await postGraphQL({
       app: testApp.app,
@@ -401,7 +352,7 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
     const row = await testApp.repos.workspaces.findById(wsId);
     expect(row).toMatchObject({
-      name: created.data?.createWorkspace.name,
+      name: created.name,
       defaultTimezone: null,
       defaultLocale: null,
       startOfWeek: null,
@@ -411,15 +362,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace clears preferences to null and records snake_case metadata", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Clear Prefs" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Clear Prefs" },
+    );
     await testApp
       .getDb()
       .update(workspaces)
@@ -474,15 +421,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace no-op preference repeat writes no activity row", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "No Op" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "No Op" },
+    );
     await postGraphQL({
       app: testApp.app,
       query: UPDATE_WORKSPACE,
@@ -512,15 +455,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace accepts a partial patch against existing null preference columns", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Existing Nulls" } },
-      headers: me.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      me.auth,
+      { name: "Existing Nulls" },
+    );
 
     const body = await postGraphQL<{
       updateWorkspace: {
@@ -548,15 +487,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace rejects unauthenticated and unauthorized preference edits", async () => {
     const owner = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Permissions" } },
-      headers: owner.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      owner.auth,
+      { name: "Permissions" },
+    );
 
     const unauthenticated = await postGraphQL({
       app: testApp.app,
@@ -594,27 +529,21 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace rejects preference edits outside the caller workspace", async () => {
     const owner = await registerGraphQLUser(testApp.app);
-    await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Own Workspace" } },
-      headers: owner.auth,
+    await createGraphQLWorkspaceRecord(testApp.app, owner.auth, {
+      name: "Own Workspace",
     });
     const other = await registerGraphQLUser(testApp.app);
-    const otherWorkspace = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Other Workspace" } },
-      headers: other.auth,
-    });
+    const otherWorkspace = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      other.auth,
+      { name: "Other Workspace" },
+    );
 
     const body = await postGraphQL({
       app: testApp.app,
       query: UPDATE_WORKSPACE,
       variables: {
-        workspaceId: otherWorkspace.data?.createWorkspace.id ?? "",
+        workspaceId: otherWorkspace.id,
         input: { defaultTimezone: "Europe/Amsterdam" },
       },
       headers: owner.auth,
@@ -625,26 +554,17 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("updateWorkspace rejects slug collision with SLUG_TAKEN", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "First" } },
-      headers: me.auth,
+    await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "First",
     });
-    const second = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Second" } },
-      headers: me.auth,
+    const second = await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Second",
     });
-    const secondId = second.data?.createWorkspace.id ?? "";
 
     const body = await postGraphQL({
       app: testApp.app,
       query: UPDATE_WORKSPACE,
-      variables: { workspaceId: secondId, input: { slug: "first" } },
+      variables: { workspaceId: second.id, input: { slug: "first" } },
       headers: me.auth,
     });
     expectGraphQLErrorCode(body, "SLUG_TAKEN");
@@ -653,15 +573,11 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("workspace(id) for non-member returns null without an existence leak", async () => {
     const owner = await registerGraphQLUser(testApp.app);
-    const created = await postGraphQL<{
-      createWorkspace: { id: string };
-    }>({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Private" } },
-      headers: owner.auth,
-    });
-    const wsId = created.data?.createWorkspace.id ?? "";
+    const { id: wsId } = await createGraphQLWorkspaceRecord(
+      testApp.app,
+      owner.auth,
+      { name: "Private" },
+    );
 
     const outsider = await registerGraphQLUser(testApp.app);
     const body = await postGraphQL<{ workspace: null }>({
@@ -676,11 +592,8 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("myWorkspaces returns only active memberships", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Active" } },
-      headers: me.auth,
+    await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Active",
     });
 
     // Mark the membership as removed directly in the DB.
@@ -692,11 +605,8 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
       .where(eq(workspaceMemberships.id, ms[0]?.id ?? ""));
 
     // Now create a new active workspace.
-    await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Live" } },
-      headers: me.auth,
+    await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Live",
     });
 
     const body = await postGraphQL<{

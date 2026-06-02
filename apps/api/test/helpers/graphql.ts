@@ -154,9 +154,40 @@ export const registerGraphQLUser = async (
 
 const CREATE_WORKSPACE = /* GraphQL */ `
   mutation CW($input: CreateWorkspaceInput!) {
-    createWorkspace(input: $input) { id }
+    createWorkspace(input: $input) { id name slug }
   }
 `;
+
+export type GraphQLWorkspaceRecord = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type CreateGraphQLWorkspaceInput = {
+  name?: string;
+  slug?: string;
+};
+
+/** Creates a workspace via GraphQL and returns the workspace fields most integration tests assert against. */
+export const createGraphQLWorkspaceRecord = async (
+  app: TestApp["app"],
+  auth: AuthHeaders,
+  input: CreateGraphQLWorkspaceInput = {},
+): Promise<GraphQLWorkspaceRecord> => {
+  const body = await postGraphQL<{
+    createWorkspace: GraphQLWorkspaceRecord;
+  }>({
+    app,
+    query: CREATE_WORKSPACE,
+    variables: { input: { ...input, name: input.name ?? "Acme" } },
+    headers: auth,
+  });
+  expectNoGraphQLErrors(body);
+  const workspace = body.data?.createWorkspace;
+  if (!workspace) throw new Error("createGraphQLWorkspaceRecord failed");
+  return workspace;
+};
 
 /** Creates a workspace via GraphQL and returns its id. */
 export const createGraphQLWorkspace = async (
@@ -164,16 +195,7 @@ export const createGraphQLWorkspace = async (
   auth: AuthHeaders,
   name = "Acme",
 ): Promise<string> => {
-  const body = await postGraphQL<{ createWorkspace: { id: string } }>({
-    app,
-    query: CREATE_WORKSPACE,
-    variables: { input: { name } },
-    headers: auth,
-  });
-  expectNoGraphQLErrors(body);
-  const id = body.data?.createWorkspace.id;
-  if (!id) throw new Error("createGraphQLWorkspace failed");
-  return id;
+  return (await createGraphQLWorkspaceRecord(app, auth, { name })).id;
 };
 
 /** Asserts the first GraphQL error has the expected extension code. */
