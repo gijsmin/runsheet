@@ -1,9 +1,3 @@
-import { useTranslation } from "@runsheet/i18n";
-import {
-  WorkspaceMain,
-  WorkspacePaneBody,
-  WorkspaceRoot,
-} from "@runsheet/ui/components/layout/workspace";
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
 import type {
   CreateCustomFieldInput,
@@ -14,15 +8,12 @@ import type {
   UpdateGuestlistInput,
 } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
-import { CustomFieldDrawer } from "@/modules/guestlists/components/custom-field-drawer";
-import { GuestlistDetailPanel } from "@/modules/guestlists/components/guestlist-detail-panel";
-import {
-  type GuestlistFilter,
-  GuestlistListPanel,
-} from "@/modules/guestlists/components/guestlist-list-panel";
+import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
+import { GuestlistsAccessLimited } from "@/modules/guestlists/components/guestlists-view/access-limited";
+import { GuestlistsDetailEditor } from "@/modules/guestlists/components/guestlists-view/detail-editor";
 import { GuestlistsMainTopbar } from "@/modules/guestlists/components/guestlists-view/guestlists-main-topbar";
-import { LimitReachedBanner } from "@/modules/guestlists/components/guestlists-view/limit-reached-banner";
-import { UnsavedGuestlistChangesDialog } from "@/modules/guestlists/components/guestlists-view/unsaved-guestlist-changes-dialog";
+import { GuestlistsListSection } from "@/modules/guestlists/components/guestlists-view/list-section";
+import { GuestlistsOverlays } from "@/modules/guestlists/components/guestlists-view/overlays";
 import type { GuestlistDetailMode } from "@/modules/guestlists/components/types";
 import type { GuestlistEditorTab } from "@/modules/guestlists/lib/guestlist-route-state";
 
@@ -153,7 +144,6 @@ export const GuestlistsView = ({
   onConfirmDiscard,
   onCancelDiscard,
 }: GuestlistsViewProps) => {
-  const t = useTranslation();
   const detailActive = detailMode.kind !== "empty";
 
   const mainTopbar = (
@@ -168,104 +158,71 @@ export const GuestlistsView = ({
   );
 
   if (!canView) {
-    return (
-      <WorkspaceRoot>
-        <WorkspaceMain pane="main" className="flex-1">
-          {mainTopbar}
-          <WorkspacePaneBody className="grid place-items-center p-8">
-            <div className="max-w-md text-center">
-              <h1 className="font-semibold text-foreground text-xl">
-                {t("guestlists.accessLimited.title")}
-              </h1>
-              <p className="mt-2 text-sm text-text-2">
-                {t("guestlists.accessLimited.description")}
-              </p>
-            </div>
-          </WorkspacePaneBody>
-        </WorkspaceMain>
-      </WorkspaceRoot>
-    );
+    return <GuestlistsAccessLimited topbar={mainTopbar} />;
   }
 
-  const listPanel = (
-    <GuestlistListPanel
-      guestlists={guestlists}
-      filteredGuestlists={filteredGuestlists}
-      activeGuestlistId={activeGuestlistId}
-      search={search}
-      filter={filter}
-      activeCount={activeCount}
-      archivedCount={archivedCount}
-      isArchivedEvent={isArchived}
-      viewOnly={viewOnly}
-      canCreate={canCreate}
-      canArchive={canArchive}
-      canRestore={canRestore}
-      canReorder={canReorder}
-      limitReached={limitReached}
-      fetching={fetching}
-      hasError={hasError}
-      onSearchChange={onSearchChange}
-      onFilterChange={onFilterChange}
-      onSelect={onSelectGuestlist}
-      onCreate={onStartCreate}
-      onArchive={onArchiveGuestlist}
-      onRestore={onRestoreGuestlist}
-      onReorder={onReorderGuestlists}
-    />
-  );
-
   const listSection = (
-    <>
-      {mainTopbar}
-      {limitReached && limit !== null ? (
-        <LimitReachedBanner
-          workspaceSlug={workspaceSlug}
-          eventName={eventName}
-          limit={limit}
-        />
-      ) : null}
-      {listPanel}
-    </>
+    <GuestlistsListSection
+      activeCount={activeCount}
+      activeGuestlistId={activeGuestlistId}
+      archivedCount={archivedCount}
+      canArchive={canArchive}
+      canCreate={canCreate}
+      canReorder={canReorder}
+      canRestore={canRestore}
+      eventName={eventName}
+      fetching={fetching}
+      filter={filter}
+      filteredGuestlists={filteredGuestlists}
+      guestlists={guestlists}
+      hasError={hasError}
+      isArchived={isArchived}
+      limit={limit}
+      limitReached={limitReached}
+      search={search}
+      topbar={mainTopbar}
+      viewOnly={viewOnly}
+      workspaceSlug={workspaceSlug}
+      onArchiveGuestlist={onArchiveGuestlist}
+      onFilterChange={onFilterChange}
+      onReorderGuestlists={onReorderGuestlists}
+      onRestoreGuestlist={onRestoreGuestlist}
+      onSearchChange={onSearchChange}
+      onSelectGuestlist={onSelectGuestlist}
+      onStartCreate={onStartCreate}
+    />
   );
 
   const editor = (
-    <GuestlistDetailPanel
-      mode={detailMode}
-      tab={tab}
-      workspaceSlug={workspaceSlug}
-      canCreate={canCreate}
-      canUpdate={canUpdate}
+    <GuestlistsDetailEditor
       canArchive={canArchive}
-      canRestore={canRestore}
-      canReadFields={canReadFields}
+      canCreate={canCreate}
       canManageFields={canManageFields}
+      canReadFields={canReadFields}
+      canRestore={canRestore}
+      canUpdate={canUpdate}
       customFieldsEnabled={customFieldsEnabled}
-      eventArchived={isArchived}
+      detailMode={detailMode}
+      isArchived={isArchived}
+      tab={tab}
       viewOnly={viewOnly}
-      onStartCreate={onStartCreate}
-      onCancelCreate={onCancelCreate}
-      onCloseEditor={onCloseEditor}
-      onChangeTab={onChangeTab}
-      onCreate={onCreateGuestlist}
-      onUpdate={onUpdateGuestlist}
-      onArchive={async (guestlistId) => onArchiveGuestlist(guestlistId)}
-      onRestore={async (guestlistId) => onRestoreGuestlist(guestlistId)}
-      onDirtyChange={onDirtyChange}
-      onAddField={onOpenFieldCreateDrawer}
-      onEditField={onOpenFieldEditDrawer}
+      workspaceSlug={workspaceSlug}
       onArchiveField={onArchiveField}
-      onRestoreField={onRestoreField}
+      onArchiveGuestlist={onArchiveGuestlist}
+      onCancelCreate={onCancelCreate}
+      onChangeTab={onChangeTab}
+      onCloseEditor={onCloseEditor}
+      onCreateGuestlist={onCreateGuestlist}
+      onDirtyChange={onDirtyChange}
+      onOpenFieldCreateDrawer={onOpenFieldCreateDrawer}
+      onOpenFieldEditDrawer={onOpenFieldEditDrawer}
       onReorderFields={onReorderFields}
+      onRestoreField={onRestoreField}
+      onRestoreGuestlist={onRestoreGuestlist}
+      onStartCreate={onStartCreate}
+      onUpdateGuestlist={onUpdateGuestlist}
     />
   );
-
-  const fieldDrawerCanManage =
-    Boolean(selectedGuestlist) &&
-    canManageFields &&
-    customFieldsEnabled &&
-    !isArchived &&
-    selectedGuestlist?.status === "ACTIVE";
 
   return (
     <>
@@ -276,21 +233,21 @@ export const GuestlistsView = ({
         sideClassName="w-[36rem] xl:w-[42rem]"
       />
 
-      <UnsavedGuestlistChangesDialog
-        open={pendingDiscardOpen}
-        onOpenChange={onDiscardOpenChange}
-        onCancel={onCancelDiscard}
-        onConfirm={onConfirmDiscard}
-      />
-
-      <CustomFieldDrawer
-        mode={fieldDrawer}
-        canManage={fieldDrawerCanManage}
-        onClose={onCloseFieldDrawer}
-        onCreate={onCreateFieldFromDrawer}
-        onUpdate={onUpdateFieldFromDrawer}
-        onArchive={onArchiveFieldFromDrawer}
-        onRestore={onRestoreFieldFromDrawer}
+      <GuestlistsOverlays
+        canManageFields={canManageFields}
+        customFieldsEnabled={customFieldsEnabled}
+        fieldDrawer={fieldDrawer}
+        isArchived={isArchived}
+        pendingDiscardOpen={pendingDiscardOpen}
+        selectedGuestlist={selectedGuestlist}
+        onArchiveFieldFromDrawer={onArchiveFieldFromDrawer}
+        onCancelDiscard={onCancelDiscard}
+        onCloseFieldDrawer={onCloseFieldDrawer}
+        onConfirmDiscard={onConfirmDiscard}
+        onCreateFieldFromDrawer={onCreateFieldFromDrawer}
+        onDiscardOpenChange={onDiscardOpenChange}
+        onRestoreFieldFromDrawer={onRestoreFieldFromDrawer}
+        onUpdateFieldFromDrawer={onUpdateFieldFromDrawer}
       />
     </>
   );
