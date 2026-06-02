@@ -1,12 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  ArchiveIcon,
-  ExternalLinkIcon,
-  PencilIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { ArchiveIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -14,83 +9,125 @@ import {
   DrawerSection,
   PropertyRows,
 } from "@/components/drawer/drawer-section";
+import {
+  InlineEditableSelect,
+  InlineEditableText,
+} from "@/components/inline-edit";
 import { formatAbsoluteDate } from "@/lib/format-date";
 import { useArchivePartner } from "@/modules/partners/api/use-archive-partner";
 import type { PartnerDetailRecord } from "@/modules/partners/api/use-partner-detail";
 import { useRestorePartner } from "@/modules/partners/api/use-restore-partner";
-import { PartnerTypeBadge } from "@/modules/partners/components/partners-list-table";
+import type { UpdatePartnerInput } from "@/modules/partners/api/use-update-partner";
+import { useUpdatePartner } from "@/modules/partners/api/use-update-partner";
+import { partnerTypeLabelKey } from "@/modules/partners/lib/partner-badges";
 import {
   formatPartnerLastUpdated,
   formatPartnerWebsiteDisplay,
 } from "@/modules/partners/lib/partner-drawer-display";
+import {
+  validateInlineOptionalText,
+  validateInlinePartnerName,
+  validateInlineRequiredSelect,
+} from "@/modules/partners/lib/partner-inline-edit";
+import {
+  PARTNER_TYPE_VALUES,
+  type PartnerType,
+} from "@/modules/partners/lib/partner-types";
 
 export const PartnerDetailsTab = ({
   partner,
   canEdit,
   canArchive,
   canRestore,
-  onEdit,
   onChanged,
 }: {
   partner: PartnerDetailRecord;
   canEdit: boolean;
   canArchive: boolean;
   canRestore: boolean;
-  onEdit: () => void;
   onChanged: () => void;
 }) => {
   const t = useTranslation();
+  const { updatePartner } = useUpdatePartner();
+  // Inline edits are disabled without `partner.update` or while archived
+  // (restore first); each field saves on its own, like the attendee detail.
+  const readOnly = !canEdit || partner.status === "ARCHIVED";
+  const commit = (input: UpdatePartnerInput) =>
+    updatePartner(partner.id, input).then(() => onChanged());
+  const typeOptions = PARTNER_TYPE_VALUES.map((type) => ({
+    value: type,
+    label: t(partnerTypeLabelKey(type)),
+  }));
+
   return (
     <div className="pb-6">
-      <DrawerSection
-        title={t("partners.drawer.detailsTitle")}
-        action={
-          canEdit ? (
-            <Button type="button" variant="ghost" size="xs" onClick={onEdit}>
-              <PencilIcon data-icon="inline-start" aria-hidden="true" />
-              {t("partners.actions.edit")}
-            </Button>
-          ) : null
-        }
-      >
-        <PropertyRows
-          rows={[
-            { label: t("partners.fields.partnerName"), value: partner.name },
-            {
-              label: t("partners.fields.type"),
-              value: <PartnerTypeBadge type={partner.type} />,
-            },
-            {
-              label: t("partners.fields.website"),
-              value: partner.website ? (
-                <a
-                  className="inline-flex items-center gap-1 text-brand hover:underline"
-                  href={partner.website}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <ExternalLinkIcon className="size-3" aria-hidden="true" />
-                  {formatPartnerWebsiteDisplay(partner.website)}
-                </a>
-              ) : (
-                t("partners.drawer.emptyValue")
-              ),
-            },
-            {
-              label: t("partners.fields.emailDomain"),
-              value: partner.emailDomain ?? t("partners.drawer.emptyValue"),
-            },
-            {
-              label: t("partners.fields.phone"),
-              value: partner.phone ?? t("partners.drawer.emptyValue"),
-            },
-          ]}
-        />
-      </DrawerSection>
-      <DrawerSection title={t("partners.drawer.notesTitle")}>
-        <p className="text-sm leading-6 text-text-2">
-          {partner.notes ?? t("partners.drawer.emptyValue")}
-        </p>
+      <DrawerSection title={t("partners.drawer.detailsTitle")}>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+          <InlineEditableText
+            label={t("partners.fields.partnerName")}
+            value={partner.name}
+            placeholder={t("partners.placeholders.partnerName")}
+            required
+            readOnly={readOnly}
+            validate={validateInlinePartnerName}
+            commit={(value) => commit({ name: value })}
+          />
+          <InlineEditableSelect
+            label={t("partners.fields.type")}
+            value={partner.type}
+            placeholder={t("partners.placeholders.type")}
+            required
+            readOnly={readOnly}
+            options={typeOptions}
+            validate={validateInlineRequiredSelect}
+            commit={(value) =>
+              value ? commit({ type: value as PartnerType }) : Promise.resolve()
+            }
+          />
+          <InlineEditableText
+            label={t("partners.fields.website")}
+            value={partner.website}
+            display={
+              partner.website
+                ? formatPartnerWebsiteDisplay(partner.website)
+                : ""
+            }
+            placeholder={t("partners.placeholders.website")}
+            type="url"
+            inputMode="url"
+            readOnly={readOnly}
+            validate={validateInlineOptionalText}
+            commit={(value) => commit({ website: value })}
+          />
+          <InlineEditableText
+            label={t("partners.fields.emailDomain")}
+            value={partner.emailDomain}
+            placeholder={t("partners.placeholders.emailDomain")}
+            readOnly={readOnly}
+            validate={validateInlineOptionalText}
+            commit={(value) => commit({ emailDomain: value })}
+          />
+          <InlineEditableText
+            label={t("partners.fields.phone")}
+            value={partner.phone}
+            placeholder={t("partners.placeholders.phone")}
+            type="tel"
+            inputMode="tel"
+            readOnly={readOnly}
+            validate={validateInlineOptionalText}
+            commit={(value) => commit({ phone: value })}
+          />
+          <InlineEditableText
+            className="sm:col-span-2"
+            label={t("partners.drawer.notesTitle")}
+            value={partner.notes}
+            placeholder={t("partners.placeholders.notes")}
+            multiline
+            readOnly={readOnly}
+            validate={validateInlineOptionalText}
+            commit={(value) => commit({ notes: value })}
+          />
+        </div>
       </DrawerSection>
       <DrawerSection
         title={t("partners.drawer.lifecycleTitle")}

@@ -3,7 +3,7 @@ import { Input } from "@runsheet/ui/components/ui/input";
 import { Textarea } from "@runsheet/ui/components/ui/textarea";
 import type { HTMLAttributes, KeyboardEvent } from "react";
 import { useId, useRef } from "react";
-import { inlineTextValueEquals } from "@/modules/attendees/lib/inline-edit";
+import { inlineTextValueEquals } from "@/lib/inline-edit";
 import type { InlineValidator } from "./inline-edit-types";
 import {
   InlineEditableField,
@@ -16,10 +16,10 @@ import { useInlineEdit } from "./use-inline-edit";
 
 /**
  * The committed value a text-like inline field persists. Defaults to a clearable
- * string (`null` clears); custom-field rows widen it to `FieldValue` (number/date
- * coercion lives in their validator). The on-screen control always edits a string
- * `draft` regardless of `TValue`; the normalized baseline used for the no-op
- * comparison is supplied separately via `storedValue` + `equals`.
+ * string (`null` clears); typed rows widen it to e.g. a number (coercion lives in
+ * their validator). The on-screen control always edits a string `draft`
+ * regardless of `TValue`; the normalized baseline used for the no-op comparison
+ * is supplied separately via `storedValue` + `equals`.
  */
 type InlineEditableTextProps<TValue = string | null> = {
   label: string;
@@ -27,9 +27,9 @@ type InlineEditableTextProps<TValue = string | null> = {
   value: string | null;
   /**
    * Normalized stored value for the no-op comparison. Defaults to `value` (the
-   * string), which is correct for the string/null name+email case; custom-field
-   * rows pass the typed stored value (e.g. a `number`) so an unchanged commit is a
-   * no-op even though the input edits a string.
+   * string), which is correct for the string/null case; typed rows pass the typed
+   * stored value (e.g. a `number`) so an unchanged commit is a no-op even though
+   * the input edits a string.
    */
   storedValue?: TValue | undefined;
   /** Compares the committed `TValue` to `storedValue`; defaults to strict equality. */
@@ -39,7 +39,7 @@ type InlineEditableTextProps<TValue = string | null> = {
   placeholder: string;
   required?: boolean | undefined;
   readOnly?: boolean | undefined;
-  /** HTML input type (text/tel/number/date/email). */
+  /** HTML input type (text/tel/number/date/email/url). */
   type?: string | undefined;
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
   maxLength?: number | undefined;
@@ -55,8 +55,7 @@ type InlineEditableTextProps<TValue = string | null> = {
  * Click-to-edit single-line (or multiline) text value. Reads as plain text;
  * clicking focuses an input seeded with the stored value. Enter commits, blur
  * commits when changed + valid, Escape cancels. Unchanged commits skip the
- * mutation (`getInlineCommit` no-op). Used for name + text/long_text/phone/
- * number/date custom fields.
+ * mutation (`getInlineCommit` no-op).
  */
 export const InlineEditableText = <TValue = string | null>({
   label,
@@ -81,7 +80,7 @@ export const InlineEditableText = <TValue = string | null>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const stored = value ?? "";
   // Baseline for no-op detection: the typed stored value when given, else the raw
-  // string (the string/null name+email case where draft and stored share a type).
+  // string (the string/null case where draft and stored share a type).
   const baseline = (storedValue ?? value ?? "") as TValue;
   const {
     state,
@@ -97,9 +96,9 @@ export const InlineEditableText = <TValue = string | null>({
     // Re-seed the input from the latest raw string, not the typed baseline.
     toDraft: () => value ?? "",
     validate,
-    // Default (name/email string|null) treats null and "" as equal so a cleared
-    // optional value that was already empty is a no-op; custom-field rows pass an
-    // explicit `equals` (e.g. `customFieldValueEquals`).
+    // Default (string|null) treats null and "" as equal so a cleared optional
+    // value that was already empty is a no-op; typed rows pass an explicit
+    // `equals`.
     equals:
       equals ??
       ((next, base) =>
@@ -108,7 +107,7 @@ export const InlineEditableText = <TValue = string | null>({
   });
 
   const readDisplay = display ?? stored;
-  const editLabel = t("attendees.overview.editFieldAria", { field: label });
+  const editLabel = t("common.inlineEdit.editField", { field: label });
   // In a multiline field Enter inserts a newline; only blur/Escape settle it.
   const onKeyDown = (
     event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,

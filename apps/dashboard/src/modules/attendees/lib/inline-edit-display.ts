@@ -1,15 +1,6 @@
-export type InlineReadDisplay = {
-  text: string;
-  isPlaceholder: boolean;
-};
-
-export const getInlineReadDisplay = ({
-  display,
-  placeholder,
-}: {
-  display: string;
-  placeholder: string;
-}): InlineReadDisplay =>
-  display.trim().length === 0
-    ? { text: placeholder, isPlaceholder: true }
-    : { text: display, isPlaceholder: false };
+// Moved to the shared `@/lib/inline-edit-display` module; re-exported here so
+// existing attendee imports (and tests) stay stable.
+export {
+  getInlineReadDisplay,
+  type InlineReadDisplay,
+} from "@/lib/inline-edit-display";
