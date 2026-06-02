@@ -3,6 +3,7 @@ import { useDataTableFlatItems } from "../hooks/use-data-table-flat-items";
 import { useGeneratedTableVirtualizer } from "../hooks/use-generated-table-virtualizer";
 import type { DataTableInstance } from "../lib/types";
 import { getVirtualRowGroupStyle } from "../lib/virtual-rowgroup-style";
+import { getVirtualScrollContainerClassName } from "../lib/virtual-scroll-class";
 import { useDataTableRootContext } from "./data-table-context";
 import { getTableSurfaceClassName } from "./data-table-helpers";
 import {
@@ -114,7 +115,9 @@ export const VirtualizedDesktopTable = <TRow, TSort extends string>({
       <div
         ref={externalScrollRef ? undefined : internalScrollRef}
         data-slot="data-table-scroll-container"
-        className={cn(externalScrollRef ? "" : "max-h-full overflow-auto")}
+        className={getVirtualScrollContainerClassName({
+          hasExternalScrollRef: Boolean(externalScrollRef),
+        })}
       >
         {instance.showHeader !== false ? (
           <GeneratedHeaderRow
