@@ -9,18 +9,7 @@ import type { PlanCatalogEntry } from "@/modules/workspaces/billing/api/use-plan
 import type { WorkspaceBillingRecord } from "@/modules/workspaces/billing/api/use-workspace-billing";
 import { BillingStatusBadge } from "@/modules/workspaces/billing/components/billing-status-badge";
 import { PendingChangeNotice } from "@/modules/workspaces/billing/components/pending-change-notice";
-import { getPlanNameKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-import { resolveCurrentPlanCardCtas } from "@/modules/workspaces/billing/lib/billing-settings-cta-layout";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
-import {
-  buildCurrentPlanBillingFields,
-  formatBillingInterval,
-  resolveBillingEmailDisplay,
-  resolvePaymentMethodDisplay,
-  shouldShowPaymentRetry,
-} from "@/modules/workspaces/billing/lib/current-plan-fields";
-import { formatBillingDate } from "@/modules/workspaces/billing/lib/format-billing-date";
-import { formatPlanPrice } from "@/modules/workspaces/billing/lib/format-plan-price";
+import { buildCurrentPlanCardViewModel } from "@/modules/workspaces/billing/lib/current-plan-card-view-model";
 
 type Props = {
   billing: WorkspaceBillingRecord;
@@ -48,71 +37,13 @@ export const CurrentPlanCard = ({
   helperId,
 }: Props) => {
   const t = useTranslation();
-  const intervalLabel = formatBillingInterval(billing.billingInterval);
-  const periodEndLabel = formatBillingDate(billing.currentPeriodEnd);
-  const paymentRetryLabel = formatBillingDate(billing.nextPaymentAttemptAt);
-  const pendingEffectiveLabel = formatBillingDate(billing.pendingEffectiveAt);
-  const isFree = billing.planKey === "FREE";
-  const billingEmailDisplay = resolveBillingEmailDisplay(billing);
-  const paymentMethodDisplay = resolvePaymentMethodDisplay(billing);
-  const showPaymentRetry =
-    shouldShowPaymentRetry(billing) && paymentRetryLabel !== null;
-  const ctas = resolveCurrentPlanCardCtas({
-    planKey: billing.planKey,
-    subscriptionStatus: billing.subscriptionStatus,
-    cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
+  const viewModel = buildCurrentPlanCardViewModel({
+    billing,
+    currentPlan,
+    changePlanDisabled,
+    manageBillingDisabled,
+    helperId,
   });
-
-  const planDisplayName = t(getPlanNameKey(billing.planKey as PlanKey));
-
-  const priceLabel =
-    currentPlan && !isFree && billing.planKey !== "ENTERPRISE"
-      ? formatPlanPrice(
-          billing.billingInterval === "YEARLY"
-            ? currentPlan.yearlyMonthlyPriceCents
-            : currentPlan.monthlyPriceCents,
-          currentPlan.currency,
-        )
-      : null;
-
-  const priceText = isFree
-    ? t("billing.card.free.price")
-    : priceLabel
-      ? `${priceLabel} ${t("billing.interval.perMonth")}`
-      : t("common.notAvailable");
-  const { billingText } = buildCurrentPlanBillingFields({
-    planKey: billing.planKey,
-    billingInterval: billing.billingInterval,
-    paymentMethod:
-      paymentMethodDisplay.kind === "value" ? paymentMethodDisplay.text : null,
-  });
-  const billedToText =
-    billingEmailDisplay.kind === "value"
-      ? billingEmailDisplay.text
-      : billingEmailDisplay.kind === "freeNotRequired"
-        ? t("billing.paymentMethod.notRequired")
-        : t("common.notAvailable");
-  const resolvedPaymentMethodText =
-    paymentMethodDisplay.kind === "value"
-      ? paymentMethodDisplay.text
-      : paymentMethodDisplay.kind === "freeNone"
-        ? t("billing.paymentMethod.none")
-        : t("billing.paymentMethod.missing");
-  const mobilePriceText = isFree
-    ? formatPlanPrice(0, currentPlan?.currency ?? "eur")
-    : priceText;
-  const mobileBillingText = isFree
-    ? t("billing.card.free.noCardRequired")
-    : billingText;
-  const mobilePrimaryDisabled = isFree
-    ? changePlanDisabled
-    : manageBillingDisabled;
-  const mobilePrimaryHelperId = mobilePrimaryDisabled ? helperId : undefined;
-  const mobilePrimaryLabel = isFree
-    ? t("billing.actions.upgradePlan")
-    : t("billing.actions.manageBilling");
-  const changePlanHelperId = changePlanDisabled ? helperId : undefined;
-  const manageBillingHelperId = manageBillingDisabled ? helperId : undefined;
 
   return (
     <section
@@ -137,34 +68,34 @@ export const CurrentPlanCard = ({
             <div className="flex items-center gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-heading text-lg font-semibold leading-none">
-                  {planDisplayName}
+                  {viewModel.planDisplayName}
                 </span>
                 <BillingStatusBadge
                   status={billing.subscriptionStatus}
                   cancelAtPeriodEnd={billing.cancelAtPeriodEnd}
-                  cancelAtDateLabel={periodEndLabel}
+                  cancelAtDateLabel={viewModel.periodEndLabel}
                 />
               </div>
             </div>
 
             <dl className="grid grid-cols-2 gap-4">
               <PlanCardField label={t("billing.card.columns.price")}>
-                {mobilePriceText}
+                {viewModel.mobilePriceText}
               </PlanCardField>
               <PlanCardField label={t("billing.card.columns.billing")}>
-                {mobileBillingText}
+                {viewModel.mobileBillingText}
               </PlanCardField>
             </dl>
 
-            {isFree ? (
+            {viewModel.isFree ? (
               <Button
                 type="button"
                 className="w-full"
                 onClick={onChangePlanClick}
-                disabled={mobilePrimaryDisabled}
-                aria-describedby={mobilePrimaryHelperId}
+                disabled={viewModel.mobilePrimaryDisabled}
+                aria-describedby={viewModel.mobilePrimaryHelperId}
               >
-                {mobilePrimaryLabel}
+                {viewModel.mobilePrimaryLabel}
               </Button>
             ) : (
               <div className="flex flex-col gap-2">
@@ -173,18 +104,18 @@ export const CurrentPlanCard = ({
                   className="w-full"
                   onClick={onChangePlanClick}
                   disabled={changePlanDisabled}
-                  aria-describedby={changePlanHelperId}
+                  aria-describedby={viewModel.changePlanHelperId}
                 >
                   {t("billing.actions.changePlan")}
                 </Button>
-                {ctas.showManageBilling ? (
+                {viewModel.ctas.showManageBilling ? (
                   <Button
                     type="button"
                     variant="outline"
                     className="w-full"
                     onClick={onManageBillingClick}
                     disabled={manageBillingDisabled}
-                    aria-describedby={manageBillingHelperId}
+                    aria-describedby={viewModel.manageBillingHelperId}
                     aria-label={`${t("billing.actions.manageBilling")} ${t("billing.card.statusLabel")}`}
                   >
                     {managingBilling ? (
@@ -211,28 +142,28 @@ export const CurrentPlanCard = ({
           <div className="hidden flex-col gap-3 px-4 py-4 md:flex md:flex-row md:items-center md:justify-between md:px-5 md:py-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-heading text-lg font-semibold leading-none md:text-xl">
-                {planDisplayName}
+                {viewModel.planDisplayName}
               </span>
               <BillingStatusBadge
                 status={billing.subscriptionStatus}
                 cancelAtPeriodEnd={billing.cancelAtPeriodEnd}
-                cancelAtDateLabel={periodEndLabel}
+                cancelAtDateLabel={viewModel.periodEndLabel}
               />
-              {ctas.showIntervalBadge && intervalLabel ? (
+              {viewModel.ctas.showIntervalBadge && viewModel.intervalLabel ? (
                 <Badge variant="outline" className="font-normal">
-                  {intervalLabel}
+                  {viewModel.intervalLabel}
                 </Badge>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {ctas.showManageBilling ? (
+              {viewModel.ctas.showManageBilling ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={onManageBillingClick}
                   disabled={manageBillingDisabled}
-                  aria-describedby={manageBillingHelperId}
+                  aria-describedby={viewModel.manageBillingHelperId}
                   aria-label={`${t("billing.actions.manageBilling")} ${t("billing.card.statusLabel")}`}
                 >
                   {managingBilling ? (
@@ -257,9 +188,9 @@ export const CurrentPlanCard = ({
                 size="sm"
                 onClick={onChangePlanClick}
                 disabled={changePlanDisabled}
-                aria-describedby={changePlanHelperId}
+                aria-describedby={viewModel.changePlanHelperId}
               >
-                {isFree
+                {viewModel.isFree
                   ? t("billing.actions.upgradePlan")
                   : t("billing.actions.changePlan")}
               </Button>
@@ -269,52 +200,58 @@ export const CurrentPlanCard = ({
           <dl
             className={[
               "hidden border-border-1 border-t px-5 py-5 md:flex md:flex-nowrap md:items-start md:justify-between md:gap-x-8",
-              showPaymentRetry ? "md:[&>*]:min-w-28" : "md:[&>*]:min-w-32",
+              viewModel.showPaymentRetry
+                ? "md:[&>*]:min-w-28"
+                : "md:[&>*]:min-w-32",
             ].join(" ")}
           >
             <PlanCardField label={t("billing.card.columns.price")}>
-              {priceText}
+              {viewModel.priceText}
             </PlanCardField>
             <PlanCardField label={t("billing.card.columns.billing")}>
-              {billingText}
+              {viewModel.billingText}
             </PlanCardField>
             <PlanCardField label={t("billing.fields.billedTo")}>
-              <span className="break-all">{billedToText}</span>
+              <span className="break-all">{viewModel.billedToText}</span>
             </PlanCardField>
             <PlanCardField label={t("billing.fields.paymentMethod")}>
-              {paymentMethodDisplay.kind === "value" ? (
+              {viewModel.paymentMethodDisplay.kind === "value" ? (
                 <>
                   <span
                     aria-hidden="true"
                     className="inline-flex items-center gap-2"
                   >
-                    <PaymentCardBrandIcon brand={paymentMethodDisplay.brand} />
-                    <span>•••• {paymentMethodDisplay.last4}</span>
+                    <PaymentCardBrandIcon
+                      brand={viewModel.paymentMethodDisplay.brand}
+                    />
+                    <span>•••• {viewModel.paymentMethodDisplay.last4}</span>
                   </span>
-                  <span className="sr-only">{paymentMethodDisplay.text}</span>
+                  <span className="sr-only">
+                    {viewModel.paymentMethodDisplay.text}
+                  </span>
                 </>
               ) : (
-                <span>{resolvedPaymentMethodText}</span>
+                <span>{viewModel.resolvedPaymentMethodText}</span>
               )}
-              {paymentMethodDisplay.kind === "value" &&
-              paymentMethodDisplay.expiry ? (
+              {viewModel.paymentMethodDisplay.kind === "value" &&
+              viewModel.paymentMethodDisplay.expiry ? (
                 <span className="block text-xs text-text-3">
-                  {paymentMethodDisplay.expiry}
+                  {viewModel.paymentMethodDisplay.expiry}
                 </span>
               ) : null}
             </PlanCardField>
-            {showPaymentRetry && paymentRetryLabel ? (
+            {viewModel.showPaymentRetry && viewModel.paymentRetryLabel ? (
               <PlanCardField label={t("billing.fields.paymentRetry")}>
-                {paymentRetryLabel}
+                {viewModel.paymentRetryLabel}
               </PlanCardField>
             ) : null}
           </dl>
 
-          {pendingPlanLabel && pendingEffectiveLabel ? (
+          {pendingPlanLabel && viewModel.pendingEffectiveLabel ? (
             <div className="border-border-1 border-t px-5 py-4">
               <PendingChangeNotice
                 planLabel={pendingPlanLabel}
-                effectiveAtLabel={pendingEffectiveLabel}
+                effectiveAtLabel={viewModel.pendingEffectiveLabel}
               />
             </div>
           ) : null}
