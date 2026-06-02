@@ -25,13 +25,12 @@ import {
   type RelatedCandidate,
 } from "@/modules/attendees/components/attendee-related-section";
 import { formatAssignedItemDate } from "@/modules/attendees/lib/assigned-item-display";
-import type { AttendeeAssignedItem } from "@/modules/attendees/lib/attendee-detail-records";
-import {
-  type CustomFieldValueEntry,
-  type FieldValue,
-  toValueEntries,
-} from "@/modules/attendees/lib/attendee-form-model";
+import type { CustomFieldValueEntry } from "@/modules/attendees/lib/attendee-form-model";
 import { parseAttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
+import {
+  buildAttendeeOverviewModel,
+  groupAssignedItemSummary,
+} from "@/modules/attendees/lib/attendee-overview-model";
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 import { ActivityRow } from "@/modules/workspaces/activity/components/activity-row";
@@ -49,12 +48,6 @@ type AttendeeActivityPreview = {
   rows: readonly AttendeeActivityNode[];
   viewAll: ReactNode;
 };
-
-/**
- * Custom fields shown before the "Show all fields" toggle. With `<= LIMIT` custom
- * fields there is no toggle.
- */
-const CUSTOM_FIELDS_VISIBLE_LIMIT = 6;
 
 export type AttendeeOverviewTabProps = {
   /** Route params for the related-attendee row links. */
@@ -112,27 +105,31 @@ export const AttendeeOverviewTab = ({
 }: AttendeeOverviewTabProps) => {
   const t = useTranslation();
   const [showAllFields, setShowAllFields] = useState(false);
-
-  // Edits are read-only on an archived event (spec 0029 §State Transitions); the
-  // backend `assertEventEditable` rule stays authoritative.
-  const canEdit = permissions.canUpdate && !isArchived;
-  const canManageRelated = permissions.canManageRelated && !isArchived;
-
-  // The first fields show; the rest collapse behind "Show all fields".
-  const hasOverflowFields = activeFields.length > CUSTOM_FIELDS_VISIBLE_LIMIT;
-  const visibleFields =
-    hasOverflowFields && !showAllFields
-      ? activeFields.slice(0, CUSTOM_FIELDS_VISIBLE_LIMIT)
-      : activeFields;
-
-  // Stored custom-field values keyed by field id (siblings preserved on commit).
-  const storedById = useMemo(() => {
-    const map = new Map<string, FieldValue>();
-    for (const entry of toValueEntries(attendee.customFieldValues)) {
-      map.set(entry.customFieldId, entry.value);
-    }
-    return map;
-  }, [attendee.customFieldValues]);
+  const {
+    canEdit,
+    canManageRelated,
+    hasOverflowFields,
+    visibleFields,
+    storedById,
+  } = useMemo(
+    () =>
+      buildAttendeeOverviewModel({
+        activeFields,
+        customFieldValues: attendee.customFieldValues,
+        showAllFields,
+        canUpdate: permissions.canUpdate,
+        canManageRelated: permissions.canManageRelated,
+        isArchived,
+      }),
+    [
+      activeFields,
+      attendee.customFieldValues,
+      isArchived,
+      permissions.canManageRelated,
+      permissions.canUpdate,
+      showAllFields,
+    ],
+  );
 
   const persistCustomFields = (entries: CustomFieldValueEntry[]) =>
     mutations
@@ -250,35 +247,11 @@ export const AttendeeOverviewTab = ({
   );
 };
 
-type AssignedItemSummaryStatus = Extract<
-  AttendeeAssignedItem["status"],
-  "PENDING" | "APPROVED" | "DECLINED"
->;
-
-type AssignedItemSummaryRecord = AttendeeAssignedItem & {
-  status: AssignedItemSummaryStatus;
+const SUMMARY_STATUS_TONE: Record<string, StatusBadgeTone> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  DECLINED: "danger",
 };
-
-type AssignedItemSummaryGroup = {
-  key: string;
-  assignedItem: AssignedItemSummaryRecord;
-  quantity: number;
-};
-
-const ASSIGNED_ITEM_SUMMARY_LIMIT = 3;
-
-const SUMMARY_ITEM_STATUSES: readonly AssignedItemSummaryStatus[] = [
-  "PENDING",
-  "APPROVED",
-  "DECLINED",
-];
-
-const SUMMARY_STATUS_TONE: Record<AssignedItemSummaryStatus, StatusBadgeTone> =
-  {
-    PENDING: "warning",
-    APPROVED: "success",
-    DECLINED: "danger",
-  };
 
 const SUMMARY_STATUS_LABEL = {
   PENDING: "attendees.items.statusPending",
@@ -298,12 +271,10 @@ const AttendeeAssignedItemsSummary = ({
   timezone: string;
 }) => {
   const t = useTranslation();
-  const groups = useMemo(
+  const { visibleGroups, hiddenCount } = useMemo(
     () => groupAssignedItemSummary(attendee.assignedItems),
     [attendee.assignedItems],
   );
-  const visibleGroups = groups.slice(0, ASSIGNED_ITEM_SUMMARY_LIMIT);
-  const hiddenCount = Math.max(0, groups.length - visibleGroups.length);
 
   return (
     <DrawerSection
@@ -378,30 +349,3 @@ const AttendeeAssignedItemsSummary = ({
     </DrawerSection>
   );
 };
-
-const groupAssignedItemSummary = (
-  assignedItems: readonly AttendeeAssignedItem[],
-): AssignedItemSummaryGroup[] => {
-  const groups = new Map<string, AssignedItemSummaryGroup>();
-
-  for (const assignedItem of assignedItems) {
-    if (!isSummaryAssignedItem(assignedItem)) continue;
-    const eventDateKey = assignedItem.eventDate?.id ?? "all-dates";
-    const key = `${assignedItem.item.id}:${eventDateKey}:${assignedItem.status}`;
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.quantity += 1;
-      continue;
-    }
-
-    groups.set(key, { key, assignedItem, quantity: 1 });
-  }
-
-  return Array.from(groups.values());
-};
-
-const isSummaryAssignedItem = (
-  assignedItem: AttendeeAssignedItem,
-): assignedItem is AssignedItemSummaryRecord =>
-  SUMMARY_ITEM_STATUSES.some((status) => status === assignedItem.status);

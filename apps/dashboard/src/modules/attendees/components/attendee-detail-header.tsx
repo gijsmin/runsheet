@@ -1,21 +1,21 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import { SeededAvatar } from "@runsheet/ui/components/data-display/seeded-avatar";
 import { StatusBadge } from "@runsheet/ui/components/data-display/status-badge";
 import { WorkspaceCloseButton } from "@runsheet/ui/components/layout/workspace-topbar";
-import { Input } from "@runsheet/ui/components/ui/input";
-import { cn } from "@runsheet/ui/lib/utils";
-import { ChevronLeftIcon, PencilIcon } from "lucide-react";
-import { type ReactNode, useId, useRef } from "react";
-import { useInlineEdit } from "@/modules/attendees/components/inline-editable-field";
+import { ChevronLeftIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  HeaderEmail,
+  HeaderName,
+} from "@/modules/attendees/components/attendee-detail-header-inline-fields";
+import {
+  buildAttendeeHeaderSubtitleSegments,
+  buildHeaderItemPillStyle,
+} from "@/modules/attendees/lib/attendee-detail-header-model";
 import {
   getAttendeeStatusLabelKey,
   getAttendeeStatusTone,
 } from "@/modules/attendees/lib/attendee-detail-status";
-import {
-  inlineTextValueEquals,
-  validateInlineEmail,
-  validateInlineName,
-} from "@/modules/attendees/lib/inline-edit";
 import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
 
 /** Assigned-item credential shown as a soft pill under the attendee name. */
@@ -78,6 +78,11 @@ export const AttendeeDetailHeader = ({
 }: AttendeeDetailHeaderProps) => {
   const t = useTranslation();
   const statusLabel = t(getAttendeeStatusLabelKey(status));
+  const subtitleSegments = buildAttendeeHeaderSubtitleSegments({
+    guestlistName,
+    subtitleDetail,
+    displayId,
+  });
 
   return (
     <div className="shrink-0">
@@ -111,21 +116,14 @@ export const AttendeeDetailHeader = ({
             <HeaderName name={name} canEdit={canEdit} onSave={onSaveName} />
             <HeaderEmail email={email} canEdit={canEdit} onSave={onSaveEmail} />
             <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-text-3 text-xs">
-              <span className="min-w-0 truncate">{guestlistName}</span>
-              {subtitleDetail ? (
-                <>
-                  <span aria-hidden="true" className="text-text-4">
-                    ·
-                  </span>
-                  <span className="min-w-0 truncate">{subtitleDetail}</span>
-                </>
-              ) : null}
-              <span aria-hidden="true" className="text-text-4">
-                ·
-              </span>
-              <span className="shrink-0 font-mono tabular-nums">
-                {displayId}
-              </span>
+              {subtitleSegments.map((segment, index) => (
+                <SubtitleSegment
+                  key={`${segment}-${index}`}
+                  label={segment}
+                  isDisplayId={index === subtitleSegments.length - 1}
+                  showSeparator={index > 0}
+                />
+              ))}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <StatusBadge
@@ -153,217 +151,29 @@ export const AttendeeDetailHeader = ({
   );
 };
 
-/**
- * Inline-editable attendee name in the header (CONFIRMED PRODUCT DECISION). At
- * rest it is the bold identity heading; clicking it (a real button — keyboard
- * reachable) swaps to a same-size input seeded with the name. Enter/blur commit,
- * Escape cancels, an unchanged value is a no-op, and an empty name is rejected
- * inline. Read-only viewers see the static heading with no edit affordance.
- */
-const HeaderName = ({
-  name,
-  canEdit,
-  onSave,
+const SubtitleSegment = ({
+  label,
+  isDisplayId,
+  showSeparator,
 }: {
-  name: string;
-  canEdit: boolean;
-  onSave: (value: string) => Promise<unknown>;
-}) => {
-  const t = useTranslation();
-  const errorId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const editLabel = t("attendees.overview.editFieldAria", {
-    field: t("attendees.fields.name"),
-  });
-  const {
-    state,
-    beginEdit,
-    cancel,
-    change,
-    commitNow,
-    pending,
-    requestRefocus,
-  } = useInlineEdit<string, string>({
-    value: name,
-    triggerRef,
-    toDraft: () => name,
-    validate: validateInlineName,
-    equals: (next, base) => next.trim() === base.trim(),
-    commit: onSave,
-  });
-
-  // Enter/Escape return focus to the read trigger (a11y); blur leaves it alone.
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      requestRefocus();
-      commitNow(state.draft);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      requestRefocus();
-      cancel();
-    }
-  };
-
-  const headingClass =
-    "min-w-0 truncate font-semibold text-base text-foreground leading-6 tracking-[-0.01em]";
-
-  if (!canEdit) {
-    return <h2 className={headingClass}>{name}</h2>;
-  }
-
-  if (state.mode === "edit") {
-    return (
-      <>
-        <Input
-          size="sm"
-          autoFocus
-          aria-label={t("attendees.fields.name")}
-          aria-invalid={state.errorKey !== null}
-          aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending}
-          value={state.draft}
-          className="h-7 w-full font-semibold text-base leading-6 tracking-[-0.01em]"
-          onChange={(event) => change(event.currentTarget.value)}
-          onBlur={() => commitNow(state.draft)}
-          onKeyDown={onKeyDown}
-        />
-        {state.errorKey ? (
-          <p id={errorId} role="alert" className="text-destructive text-xs">
-            {t(state.errorKey as TranslationKey)}
-          </p>
-        ) : null}
-      </>
-    );
-  }
-
-  return (
-    <h2 className={headingClass}>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={editLabel}
-        onClick={beginEdit}
-        className="group/header-edit -mx-1 flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-soft"
-      >
-        <span className="min-w-0 truncate">{name}</span>
-        <HeaderEditPencil />
-      </button>
-    </h2>
-  );
-};
-
-/**
- * Inline-editable email line under the name. At rest it reads as a muted
- * secondary line; an empty email renders the "Add email" placeholder. Clicking
- * opens an email input (Enter/blur commit, Escape cancels). Email is optional:
- * clearing it persists `null`. Read-only viewers see static text or nothing.
- */
-const HeaderEmail = ({
-  email,
-  canEdit,
-  onSave,
-}: {
-  email: string | null;
-  canEdit: boolean;
-  onSave: (value: string | null) => Promise<unknown>;
-}) => {
-  const t = useTranslation();
-  const errorId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const editLabel = t("attendees.overview.editFieldAria", {
-    field: t("attendees.fields.email"),
-  });
-  const placeholder = t("attendees.detail.addEmail");
-  const {
-    state,
-    beginEdit,
-    cancel,
-    change,
-    commitNow,
-    pending,
-    requestRefocus,
-  } = useInlineEdit<string, string | null>({
-    value: email,
-    triggerRef,
-    toDraft: () => email ?? "",
-    validate: validateInlineEmail,
-    equals: inlineTextValueEquals,
-    commit: onSave,
-  });
-
-  // Enter/Escape return focus to the read trigger (a11y); blur leaves it alone.
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      requestRefocus();
-      commitNow(state.draft);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      requestRefocus();
-      cancel();
-    }
-  };
-
-  // Read-only with no email: render nothing rather than a placeholder.
-  if (!canEdit) {
-    if (!email) return null;
-    return (
-      <p className="mt-0.5 min-w-0 truncate text-[12.5px] text-text-2 leading-5">
-        {email}
-      </p>
-    );
-  }
-
-  if (state.mode === "edit") {
-    return (
-      <>
-        <Input
-          size="sm"
-          autoFocus
-          type="email"
-          aria-label={t("attendees.fields.email")}
-          aria-invalid={state.errorKey !== null}
-          aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending}
-          value={state.draft}
-          className="mt-0.5 h-6 w-full text-[12.5px] leading-5"
-          onChange={(event) => change(event.currentTarget.value)}
-          onBlur={() => commitNow(state.draft)}
-          onKeyDown={onKeyDown}
-        />
-        {state.errorKey ? (
-          <p id={errorId} role="alert" className="text-destructive text-xs">
-            {t(state.errorKey as TranslationKey)}
-          </p>
-        ) : null}
-      </>
-    );
-  }
-
-  return (
-    <button
-      ref={triggerRef}
-      type="button"
-      aria-label={editLabel}
-      onClick={beginEdit}
-      className={cn(
-        "group/header-edit -mx-1 mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[12.5px] leading-5 outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-soft",
-        email ? "text-text-2" : "text-text-3",
-      )}
+  label: string;
+  isDisplayId: boolean;
+  showSeparator: boolean;
+}) => (
+  <>
+    {showSeparator ? (
+      <span aria-hidden="true" className="text-text-4">
+        ·
+      </span>
+    ) : null}
+    <span
+      className={
+        isDisplayId ? "shrink-0 font-mono tabular-nums" : "min-w-0 truncate"
+      }
     >
-      <span className="min-w-0 truncate">{email ?? placeholder}</span>
-      <HeaderEditPencil />
-    </button>
-  );
-};
-
-/** Pencil edit hint revealed on hover/focus of an editable header value. */
-const HeaderEditPencil = () => (
-  <PencilIcon
-    className="size-3 shrink-0 text-text-3 opacity-0 transition-opacity group-hover/header-edit:opacity-100 group-focus-visible/header-edit:opacity-100"
-    aria-hidden="true"
-  />
+      {label}
+    </span>
+  </>
 );
 
 const HeaderItemPill = ({
@@ -373,15 +183,10 @@ const HeaderItemPill = ({
   label: string;
   color: string | null;
 }) => {
-  const tone = color ?? "var(--brand)";
   return (
     <span
       className="inline-flex h-[22px] max-w-[10rem] items-center rounded-full border px-2 font-medium text-[11px]"
-      style={{
-        backgroundColor: `color-mix(in oklab, ${tone} 12%, transparent)`,
-        borderColor: `color-mix(in oklab, ${tone} 22%, transparent)`,
-        color: `color-mix(in oklab, ${tone} 62%, var(--foreground))`,
-      }}
+      style={buildHeaderItemPillStyle(color)}
     >
       <span className="truncate">{label}</span>
     </span>

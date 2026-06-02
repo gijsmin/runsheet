@@ -26,23 +26,26 @@ import type {
 } from "@/modules/attendees/api/use-attendees-list";
 import {
   getAttendeeListRowId,
-  getAttendeeStatusCircleStatus,
-  getAttendeeStatusTone,
   getAttendeesErrorDescription,
   useAttendeeStatusLabel,
   useAttendeesTableColumns,
 } from "@/modules/attendees/components/attendees-list-table";
 import { AttendeesToolbar } from "@/modules/attendees/components/attendees-toolbar";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
+import { getAttendeeStatusCircleStatus } from "@/modules/attendees/lib/attendee-status-presentation";
+import {
+  buildAttendeeGroupMeta,
+  buildAttendeeRowState,
+  getAttendeesVisibleCount,
+  getSelectedGuestlistLabel,
+} from "@/modules/attendees/lib/attendees-list-view-model";
 import {
   ATTENDEE_ROW_FOCUS_ATTR,
   useAttendeeRowFocusReturn,
 } from "@/modules/attendees/lib/drawer-focus";
-import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/parse-attendee-route";
 import {
   ATTENDEE_STATUS_GROUP_ORDER,
   type AttendeeStatusGroup,
-  getAttendeeStatusGroupCount,
 } from "@/modules/attendees/lib/status-groups";
 
 type GuestlistOption = { id: string; name: string; slug: string };
@@ -115,12 +118,15 @@ export const AttendeesListView = ({
   const columns = useAttendeesTableColumns(detailActive && isDesktop);
   const statusLabel = useAttendeeStatusLabel();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const selectedGuestlistLabel =
-    guestlistSlug === ALL_GUESTLISTS_SLUG
-      ? t("attendees.filters.allGuestlists")
-      : (guestlists.find((guestlist) => guestlist.slug === guestlistSlug)
-          ?.name ?? t("attendees.filters.allGuestlists"));
-  const currentCount = totalCount ?? rows.length;
+  const selectedGuestlistLabel = getSelectedGuestlistLabel({
+    guestlistSlug,
+    guestlists,
+    allGuestlistsLabel: t("attendees.filters.allGuestlists"),
+  });
+  const currentCount = getAttendeesVisibleCount({
+    totalCount,
+    rowCount: rows.length,
+  });
 
   // Return focus to the triggering row when the detail pane closes; the pane
   // takes focus on open and traps Tab navigation while open.
@@ -132,10 +138,11 @@ export const AttendeesListView = ({
   const getGroupMeta = useMemo(() => {
     return (groupKey: string): DataTableGroupMeta => {
       const status = groupKey as AttendeeStatusGroup;
+      const meta = buildAttendeeGroupMeta(groupCounts, status);
       return {
-        count: getAttendeeStatusGroupCount(groupCounts, status),
-        tone: getAttendeeStatusTone(status),
-        icon: <StatusCircle status={getAttendeeStatusCircleStatus(status)} />,
+        count: meta.count,
+        tone: meta.tone,
+        icon: <StatusCircle status={meta.circleStatus} />,
       };
     };
   }, [groupCounts]);
@@ -156,21 +163,25 @@ export const AttendeesListView = ({
     headerClassName: "min-w-0",
     showHeader: false,
     getRowProps: (row) => {
-      const selected = row.displayId === selectedDisplayId;
+      const rowState = buildAttendeeRowState({
+        row,
+        selectedDisplayId,
+        openLabel: t("attendees.list.openAttendee", {
+          displayId: row.displayId,
+          name: row.name,
+        }),
+      });
       return {
         as: "button",
         type: "button",
         // Lets the drawer return focus to the triggering row on close (a11y).
-        [ATTENDEE_ROW_FOCUS_ATTR]: row.displayId,
-        "aria-current": selected ? ("true" as const) : undefined,
-        "aria-label": t("attendees.list.openAttendee", {
-          displayId: row.displayId,
-          name: row.name,
-        }),
+        [ATTENDEE_ROW_FOCUS_ATTR]: rowState.focusAttributeValue,
+        "aria-current": rowState.ariaCurrent,
+        "aria-label": rowState.ariaLabel,
         onClick: () => onRowActivate(row),
         className: cn(
           "relative w-full cursor-pointer text-left",
-          selected && "bg-brand-soft/60 dark:bg-brand-soft/40",
+          rowState.selected && "bg-brand-soft/60 dark:bg-brand-soft/40",
         ),
       };
     },
