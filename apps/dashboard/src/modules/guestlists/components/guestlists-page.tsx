@@ -26,9 +26,7 @@ import {
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
 import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
 import { GuestlistsView } from "@/modules/guestlists/components/guestlists-view";
-import { filterGuestlists } from "@/modules/guestlists/lib/guestlist-filters";
 import {
-  getGuestlistDetailMode,
   guestlistActionWouldDiscardDetails,
   type PendingGuestlistAction,
 } from "@/modules/guestlists/lib/guestlist-list-state";
@@ -39,6 +37,7 @@ import {
   type GuestlistEditorTab,
   parseGuestlistEditorRouteState,
 } from "@/modules/guestlists/lib/guestlist-route-state";
+import { buildGuestlistsPageModel } from "@/modules/guestlists/lib/guestlists-page-model";
 import { usePlanCatalog } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import { useWorkspaceBilling } from "@/modules/workspaces/billing/api/use-workspace-billing";
 import { useWorkspaceBillingUsage } from "@/modules/workspaces/billing/api/use-workspace-billing-usage";
@@ -96,45 +95,42 @@ export const GuestlistsPage = () => {
     (plan) => plan.key === billingQuery.billing?.planKey,
   );
   const customFieldsEnabled = currentPlan?.features.customFields ?? true;
-  const guestlists = useMemo(
-    () =>
-      [...query.guestlists].sort(
-        (left, right) => left.sortOrder - right.sortOrder,
-      ),
-    [query.guestlists],
-  );
-  const activeCount = guestlists.filter(
-    (guestlist) => guestlist.status === "ACTIVE",
-  ).length;
-  const archivedCount = guestlists.length - activeCount;
   const limit = usageQuery.usage?.guestlistsPerEventLimit ?? null;
-  const limitReached = limit !== null && activeCount >= limit;
-  const selectedGuestlist =
-    routeState.kind === "edit"
-      ? (guestlists.find(
-          (guestlist) => guestlist.id === routeState.guestlistId,
-        ) ?? null)
-      : null;
-  const activeGuestlistId =
-    routeState.kind === "edit" ? routeState.guestlistId : null;
-  const filteredGuestlists = useMemo(
-    () => filterGuestlists(guestlists, filter, search),
-    [filter, guestlists, search],
+  const pageModel = useMemo(
+    () =>
+      buildGuestlistsPageModel({
+        guestlists: query.guestlists,
+        routeState,
+        filter,
+        search,
+        fetching: query.fetching,
+        capabilities: {
+          isArchived,
+          guestlistsPerEventLimit: limit,
+          canCreatePermission,
+          canUpdatePermission,
+          canArchivePermission,
+          canRestorePermission,
+          canReorderPermission,
+          canManageFieldsPermission,
+        },
+      }),
+    [
+      canArchivePermission,
+      canCreatePermission,
+      canManageFieldsPermission,
+      canReorderPermission,
+      canRestorePermission,
+      canUpdatePermission,
+      filter,
+      isArchived,
+      limit,
+      query.fetching,
+      query.guestlists,
+      routeState,
+      search,
+    ],
   );
-  const canCreate = canCreatePermission && !isArchived && !limitReached;
-  const canUpdate = canUpdatePermission && !isArchived;
-  const canArchive = canArchivePermission && !isArchived;
-  const canRestore = canRestorePermission && !isArchived;
-  const canReorder =
-    canReorderPermission && !isArchived && filter !== "archived" && !search;
-  const viewOnly =
-    !isArchived &&
-    !canCreatePermission &&
-    !canUpdatePermission &&
-    !canArchivePermission &&
-    !canRestorePermission &&
-    !canReorderPermission &&
-    !canManageFieldsPermission;
 
   const goGuestlists = (
     guestlistId?: string,
@@ -228,8 +224,11 @@ export const GuestlistsPage = () => {
   };
 
   const createCustomField = async (input: CreateCustomFieldInput) => {
-    if (!selectedGuestlist) return;
-    await fieldMutations.createCustomField(selectedGuestlist.id, input);
+    if (!pageModel.selectedGuestlist) return;
+    await fieldMutations.createCustomField(
+      pageModel.selectedGuestlist.id,
+      input,
+    );
     refetchGuestlists();
   };
 
@@ -280,9 +279,12 @@ export const GuestlistsPage = () => {
   };
 
   const reorderCustomFields = async (fieldIds: string[]) => {
-    if (!selectedGuestlist) return;
+    if (!pageModel.selectedGuestlist) return;
     try {
-      await fieldMutations.reorderCustomFields(selectedGuestlist.id, fieldIds);
+      await fieldMutations.reorderCustomFields(
+        pageModel.selectedGuestlist.id,
+        fieldIds,
+      );
       refetchGuestlists();
     } catch (error) {
       handleMutationError(error);
@@ -346,49 +348,34 @@ export const GuestlistsPage = () => {
     );
   };
 
-  const detailMode = getGuestlistDetailMode({
-    routeState,
-    selectedGuestlist,
-    fetching: query.fetching,
-    guestlistCount: guestlists.length,
-  });
-
-  const activeTab: GuestlistEditorTab =
-    routeState.kind === "edit" ? routeState.tab : "details";
-
-  // The "New guestlist" button lives in the main pane topbar (rendered by
-  // GuestlistsView); only shown when there are guestlists — the empty state
-  // owns its own create CTA.
-  const hasGuestlists = guestlists.length > 0;
-
   return (
     <GuestlistsView
       workspaceSlug={workspace.slug}
       eventName={event.name}
       isArchived={isArchived}
       canView={canView}
-      viewOnly={viewOnly}
-      hasGuestlists={hasGuestlists}
-      canCreate={canCreate}
-      canUpdate={canUpdate}
-      canArchive={canArchive}
-      canRestore={canRestore}
-      canReorder={canReorder}
+      viewOnly={pageModel.viewOnly}
+      hasGuestlists={pageModel.hasGuestlists}
+      canCreate={pageModel.canCreate}
+      canUpdate={pageModel.canUpdate}
+      canArchive={pageModel.canArchive}
+      canRestore={pageModel.canRestore}
+      canReorder={pageModel.canReorder}
       canReadFields={canReadFields}
       canManageFields={canManageFieldsPermission}
       customFieldsEnabled={customFieldsEnabled}
-      guestlists={guestlists}
-      filteredGuestlists={filteredGuestlists}
-      selectedGuestlist={selectedGuestlist}
-      activeGuestlistId={activeGuestlistId}
-      detailMode={detailMode}
-      tab={activeTab}
-      activeCount={activeCount}
-      archivedCount={archivedCount}
+      guestlists={pageModel.guestlists}
+      filteredGuestlists={pageModel.filteredGuestlists}
+      selectedGuestlist={pageModel.selectedGuestlist}
+      activeGuestlistId={pageModel.activeGuestlistId}
+      detailMode={pageModel.detailMode}
+      tab={pageModel.activeTab}
+      activeCount={pageModel.activeCount}
+      archivedCount={pageModel.archivedCount}
       filter={filter}
       search={search}
       limit={limit}
-      limitReached={limitReached}
+      limitReached={pageModel.limitReached}
       fetching={query.fetching}
       hasError={Boolean(query.error)}
       fieldDrawer={fieldDrawer}
