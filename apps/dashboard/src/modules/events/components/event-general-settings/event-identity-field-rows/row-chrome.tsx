@@ -1,14 +1,16 @@
 import { useTranslation } from "@runsheet/i18n";
 import {
-  SettingsInlineStatus,
   SettingsPanelRowContent,
   SettingsPanelRowDescription,
   SettingsPanelRowLabel,
 } from "@runsheet/ui/components/layout/settings-panel";
 import {
-  type EventSettingsField,
-  type EventSettingsSaveStatus,
-  getEventSettingsSaveStatus,
+  getAutosaveStatus,
+  SettingsAutosaveStatus,
+} from "@/components/settings/autosave-status";
+import type {
+  EventSettingsField,
+  EventSettingsSaveStatus,
 } from "@/modules/events/lib/event-settings-autosave";
 import type { EventIdentityFormState } from "./types";
 
@@ -36,7 +38,7 @@ export const statusFor = (
   formState: EventIdentityFormState,
   field: EventSettingsField,
 ): EventSettingsSaveStatus =>
-  getEventSettingsSaveStatus({
+  getAutosaveStatus({
     field,
     savedField: formState.savedField,
     savingField: formState.savingField,
@@ -48,8 +50,9 @@ export const renderSaveStatus = (
 ) => {
   if (!value) return null;
   return (
-    <SettingsInlineStatus status={value}>
-      {value !== "saving" && t("events.settings.general.saved")}
-    </SettingsInlineStatus>
+    <SettingsAutosaveStatus
+      savedLabel={t("events.settings.general.saved")}
+      status={value}
+    />
   );
 };

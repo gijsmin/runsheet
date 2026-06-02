@@ -1,6 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import {
-  SettingsInlineStatus,
   SettingsPanelRow,
   SettingsPanelRowContent,
   SettingsPanelRowControl,
@@ -14,13 +13,14 @@ import {
   InputGroupInput,
 } from "@runsheet/ui/components/ui/input-group";
 import { Controller, type UseFormReturn } from "react-hook-form";
+import {
+  getAutosaveStatus,
+  SettingsAutosaveStatus,
+} from "@/components/settings/autosave-status";
+import { composeDescribedBy } from "@/lib/aria";
 import type { WorkspaceSettingsFormValues } from "@/modules/workspaces/settings/hooks/use-workspace-settings-form";
 import type { WorkspaceSettingsField } from "@/modules/workspaces/settings/lib/workspace-settings-autosave";
-import {
-  composeDescribedBy,
-  createWorkspaceSettingsKeyDownHandler,
-  statusFor,
-} from "./utils";
+import { createWorkspaceSettingsKeyDownHandler } from "./utils";
 
 export const WorkspaceSlugSettingsRow = ({
   clearFieldFeedback,
@@ -40,7 +40,7 @@ export const WorkspaceSlugSettingsRow = ({
   savingField: WorkspaceSettingsField | null;
 }) => {
   const t = useTranslation();
-  const status = statusFor({ field: "slug", savedField, savingField });
+  const status = getAutosaveStatus({ field: "slug", savedField, savingField });
 
   return (
     <SettingsPanelRow>
@@ -54,11 +54,10 @@ export const WorkspaceSlugSettingsRow = ({
       </SettingsPanelRowContent>
       <SettingsPanelRowControl
         status={
-          status ? (
-            <SettingsInlineStatus status={status}>
-              {status !== "saving" && t("workspaceSettings.identity.saved")}
-            </SettingsInlineStatus>
-          ) : null
+          <SettingsAutosaveStatus
+            savedLabel={t("workspaceSettings.identity.saved")}
+            status={status}
+          />
         }
       >
         <Controller

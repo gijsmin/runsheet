@@ -1,6 +1,4 @@
 import {
-  SettingsInlineStatus,
-  type SettingsInlineStatusValue,
   SettingsPanelRow,
   SettingsPanelRowContent,
   SettingsPanelRowControl,
@@ -8,6 +6,10 @@ import {
   SettingsPanelRowLabel,
 } from "@runsheet/ui/components/layout/settings-panel";
 import type { ReactNode } from "react";
+import {
+  getAutosaveStatus,
+  SettingsAutosaveStatus,
+} from "@/components/settings/autosave-status";
 import type { TimeRegionField } from "@/modules/workspaces/settings/lib/time-region-preferences";
 import type { TimeRegionFormHandle } from "./types";
 
@@ -15,23 +17,18 @@ export const getSaveStatus = (
   handle: TimeRegionFormHandle,
   field: TimeRegionField,
 ) =>
-  handle.savingField === field
-    ? ("saving" as const)
-    : handle.savedField === field
-      ? ("saved" as const)
-      : null;
+  getAutosaveStatus({
+    field,
+    savedField: handle.savedField,
+    savingField: handle.savingField,
+  });
 
 export const renderSaveStatus = (
-  status: SettingsInlineStatusValue,
+  status: ReturnType<typeof getSaveStatus>,
   savedLabel: string,
-) => {
-  if (!status) return null;
-  return (
-    <SettingsInlineStatus status={status}>
-      {status !== "saving" && savedLabel}
-    </SettingsInlineStatus>
-  );
-};
+) => (
+  <SettingsAutosaveStatus savedLabel={savedLabel} status={status} />
+);
 
 export const TimeRegionPreferenceRow = ({
   children,
