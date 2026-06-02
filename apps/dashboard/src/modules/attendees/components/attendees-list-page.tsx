@@ -1,12 +1,14 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
-import {
-  type AttendeesListFilter,
-  useAttendeesList,
-} from "@/modules/attendees/api/use-attendees-list";
+import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
 import { AttendeeCreateForm } from "@/modules/attendees/components/attendee-create-form";
-import { AttendeeDetailPane } from "@/modules/attendees/components/attendee-detail-pane";
+import { renderAttendeeDetailPane } from "@/modules/attendees/components/attendees-list-page/detail-pane-slot";
+import {
+  buildAttendeesListFilter,
+  createAttendeesResultSetKey,
+  filterDisplayIdRows,
+} from "@/modules/attendees/components/attendees-list-page/list-model";
 import {
   AttendeesAccessLimited,
   AttendeesListView,
@@ -105,21 +107,17 @@ export const AttendeesListPage = ({
     scopedGuestlistId === undefined &&
     guestlistsQuery.fetching;
 
-  const filter = useMemo<AttendeesListFilter>(() => {
-    const trimmed = search.search.trim();
-    return {
-      ...(scopedGuestlistId ? { guestlistId: scopedGuestlistId } : {}),
-      ...(search.status === "all" ? {} : { status: search.status }),
-      ...(trimmed.length === 0 ? {} : { search: trimmed }),
-    };
-  }, [scopedGuestlistId, search.search, search.status]);
+  const filter = useMemo(
+    () => buildAttendeesListFilter({ scopedGuestlistId, search }),
+    [scopedGuestlistId, search],
+  );
 
   // The result-set key is stable across load-more (the filter is unchanged) and
   // drawer open/close (drawer state is not in this key), so virtualization keeps
   // scroll, collapsed groups, and measurement; it changes only when the filter
   // or search actually changes.
   const resultSetKey = useMemo(
-    () => JSON.stringify({ eventId, filter }),
+    () => createAttendeesResultSetKey({ eventId, filter }),
     [eventId, filter],
   );
 
@@ -155,20 +153,11 @@ export const AttendeesListPage = ({
 
   const selectedDisplayId = getAttendeeDrawerDisplayId(drawer.drawerRoute);
   const detailActive = drawer.drawerRoute.kind !== "list";
-  const displayIdRows = displayIdLookup.attendee
-    ? [displayIdLookup.attendee].filter((attendee) => {
-        if (search.status !== "all" && attendee.status !== search.status) {
-          return false;
-        }
-        if (
-          scopedGuestlistId !== undefined &&
-          attendee.guestlist.id !== scopedGuestlistId
-        ) {
-          return false;
-        }
-        return true;
-      })
-    : [];
+  const displayIdRows = filterDisplayIdRows({
+    attendee: displayIdLookup.attendee,
+    scopedGuestlistId,
+    search,
+  });
   const rows = displayIdSearchActive ? displayIdRows : list.rows;
   const groupCounts = displayIdSearchActive
     ? displayIdRows.map((attendee) => ({ status: attendee.status, count: 1 }))
@@ -199,12 +188,12 @@ export const AttendeesListPage = ({
         selectedDisplayId={selectedDisplayId}
         resultSetKey={resultSetKey}
         canCreate={canCreate}
-        detailPane={renderDetailPane(
+        detailPane={renderAttendeeDetailPane({
           guestlistSlug,
-          drawer.drawerRoute,
-          drawer.onClose,
-          refetchRows,
-        )}
+          drawerRoute: drawer.drawerRoute,
+          onClose: drawer.onClose,
+          onRefetchList: refetchRows,
+        })}
         detailActive={detailActive}
         onSearchChange={onSearchChange}
         onSelectGuestlist={onSelectGuestlist}
@@ -232,30 +221,5 @@ export const AttendeesListPage = ({
         }
       />
     </>
-  );
-};
-
-/**
- * Renders the real attendee detail pane for an open drawer route (spec 0029
- * §UI Notes). The `AttendeeDetailPane` container resolves the display id to the
- * attendee, owns the detail hook, the current-guestlist field resolution,
- * permissions, and tab routing; close returns to the list (keeping the current
- * guestlist scope) and a mutation refetches the list + group counts. The scope
- * slug is threaded so the in-pane tab links stay on the same list scope.
- */
-const renderDetailPane = (
-  guestlistSlug: string,
-  drawerRoute: AttendeeDrawerRoute,
-  onClose: () => void,
-  onRefetchList: () => void,
-): ReactNode => {
-  if (drawerRoute.kind === "list") return null;
-  return (
-    <AttendeeDetailPane
-      guestlistSlug={guestlistSlug}
-      drawerRoute={drawerRoute}
-      onClose={onClose}
-      onRefetchList={onRefetchList}
-    />
   );
 };
