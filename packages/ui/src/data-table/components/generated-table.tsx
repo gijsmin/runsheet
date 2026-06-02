@@ -13,6 +13,7 @@ import {
   DEFAULT_VIRTUALIZATION_OVERSCAN,
 } from "../lib/constants";
 import { buildGroupAccessibleLabel } from "../lib/grouping";
+import { resolveGeneratedTableRenderPlan } from "../lib/render-plan";
 import type { DataTableColumnDef, DataTableInstance } from "../lib/types";
 import {
   type DataTableFlatItem,
@@ -46,31 +47,39 @@ export const GeneratedTable = <TRow, TSort extends string>({
   const isDesktopViewport = useMediaQuery("(min-width: 768px)");
 
   if (instance.error) return null;
-  if (instance.isInitialLoading) {
+  const renderPlan = resolveGeneratedTableRenderPlan({
+    hasError: instance.error !== null && instance.error !== undefined,
+    isInitialLoading: instance.isInitialLoading,
+    hasMobileRow: Boolean(instance.mobileRow),
+    virtualized: instance.virtualization?.enabled === true,
+    isDesktopViewport,
+  });
+
+  if (renderPlan.kind === "none") return null;
+  if (renderPlan.kind === "skeleton") {
     return <Skeleton className={className} />;
   }
 
   const gridTemplateColumns = getGridTemplateColumns(instance.columns);
-  const virtualized = instance.virtualization?.enabled === true;
 
-  if (instance.mobileRow) {
+  if (renderPlan.kind === "responsive") {
     return (
       <>
-        {virtualized ? (
+        {renderPlan.mobile === "virtualized-mobile" ? (
           <VirtualizedMobileList
             instance={instance}
             className={className}
-            loadMoreEnabled={!isDesktopViewport}
+            loadMoreEnabled={renderPlan.mobileLoadMoreEnabled}
           />
         ) : (
           <GeneratedMobileList instance={instance} className={className} />
         )}
-        {virtualized ? (
+        {renderPlan.desktop === "virtualized-desktop" ? (
           <VirtualizedDesktopTable
             instance={instance}
             className={cn("hidden md:block", className)}
             gridTemplateColumns={gridTemplateColumns}
-            loadMoreEnabled={isDesktopViewport}
+            loadMoreEnabled={renderPlan.desktopLoadMoreEnabled}
           />
         ) : (
           <GeneratedDesktopTable
@@ -83,7 +92,7 @@ export const GeneratedTable = <TRow, TSort extends string>({
     );
   }
 
-  return virtualized ? (
+  return renderPlan.desktop === "virtualized-desktop" ? (
     <VirtualizedDesktopTable
       instance={instance}
       className={className}
