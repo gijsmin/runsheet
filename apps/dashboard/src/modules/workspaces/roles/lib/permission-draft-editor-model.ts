@@ -13,6 +13,22 @@ export type PermissionEditorCategoryGroup<
   permissions: TPermission[];
 };
 
+export type PermissionEditorFilter = "all" | "enabled" | "disabled";
+
+export type PermissionEditorViewModelPermission = {
+  key: string;
+  category: string;
+  searchText: string;
+};
+
+export type PermissionEditorViewModel<
+  TPermission extends PermissionEditorViewModelPermission,
+> = {
+  filteredPermissions: TPermission[];
+  groups: PermissionEditorCategoryGroup<TPermission>[];
+  selectedAvailableCount: number;
+};
+
 export const groupPermissionsForEditor = <
   TPermission extends { category: string; key: string },
 >(
@@ -35,6 +51,40 @@ export const groupPermissionsForEditor = <
       permissions: byCategory.get(category) ?? [],
     }))
     .filter((group) => group.permissions.length > 0);
+};
+
+export const buildPermissionEditorViewModel = <
+  TPermission extends PermissionEditorViewModelPermission,
+>(args: {
+  permissions: readonly TPermission[];
+  selectedPermissionKeys: ReadonlySet<string>;
+  query: string;
+  filter: PermissionEditorFilter;
+}): PermissionEditorViewModel<TPermission> => {
+  const normalizedQuery = args.query.trim().toLowerCase();
+  const filteredPermissions = args.permissions
+    .filter((permission) =>
+      normalizedQuery.length === 0
+        ? true
+        : permission.searchText.includes(normalizedQuery),
+    )
+    .filter((permission) => {
+      if (args.filter === "enabled") {
+        return args.selectedPermissionKeys.has(permission.key);
+      }
+      if (args.filter === "disabled") {
+        return !args.selectedPermissionKeys.has(permission.key);
+      }
+      return true;
+    });
+
+  return {
+    filteredPermissions,
+    groups: groupPermissionsForEditor(filteredPermissions),
+    selectedAvailableCount: args.permissions.filter((permission) =>
+      args.selectedPermissionKeys.has(permission.key),
+    ).length,
+  };
 };
 
 export const toggleExpandedPermissionCategory = (

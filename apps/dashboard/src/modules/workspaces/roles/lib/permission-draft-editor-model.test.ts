@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildPermissionEditorViewModel,
   groupPermissionsForEditor,
   setPermissionGroupInDraft,
   setPermissionInDraft,
@@ -50,6 +51,51 @@ describe("permission draft editor model", () => {
       "events",
     ]);
     expect([...expanded]).toEqual(["workspace"]);
+  });
+
+  it("builds a filtered permission matrix view model", () => {
+    const model = buildPermissionEditorViewModel({
+      permissions: [
+        {
+          key: "workspace.view",
+          category: "workspace",
+          searchText: "view workspace workspace.view",
+        },
+        {
+          key: "workspace.members.invite",
+          category: "members",
+          searchText: "invite members workspace.members.invite",
+        },
+        {
+          key: "event.update",
+          category: "events",
+          searchText: "update events event.update",
+        },
+      ],
+      selectedPermissionKeys: new Set([
+        "workspace.view",
+        "workspace.members.invite",
+      ]),
+      query: "members",
+      filter: "enabled",
+    });
+
+    expect(
+      model.filteredPermissions.map((permission) => permission.key),
+    ).toEqual(["workspace.members.invite"]);
+    expect(model.groups).toEqual([
+      {
+        category: "members",
+        permissions: [
+          {
+            key: "workspace.members.invite",
+            category: "members",
+            searchText: "invite members workspace.members.invite",
+          },
+        ],
+      },
+    ]);
+    expect(model.selectedAvailableCount).toBe(2);
   });
 
   it("updates one draft permission key immutably", () => {
