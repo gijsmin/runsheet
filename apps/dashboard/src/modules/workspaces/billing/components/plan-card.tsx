@@ -12,14 +12,10 @@ import {
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { PlanCatalogEntry } from "@/modules/workspaces/billing/api/use-plan-catalog";
-import {
-  PLAN_CARD_COPY,
-  PLAN_NAME_KEYS,
-  type SelfServicePlanKey,
-} from "@/modules/workspaces/billing/lib/billing-pricing-config";
+import type { SelfServicePlanKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
 import { formatLimit } from "@/modules/workspaces/billing/lib/format-limit";
-import { formatPlanPrice } from "@/modules/workspaces/billing/lib/format-plan-price";
 import type { PlanCardCtaState } from "@/modules/workspaces/billing/lib/plan-card-cta-state";
+import { buildPlanCardViewModel } from "@/modules/workspaces/billing/lib/plan-card-view-model";
 
 type BillingInterval = "MONTHLY" | "YEARLY";
 
@@ -39,27 +35,17 @@ export const PlanCard = ({
   highlight,
 }: Props) => {
   const t = useTranslation();
-  const isFree = plan.key === "FREE";
-  const priceCents =
-    interval === "YEARLY"
-      ? plan.yearlyMonthlyPriceCents
-      : plan.monthlyPriceCents;
   const planKey = plan.key as SelfServicePlanKey;
-  const copy = PLAN_CARD_COPY[planKey];
-  const priceParts = formatPriceParts(priceCents, plan.currency);
-  const mobilePriceMeta = isFree
-    ? t("billing.plans.free.noCardRequiredShort")
-    : interval === "YEARLY"
-      ? t("billing.plans.pro.billedYearlyShort")
-      : t("billing.plans.pro.billedMonthlyShort");
-  const ctaLabel =
-    cta.kind === "currentPlan"
-      ? t("billing.currentPlanBadge")
-      : cta.ctaLabelKey
-        ? t(cta.ctaLabelKey)
-        : null;
-  const isSubtleMobileCta =
-    plan.key === "SCALE" && cta.kind !== "currentPlan" && !cta.disabled;
+  const viewModel = buildPlanCardViewModel({
+    plan: {
+      key: planKey,
+      currency: plan.currency,
+      monthlyPriceCents: plan.monthlyPriceCents,
+      yearlyMonthlyPriceCents: plan.yearlyMonthlyPriceCents,
+    },
+    interval,
+    cta,
+  });
 
   return (
     <Card
@@ -76,7 +62,7 @@ export const PlanCard = ({
       <CardHeader className="gap-2 p-4 md:px-5 md:pb-3 md:pt-6">
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="font-heading text-base">
-            {t(PLAN_NAME_KEYS[planKey])}
+            {viewModel.planName}
           </CardTitle>
           {cta.showCurrentPlanBadge ? (
             <Badge className="bg-foreground text-background uppercase md:bg-status-green-soft md:text-status-green-fg md:normal-case">
@@ -89,29 +75,21 @@ export const PlanCard = ({
             </Badge>
           ) : null}
         </div>
-        {copy ? (
-          <CardDescription>{t(copy.descriptionKey)}</CardDescription>
-        ) : null}
+        <CardDescription>{viewModel.description}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4 p-4 pt-0 md:gap-5 md:p-5 md:pt-5">
         <div className="hidden flex-col gap-5 md:flex">
           <div className="flex items-baseline gap-2">
             <span className="font-heading text-4xl font-semibold leading-none">
-              {formatPlanPrice(priceCents, plan.currency)}
+              {viewModel.priceText}
             </span>
-            {isFree ? null : (
+            {viewModel.isFree ? null : (
               <span className="text-sm text-text-3">
                 {t("billing.interval.perMonth")}
               </span>
             )}
           </div>
-          <p className="text-xs text-text-3">
-            {isFree
-              ? t("billing.plans.free.freeForever")
-              : interval === "YEARLY"
-                ? t("billing.plans.pro.billedAnnually")
-                : t("billing.plans.pro.billedMonthly")}
-          </p>
+          <p className="text-xs text-text-3">{viewModel.desktopBillingNote}</p>
           <dl className="flex flex-col gap-2 border-border-1 border-y py-4 text-sm text-text-2">
             <PlanLimitLine
               labelKey="billing.limits.attendeesPerEvent"
@@ -131,13 +109,13 @@ export const PlanCard = ({
         <div className="flex flex-col gap-4 md:hidden">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
             <span className="font-heading text-base text-text-2">
-              {priceParts.currency}
+              {viewModel.mobilePriceParts.currency}
             </span>
             <span className="font-heading text-4xl font-semibold leading-none">
-              {priceParts.amount}
+              {viewModel.mobilePriceParts.amount}
             </span>
             <span className="text-base text-text-3">
-              {t("billing.interval.perMonth")} · {mobilePriceMeta}
+              {t("billing.interval.perMonth")} · {viewModel.mobilePriceMeta}
             </span>
           </div>
 
@@ -166,23 +144,23 @@ export const PlanCard = ({
         </div>
 
         <ul className="flex flex-col gap-2 text-sm text-text-2">
-          {(copy?.bulletKeys ?? []).map((bulletKey) => (
-            <li key={bulletKey} className="flex items-start gap-2">
+          {viewModel.bulletLabels.map((bulletLabel) => (
+            <li key={bulletLabel} className="flex items-start gap-2">
               <CheckIcon
                 aria-hidden="true"
                 className="mt-0.5 size-3.5 shrink-0 text-status-green-fg"
               />
-              <span>{t(bulletKey)}</span>
+              <span>{bulletLabel}</span>
             </li>
           ))}
-          {(copy?.extraBulletCount ?? 0) > 0 ? (
+          {viewModel.extraBulletCount > 0 ? (
             <li className="flex items-start gap-2 text-text-3 md:hidden">
               <span aria-hidden="true" className="shrink-0">
                 +
               </span>
               <span>
                 {t("billing.plans.moreFeatures", {
-                  count: copy?.extraBulletCount ?? 0,
+                  count: viewModel.extraBulletCount,
                 })}
               </span>
             </li>
@@ -200,7 +178,7 @@ export const PlanCard = ({
             "w-full",
             (cta.kind === "currentPlan" || cta.disabled) &&
               "bg-surface-3 text-text-3 disabled:opacity-100",
-            isSubtleMobileCta &&
+            viewModel.isSubtleMobileCta &&
               "bg-transparent text-text-1 shadow-none hover:bg-muted md:bg-primary md:text-primary-foreground md:hover:bg-primary-hover",
           )}
           onClick={onCtaClick}
@@ -211,7 +189,7 @@ export const PlanCard = ({
               : undefined
           }
         >
-          {ctaLabel}
+          {viewModel.ctaLabel}
         </Button>
       </CardFooter>
     </Card>
@@ -258,28 +236,4 @@ const PlanMetric = ({
       </dd>
     </div>
   );
-};
-
-const formatPriceParts = (
-  amountCents: number,
-  currency: string,
-): { currency: string; amount: string } => {
-  const major = amountCents / 100;
-  const hasFractionalCents = amountCents % 100 !== 0;
-  const parts = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: hasFractionalCents ? 2 : 0,
-    maximumFractionDigits: hasFractionalCents ? 2 : 0,
-  }).formatToParts(major);
-  const currencyPart = parts.find((part) => part.type === "currency")?.value;
-  const amount = parts
-    .filter((part) => part.type !== "currency" && part.type !== "literal")
-    .map((part) => part.value)
-    .join("");
-
-  return {
-    currency: currencyPart ?? currency,
-    amount,
-  };
 };
