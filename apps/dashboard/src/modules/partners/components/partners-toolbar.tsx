@@ -162,9 +162,6 @@ export const PartnersToolbar = ({
           value={search.type}
           onChange={(type) => onSearchChange({ ...search, type })}
         />
-        <span className="shrink-0 whitespace-nowrap pl-1 text-text-3 text-xxs tabular-nums">
-          {t("partners.list.countLabel", { count: counts[search.status] })}
-        </span>
       </div>
     </div>
   );

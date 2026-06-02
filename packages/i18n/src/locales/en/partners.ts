@@ -3,7 +3,6 @@ export const partners = {
     title: "Partners",
     searchLabel: "Search partners",
     searchPlaceholder: "Search partners by name or domain...",
-    countLabel: "{count} partners",
     retry: "Retry",
     errorTitle: "We couldn't load partners.",
     errorDescription: "Refresh and try again.",
