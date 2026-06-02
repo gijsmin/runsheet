@@ -74,7 +74,10 @@ export const HeaderName = ({
           aria-describedby={state.errorKey !== null ? errorId : undefined}
           disabled={pending}
           value={state.draft}
-          className="h-7 w-full font-semibold text-base leading-6 tracking-[-0.01em]"
+          // Borderless input matching the read button's box (`-ml-1 px-1`, no
+          // border) so click→edit never shifts the text; the subtle fill + focus
+          // ring carry the edit affordance.
+          className="-ml-1 h-7 w-full border-0 bg-surface-2 px-1 py-0.5 font-semibold text-base leading-6 tracking-[-0.01em] shadow-none"
           onChange={(event) => change(event.currentTarget.value)}
           onBlur={() => commitNow(state.draft)}
           onKeyDown={onKeyDown}
@@ -176,7 +179,9 @@ export const HeaderEmail = ({
           aria-describedby={state.errorKey !== null ? errorId : undefined}
           disabled={pending}
           value={state.draft}
-          className="mt-0.5 h-6 w-full text-[12.5px] leading-5"
+          // Borderless input matching the read button's box (`-ml-1 px-1`) so
+          // click→edit never shifts the email line.
+          className="-ml-1 mt-0.5 h-6 w-full border-0 bg-surface-2 px-1 py-0.5 text-[12.5px] leading-5 shadow-none"
           onChange={(event) => change(event.currentTarget.value)}
           onBlur={() => commitNow(state.draft)}
           onKeyDown={onKeyDown}
