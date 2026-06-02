@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import {
-  activityLog,
   eventDates,
   events,
   guestlists,
@@ -16,120 +15,37 @@ import {
   insertTestEventMembership,
 } from "@test/helpers/events";
 import {
-  type AuthHeaders,
   createGraphQLWorkspace,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
+import {
+  ARCHIVE_ITEM,
+  CREATE_ITEM,
+  countActivity,
+  createGraphQLGuestlist,
+  createGraphQLItem,
+  EVENT_ITEMS,
+  expectInvalidCreateItem,
+  expectInvalidMutation,
+  futureIso,
+  ITEM_EVENT_QUERY,
+  ITEM_QUERY,
+  type ItemResult,
+  REORDER_ITEMS,
+  RESTORE_ITEM,
+  UPDATE_ITEM,
+} from "@test/helpers/items";
 import { insertTestMembership } from "@test/helpers/workspaces";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
-const CREATE_GUESTLIST = /* GraphQL */ `
-  mutation CreateGuestlist($eventId: ID!, $input: CreateGuestlistInput!) {
-    createGuestlist(eventId: $eventId, input: $input) {
-      id
-      name
-      status
-    }
-  }
-`;
-
-const CREATE_ITEM = /* GraphQL */ `
-  mutation CreateItem($eventId: ID!, $input: CreateItemInput!) {
-    createItem(eventId: $eventId, input: $input) {
-      id
-      name
-      description
-      category
-      appliesToMode
-      assignmentScope
-      quantityLimitMode
-      quantityLimit
-      color
-      icon
-      sortOrder
-      status
-      dates { id name }
-      targetGuestlists { id name status }
-    }
-  }
-`;
-
-const UPDATE_ITEM = /* GraphQL */ `
-  mutation UpdateItem($itemId: ID!, $input: UpdateItemInput!) {
-    updateItem(itemId: $itemId, input: $input) {
-      id
-      name
-      description
-      category
-      appliesToMode
-      assignmentScope
-      quantityLimitMode
-      quantityLimit
-      color
-      icon
-      dates { id }
-      targetGuestlists { id }
-    }
-  }
-`;
-
-const ITEM_EVENT_QUERY = /* GraphQL */ `
-  query ItemEvent($id: ID!) {
-    item(id: $id) {
-      id
-      event { id scheduleState }
-    }
-  }
-`;
-
 const ACTIVATE_EVENT = /* GraphQL */ `
   mutation ActivateEvent($eventId: ID!) {
     activateEvent(eventId: $eventId) { id }
-  }
-`;
-
-const ARCHIVE_ITEM = /* GraphQL */ `
-  mutation ArchiveItem($itemId: ID!) {
-    archiveItem(itemId: $itemId) { id status }
-  }
-`;
-
-const RESTORE_ITEM = /* GraphQL */ `
-  mutation RestoreItem($itemId: ID!) {
-    restoreItem(itemId: $itemId) { id status sortOrder }
-  }
-`;
-
-const REORDER_ITEMS = /* GraphQL */ `
-  mutation ReorderItems($eventId: ID!, $input: ReorderItemsInput!) {
-    reorderItems(eventId: $eventId, input: $input) { id sortOrder status }
-  }
-`;
-
-const EVENT_ITEMS = /* GraphQL */ `
-  query EventItems($eventId: ID!, $filter: ItemsFilter) {
-    event(id: $eventId) {
-      id
-      items(filter: $filter) {
-        id
-        name
-        sortOrder
-        status
-        dates { id }
-        targetGuestlists { id }
-      }
-    }
-  }
-`;
-
-const ITEM_QUERY = /* GraphQL */ `
-  query Item($id: ID!) {
-    item(id: $id) { id name }
   }
 `;
 
@@ -138,23 +54,6 @@ const REMOVE_EVENT_DATE = /* GraphQL */ `
     removeEventDate(eventDateId: $eventDateId)
   }
 `;
-
-type ItemResult = {
-  id: string;
-  name: string;
-  description: string | null;
-  category: string;
-  appliesToMode: string;
-  assignmentScope: string;
-  quantityLimitMode: string;
-  quantityLimit: number | null;
-  color: string | null;
-  icon: string | null;
-  sortOrder: number;
-  status: string;
-  dates: Array<{ id: string; name?: string | null }>;
-  targetGuestlists: Array<{ id: string; name?: string; status?: string }>;
-};
 
 describeWithTestApp("item resolvers", (getTestApp) => {
   let testApp: TestApp;
@@ -184,10 +83,20 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       endsAt: futureIso(5),
       name: "Closing",
     });
-    const vip = await createGuestlist(testApp, owner.auth, event.id, "VIP");
-    const crew = await createGuestlist(testApp, owner.auth, event.id, "Crew");
+    const vip = await createGraphQLGuestlist(
+      testApp,
+      owner.auth,
+      event.id,
+      "VIP",
+    );
+    const crew = await createGraphQLGuestlist(
+      testApp,
+      owner.auth,
+      event.id,
+      "Crew",
+    );
 
-    const created = await createItem(testApp, owner.auth, event.id, {
+    const created = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "VIP pass",
       description: "  Entry pass  ",
       category: "ACCESS",
@@ -271,7 +180,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
     });
     expectNoGraphQLErrors(unblockedDateRemoval);
 
-    const second = await createItem(testApp, owner.auth, event.id, {
+    const second = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Meal voucher",
       category: "VOUCHER",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -433,7 +342,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       headers: owner.auth,
     });
 
-    const created = await createItem(testApp, owner.auth, event.id, {
+    const created = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Credential",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -503,25 +412,25 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       startsAt: futureIso(8),
       endsAt: futureIso(9),
     });
-    const firstGuestlist = await createGuestlist(
+    const firstGuestlist = await createGraphQLGuestlist(
       testApp,
       owner.auth,
       firstEvent.id,
       "VIP",
     );
-    const otherGuestlist = await createGuestlist(
+    const otherGuestlist = await createGraphQLGuestlist(
       testApp,
       owner.auth,
       otherEvent.id,
       "Crew",
     );
-    const crossWorkspaceGuestlist = await createGuestlist(
+    const crossWorkspaceGuestlist = await createGraphQLGuestlist(
       testApp,
       owner.auth,
       crossWorkspaceEvent.id,
       "Partners",
     );
-    const deletedGuestlist = await createGuestlist(
+    const deletedGuestlist = await createGraphQLGuestlist(
       testApp,
       owner.auth,
       firstEvent.id,
@@ -537,73 +446,73 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       .set({ deletedAt: new Date() })
       .where(eq(guestlists.id, deletedGuestlist.id));
 
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Cross-date",
       category: "ACCESS",
       appliesToMode: "SPECIFIC_DATES",
       eventDateIds: [otherDate.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Cross-workspace-date",
       category: "ACCESS",
       appliesToMode: "SPECIFIC_DATES",
       eventDateIds: [crossWorkspaceDate.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Missing-date",
       category: "ACCESS",
       appliesToMode: "SPECIFIC_DATES",
       eventDateIds: [randomUUID()],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Deleted-date",
       category: "ACCESS",
       appliesToMode: "SPECIFIC_DATES",
       eventDateIds: [deletedDate.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Cross-guestlist",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       guestlistIds: [otherGuestlist.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Cross-workspace-guestlist",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       guestlistIds: [crossWorkspaceGuestlist.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Missing-guestlist",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       guestlistIds: [randomUUID()],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Deleted-guestlist",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       guestlistIds: [deletedGuestlist.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Duplicate guestlists",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       guestlistIds: [firstGuestlist.id, firstGuestlist.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Date on all dates",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       eventDateIds: [firstDate.id],
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Zero limit",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
       quantityLimit: 0,
     });
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Bad color",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -615,7 +524,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       .update(events)
       .set({ status: "archived" })
       .where(eq(events.id, firstEvent.id));
-    await expectInvalidCreate(testApp, owner.auth, firstEvent.id, {
+    await expectInvalidCreateItem(testApp, owner.auth, firstEvent.id, {
       name: "Archived event write",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -676,7 +585,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       workspaceId,
       name: "Permissioned",
     });
-    const item = await createItem(testApp, owner.auth, event.id, {
+    const item = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Visible item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -765,7 +674,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
     });
     expectGraphQLErrorCode(deniedCreate, "FORBIDDEN");
 
-    const second = await createItem(testApp, owner.auth, event.id, {
+    const second = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Second item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -817,12 +726,12 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       workspaceId,
       name: "No-op checks",
     });
-    const first = await createItem(testApp, owner.auth, event.id, {
+    const first = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "First item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
     });
-    const second = await createItem(testApp, owner.auth, event.id, {
+    const second = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Second item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -927,26 +836,31 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       workspaceId,
       name: "Foreign event",
     });
-    const first = await createItem(testApp, owner.auth, event.id, {
+    const first = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "First item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
     });
-    const second = await createItem(testApp, owner.auth, event.id, {
+    const second = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Second item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
     });
-    const third = await createItem(testApp, owner.auth, event.id, {
+    const third = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Third item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
     });
-    const foreign = await createItem(testApp, owner.auth, otherEvent.id, {
-      name: "Foreign item",
-      category: "ACCESS",
-      appliesToMode: "NOT_DATE_SPECIFIC",
-    });
+    const foreign = await createGraphQLItem(
+      testApp,
+      owner.auth,
+      otherEvent.id,
+      {
+        name: "Foreign item",
+        category: "ACCESS",
+        appliesToMode: "NOT_DATE_SPECIFIC",
+      },
+    );
 
     await expectInvalidMutation(testApp, owner.auth, REORDER_ITEMS, {
       eventId: event.id,
@@ -973,7 +887,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       input: { itemIds: [first.id, second.id, third.id] },
     });
 
-    const deleted = await createItem(testApp, owner.auth, event.id, {
+    const deleted = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Deleted item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -1001,7 +915,7 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       workspaceId,
       name: "Integrity",
     });
-    const item = await createItem(testApp, owner.auth, event.id, {
+    const item = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Mismatched item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -1033,12 +947,12 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       name: "Over limit items",
     });
 
-    const first = await createItem(testApp, owner.auth, event.id, {
+    const first = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "First item",
       category: "ACCESS",
       appliesToMode: "NOT_DATE_SPECIFIC",
     });
-    const second = await createItem(testApp, owner.auth, event.id, {
+    const second = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Second item",
       category: "VOUCHER",
       appliesToMode: "NOT_DATE_SPECIFIC",
@@ -1077,84 +991,3 @@ describeWithTestApp("item resolvers", (getTestApp) => {
     expectNoGraphQLErrors(restore);
   });
 });
-
-const createGuestlist = async (
-  testApp: TestApp,
-  headers: AuthHeaders,
-  eventId: string,
-  name: string,
-): Promise<{ id: string }> => {
-  const body = await postGraphQL<{ createGuestlist: { id: string } }>({
-    app: testApp.app,
-    query: CREATE_GUESTLIST,
-    variables: { eventId, input: { name } },
-    headers,
-  });
-  expectNoGraphQLErrors(body);
-  const id = body.data?.createGuestlist.id;
-  if (!id) throw new Error("guestlist not created");
-  return { id };
-};
-
-const createItem = async (
-  testApp: TestApp,
-  headers: AuthHeaders,
-  eventId: string,
-  input: Record<string, unknown>,
-): Promise<ItemResult> => {
-  const body = await postGraphQL<{ createItem: ItemResult }>({
-    app: testApp.app,
-    query: CREATE_ITEM,
-    variables: { eventId, input },
-    headers,
-  });
-  expectNoGraphQLErrors(body);
-  const item = body.data?.createItem;
-  if (!item) throw new Error("item not created");
-  return item;
-};
-
-const expectInvalidCreate = async (
-  testApp: TestApp,
-  headers: AuthHeaders,
-  eventId: string,
-  input: Record<string, unknown>,
-): Promise<void> => {
-  const body = await postGraphQL({
-    app: testApp.app,
-    query: CREATE_ITEM,
-    variables: { eventId, input },
-    headers,
-  });
-  expectGraphQLErrorCode(body, "INVALID_INPUT");
-};
-
-const expectInvalidMutation = async (
-  testApp: TestApp,
-  headers: AuthHeaders,
-  query: string,
-  variables: Record<string, unknown>,
-): Promise<void> => {
-  const body = await postGraphQL({
-    app: testApp.app,
-    query,
-    variables,
-    headers,
-  });
-  expectGraphQLErrorCode(body, "INVALID_INPUT");
-};
-
-const countActivity = async (
-  testApp: TestApp,
-  type: string,
-): Promise<number> => {
-  const rows = await testApp
-    .getDb()
-    .select()
-    .from(activityLog)
-    .where(eq(activityLog.type, type));
-  return rows.length;
-};
-
-const futureIso = (hoursFromNow: number): string =>
-  new Date(Date.now() + hoursFromNow * 60 * 60_000).toISOString();
