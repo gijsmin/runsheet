@@ -1,13 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { SeededAvatar } from "@runsheet/ui/components/data-display/seeded-avatar";
-import {
-  StatusCircle,
-  type AttendeeStatus as StatusCircleStatus,
-} from "@runsheet/ui/components/data-display/status-circle";
-import type {
-  DataTableColumnDef,
-  DataTableGroupTone,
-} from "@runsheet/ui/data-table";
+import { StatusCircle } from "@runsheet/ui/components/data-display/status-circle";
+import type { DataTableColumnDef } from "@runsheet/ui/data-table";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { useMemo } from "react";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
@@ -17,44 +11,20 @@ import {
   formatAttendeeRowTimestamp,
   getAttendeeRowItemBadges,
 } from "@/modules/attendees/lib/attendee-list-row-presentation";
+import {
+  ATTENDEE_STATUS_LABEL_KEY,
+  getAttendeeStatusCircleStatus,
+} from "@/modules/attendees/lib/attendee-status-presentation";
 import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
 
 /** Stable per-row key for the virtualizer (real attendee id, never an index). */
 export const getAttendeeListRowId = (row: AttendeeListRow): string => row.id;
 
-/** Maps the stored `AttendeeStatus` to the StatusCircle's lifecycle slice. */
-const STATUS_CIRCLE: Record<AttendeeStatusGroup, StatusCircleStatus> = {
-  PENDING: "pending",
-  APPROVED: "approved",
-  DECLINED: "declined",
-};
-
-/** Status-tinted group-header accent per rendered status. */
-const STATUS_TONE: Record<AttendeeStatusGroup, DataTableGroupTone> = {
-  PENDING: "warning",
-  APPROVED: "success",
-  DECLINED: "danger",
-};
-
-/** i18n key per rendered status; copy stays out of `@runsheet/ui`. */
-const STATUS_LABEL_KEY = {
-  PENDING: "attendees.status.pending",
-  APPROVED: "attendees.status.approved",
-  DECLINED: "attendees.status.declined",
-} as const;
-
-export const getAttendeeStatusTone = (
-  status: AttendeeStatusGroup,
-): DataTableGroupTone => STATUS_TONE[status];
-
-export const getAttendeeStatusCircleStatus = (
-  status: AttendeeStatusGroup,
-): StatusCircleStatus => STATUS_CIRCLE[status];
-
 /** Translated label for a status group key. */
 export const useAttendeeStatusLabel = () => {
   const t = useTranslation();
-  return (status: AttendeeStatusGroup): string => t(STATUS_LABEL_KEY[status]);
+  return (status: AttendeeStatusGroup): string =>
+    t(ATTENDEE_STATUS_LABEL_KEY[status]);
 };
 
 /**
