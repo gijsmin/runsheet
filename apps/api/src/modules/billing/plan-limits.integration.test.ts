@@ -4,6 +4,7 @@ import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { markWorkspacePro } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
 import {
+  activateGraphQLEvent,
   buildMinimalCreateEventInput,
   createGraphQLEvent,
   createGraphQLEventDate,
@@ -31,12 +32,6 @@ const CREATE_EVENT = /* GraphQL */ `
 const UPDATE_EVENT = /* GraphQL */ `
   mutation UpdateEvent($eventId: ID!, $input: UpdateEventInput!) {
     updateEvent(eventId: $eventId, input: $input) { id name }
-  }
-`;
-
-const ACTIVATE_EVENT = /* GraphQL */ `
-  mutation ActivateEvent($eventId: ID!) {
-    activateEvent(eventId: $eventId) { id status }
   }
 `;
 
@@ -452,13 +447,7 @@ describeWithTestApp("plan limit enforcement", (getTestApp) => {
     });
     expectNoGraphQLErrors(updateBody);
 
-    const activateBody = await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: owner.auth,
-    });
-    expectNoGraphQLErrors(activateBody);
+    await activateGraphQLEvent(testApp.app, owner.auth, { eventId });
 
     const archiveBody = await postGraphQL({
       app: testApp.app,

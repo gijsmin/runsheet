@@ -7,12 +7,13 @@ import {
   roles,
 } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
-import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
 import {
+  activateGraphQLEvent,
   createGraphQLEvent,
   createGraphQLEventDate,
   insertTestEventMembership,
+  removeGraphQLEventDate,
 } from "@test/helpers/events";
 import {
   createGraphQLWorkspace,
@@ -27,6 +28,7 @@ import {
   countActivity,
   createGraphQLGuestlist,
   createGraphQLItem,
+  createItemScenario,
   EVENT_ITEMS,
   expectInvalidCreateItem,
   expectInvalidMutation,
@@ -43,18 +45,6 @@ import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
-const ACTIVATE_EVENT = /* GraphQL */ `
-  mutation ActivateEvent($eventId: ID!) {
-    activateEvent(eventId: $eventId) { id }
-  }
-`;
-
-const REMOVE_EVENT_DATE = /* GraphQL */ `
-  mutation RemoveEventDate($eventDateId: ID!) {
-    removeEventDate(eventDateId: $eventDateId)
-  }
-`;
-
 describeWithTestApp("item resolvers", (getTestApp) => {
   let testApp: TestApp;
 
@@ -65,36 +55,20 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("manages item lifecycle, targeting, reorder, date removal blocking, and activity metadata", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Items Launch",
+    const scenario = await createItemScenario(testApp, {
+      eventName: "Items Launch",
+      dates: [
+        { startsAt: futureIso(2), endsAt: futureIso(3), name: "Opening" },
+        { startsAt: futureIso(4), endsAt: futureIso(5), name: "Closing" },
+      ],
+      guestlists: ["VIP", "Crew"],
     });
-    const firstDate = await createGraphQLEventDate(testApp.app, owner.auth, {
-      eventId: event.id,
-      startsAt: futureIso(2),
-      endsAt: futureIso(3),
-      name: "Opening",
-    });
-    const secondDate = await createGraphQLEventDate(testApp.app, owner.auth, {
-      eventId: event.id,
-      startsAt: futureIso(4),
-      endsAt: futureIso(5),
-      name: "Closing",
-    });
-    const vip = await createGraphQLGuestlist(
-      testApp,
-      owner.auth,
-      event.id,
-      "VIP",
-    );
-    const crew = await createGraphQLGuestlist(
-      testApp,
-      owner.auth,
-      event.id,
-      "Crew",
-    );
+    const { owner, workspaceId, event } = scenario;
+    const [firstDate, secondDate] = scenario.dates;
+    const [vip, crew] = scenario.guestlists;
+    if (!firstDate || !secondDate || !vip || !crew) {
+      throw new Error("item lifecycle scenario setup failed");
+    }
 
     const created = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "VIP pass",
@@ -127,12 +101,11 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       vip.id,
     ]);
 
-    const blockedDateRemoval = await postGraphQL({
-      app: testApp.app,
-      query: REMOVE_EVENT_DATE,
-      variables: { eventDateId: firstDate.id },
-      headers: owner.auth,
-    });
+    const blockedDateRemoval = await removeGraphQLEventDate(
+      testApp.app,
+      owner.auth,
+      { eventDateId: firstDate.id },
+    );
     expectGraphQLErrorCode(blockedDateRemoval, "INVALID_INPUT");
 
     const updated = await postGraphQL<{ updateItem: ItemResult }>({
@@ -172,12 +145,11 @@ describeWithTestApp("item resolvers", (getTestApp) => {
       ),
     ).toEqual([crew.id]);
 
-    const unblockedDateRemoval = await postGraphQL({
-      app: testApp.app,
-      query: REMOVE_EVENT_DATE,
-      variables: { eventDateId: firstDate.id },
-      headers: owner.auth,
-    });
+    const unblockedDateRemoval = await removeGraphQLEventDate(
+      testApp.app,
+      owner.auth,
+      { eventDateId: firstDate.id },
+    );
     expectNoGraphQLErrors(unblockedDateRemoval);
 
     const second = await createGraphQLItem(testApp, owner.auth, event.id, {
@@ -323,24 +295,13 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("item event field derives schedule state", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Schedule State Items",
+    const { owner, event } = await createItemScenario(testApp, {
+      eventName: "Schedule State Items",
+      dates: [
+        { startsAt: futureIso(2), endsAt: futureIso(3), name: "Opening" },
+      ],
     });
-    await createGraphQLEventDate(testApp.app, owner.auth, {
-      eventId: event.id,
-      startsAt: futureIso(2),
-      endsAt: futureIso(3),
-      name: "Opening",
-    });
-    await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId: event.id },
-      headers: owner.auth,
-    });
+    await activateGraphQLEvent(testApp.app, owner.auth, { eventId: event.id });
 
     const created = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Credential",
@@ -366,75 +327,48 @@ describeWithTestApp("item resolvers", (getTestApp) => {
 
   it("rejects invalid date scope, guestlist targeting, quantity, color, and archived-event writes", async () => {
     const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createProGraphQLWorkspace(testApp, owner.auth);
-    const firstEvent = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Primary",
+    const primary = await createItemScenario(testApp, {
+      owner,
+      workspace: "pro",
+      eventName: "Primary",
+      dates: [
+        { startsAt: futureIso(2), endsAt: futureIso(3) },
+        { startsAt: futureIso(8), endsAt: futureIso(9) },
+      ],
+      guestlists: ["VIP", "Deleted"],
     });
+    const { workspaceId, event: firstEvent } = primary;
+    const [firstDate, deletedDate] = primary.dates;
+    const [firstGuestlist, deletedGuestlist] = primary.guestlists;
+    if (!firstDate || !deletedDate || !firstGuestlist || !deletedGuestlist) {
+      throw new Error("primary item validation scenario setup failed");
+    }
     const otherEvent = await createGraphQLEvent(testApp.app, owner.auth, {
       workspaceId,
       name: "Other",
-    });
-    const otherWorkspaceId = await createGraphQLWorkspace(
-      testApp.app,
-      owner.auth,
-      "Other Workspace",
-    );
-    const crossWorkspaceEvent = await createGraphQLEvent(
-      testApp.app,
-      owner.auth,
-      {
-        workspaceId: otherWorkspaceId,
-        name: "Cross Workspace",
-      },
-    );
-    const firstDate = await createGraphQLEventDate(testApp.app, owner.auth, {
-      eventId: firstEvent.id,
-      startsAt: futureIso(2),
-      endsAt: futureIso(3),
     });
     const otherDate = await createGraphQLEventDate(testApp.app, owner.auth, {
       eventId: otherEvent.id,
       startsAt: futureIso(4),
       endsAt: futureIso(5),
     });
-    const crossWorkspaceDate = await createGraphQLEventDate(
-      testApp.app,
-      owner.auth,
-      {
-        eventId: crossWorkspaceEvent.id,
-        startsAt: futureIso(6),
-        endsAt: futureIso(7),
-      },
-    );
-    const deletedDate = await createGraphQLEventDate(testApp.app, owner.auth, {
-      eventId: firstEvent.id,
-      startsAt: futureIso(8),
-      endsAt: futureIso(9),
+    const crossWorkspace = await createItemScenario(testApp, {
+      owner,
+      workspaceName: "Other Workspace",
+      eventName: "Cross Workspace",
+      dates: [{ startsAt: futureIso(6), endsAt: futureIso(7) }],
+      guestlists: ["Partners"],
     });
-    const firstGuestlist = await createGraphQLGuestlist(
-      testApp,
-      owner.auth,
-      firstEvent.id,
-      "VIP",
-    );
+    const [crossWorkspaceDate] = crossWorkspace.dates;
+    const [crossWorkspaceGuestlist] = crossWorkspace.guestlists;
+    if (!crossWorkspaceDate || !crossWorkspaceGuestlist) {
+      throw new Error("cross-workspace item validation scenario setup failed");
+    }
     const otherGuestlist = await createGraphQLGuestlist(
       testApp,
       owner.auth,
       otherEvent.id,
       "Crew",
-    );
-    const crossWorkspaceGuestlist = await createGraphQLGuestlist(
-      testApp,
-      owner.auth,
-      crossWorkspaceEvent.id,
-      "Partners",
-    );
-    const deletedGuestlist = await createGraphQLGuestlist(
-      testApp,
-      owner.auth,
-      firstEvent.id,
-      "Deleted",
     );
     await testApp
       .getDb()
@@ -532,11 +466,8 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("requires authentication before item mutation validation or event lookup", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Auth ordering",
+    const { event } = await createItemScenario(testApp, {
+      eventName: "Auth ordering",
     });
 
     const createExistingEvent = await postGraphQL({
@@ -579,11 +510,8 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("enforces item.view and item.create separately from event.view", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Permissioned",
+    const { owner, workspaceId, event } = await createItemScenario(testApp, {
+      eventName: "Permissioned",
     });
     const item = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Visible item",
@@ -720,11 +648,8 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("records no activity for no-op updates/reorders and rejects invalid transitions", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "No-op checks",
+    const { owner, event } = await createItemScenario(testApp, {
+      eventName: "No-op checks",
     });
     const first = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "First item",
@@ -826,11 +751,9 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("rejects reorder inputs that do not exactly match active item ids", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createProGraphQLWorkspace(testApp, owner.auth);
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Reorder validation",
+    const { owner, workspaceId, event } = await createItemScenario(testApp, {
+      workspace: "pro",
+      eventName: "Reorder validation",
     });
     const otherEvent = await createGraphQLEvent(testApp.app, owner.auth, {
       workspaceId,
@@ -904,17 +827,14 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("treats ownership-chain integrity mismatches as failures", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    const { owner, event } = await createItemScenario(testApp, {
+      eventName: "Integrity",
+    });
     const otherWorkspaceId = await createGraphQLWorkspace(
       testApp.app,
       owner.auth,
       "Integrity workspace",
     );
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Integrity",
-    });
     const item = await createGraphQLItem(testApp, owner.auth, event.id, {
       name: "Mismatched item",
       category: "ACCESS",
@@ -936,15 +856,12 @@ describeWithTestApp("item resolvers", (getTestApp) => {
   });
 
   it("does not introduce an item plan or entitlement gate", async () => {
-    const owner = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    const { owner, workspaceId, event } = await createItemScenario(testApp, {
+      eventName: "Over limit items",
+    });
     await testApp.repos.workspaceBilling.setOverLimit({
       workspaceId,
       overLimit: true,
-    });
-    const event = await createGraphQLEvent(testApp.app, owner.auth, {
-      workspaceId,
-      name: "Over limit items",
     });
 
     const first = await createGraphQLItem(testApp, owner.auth, event.id, {

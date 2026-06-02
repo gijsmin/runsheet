@@ -2,7 +2,7 @@ import { activityLog, eventMemberships } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
-import { createGraphQLEvent } from "@test/helpers/events";
+import { activateGraphQLEvent, createGraphQLEvent } from "@test/helpers/events";
 import {
   type AuthHeaders,
   expectGraphQLErrorCode,
@@ -19,10 +19,6 @@ const CREATE_EVENT_DATE = /* GraphQL */ `
   mutation CED($eventId: ID!, $input: CreateEventDateInput!) {
     createEventDate(eventId: $eventId, input: $input) { id }
   }
-`;
-
-const ACTIVATE_EVENT = /* GraphQL */ `
-  mutation AE($eventId: ID!) { activateEvent(eventId: $eventId) { id } }
 `;
 
 const ARCHIVE_EVENT = /* GraphQL */ `
@@ -281,12 +277,7 @@ describeWithTestApp("event membership resolvers", (getTestApp) => {
       },
       headers: me.auth,
     });
-    await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: me.auth,
-    });
+    await activateGraphQLEvent(testApp.app, me.auth, { eventId });
 
     const db = testApp.getDb();
     const other = await registerGraphQLUser(testApp.app);
@@ -682,11 +673,5 @@ async function activateEventForTest(
     headers: auth,
   });
   expectNoGraphQLErrors(date);
-  const active = await postGraphQL({
-    app: testApp.app,
-    query: ACTIVATE_EVENT,
-    variables: { eventId },
-    headers: auth,
-  });
-  expectNoGraphQLErrors(active);
+  await activateGraphQLEvent(testApp.app, auth, { eventId });
 }

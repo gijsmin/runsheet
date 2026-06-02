@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
-import { createGraphQLEvent } from "@test/helpers/events";
+import { activateGraphQLEvent, createGraphQLEvent } from "@test/helpers/events";
 import {
   type AuthHeaders,
   createGraphQLWorkspace,
@@ -30,12 +30,6 @@ const CREATE_GUESTLIST = /* GraphQL */ `
 const CREATE_EVENT_DATE = /* GraphQL */ `
   mutation CreateEventDate($eventId: ID!, $input: CreateEventDateInput!) {
     createEventDate(eventId: $eventId, input: $input) { id }
-  }
-`;
-
-const ACTIVATE_EVENT = /* GraphQL */ `
-  mutation ActivateEvent($eventId: ID!) {
-    activateEvent(eventId: $eventId) { id }
   }
 `;
 
@@ -137,12 +131,7 @@ describeWithTestApp("guestlist resolvers", (getTestApp) => {
     const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
     const eventId = await createEvent(testApp, me.auth, workspaceId);
     await createEventDate(testApp, me.auth, eventId);
-    await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: me.auth,
-    });
+    await activateGraphQLEvent(testApp.app, me.auth, { eventId });
     await createGuestlist(testApp, me.auth, eventId, "VIP");
 
     const body = await postGraphQL<{
@@ -274,13 +263,7 @@ describeWithTestApp("guestlist resolvers", (getTestApp) => {
     const workspaceB = await createGraphQLWorkspace(testApp.app, userB.auth);
     const eventId = await createEvent(testApp, userB.auth, workspaceB);
     await createEventDate(testApp, userB.auth, eventId);
-    const active = await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: userB.auth,
-    });
-    expectNoGraphQLErrors(active);
+    await activateGraphQLEvent(testApp.app, userB.auth, { eventId });
 
     const archive = await postGraphQL({
       app: testApp.app,

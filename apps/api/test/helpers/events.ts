@@ -29,6 +29,12 @@ const ACTIVATE_EVENT_MUTATION = /* GraphQL */ `
   }
 `;
 
+const REMOVE_EVENT_DATE_MUTATION = /* GraphQL */ `
+  mutation RemoveEventDate($eventDateId: ID!) {
+    removeEventDate(eventDateId: $eventDateId)
+  }
+`;
+
 const GRANT_EVENT_MEMBERSHIP_MUTATION = /* GraphQL */ `
   mutation GrantEventMembership($input: GrantEventMembershipInput!) {
     grantEventMembership(input: $input) { id }
@@ -42,6 +48,14 @@ type MinimalCreateEventInputArgs = {
   startsAt?: Date | string;
   endsAt?: Date | string;
   guestlistName?: string;
+};
+
+export type TestEventDateInput = {
+  eventId: string;
+  startsAt: Date | string;
+  endsAt: Date | string;
+  name?: string;
+  isShowDay?: boolean;
 };
 
 export const buildMinimalCreateEventInput = (
@@ -99,13 +113,7 @@ export const createGraphQLEvent = async (
 export const createGraphQLEventDate = async (
   app: TestApp["app"],
   auth: AuthHeaders,
-  args: {
-    eventId: string;
-    startsAt: Date | string;
-    endsAt: Date | string;
-    name?: string;
-    isShowDay?: boolean;
-  },
+  args: TestEventDateInput,
 ): Promise<{ id: string }> => {
   const startsAt =
     args.startsAt instanceof Date ? args.startsAt.toISOString() : args.startsAt;
@@ -135,23 +143,44 @@ export const createGraphQLEventDate = async (
 };
 
 /** Activates an event via GraphQL. Throws on error. */
-const activateGraphQLEvent = async (
+export const postActivateGraphQLEvent = (
   app: TestApp["app"],
   auth: AuthHeaders,
   args: { eventId: string },
-): Promise<void> => {
-  const body = await postGraphQL({
+) =>
+  postGraphQL<{ activateEvent: { id: string; status: string } }>({
     app,
     query: ACTIVATE_EVENT_MUTATION,
     variables: { eventId: args.eventId },
     headers: auth,
   });
+
+/** Activates an event via GraphQL. Throws on error. */
+export const activateGraphQLEvent = async (
+  app: TestApp["app"],
+  auth: AuthHeaders,
+  args: { eventId: string },
+): Promise<void> => {
+  const body = await postActivateGraphQLEvent(app, auth, args);
   if (body.errors) {
     throw new Error(
       `activateGraphQLEvent failed: ${JSON.stringify(body.errors)}`,
     );
   }
 };
+
+/** Removes an event date via GraphQL and returns the operation body for assertions. */
+export const removeGraphQLEventDate = async (
+  app: TestApp["app"],
+  auth: AuthHeaders,
+  args: { eventDateId: string },
+) =>
+  postGraphQL<{ removeEventDate: string }>({
+    app,
+    query: REMOVE_EVENT_DATE_MUTATION,
+    variables: { eventDateId: args.eventDateId },
+    headers: auth,
+  });
 
 /** Creates a draft event, adds one valid future date, and activates it. */
 export const createActiveGraphQLEvent = async (

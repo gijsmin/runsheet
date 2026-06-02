@@ -1,11 +1,19 @@
 import { activityLog } from "@runsheet/database";
 import { eq } from "drizzle-orm";
 import type { TestApp } from "./app";
+import { createProGraphQLWorkspace } from "./billing";
+import {
+  createGraphQLEvent,
+  createGraphQLEventDate,
+  type TestEventDateInput,
+} from "./events";
 import {
   type AuthHeaders,
+  createGraphQLWorkspace,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   postGraphQL,
+  registerGraphQLUser,
 } from "./graphql";
 
 export const CREATE_GUESTLIST = /* GraphQL */ `
@@ -122,6 +130,61 @@ export type ItemResult = {
   status: string;
   dates: Array<{ id: string; name?: string | null }>;
   targetGuestlists: Array<{ id: string; name?: string; status?: string }>;
+};
+
+export type ItemScenarioUser = Awaited<ReturnType<typeof registerGraphQLUser>>;
+
+export type ItemScenario = {
+  owner: ItemScenarioUser;
+  workspaceId: string;
+  event: { id: string };
+  dates: Array<{ id: string }>;
+  guestlists: Array<{ id: string }>;
+};
+
+export type ItemScenarioOptions = {
+  owner?: ItemScenarioUser;
+  workspace?: "free" | "pro";
+  workspaceName?: string;
+  eventName?: string;
+  dates?: readonly Omit<TestEventDateInput, "eventId">[];
+  guestlists?: readonly string[];
+};
+
+/** Creates the common owner/workspace/event/date/guestlist setup used by item resolver tests. */
+export const createItemScenario = async (
+  testApp: TestApp,
+  options: ItemScenarioOptions = {},
+): Promise<ItemScenario> => {
+  const owner = options.owner ?? (await registerGraphQLUser(testApp.app));
+  const workspaceId =
+    options.workspace === "pro"
+      ? await createProGraphQLWorkspace(testApp, owner.auth)
+      : await createGraphQLWorkspace(
+          testApp.app,
+          owner.auth,
+          options.workspaceName,
+        );
+  const event = await createGraphQLEvent(testApp.app, owner.auth, {
+    workspaceId,
+    ...(options.eventName !== undefined ? { name: options.eventName } : {}),
+  });
+  const dates: ItemScenario["dates"] = [];
+  for (const date of options.dates ?? []) {
+    dates.push(
+      await createGraphQLEventDate(testApp.app, owner.auth, {
+        eventId: event.id,
+        ...date,
+      }),
+    );
+  }
+  const guestlists: ItemScenario["guestlists"] = [];
+  for (const name of options.guestlists ?? []) {
+    guestlists.push(
+      await createGraphQLGuestlist(testApp, owner.auth, event.id, name),
+    );
+  }
+  return { owner, workspaceId, event, dates, guestlists };
 };
 
 export const createGraphQLGuestlist = async (

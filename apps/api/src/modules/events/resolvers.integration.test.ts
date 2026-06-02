@@ -12,6 +12,10 @@ import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
 import {
+  activateGraphQLEvent,
+  postActivateGraphQLEvent,
+} from "@test/helpers/events";
+import {
   type AuthHeaders,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
@@ -34,12 +38,6 @@ const CREATE_EVENT = /* GraphQL */ `
 const UPDATE_EVENT = /* GraphQL */ `
   mutation UE($eventId: ID!, $input: UpdateEventInput!) {
     updateEvent(eventId: $eventId, input: $input) { id name }
-  }
-`;
-
-const ACTIVATE_EVENT = /* GraphQL */ `
-  mutation AE($eventId: ID!) {
-    activateEvent(eventId: $eventId) { id status }
   }
 `;
 
@@ -232,11 +230,8 @@ describeWithTestApp("event resolvers", (getTestApp) => {
       name: "Empty",
     });
 
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: me.auth,
+    const body = await postActivateGraphQLEvent(testApp.app, me.auth, {
+      eventId,
     });
     expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
@@ -257,13 +252,7 @@ describeWithTestApp("event resolvers", (getTestApp) => {
       updatedBy: me.id,
     });
 
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: me.auth,
-    });
-    expectNoGraphQLErrors(body);
+    await activateGraphQLEvent(testApp.app, me.auth, { eventId });
 
     const db = testApp.getDb();
     const rows = await db

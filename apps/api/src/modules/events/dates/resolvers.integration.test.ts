@@ -1,6 +1,10 @@
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
-import { createGraphQLEvent } from "@test/helpers/events";
+import {
+  activateGraphQLEvent,
+  createGraphQLEvent,
+  removeGraphQLEventDate,
+} from "@test/helpers/events";
 import {
   type AuthHeaders,
   createGraphQLWorkspace,
@@ -28,20 +32,10 @@ const UPDATE_EVENT_DATE = /* GraphQL */ `
   }
 `;
 
-const REMOVE_EVENT_DATE = /* GraphQL */ `
-  mutation RED($eventDateId: ID!) {
-    removeEventDate(eventDateId: $eventDateId)
-  }
-`;
-
 const EVENT_DATES_QUERY = /* GraphQL */ `
   query EDs($eventId: ID!) {
     eventDates(eventId: $eventId) { id startsAt name }
   }
-`;
-
-const ACTIVATE_EVENT = /* GraphQL */ `
-  mutation AE($eventId: ID!) { activateEvent(eventId: $eventId) { id } }
 `;
 
 const ARCHIVE_EVENT = /* GraphQL */ `
@@ -196,11 +190,8 @@ describeWithTestApp("event date resolvers", (getTestApp) => {
     });
     const dateId = created.data?.createEventDate.id ?? "";
 
-    const body = await postGraphQL<{ removeEventDate: string }>({
-      app: testApp.app,
-      query: REMOVE_EVENT_DATE,
-      variables: { eventDateId: dateId },
-      headers: me.auth,
+    const body = await removeGraphQLEventDate(testApp.app, me.auth, {
+      eventDateId: dateId,
     });
     expectNoGraphQLErrors(body);
     expect(body.data?.removeEventDate).toBe(dateId);
@@ -222,18 +213,10 @@ describeWithTestApp("event date resolvers", (getTestApp) => {
     });
     const dateId = created.data?.createEventDate.id ?? "";
 
-    await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: me.auth,
-    });
+    await activateGraphQLEvent(testApp.app, me.auth, { eventId });
 
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: REMOVE_EVENT_DATE,
-      variables: { eventDateId: dateId },
-      headers: me.auth,
+    const body = await removeGraphQLEventDate(testApp.app, me.auth, {
+      eventDateId: dateId,
     });
     expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
@@ -251,12 +234,7 @@ describeWithTestApp("event date resolvers", (getTestApp) => {
       },
       headers: me.auth,
     });
-    await postGraphQL({
-      app: testApp.app,
-      query: ACTIVATE_EVENT,
-      variables: { eventId },
-      headers: me.auth,
-    });
+    await activateGraphQLEvent(testApp.app, me.auth, { eventId });
     await postGraphQL({
       app: testApp.app,
       query: ARCHIVE_EVENT,
