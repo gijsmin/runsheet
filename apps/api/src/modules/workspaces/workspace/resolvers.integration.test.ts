@@ -10,6 +10,7 @@ import {
   createGraphQLWorkspaceRecord,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
+  postCreateGraphQLWorkspace,
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
@@ -17,12 +18,6 @@ import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, desc, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
-
-const CREATE_WORKSPACE = /* GraphQL */ `
-  mutation CW($input: CreateWorkspaceInput!) {
-    createWorkspace(input: $input) { id name slug }
-  }
-`;
 
 const UPDATE_WORKSPACE = /* GraphQL */ `
   mutation UW($workspaceId: ID!, $input: UpdateWorkspaceInput!) {
@@ -107,18 +102,14 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
 
   it("createWorkspace rejects supplied slug collision with SLUG_TAKEN", async () => {
     const me = await registerGraphQLUser(testApp.app);
-    await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "First", slug: "abcd" } },
-      headers: me.auth,
+    await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "First",
+      slug: "abcd",
     });
 
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: { input: { name: "Second", slug: "abcd" } },
-      headers: me.auth,
+    const body = await postCreateGraphQLWorkspace(testApp.app, me.auth, {
+      name: "Second",
+      slug: "abcd",
     });
 
     expectGraphQLErrorCode(body, "SLUG_TAKEN");

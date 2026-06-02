@@ -170,19 +170,25 @@ export type CreateGraphQLWorkspaceInput = {
 };
 
 /** Creates a workspace via GraphQL and returns the workspace fields most integration tests assert against. */
-export const createGraphQLWorkspaceRecord = async (
+export const postCreateGraphQLWorkspace = (
   app: TestApp["app"],
   auth: AuthHeaders,
   input: CreateGraphQLWorkspaceInput = {},
-): Promise<GraphQLWorkspaceRecord> => {
-  const body = await postGraphQL<{
-    createWorkspace: GraphQLWorkspaceRecord;
-  }>({
+): Promise<GraphQLBody<{ createWorkspace: GraphQLWorkspaceRecord }>> =>
+  postGraphQL<{ createWorkspace: GraphQLWorkspaceRecord }>({
     app,
     query: CREATE_WORKSPACE,
     variables: { input: { ...input, name: input.name ?? "Acme" } },
     headers: auth,
   });
+
+/** Creates a workspace via GraphQL and returns the workspace fields most integration tests assert against. */
+export const createGraphQLWorkspaceRecord = async (
+  app: TestApp["app"],
+  auth: AuthHeaders,
+  input: CreateGraphQLWorkspaceInput = {},
+): Promise<GraphQLWorkspaceRecord> => {
+  const body = await postCreateGraphQLWorkspace(app, auth, input);
   expectNoGraphQLErrors(body);
   const workspace = body.data?.createWorkspace;
   if (!workspace) throw new Error("createGraphQLWorkspaceRecord failed");

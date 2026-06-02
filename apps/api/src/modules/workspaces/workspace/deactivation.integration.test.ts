@@ -17,8 +17,10 @@ import {
   createActiveGraphQLEvent,
 } from "@test/helpers/events";
 import {
+  createGraphQLWorkspaceRecord,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
+  postCreateGraphQLWorkspace,
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
@@ -28,12 +30,6 @@ import { beforeEach, expect, it } from "vitest";
 import { normalizeEmail } from "@/modules/auth/helpers/email";
 import { seedSystemData } from "@/modules/seed-data/system";
 import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
-
-const CREATE_WORKSPACE = /* GraphQL */ `
-  mutation CW($input: CreateWorkspaceInput!) {
-    createWorkspace(input: $input) { id slug }
-  }
-`;
 
 const DEACTIVATE_WORKSPACE = /* GraphQL */ `
   mutation Deactivate($workspaceId: ID!, $input: DeactivateWorkspaceInput) {
@@ -550,13 +546,9 @@ describeWithTestApp("workspace deactivation", (getTestApp) => {
 
     await deactivate(testApp, owner.auth, workspace.id);
 
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: CREATE_WORKSPACE,
-      variables: {
-        input: { name: "Replacement", slug: workspace.slug },
-      },
-      headers: owner.auth,
+    const body = await postCreateGraphQLWorkspace(testApp.app, owner.auth, {
+      name: "Replacement",
+      slug: workspace.slug,
     });
     expectGraphQLErrorCode(body, "SLUG_TAKEN");
   });
@@ -601,18 +593,7 @@ const createWorkspace = async (
   auth: { cookie: string },
   input: { name: string; slug?: string },
 ): Promise<{ id: string; slug: string }> => {
-  const body = await postGraphQL<{
-    createWorkspace: { id: string; slug: string };
-  }>({
-    app: testApp.app,
-    query: CREATE_WORKSPACE,
-    variables: { input },
-    headers: auth,
-  });
-  expectNoGraphQLErrors(body);
-  const row = body.data?.createWorkspace;
-  if (!row) throw new Error("createWorkspace failed");
-  return row;
+  return createGraphQLWorkspaceRecord(testApp.app, auth, input);
 };
 
 const deactivate = async (
