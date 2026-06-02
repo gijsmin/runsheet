@@ -1,24 +1,9 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useRef } from "react";
 import { useMediaQuery } from "../../hooks/use-media-query";
 import { cn } from "../../lib/utils";
 import { useDataTableFlatItems } from "../hooks/use-data-table-flat-items";
-import { useVirtualizedScroll } from "../hooks/use-virtualized-scroll";
-import {
-  DEFAULT_ESTIMATE_GROUP_HEADER_HEIGHT,
-  DEFAULT_ESTIMATE_ROW_HEIGHT,
-  DEFAULT_VIRTUALIZATION_OVERSCAN,
-} from "../lib/constants";
+import { useGeneratedTableVirtualizer } from "../hooks/use-generated-table-virtualizer";
 import { resolveGeneratedTableRenderPlan } from "../lib/render-plan";
 import type { DataTableInstance } from "../lib/types";
-import {
-  getFlatItemKey,
-  hasResultSetChanged,
-  isApproachingEnd,
-  resolveLastVisibleIndex,
-  resolveResultSetKey,
-  shouldRenderAllRows,
-} from "../lib/virtualization";
 import { useDataTableRootContext } from "./data-table-context";
 import {
   getGridTemplateColumns,
@@ -188,84 +173,19 @@ const VirtualizedDesktopTable = <TRow, TSort extends string>({
   loadMoreEnabled?: boolean | undefined;
 }) => {
   const { variant } = useDataTableRootContext();
-  const config = instance.virtualization;
-  const { flatItems, grouping } = useDataTableFlatItems(instance);
-  const hasFlatItems = flatItems.length > 0;
   const isPresentationList = instance.showHeader === false;
-
-  const externalScrollRef = config?.scrollContainerRef;
-  const resultSetKey = resolveResultSetKey(config?.resultSetKey);
-  const { internalScrollRef, rowGroupRef, scrollElement, scrollMargin } =
-    useVirtualizedScroll({ externalRef: externalScrollRef, resultSetKey });
-  const getScrollElement = useCallback(() => scrollElement, [scrollElement]);
-
-  const estimateRowHeight =
-    config?.estimateRowHeight ?? DEFAULT_ESTIMATE_ROW_HEIGHT;
-  const estimateGroupHeaderHeight =
-    config?.estimateGroupHeaderHeight ?? DEFAULT_ESTIMATE_GROUP_HEADER_HEIGHT;
-  const overscan = config?.overscan ?? DEFAULT_VIRTUALIZATION_OVERSCAN;
-
-  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
-    count: flatItems.length,
-    getScrollElement,
-    estimateSize: (index) =>
-      flatItems[index]?.type === "group"
-        ? estimateGroupHeaderHeight
-        : estimateRowHeight,
-    overscan,
-    scrollMargin,
-    enabled: config?.enabled === true,
-    getItemKey: (index) => getFlatItemKey(flatItems, index),
-  });
-
-  // Reset measurement cache + scroll only when the result set actually changes.
-  const previousResultSetKey = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (hasResultSetChanged(previousResultSetKey.current, resultSetKey)) {
-      virtualizer.scrollToOffset(0);
-      virtualizer.measure();
-    }
-    previousResultSetKey.current = resultSetKey;
-  }, [resultSetKey, virtualizer]);
-
-  const virtualItems = virtualizer.getVirtualItems();
-
-  // Render every loaded row only when there is genuinely no scroll element
-  // (SSR/tests/first paint). Once an element is resolved we trust the
-  // virtualizer's window, even if it is transiently empty for one pass.
-  const renderAll = shouldRenderAllRows({
-    hasScrollElement: scrollElement !== null,
-    itemCount: flatItems.length,
-  });
-
-  // Surface the load-more signal as the window nears the end of loaded rows.
-  const lastVisibleIndex = resolveLastVisibleIndex({
+  const {
+    flatItems,
+    grouping,
+    hasFlatItems,
+    externalScrollRef,
+    internalScrollRef,
+    rowGroupRef,
     renderAll,
-    itemCount: flatItems.length,
-    lastVirtualIndex: virtualItems[virtualItems.length - 1]?.index,
-  });
-  const onApproachingEnd = config?.onApproachingEnd;
-  useEffect(() => {
-    if (!loadMoreEnabled) return;
-    if (!onApproachingEnd) return;
-    if (
-      isApproachingEnd({
-        lastVisibleIndex,
-        itemCount: flatItems.length,
-        hasMore: config?.hasMore === true,
-        threshold: config?.loadMoreThreshold,
-      })
-    ) {
-      onApproachingEnd();
-    }
-  }, [
-    lastVisibleIndex,
-    flatItems.length,
-    config?.hasMore,
-    config?.loadMoreThreshold,
-    loadMoreEnabled,
-    onApproachingEnd,
-  ]);
+    scrollMargin,
+    virtualizer,
+    virtualItems,
+  } = useGeneratedTableVirtualizer({ instance, loadMoreEnabled });
 
   if (!hasFlatItems) return null;
 
@@ -414,77 +334,18 @@ const VirtualizedMobileList = <TRow, TSort extends string>({
   loadMoreEnabled?: boolean | undefined;
 }) => {
   const { variant } = useDataTableRootContext();
-  const config = instance.virtualization;
-  const { flatItems, grouping } = useDataTableFlatItems(instance);
-  const hasFlatItems = flatItems.length > 0;
-
-  const externalScrollRef = config?.scrollContainerRef;
-  const resultSetKey = resolveResultSetKey(config?.resultSetKey);
-  const { internalScrollRef, rowGroupRef, scrollElement, scrollMargin } =
-    useVirtualizedScroll({ externalRef: externalScrollRef, resultSetKey });
-  const getScrollElement = useCallback(() => scrollElement, [scrollElement]);
-
-  const estimateRowHeight =
-    config?.estimateRowHeight ?? DEFAULT_ESTIMATE_ROW_HEIGHT;
-  const estimateGroupHeaderHeight =
-    config?.estimateGroupHeaderHeight ?? DEFAULT_ESTIMATE_GROUP_HEADER_HEIGHT;
-  const overscan = config?.overscan ?? DEFAULT_VIRTUALIZATION_OVERSCAN;
-
-  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
-    count: flatItems.length,
-    getScrollElement,
-    estimateSize: (index) =>
-      flatItems[index]?.type === "group"
-        ? estimateGroupHeaderHeight
-        : estimateRowHeight,
-    overscan,
-    scrollMargin,
-    enabled: config?.enabled === true,
-    getItemKey: (index) => getFlatItemKey(flatItems, index),
-  });
-
-  const previousResultSetKey = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (hasResultSetChanged(previousResultSetKey.current, resultSetKey)) {
-      virtualizer.scrollToOffset(0);
-      virtualizer.measure();
-    }
-    previousResultSetKey.current = resultSetKey;
-  }, [resultSetKey, virtualizer]);
-
-  const virtualItems = virtualizer.getVirtualItems();
-  const renderAll = shouldRenderAllRows({
-    hasScrollElement: scrollElement !== null,
-    itemCount: flatItems.length,
-  });
-
-  const lastVisibleIndex = resolveLastVisibleIndex({
+  const {
+    flatItems,
+    grouping,
+    hasFlatItems,
+    externalScrollRef,
+    internalScrollRef,
+    rowGroupRef,
     renderAll,
-    itemCount: flatItems.length,
-    lastVirtualIndex: virtualItems[virtualItems.length - 1]?.index,
-  });
-  const onApproachingEnd = config?.onApproachingEnd;
-  useEffect(() => {
-    if (!loadMoreEnabled) return;
-    if (!onApproachingEnd) return;
-    if (
-      isApproachingEnd({
-        lastVisibleIndex,
-        itemCount: flatItems.length,
-        hasMore: config?.hasMore === true,
-        threshold: config?.loadMoreThreshold,
-      })
-    ) {
-      onApproachingEnd();
-    }
-  }, [
-    lastVisibleIndex,
-    flatItems.length,
-    config?.hasMore,
-    config?.loadMoreThreshold,
-    loadMoreEnabled,
-    onApproachingEnd,
-  ]);
+    scrollMargin,
+    virtualizer,
+    virtualItems,
+  } = useGeneratedTableVirtualizer({ instance, loadMoreEnabled });
 
   if (!hasFlatItems) return null;
 
