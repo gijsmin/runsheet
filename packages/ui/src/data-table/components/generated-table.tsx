@@ -1,21 +1,17 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type * as React from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { useMediaQuery } from "../../hooks/use-media-query";
 import { cn } from "../../lib/utils";
 import { useDataTableFlatItems } from "../hooks/use-data-table-flat-items";
-import type { DataTableGroupingState } from "../hooks/use-data-table-grouping";
 import { useVirtualizedScroll } from "../hooks/use-virtualized-scroll";
 import {
   DEFAULT_ESTIMATE_GROUP_HEADER_HEIGHT,
   DEFAULT_ESTIMATE_ROW_HEIGHT,
   DEFAULT_VIRTUALIZATION_OVERSCAN,
 } from "../lib/constants";
-import { buildGroupAccessibleLabel } from "../lib/grouping";
 import { resolveGeneratedTableRenderPlan } from "../lib/render-plan";
 import type { DataTableInstance } from "../lib/types";
 import {
-  type DataTableFlatItem,
   getFlatItemKey,
   hasResultSetChanged,
   isApproachingEnd,
@@ -24,7 +20,6 @@ import {
   shouldRenderAllRows,
 } from "../lib/virtualization";
 import { useDataTableRootContext } from "./data-table-context";
-import { GroupHeader } from "./data-table-group";
 import {
   getGridTemplateColumns,
   getMobileListSurfaceClassName,
@@ -36,6 +31,10 @@ import {
   GeneratedRow,
   VirtualRow,
 } from "./generated-desktop-row";
+import {
+  GeneratedGroupHeader,
+  VirtualGroupHeader,
+} from "./generated-group-row";
 import { GeneratedMobileRow, VirtualMobileRow } from "./generated-mobile-row";
 
 /** Generated table renderer for configured DataTable instances. */
@@ -563,125 +562,6 @@ const VirtualizedMobileList = <TRow, TSort extends string>({
               })}
         </div>
       </div>
-    </div>
-  );
-};
-
-type GroupFlatItem = Extract<DataTableFlatItem<unknown>, { type: "group" }>;
-
-/**
- * Resolves a group header's content from the instance grouping config. Returns
- * either the consumer's `renderGroupHeader` output or the default `GroupHeader`
- * built from `DataTableGroupMeta`. Collapse/keyboard/a11y are wired here so both
- * paths drive the same toggle. Domain-neutral: labels, tone, icon, action, and
- * count all come from the config — DataTable knows no statuses. Not a hook (no
- * React state); a pure render helper invoked by the group-header components.
- */
-const renderGroupHeaderContent = <TRow, TSort extends string>(
-  item: GroupFlatItem,
-  instance: DataTableInstance<TRow, TSort>,
-  grouping: DataTableGroupingState,
-): React.ReactNode => {
-  const config = instance.grouping;
-  if (!config) return null;
-
-  const label = config.getGroupLabel(item.groupKey);
-  const meta = config.getGroupMeta?.(item.groupKey) ?? {};
-  const count = meta.count ?? item.count;
-  const toggle = () => grouping.toggle(item.groupKey);
-
-  if (config.renderGroupHeader) {
-    return config.renderGroupHeader({
-      groupKey: item.groupKey,
-      label,
-      meta: { ...meta, count },
-      isExpanded: item.isExpanded,
-      collapsible: grouping.collapsible,
-      toggle,
-    });
-  }
-
-  return (
-    <GroupHeader
-      title={label}
-      count={count}
-      tone={meta.tone}
-      icon={meta.icon}
-      action={meta.action}
-      collapsible={grouping.collapsible}
-      isExpanded={item.isExpanded}
-      onToggle={toggle}
-      ariaLabel={buildGroupAccessibleLabel(label, count)}
-    />
-  );
-};
-
-/** Static group header rendered inside the rowgroup (non-virtualized paths). */
-const GeneratedGroupHeader = <TRow, TSort extends string>({
-  item,
-  instance,
-  grouping,
-}: {
-  item: GroupFlatItem;
-  instance: DataTableInstance<TRow, TSort>;
-  grouping: DataTableGroupingState;
-}) => {
-  const content = renderGroupHeaderContent(item, instance, grouping);
-
-  // Presentation wrapper: the group header is a sectioning control, not a grid
-  // row with cells. The interactive semantics (toggle, aria-expanded, label)
-  // live on the inner button rendered by `GroupHeader`.
-  return (
-    <div
-      role="presentation"
-      data-slot="data-table-group-row"
-      data-group-key={item.groupKey}
-    >
-      {content}
-    </div>
-  );
-};
-
-/**
- * Absolutely-positioned group header for the virtualized paths. Mirrors
- * `VirtualRow` positioning (transform + `measureElement`) so a group header's
- * real height is measured alongside the rows it precedes.
- */
-const VirtualGroupHeader = <TRow, TSort extends string>({
-  item,
-  instance,
-  grouping,
-  start,
-  measureElement,
-  index,
-}: {
-  item: GroupFlatItem;
-  instance: DataTableInstance<TRow, TSort>;
-  grouping: DataTableGroupingState;
-  start: number;
-  measureElement: (node: HTMLElement | null) => void;
-  index: number;
-}) => {
-  const content = renderGroupHeaderContent(item, instance, grouping);
-
-  // Presentation wrapper (see GeneratedGroupHeader): semantics live on the
-  // inner button; this element only positions and measures the header.
-  return (
-    <div
-      ref={measureElement}
-      role="presentation"
-      data-slot="data-table-group-row"
-      data-group-key={item.groupKey}
-      data-index={index}
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        transform: `translateY(${start}px)`,
-      }}
-    >
-      {content}
     </div>
   );
 };
