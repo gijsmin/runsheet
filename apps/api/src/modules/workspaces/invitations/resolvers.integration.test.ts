@@ -1,10 +1,7 @@
-import type { Db } from "@runsheet/database";
 import {
   activityLog,
   eventMemberships,
   roles,
-  users,
-  type WorkspaceInvitationEventGrant,
   workspaceInvitations,
   workspaceMemberships,
 } from "@runsheet/database";
@@ -18,112 +15,18 @@ import {
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
+import {
+  ACCEPT_WORKSPACE_INVITATION_MUTATION,
+  getUserEmail,
+  INVITE_WORKSPACE_MEMBER_MUTATION,
+  insertInvitationWithToken,
+  LIST_WORKSPACE_INVITATIONS_QUERY,
+  REVOKE_WORKSPACE_INVITATION_MUTATION,
+} from "@test/helpers/invitations";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { normalizeEmail } from "@/modules/auth/helpers/email";
 import { seedSystemData } from "@/modules/seed-data/system";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
-
-const INVITE_MUTATION = /* GraphQL */ `
-  mutation Invite($workspaceId: ID!, $input: InviteWorkspaceMemberInput!) {
-    inviteWorkspaceMember(workspaceId: $workspaceId, input: $input) {
-      invitation {
-        id email status expiresAt
-        role { id }
-        eventAccessSummary { allEvents specificEventCount }
-        eventGrants {
-          event { id }
-          role { id }
-          grantedBy { id }
-          createdAt
-        }
-        workspace { id }
-        invitedBy { id }
-        acceptedBy { id }
-      }
-      emailSent
-    }
-  }
-`;
-
-const ACCEPT_MUTATION = /* GraphQL */ `
-  mutation Accept($input: AcceptWorkspaceInvitationInput!) {
-    acceptWorkspaceInvitation(input: $input) {
-      id
-      status
-      user { id }
-      role { id }
-      workspace { id }
-    }
-  }
-`;
-
-const REVOKE_MUTATION = /* GraphQL */ `
-  mutation Revoke($invitationId: ID!) {
-    revokeWorkspaceInvitation(invitationId: $invitationId) {
-      id status revokedAt
-    }
-  }
-`;
-
-const LIST_QUERY = /* GraphQL */ `
-  query List(
-    $workspaceId: ID!
-    $includeAccepted: Boolean
-    $includeRevoked: Boolean
-  ) {
-    workspaceInvitations(
-      workspaceId: $workspaceId
-      includeAccepted: $includeAccepted
-      includeRevoked: $includeRevoked
-    ) { id email status }
-  }
-`;
-
-/** Inserts a workspace_invitations row with a known raw token so accept tests can drive the resolver with a real GraphQL `token` argument. Only the hash is persisted. */
-const insertInvitationWithToken = async (
-  db: Db,
-  args: {
-    workspaceId: string;
-    email: string;
-    roleId: string;
-    invitedBy: string;
-    rawToken: string;
-    expiresAt?: Date;
-    acceptedAt?: Date | null;
-    acceptedBy?: string | null;
-    revokedAt?: Date | null;
-    eventGrants?: WorkspaceInvitationEventGrant[];
-  },
-) => {
-  const rows = await db
-    .insert(workspaceInvitations)
-    .values({
-      workspaceId: args.workspaceId,
-      email: normalizeEmail(args.email),
-      roleId: args.roleId,
-      invitedBy: args.invitedBy,
-      tokenHash: hashInvitationToken(args.rawToken),
-      expiresAt:
-        args.expiresAt ?? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-      acceptedAt: args.acceptedAt ?? null,
-      acceptedBy: args.acceptedBy ?? null,
-      revokedAt: args.revokedAt ?? null,
-      eventGrants: args.eventGrants ?? [],
-    })
-    .returning();
-  const row = rows[0];
-  if (!row) throw new Error("insertInvitationWithToken: insert returned none");
-  return row;
-};
-
-const getUserEmail = async (db: Db, userId: string): Promise<string> => {
-  const rows = await db.select().from(users).where(eq(users.id, userId));
-  const email = rows[0]?.email;
-  if (!email) throw new Error("getUserEmail: missing user");
-  return email;
-};
 
 describeWithTestApp("invitation resolvers", (getTestApp) => {
   let testApp: TestApp;
@@ -148,7 +51,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       };
     }>({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: { email: "Invitee@example.com", roleId: viewerRole.id },
@@ -228,7 +131,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       };
     }>({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: {
@@ -303,7 +206,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: {
@@ -326,7 +229,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: { email: "e@example.com", roleId: eventRole.id },
@@ -355,7 +258,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: { email: "e@example.com", roleId: customRoleId },
@@ -384,7 +287,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsA,
         input: { email: "e@example.com", roleId: customRoleId },
@@ -411,7 +314,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: { email: "e@example.com", roleId: ownerRole.id },
@@ -448,7 +351,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: {
@@ -477,7 +380,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: {
@@ -501,7 +404,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       inviteWorkspaceMember: { invitation: { id: string } };
     }>({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: { email: "again@example.com", roleId: viewerRole.id },
@@ -514,7 +417,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       inviteWorkspaceMember: { invitation: { id: string } };
     }>({
       app: testApp.app,
-      query: INVITE_MUTATION,
+      query: INVITE_WORKSPACE_MEMBER_MUTATION,
       variables: {
         workspaceId: wsId,
         input: { email: "again@example.com", roleId: viewerRole.id },
@@ -582,7 +485,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       };
     }>({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "A".repeat(24) } },
       headers: invitee.auth,
     });
@@ -668,7 +571,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       acceptWorkspaceInvitation: { id: string; status: string };
     }>({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "B".repeat(24) } },
       headers: invitee.auth,
     });
@@ -725,7 +628,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const first = await postGraphQL({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "C".repeat(24) } },
       headers: invitee.auth,
     });
@@ -733,7 +636,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const second = await postGraphQL({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "C".repeat(24) } },
       headers: invitee.auth,
     });
@@ -770,7 +673,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "D".repeat(24) } },
       headers: invitee.auth,
     });
@@ -796,7 +699,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "E".repeat(24) } },
       headers: invitee.auth,
     });
@@ -820,7 +723,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: ACCEPT_MUTATION,
+      query: ACCEPT_WORKSPACE_INVITATION_MUTATION,
       variables: { input: { token: "F".repeat(24) } },
       headers: invitee.auth,
     });
@@ -846,7 +749,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
 
     const body = await postGraphQL({
       app: testApp.app,
-      query: REVOKE_MUTATION,
+      query: REVOKE_WORKSPACE_INVITATION_MUTATION,
       variables: { invitationId: invitation.id },
       headers: owner.auth,
     });
@@ -871,7 +774,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       revokeWorkspaceInvitation: { id: string; status: string };
     }>({
       app: testApp.app,
-      query: REVOKE_MUTATION,
+      query: REVOKE_WORKSPACE_INVITATION_MUTATION,
       variables: { invitationId: invitation.id },
       headers: owner.auth,
     });
@@ -948,7 +851,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       workspaceInvitations: Array<{ email: string; status: string }>;
     }>({
       app: testApp.app,
-      query: LIST_QUERY,
+      query: LIST_WORKSPACE_INVITATIONS_QUERY,
       variables: {
         workspaceId: wsId,
         includeAccepted: true,
@@ -969,7 +872,7 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
       workspaceInvitations: Array<{ email: string; status: string }>;
     }>({
       app: testApp.app,
-      query: LIST_QUERY,
+      query: LIST_WORKSPACE_INVITATIONS_QUERY,
       variables: { workspaceId: wsId },
       headers: owner.auth,
     });
