@@ -3,11 +3,11 @@ import type { DbClient } from "../types";
 export {
   decodeAttendeesCursor,
   encodeAttendeesCursor,
-} from "./attendees.cursor";
+} from "./attendees/cursor";
 
-import { createAttendeesNumberingRepository } from "./attendees.numbering";
-import { createAttendeesReadRepository } from "./attendees.read";
-import { createAttendeesWriteRepository } from "./attendees.write";
+import { createAttendeesNumberingRepository } from "./attendees/numbering";
+import { createAttendeesReadRepository } from "./attendees/read";
+import { createAttendeesWriteRepository } from "./attendees/write";
 
 export type {
   AttendeeStatusCountRow,
@@ -17,7 +17,7 @@ export type {
   CreateAttendeeInput,
   ListAttendeesFilter,
   UpdateAttendeeInput,
-} from "./attendees.types";
+} from "./attendees/types";
 
 export type AttendeesRepository = ReturnType<typeof createAttendeesRepository>;
 

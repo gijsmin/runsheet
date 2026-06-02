@@ -1,7 +1,7 @@
 import type {
   AttendeesConnectionCursor,
   SerializedAttendeesCursor,
-} from "./attendees.types";
+} from "./types";
 
 /** Encodes the grouped-listing keyset cursor as an opaque URL-safe base64 string. */
 export const encodeAttendeesCursor = (

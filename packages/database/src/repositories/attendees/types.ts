@@ -1,5 +1,5 @@
-import type { AttendeeStatus } from "../enums";
-import type { Attendee, NewAttendee } from "../schema";
+import type { AttendeeStatus } from "../../enums";
+import type { Attendee, NewAttendee } from "../../schema";
 
 export type CreateAttendeeInput = Pick<
   NewAttendee,

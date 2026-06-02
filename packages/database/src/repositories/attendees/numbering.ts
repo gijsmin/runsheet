@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import { attendees } from "../schema";
-import type { DbClient } from "../types";
+import { attendees } from "../../schema";
+import type { DbClient } from "../../types";
 
 /** Repository fragment for event-scoped attendee display-number allocation. */
 export const createAttendeesNumberingRepository = (db: DbClient) => ({

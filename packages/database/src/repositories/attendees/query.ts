@@ -1,10 +1,7 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { type AttendeeStatus, attendeeStatusValues } from "../enums";
-import { type Attendee, attendees } from "../schema";
-import type {
-  AttendeesConnectionCursor,
-  ListAttendeesFilter,
-} from "./attendees.types";
+import { type AttendeeStatus, attendeeStatusValues } from "../../enums";
+import { type Attendee, attendees } from "../../schema";
+import type { AttendeesConnectionCursor, ListAttendeesFilter } from "./types";
 
 // Default grouped listing order (pending -> approved -> declined) used by the
 // event connection; tie-broken by display_number then id for stable pagination.

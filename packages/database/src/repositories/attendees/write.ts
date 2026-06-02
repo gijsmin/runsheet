@@ -1,11 +1,8 @@
 import { eq } from "drizzle-orm";
-import { throwRepoInvariant } from "../errors";
-import { type Attendee, attendees, type NewAttendee } from "../schema";
-import type { DbClient } from "../types";
-import type {
-  CreateAttendeeInput,
-  UpdateAttendeeInput,
-} from "./attendees.types";
+import { throwRepoInvariant } from "../../errors";
+import { type Attendee, attendees, type NewAttendee } from "../../schema";
+import type { DbClient } from "../../types";
+import type { CreateAttendeeInput, UpdateAttendeeInput } from "./types";
 
 /** Repository fragment for attendee creation and lifecycle writes. */
 export const createAttendeesWriteRepository = (db: DbClient) => ({

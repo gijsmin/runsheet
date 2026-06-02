@@ -1,21 +1,21 @@
 import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
-import type { AttendeeStatus } from "../enums";
-import { type Attendee, attendees } from "../schema";
-import type { DbClient } from "../types";
-import { encodeAttendeesCursor } from "./attendees.cursor";
+import type { AttendeeStatus } from "../../enums";
+import { type Attendee, attendees } from "../../schema";
+import type { DbClient } from "../../types";
+import { encodeAttendeesCursor } from "./cursor";
 import {
   buildAfterCursorPredicate,
   buildListFilters,
   isAttendeeStatus,
   statusGroupOrder,
   toAttendeesCursor,
-} from "./attendees.query";
+} from "./query";
 import type {
   AttendeeStatusCountRow,
   AttendeesConnectionArgs,
   AttendeesConnectionPage,
   ListAttendeesFilter,
-} from "./attendees.types";
+} from "./types";
 
 /** Repository fragment for attendee read models, connections, and counts. */
 export const createAttendeesReadRepository = (db: DbClient) => ({
