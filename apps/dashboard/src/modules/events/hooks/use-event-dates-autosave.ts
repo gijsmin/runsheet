@@ -3,6 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { coerceAppError } from "@/lib/app-error";
 import { useEventDates } from "@/modules/events/api/use-event-dates";
 import {
+  COMMIT_DEBOUNCE_MS,
+  clearCommitTimers,
+  createCommittedSignatureMap,
+  getLockedRemoveRowId,
+  makeEventDateDraftId,
+  seedEventDateDrafts,
+} from "@/modules/events/hooks/use-event-dates-autosave/helpers";
+import {
   type EventDateChipKind,
   getChipRowDefaults,
 } from "@/modules/events/lib/event-date-chip";
@@ -11,16 +19,11 @@ import {
   draftToInput,
   type EventDateDraft,
   type EventDateRecord,
-  recordsToDrafts,
 } from "@/modules/events/lib/event-date-draft";
 import {
   mapEventDateError,
-  sortEventDates,
   validateEventDateRow,
 } from "@/modules/events/lib/event-date-form";
-
-/** Delay before an edited row is persisted, so picking dates/times settles first. */
-const COMMIT_DEBOUNCE_MS = 600;
 
 type UseEventDatesAutosaveArgs = {
   eventId: string;
@@ -29,12 +32,6 @@ type UseEventDatesAutosaveArgs = {
   dates: readonly EventDateRecord[];
   disabled: boolean;
 };
-
-const makeId = (): string =>
-  `date-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
-
-const seedDrafts = (dates: readonly EventDateRecord[]): EventDateDraft[] =>
-  recordsToDrafts(sortEventDates(dates));
 
 /**
  * Settings → General per-row autosave for event dates. Holds a local draft
@@ -59,7 +56,7 @@ export const useEventDatesAutosave = ({
   });
 
   const [drafts, setDrafts] = useState<EventDateDraft[]>(() =>
-    seedDrafts(dates),
+    seedEventDateDrafts(dates),
   );
   const [errorByRowId, setErrorByRowId] = useState<
     ReadonlyMap<string, TranslationKey>
@@ -69,9 +66,7 @@ export const useEventDatesAutosave = ({
   draftsRef.current = drafts;
   const timersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const inFlightRef = useRef(new Set<string>());
-  const committedSigRef = useRef(
-    new Map(drafts.map((draft) => [draft.id, draftSignature(draft)])),
-  );
+  const committedSigRef = useRef(createCommittedSignatureMap(drafts));
   const seededEventIdRef = useRef(eventId);
   const commitRowRef = useRef<(rowId: string) => Promise<void>>(() =>
     Promise.resolve(),
@@ -159,24 +154,18 @@ export const useEventDatesAutosave = ({
   useEffect(() => {
     if (seededEventIdRef.current === eventId) return;
     seededEventIdRef.current = eventId;
-    const seeded = seedDrafts(dates);
+    const seeded = seedEventDateDrafts(dates);
     setDrafts(seeded);
-    committedSigRef.current = new Map(
-      seeded.map((draft) => [draft.id, draftSignature(draft)]),
-    );
+    committedSigRef.current = createCommittedSignatureMap(seeded);
     setErrorByRowId(new Map());
-    for (const timer of timersRef.current.values()) clearTimeout(timer);
-    timersRef.current.clear();
+    clearCommitTimers(timersRef.current);
     inFlightRef.current.clear();
   }, [eventId, dates]);
 
   // Clear pending commit timers on unmount.
   useEffect(() => {
     const timers = timersRef.current;
-    return () => {
-      for (const timer of timers.values()) clearTimeout(timer);
-      timers.clear();
-    };
+    return () => clearCommitTimers(timers);
   }, []);
 
   const onUpdateRow = useCallback(
@@ -195,7 +184,7 @@ export const useEventDatesAutosave = ({
       setDrafts((rows) => [
         ...rows,
         {
-          id: makeId(),
+          id: makeEventDateDraftId(),
           name: defaults.nameKey ? t(defaults.nameKey) : null,
           isShowDay: defaults.isShowDay,
           startsAt: null,
@@ -213,7 +202,7 @@ export const useEventDatesAutosave = ({
       return [
         ...rows,
         {
-          id: makeId(),
+          id: makeEventDateDraftId(),
           name: source.name,
           isShowDay: source.isShowDay,
           startsAt: source.startsAt,
@@ -252,14 +241,10 @@ export const useEventDatesAutosave = ({
     [removeDate, clearError, setError],
   );
 
-  const persisted = drafts.filter((draft) => draft.serverId);
-  const lockedRemoveRowId =
-    persisted.length === 1 ? persisted[0]?.id : undefined;
-
   return {
     drafts,
     errorByRowId,
-    lockedRemoveRowId,
+    lockedRemoveRowId: getLockedRemoveRowId(drafts),
     saveStatus,
     onUpdateRow,
     onAddPreset,
