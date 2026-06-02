@@ -5,14 +5,13 @@ import {
   canViewWorkspaceMembers,
   canViewWorkspaceRoles,
 } from "@/lib/permissions";
-import {
-  useWorkspaceActivity,
-  type WorkspaceActivityNode,
-} from "@/modules/workspaces/activity/api/use-workspace-activity";
-import type { ActorOption } from "@/modules/workspaces/activity/components/activity-row";
+import { useWorkspaceActivity } from "@/modules/workspaces/activity/api/use-workspace-activity";
 import { WorkspaceActivityView } from "@/modules/workspaces/activity/components/workspace-activity-view";
 import {
-  type ActivityFormatContext,
+  buildActivityActorOptions,
+  buildActivityFormatContext,
+} from "@/modules/workspaces/activity/lib/activity-context";
+import {
   getWorkspaceActivityActiveFilterChips,
   groupActivityByPeriod,
   hasActiveWorkspaceActivityFilters,
@@ -21,7 +20,6 @@ import {
 import { hasInvalidWorkspaceActivityDateRange } from "@/modules/workspaces/activity/lib/activity-search";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useWorkspaceMembers } from "@/modules/workspaces/members/api/use-workspace-members";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 import { useRoles } from "@/modules/workspaces/roles/api/use-roles";
 
 export const WorkspaceActivityPage = ({
@@ -56,7 +54,13 @@ export const WorkspaceActivityPage = ({
     enabled: !invalidDateRange,
   });
   const actorOptions = useMemo(
-    () => buildActorOptions(membersQuery.members, activity.rows, t),
+    () =>
+      buildActivityActorOptions({
+        members: membersQuery.members,
+        rows: activity.rows,
+        systemLabel: t("activity.actor.system"),
+        unknownLabel: t("activity.actor.unknown"),
+      }),
     [activity.rows, membersQuery.members, t],
   );
   const actorOptionsById = useMemo(
@@ -107,85 +111,6 @@ export const WorkspaceActivityPage = ({
       onLoadMore={activity.loadMore}
     />
   );
-};
-
-const buildActorOptions = (
-  members: readonly {
-    id: string;
-    user: {
-      id: string;
-      email: string;
-      firstName?: string | null;
-      lastName?: string | null;
-    };
-  }[],
-  rows: readonly WorkspaceActivityNode[],
-  t: ReturnType<typeof useTranslation>,
-): ActorOption[] => {
-  const options = new Map<string, ActorOption>();
-  for (const member of members) {
-    options.set(member.user.id, {
-      id: member.user.id,
-      label: formatUserName(member.user),
-      membershipId: member.id,
-    });
-  }
-  for (const row of rows) {
-    if (!row.actorUserId || options.has(row.actorUserId)) continue;
-    options.set(row.actorUserId, {
-      id: row.actorUserId,
-      label: formatFallbackActor(row, t),
-      membershipId: null,
-    });
-  }
-  return [...options.values()].sort((left, right) =>
-    left.label.localeCompare(right.label),
-  );
-};
-
-const buildActivityFormatContext = ({
-  invitations,
-  members,
-  roles,
-}: {
-  invitations: readonly {
-    id: string;
-    email: string;
-    role?: { id: string; name: string } | null;
-  }[];
-  members: readonly {
-    id: string;
-    user: {
-      email: string;
-      firstName?: string | null;
-      lastName?: string | null;
-    };
-  }[];
-  roles: readonly { id: string; name: string }[];
-}): ActivityFormatContext => ({
-  invitations: invitations.map((invitation) => ({
-    id: invitation.id,
-    email: invitation.email,
-    role: invitation.role
-      ? { id: invitation.role.id, name: invitation.role.name }
-      : null,
-  })),
-  members: members.map((member) => ({
-    id: member.id,
-    label: formatUserName(member.user),
-  })),
-  roles: roles.map((role) => ({ id: role.id, name: role.name })),
-});
-
-const formatFallbackActor = (
-  row: WorkspaceActivityNode,
-  t: ReturnType<typeof useTranslation>,
-): string => {
-  if (row.actorLabel) return row.actorLabel;
-  if (row.actorUser) return formatUserName(row.actorUser);
-  return row.actorType === "system"
-    ? t("activity.actor.system")
-    : t("activity.actor.unknown");
 };
 
 const getErrorDescription = (
