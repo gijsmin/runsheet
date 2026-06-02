@@ -1,8 +1,5 @@
-import { useTranslation } from "@runsheet/i18n";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { coerceAppError } from "@/lib/app-error";
 import {
   canArchiveGuestlists,
   canCreateGuestlists,
@@ -14,18 +11,11 @@ import {
   canViewGuestlists,
 } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
-import {
-  type CreateCustomFieldInput,
-  type CreateGuestlistInput,
-  type UpdateCustomFieldInput,
-  type UpdateGuestlistInput,
-  useCustomFieldMutations,
-  useGuestlistMutations,
-  useGuestlists,
-} from "@/modules/guestlists/api/use-guestlists";
+import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
 import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
 import { GuestlistsView } from "@/modules/guestlists/components/guestlists-view";
+import { useGuestlistsPageActions } from "@/modules/guestlists/components/use-guestlists-page-actions";
 import {
   guestlistActionWouldDiscardDetails,
   type PendingGuestlistAction,
@@ -41,12 +31,10 @@ import { buildGuestlistsPageModel } from "@/modules/guestlists/lib/guestlists-pa
 import { usePlanCatalog } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import { useWorkspaceBilling } from "@/modules/workspaces/billing/api/use-workspace-billing";
 import { useWorkspaceBillingUsage } from "@/modules/workspaces/billing/api/use-workspace-billing-usage";
-import { parsePlanLimitError } from "@/modules/workspaces/billing/lib/plan-limit-error";
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
 /** Settings → Guestlists container: hooks + URL-driven state; delegates rendering to GuestlistsView. */
 export const GuestlistsPage = () => {
-  const t = useTranslation();
   const workspace = useActiveWorkspace();
   const { event, isArchived } = useActiveEvent();
   const permissions = event.permissions;
@@ -85,8 +73,6 @@ export const GuestlistsPage = () => {
     { includeArchived: true },
     { paused: !canView },
   );
-  const guestlistMutations = useGuestlistMutations(event.id);
-  const fieldMutations = useCustomFieldMutations();
   const usageQuery = useWorkspaceBillingUsage(workspace.id);
   const billingQuery = useWorkspaceBilling(workspace.id);
   const planCatalog = usePlanCatalog();
@@ -169,127 +155,12 @@ export const GuestlistsPage = () => {
     usageQuery.refetch({ requestPolicy: "network-only" });
   };
 
-  const handleMutationError = (error: unknown) => {
-    const planError = parsePlanLimitError(coerceAppError(error));
-    if (planError) {
-      toast.error(t("guestlists.plan.limitToast"));
-      return;
-    }
-    toast.error(t("guestlists.errors.unknown"));
-  };
-
-  const reorderGuestlists = async (guestlistIds: string[]) => {
-    try {
-      await guestlistMutations.reorderGuestlists(guestlistIds);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const archiveGuestlist = async (guestlistId: string) => {
-    try {
-      await guestlistMutations.archiveGuestlist(guestlistId);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const restoreGuestlist = async (guestlistId: string) => {
-    try {
-      await guestlistMutations.restoreGuestlist(guestlistId);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const createGuestlist = async (input: CreateGuestlistInput) => {
-    const created = await guestlistMutations.createGuestlist(input);
-    refetchGuestlists();
-    if (created) {
-      goGuestlists(created.id);
-    } else {
-      goGuestlists();
-    }
-  };
-
-  const updateGuestlist = async (
-    guestlistId: string,
-    input: UpdateGuestlistInput,
-  ) => {
-    await guestlistMutations.updateGuestlist(guestlistId, input);
-    refetchGuestlists();
-  };
-
-  const createCustomField = async (input: CreateCustomFieldInput) => {
-    if (!pageModel.selectedGuestlist) return;
-    await fieldMutations.createCustomField(
-      pageModel.selectedGuestlist.id,
-      input,
-    );
-    refetchGuestlists();
-  };
-
-  const updateCustomField = async (
-    customFieldId: string,
-    input: UpdateCustomFieldInput,
-  ) => {
-    await fieldMutations.updateCustomField(customFieldId, input);
-    refetchGuestlists();
-  };
-
-  const archiveCustomField = async (fieldId: string) => {
-    try {
-      await fieldMutations.archiveCustomField(fieldId);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const restoreCustomField = async (fieldId: string) => {
-    try {
-      await fieldMutations.restoreCustomField(fieldId);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const archiveCustomFieldFromDrawer = async (fieldId: string) => {
-    try {
-      await fieldMutations.archiveCustomField(fieldId);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-      throw error;
-    }
-  };
-
-  const restoreCustomFieldFromDrawer = async (fieldId: string) => {
-    try {
-      await fieldMutations.restoreCustomField(fieldId);
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-      throw error;
-    }
-  };
-
-  const reorderCustomFields = async (fieldIds: string[]) => {
-    if (!pageModel.selectedGuestlist) return;
-    try {
-      await fieldMutations.reorderCustomFields(
-        pageModel.selectedGuestlist.id,
-        fieldIds,
-      );
-      refetchGuestlists();
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
+  const actions = useGuestlistsPageActions({
+    eventId: event.id,
+    selectedGuestlistId: pageModel.selectedGuestlist?.id ?? null,
+    refetchGuestlists,
+    goGuestlists,
+  });
 
   const runGuestlistAction = async (
     action: PendingGuestlistAction,
@@ -305,10 +176,10 @@ export const GuestlistsPage = () => {
         goGuestlists();
         return;
       case "archive":
-        await archiveGuestlist(action.guestlistId);
+        await actions.archiveGuestlist(action.guestlistId);
         return;
       case "restore":
-        await restoreGuestlist(action.guestlistId);
+        await actions.restoreGuestlist(action.guestlistId);
         return;
     }
   };
@@ -393,23 +264,23 @@ export const GuestlistsPage = () => {
         requestGuestlistAction({ kind: "restore", guestlistId })
       }
       onReorderGuestlists={(guestlistIds) =>
-        void reorderGuestlists(guestlistIds)
+        void actions.reorderGuestlists(guestlistIds)
       }
       onCancelCreate={() => requestGuestlistAction({ kind: "close" })}
       onCloseEditor={() => requestGuestlistAction({ kind: "close" })}
       onChangeTab={handleChangeTab}
-      onCreateGuestlist={createGuestlist}
-      onUpdateGuestlist={updateGuestlist}
+      onCreateGuestlist={actions.createGuestlist}
+      onUpdateGuestlist={actions.updateGuestlist}
       onDirtyChange={setDetailsDirty}
       onOpenFieldCreateDrawer={() => setFieldDrawer({ kind: "create" })}
       onOpenFieldEditDrawer={(field) => setFieldDrawer({ kind: "edit", field })}
-      onArchiveField={(fieldId) => void archiveCustomField(fieldId)}
-      onRestoreField={(fieldId) => void restoreCustomField(fieldId)}
-      onReorderFields={(fieldIds) => void reorderCustomFields(fieldIds)}
-      onCreateFieldFromDrawer={createCustomField}
-      onUpdateFieldFromDrawer={updateCustomField}
-      onArchiveFieldFromDrawer={archiveCustomFieldFromDrawer}
-      onRestoreFieldFromDrawer={restoreCustomFieldFromDrawer}
+      onArchiveField={(fieldId) => void actions.archiveCustomField(fieldId)}
+      onRestoreField={(fieldId) => void actions.restoreCustomField(fieldId)}
+      onReorderFields={(fieldIds) => void actions.reorderCustomFields(fieldIds)}
+      onCreateFieldFromDrawer={actions.createCustomField}
+      onUpdateFieldFromDrawer={actions.updateCustomField}
+      onArchiveFieldFromDrawer={actions.archiveCustomFieldFromDrawer}
+      onRestoreFieldFromDrawer={actions.restoreCustomFieldFromDrawer}
       onCloseFieldDrawer={() => setFieldDrawer({ kind: "closed" })}
       onDiscardOpenChange={(open) => {
         if (!open) setPendingDiscardAction(null);
