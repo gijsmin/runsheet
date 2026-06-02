@@ -14,6 +14,7 @@ import {
 } from "../lib/constants";
 import { buildGroupAccessibleLabel } from "../lib/grouping";
 import { resolveGeneratedTableRenderPlan } from "../lib/render-plan";
+import { resolveDataTableRowRenderProps } from "../lib/row-render-props";
 import type { DataTableColumnDef, DataTableInstance } from "../lib/types";
 import {
   type DataTableFlatItem,
@@ -609,8 +610,11 @@ const GeneratedMobileRow = <TRow, TSort extends string>({
   instance: DataTableInstance<TRow, TSort>;
 }) => {
   const rowProps = instance.getRowProps?.(row) ?? {};
-  const { as: rowAs, className, style, ...restRowProps } = rowProps;
-  const Component = rowAs ?? instance.rowComponent ?? "div";
+  const { Component, className, style, restRowProps } =
+    resolveDataTableRowRenderProps({
+      rowComponent: instance.rowComponent,
+      rowProps,
+    });
   const { variant } = useDataTableRootContext();
 
   return (
@@ -645,8 +649,11 @@ const VirtualMobileRow = <TRow, TSort extends string>({
   measureElement: (node: HTMLElement | null) => void;
 }) => {
   const rowProps = instance.getRowProps?.(row) ?? {};
-  const { as: rowAs, className, style, ...restRowProps } = rowProps;
-  const Component = rowAs ?? instance.rowComponent ?? "div";
+  const { Component, className, style, restRowProps } =
+    resolveDataTableRowRenderProps({
+      rowComponent: instance.rowComponent,
+      rowProps,
+    });
   const { variant } = useDataTableRootContext();
 
   return (
@@ -745,8 +752,11 @@ const GeneratedRow = <TRow, TSort extends string>({
   isPresentationList: boolean;
 }) => {
   const rowProps = instance.getRowProps?.(row) ?? {};
-  const { as: rowAs, className, style, ...restRowProps } = rowProps;
-  const Component = rowAs ?? instance.rowComponent ?? "div";
+  const { Component, className, style, restRowProps } =
+    resolveDataTableRowRenderProps({
+      rowComponent: instance.rowComponent,
+      rowProps,
+    });
   const { variant } = useDataTableRootContext();
 
   return (
@@ -795,8 +805,11 @@ const VirtualRow = <TRow, TSort extends string>({
   isPresentationList: boolean;
 }) => {
   const rowProps = instance.getRowProps?.(row) ?? {};
-  const { as: rowAs, className, style, ...restRowProps } = rowProps;
-  const Component = rowAs ?? instance.rowComponent ?? "div";
+  const { Component, className, style, restRowProps } =
+    resolveDataTableRowRenderProps({
+      rowComponent: instance.rowComponent,
+      rowProps,
+    });
   const { variant } = useDataTableRootContext();
 
   return (
