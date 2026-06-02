@@ -1,12 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import {
-  eventDescriptionSchema,
-  eventLocationSchema,
-  eventNameSchema,
-  eventSlugSchema,
-  eventTimezoneSchema,
-  z,
-} from "@runsheet/validation";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -16,13 +8,18 @@ import {
   useAutosaveForm,
 } from "@/components/form/use-autosave-form";
 import { isAppError } from "@/lib/app-error";
-import {
-  type FormErrorMessages,
-  useFormErrorHandlers,
-} from "@/lib/form-errors";
+import { useFormErrorHandlers } from "@/lib/form-errors";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useUpdateEvent } from "@/modules/events/api/use-update-event";
 import type { ActiveEvent } from "@/modules/events/context/event-context";
+import {
+  EVENT_SETTINGS_FORM_ERROR_MESSAGES,
+  getEventSettingsFormDefaults,
+  getSavedValueForField,
+  SLUG_DIALOG_OPEN_DELAY_MS,
+} from "@/modules/events/hooks/use-event-settings-form/helpers";
+import { createEventSettingsFormSchema } from "@/modules/events/hooks/use-event-settings-form/schema";
+import type { EventSettingsFormValues } from "@/modules/events/hooks/use-event-settings-form/types";
 import {
   type EventSettingsField,
   type EventSettingsUpdateInput,
@@ -30,13 +27,7 @@ import {
   getEventSettingsPostSaveAction,
 } from "@/modules/events/lib/event-settings-autosave";
 
-export type EventSettingsFormValues = {
-  name: string;
-  slug: string;
-  timezone: string;
-  description: string;
-  location: string;
-};
+export type { EventSettingsFormValues } from "@/modules/events/hooks/use-event-settings-form/types";
 
 type EventSettingsFormOptions = {
   canEdit: boolean;
@@ -50,30 +41,6 @@ type EventSettingsSubmission = AutosaveFormSubmission<
   EventSettingsUpdateInput
 >;
 
-const SLUG_DIALOG_OPEN_DELAY_MS = 150;
-
-const EVENT_SETTINGS_FORM_ERROR_MESSAGES: FormErrorMessages<EventSettingsFormValues> =
-  {
-    fallback: "events.settings.general.errors.unknown",
-    fields: {
-      name: { INVALID_INPUT: "events.settings.general.errors.nameInvalid" },
-      slug: {
-        INVALID_INPUT: "events.settings.general.errors.slugInvalid",
-        SLUG_RESERVED: "events.settings.general.errors.slugReserved",
-        SLUG_TAKEN: "events.settings.general.errors.slugTaken",
-      },
-      timezone: {
-        INVALID_INPUT: "events.settings.general.errors.timezoneInvalid",
-      },
-      description: {
-        INVALID_INPUT: "events.settings.general.errors.descriptionInvalid",
-      },
-      location: {
-        INVALID_INPUT: "events.settings.general.errors.locationInvalid",
-      },
-    },
-  };
-
 /** Owns React Hook Form setup and event-specific autosave mapping for General settings. */
 export const useEventSettingsForm = ({
   canEdit,
@@ -86,61 +53,11 @@ export const useEventSettingsForm = ({
   const { applyServerError } = useFormErrorHandlers();
   const { mutate } = useUpdateEvent(event.id);
 
-  const formSchema = useMemo(
-    () =>
-      z.object({
-        name: z.string().superRefine((value, context) => {
-          if (eventNameSchema.safeParse(value).success) return;
-          context.addIssue({
-            code: "custom",
-            message: t("events.settings.general.errors.nameInvalid"),
-          });
-        }),
-        slug: z.string().superRefine((value, context) => {
-          if (eventSlugSchema.safeParse(value.trim()).success) return;
-          context.addIssue({
-            code: "custom",
-            message: t("events.settings.general.errors.slugInvalid"),
-          });
-        }),
-        timezone: z.string().superRefine((value, context) => {
-          if (eventTimezoneSchema.safeParse(value.trim()).success) return;
-          context.addIssue({
-            code: "custom",
-            message: t("events.settings.general.errors.timezoneInvalid"),
-          });
-        }),
-        description: z.string().superRefine((value, context) => {
-          const trimmed = value.trim();
-          const candidate = trimmed.length === 0 ? null : trimmed;
-          if (eventDescriptionSchema.safeParse(candidate).success) return;
-          context.addIssue({
-            code: "custom",
-            message: t("events.settings.general.errors.descriptionInvalid"),
-          });
-        }),
-        location: z.string().superRefine((value, context) => {
-          const trimmed = value.trim();
-          const candidate = trimmed.length === 0 ? null : trimmed;
-          if (eventLocationSchema.safeParse(candidate).success) return;
-          context.addIssue({
-            code: "custom",
-            message: t("events.settings.general.errors.locationInvalid"),
-          });
-        }),
-      }),
-    [t],
-  );
+  const formSchema = useMemo(() => createEventSettingsFormSchema(t), [t]);
 
   const form = useForm<EventSettingsFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: event.name,
-      slug: event.slug,
-      timezone: event.timezone,
-      description: event.description ?? "",
-      location: event.location ?? "",
-    },
+    defaultValues: getEventSettingsFormDefaults(event),
     mode: "onTouched",
     reValidateMode: "onChange",
   });
@@ -236,13 +153,7 @@ export const useEventSettingsForm = ({
   });
 
   useEffect(() => {
-    form.reset({
-      name: event.name,
-      slug: event.slug,
-      timezone: event.timezone,
-      description: event.description ?? "",
-      location: event.location ?? "",
-    });
+    form.reset(getEventSettingsFormDefaults(event));
     clearPendingSubmission();
   }, [
     clearPendingSubmission,
@@ -267,13 +178,4 @@ export const useEventSettingsForm = ({
     savedField,
     savingField,
   };
-};
-
-const getSavedValueForField = (
-  event: ActiveEvent,
-  field: EventSettingsField,
-): string => {
-  if (field === "description") return event.description ?? "";
-  if (field === "location") return event.location ?? "";
-  return event[field];
 };
