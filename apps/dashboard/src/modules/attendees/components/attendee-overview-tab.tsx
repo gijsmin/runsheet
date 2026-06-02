@@ -1,16 +1,10 @@
 import { useTranslation } from "@runsheet/i18n";
-import {
-  StatusBadge,
-  type StatusBadgeTone,
-} from "@runsheet/ui/components/data-display/status-badge";
 import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import { cn } from "@runsheet/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
 import type { useAssignedItemMutations } from "@/modules/attendees/api/use-assigned-item-mutations";
-import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import type { useRelatedAttendeeMutations } from "@/modules/attendees/api/use-related-attendee-mutations";
@@ -19,35 +13,19 @@ import type {
   AssignItemEventDate,
 } from "@/modules/attendees/components/attendee-assign-item-dialog";
 import { AttendeeDetailFieldRow } from "@/modules/attendees/components/attendee-detail-field-row";
-import { ATTENDEES_DRAWER_TO } from "@/modules/attendees/components/attendee-detail-tabs";
+import {
+  type AttendeeActivityPreview,
+  AttendeeActivityPreviewSection,
+} from "@/modules/attendees/components/attendee-overview-tab/activity-preview";
+import { AttendeeAssignedItemsSummary } from "@/modules/attendees/components/attendee-overview-tab/assigned-items-summary";
 import {
   AttendeeRelatedSection,
   type RelatedCandidate,
 } from "@/modules/attendees/components/attendee-related-section";
-import { formatAssignedItemDate } from "@/modules/attendees/lib/assigned-item-display";
 import type { CustomFieldValueEntry } from "@/modules/attendees/lib/attendee-form-model";
-import { parseAttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
-import {
-  buildAttendeeOverviewModel,
-  groupAssignedItemSummary,
-} from "@/modules/attendees/lib/attendee-overview-model";
+import { buildAttendeeOverviewModel } from "@/modules/attendees/lib/attendee-overview-model";
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
-import { ActivityRow } from "@/modules/workspaces/activity/components/activity-row";
-
-/** Read-only actor lookup for the compact Overview activity preview. */
-const EMPTY_ACTOR_OPTIONS = new Map();
-
-/**
- * Recent-activity preview shown at the bottom of Overview (design
- * `screens/detail` RECENT ACTIVITY). Rows reuse the shared `ActivityRow`; the
- * drawer supplies the slice + a "View all" link to the Activity tab.
- */
-type AttendeeActivityPreview = {
-  workspaceSlug: string;
-  rows: readonly AttendeeActivityNode[];
-  viewAll: ReactNode;
-};
 
 export type AttendeeOverviewTabProps = {
   /** Route params for the related-attendee row links. */
@@ -223,129 +201,13 @@ export const AttendeeOverviewTab = ({
 
         {/* Recent-activity preview (design `screens/detail` RECENT ACTIVITY);
             "View all" routes to the Activity tab. Hidden without access. */}
-        {activityPreview && activityPreview.rows.length > 0 ? (
-          <DrawerSection
+        {activityPreview ? (
+          <AttendeeActivityPreviewSection
             title={t("attendees.overview.recentActivityTitle")}
-            action={activityPreview.viewAll}
-          >
-            <div className="overflow-hidden rounded-[10px] border border-border-2">
-              {activityPreview.rows.map((row) => (
-                <ActivityRow
-                  key={row.id}
-                  row={row}
-                  actorOptionsById={EMPTY_ACTOR_OPTIONS}
-                  compactTimestamp
-                  formatContext={{}}
-                  workspaceSlug={activityPreview.workspaceSlug}
-                />
-              ))}
-            </div>
-          </DrawerSection>
+            preview={activityPreview}
+          />
         ) : null}
       </div>
     </WorkspacePaneBody>
-  );
-};
-
-const SUMMARY_STATUS_TONE: Record<string, StatusBadgeTone> = {
-  PENDING: "warning",
-  APPROVED: "success",
-  DECLINED: "danger",
-};
-
-const SUMMARY_STATUS_LABEL = {
-  PENDING: "attendees.items.statusPending",
-  APPROVED: "attendees.items.statusApproved",
-  DECLINED: "attendees.items.statusDeclined",
-} as const;
-
-const AttendeeAssignedItemsSummary = ({
-  workspaceSlug,
-  eventSlug,
-  attendee,
-  timezone,
-}: {
-  workspaceSlug: string;
-  eventSlug: string;
-  attendee: AttendeeDetailRecord;
-  timezone: string;
-}) => {
-  const t = useTranslation();
-  const { visibleGroups, hiddenCount } = useMemo(
-    () => groupAssignedItemSummary(attendee.assignedItems),
-    [attendee.assignedItems],
-  );
-
-  return (
-    <DrawerSection
-      title={t("attendees.items.sectionTitle")}
-      action={
-        <Link
-          to={ATTENDEES_DRAWER_TO}
-          params={{
-            workspaceSlug,
-            eventSlug,
-            drawerSegment: attendee.guestlist.slug,
-            drawerDetailSegment: attendee.displayId,
-            drawerTabSegment: "items",
-          }}
-          search={(current) => parseAttendeeListSearch(current)}
-          className="rounded-md px-2 py-1 font-medium text-brand-soft-fg text-xs outline-none transition-colors hover:text-brand focus-visible:ring-2 focus-visible:ring-brand-soft"
-        >
-          {t("attendees.items.viewAssignedItems")}
-        </Link>
-      }
-    >
-      {visibleGroups.length > 0 ? (
-        <>
-          <div className="overflow-hidden rounded-[10px] border border-border-2">
-            {visibleGroups.map((group) => {
-              const { assignedItem } = group;
-              const dateLabel = formatAssignedItemDate(
-                assignedItem.eventDate,
-                timezone,
-              );
-              const itemLabel =
-                group.quantity > 1
-                  ? t("attendees.items.quantityName", {
-                      quantity: group.quantity,
-                      name: assignedItem.item.name,
-                    })
-                  : assignedItem.item.name;
-              return (
-                <div
-                  key={group.key}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 border-border-1 border-b px-3.5 py-2.5 last:border-b-0"
-                >
-                  <div className="min-w-0">
-                    <span className="block truncate font-medium text-foreground text-sm">
-                      {itemLabel}
-                    </span>
-                    {dateLabel ? (
-                      <span className="block truncate text-text-3 text-xs leading-tight">
-                        {dateLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                  <StatusBadge
-                    tone={SUMMARY_STATUS_TONE[assignedItem.status]}
-                    label={t(SUMMARY_STATUS_LABEL[assignedItem.status])}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          {hiddenCount > 0 ? (
-            <p className="mt-2 text-text-3 text-xs">
-              {t("attendees.items.moreAssignedItems", { count: hiddenCount })}
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="text-text-3 text-xs">
-          {t("attendees.items.emptyDescription")}
-        </p>
-      )}
-    </DrawerSection>
   );
 };
