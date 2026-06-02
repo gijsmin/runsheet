@@ -11,35 +11,16 @@ import {
 } from "@/modules/invitations/helpers/accept-workspace-invitation";
 import { AUTH_PROVIDER_GOOGLE } from "../constants";
 import { normalizeEmail } from "../helpers/email";
-import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import { enqueueGoogleIdentityLinkedEmail } from "../helpers/security-email";
 import { issueSession } from "../helpers/sessions";
 import type { AuthSessionContext, AuthUser } from "../types";
+import { publishOAuthLinkedIdentityEmail } from "./oauth-email-effects";
+import type { GoogleOAuthFlowResult } from "./oauth-flow-result";
+import { logOAuthSuccess } from "./oauth-logging";
 import { dashboardOrigin, defaultSuccessPathForIntent } from "./redirects";
-import { hashProviderAccountIdForLog } from "./state";
-import {
-  type GoogleIdentityClaims,
-  isOAuthIntent,
-  type OAuthIntent,
-} from "./types";
+import { type GoogleIdentityClaims, isOAuthIntent } from "./types";
 
-type SessionResult = {
-  raw: string;
-  expiresAt: Date;
-  sessionId: string;
-};
-
-export type GoogleOAuthFlowResult = {
-  userId: string;
-  providerAccountId: string;
-  redirectPath: string;
-  session: SessionResult | null;
-  avatar: {
-    userId: string;
-    providerAccountId: string;
-    pictureUrl: string | null;
-  } | null;
-};
+export type { GoogleOAuthFlowResult } from "./oauth-flow-result";
 
 type CurrentAuth = {
   user: AuthUser;
@@ -88,7 +69,7 @@ const handleSignIn = async (args: {
     const session = await appContext.db.transaction(async ({ repos }) =>
       issueSession(repos, existingIdentity.user.id, request),
     );
-    logSuccess(logger, {
+    logOAuthSuccess(logger, {
       event: "auth.oauth_sign_in_succeeded",
       userId: existingIdentity.user.id,
       intent: "sign_in",
@@ -147,23 +128,21 @@ const handleSignIn = async (args: {
     };
   });
 
-  // Best-effort post-commit trigger over the durable security-notification
-  // email outbox row. There is no poller fallback.
-  await publishAuthEmailSendRequests({
+  await publishOAuthLinkedIdentityEmail({
     pubsub: appContext.pubsub,
-    outboxIds: result.linkedEmailId ? [result.linkedEmailId] : [],
-    correlationId: String(request.id),
+    linkedEmailId: result.linkedEmailId,
+    request,
     actorId: result.userId,
   });
 
-  logSuccess(logger, {
+  logOAuthSuccess(logger, {
     event: "auth.oauth_sign_up_succeeded",
     userId: result.userId,
     intent: "sign_in",
     request,
     providerAccountId: claims.sub,
   });
-  logSuccess(logger, {
+  logOAuthSuccess(logger, {
     event: "auth.identity_linked",
     userId: result.userId,
     intent: "sign_in",
@@ -282,16 +261,14 @@ const handleLink = async (args: {
     throw mapPostgresError(err) ?? err;
   }
 
-  // Best-effort post-commit trigger over the durable security-notification
-  // email outbox row. There is no poller fallback.
-  await publishAuthEmailSendRequests({
+  await publishOAuthLinkedIdentityEmail({
     pubsub: appContext.pubsub,
-    outboxIds: linkedEmailId ? [linkedEmailId] : [],
-    correlationId: String(request.id),
+    linkedEmailId,
+    request,
     actorId: currentAuth.user.id,
   });
 
-  logSuccess(logger, {
+  logOAuthSuccess(logger, {
     event: "auth.identity_linked",
     userId: currentAuth.user.id,
     intent: "link",
@@ -371,7 +348,7 @@ const handleInvitationAccept = async (args: {
       );
       return { session };
     });
-    logSuccess(logger, {
+    logOAuthSuccess(logger, {
       event: "auth.oauth_sign_in_succeeded",
       userId: existingIdentity.user.id,
       intent: "invitation_accept",
@@ -440,23 +417,21 @@ const handleInvitationAccept = async (args: {
     };
   });
 
-  // Best-effort post-commit trigger over the durable security-notification
-  // email outbox row. There is no poller fallback.
-  await publishAuthEmailSendRequests({
+  await publishOAuthLinkedIdentityEmail({
     pubsub: appContext.pubsub,
-    outboxIds: result.linkedEmailId ? [result.linkedEmailId] : [],
-    correlationId: String(request.id),
+    linkedEmailId: result.linkedEmailId,
+    request,
     actorId: result.userId,
   });
 
-  logSuccess(logger, {
+  logOAuthSuccess(logger, {
     event: "auth.oauth_sign_up_succeeded",
     userId: result.userId,
     intent: "invitation_accept",
     request,
     providerAccountId: claims.sub,
   });
-  logSuccess(logger, {
+  logOAuthSuccess(logger, {
     event: "auth.identity_linked",
     userId: result.userId,
     intent: "invitation_accept",
@@ -487,30 +462,4 @@ const assertEmailVerified = (claims: GoogleIdentityClaims): void => {
       "Google email must be verified",
     );
   }
-};
-
-const logSuccess = (
-  logger: FastifyBaseLogger,
-  args: {
-    event:
-      | "auth.oauth_sign_in_succeeded"
-      | "auth.oauth_sign_up_succeeded"
-      | "auth.identity_linked";
-    userId: string;
-    intent: OAuthIntent;
-    request: FastifyRequest;
-    providerAccountId: string;
-  },
-): void => {
-  logger.info({
-    event: args.event,
-    user_id: args.userId,
-    provider: "google",
-    intent: args.intent,
-    request_id: String(args.request.id),
-    provider_account_id_hash: hashProviderAccountIdForLog(
-      args.providerAccountId,
-    ),
-    msg: args.event,
-  });
 };
