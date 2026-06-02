@@ -1,0 +1,200 @@
+import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
+import type { AttendeeStatus } from "../enums";
+import { type Attendee, attendees } from "../schema";
+import type { DbClient } from "../types";
+import { encodeAttendeesCursor } from "./attendees.cursor";
+import {
+  buildAfterCursorPredicate,
+  buildListFilters,
+  isAttendeeStatus,
+  statusGroupOrder,
+  toAttendeesCursor,
+} from "./attendees.query";
+import type {
+  AttendeeStatusCountRow,
+  AttendeesConnectionArgs,
+  AttendeesConnectionPage,
+  ListAttendeesFilter,
+} from "./attendees.types";
+
+/** Repository fragment for attendee read models, connections, and counts. */
+export const createAttendeesReadRepository = (db: DbClient) => ({
+  findById: (id: string): Promise<Attendee | null> =>
+    db
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, id))
+      .limit(1)
+      .then(([row]) => row ?? null),
+
+  lockById: (id: string): Promise<Attendee | null> =>
+    db
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, id))
+      .limit(1)
+      .for("update")
+      .then(([row]) => row ?? null),
+
+  findByIds: (args: { ids: readonly string[] }): Promise<Attendee[]> => {
+    if (args.ids.length === 0) return Promise.resolve([]);
+    return db
+      .select()
+      .from(attendees)
+      .where(inArray(attendees.id, [...args.ids]));
+  },
+
+  findByEventAndDisplayNumber: (args: {
+    eventId: string;
+    displayNumber: number;
+  }): Promise<Attendee | null> =>
+    db
+      .select()
+      .from(attendees)
+      .where(
+        and(
+          eq(attendees.eventId, args.eventId),
+          eq(attendees.displayNumber, args.displayNumber),
+        ),
+      )
+      .limit(1)
+      .then(([row]) => row ?? null),
+
+  /** Lists attendees for the event connection in grouped order (status -> display_number -> id). */
+  listForEvent: (args: {
+    eventId: string;
+    filter?: ListAttendeesFilter;
+  }): Promise<Attendee[]> =>
+    db
+      .select()
+      .from(attendees)
+      .where(and(...buildListFilters(args)))
+      .orderBy(
+        statusGroupOrder,
+        asc(attendees.displayNumber),
+        asc(attendees.id),
+      ),
+
+  /**
+   * Filtered/paginated grouped listing for `Event.attendees`. Orders by status
+   * group (pending -> approved -> declined), then display_number, then id, and
+   * paginates with a deterministic keyset cursor over that exact tuple. Returns
+   * a connection page with per-row cursors, the unfiltered-by-cursor totalCount,
+   * and the end cursor. The grouped-listing indexes
+   * (event_id, deleted_at, status, display_number, id) back this ordering.
+   */
+  listConnectionForEvent: async (
+    args: AttendeesConnectionArgs,
+  ): Promise<AttendeesConnectionPage> => {
+    const baseFilters = buildListFilters({
+      eventId: args.eventId,
+      filter: args.filter,
+    });
+    const pageFilters = args.cursor
+      ? [...baseFilters, buildAfterCursorPredicate(args.cursor)]
+      : baseFilters;
+
+    const rows = await db
+      .select()
+      .from(attendees)
+      .where(and(...pageFilters))
+      .orderBy(
+        statusGroupOrder,
+        asc(attendees.displayNumber),
+        asc(attendees.id),
+      )
+      .limit(args.limit + 1);
+
+    const [totalRow] = await db
+      .select({ value: count() })
+      .from(attendees)
+      .where(and(...baseFilters));
+
+    const pageRows = rows.slice(0, args.limit);
+    const cursors = pageRows.map((row) =>
+      encodeAttendeesCursor(toAttendeesCursor(row)),
+    );
+
+    return {
+      rows: pageRows,
+      cursors,
+      totalCount: Number(totalRow?.value ?? 0),
+      hasNextPage: rows.length > args.limit,
+      endCursor: cursors.at(-1) ?? null,
+    };
+  },
+
+  /**
+   * Per-status facet counts (`GROUP BY status`) for the attendee list. Applies
+   * the same base filters as the rows connection (event, workspace via event,
+   * guestlist, search, deleted_at honoring includeDeleted) but EXCLUDES
+   * `filter.status` so the facet reflects every group regardless of the active
+   * status filter. Zero-count statuses are omitted; callers fill the full set.
+   * Independent of `first`/`after` — never derived from a loaded page.
+   */
+  countByStatus: async (args: {
+    eventId: string;
+    filter?: ListAttendeesFilter;
+  }): Promise<AttendeeStatusCountRow[]> => {
+    const filters = buildListFilters({
+      eventId: args.eventId,
+      filter: args.filter,
+      excludeStatus: true,
+    });
+    const rows = await db
+      .select({ status: attendees.status, value: count() })
+      .from(attendees)
+      .where(and(...filters))
+      .groupBy(attendees.status);
+    return rows
+      .filter((row): row is { status: AttendeeStatus; value: number } =>
+        isAttendeeStatus(row.status),
+      )
+      .map((row) => ({ status: row.status, count: Number(row.value) }));
+  },
+
+  /**
+   * Non-deleted attendee counts grouped by guestlist id, for the event sidebar
+   * nav. Counts every status (the sidebar shows total members per guestlist);
+   * soft-deleted rows are excluded. Batches the requested ids in one query to
+   * back the `attendeeCountByGuestlistId` DataLoader. Guestlist ids are unique
+   * per event, so the count is inherently event-scoped.
+   */
+  countActiveByGuestlistIds: async (args: {
+    guestlistIds: readonly string[];
+  }): Promise<{ guestlistId: string; count: number }[]> => {
+    if (args.guestlistIds.length === 0) return [];
+    const rows = await db
+      .select({ guestlistId: attendees.guestlistId, value: count() })
+      .from(attendees)
+      .where(
+        and(
+          inArray(attendees.guestlistId, [...args.guestlistIds]),
+          isNull(attendees.deletedAt),
+        ),
+      )
+      .groupBy(attendees.guestlistId);
+    return rows.map((row) => ({
+      guestlistId: row.guestlistId,
+      count: Number(row.value),
+    }));
+  },
+
+  listByEventIds: (args: {
+    eventIds: readonly string[];
+    includeDeleted?: boolean;
+  }): Promise<Attendee[]> => {
+    if (args.eventIds.length === 0) return Promise.resolve([]);
+    const filters = [inArray(attendees.eventId, [...args.eventIds])];
+    if (!args.includeDeleted) filters.push(isNull(attendees.deletedAt));
+    return db
+      .select()
+      .from(attendees)
+      .where(and(...filters))
+      .orderBy(
+        statusGroupOrder,
+        asc(attendees.displayNumber),
+        asc(attendees.id),
+      );
+  },
+});
