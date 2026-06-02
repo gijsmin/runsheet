@@ -1,14 +1,9 @@
 import { useTranslation } from "@runsheet/i18n";
-import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { cn } from "@runsheet/ui/lib/utils";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  CompactSelect,
-  DrawerSection,
-} from "@/components/drawer/drawer-section";
+import { DrawerSection } from "@/components/drawer/drawer-section";
 import {
   type DrawerRoleOption,
   EventAccessAllEventsBox,
@@ -17,18 +12,14 @@ import { coerceAppError } from "@/lib/app-error";
 import { canManageEventMembers } from "@/lib/permissions";
 import { useEventsIndexQuery } from "@/modules/events/api/use-events-index-query";
 import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
-import {
-  eventSwatchClassName,
-  formatEventDateLabel,
-} from "@/modules/events/lib/format-event-display";
-import {
-  getGrantableRolesForEvent,
-  getRoleChangeOptionsForMembership,
-} from "@/modules/workspaces/access/lib/event-access-options";
+import { getGrantableRolesForEvent } from "@/modules/workspaces/access/lib/event-access-options";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useGrantEventMembership } from "@/modules/workspaces/members/api/use-grant-event-membership";
 import { useRevokeEventMembership } from "@/modules/workspaces/members/api/use-revoke-event-membership";
 import type { WorkspaceMemberDetail } from "@/modules/workspaces/members/api/use-workspace-members";
+import { MemberEventAccessGrantForm } from "@/modules/workspaces/members/components/member-event-access-card/grant-form";
+import { MemberEventAccessMembershipList } from "@/modules/workspaces/members/components/member-event-access-card/membership-list";
+import { MemberEventAccessRetryAlert } from "@/modules/workspaces/members/components/member-event-access-card/retry-alert";
 import {
   createEventRoleChangePlan,
   createPartialFailureRetryPlan,
@@ -131,206 +122,92 @@ export const MemberEventAccessCard = ({
         {t("members.eventAccess.specificOnly")}
       </p>
       {retryGrant ? (
-        <div className="mt-3">
-          <AlertMessage
-            tone="warning"
-            title={t("members.errors.eventRoleChangePartialFailure")}
-          >
-            {t("members.eventAccess.retryGrant")}
-          </AlertMessage>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              void grantEventMembership(
-                createPartialFailureRetryPlan(retryGrant),
-              )
-                .then(() => {
-                  toast.success(t("members.eventAccess.roleChanged"));
-                  setRetryGrant(null);
-                  onSuccess();
-                })
-                .catch(showEventAccessError);
-            }}
-          >
-            {t("members.eventAccess.retryGrant")}
-          </Button>
-        </div>
+        <MemberEventAccessRetryAlert
+          onRetry={() => {
+            void grantEventMembership(createPartialFailureRetryPlan(retryGrant))
+              .then(() => {
+                toast.success(t("members.eventAccess.roleChanged"));
+                setRetryGrant(null);
+                onSuccess();
+              })
+              .catch(showEventAccessError);
+          }}
+        />
       ) : null}
       {expanded ? (
-        <div className="mb-3 grid gap-2 rounded-lg border border-border-1 bg-surface-2 p-3">
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto] sm:items-center">
-            <CompactSelect
-              ariaLabel={t("members.eventAccess.eventLabel")}
-              value={eventId}
-              valueLabel={
-                availableEvents.find((event) => event.id === eventId)?.name ??
-                t("members.eventAccess.eventPlaceholder")
-              }
-              options={availableEvents}
-              className="w-full"
-              contentClassName="w-max min-w-(--anchor-width) max-w-[calc(100vw-2rem)]"
-              contentAlignItemWithTrigger={false}
-              onValueChange={(nextEventId) => {
-                setEventId(nextEventId);
+        <MemberEventAccessGrantForm
+          availableEvents={availableEvents}
+          availableRoles={availableRolesForSelectedEvent}
+          busy={busy}
+          canGrantSelectedEvent={eventId ? canManageEvent(eventId) : false}
+          eventId={eventId}
+          eventsHasNextPage={events.hasNextPage}
+          eventsLoadingMore={events.isLoadingMore}
+          roleId={selectedRoleId}
+          roleLabel={selectedRoleLabel}
+          onEventIdChange={(nextEventId) => {
+            setEventId(nextEventId);
+            setRoleId("");
+          }}
+          onGrant={() => {
+            void grantEventMembership({
+              workspaceMembershipId: member.id,
+              eventId,
+              roleId: selectedRoleId,
+            })
+              .then(() => {
+                toast.success(t("members.eventAccess.granted"));
+                setExpanded(false);
+                setEventId("");
                 setRoleId("");
-              }}
-            />
-            <CompactSelect
-              ariaLabel={t("members.eventAccess.roleLabel")}
-              value={selectedRoleId}
-              valueLabel={selectedRoleLabel}
-              options={availableRolesForSelectedEvent}
-              disabled={availableRolesForSelectedEvent.length === 0}
-              className="w-full sm:w-[150px]"
-              onValueChange={setRoleId}
-            />
-            <Button
-              type="button"
-              size="sm"
-              className="w-full sm:w-auto"
-              disabled={
-                !eventId || !selectedRoleId || busy || !canManageEvent(eventId)
-              }
-              onClick={() => {
-                void grantEventMembership({
-                  workspaceMembershipId: member.id,
-                  eventId,
-                  roleId: selectedRoleId,
-                })
-                  .then(() => {
-                    toast.success(t("members.eventAccess.granted"));
-                    setExpanded(false);
-                    setEventId("");
-                    setRoleId("");
-                    onSuccess();
-                  })
-                  .catch(showEventAccessError);
-              }}
-            >
-              {t("members.eventAccess.grant")}
-            </Button>
-          </div>
-          {events.hasNextPage ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="justify-self-start px-2"
-              disabled={busy || events.isLoadingMore}
-              onClick={() => void events.loadMore()}
-            >
-              {events.isLoadingMore
-                ? t("common.loading")
-                : t("members.eventAccess.loadMoreEvents")}
-            </Button>
-          ) : null}
-        </div>
+                onSuccess();
+              })
+              .catch(showEventAccessError);
+          }}
+          onLoadMore={() => void events.loadMore()}
+          onRoleIdChange={setRoleId}
+        />
       ) : null}
-      <div className="overflow-hidden rounded-lg border border-border-1 bg-surface">
-        {member.eventMemberships.length === 0 ? (
-          <div className="px-3 py-5 text-center text-xs text-text-3">
-            {t("members.eventAccess.none")}
-          </div>
-        ) : (
-          member.eventMemberships.map((membership) => {
-            const canManageThisEvent = canManageEvent(membership.event.id);
-            const roleOptionsForMembership = getRoleChangeOptionsForMembership(
-              eventRoles,
-              member.eventMemberships,
-              membership,
-            );
-            return (
-              <div
-                key={membership.id}
-                className="grid grid-cols-[22px_minmax(0,1fr)_176px_28px] items-center gap-3 border-border-1 border-b px-3 py-2.5 last:border-b-0"
-              >
-                <span
-                  className={cn(
-                    "size-[22px] rounded-md",
-                    eventSwatchClassName(membership.event.id),
-                  )}
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-medium">
-                    {membership.event.name}
-                  </div>
-                  <div className="truncate text-or text-text-3">
-                    {formatEventDateLabel(membership.event)}
-                  </div>
-                </div>
-                {canManageThisEvent ? (
-                  <CompactSelect
-                    ariaLabel={t("members.eventAccess.roleLabel")}
-                    value={membership.role.id}
-                    valueLabel={membership.role.name}
-                    options={roleOptionsForMembership}
-                    disabled={busy}
-                    className="w-full"
-                    onValueChange={(nextRoleId) => {
-                      const plan = createEventRoleChangePlan({
-                        eventMembershipId: membership.id,
-                        workspaceMembershipId: member.id,
-                        eventId: membership.event.id,
-                        currentRoleId: membership.role.id,
-                        nextRoleId,
-                      });
-                      if (plan.kind === "noop") return;
-                      void runEventRoleChangePlan({
-                        plan,
-                        revokeEventMembership,
-                        grantEventMembership,
-                        onChanged: () => {
-                          toast.success(t("members.eventAccess.roleChanged"));
-                          onSuccess();
-                        },
-                        onRevokeFailed: () => {
-                          toast.error(
-                            t("members.eventAccess.roleChangeFailed"),
-                          );
-                        },
-                        onGrantFailed: (grantInput) => {
-                          setRetryGrant(grantInput);
-                          onSuccess();
-                        },
-                      });
-                    }}
-                  />
-                ) : (
-                  <div className="text-xs text-text-3">
-                    {membership.role.name}
-                  </div>
-                )}
-                {canManageThisEvent ? (
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    className="size-7 text-text-3 hover:text-destructive"
-                    onClick={() => {
-                      void revokeEventMembership(membership.id)
-                        .then(() => {
-                          toast.success(t("members.eventAccess.revoked"));
-                          onSuccess();
-                        })
-                        .catch(showEventAccessError);
-                    }}
-                  >
-                    <Trash2Icon aria-hidden="true" />
-                    <span className="sr-only">
-                      {t("members.eventAccess.revoke")}
-                    </span>
-                  </Button>
-                ) : (
-                  <span aria-hidden="true" />
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
+      <MemberEventAccessMembershipList
+        busy={busy}
+        eventRoles={eventRoles}
+        member={member}
+        canManageEvent={canManageEvent}
+        onChangeRole={(membership, nextRoleId) => {
+          const plan = createEventRoleChangePlan({
+            eventMembershipId: membership.id,
+            workspaceMembershipId: member.id,
+            eventId: membership.event.id,
+            currentRoleId: membership.role.id,
+            nextRoleId,
+          });
+          if (plan.kind === "noop") return;
+          void runEventRoleChangePlan({
+            plan,
+            revokeEventMembership,
+            grantEventMembership,
+            onChanged: () => {
+              toast.success(t("members.eventAccess.roleChanged"));
+              onSuccess();
+            },
+            onRevokeFailed: () => {
+              toast.error(t("members.eventAccess.roleChangeFailed"));
+            },
+            onGrantFailed: (grantInput) => {
+              setRetryGrant(grantInput);
+              onSuccess();
+            },
+          });
+        }}
+        onRevoke={(membershipId) => {
+          void revokeEventMembership(membershipId)
+            .then(() => {
+              toast.success(t("members.eventAccess.revoked"));
+              onSuccess();
+            })
+            .catch(showEventAccessError);
+        }}
+      />
     </DrawerSection>
   );
 };
