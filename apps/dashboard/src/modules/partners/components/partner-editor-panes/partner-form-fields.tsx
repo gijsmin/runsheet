@@ -44,7 +44,7 @@ export const PartnerFormFields = ({
             type && set({ type: type as PartnerDraft["type"] })
           }
         >
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder={t("partners.placeholders.type")}>
               {(value) =>
                 value

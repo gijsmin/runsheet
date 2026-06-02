@@ -247,7 +247,8 @@ const StatusSegmented = ({
           className={cn(
             "rounded px-3 text-text-2 text-xs transition-colors hover:text-foreground",
             fullWidth && "flex-1",
-            value === option && "bg-surface-3 font-medium text-foreground",
+            value === option &&
+              "bg-brand-soft font-medium text-brand-soft-fg hover:text-brand-soft-fg",
           )}
           onClick={() => onChange(option)}
         >

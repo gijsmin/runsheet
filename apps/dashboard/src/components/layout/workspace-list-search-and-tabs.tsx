@@ -47,9 +47,11 @@ export const WorkspaceListSearchAndTabs = <TFilter extends string>({
         <button
           key={value}
           type="button"
+          aria-pressed={filter === value}
           className={cn(
             "rounded px-3 text-text-2 text-xs transition-colors hover:text-foreground",
-            filter === value && "bg-surface-3 font-medium text-foreground",
+            filter === value &&
+              "bg-brand-soft font-medium text-brand-soft-fg hover:text-brand-soft-fg",
           )}
           onClick={() => onFilterChange(value)}
         >
