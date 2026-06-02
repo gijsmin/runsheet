@@ -14,12 +14,12 @@ import { useUpdateEvent } from "@/modules/events/api/use-update-event";
 import type { ActiveEvent } from "@/modules/events/context/event-context";
 import {
   EVENT_SETTINGS_FORM_ERROR_MESSAGES,
+  type EventSettingsFormValues,
   getEventSettingsFormDefaults,
   getSavedValueForField,
   SLUG_DIALOG_OPEN_DELAY_MS,
 } from "@/modules/events/hooks/use-event-settings-form/helpers";
 import { createEventSettingsFormSchema } from "@/modules/events/hooks/use-event-settings-form/schema";
-import type { EventSettingsFormValues } from "@/modules/events/hooks/use-event-settings-form/types";
 import {
   type EventSettingsField,
   type EventSettingsUpdateInput,
@@ -27,7 +27,7 @@ import {
   getEventSettingsPostSaveAction,
 } from "@/modules/events/lib/event-settings-autosave";
 
-export type { EventSettingsFormValues } from "@/modules/events/hooks/use-event-settings-form/types";
+export type { EventSettingsFormValues };
 
 type EventSettingsFormOptions = {
   canEdit: boolean;

@@ -1,7 +1,14 @@
 import type { FormErrorMessages } from "@/lib/form-errors";
 import type { ActiveEvent } from "@/modules/events/context/event-context";
 import type { EventSettingsField } from "@/modules/events/lib/event-settings-autosave";
-import type { EventSettingsFormValues } from "./types";
+
+export type EventSettingsFormValues = {
+  name: string;
+  slug: string;
+  timezone: string;
+  description: string;
+  location: string;
+};
 
 export const SLUG_DIALOG_OPEN_DELAY_MS = 150;
 

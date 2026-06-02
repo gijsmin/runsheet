@@ -2,9 +2,11 @@ import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { RotateCcwIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { useRoleDetail } from "@/modules/workspaces/roles/api/use-role-detail";
 import { formatDate } from "@/modules/workspaces/roles/lib/role-detail-formatting";
 import { RoleScopeBadge, RoleTypeBadge } from "../role-badges";
-import type { RoleOverviewRole } from "./types";
+
+type RoleOverviewRole = NonNullable<ReturnType<typeof useRoleDetail>["role"]>;
 
 export const RoleOverviewDetails = ({
   role,
