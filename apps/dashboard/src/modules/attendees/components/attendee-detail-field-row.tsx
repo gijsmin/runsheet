@@ -92,6 +92,7 @@ export const AttendeeDetailFieldRow = ({
         value={typeof value === "string" ? value : null}
         options={options}
         placeholder={placeholder}
+        clearLabel={t("attendees.fields.optional")}
         validate={(draft) => selectValidator(field, draft)}
         commit={(next) => commitValue(next)}
       />

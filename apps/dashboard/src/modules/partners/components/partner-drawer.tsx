@@ -168,7 +168,6 @@ export const PartnerDrawerFrame = ({
               canRestorePartners(permissionKeys) &&
               partner.status === "ARCHIVED"
             }
-            onEdit={() => callbacks.onOpenEdit(partner.id)}
             onChanged={callbacks.onChanged}
           />
         )}

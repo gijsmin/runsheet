@@ -3,7 +3,7 @@ import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { cn } from "@runsheet/ui/lib/utils";
 import { PencilIcon } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
-import { getInlineReadDisplay } from "@/modules/attendees/lib/inline-edit-display";
+import { getInlineReadDisplay } from "@/lib/inline-edit-display";
 
 type InlineEditableFieldProps = {
   /** Sentence-case row label (e.g. "Phone", "License plate"). */
@@ -14,11 +14,11 @@ type InlineEditableFieldProps = {
 };
 
 /**
- * One cell of the Overview DETAILS grid (design `screens/detail` `.qf`): an
- * uppercase label stacked above the value, no leading icon and no row divider.
- * The value reads as plain text at rest and only swaps to an input on
- * interaction — the swap (and the hover fill + pencil affordance) is owned by
- * the typed inline components below, which compose this via `children`.
+ * One cell of a detail DETAILS grid: an uppercase label stacked above the value,
+ * no leading icon and no row divider. The value reads as plain text at rest and
+ * only swaps to an input on interaction — the swap (and the hover fill + pencil
+ * affordance) is owned by the typed inline components below, which compose this
+ * via `children`. Shared across detail surfaces (attendees, partners, …).
  */
 export const InlineEditableField = ({
   label,
@@ -150,7 +150,7 @@ export const PendingHint = () => {
       className="flex items-center gap-1.5 text-text-3 text-xxs"
     >
       <Spinner className="size-3" aria-hidden="true" />
-      {t("attendees.overview.saving")}
+      {t("common.inlineEdit.saving")}
     </span>
   );
 };

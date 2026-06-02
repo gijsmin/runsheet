@@ -13,7 +13,7 @@ import {
   getInlineCommit,
   initialInlineEditState,
   inlineEditReducer,
-} from "@/modules/attendees/lib/inline-edit";
+} from "@/lib/inline-edit";
 import type { InlineValidator } from "./inline-edit-types";
 
 type UseInlineEditArgs<TDraft, TValue> = {

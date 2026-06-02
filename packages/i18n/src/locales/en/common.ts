@@ -6,4 +6,9 @@ export const common = {
   refresh: "Refresh",
   loading: "Loading...",
   notAvailable: "—",
+  inlineEdit: {
+    saving: "Saving…",
+    editField: "Edit {field}",
+    clear: "Clear",
+  },
 } as const;

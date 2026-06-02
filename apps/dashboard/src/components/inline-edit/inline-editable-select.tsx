@@ -36,8 +36,7 @@ const SELECT_CLEAR = "__inline_clear__";
 /**
  * Click-to-edit single-select value. Reads as the selected option's label;
  * clicking opens the select. Selection commits immediately (no blur step) and an
- * unchanged pick is a no-op. Optional fields get a clear sentinel. Used for the
- * guestlist change affordance and `select` custom fields.
+ * unchanged pick is a no-op. Optional fields get a clear sentinel.
  */
 export const InlineEditableSelect = ({
   label,
@@ -67,7 +66,7 @@ export const InlineEditableSelect = ({
 
   const selectedLabel =
     options.find((option) => option.value === value)?.label ?? "";
-  const editLabel = t("attendees.overview.editFieldAria", { field: label });
+  const editLabel = t("common.inlineEdit.editField", { field: label });
 
   return (
     <InlineEditableField
@@ -122,7 +121,7 @@ export const InlineEditableSelect = ({
           <SelectContent>
             {required ? null : (
               <SelectItem value={SELECT_CLEAR}>
-                {clearLabel ?? t("attendees.fields.optional")}
+                {clearLabel ?? t("common.inlineEdit.clear")}
               </SelectItem>
             )}
             {options.map((option) => (
