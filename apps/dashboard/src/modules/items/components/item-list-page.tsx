@@ -1,8 +1,5 @@
-import { useTranslation } from "@runsheet/i18n";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { coerceAppError } from "@/lib/app-error";
 import {
   canArchiveItems,
   canCreateItems,
@@ -13,16 +10,12 @@ import {
 } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
-import {
-  type CreateItemInput,
-  type UpdateItemInput,
-  useItemMutations,
-} from "@/modules/items/api/use-item-mutations";
 import { ItemsView } from "@/modules/items/components/items-view";
 import type {
   ItemFilter,
   PendingItemAction,
 } from "@/modules/items/components/types";
+import { useItemListPageActions } from "@/modules/items/components/use-item-list-page-actions";
 import {
   canReorderItemList,
   getItemDetailMode,
@@ -40,7 +33,6 @@ import { sortItemsForDisplay } from "@/modules/items/lib/sort-items";
 
 /** Settings → Items container: hooks + URL-driven state; delegates rendering to ItemsView. */
 export const ItemListPage = () => {
-  const t = useTranslation();
   const { event: shellEvent, workspaceSlug, isArchived } = useActiveEvent();
   const permissions = shellEvent.permissions;
   const params = useParams({ strict: false }) as {
@@ -92,12 +84,6 @@ export const ItemListPage = () => {
     itemsFilter: { includeArchived: true },
     pause: !canView,
   });
-  const itemMutations = useItemMutations({
-    eventId: shellEvent.id,
-    workspaceSlug,
-    eventSlug: shellEvent.slug,
-    itemsFilter: { includeArchived: true },
-  });
 
   const allItems = useMemo(
     () => sortItemsForDisplay(data?.eventBySlug?.items ?? []),
@@ -137,47 +123,12 @@ export const ItemListPage = () => {
     });
   };
 
-  const handleMutationError = (error: unknown) => {
-    const appError = coerceAppError(error);
-    toast.error(appError?.message ?? t("items.errors.unknown"));
-  };
-
-  const reorderItems = async (itemIds: string[]) => {
-    try {
-      await itemMutations.reorderItems(itemIds);
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const archiveItem = async (itemId: string) => {
-    try {
-      await itemMutations.archiveItem(itemId);
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const restoreItem = async (itemId: string) => {
-    try {
-      await itemMutations.restoreItem(itemId);
-    } catch (error) {
-      handleMutationError(error);
-    }
-  };
-
-  const createItem = async (input: CreateItemInput) => {
-    const created = await itemMutations.createItem(input);
-    if (created) {
-      goItems(created.id);
-    } else {
-      goItems();
-    }
-  };
-
-  const updateItem = async (itemId: string, input: UpdateItemInput) => {
-    await itemMutations.updateItem(itemId, input);
-  };
+  const actions = useItemListPageActions({
+    eventId: shellEvent.id,
+    workspaceSlug,
+    eventSlug: shellEvent.slug,
+    goItems,
+  });
 
   const runItemAction = async (action: PendingItemAction): Promise<void> => {
     switch (action.kind) {
@@ -191,10 +142,10 @@ export const ItemListPage = () => {
         goItems();
         return;
       case "archive":
-        await archiveItem(action.itemId);
+        await actions.archiveItem(action.itemId);
         return;
       case "restore":
-        await restoreItem(action.itemId);
+        await actions.restoreItem(action.itemId);
         return;
     }
   };
@@ -276,12 +227,12 @@ export const ItemListPage = () => {
       onStartCreate={() => requestItemAction({ kind: "create" })}
       onArchiveItem={(itemId) => requestItemAction({ kind: "archive", itemId })}
       onRestoreItem={(itemId) => requestItemAction({ kind: "restore", itemId })}
-      onReorderItems={(itemIds) => void reorderItems(itemIds)}
+      onReorderItems={(itemIds) => void actions.reorderItems(itemIds)}
       onCancelCreate={() => requestItemAction({ kind: "close" })}
       onCloseEditor={() => requestItemAction({ kind: "close" })}
       onChangeTab={handleChangeTab}
-      onCreateItem={createItem}
-      onUpdateItem={updateItem}
+      onCreateItem={actions.createItem}
+      onUpdateItem={actions.updateItem}
       onDirtyChange={setDetailsDirty}
       onDiscardOpenChange={(open) => {
         if (!open) setPendingDiscardAction(null);
