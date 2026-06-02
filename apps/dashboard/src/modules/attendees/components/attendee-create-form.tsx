@@ -1,18 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-} from "@runsheet/ui/components/ui/field";
-import { Input } from "@runsheet/ui/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@runsheet/ui/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -20,9 +6,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@runsheet/ui/components/ui/sheet";
-import { SaveIcon } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Form } from "@/components/form/form";
 import { coerceAppError } from "@/lib/app-error";
@@ -31,7 +16,14 @@ import type {
   CreateAttendeeInput,
   useAttendeeMutations,
 } from "@/modules/attendees/api/use-attendee-mutations";
-import { AttendeeFieldEditor } from "@/modules/attendees/components/attendee-field-editor";
+import { AttendeeCreateCustomFieldsSection } from "@/modules/attendees/components/attendee-create-form/custom-fields-section";
+import { AttendeeCreateFooter } from "@/modules/attendees/components/attendee-create-form/footer";
+import { AttendeeCreateIdentityFields } from "@/modules/attendees/components/attendee-create-form/identity-fields";
+import { AttendeeCreateSection } from "@/modules/attendees/components/attendee-create-form/section";
+import type {
+  CreateAttendeeResult,
+  GuestlistWithFields,
+} from "@/modules/attendees/components/attendee-create-form/types";
 import {
   type AttendeeIdentityDraft,
   buildCreateInput,
@@ -42,12 +34,6 @@ import {
   normalizeFieldValues,
   validateAttendeeIdentity,
 } from "@/modules/attendees/lib/attendee-form-model";
-import type { GuestlistRecord } from "@/modules/guestlists/api/use-guestlists";
-
-type GuestlistWithFields = Pick<
-  GuestlistRecord,
-  "id" | "name" | "customFields"
->;
 
 type AttendeeCreateFormProps = {
   open: boolean;
@@ -55,10 +41,7 @@ type AttendeeCreateFormProps = {
   createAttendee: ReturnType<typeof useAttendeeMutations>["createAttendee"];
   onClose: () => void;
   /** The created attendee, used to open its clean URL (display id + guestlist). */
-  onCreated: (attendee: {
-    displayId: string;
-    guestlist: { slug: string };
-  }) => void;
+  onCreated: (attendee: CreateAttendeeResult) => void;
 };
 
 /**
@@ -201,143 +184,27 @@ export const AttendeeCreateForm = ({
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-            <Section title={t("attendees.form.identityTitle")}>
-              <Controller
-                control={form.control}
-                name="guestlistId"
-                render={({ field, fieldState }) => {
-                  const selectedName = guestlists.find(
-                    (entry) => entry.id === field.value,
-                  )?.name;
-                  return (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="attendee-guestlist">
-                        {t("attendees.fields.guestlist")}
-                        <span className="ml-1 text-destructive">*</span>
-                      </FieldLabel>
-                      <Select
-                        value={field.value || undefined}
-                        disabled={submitting}
-                        onValueChange={(next) => {
-                          if (next === null) return;
-                          field.onChange(next);
-                        }}
-                      >
-                        <SelectTrigger
-                          id="attendee-guestlist"
-                          aria-invalid={fieldState.invalid}
-                          className="w-full"
-                        >
-                          <SelectValue>
-                            {selectedName ?? (
-                              <span className="text-muted-foreground">
-                                {t("attendees.fields.guestlistPlaceholder")}
-                              </span>
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {guestlists.map((guestlist) => (
-                            <SelectItem key={guestlist.id} value={guestlist.id}>
-                              {guestlist.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  );
-                }}
+            <AttendeeCreateSection title={t("attendees.form.identityTitle")}>
+              <AttendeeCreateIdentityFields
+                form={form}
+                guestlists={guestlists}
+                submitting={submitting}
               />
+            </AttendeeCreateSection>
 
-              <Controller
-                control={form.control}
-                name="name"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="attendee-name">
-                      {t("attendees.fields.name")}
-                      <span className="ml-1 text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      {...field}
-                      id="attendee-name"
-                      disabled={submitting}
-                      maxLength={120}
-                      aria-invalid={fieldState.invalid}
-                      placeholder={t("attendees.fields.namePlaceholder")}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-
-              <Controller
-                control={form.control}
-                name="email"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="attendee-email">
-                      {t("attendees.fields.email")}
-                      <span className="ml-1 text-text-3 text-xs">
-                        {t("attendees.fields.optional")}
-                      </span>
-                    </FieldLabel>
-                    <Input
-                      {...field}
-                      id="attendee-email"
-                      type="email"
-                      disabled={submitting}
-                      aria-invalid={fieldState.invalid}
-                      placeholder={t("attendees.fields.emailPlaceholder")}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-            </Section>
-
-            {selectedGuestlistId.length > 0 ? (
-              <Section title={t("attendees.form.customFieldsTitle")}>
-                <AttendeeFieldEditor
-                  fields={activeFields}
-                  values={fieldValues}
-                  errors={fieldErrors}
-                  disabled={submitting}
-                  dispatch={dispatch}
-                />
-              </Section>
-            ) : (
-              <p className="text-text-3 text-xs">
-                {t("attendees.fields.selectGuestlistFirst")}
-              </p>
-            )}
+            <AttendeeCreateCustomFieldsSection
+              activeFields={activeFields}
+              disabled={submitting}
+              errors={fieldErrors}
+              selectedGuestlistId={selectedGuestlistId}
+              values={fieldValues}
+              dispatch={dispatch}
+            />
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-border-1 border-t bg-surface-2 px-5 py-3">
-            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-              {t("attendees.form.cancel")}
-            </Button>
-            <Button type="submit" size="sm" disabled={submitting}>
-              <SaveIcon data-icon="inline-start" aria-hidden="true" />
-              {t("attendees.form.create")}
-            </Button>
-          </div>
+          <AttendeeCreateFooter submitting={submitting} onCancel={onClose} />
         </Form>
       </SheetContent>
     </Sheet>
   );
 };
-
-const Section = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) => (
-  <section className="space-y-3">
-    <h3 className="font-medium text-foreground text-sm">{title}</h3>
-    {children}
-  </section>
-);
