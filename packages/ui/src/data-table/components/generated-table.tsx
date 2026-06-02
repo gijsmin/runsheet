@@ -13,7 +13,6 @@ import {
 } from "../lib/constants";
 import { buildGroupAccessibleLabel } from "../lib/grouping";
 import { resolveGeneratedTableRenderPlan } from "../lib/render-plan";
-import { resolveDataTableRowRenderProps } from "../lib/row-render-props";
 import type { DataTableInstance } from "../lib/types";
 import {
   type DataTableFlatItem,
@@ -37,6 +36,7 @@ import {
   GeneratedRow,
   VirtualRow,
 } from "./generated-desktop-row";
+import { GeneratedMobileRow, VirtualMobileRow } from "./generated-mobile-row";
 
 /** Generated table renderer for configured DataTable instances. */
 export const GeneratedTable = <TRow, TSort extends string>({
@@ -564,89 +564,6 @@ const VirtualizedMobileList = <TRow, TSort extends string>({
         </div>
       </div>
     </div>
-  );
-};
-
-const GeneratedMobileRow = <TRow, TSort extends string>({
-  row,
-  rowIndex,
-  instance,
-}: {
-  row: TRow;
-  rowIndex: number;
-  instance: DataTableInstance<TRow, TSort>;
-}) => {
-  const rowProps = instance.getRowProps?.(row) ?? {};
-  const { Component, className, style, restRowProps } =
-    resolveDataTableRowRenderProps({
-      rowComponent: instance.rowComponent,
-      rowProps,
-    });
-  const { variant } = useDataTableRootContext();
-
-  return (
-    <Component
-      {...restRowProps}
-      role="listitem"
-      data-slot="data-table-mobile-row"
-      className={cn(
-        "block border-b border-border-1 bg-white px-4 py-5 text-foreground transition-colors last:border-b-0 hover:bg-hover dark:bg-surface",
-        variant === "full" && "bg-transparent dark:bg-transparent",
-        instance.mobileRowClassName,
-        className,
-      )}
-      style={style}
-    >
-      {instance.mobileRow?.({ row, rowIndex })}
-    </Component>
-  );
-};
-
-const VirtualMobileRow = <TRow, TSort extends string>({
-  row,
-  rowIndex,
-  instance,
-  start,
-  measureElement,
-}: {
-  row: TRow;
-  rowIndex: number;
-  instance: DataTableInstance<TRow, TSort>;
-  start: number;
-  measureElement: (node: HTMLElement | null) => void;
-}) => {
-  const rowProps = instance.getRowProps?.(row) ?? {};
-  const { Component, className, style, restRowProps } =
-    resolveDataTableRowRenderProps({
-      rowComponent: instance.rowComponent,
-      rowProps,
-    });
-  const { variant } = useDataTableRootContext();
-
-  return (
-    <Component
-      {...restRowProps}
-      ref={measureElement}
-      role="listitem"
-      data-slot="data-table-mobile-row"
-      data-index={rowIndex}
-      className={cn(
-        "block border-b border-border-1 bg-white px-4 py-5 text-foreground transition-colors hover:bg-hover dark:bg-surface",
-        variant === "full" && "bg-transparent dark:bg-transparent",
-        instance.mobileRowClassName,
-        className,
-      )}
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        transform: `translateY(${start}px)`,
-        ...style,
-      }}
-    >
-      {instance.mobileRow?.({ row, rowIndex })}
-    </Component>
   );
 };
 
