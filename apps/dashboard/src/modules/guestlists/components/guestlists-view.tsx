@@ -17,7 +17,7 @@ import { GuestlistsOverlays } from "@/modules/guestlists/components/guestlists-v
 import type { GuestlistDetailMode } from "@/modules/guestlists/components/types";
 import type { GuestlistEditorTab } from "@/modules/guestlists/lib/guestlist-route-state";
 
-type GuestlistsViewProps = {
+export type GuestlistsViewProps = {
   workspaceSlug: string;
   eventName: string;
   isArchived: boolean;
