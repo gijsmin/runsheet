@@ -9,15 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@runsheet/ui/components/ui/dialog";
-import { Input } from "@runsheet/ui/components/ui/input";
 import { Kbd } from "@runsheet/ui/components/ui/kbd";
-import { Label } from "@runsheet/ui/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@runsheet/ui/components/ui/select";
 import { UserPlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -30,11 +22,15 @@ import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-searc
 import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-role-options";
 import { roleCollapsesToAllEvents } from "@/modules/workspaces/access/lib/all-events-collapse";
 import { getAssignableWorkspaceRoles } from "@/modules/workspaces/access/lib/role-visibility";
-import { PlanLimitUpgradePrompt } from "@/modules/workspaces/billing/components/plan-limit-upgrade-prompt";
 import type { PlanLimitErrorInfo } from "@/modules/workspaces/billing/lib/plan-limit-error";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useInviteWorkspaceMember } from "@/modules/workspaces/invitations/api/use-invite-workspace-member";
-import { InvitationEventAccessEditor } from "@/modules/workspaces/invitations/components/invitation-event-access-editor";
+import { InviteMemberEventAccessSection } from "@/modules/workspaces/invitations/components/invite-member-dialog/event-access-section";
+import { InviteMemberFeedback } from "@/modules/workspaces/invitations/components/invite-member-dialog/feedback";
+import {
+  InviteMemberFormFields,
+  type InviteMemberRoleOption,
+} from "@/modules/workspaces/invitations/components/invite-member-dialog/form-fields";
 import {
   addGrantToDraft,
   type InviteEventGrantDraftRow,
@@ -46,13 +42,6 @@ import {
   submitInviteMember,
 } from "@/modules/workspaces/invitations/lib/submit-invite-member";
 
-type RoleOption = {
-  id: string;
-  name: string;
-  key?: string | null;
-  permissions?: ReadonlyArray<{ key: string }> | null;
-};
-
 export const InviteMemberDialog = ({
   workspace,
   roles,
@@ -60,7 +49,7 @@ export const InviteMemberDialog = ({
   onSuccess,
 }: {
   workspace: ActiveWorkspace;
-  roles: readonly RoleOption[];
+  roles: readonly InviteMemberRoleOption[];
   disabled?: boolean;
   onSuccess: () => void;
 }) => {
@@ -208,133 +197,79 @@ export const InviteMemberDialog = ({
             });
           }}
         >
-          <div className="grid gap-2">
-            <Label htmlFor="invite-email">
-              {t("members.invite.emailLabel")}
-            </Label>
-            <Input
-              id="invite-email"
-              type="email"
-              value={email}
-              placeholder={t("members.invite.emailPlaceholder")}
-              onChange={(event) => {
-                setEmail(event.currentTarget.value);
-                setFormError(null);
-                setPlanLimitError(null);
-              }}
-              aria-invalid={Boolean(formError)}
-              aria-describedby={formErrorId}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="invite-role">{t("members.invite.roleLabel")}</Label>
-            <Select
-              value={selectedRoleId}
-              onValueChange={(nextValue) => {
-                if (nextValue !== null) {
-                  setRoleId(nextValue);
-                  setFormError(null);
-                  setPlanLimitError(null);
-                }
-              }}
-            >
-              <SelectTrigger
-                id="invite-role"
-                className="h-10 w-full justify-between rounded-md border-input bg-background px-3 text-sm shadow-none"
-                aria-describedby={formErrorId}
-              >
-                <span>
-                  {visibleRoles.find((role) => role.id === selectedRoleId)
-                    ?.name ?? ""}
-                </span>
-              </SelectTrigger>
-              <SelectContent align="start">
-                {visibleRoles.map((role) => (
-                  <SelectItem key={role.id} value={role.id}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <InviteMemberFormFields
+            email={email}
+            selectedRoleId={selectedRoleId}
+            visibleRoles={visibleRoles}
+            formErrorId={formErrorId}
+            hasFormError={Boolean(formError)}
+            onEmailChange={(value) => {
+              setEmail(value);
+              setFormError(null);
+              setPlanLimitError(null);
+            }}
+            onRoleChange={(nextValue) => {
+              setRoleId(nextValue);
+              setFormError(null);
+              setPlanLimitError(null);
+            }}
+          />
           {showEventAccessSection ? (
-            <div className="-mx-5 -mt-4" aria-describedby={rowErrorId}>
-              <InvitationEventAccessEditor
-                mode={{
-                  kind: "dialog",
-                  onAddGrant: (grant) => {
-                    setRowError(null);
-                    setDraft((current) => addGrantToDraft(current, grant));
-                  },
-                  onRemoveGrant: ({ eventId, roleId: existingRoleId }) => {
-                    setRowError(null);
-                    setDraft((current) => {
-                      const index = current.findIndex(
-                        (entry) =>
-                          entry.eventId === eventId &&
-                          entry.roleId === existingRoleId,
-                      );
-                      return index >= 0
-                        ? removeGrantFromDraftAt(current, index)
-                        : [...current];
-                    });
-                  },
-                  onChangeRole: ({ eventId, currentRoleId, nextRoleId }) => {
-                    setRowError(null);
-                    setDraft((current) => {
-                      const index = current.findIndex(
-                        (entry) =>
-                          entry.eventId === eventId &&
-                          entry.roleId === currentRoleId,
-                      );
-                      return index >= 0
-                        ? setGrantRoleAt(current, index, nextRoleId)
-                        : [...current];
-                    });
-                  },
-                }}
-                rows={rows}
-                availableEvents={eventOptions}
-                eventRoles={eventRoleOptions.roles}
-                canManageInvitations={canInviteWorkspaceMembers(
-                  workspace.permissions,
-                )}
-                canManageEvent={canManageEvent}
-                busy={fetching}
-                eventPagination={{
-                  hasMore: events.hasNextPage,
-                  loading: events.isLoadingMore,
-                  onLoadMore: () => void events.loadMore(),
-                }}
-                allEventsBranch={allEvents}
-              />
-            </div>
-          ) : null}
-          {rowError ? (
-            <p
-              id={rowErrorId}
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {rowError.key}
-            </p>
-          ) : null}
-          {planLimitError ? (
-            <PlanLimitUpgradePrompt
-              workspaceSlug={workspace.slug}
-              info={planLimitError}
-              className="mb-0"
+            <InviteMemberEventAccessSection
+              rowErrorId={rowErrorId}
+              rows={rows}
+              eventOptions={eventOptions}
+              eventRoles={eventRoleOptions.roles}
+              canManageInvitations={canInviteWorkspaceMembers(
+                workspace.permissions,
+              )}
+              canManageEvent={canManageEvent}
+              busy={fetching}
+              hasMoreEvents={events.hasNextPage}
+              loadingMoreEvents={events.isLoadingMore}
+              onLoadMoreEvents={() => void events.loadMore()}
+              allEventsBranch={allEvents}
+              onAddGrant={(grant) => {
+                setFormError(null);
+                setRowError(null);
+                setDraft((current) => addGrantToDraft(current, grant));
+              }}
+              onRemoveGrant={({ eventId, roleId: existingRoleId }) => {
+                setRowError(null);
+                setDraft((current) => {
+                  const index = current.findIndex(
+                    (entry) =>
+                      entry.eventId === eventId &&
+                      entry.roleId === existingRoleId,
+                  );
+                  return index >= 0
+                    ? removeGrantFromDraftAt(current, index)
+                    : [...current];
+                });
+              }}
+              onChangeRole={({ eventId, currentRoleId, nextRoleId }) => {
+                setRowError(null);
+                setDraft((current) => {
+                  const index = current.findIndex(
+                    (entry) =>
+                      entry.eventId === eventId &&
+                      entry.roleId === currentRoleId,
+                  );
+                  return index >= 0
+                    ? setGrantRoleAt(current, index, nextRoleId)
+                    : [...current];
+                });
+              }}
             />
           ) : null}
-          {formError ? (
-            <p
-              id={formErrorId}
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {formError}
-            </p>
-          ) : null}
+          <InviteMemberFeedback
+            workspaceSlug={workspace.slug}
+            rowErrorId={rowErrorId}
+            formErrorId={formErrorId}
+            rowError={rowError}
+            formError={formError}
+            planLimitError={planLimitError}
+          />
           <DialogFooter>
             <Button type="submit" disabled={fetching || !selectedRoleId}>
               {fetching
