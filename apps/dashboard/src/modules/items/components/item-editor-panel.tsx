@@ -1,24 +1,21 @@
 import { useTranslation } from "@runsheet/i18n";
-import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
-import { EmptyStateCard } from "@runsheet/ui/components/feedback/empty-state-card";
-import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
-import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  ArrowLeftIcon,
-  PackageXIcon,
-  PlusIcon,
-  RotateCcwIcon,
-} from "lucide-react";
 import { Form } from "@/components/form/form";
 import type {
   CreateItemInput,
   UpdateItemInput,
 } from "@/modules/items/api/use-item-mutations";
 import { ItemActionBar } from "@/modules/items/components/item-action-bar";
-import { ItemDetailsForm } from "@/modules/items/components/item-details-form";
 import { ItemEditorHeader } from "@/modules/items/components/item-editor-header";
+import { ItemEditorBody } from "@/modules/items/components/item-editor-panel/body";
+import {
+  ItemEditorEmptyState,
+  ItemEditorNotFoundState,
+} from "@/modules/items/components/item-editor-panel/empty-states";
+import {
+  ArchivedItemWarning,
+  EventArchivedItemWarning,
+} from "@/modules/items/components/item-editor-panel/warnings";
 import { ItemEditorTabs } from "@/modules/items/components/item-editor-tabs";
-import { ItemRulesTab } from "@/modules/items/components/item-rules-tab";
 import type { ItemDetailMode, ItemTab } from "@/modules/items/components/types";
 import {
   assignmentScopeLabel,
@@ -131,57 +128,15 @@ export const ItemEditorPanel = ({
 
   if (mode.kind === "empty") {
     return (
-      <div
-        data-editor-component="ItemEditorPanel"
-        className="flex min-h-0 flex-1 items-center justify-center p-6"
-      >
-        <EmptyStateCard
-          variant="panel"
-          size="default"
-          title={t("items.detail.emptyTitle")}
-          description={t("items.detail.emptyDescription")}
-          actions={
-            <Button
-              type="button"
-              size="sm"
-              disabled={!canCreate}
-              onClick={onStartCreate}
-            >
-              <PlusIcon data-icon="inline-start" aria-hidden="true" />
-              {t("items.actions.newItem")}
-            </Button>
-          }
-        />
-      </div>
+      <ItemEditorEmptyState
+        canCreate={canCreate}
+        onStartCreate={onStartCreate}
+      />
     );
   }
 
   if (mode.kind === "not-found") {
-    return (
-      <div
-        data-editor-component="ItemEditorPanel"
-        className="flex min-h-0 flex-1 items-center justify-center p-6"
-      >
-        <EmptyStateCard
-          variant="panel"
-          size="default"
-          icon={PackageXIcon}
-          title={t("items.detail.notFoundTitle")}
-          description={t("items.detail.notFoundDescription")}
-          actions={
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={onCloseEditor}
-            >
-              <ArrowLeftIcon data-icon="inline-start" aria-hidden="true" />
-              {t("items.actions.backToItems")}
-            </Button>
-          }
-        />
-      </div>
-    );
+    return <ItemEditorNotFoundState onCloseEditor={onCloseEditor} />;
   }
 
   const metadata = item
@@ -233,54 +188,23 @@ export const ItemEditorPanel = ({
       />
 
       {item && isArchivedItem ? (
-        <AlertMessage
-          tone="warning"
-          className="mb-0 shrink-0 rounded-none border-x-0 border-t-0"
-          action={
-            canRestore ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={restoreSelected}
-              >
-                <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-                {t("items.actions.restore")}
-              </Button>
-            ) : null
-          }
-        >
-          <strong>{t("items.detail.archivedTitle")}</strong>{" "}
-          {t("items.detail.archivedDescription")}
-        </AlertMessage>
+        <ArchivedItemWarning
+          canRestore={canRestore}
+          onRestore={restoreSelected}
+        />
       ) : null}
 
-      {eventArchived ? (
-        <AlertMessage
-          tone="warning"
-          className="mb-0 shrink-0 rounded-none border-x-0 border-t-0"
-        >
-          <strong>{t("items.detail.eventArchivedTitle")}</strong>{" "}
-          {t("items.detail.eventArchivedDescription")}
-        </AlertMessage>
-      ) : null}
+      {eventArchived ? <EventArchivedItemWarning /> : null}
 
       <ItemEditorTabs tab={tab} onChangeTab={onChangeTab} />
 
-      {/* Only the tab body scrolls; the header, tabs, and action bar stay
-            pinned so the footer is always reachable. */}
-      <WorkspacePaneBody>
-        {tab === "details" ? (
-          <ItemDetailsForm control={form.control} disabled={detailsDisabled} />
-        ) : (
-          <ItemRulesTab
-            form={form}
-            eventDates={eventDates}
-            guestlists={guestlists}
-            disabled={detailsDisabled}
-          />
-        )}
-      </WorkspacePaneBody>
+      <ItemEditorBody
+        disabled={detailsDisabled}
+        eventDates={eventDates}
+        form={form}
+        guestlists={guestlists}
+        tab={tab}
+      />
 
       {canMutateSelectedItem ? (
         <ItemActionBar
