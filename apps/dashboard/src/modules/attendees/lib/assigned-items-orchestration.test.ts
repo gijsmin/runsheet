@@ -183,6 +183,42 @@ describe("computeAssignmentDelta — approvals + no-op", () => {
     expect(delta.toAssign[0]?.status).toBe("APPROVED");
   });
 
+  it("never approves copies that are being removed", () => {
+    const delta = computeAssignmentDelta({
+      current: {
+        ...target,
+        copies: [
+          copy("kept-pending", "2026-06-01T00:00:00Z", { status: "PENDING" }),
+          copy("dropped-pending", "2026-06-03T00:00:00Z", {
+            status: "PENDING",
+          }),
+        ],
+      },
+      desired: { ...target, quantity: 1 },
+      intent: "saveAndApproveNew",
+      approvalEnabled: true,
+    });
+    // The newest pending copy is removed; only the surviving pending is approved.
+    expect(delta.toRemove.map((r) => r.id)).toEqual(["dropped-pending"]);
+    expect(delta.toApprove.map((a) => a.id)).toEqual(["kept-pending"]);
+  });
+
+  it("approves nothing on a replace (the whole group is removed)", () => {
+    const delta = computeAssignmentDelta({
+      current: {
+        ...target,
+        copies: [
+          copy("pending", "2026-06-01T00:00:00Z", { status: "PENDING" }),
+        ],
+      },
+      desired: { itemId: "i1", eventDateId: "d2", quantity: 1 },
+      intent: "saveAndApproveNew",
+      approvalEnabled: true,
+    });
+    expect(delta.kind).toBe("replace");
+    expect(delta.toApprove).toEqual([]);
+  });
+
   it("returns kind none with no instructions when nothing changes", () => {
     const delta = computeAssignmentDelta({
       current: { ...target, copies: [copy("a1", "2026-06-01T00:00:00Z")] },

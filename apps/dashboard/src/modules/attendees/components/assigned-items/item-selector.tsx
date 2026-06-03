@@ -42,11 +42,13 @@ export const ItemSelector = ({
       <ComboboxInput
         id={id}
         showClear
+        showTrigger={false}
+        aria-label={t("attendees.items.itemPlaceholder")}
         placeholder={t("attendees.items.itemPlaceholder")}
       />
       <ComboboxContent>
         <ComboboxEmpty>{t("attendees.items.noEligibleItems")}</ComboboxEmpty>
-        <ComboboxList>
+        <ComboboxList aria-label={t("attendees.items.itemPlaceholder")}>
           {(item: AssignableItemOption) => (
             <ComboboxItem key={item.id} value={item}>
               <AssignedItemGlyph

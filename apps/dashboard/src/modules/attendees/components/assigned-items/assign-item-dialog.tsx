@@ -387,9 +387,9 @@ const AssignPreview = ({
           {dateLabels.map((label, index) => (
             <li
               key={label ?? `no-date-${index}`}
-              className="flex items-center gap-1.5 text-[12px] text-brand-soft-fg/90"
+              className="flex items-center gap-1.5 text-[12px] text-brand-soft-fg"
             >
-              <CheckIcon className="size-3 shrink-0 opacity-70" aria-hidden />
+              <CheckIcon className="size-3 shrink-0 opacity-80" aria-hidden />
               <span>{label}</span>
               <span className="text-brand-soft-fg/60" aria-hidden>
                 ·
@@ -400,7 +400,7 @@ const AssignPreview = ({
             </li>
           ))}
           {overflow > 0 ? (
-            <li className="text-[11px] text-brand-soft-fg/70">
+            <li className="text-[11px] text-brand-soft-fg">
               {t("attendees.items.previewMore", { count: overflow })}
             </li>
           ) : null}
@@ -408,7 +408,7 @@ const AssignPreview = ({
       ) : null}
 
       {requiresReview ? (
-        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-brand-soft-fg/70">
+        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-brand-soft-fg">
           <span className="size-1 rounded-full bg-current" aria-hidden />
           {t("attendees.items.requiresReview")}
         </div>

@@ -1,4 +1,3 @@
-import type { AttendeeAssignedItem } from "@/modules/attendees/lib/attendee-detail-records";
 import {
   type FieldValue,
   toValueEntries,
@@ -58,63 +57,3 @@ export const buildStoredCustomFieldValueMap = (
   }
   return map;
 };
-
-type AssignedItemSummaryStatus = Extract<
-  AttendeeAssignedItem["status"],
-  "PENDING" | "APPROVED" | "DECLINED"
->;
-
-export type AssignedItemSummaryRecord = AttendeeAssignedItem & {
-  status: AssignedItemSummaryStatus;
-};
-
-export type AssignedItemSummaryGroup = {
-  key: string;
-  assignedItem: AssignedItemSummaryRecord;
-  quantity: number;
-};
-
-const SUMMARY_ITEM_STATUSES: readonly AssignedItemSummaryStatus[] = [
-  "PENDING",
-  "APPROVED",
-  "DECLINED",
-];
-
-export const groupAssignedItemSummary = (
-  assignedItems: readonly AttendeeAssignedItem[],
-  limit = 3,
-): {
-  groups: AssignedItemSummaryGroup[];
-  visibleGroups: AssignedItemSummaryGroup[];
-  hiddenCount: number;
-} => {
-  const groups = new Map<string, AssignedItemSummaryGroup>();
-
-  for (const assignedItem of assignedItems) {
-    if (!isSummaryAssignedItem(assignedItem)) continue;
-    const eventDateKey = assignedItem.eventDate?.id ?? "all-dates";
-    const key = `${assignedItem.item.id}:${eventDateKey}:${assignedItem.status}`;
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.quantity += 1;
-      continue;
-    }
-
-    groups.set(key, { key, assignedItem, quantity: 1 });
-  }
-
-  const grouped = Array.from(groups.values());
-  const visibleGroups = grouped.slice(0, limit);
-
-  return {
-    groups: grouped,
-    visibleGroups,
-    hiddenCount: Math.max(0, grouped.length - visibleGroups.length),
-  };
-};
-
-const isSummaryAssignedItem = (
-  assignedItem: AttendeeAssignedItem,
-): assignedItem is AssignedItemSummaryRecord =>
-  SUMMARY_ITEM_STATUSES.some((status) => status === assignedItem.status);

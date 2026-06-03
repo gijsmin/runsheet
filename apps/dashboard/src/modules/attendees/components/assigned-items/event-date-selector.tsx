@@ -69,7 +69,6 @@ export const EventDateSelectorSingle = ({
       selected={value ? [value] : []}
       multi={false}
       onToggle={(id) => onChange(id)}
-      onApply={() => {}}
       onClear={() => onChange(null)}
     />
   );
@@ -121,7 +120,6 @@ export const EventDateSelectorMulti = ({
       selected={value}
       multi
       onToggle={toggle}
-      onApply={() => {}}
       onClear={() => onChange([])}
       onSelectRange={(ids) => onChange(unique([...value, ...ids]))}
     />
@@ -175,7 +173,6 @@ const DateDropdown = ({
   selected: readonly string[];
   multi: boolean;
   onToggle: (id: string) => void;
-  onApply: () => void;
   onClear: () => void;
   onSelectRange?: ((ids: readonly string[]) => void) | undefined;
 }) => {

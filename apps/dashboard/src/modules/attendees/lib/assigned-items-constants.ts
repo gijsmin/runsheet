@@ -64,8 +64,5 @@ export const MULTI_DATE_PREVIEW_CAP = 5;
 /** Inspect dialog shows this many individual copies before "Show more". */
 export const INSPECT_COPY_PREVIEW_CAP = 10;
 
-/** Sentinel select value for "all dates" / no specific date. */
-export const NO_EVENT_DATE_VALUE = "__no_date__";
-
 /** Group-row key for copies with no event date. */
 export const NO_EVENT_DATE_KEY = "no-date";

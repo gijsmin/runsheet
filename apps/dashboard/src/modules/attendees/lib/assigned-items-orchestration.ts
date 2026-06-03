@@ -98,88 +98,75 @@ export const computeAssignmentDelta = (
     current.itemId !== desired.itemId ||
     current.eventDateId !== desired.eventDateId;
 
-  const toApprove = computeApprovals(current.copies, intent);
+  let kind: AssignmentDeltaKind = "none";
+  let toAssign: AssignSpec[] = [];
+  let removals: RemovalChoice[] = [];
+  let addedCount = 0;
 
   if (identityChanged) {
-    const removals = current.copies.map((copy) => ({ id: copy.id }));
-    const protectedRemovals = current.copies
-      .filter(isProtectedCopy)
-      .map((copy) => ({ id: copy.id }));
-    const assignSpecs =
-      desired.quantity > 0
-        ? [
-            {
-              itemId: desired.itemId,
-              eventDateId: desired.eventDateId,
-              quantity: desired.quantity,
-              status: newCopyStatus,
-            },
-          ]
-        : [];
-    return {
-      kind: "replace",
-      toAssign: assignSpecs,
-      toRemove: removals,
-      toApprove,
-      protectedRemovals,
-      requiresConfirmation: protectedRemovals.length > 0,
-      newCopyStatus,
-      addedCount: desired.quantity,
-      removedCount: removals.length,
-    };
-  }
-
-  const delta = desired.quantity - current.copies.length;
-
-  if (delta > 0) {
-    return {
-      kind: "add",
-      toAssign: [
+    // Item or date change → replace the whole group.
+    kind = "replace";
+    removals = current.copies.map((copy) => ({
+      id: copy.id,
+      protectedCopy: isProtectedCopy(copy),
+    }));
+    if (desired.quantity > 0) {
+      toAssign = [
+        {
+          itemId: desired.itemId,
+          eventDateId: desired.eventDateId,
+          quantity: desired.quantity,
+          status: newCopyStatus,
+        },
+      ];
+      addedCount = desired.quantity;
+    }
+  } else {
+    const delta = desired.quantity - current.copies.length;
+    if (delta > 0) {
+      kind = "add";
+      addedCount = delta;
+      toAssign = [
         {
           itemId: desired.itemId,
           eventDateId: desired.eventDateId,
           quantity: delta,
           status: newCopyStatus,
         },
-      ],
-      toRemove: [],
-      toApprove,
-      protectedRemovals: [],
-      requiresConfirmation: false,
-      newCopyStatus,
-      addedCount: delta,
-      removedCount: 0,
-    };
+      ];
+    } else if (delta < 0) {
+      kind = "remove";
+      removals = selectRemovals(current.copies, -delta);
+    }
   }
 
-  if (delta < 0) {
-    const removals = selectRemovals(current.copies, -delta);
-    const protectedRemovals = removals.filter((spec) =>
-      spec.protectedCopy ? true : false,
-    );
-    return {
-      kind: "remove",
-      toAssign: [],
-      toRemove: removals.map((spec) => ({ id: spec.id })),
-      toApprove,
-      protectedRemovals: protectedRemovals.map((spec) => ({ id: spec.id })),
-      requiresConfirmation: protectedRemovals.length > 0,
-      newCopyStatus,
-      addedCount: 0,
-      removedCount: removals.length,
-    };
-  }
+  const toRemove = removals.map((choice) => ({ id: choice.id }));
+  const protectedRemovals = removals
+    .filter((choice) => choice.protectedCopy)
+    .map((choice) => ({ id: choice.id }));
+
+  // Approve only the existing pending copies that survive this operation;
+  // copies being removed (or the whole group in a replace) are never approved.
+  const removedIds = new Set(toRemove.map((spec) => spec.id));
+  const toApprove: ApproveSpec[] =
+    intent === "saveAndApproveNew"
+      ? current.copies
+          .filter(
+            (copy) => !removedIds.has(copy.id) && copy.status === "PENDING",
+          )
+          .map((copy) => ({ id: copy.id }))
+      : [];
 
   return {
-    kind: "none",
-    toAssign: [],
-    toRemove: [],
+    kind,
+    toAssign,
+    toRemove,
     toApprove,
-    protectedRemovals: [],
-    requiresConfirmation: false,
+    protectedRemovals,
+    requiresConfirmation: protectedRemovals.length > 0,
     newCopyStatus,
-    addedCount: 0,
-    removedCount: 0,
+    addedCount,
+    removedCount: toRemove.length,
   };
 };
 
@@ -230,15 +217,4 @@ const selectRemovals = (
     id: copy.id,
     protectedCopy: isProtectedCopy(copy),
   }));
-};
-
-/** When approving-new, also approve the group's already-pending copies. */
-const computeApprovals = (
-  copies: readonly AssignedItemCopy[],
-  intent: AssignmentIntent,
-): ApproveSpec[] => {
-  if (intent !== "saveAndApproveNew") return [];
-  return copies
-    .filter((copy) => copy.status === "PENDING")
-    .map((copy) => ({ id: copy.id }));
 };
