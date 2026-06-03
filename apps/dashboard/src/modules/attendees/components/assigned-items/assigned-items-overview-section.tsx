@@ -1,5 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
+import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
+import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { ChevronRightIcon, PackageIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
@@ -59,6 +61,7 @@ export const AssignedItemsOverviewSection = ({
   onDownloadCopy?: ((copyId: string) => void) | undefined;
 }) => {
   const t = useTranslation();
+  const isDesktop = useMediaQuery(WORKSPACE_DESKTOP_QUERY);
   const [inspectRow, setInspectRow] = useState<AssignedItemGroupRow | null>(
     null,
   );
@@ -127,7 +130,7 @@ export const AssignedItemsOverviewSection = ({
               <AssignedItemRow
                 key={row.key}
                 row={row}
-                density="overview"
+                density={isDesktop ? "overview" : "mobile"}
                 dateLabel={formatRowDateLabel(row, timezone)}
                 statusSubline={formatStatusSubline(
                   row,

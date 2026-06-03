@@ -39,6 +39,9 @@ const pickItem = async (name: RegExp) => {
 export const SingleDate: Story = {
   play: async () => {
     await pickItem(/weekend ticket/i);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Weekend" }),
+    );
     await expect(
       await screen.findByRole("button", { name: /assign 1 item/i }),
     ).toBeInTheDocument();
@@ -79,6 +82,9 @@ export const MultipleItemsDraft: Story = {
       await screen.findByRole("button", { name: /add to draft/i }),
     );
     await pickItem(/weekend ticket/i);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Weekend" }),
+    );
     await userEvent.click(
       await screen.findByRole("button", { name: /add to draft/i }),
     );

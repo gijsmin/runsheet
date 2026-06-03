@@ -16,6 +16,7 @@ import {
 } from "@/modules/attendees/components/assigned-items/assigned-items-toolbar";
 import { ResponsiveModal } from "@/modules/attendees/components/assigned-items/responsive-modal";
 import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
+import { formatRowDateLabel } from "@/modules/attendees/lib/assigned-items-display";
 import { filterAssignedItemRows } from "@/modules/attendees/lib/assigned-items-filtering";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import type {
@@ -236,8 +237,13 @@ export const AssignedItemsTab = ({
             <>
               <div className="border-border-1 border-b px-4 py-3">
                 <div className="font-medium text-foreground text-sm">
-                  {t("attendees.items.editingPrefix")} {editingRow.quantity}×{" "}
-                  {editingRow.item.name}
+                  {t("attendees.items.editTitle")}
+                </div>
+                <div className="text-[11.5px] text-text-3">
+                  {editingRow.quantity}× {editingRow.item.name}
+                  {formatRowDateLabel(editingRow, timezone)
+                    ? ` · ${formatRowDateLabel(editingRow, timezone)}`
+                    : ""}
                 </div>
               </div>
               {editForm}

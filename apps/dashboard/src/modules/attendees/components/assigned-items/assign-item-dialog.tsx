@@ -1,7 +1,8 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
@@ -156,27 +157,41 @@ export const AssignItemDialog = ({
       <div className="flex max-h-[60vh] flex-col gap-3.5 overflow-y-auto p-4">
         {hasItems ? (
           <>
-            <ItemSelector
-              items={eligibleItems}
-              value={item}
-              disabled={busy}
-              onChange={(next) => {
-                setItem(next);
-                setDateIds([]);
-              }}
-            />
+            {item ? (
+              <div className="flex items-center gap-2.5">
+                <AssignedItemGlyph
+                  icon={item.icon}
+                  color={item.color}
+                  size={26}
+                />
+                <span className="font-medium text-foreground text-sm">
+                  {item.name}
+                </span>
+              </div>
+            ) : null}
 
-            <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-3">
-              <span className="text-[11px] text-text-3">
+            <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
+              <span className="pt-2 text-[11px] text-text-3">
                 {t("attendees.items.assignmentLabel")}
               </span>
-              <div>
+              <div className="flex items-center gap-2">
                 <QuantityStepper
                   value={quantity}
                   min={1}
                   onChange={setQuantity}
-                  disabled={busy || !item}
+                  disabled={busy}
                 />
+                <div className="min-w-0 flex-1">
+                  <ItemSelector
+                    items={eligibleItems}
+                    value={item}
+                    disabled={busy}
+                    onChange={(next) => {
+                      setItem(next);
+                      setDateIds([]);
+                    }}
+                  />
+                </div>
               </div>
 
               {supportsDates ? (
@@ -184,13 +199,20 @@ export const AssignItemDialog = ({
                   <span className="self-start pt-1.5 text-[11px] text-text-3">
                     {t("attendees.items.dateFieldLabel")}
                   </span>
-                  <EventDateSelectorMulti
-                    dates={item?.dates ?? []}
-                    ranges={ranges}
-                    disabled={busy}
-                    value={dateIds}
-                    onChange={setDateIds}
-                  />
+                  <div className="grid gap-1">
+                    <EventDateSelectorMulti
+                      dates={item?.dates ?? []}
+                      ranges={ranges}
+                      disabled={busy}
+                      value={dateIds}
+                      onChange={setDateIds}
+                    />
+                    {item && item.dates.length > 1 ? (
+                      <span className="text-[10.5px] text-text-3">
+                        {t("attendees.items.dateChooseHint")}
+                      </span>
+                    ) : null}
+                  </div>
                 </>
               ) : null}
             </div>
@@ -287,42 +309,62 @@ const AssignPreview = ({
   requiresReview: boolean;
 }) => {
   const t = useTranslation();
+  const isMultiDate = perDate !== null;
+  const firstLabel = dateLabels[0] ?? null;
   return (
-    <div className="rounded-lg border border-border-2 bg-surface-2 p-2.5">
-      <ul className="flex flex-col gap-1">
-        {dateLabels.map((label, index) => (
-          <li
-            key={label ?? `no-date-${index}`}
-            className="flex items-center gap-1.5 text-[12px] text-text-2"
-          >
-            <span className="tabular-nums">{quantity}×</span>
-            <span className="font-medium text-foreground">{itemName}</span>
-            {label ? (
-              <>
-                <span className="text-text-4" aria-hidden>
-                  ·
-                </span>
-                <span>{label}</span>
-              </>
-            ) : null}
-          </li>
-        ))}
-        {overflow > 0 ? (
-          <li className="text-[11px] text-text-3">
-            {t("attendees.items.previewMore", { count: overflow })}
-          </li>
-        ) : null}
-      </ul>
-      <div className="mt-1.5 flex items-center gap-2 text-[11px] text-text-3">
-        {perDate !== null ? (
-          <span>{t("attendees.items.perDateSummary", { perDate, total })}</span>
-        ) : null}
-        {requiresReview ? (
-          <span className="text-status-yellow-fg">
-            {t("attendees.items.requiresReview")}
+    <div className="rounded-lg bg-brand-soft px-3 py-2.5 text-brand-soft-fg">
+      <div className="flex items-center gap-1.5 font-medium text-[12px]">
+        <CheckIcon className="size-3.5 shrink-0" aria-hidden />
+        {isMultiDate ? (
+          <span>
+            {t("attendees.items.perDateSummary", {
+              perDate,
+              name: itemName,
+              total,
+            })}
           </span>
-        ) : null}
+        ) : (
+          <span>
+            {t("attendees.items.willBeAssignedItem", {
+              quantity,
+              name: itemName,
+              suffix: firstLabel ? ` · ${firstLabel}` : "",
+            })}
+          </span>
+        )}
       </div>
+
+      {isMultiDate ? (
+        <ul className="mt-1.5 flex flex-col gap-1">
+          {dateLabels.map((label, index) => (
+            <li
+              key={label ?? `no-date-${index}`}
+              className="flex items-center gap-1.5 text-[12px] text-brand-soft-fg/90"
+            >
+              <CheckIcon className="size-3 shrink-0 opacity-70" aria-hidden />
+              <span>{label}</span>
+              <span className="text-brand-soft-fg/60" aria-hidden>
+                ·
+              </span>
+              <span className="tabular-nums">
+                {quantity}× {itemName}
+              </span>
+            </li>
+          ))}
+          {overflow > 0 ? (
+            <li className="text-[11px] text-brand-soft-fg/70">
+              {t("attendees.items.previewMore", { count: overflow })}
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      {requiresReview ? (
+        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-brand-soft-fg/70">
+          <span className="size-1 rounded-full bg-current" aria-hidden />
+          {t("attendees.items.requiresReview")}
+        </div>
+      ) : null}
     </div>
   );
 };

@@ -38,7 +38,14 @@ const SATSUN: EventDateOption[] = [
   { id: "d-sat", label: "Sat Jun 20", sublabel: "Saturday" },
   { id: "d-sun", label: "Sun Jun 21", sublabel: "Sunday" },
 ];
-const WEEKEND: EventDateOption[] = [{ id: "d-weekend", label: "Weekend" }];
+/** Weekend + both days — matches the assign-design date chips. */
+const WEEKEND_DAYS: EventDateOption[] = [
+  { id: "d-weekend", label: "Weekend" },
+  { id: "d-sat", label: "Sat Jun 20", sublabel: "Saturday" },
+  { id: "d-sun", label: "Sun Jun 21", sublabel: "Sunday" },
+];
+/** A lone valid date — exercises the read-only date control. */
+const WEEKEND_ONLY: EventDateOption[] = [{ id: "d-weekend", label: "Weekend" }];
 
 export const MOCK_ELIGIBLE_ITEMS: AssignableItemOption[] = [
   {
@@ -75,7 +82,7 @@ export const MOCK_ELIGIBLE_ITEMS: AssignableItemOption[] = [
     icon: "ticket",
     color: "#2F80ED",
     supportsDates: true,
-    dates: WEEKEND,
+    dates: WEEKEND_DAYS,
   },
   {
     id: "i-parking",
@@ -84,7 +91,7 @@ export const MOCK_ELIGIBLE_ITEMS: AssignableItemOption[] = [
     icon: "parking",
     color: "#1A5FBF",
     supportsDates: true,
-    dates: WEEKEND,
+    dates: WEEKEND_ONLY,
   },
   {
     id: "i-meal",
@@ -93,7 +100,7 @@ export const MOCK_ELIGIBLE_ITEMS: AssignableItemOption[] = [
     icon: "meal",
     color: "#00B86C",
     supportsDates: true,
-    dates: SATSUN,
+    dates: WEEKEND_DAYS,
   },
 ];
 
@@ -263,6 +270,7 @@ export const MOCK_20_DATE_ITEMS: GroupableAssignedItem[] = [
       dateId: null,
       count: 1,
       issued: true,
+      downloadable: true,
     }).map<GroupableAssignedItem>((copy) => ({
       ...copy,
       item: {
