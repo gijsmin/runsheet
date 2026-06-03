@@ -1,6 +1,10 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
+import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
+import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
+import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
@@ -20,6 +24,28 @@ import type {
   AssignableItemOption,
   EventDateRangeOption,
 } from "@/modules/attendees/lib/assigned-items-types";
+
+/** Label + control row; mobile stacks label above a full-width control. */
+const AssignFieldRow = ({
+  label,
+  isMobile,
+  children,
+}: {
+  label: string;
+  isMobile: boolean;
+  children: ReactNode;
+}) =>
+  isMobile ? (
+    <div className="grid gap-1.5">
+      <span className="text-[11px] text-text-3">{label}</span>
+      {children}
+    </div>
+  ) : (
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-4">
+      <span className="pt-2 text-[11px] text-text-3">{label}</span>
+      <div>{children}</div>
+    </div>
+  );
 
 /**
  * Assign flow (single-date, multi-date, many-dates, and multiple-item drafts).
@@ -48,6 +74,7 @@ export const AssignItemDialog = ({
   onAssign: (specs: AssignSpec[]) => void;
 }) => {
   const t = useTranslation();
+  const isMobile = !useMediaQuery(WORKSPACE_DESKTOP_QUERY);
   const draftId = useRef(0);
 
   const [item, setItem] = useState<AssignableItemOption | null>(null);
@@ -134,6 +161,26 @@ export const AssignItemDialog = ({
 
   const hasItems = eligibleItems.length > 0;
 
+  const stepperEl = (
+    <QuantityStepper
+      value={quantity}
+      min={1}
+      onChange={setQuantity}
+      disabled={busy}
+    />
+  );
+  const itemSelectorEl = (
+    <ItemSelector
+      items={eligibleItems}
+      value={item}
+      disabled={busy}
+      onChange={(next) => {
+        setItem(next);
+        setDateIds([]);
+      }}
+    />
+  );
+
   return (
     <ResponsiveModal
       open={open}
@@ -170,35 +217,35 @@ export const AssignItemDialog = ({
               </div>
             ) : null}
 
-            <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
-              <span className="pt-2 text-[11px] text-text-3">
-                {t("attendees.items.assignmentLabel")}
-              </span>
-              <div className="flex items-center gap-2">
-                <QuantityStepper
-                  value={quantity}
-                  min={1}
-                  onChange={setQuantity}
-                  disabled={busy}
-                />
-                <div className="min-w-0 flex-1">
-                  <ItemSelector
-                    items={eligibleItems}
-                    value={item}
-                    disabled={busy}
-                    onChange={(next) => {
-                      setItem(next);
-                      setDateIds([]);
-                    }}
-                  />
+            <div className={isMobile ? "grid gap-3" : "grid gap-3"}>
+              <AssignFieldRow
+                label={t("attendees.items.assignmentLabel")}
+                isMobile={isMobile}
+              >
+                <div
+                  className={
+                    isMobile
+                      ? "flex flex-col items-start gap-2"
+                      : "flex items-center gap-2"
+                  }
+                >
+                  {isMobile ? (
+                    <div className="w-full">{itemSelectorEl}</div>
+                  ) : (
+                    <>
+                      {stepperEl}
+                      <div className="min-w-0 flex-1">{itemSelectorEl}</div>
+                    </>
+                  )}
+                  {isMobile ? stepperEl : null}
                 </div>
-              </div>
+              </AssignFieldRow>
 
               {supportsDates ? (
-                <>
-                  <span className="self-start pt-1.5 text-[11px] text-text-3">
-                    {t("attendees.items.dateFieldLabel")}
-                  </span>
+                <AssignFieldRow
+                  label={t("attendees.items.dateFieldLabel")}
+                  isMobile={isMobile}
+                >
                   <div className="grid gap-1">
                     <EventDateSelectorMulti
                       dates={item?.dates ?? []}
@@ -213,7 +260,7 @@ export const AssignItemDialog = ({
                       </span>
                     ) : null}
                   </div>
-                </>
+                </AssignFieldRow>
               ) : null}
             </div>
 
@@ -229,19 +276,20 @@ export const AssignItemDialog = ({
               />
             ) : null}
 
-            <div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={busy || !currentValid}
-                onClick={addToDraft}
-                className="text-brand hover:text-brand-hover"
-              >
-                <PlusIcon className="size-3.5" aria-hidden />
-                {t("attendees.items.addToDraft")}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy || !currentValid}
+              onClick={addToDraft}
+              className={cn(
+                "text-brand hover:text-brand-hover",
+                "w-full justify-center rounded-lg border border-border-3 border-dashed hover:bg-hover",
+              )}
+            >
+              <PlusIcon className="size-3.5" aria-hidden />
+              {t("attendees.items.addToDraft")}
+            </Button>
 
             {drafts.length > 0 ? (
               <div className="border-border-1 border-t pt-3">

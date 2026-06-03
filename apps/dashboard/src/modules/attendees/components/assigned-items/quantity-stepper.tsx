@@ -22,9 +22,14 @@ export const QuantityStepper = ({
 }) => {
   const t = useTranslation();
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
+  const buttonClass =
+    "grid h-full w-9 shrink-0 place-items-center text-text-2 transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent";
   return (
     <span
-      className="inline-flex items-center gap-0.5 rounded-lg border border-border-2 bg-surface-3 p-0.5"
+      className={cn(
+        "inline-flex h-10 items-center overflow-hidden rounded-lg border border-input bg-surface shadow-xs",
+        disabled && "opacity-50",
+      )}
       data-disabled={disabled || undefined}
     >
       <button
@@ -32,13 +37,11 @@ export const QuantityStepper = ({
         disabled={disabled || value <= min}
         aria-label={t("attendees.items.quantityDecrease")}
         onClick={() => onChange(clamp(value - 1))}
-        className={cn(
-          "grid size-6 place-items-center rounded-md text-text-2 transition-colors hover:bg-surface hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent",
-        )}
+        className={cn(buttonClass, "rounded-l-lg border-input border-r")}
       >
-        <MinusIcon className="size-3" aria-hidden />
+        <MinusIcon className="size-3.5" aria-hidden />
       </button>
-      <span className="min-w-6 text-center font-medium text-sm tabular-nums">
+      <span className="min-w-8 px-1 text-center font-medium text-sm tabular-nums">
         {value}
       </span>
       <button
@@ -46,11 +49,9 @@ export const QuantityStepper = ({
         disabled={disabled || value >= max}
         aria-label={t("attendees.items.quantityIncrease")}
         onClick={() => onChange(clamp(value + 1))}
-        className={cn(
-          "grid size-6 place-items-center rounded-md text-text-2 transition-colors hover:bg-surface hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent",
-        )}
+        className={cn(buttonClass, "rounded-r-lg border-input border-l")}
       >
-        <PlusIcon className="size-3" aria-hidden />
+        <PlusIcon className="size-3.5" aria-hidden />
       </button>
     </span>
   );
