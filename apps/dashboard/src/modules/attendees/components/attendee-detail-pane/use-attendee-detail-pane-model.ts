@@ -8,7 +8,10 @@ import { useAttendeeNoteMutations } from "@/modules/attendees/api/use-attendee-n
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
 import { useRelatedAttendeeMutations } from "@/modules/attendees/api/use-related-attendee-mutations";
 import type { AttendeeDetailDrawerProps } from "@/modules/attendees/components/attendee-detail-drawer";
-import { mapEventDateOptions } from "@/modules/attendees/lib/assigned-item-display";
+import {
+  toAssignableItemOption,
+  toEventDateOptions,
+} from "@/modules/attendees/lib/assigned-items-display";
 import { getActiveCustomFields } from "@/modules/attendees/lib/attendee-form-model";
 import { isAttendeeAssignableItem } from "@/modules/attendees/lib/eligible-items";
 import type { OpenAttendeeDrawerRoute } from "@/modules/attendees/lib/parse-attendee-route";
@@ -99,12 +102,12 @@ export const useAttendeeDetailPaneModel = ({
     () =>
       (itemsResult.data?.eventBySlug?.items ?? [])
         .filter(isAttendeeAssignableItem)
-        .map((item) => ({ id: item.id, name: item.name })),
-    [itemsResult.data?.eventBySlug?.items],
+        .map((item) => toAssignableItemOption(item, event.timezone)),
+    [itemsResult.data?.eventBySlug?.items, event.timezone],
   );
 
   const eventDates = useMemo(
-    () => mapEventDateOptions(event.dates, event.timezone),
+    () => toEventDateOptions(event.dates, event.timezone),
     [event.dates, event.timezone],
   );
 

@@ -94,6 +94,13 @@ const GlyphPath = ({ icon }: { icon: string | null | undefined }) => {
           <path d="m7.3 8.6 5.6-5.6M10.8 5.1l1.4 1.4M9.5 6.4l1.4 1.4" />
         </>
       );
+    case "ticket":
+      return (
+        <>
+          <path d="M2 5.6V4.2a1.4 1.4 0 0 1 1.4-1.4h9.2a1.4 1.4 0 0 1 1.4 1.4v1.4a1.5 1.5 0 0 0 0 2.8v1.4a1.4 1.4 0 0 1-1.4 1.4H3.4A1.4 1.4 0 0 1 2 11.8v-1.4a1.5 1.5 0 0 0 0-2.8Z" />
+          <path d="M8 3.4v9.2" strokeDasharray="1.4 1.4" />
+        </>
+      );
     case "tshirt":
     case "merch":
     case "merch-pack":

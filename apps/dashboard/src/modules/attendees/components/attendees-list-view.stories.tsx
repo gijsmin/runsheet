@@ -62,7 +62,7 @@ const ITEM_TEMPLATES = [
 
 const makeAssignedItems = (
   index: number,
-): NonNullable<AttendeeListRow["assignedItems"]> =>
+): AttendeeDetailRecord["assignedItems"] =>
   ITEM_TEMPLATES.slice(0, (index % ITEM_TEMPLATES.length) + 1).map(
     (item, itemIndex) => ({
       id: `assigned-${index}-${itemIndex}`,
@@ -70,6 +70,7 @@ const makeAssignedItems = (
       createdAt: NOW,
       item: {
         ...item,
+        description: null,
         color: itemIndex === 0 ? "#7257ff" : "#0ea5a4",
         icon: null,
         status: "ACTIVE",
@@ -228,7 +229,10 @@ const makeDetailAttendee = (row: AttendeeListRow): AttendeeDetailRecord => ({
       customField: COMPANY_FIELD,
     },
   ],
-  assignedItems: row.assignedItems ?? [],
+  assignedItems: (row.assignedItems ?? []).map((assigned) => ({
+    ...assigned,
+    item: { ...assigned.item, description: null },
+  })),
 });
 
 const okMutation = () => Promise.resolve({});
@@ -273,8 +277,13 @@ const makeDetailPane = (attendee: AttendeeDetailRecord) => (
     isArchived={false}
     timezone="Europe/Amsterdam"
     eligibleItems={[
-      { id: "item-vip", name: "VIP credential" },
-      { id: "item-parking", name: "Parking" },
+      {
+        id: "item-vip",
+        name: "VIP credential",
+        supportsDates: false,
+        dates: [],
+      },
+      { id: "item-parking", name: "Parking", supportsDates: false, dates: [] },
     ]}
     eventDates={[{ id: "date-1", label: "Mon, Jan 12" }]}
     relatedCandidates={[]}

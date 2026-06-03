@@ -60,5 +60,54 @@ export const seedAppAssignedItems = async (
     });
   });
 
+  // Showcase row set on the first attendee so the live dashboard exercises the
+  // full grouped Items-tab UI: a single-date item, a quantity > 1 item repeated
+  // across two dates as separate rows, and a date-specific item spread across
+  // every event date (the many-date case). All approved (the loader surfaces
+  // only approved rows today).
+  const showcaseAttendee = attendees[0];
+  if (showcaseAttendee) {
+    const eventDates = await repos.eventDates.listForEvent(args.eventId);
+    const showDateIds = eventDates
+      .filter((date) => date.isShowDay)
+      .map((date) => date.id);
+    const allDateIds = eventDates.map((date) => date.id);
+    const byName = (name: string) =>
+      items.find((item) => item.name === name && item.status === "active");
+    const meal = byName("Meal Voucher");
+    const drink = byName("Drink Tokens");
+    const dayPass = byName("Day Crew Pass");
+
+    const showcaseRow = (
+      itemId: string,
+      eventDateId: string | null,
+    ): CreateAssignedItemInput => ({
+      workspaceId: args.workspaceId,
+      eventId: args.eventId,
+      attendeeId: showcaseAttendee.id,
+      itemId,
+      eventDateId,
+      status: "approved",
+      createdByUserId: args.createdBy,
+    });
+
+    // Single-date, quantity 1.
+    if (drink && showDateIds[0]) {
+      rows.push(showcaseRow(drink.id, showDateIds[0]));
+    }
+    // Quantity 2 on each show date — two separate item/date rows.
+    if (meal) {
+      for (const dateId of showDateIds) {
+        rows.push(showcaseRow(meal.id, dateId), showcaseRow(meal.id, dateId));
+      }
+    }
+    // One copy per event date — the many-date list/summary case.
+    if (dayPass) {
+      for (const dateId of allDateIds) {
+        rows.push(showcaseRow(dayPass.id, dateId));
+      }
+    }
+  }
+
   await repos.assignedItems.createMany(rows);
 };

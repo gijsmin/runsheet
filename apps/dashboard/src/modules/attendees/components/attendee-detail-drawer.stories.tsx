@@ -163,8 +163,8 @@ const RELATED_MUTATIONS = {
 } as unknown as AttendeeDetailDrawerProps["relatedMutations"];
 
 const ELIGIBLE_ITEMS: AttendeeDetailDrawerProps["eligibleItems"] = [
-  { id: "item_lanyard", name: "Crew Lanyard" },
-  { id: "item_meal", name: "Meal Voucher" },
+  { id: "item_lanyard", name: "Crew Lanyard", supportsDates: false, dates: [] },
+  { id: "item_meal", name: "Meal Voucher", supportsDates: false, dates: [] },
 ];
 
 const EVENT_DATES: AttendeeDetailDrawerProps["eventDates"] = [
@@ -180,6 +180,7 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     item: {
       id: "item_lanyard",
       name: "Crew Lanyard",
+      description: null,
       category: "ACCESS",
       color: "#5E6AD2",
       icon: "badge",
@@ -194,6 +195,7 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     item: {
       id: "item_meal",
       name: "Meal Voucher",
+      description: null,
       category: "VOUCHER",
       color: "#15824B",
       icon: "ticket",
@@ -208,6 +210,7 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     item: {
       id: "item_parking",
       name: "Parking",
+      description: null,
       category: "LOGISTICS",
       color: "#3772D6",
       icon: "car",
@@ -475,13 +478,8 @@ export const OverviewWithAssignedItems: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText("Crew Lanyard").length).toBeGreaterThan(0);
     await expect(
-      canvas.getByRole("link", {
-        name: /^(View assigned items|attendees\.items\.viewAssignedItems)$/,
-      }),
+      canvas.getByRole("button", { name: /view all assigned items/i }),
     ).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Assign" }),
-    ).not.toBeInTheDocument();
   },
 };
 

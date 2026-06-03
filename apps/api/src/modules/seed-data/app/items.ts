@@ -16,7 +16,11 @@ type SeedItemFixture = {
   quantityLimitMode: ItemQuantityLimitMode;
   quantityLimit: number | null;
   status: "active" | "archived";
-  dateScope: "all_dates" | "show_dates" | "operational_dates";
+  dateScope:
+    | "all_dates"
+    | "show_dates"
+    | "operational_dates"
+    | "all_event_dates";
 };
 
 const DESIGN_ITEM_FIXTURES: readonly SeedItemFixture[] = [
@@ -94,6 +98,19 @@ const DESIGN_ITEM_FIXTURES: readonly SeedItemFixture[] = [
     dateScope: "all_dates",
   },
   {
+    name: "Day Crew Pass",
+    description:
+      "Per-day crew credential valid on every build and show day — exercises the many-date assigned-items list.",
+    category: "access",
+    color: "#5E6AD2",
+    icon: "key",
+    assignmentScope: "attendees",
+    quantityLimitMode: "per_date",
+    quantityLimit: null,
+    status: "active",
+    dateScope: "all_event_dates",
+  },
+  {
     name: "Drink Tokens",
     description: "Per-date drink token entitlement for attendees and orders.",
     category: "voucher",
@@ -147,6 +164,7 @@ export const seedAppItems = async (
     .filter((date) => !date.isShowDay)
     .slice(0, 3)
     .map((date) => date.id);
+  const allDateIds = eventDates.map((date) => date.id);
 
   for (const fixture of DESIGN_ITEM_FIXTURES) {
     const item = await ensureSeedItem(repos, {
@@ -161,6 +179,7 @@ export const seedAppItems = async (
       eventDateIds: dateIdsForScope(fixture.dateScope, {
         showDateIds,
         operationalDateIds,
+        allDateIds,
       }),
     });
     await repos.itemGuestlists.replaceForItem({
@@ -229,9 +248,11 @@ const dateIdsForScope = (
   ids: {
     showDateIds: readonly string[];
     operationalDateIds: readonly string[];
+    allDateIds: readonly string[];
   },
 ): readonly string[] => {
   if (scope === "show_dates") return ids.showDateIds;
   if (scope === "operational_dates") return ids.operationalDateIds;
+  if (scope === "all_event_dates") return ids.allDateIds;
   return [];
 };

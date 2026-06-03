@@ -1,27 +1,33 @@
 import { useTranslation } from "@runsheet/i18n";
 import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import { cn } from "@runsheet/ui/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
+import { useAssignedItemsActions } from "@/modules/attendees/api/use-assigned-items-actions";
 import type { useAssignedItemMutations } from "@/modules/attendees/api/use-assigned-item-mutations";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import type { useRelatedAttendeeMutations } from "@/modules/attendees/api/use-related-attendee-mutations";
-import type {
-  AssignItemEligibleItem,
-  AssignItemEventDate,
-} from "@/modules/attendees/components/attendee-assign-item-dialog";
+import { AssignedItemsOverviewSection } from "@/modules/attendees/components/assigned-items/assigned-items-overview-section";
 import { AttendeeDetailFieldRow } from "@/modules/attendees/components/attendee-detail-field-row";
+import { ATTENDEES_DRAWER_TO } from "@/modules/attendees/components/attendee-detail-tabs";
 import {
   type AttendeeActivityPreview,
   AttendeeActivityPreviewSection,
 } from "@/modules/attendees/components/attendee-overview-tab/activity-preview";
-import { AttendeeAssignedItemsSummary } from "@/modules/attendees/components/attendee-overview-tab/assigned-items-summary";
 import {
   AttendeeRelatedSection,
   type RelatedCandidate,
 } from "@/modules/attendees/components/attendee-related-section";
+import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
+import type {
+  AssignableItemOption,
+  EventDateOption,
+} from "@/modules/attendees/lib/assigned-items-types";
+import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
+import { parseAttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import type { CustomFieldValueEntry } from "@/modules/attendees/lib/attendee-form-model";
 import { buildAttendeeOverviewModel } from "@/modules/attendees/lib/attendee-overview-model";
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
@@ -36,9 +42,9 @@ export type AttendeeOverviewTabProps = {
   activeFields: readonly CustomFieldRecord[];
   /** Same-event attendees for the related-attendee picker (resolved by the container). */
   relatedCandidates: readonly RelatedCandidate[];
-  /** Eligible items + dates for the Overview assigned-item picker. */
-  eligibleItems: readonly AssignItemEligibleItem[];
-  eventDates: readonly AssignItemEventDate[];
+  /** Eligible items (with valid dates) + event dates for the assign flow. */
+  eligibleItems: readonly AssignableItemOption[];
+  eventDates: readonly EventDateOption[];
   /** Event timezone for assigned-item date lines. */
   timezone: string;
   permissions: AttendeePermissions;
@@ -73,16 +79,25 @@ export const AttendeeOverviewTab = ({
   attendee,
   activeFields,
   relatedCandidates,
+  eligibleItems,
   timezone,
   permissions,
   isArchived,
   mutations,
+  assignedItemMutations,
   relatedMutations,
   activityPreview,
   onChanged,
 }: AttendeeOverviewTabProps) => {
   const t = useTranslation();
+  const navigate = useNavigate();
   const [showAllFields, setShowAllFields] = useState(false);
+  const assignedItemActions = useAssignedItemsActions({
+    attendeeId: attendee.id,
+    approvalEnabled: false,
+    mutations: assignedItemMutations,
+    onChanged,
+  });
   const {
     canEdit,
     canManageRelated,
@@ -168,11 +183,29 @@ export const AttendeeOverviewTab = ({
         </DrawerSection>
 
         {permissions.canViewAssignedItems ? (
-          <AttendeeAssignedItemsSummary
-            workspaceSlug={workspaceSlug}
-            eventSlug={eventSlug}
-            attendee={attendee}
+          <AssignedItemsOverviewSection
+            assignedItems={toGroupableAssignedItems(attendee.assignedItems)}
+            eligibleItems={eligibleItems}
             timezone={timezone}
+            capabilities={PRODUCTION_CAPABILITIES}
+            approvalEnabled={false}
+            canManage={permissions.canAssignItems && !isArchived}
+            attendeeName={attendee.name}
+            attendeeDisplayId={attendee.displayId}
+            onAssign={assignedItemActions.assign}
+            onViewAll={() =>
+              void navigate({
+                to: ATTENDEES_DRAWER_TO,
+                params: {
+                  workspaceSlug,
+                  eventSlug,
+                  drawerSegment: attendee.guestlist.slug,
+                  drawerDetailSegment: attendee.displayId,
+                  drawerTabSegment: "items",
+                },
+                search: (current) => parseAttendeeListSearch(current),
+              })
+            }
           />
         ) : null}
 

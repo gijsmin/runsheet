@@ -1,10 +1,13 @@
 import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import type { ReactNode } from "react";
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
+import { useAssignedItemsActions } from "@/modules/attendees/api/use-assigned-items-actions";
 import { AttendeeActivityTab } from "@/modules/attendees/components/attendee-activity-tab";
-import { AttendeeAssignedItemsSection } from "@/modules/attendees/components/attendee-assigned-items-section";
+import { AssignedItemsTab } from "@/modules/attendees/components/assigned-items/assigned-items-tab";
 import { AttendeeNotesTab } from "@/modules/attendees/components/attendee-notes-tab";
 import { AttendeeOverviewTab } from "@/modules/attendees/components/attendee-overview-tab";
+import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
+import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
 import type { AttendeeDrawerTab } from "@/modules/attendees/lib/parse-attendee-route";
 import { AttendeeAccessLimitedState } from "./access-limited-state";
 import type { AttendeeDetailDrawerProps } from "./types";
@@ -58,80 +61,92 @@ export const AttendeeDetailTabContent = ({
   activity,
   activityPreview,
   onChanged,
-}: AttendeeDetailTabContentProps) => (
-  <>
-    {activeTab === "overview" ? (
-      <AttendeeOverviewTab
-        workspaceSlug={workspaceSlug}
-        eventSlug={eventSlug}
-        attendee={attendee}
-        activeFields={activeFields}
-        relatedCandidates={relatedCandidates}
-        eligibleItems={eligibleItems}
-        eventDates={eventDates}
-        timezone={timezone}
-        permissions={permissions}
-        isArchived={isArchived}
-        mutations={mutations}
-        assignedItemMutations={assignedItemMutations}
-        relatedMutations={relatedMutations}
-        activityPreview={activityPreview}
-        onChanged={onChanged}
-      />
-    ) : null}
-    {activeTab === "items" ? (
-      permissions.canViewAssignedItems ? (
-        <WorkspacePaneBody>
-          <AttendeeAssignedItemsSection
-            assignedItems={attendee.assignedItems}
-            eligibleItems={eligibleItems}
-            eventDates={eventDates}
-            timezone={timezone}
-            canAssign={permissions.canAssignItems && !isArchived}
-            assignItem={(input) =>
-              assignedItemMutations.assignItem(attendee.id, input)
-            }
-            removeAssignedItem={assignedItemMutations.removeAssignedItem}
-            onChanged={onChanged}
-          />
-        </WorkspacePaneBody>
-      ) : (
-        <AttendeeAccessLimitedState kind="items" />
-      )
-    ) : null}
-    {activeTab === "notes" ? (
-      permissions.canViewNotes ? (
-        <AttendeeNotesTab
-          notes={attendee.notes}
-          canManage={permissions.canManageNotes && !isArchived}
-          addNote={(body) =>
-            noteMutations.addAttendeeNote(attendee.id, { body })
-          }
-          updateNote={(noteId, body) =>
-            noteMutations.updateAttendeeNote(noteId, { body })
-          }
-          deleteNote={noteMutations.deleteAttendeeNote}
+}: AttendeeDetailTabContentProps) => {
+  const assignedItemActions = useAssignedItemsActions({
+    attendeeId: attendee.id,
+    approvalEnabled: false,
+    mutations: assignedItemMutations,
+    onChanged,
+  });
+
+  return (
+    <>
+      {activeTab === "overview" ? (
+        <AttendeeOverviewTab
+          workspaceSlug={workspaceSlug}
+          eventSlug={eventSlug}
+          attendee={attendee}
+          activeFields={activeFields}
+          relatedCandidates={relatedCandidates}
+          eligibleItems={eligibleItems}
+          eventDates={eventDates}
+          timezone={timezone}
+          permissions={permissions}
+          isArchived={isArchived}
+          mutations={mutations}
+          assignedItemMutations={assignedItemMutations}
+          relatedMutations={relatedMutations}
+          activityPreview={activityPreview}
           onChanged={onChanged}
         />
-      ) : (
-        <AttendeeAccessLimitedState kind="notes" />
-      )
-    ) : null}
-    {activeTab === "activity" ? (
-      permissions.canViewActivity ? (
-        <AttendeeActivityTab
-          workspaceSlug={workspaceSlug}
-          rows={activity.rows}
-          fetching={activity.fetching}
-          loadingMore={activity.loadingMore}
-          error={activity.error}
-          hasNextPage={activity.hasNextPage}
-          onLoadMore={activity.loadMore}
-          onRetry={activity.refetch}
-        />
-      ) : (
-        <AttendeeAccessLimitedState kind="activity" />
-      )
-    ) : null}
-  </>
-);
+      ) : null}
+      {activeTab === "items" ? (
+        permissions.canViewAssignedItems ? (
+          <WorkspacePaneBody>
+            <AssignedItemsTab
+              assignedItems={toGroupableAssignedItems(attendee.assignedItems)}
+              eligibleItems={eligibleItems}
+              eventDates={eventDates}
+              timezone={timezone}
+              capabilities={PRODUCTION_CAPABILITIES}
+              approvalEnabled={false}
+              canManage={permissions.canAssignItems && !isArchived}
+              attendeeName={attendee.name}
+              attendeeDisplayId={attendee.displayId}
+              busy={assignedItemActions.busy}
+              onAssign={assignedItemActions.assign}
+              onEditSubmit={assignedItemActions.editAssignment}
+              onRemoveGroup={assignedItemActions.removeGroup}
+            />
+          </WorkspacePaneBody>
+        ) : (
+          <AttendeeAccessLimitedState kind="items" />
+        )
+      ) : null}
+      {activeTab === "notes" ? (
+        permissions.canViewNotes ? (
+          <AttendeeNotesTab
+            notes={attendee.notes}
+            canManage={permissions.canManageNotes && !isArchived}
+            addNote={(body) =>
+              noteMutations.addAttendeeNote(attendee.id, { body })
+            }
+            updateNote={(noteId, body) =>
+              noteMutations.updateAttendeeNote(noteId, { body })
+            }
+            deleteNote={noteMutations.deleteAttendeeNote}
+            onChanged={onChanged}
+          />
+        ) : (
+          <AttendeeAccessLimitedState kind="notes" />
+        )
+      ) : null}
+      {activeTab === "activity" ? (
+        permissions.canViewActivity ? (
+          <AttendeeActivityTab
+            workspaceSlug={workspaceSlug}
+            rows={activity.rows}
+            fetching={activity.fetching}
+            loadingMore={activity.loadingMore}
+            error={activity.error}
+            hasNextPage={activity.hasNextPage}
+            onLoadMore={activity.loadMore}
+            onRetry={activity.refetch}
+          />
+        ) : (
+          <AttendeeAccessLimitedState kind="activity" />
+        )
+      ) : null}
+    </>
+  );
+};

@@ -184,6 +184,7 @@ const ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     item: {
       id: "item_lanyard",
       name: "VIP credential",
+      description: null,
       category: "ACCESS",
       color: "#5E6AD2",
       icon: "badge",
@@ -198,6 +199,7 @@ const ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     item: {
       id: "item_lanyard",
       name: "VIP credential",
+      description: null,
       category: "ACCESS",
       color: "#5E6AD2",
       icon: "badge",
@@ -212,6 +214,7 @@ const ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     item: {
       id: "item_meal",
       name: "Meal voucher",
+      description: null,
       category: "VOUCHER",
       color: "#15824B",
       icon: "ticket",
@@ -297,8 +300,13 @@ const ASSIGNED_ITEM_MUTATIONS = {
 } as unknown as ReturnType<typeof useAssignedItemMutations>;
 
 const ELIGIBLE_ITEMS = [
-  { id: "item_lanyard", name: "VIP credential" },
-  { id: "item_meal", name: "Meal voucher" },
+  {
+    id: "item_lanyard",
+    name: "VIP credential",
+    supportsDates: false,
+    dates: [],
+  },
+  { id: "item_meal", name: "Meal voucher", supportsDates: false, dates: [] },
 ];
 
 const EVENT_DATES = [
@@ -551,19 +559,18 @@ export const AssignedItems: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Assigned items" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("2x VIP credential")).toBeInTheDocument();
+    await expect(canvas.getByText("VIP credential")).toBeInTheDocument();
     await expect(canvas.getByText("Meal voucher")).toBeInTheDocument();
     await expect(canvas.getByText("Friday arrival")).toBeInTheDocument();
-    await expect(canvas.getByText("Pending")).toBeInTheDocument();
+    await expect(canvas.getAllByText("Pending review").length).toBeGreaterThan(
+      0,
+    );
     await expect(
-      canvas.getByRole("link", { name: "View assigned items" }),
+      canvas.getByRole("button", { name: /view all assigned items/i }),
     ).toBeInTheDocument();
     await expect(
-      canvas.queryByRole("button", { name: /assign/i }),
-    ).not.toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: /remove vip credential/i }),
-    ).not.toBeInTheDocument();
+      canvas.getByRole("button", { name: /assign item/i }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -579,8 +586,10 @@ export const AssignedItemsReadOnly: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("2x VIP credential")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /assign/i })).toBeNull();
+    await expect(canvas.getByText("VIP credential")).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: /assign item/i }),
+    ).toBeNull();
     await expect(
       canvas.queryByRole("button", { name: /remove vip credential/i }),
     ).toBeNull();

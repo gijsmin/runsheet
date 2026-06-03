@@ -123,6 +123,7 @@ const assignedItem = (
   item: {
     id: itemId,
     name: itemName,
+    description: null,
     category: "ACCESS",
     color: null,
     icon: null,

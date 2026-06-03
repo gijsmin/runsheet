@@ -1,0 +1,81 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent } from "storybook/test";
+import { AssignedItemEditForm } from "@/modules/attendees/components/assigned-items/assigned-item-edit-form";
+import {
+  FULL_CAPABILITIES,
+  MOCK_ASSIGNED_ITEMS,
+  MOCK_ELIGIBLE_ITEMS,
+  MOCK_RANGES,
+} from "@/modules/attendees/components/assigned-items/assigned-items.mock";
+import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
+
+const ROWS = groupAssignedItems(MOCK_ASSIGNED_ITEMS);
+const rowById = (itemId: string) => {
+  const row = ROWS.find((candidate) => candidate.item.id === itemId);
+  if (!row) throw new Error(`mock row not found: ${itemId}`);
+  return row;
+};
+const mealRow = rowById("i-meal");
+
+const meta = {
+  title: "Dashboard/Attendees/AssignedItems/EditForm",
+  component: AssignedItemEditForm,
+  args: {
+    row: mealRow,
+    eligibleItems: MOCK_ELIGIBLE_ITEMS,
+    ranges: MOCK_RANGES,
+    capabilities: FULL_CAPABILITIES,
+    approvalEnabled: true,
+    onCancel: fn(),
+    onRemove: fn(),
+    onSubmit: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div className="mx-auto w-[714px] max-w-full overflow-hidden rounded-xl border border-border-2 bg-canvas">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: {
+    layout: "fullscreen",
+    viewport: { defaultViewport: "desktopLg" },
+  },
+} satisfies Meta<typeof AssignedItemEditForm>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Resting: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Assignment")).toBeInTheDocument();
+    await expect(canvas.getByText("Date")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+  },
+};
+
+export const AddingCopy: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /increase quantity/i }),
+    );
+    await expect(canvas.getByText(/Adding 1 Meal voucher/)).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: /save & approve new copy/i }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+  },
+};
+
+export const Mobile: Story = {
+  args: { layout: "mobile" },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  decorators: [
+    (Story) => (
+      <div className="w-full bg-canvas">
+        <Story />
+      </div>
+    ),
+  ],
+};

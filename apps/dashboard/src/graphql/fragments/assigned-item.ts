@@ -15,6 +15,7 @@ export const AssignedItemFragment = graphql(
       item {
         id
         name
+        description
         category
         color
         icon
