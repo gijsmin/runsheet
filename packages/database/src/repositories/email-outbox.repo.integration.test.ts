@@ -68,9 +68,12 @@ describeRepository("emailOutbox repository — claimById", (ctx) => {
   });
 
   it("returns null for a processing row whose lock is still fresh", async () => {
-    const { row } = await ctx.repos.emailOutbox.insertQueued(
-      minimalQueuedInput(),
-    );
+    const { row } = await ctx.repos.emailOutbox.insertQueued({
+      ...minimalQueuedInput(),
+      // Anchor the due time to the fixed clock below so the first claim
+      // succeeds regardless of the real wall clock.
+      nextAttemptAt: new Date("2026-05-20T09:00:00.000Z"),
+    });
     const lockedAt = new Date("2026-05-20T10:00:00.000Z");
     await claimById(row.id, lockedAt, "worker-1");
 
@@ -87,9 +90,12 @@ describeRepository("emailOutbox repository — claimById", (ctx) => {
   });
 
   it("reclaims a stale processing row by id once the lease cutoff has passed", async () => {
-    const { row } = await ctx.repos.emailOutbox.insertQueued(
-      minimalQueuedInput(),
-    );
+    const { row } = await ctx.repos.emailOutbox.insertQueued({
+      ...minimalQueuedInput(),
+      // Anchor the due time to the fixed clock below so the first claim
+      // succeeds regardless of the real wall clock.
+      nextAttemptAt: new Date("2026-05-20T09:00:00.000Z"),
+    });
     const lockedAt = new Date("2026-05-20T10:00:00.000Z");
     await claimById(row.id, lockedAt, "worker-1");
 

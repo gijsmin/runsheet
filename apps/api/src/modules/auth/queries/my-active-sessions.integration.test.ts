@@ -47,6 +47,10 @@ type SessionInfo = {
 
 const makeDate = (iso: string): Date => new Date(iso);
 
+// The resolver filters on its real clock (`new Date()`), so "active" fixtures
+// must expire ahead of wall-clock now rather than at a fixed calendar date.
+const futureExpiry = (): Date => new Date(Date.now() + 60 * 60 * 1000);
+
 const cookieHeader = (setCookie: string[]): string =>
   setCookie
     .map((line) => line.split(";")[0])
@@ -113,7 +117,7 @@ describeWithTestApp("myActiveSessions", (getTestApp) => {
     await testApp.repos.authSessions.create({
       userId: currentSession.userId,
       refreshTokenHash: `revoked-${randomUUID()}`,
-      expiresAt: makeDate("2026-06-01T12:00:00.000Z"),
+      expiresAt: futureExpiry(),
       revokedAt: makeDate("2026-05-01T12:00:00.000Z"),
       userAgent: "RevokedBrowser/1.0",
     });
@@ -156,7 +160,7 @@ describeWithTestApp("myActiveSessions", (getTestApp) => {
       await testApp.repos.authSessions.create({
         userId: currentSession!.userId,
         refreshTokenHash: `hash-${randomUUID()}`,
-        expiresAt: makeDate("2026-06-01T12:00:00.000Z"),
+        expiresAt: futureExpiry(),
         userAgent: `Browser ${index}`,
         createdAt: makeDate(
           `2026-06-01T10:${String(index).padStart(2, "0")}:00.000Z`,
