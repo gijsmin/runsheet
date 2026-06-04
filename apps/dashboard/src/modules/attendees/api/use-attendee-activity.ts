@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useClient } from "urql";
 import { AttendeeActivityQuery } from "@/graphql/queries/attendee-activity";
-import { groupAssignedItemActivity } from "@/modules/attendees/lib/group-assigned-item-activity";
 import type { ResultOf } from "@/lib/graphql";
+import { groupAssignedItemActivity } from "@/modules/attendees/lib/group-assigned-item-activity";
 
 export type AttendeeActivityNode = ResultOf<
   typeof AttendeeActivityQuery

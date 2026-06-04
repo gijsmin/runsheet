@@ -71,7 +71,9 @@ const DESIGN_ITEM_FIXTURES: readonly SeedItemFixture[] = [
     quantityLimitMode: "total",
     quantityLimit: 120,
     status: "active",
-    dateScope: "all_dates",
+    // Date-specific (per show day) so the assign/edit flow exercises a
+    // multi-date item alongside Meal Voucher and Day Crew Pass.
+    dateScope: "show_dates",
   },
   {
     name: "Artist Merch Pack",

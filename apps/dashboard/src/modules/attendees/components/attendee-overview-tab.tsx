@@ -202,7 +202,10 @@ export const AttendeeOverviewTab = ({
             canManage={permissions.canAssignItems && !isArchived}
             attendeeName={attendee.name}
             attendeeDisplayId={attendee.displayId}
+            busy={assignedItemActions.busy}
             onAssign={assignedItemActions.assign}
+            onEditSubmit={assignedItemActions.editAssignment}
+            onRemoveGroup={assignedItemActions.removeGroup}
             onViewAll={() =>
               void navigate({
                 to: ATTENDEES_DRAWER_TO,

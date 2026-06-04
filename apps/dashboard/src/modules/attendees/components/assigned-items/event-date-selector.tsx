@@ -127,7 +127,7 @@ export const EventDateSelectorMulti = ({
 };
 
 const ReadOnlyDateChip = ({ label }: { label: string }) => (
-  <span className="inline-flex h-7 items-center rounded-lg border border-border-2 bg-surface-2 px-3 text-sm text-text-2">
+  <span className="inline-flex h-9 sm:-7 items-center rounded-lg border border-border-2 bg-surface-2 px-3 text-sm text-text-2">
     {label}
   </span>
 );

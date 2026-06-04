@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import type { ReactNode } from "react";
 import { AssignedItemActions } from "@/modules/attendees/components/assigned-items/assigned-item-actions";
@@ -43,9 +44,12 @@ export const AssignedItemRow = ({
 }) => {
   const t = useTranslation();
   const isMobile = density === "mobile";
-  const glyphSize = isMobile ? 26 : 28;
+  const glyphSize = 26;
   const quantityLabel = `${row.quantity}×`;
   const description = row.item.description?.trim();
+  // Needs-attention highlight: pending rows get a faint warm tint (design
+  // `items-tab` / `overview-tab` both tint the pending-review row).
+  const needsReview = row.statusSummary.dominant === "PENDING";
 
   const main = (
     <>
@@ -97,21 +101,23 @@ export const AssignedItemRow = ({
   return (
     <div
       className={cn(
-        "group flex items-center gap-3 border-border-1 border-b px-4 last:border-b-0 hover:bg-hover",
-        density === "mobile" ? "py-2" : "py-2.5",
-        selected && "bg-surface-2 hover:bg-surface-2",
+        "group flex items-center gap-3 border-border-1 border-b last:border-b-0 px-4 last:border-b-0 hover:bg-hover",
+        density === "mobile" ? "py-2.5" : "py-2",
+        needsReview && "bg-status-yellow-soft/40",
+        selected && "bg-surface hover:bg-surface",
       )}
       data-assigned-item-key={row.key}
     >
       {onRowClick ? (
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={onRowClick}
           aria-label={t("attendees.items.editAria", { name: row.item.name })}
-          className="flex min-w-0 flex-1 items-center gap-[11px] rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="h-auto min-w-0 flex-1 shrink justify-start gap-[11px] rounded bg-transparent px-0 py-0 text-left font-normal text-foreground hover:bg-transparent dark:hover:bg-transparent"
         >
           {main}
-        </button>
+        </Button>
       ) : (
         <span className="flex min-w-0 flex-1 items-center gap-[11px]">
           {main}

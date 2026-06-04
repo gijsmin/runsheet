@@ -9,8 +9,8 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAssignedItemCreated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
-import { formatActivityEventDateLabel } from "../helpers/assigned-item-activity-meta";
 import { resolveAssignableItem } from "../helpers/assign-eligibility";
+import { formatActivityEventDateLabel } from "../helpers/assigned-item-activity-meta";
 import { buildAssignedItemRows } from "../helpers/assigned-item-rows";
 import { toAttendeeParent } from "../mapper";
 

@@ -9,6 +9,8 @@ import {
   ATTENDEES_DRAWER_TO,
   AttendeeDetailTabs,
 } from "@/modules/attendees/components/attendee-detail-tabs";
+import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
+import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import {
   formatAttendeeRowTimestamp,
   getAttendeeRowItemBadges,
@@ -64,14 +66,23 @@ export const AttendeeDetailDrawer = ({
   const pendingItemCount = attendee.assignedItems.filter(
     (item) => item.status === "PENDING",
   ).length;
+  // Items tab badge counts grouped item×date rows (matching the tab's
+  // "N assigned items" summary), excluding revoked-only groups — not raw copies.
+  const assignedItemGroupCount = groupAssignedItems(
+    toGroupableAssignedItems(attendee.assignedItems),
+  ).filter(
+    (row) => row.statusSummary.total > row.statusSummary.byStatus.REVOKED,
+  ).length;
   const submittedDate = formatAttendeeRowTimestamp(attendee.createdAt);
   const decisionSummary =
-    pendingItemCount > 0
-      ? t("attendees.actionBar.summaryPending", {
-          count: pendingItemCount,
-          date: submittedDate,
-        })
-      : t("attendees.actionBar.summarySubmitted", { date: submittedDate });
+    pendingItemCount === 1
+      ? t("attendees.actionBar.summaryPendingOne", { date: submittedDate })
+      : pendingItemCount > 1
+        ? t("attendees.actionBar.summaryPending", {
+            count: pendingItemCount,
+            date: submittedDate,
+          })
+        : t("attendees.actionBar.summarySubmitted", { date: submittedDate });
   const activityPreview =
     permissions.canViewActivity && activity.rows.length > 0
       ? {
@@ -157,8 +168,7 @@ export const AttendeeDetailDrawer = ({
         activeTab={activeTab}
         counts={{
           items: permissions.canViewAssignedItems
-            ? attendee.assignedItems.filter((item) => item.status !== "REVOKED")
-                .length
+            ? assignedItemGroupCount
             : null,
           notes: permissions.canViewNotes ? attendee.notes.length : null,
           activity: permissions.canViewActivity ? activity.totalCount : null,

@@ -60,7 +60,8 @@ export const AddingCopy: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: /increase quantity/i }),
     );
-    await expect(canvas.getByText(/Adding 1 Meal voucher/)).toBeInTheDocument();
+    // Adding a copy makes the form dirty (Save enabled) and, with approval
+    // permission, offers the secondary "Save & approve new copy".
     await expect(
       canvas.getByRole("button", { name: /save & approve new copy/i }),
     ).toBeInTheDocument();

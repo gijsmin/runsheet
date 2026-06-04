@@ -15,7 +15,9 @@ const rowById = (itemId: string) => {
   return row;
 };
 const singleRow = rowById("i-parking");
-const multipleRow = rowById("i-weekend-ticket");
+// Matches the inspect design reference (`items-tab.inspect.multiple-quantity`):
+// 2× Meal voucher · Sat Jun 20, issued + downloadable.
+const multipleRow = rowById("i-meal");
 
 const meta = {
   title: "Dashboard/Attendees/AssignedItems/Inspect",

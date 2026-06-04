@@ -211,3 +211,24 @@ export const formatStatusSubline = (
   }
   return t("attendees.items.subline.assignedOn", { date });
 };
+
+/**
+ * Issued-fulfillment suffix for the inspect Status row (e.g. "2 of 2 issued"),
+ * shown next to the status label on multi-copy groups per the inspect design.
+ * Single-copy groups carry their issue detail in a dedicated "Issued" row
+ * instead, so this returns null for them (and when issuing is disabled or
+ * nothing is issued).
+ */
+export const formatInspectIssuedSuffix = (
+  row: AssignedItemGroupRow,
+  capabilities: AssignedItemsCapabilities,
+  t: Translate,
+): string | null => {
+  if (row.quantity <= 1) return null;
+  const issue = capabilities.issuingEnabled ? row.issueSummary : null;
+  if (!issue || issue.issuedCount === 0) return null;
+  return t("attendees.items.subline.issuedOfTotal", {
+    issued: issue.issuedCount,
+    total: issue.total,
+  });
+};

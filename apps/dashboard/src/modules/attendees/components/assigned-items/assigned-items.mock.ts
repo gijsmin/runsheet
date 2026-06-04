@@ -215,6 +215,7 @@ export const MOCK_ASSIGNED_ITEMS: GroupableAssignedItem[] = [
     count: 1,
     issued: true,
     downloadable: true,
+    assignedByName: "Jules R.",
   }),
   ...copies({
     itemId: "i-meal",
@@ -222,6 +223,7 @@ export const MOCK_ASSIGNED_ITEMS: GroupableAssignedItem[] = [
     count: 2,
     issued: true,
     downloadable: true,
+    assignedByName: "Jules R.",
   }),
   ...copies({
     itemId: "i-meal",
@@ -229,12 +231,9 @@ export const MOCK_ASSIGNED_ITEMS: GroupableAssignedItem[] = [
     count: 2,
     issued: true,
     downloadable: true,
+    assignedByName: "Jules R.",
   }),
 ];
-
-/** Overview preview dataset (5 rows, drops the Backstage row). */
-export const MOCK_OVERVIEW_ITEMS: GroupableAssignedItem[] =
-  MOCK_ASSIGNED_ITEMS.filter((copy) => copy.item.id !== "i-backstage");
 
 /**
  * Approval-lifecycle dataset exercising every status plus a mixed-status group:

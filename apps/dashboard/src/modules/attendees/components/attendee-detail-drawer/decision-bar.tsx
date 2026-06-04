@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { WorkspacePaneFooter } from "@runsheet/ui/components/layout/workspace";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
@@ -87,6 +87,7 @@ export const AttendeeDecisionBar = ({
               run(decline, t("attendees.actionBar.declineSuccess"))
             }
           >
+            <XIcon data-icon="inline-start" aria-hidden="true" />
             {t("attendees.actionBar.decline")}
           </Button>
         ) : null}

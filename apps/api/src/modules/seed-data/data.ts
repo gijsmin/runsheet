@@ -2,6 +2,7 @@ import type { Repositories } from "@runsheet/database";
 import { seedAppAssignedItems } from "./app/assigned-items";
 import { seedAppAttendees } from "./app/attendees";
 import { seedAppBilling } from "./app/billing";
+import { seedAppCustomFields } from "./app/custom-fields";
 import { seedAppEventMemberships } from "./app/event-memberships";
 import { seedAppEvents } from "./app/events";
 import { seedAppGuestlists } from "./app/guestlists";
@@ -53,6 +54,14 @@ export const seedAppData = async (
       workspaceId: workspace.workspace.id,
       eventId,
       createdBy: users.admin.id,
+    });
+    // Every guestlist gets a representative custom-field set so the Overview
+    // "Details" grid is never empty.
+    await seedAppCustomFields(repos, {
+      workspaceId: workspace.workspace.id,
+      eventId,
+      createdBy: users.admin.id,
+      guestlists,
     });
     await seedAppAttendees(repos, {
       workspaceId: workspace.workspace.id,

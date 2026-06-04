@@ -7,6 +7,7 @@ import { AssignedItemStatusDot } from "@/modules/attendees/components/assigned-i
 import { ResponsiveModal } from "@/modules/attendees/components/assigned-items/responsive-modal";
 import { INSPECT_COPY_PREVIEW_CAP } from "@/modules/attendees/lib/assigned-items-constants";
 import {
+  formatInspectIssuedSuffix,
   formatRowDateLabel,
   formatShortDate,
   formatStatusSubline,
@@ -50,6 +51,7 @@ export const AssignedItemInspect = ({
   const description = row.item.description?.trim();
   const isMultiple = row.quantity > 1;
   const issue = capabilities.issuingEnabled ? row.issueSummary : null;
+  const issuedSuffix = formatInspectIssuedSuffix(row, capabilities, t);
   const canDownload = capabilities.downloadEnabled && row.downloadableSummary;
 
   // Oldest-first for stable "01, 02 …" numbering.
@@ -108,12 +110,14 @@ export const AssignedItemInspect = ({
       <div className="flex flex-col gap-px p-4">
         <KeyValue
           label={t("attendees.items.inspectAssigned")}
+          // The row label already reads "Assigned", so the value omits it and
+          // shows just "{date}" or "{date} by {name}" (design inspect).
           value={
             row.assignedByName
-              ? t("attendees.items.subline.assignedBy", {
-                  date: formatShortDate(row.createdAt, timezone),
-                  name: row.assignedByName,
-                })
+              ? `${formatShortDate(row.createdAt, timezone)} ${t(
+                  "attendees.items.subline.byName",
+                  { name: row.assignedByName },
+                )}`
               : formatShortDate(row.createdAt, timezone)
           }
         />
@@ -123,26 +127,44 @@ export const AssignedItemInspect = ({
         />
         <KeyValue
           label={t("attendees.items.inspectStatus")}
-          value={<AssignedItemStatusDot status={row.statusSummary.dominant} />}
+          value={
+            <span className="inline-flex items-center gap-1.5">
+              <AssignedItemStatusDot status={row.statusSummary.dominant} />
+              {issuedSuffix ? (
+                <>
+                  <span className="text-text-4" aria-hidden>
+                    ·
+                  </span>
+                  <span className="font-normal text-text-3">
+                    {issuedSuffix}
+                  </span>
+                </>
+              ) : null}
+            </span>
+          }
         />
-        {issue?.latest ? (
+        {/* Single-copy groups show the issue detail in its own row; multi-copy
+            groups fold the count into Status above. */}
+        {!isMultiple && issue?.latest ? (
           <KeyValue
             label={t("attendees.items.inspectIssued")}
-            value={t("attendees.items.subline.issuedBy", {
-              date: formatShortDate(issue.latest.issuedAt, timezone),
-              name: issue.latest.issuedByName,
-            })}
+            value={`${formatShortDate(issue.latest.issuedAt, timezone)} ${t(
+              "attendees.items.subline.byName",
+              { name: issue.latest.issuedByName },
+            )}`}
           />
         ) : null}
       </div>
 
       {isMultiple ? (
         <div className="border-border-1 border-t px-4 py-3">
-          <div className="mb-2 flex items-center gap-2 font-medium text-[11px] text-text-3 uppercase tracking-wide">
+          <div className="mb-2.5 flex items-center gap-2 font-medium text-[13px] text-text-2">
             {t("attendees.items.inspectIndividual")}
-            <span className="font-mono text-text-3">{row.quantity}</span>
+            <span className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface-3 px-1.5 font-mono text-[10.5px] text-text-3 tabular-nums">
+              {row.quantity}
+            </span>
           </div>
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-2">
             {visibleCopies.map((copy, index) => (
               <CopyRow
                 key={copy.id}
@@ -218,49 +240,39 @@ const CopyRow = ({
   const issue = capabilities.issuingEnabled ? copy.issue : null;
   const canDownload =
     capabilities.downloadEnabled && copy.downloadable?.available;
+  const subline = issue
+    ? t("attendees.items.subline.issuedBy", {
+        date: formatShortDate(issue.issuedAt, timezone),
+        name: issue.issuedByName,
+      })
+    : copy.assignedByName
+      ? t("attendees.items.subline.byName", { name: copy.assignedByName })
+      : null;
   return (
-    <li className="flex items-center gap-2 text-[12px]">
-      <span className="font-mono text-text-3 tabular-nums">
+    <li className="flex items-start gap-2.5 text-[12px]">
+      <span className="mt-px font-mono text-text-3 tabular-nums">
         {String(index).padStart(2, "0")}
       </span>
-      <span className="text-text-4" aria-hidden>
-        ·
-      </span>
-      <AssignedItemStatusDot status={copy.status} />
-      {issue ? (
-        <>
-          <span className="text-text-4" aria-hidden>
-            ·
-          </span>
-          <span className="min-w-0 truncate text-text-3">
-            {t("attendees.items.subline.issuedBy", {
-              date: formatShortDate(issue.issuedAt, timezone),
-              name: issue.issuedByName,
-            })}
-          </span>
-        </>
-      ) : copy.assignedByName ? (
-        <>
-          <span className="text-text-4" aria-hidden>
-            ·
-          </span>
-          <span className="min-w-0 truncate text-text-3">
-            {t("attendees.items.subline.byName", { name: copy.assignedByName })}
-          </span>
-        </>
-      ) : null}
-      <span className="flex-1" />
-      {canDownload && onDownload ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={onDownload}
-          className="text-text-2"
-        >
-          {t("attendees.items.download")}
-        </Button>
-      ) : null}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <AssignedItemStatusDot status={copy.status} />
+          <span className="flex-1" />
+          {canDownload && onDownload ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={onDownload}
+              className="h-[26px] text-text-2"
+            >
+              {t("attendees.items.download")}
+            </Button>
+          ) : null}
+        </div>
+        {subline ? (
+          <p className="mt-0.5 truncate text-text-3">{subline}</p>
+        ) : null}
+      </div>
     </li>
   );
 };

@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
+import { CheckIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { EventDateSelectorSingle } from "@/modules/attendees/components/assigned-items/event-date-selector";
@@ -39,8 +40,8 @@ const FieldRow = ({
       {children}
     </div>
   ) : (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-4 gap-y-1">
-      <span className="pt-2 text-[11px] text-text-3">{label}</span>
+    <div className="grid grid-cols-[65px_minmax(0,1fr)] items-center gap-x-4 gap-y-1">
+      <span className="text-[11px] text-text-3">{label}</span>
       <div>{children}</div>
     </div>
   );
@@ -48,8 +49,10 @@ const FieldRow = ({
 /**
  * Inline edit form for a single grouped assignment (matches `items-tab.edit` /
  * `add-date`). Quantity stepper + item selector on one row, an adaptive date
- * control, a live delta line, and Cancel / Save / (gated) Save & approve.
- * Computes the delta for the live copy but defers mutations to `onSubmit`.
+ * control, and Cancel / Save / (gated) Save & approve. Only the controls needed
+ * to make the change — the resulting status shows in the item row after saving.
+ * Computes the delta for the Save-enabled / approve gating but defers mutations
+ * to `onSubmit`.
  */
 export const AssignedItemEditForm = ({
   row,
@@ -172,37 +175,30 @@ export const AssignedItemEditForm = ({
       className={
         isMobile
           ? "px-4 py-3"
-          : "border-border-1 border-b bg-surface-2 px-4 py-3.5"
+          : "border-border-1 border-b bg-surface px-4 py-3.5"
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-2.5">
         <FieldRow
           label={t("attendees.items.assignmentLabel")}
           isMobile={isMobile}
         >
-          <div className="grid gap-1.5">
-            <div
-              className={
-                isMobile
-                  ? "flex flex-col items-start gap-2"
-                  : "flex items-center gap-2"
-              }
-            >
-              {isMobile ? (
-                <div className="w-full">{itemSelectorEl}</div>
-              ) : (
-                <>
-                  {stepperEl}
-                  <div className="min-w-0 flex-1">{itemSelectorEl}</div>
-                </>
-              )}
-              {isMobile ? stepperEl : null}
-            </div>
-            <DeltaLine
-              delta={delta}
-              itemName={selectedItem.name}
-              showPendingSuffix={delta.newCopyStatus === "PENDING"}
-            />
+          <div
+            className={
+              isMobile
+                ? "flex flex-col items-start gap-2"
+                : "flex items-center gap-2"
+            }
+          >
+            {isMobile ? (
+              <div className="w-full">{itemSelectorEl}</div>
+            ) : (
+              <>
+                {stepperEl}
+                <div className="min-w-0 flex-1">{itemSelectorEl}</div>
+              </>
+            )}
+            {isMobile ? stepperEl : null}
           </div>
         </FieldRow>
 
@@ -222,7 +218,7 @@ export const AssignedItemEditForm = ({
         ) : null}
       </div>
 
-      <div className="mt-3.5 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-2">
         <Button
           type="button"
           variant="ghost"
@@ -231,6 +227,7 @@ export const AssignedItemEditForm = ({
           onClick={onRemove}
           className="shrink-0 text-status-red-fg hover:bg-status-red-soft hover:text-status-red-fg"
         >
+          <Trash2Icon data-icon="inline-start" aria-hidden />
           {isMobile
             ? t("attendees.items.remove")
             : t("attendees.items.removeAssignment")}
@@ -256,6 +253,7 @@ export const AssignedItemEditForm = ({
             disabled={busy}
             onClick={() => submit("saveAndApproveNew")}
           >
+            <CheckIcon data-icon="inline-start" aria-hidden />
             {delta.addedCount > 1
               ? t("attendees.items.saveApproveNewPlural")
               : t("attendees.items.saveApproveNew")}
@@ -271,52 +269,5 @@ export const AssignedItemEditForm = ({
         </Button>
       </div>
     </div>
-  );
-};
-
-const DeltaLine = ({
-  delta,
-  itemName,
-  showPendingSuffix,
-}: {
-  delta: ReturnType<typeof computeAssignmentDelta>;
-  itemName: string;
-  showPendingSuffix: boolean;
-}) => {
-  const t = useTranslation();
-  if (delta.kind === "none") return null;
-
-  if (delta.kind === "remove") {
-    return (
-      <p className="text-[11px] text-text-3">
-        {t("attendees.items.deltaRemoving", {
-          count: delta.removedCount,
-          name: itemName,
-        })}
-        {delta.requiresConfirmation ? (
-          <span className="ml-1 text-status-yellow-fg">
-            {t("attendees.items.deltaIssuedWarning")}
-          </span>
-        ) : null}
-      </p>
-    );
-  }
-
-  // add or replace → describe the new copies.
-  return (
-    <p className="text-[11px] text-text-3">
-      {t("attendees.items.deltaAdding", {
-        count: delta.addedCount,
-        name: itemName,
-      })}
-      {showPendingSuffix ? (
-        <span className="ml-1 text-text-3">
-          ·{" "}
-          {delta.addedCount > 1
-            ? t("attendees.items.deltaAddingPendingSuffixPlural")
-            : t("attendees.items.deltaAddingPendingSuffix")}
-        </span>
-      ) : null}
-    </p>
   );
 };

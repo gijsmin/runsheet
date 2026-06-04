@@ -341,6 +341,188 @@ const SAMPLE_ACTIVITY_ROWS: AttendeeDetailDrawerProps["activity"]["rows"] = [
   },
 ];
 
+// ── Design-reference dataset (mirrors docs/designs/attendees/items) ──────────
+/** Submitted-Jun-14 stamp so the decision bar reads "Submitted Jun 14". */
+const DESIGN_NOW = "2026-06-14T10:00:00.000Z";
+
+type AssignedItemCategory =
+  AttendeeDetailRecord["assignedItems"][number]["item"]["category"];
+type AssignedEventDate =
+  AttendeeDetailRecord["assignedItems"][number]["eventDate"];
+
+/** `count` copies (= `count` source rows) of one item × date design group. */
+const designItem = (args: {
+  id: string;
+  name: string;
+  category: AssignedItemCategory;
+  color: string;
+  icon: string;
+  description: string;
+  status?: "APPROVED" | "PENDING";
+  count?: number;
+  date?: AssignedEventDate;
+}): AttendeeDetailRecord["assignedItems"] =>
+  Array.from({ length: args.count ?? 1 }, (_, index) => ({
+    id: `${args.id}_${index + 1}`,
+    status: args.status ?? "APPROVED",
+    createdAt: DESIGN_NOW,
+    updatedAt: DESIGN_NOW,
+    createdBy: { id: "user_jules", firstName: "Jules", lastName: "Renard" },
+    item: {
+      id: args.id.replace(/^assigned_/, "item_"),
+      name: args.name,
+      description: args.description,
+      category: args.category,
+      color: args.color,
+      icon: args.icon,
+      status: "ACTIVE",
+    },
+    eventDate: args.date ?? null,
+  }));
+
+const SAT: AssignedEventDate = {
+  id: "date_sat",
+  name: "Sat Jun 20",
+  startsAt: "2026-06-20T12:00:00.000Z",
+  endsAt: "2026-06-20T23:00:00.000Z",
+  isShowDay: true,
+};
+const SUN: AssignedEventDate = {
+  id: "date_sun",
+  name: "Sun Jun 21",
+  startsAt: "2026-06-21T12:00:00.000Z",
+  endsAt: "2026-06-21T23:00:00.000Z",
+  isShowDay: true,
+};
+const WEEKEND: AssignedEventDate = {
+  id: "date_weekend",
+  name: "Weekend",
+  startsAt: "2026-06-20T12:00:00.000Z",
+  endsAt: "2026-06-21T23:00:00.000Z",
+  isShowDay: true,
+};
+
+/**
+ * The items-tab design set: 6 item×date groups, 9 total copies, 1 pending
+ * (VIP Wristband) — "6 assigned items · 9 total assigned · 1 pending review".
+ * Categories use the real `ItemCategory` enum (humanized to Access/Logistics/
+ * Voucher in the sub-line); the design's free-form "Wristband/Ticket/Meal"
+ * labels live in the standalone AssignedItems mock.
+ */
+const DESIGN_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
+  ...designItem({
+    id: "assigned_backstage",
+    name: "Backstage Wristband",
+    category: "ACCESS",
+    color: "#8B5CF6",
+    icon: "wristband",
+    description: "Backstage A",
+    date: SAT,
+  }),
+  ...designItem({
+    id: "assigned_vip",
+    name: "VIP Wristband",
+    category: "ACCESS",
+    color: "#8B5CF6",
+    icon: "wristband",
+    description: "VIP area",
+    status: "PENDING",
+    date: SUN,
+  }),
+  ...designItem({
+    id: "assigned_ticket",
+    name: "Weekend Ticket",
+    category: "ACCESS",
+    color: "#2F80ED",
+    icon: "ticket",
+    description: "General Admission",
+    count: 2,
+    date: WEEKEND,
+  }),
+  ...designItem({
+    id: "assigned_parking",
+    name: "Weekend Parking Ticket",
+    category: "LOGISTICS",
+    color: "#1A5FBF",
+    icon: "parking",
+    description: "Lot A",
+    date: WEEKEND,
+  }),
+  ...designItem({
+    id: "assigned_meal_sat",
+    name: "Meal voucher",
+    category: "VOUCHER",
+    color: "#00B86C",
+    icon: "meal",
+    description: "Catering deck",
+    count: 2,
+    date: SAT,
+  }),
+  ...designItem({
+    id: "assigned_meal_sun",
+    name: "Meal voucher",
+    category: "VOUCHER",
+    color: "#00B86C",
+    icon: "meal",
+    description: "Catering deck",
+    count: 2,
+    date: SUN,
+  }),
+];
+
+const DESIGN_RELATED: AttendeeDetailRecord["relatedAttendees"] = [
+  {
+    id: "rel_marcus",
+    relationType: "brother",
+    attendee: {
+      id: "att_marcus",
+      name: "Marcus Brandt",
+      displayId: "CRW-1249",
+      displayNumber: 1249,
+      email: "marcus@mainstage.co",
+      status: "PENDING",
+      createdAt: DESIGN_NOW,
+      guestlist: {
+        id: "gl_crew",
+        name: "Mainstage Crew",
+        slug: "mainstage-crew",
+        color: "#5E6AD2",
+        codePrefix: "CRW",
+      },
+    },
+  },
+];
+
+/**
+ * Attendee whose identity, related link, submitted date, and assigned items
+ * mirror the items-tab / overview-tab design references (Lina Brandt · AT-1248 ·
+ * Stage Manager, 1 pending item → "1 item pending review · Submitted Jun 14").
+ * Role is listed before Company so the header subtitle resolves to the role.
+ */
+const makeDesignAttendee = (
+  overrides: Partial<AttendeeDetailRecord> = {},
+): AttendeeDetailRecord =>
+  makeAttendee({
+    displayId: "AT-1248",
+    createdAt: DESIGN_NOW,
+    updatedAt: DESIGN_NOW,
+    // Role first so the header subtitle resolves to "Stage Manager" (not the
+    // company), while the Overview Company field still shows a value.
+    customFieldValues: [
+      { id: "val_role", value: "Stage Manager", customField: ROLE_FIELD },
+      {
+        id: "val_company",
+        value: "Mainstage GmbH",
+        customField: COMPANY_FIELD,
+      },
+      { id: "val_diet", value: "vegetarian", customField: DIET_FIELD },
+    ],
+    relatedAttendees: DESIGN_RELATED,
+    assignedItems: DESIGN_ASSIGNED_ITEMS,
+    notes: [COUNTED_NOTES[0]] as AttendeeDetailRecord["notes"],
+    ...overrides,
+  });
+
 const meta = {
   title: "Dashboard/Attendees/AttendeeDetailDrawer",
   component: AttendeeDetailDrawer,
@@ -507,6 +689,58 @@ export const Items: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText("Crew Lanyard").length).toBeGreaterThan(0);
     await expect(canvas.getByRole("button", { name: "Assign" })).toBeVisible();
+  },
+};
+
+/**
+ * Full-shell design reference for the Items tab (docs/designs/attendees/items
+ * `items-tab.png`): Lina Brandt · Mainstage Crew · Stage Manager · AT-1248, the
+ * 6-group design item set with one pending review, and the decision bar reading
+ * "1 item pending review · Submitted Jun 14". The rich issued/download item
+ * states are mock-only and shown 1:1 in the standalone AssignedItems/ItemsTab
+ * + Inspect stories; the production data path here renders approved-only.
+ */
+export const ItemsDesign: Story = {
+  args: {
+    activeTab: "items",
+    attendee: makeDesignAttendee(),
+    activity: { ...EMPTY_ACTIVITY, totalCount: 6 },
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/AT-1248/items",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("VIP Wristband").length).toBeGreaterThan(
+      0,
+    );
+    // The pending item drives the decision bar's approve/decline affordances.
+    await expect(
+      canvas.getByRole("button", { name: /approve attendee/i }),
+    ).toBeInTheDocument();
+  },
+};
+
+/**
+ * Full-shell design reference for the Overview tab (`overview-tab.png`): the
+ * assigned-items preview block (capped at 5, "6 assigned items · 9 total
+ * assigned · 1 pending review"), related attendee Marcus B., and recent
+ * activity, inside the polished header + decision-bar shell.
+ */
+export const OverviewDesign: Story = {
+  args: {
+    attendee: makeDesignAttendee(),
+    activity: { ...EMPTY_ACTIVITY, rows: SAMPLE_ACTIVITY_ROWS, totalCount: 6 },
+  },
+  parameters: {
+    app: {
+      route:
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/AT-1248",
+      permissions: ALL_ATTENDEE_PERMISSIONS,
+    },
   },
 };
 

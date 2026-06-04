@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
 import {
   FULL_CAPABILITIES,
+  MOCK_ASSIGNED_ITEMS,
   MOCK_ELIGIBLE_ITEMS,
-  MOCK_OVERVIEW_ITEMS,
   MOCK_RANGES,
   MOCK_TIMEZONE,
 } from "@/modules/attendees/components/assigned-items/assigned-items.mock";
@@ -13,7 +13,9 @@ const meta = {
   title: "Dashboard/Attendees/AssignedItems/OverviewSection",
   component: AssignedItemsOverviewSection,
   args: {
-    assignedItems: MOCK_OVERVIEW_ITEMS,
+    // Full set: the section computes the 6/9 summary from all rows and caps the
+    // displayed preview to 5 (matches the overview-tab design).
+    assignedItems: MOCK_ASSIGNED_ITEMS,
     eligibleItems: MOCK_ELIGIBLE_ITEMS,
     ranges: MOCK_RANGES,
     timezone: MOCK_TIMEZONE,
@@ -23,6 +25,8 @@ const meta = {
     attendeeName: "Lina Brandt",
     attendeeDisplayId: "AT-1248",
     onAssign: fn(),
+    onEditSubmit: fn(),
+    onRemoveGroup: fn(),
     onViewAll: fn(),
     onDownload: fn(),
     onDownloadCopy: fn(),
@@ -50,6 +54,22 @@ export const Desktop: Story = {
     await expect(canvas.getByText(/total assigned/)).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: /view all assigned items/i }),
+    ).toBeInTheDocument();
+  },
+};
+
+/**
+ * Manage permission + an edit handler: clicking a row opens the same inline edit
+ * form as the Items tab (the info icon still opens inspect).
+ */
+export const EditOnRowClick: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /edit weekend parking ticket/i }),
+    );
+    await expect(await canvas.findByText("Assignment")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Save" }),
     ).toBeInTheDocument();
   },
 };

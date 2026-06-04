@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatAssignerName,
+  formatInspectIssuedSuffix,
   formatStatusSubline,
 } from "@/modules/attendees/lib/assigned-items-display";
 import {
@@ -86,5 +87,52 @@ describe("formatStatusSubline assigned-by branch", () => {
       t,
     );
     expect(subline).toBe("attendees.items.subline.assignedOn");
+  });
+});
+
+const issuedRow = (
+  quantity: number,
+  issuedCount: number,
+): AssignedItemGroupRow => ({
+  ...row(null),
+  quantity,
+  statusSummary: {
+    total: quantity,
+    byStatus: { PENDING: 0, APPROVED: quantity, DECLINED: 0, REVOKED: 0 },
+    dominant: "APPROVED",
+    mixed: false,
+  },
+  issueSummary: {
+    issuedCount,
+    total: quantity,
+    latest: { issuedAt: "2026-06-15T09:00:00.000Z", issuedByName: "Jules R." },
+  },
+});
+
+const ISSUING_ON: AssignedItemsCapabilities = {
+  ...PRODUCTION_CAPABILITIES,
+  issuingEnabled: true,
+};
+
+describe("formatInspectIssuedSuffix", () => {
+  it("returns the issued-of-total suffix for a multi-copy issued group", () => {
+    expect(formatInspectIssuedSuffix(issuedRow(2, 2), ISSUING_ON, t)).toBe(
+      "attendees.items.subline.issuedOfTotal",
+    );
+  });
+
+  it("returns null for a single-copy group (it uses a dedicated Issued row)", () => {
+    expect(
+      formatInspectIssuedSuffix(issuedRow(1, 1), ISSUING_ON, t),
+    ).toBeNull();
+  });
+
+  it("returns null when issuing is disabled or nothing is issued", () => {
+    expect(
+      formatInspectIssuedSuffix(issuedRow(2, 2), PRODUCTION_CAPABILITIES, t),
+    ).toBeNull();
+    expect(
+      formatInspectIssuedSuffix(issuedRow(2, 0), ISSUING_ON, t),
+    ).toBeNull();
   });
 });
