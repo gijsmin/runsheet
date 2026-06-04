@@ -16,6 +16,7 @@ import {
 } from "@test/helpers/graphql";
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
+import { assertSafeActivityMetadata } from "@/core/activity/metadata";
 import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
@@ -137,6 +138,54 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
     });
     expect(persisted).toHaveLength(3);
     expect(persisted.every((r) => r.status === "pending")).toBe(true);
+  });
+
+  const createdActivity = (attendeeId = crewAttendeeId) =>
+    testApp
+      .getDb()
+      .select()
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.targetType, "attendee"),
+          eq(activityLog.targetId, attendeeId),
+          eq(activityLog.type, "assigned_item.created"),
+        ),
+      );
+
+  it("groups a quantity>1 assign under one group id with denylist-safe snapshots", async () => {
+    const body = await assign({ itemId: fixture.items.open.id, quantity: 3 });
+    expectNoGraphQLErrors(body);
+
+    const rows = await createdActivity();
+    expect(rows).toHaveLength(3);
+    const groupIds = new Set(
+      rows.map((r) => (r.metadata as Record<string, unknown>).group_id),
+    );
+    expect(groupIds.size).toBe(1);
+    expect([...groupIds][0]).toBeTruthy();
+    for (const r of rows) {
+      const md = r.metadata as Record<string, unknown>;
+      expect(md.item_name).toBe("Wristband");
+      expect(md.event_date_id).toBeNull();
+      expect(md.event_date_label).toBeNull();
+      expect(md.status).toBe("pending");
+      expect(() => assertSafeActivityMetadata(md)).not.toThrow();
+    }
+  });
+
+  it("snapshots the event-date label for a dated assignment", async () => {
+    const body = await assign({
+      itemId: fixture.items.dated.id,
+      eventDateId: fixture.eventDates[0]?.id,
+    });
+    expectNoGraphQLErrors(body);
+
+    const [recorded] = await createdActivity();
+    const md = recorded?.metadata as Record<string, unknown>;
+    expect(md?.item_name).toBe("Day-1 meal voucher");
+    expect(md?.event_date_id).toBe(fixture.eventDates[0]?.id);
+    expect(md?.event_date_label).toBe("Day 1");
   });
 
   it("creates approved rows when approvalIntent is APPROVED and the caller can approve", async () => {

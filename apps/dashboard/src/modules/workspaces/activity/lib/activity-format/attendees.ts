@@ -79,20 +79,87 @@ export const formatAttendeeActivity = ({
           subject: baseSubject,
         },
       };
-    case "assigned_item.created":
+    case "assigned_item.created": {
+      // Review-first assign creates `pending` rows ("added"); an approve-intent
+      // assign creates `approved` rows ("assigned"). Quantity is always shown.
+      const assigned = readString(metadata.status) === "approved";
       return {
-        title: { prefix: "assigned an item to", subject: baseSubject },
+        title: {
+          prefix: assigned ? "assigned" : "added",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: true }),
+        },
         tone: "green",
       };
+    }
     case "assigned_item.removed":
       return {
         title: {
-          prefix: "removed an assigned item from",
-          subject: baseSubject,
+          prefix: "removed",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
         },
         tone: "red",
+      };
+    case "assigned_item.approved":
+      return {
+        title: {
+          prefix: "approved",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
+        },
+        tone: "green",
+      };
+    case "assigned_item.declined":
+      return {
+        title: {
+          prefix: "declined",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
+        },
+        tone: "red",
+      };
+    case "assigned_item.revoked":
+      return {
+        title: {
+          prefix: "revoked",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
+        },
+        tone: "red",
+      };
+    case "assigned_item.restored":
+      return {
+        title: {
+          prefix: "restored",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
+          suffix: " to pending review",
+        },
+        tone: "green",
       };
     default:
       return null;
   }
+};
+
+/** Quantity from the (frontend-grouped) metadata; defaults to 1. */
+const readAssignedItemQuantity = (
+  metadata: Record<string, unknown>,
+): number => {
+  const quantity = metadata.quantity;
+  return typeof quantity === "number" && quantity > 0 ? quantity : 1;
+};
+
+/**
+ * Human-readable assigned-item subject from the metadata snapshot, e.g.
+ * `2× Weekend Ticket · Weekend`. `alwaysShowQuantity` forces the `N×` prefix for
+ * create/remove rows; status rows show it only when grouped (quantity > 1). Old
+ * rows without an `item_name` snapshot fall back to a generic label.
+ */
+const assignedItemLabel = (
+  metadata: Record<string, unknown>,
+  { alwaysShowQuantity }: { alwaysShowQuantity: boolean },
+): string => {
+  const name = readString(metadata.item_name) ?? "an item";
+  const dateLabel = readString(metadata.event_date_label);
+  const quantity = readAssignedItemQuantity(metadata);
+  const quantityPrefix =
+    alwaysShowQuantity || quantity > 1 ? `${quantity}× ` : "";
+  const datePart = dateLabel ? ` · ${dateLabel}` : "";
+  return `${quantityPrefix}${name}${datePart}`;
 };

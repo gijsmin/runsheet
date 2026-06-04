@@ -2,6 +2,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import {
   ActivityIcon,
   CalendarPlusIcon,
+  CheckIcon,
   FileTextIcon,
   KeyIcon,
   Link2Icon,
@@ -18,6 +19,7 @@ import {
   UserMinusIcon,
   UserPlusIcon,
   UserXIcon,
+  XIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type {
@@ -47,6 +49,8 @@ const renderActivityIcon = (icon: ActivityTypeIcon): ReactNode => {
   switch (icon) {
     case "calendar":
       return <CalendarPlusIcon aria-hidden="true" />;
+    case "check":
+      return <CheckIcon aria-hidden="true" />;
     case "file":
       return <FileTextIcon aria-hidden="true" />;
     case "key":
@@ -79,6 +83,8 @@ const renderActivityIcon = (icon: ActivityTypeIcon): ReactNode => {
       return <UserPlusIcon aria-hidden="true" />;
     case "user-x":
       return <UserXIcon aria-hidden="true" />;
+    case "x":
+      return <XIcon aria-hidden="true" />;
     case "activity":
       return <ActivityIcon aria-hidden="true" />;
   }

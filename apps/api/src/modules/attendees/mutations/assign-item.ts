@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { MutationResolvers } from "@generated/resolvers";
 import type { CreateAssignedItemInput } from "@runsheet/database";
 import { assignItemInputSchema } from "@runsheet/validation";
@@ -8,6 +9,7 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAssignedItemCreated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import { formatActivityEventDateLabel } from "../helpers/assigned-item-activity-meta";
 import { resolveAssignableItem } from "../helpers/assign-eligibility";
 import { buildAssignedItemRows } from "../helpers/assigned-item-rows";
 import { toAttendeeParent } from "../mapper";
@@ -84,6 +86,17 @@ export const assignItemResolver: NonNullable<
       buildAssignedItemRows(row, parsed.quantity),
     );
 
+    // One group id for the whole quantity-N assign, plus the item/date snapshot,
+    // so the per-unit `created` rows collapse to one grouped Activity row.
+    const eventDate = eventDateId
+      ? await repos.eventDates.findById(eventDateId)
+      : null;
+    const eventDateLabel = formatActivityEventDateLabel(
+      eventDate,
+      event.timezone,
+    );
+    const groupId = randomUUID();
+
     for (const assigned of created) {
       await recordAssignedItemCreated(repos, {
         workspaceId,
@@ -92,7 +105,10 @@ export const assignItemResolver: NonNullable<
         attendeeId: locked.id,
         assignedItemId: assigned.id,
         itemId: item.id,
+        itemName: item.name,
         eventDateId,
+        eventDateLabel,
+        groupId,
         status: assigned.status,
       });
     }

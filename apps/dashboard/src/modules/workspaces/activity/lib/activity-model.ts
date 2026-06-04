@@ -40,6 +40,7 @@ export type WorkspaceActivityViewState =
 export type ActivityTypeIcon =
   | "activity"
   | "calendar"
+  | "check"
   | "file"
   | "key"
   | "link"
@@ -55,7 +56,8 @@ export type ActivityTypeIcon =
   | "user-check"
   | "user-plus"
   | "user-minus"
-  | "user-x";
+  | "user-x"
+  | "x";
 
 export type ActivityDetailItem =
   | { kind: "text"; label: string; tone?: "muted" | "default" | undefined }

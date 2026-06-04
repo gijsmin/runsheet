@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import type { MutationResolvers } from "@generated/resolvers";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAssignedItemRemoved } from "../activity";
+import { buildAssignedItemActivityLookups } from "../helpers/assigned-item-activity-meta";
 import { requireAssignedItemForMutation } from "../helpers/references";
 import { toAttendeeParent } from "../mapper";
 
@@ -30,6 +32,15 @@ export const removeAssignedItemResolver: NonNullable<
   });
   assertEventEditable(event);
 
+  // Snapshot the item/date label before the soft-delete; a single removal is its
+  // own group (group of 1).
+  const lookups = await buildAssignedItemActivityLookups(ctx.repos, {
+    itemIds: [assignedItem.itemId],
+    eventDateIds: [assignedItem.eventDateId],
+    timezone: event.timezone,
+  });
+  const groupId = randomUUID();
+
   await ctx.db.transaction(async ({ repos }) => {
     await repos.assignedItems.softDelete({ id: assignedItem.id });
     await recordAssignedItemRemoved(repos, {
@@ -39,6 +50,10 @@ export const removeAssignedItemResolver: NonNullable<
       attendeeId: attendee.id,
       assignedItemId: assignedItem.id,
       itemId: assignedItem.itemId,
+      itemName: lookups.itemNameFor(assignedItem.itemId),
+      eventDateId: assignedItem.eventDateId,
+      eventDateLabel: lookups.eventDateLabelFor(assignedItem.eventDateId),
+      groupId,
     });
   });
 

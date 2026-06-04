@@ -131,6 +131,19 @@ describeWithTestApp(
       return row?.status;
     };
 
+    const activityByType = (type: string) =>
+      testApp
+        .getDb()
+        .select()
+        .from(activityLog)
+        .where(
+          and(
+            eq(activityLog.targetType, "attendee"),
+            eq(activityLog.targetId, crewAttendeeId),
+            eq(activityLog.type, type),
+          ),
+        );
+
     it("approves pending/declined rows and bumps updated_at", async () => {
       const pending = await seedRow("pending");
       const body = await mutate("approve", [pending.id]);
@@ -185,6 +198,45 @@ describeWithTestApp(
           ),
         );
       expect(rows.some((r) => r.type === "assigned_item.approved")).toBe(true);
+    });
+
+    it("shares one group id across a batch and snapshots the item name", async () => {
+      const a = await seedRow("pending");
+      const b = await seedRow("pending");
+      expectNoGraphQLErrors(await mutate("approve", [a.id, b.id]));
+
+      const rows = await activityByType("assigned_item.approved");
+      expect(rows).toHaveLength(2);
+      const groupIds = new Set(
+        rows.map((r) => (r.metadata as Record<string, unknown>).group_id),
+      );
+      expect(groupIds.size).toBe(1);
+      expect([...groupIds][0]).toBeTruthy();
+      for (const r of rows) {
+        const md = r.metadata as Record<string, unknown>;
+        expect(md.item_name).toBe("Wristband");
+        expect(md.event_date_id).toBeNull();
+        expect(md.event_date_label).toBeNull();
+      }
+    });
+
+    it("snapshots the event-date label on a status change", async () => {
+      const dateId = fixture.eventDates[0]?.id;
+      const row = await testApp.repos.assignedItems.create({
+        workspaceId: fixture.workspaceId,
+        eventId: fixture.eventId,
+        attendeeId: crewAttendeeId,
+        itemId: fixture.items.dated.id,
+        eventDateId: dateId,
+        status: "approved",
+        createdByUserId: fixture.owner.id,
+      });
+      expectNoGraphQLErrors(await mutate("revoke", [row.id]));
+
+      const [recorded] = await activityByType("assigned_item.revoked");
+      const md = recorded?.metadata as Record<string, unknown>;
+      expect(md?.event_date_id).toBe(dateId);
+      expect(md?.event_date_label).toBe("Day 1");
     });
 
     it("rejects an empty id list with INVALID_INPUT", async () => {

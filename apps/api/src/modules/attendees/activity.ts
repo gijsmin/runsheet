@@ -193,46 +193,59 @@ export const recordAttendeeCustomFieldValueUpdated = (
     metadata: { custom_field_id: args.customFieldId, changed: true },
   });
 
+/**
+ * Snapshot fields carried by every assigned-item activity row. `itemName` and
+ * `eventDateLabel` are captured at record time (audit history) by
+ * `buildAssignedItemActivityLookups`; `groupId` is one id per mutation operation
+ * (one assign with quantity N, or one status batch) so the frontend can collapse
+ * the per-unit rows back into a single grouped row.
+ */
+type AssignedItemActivityFields = {
+  attendeeId: string;
+  assignedItemId: string;
+  itemId: string;
+  itemName: string;
+  eventDateId: string | null;
+  eventDateLabel: string | null;
+  groupId: string;
+};
+
+const assignedItemMetadata = (
+  args: AssignedItemActivityFields,
+): Record<string, unknown> => ({
+  assigned_item_id: args.assignedItemId,
+  item_id: args.itemId,
+  item_name: args.itemName,
+  event_date_id: args.eventDateId,
+  event_date_label: args.eventDateLabel,
+  group_id: args.groupId,
+});
+
 export const recordAssignedItemCreated = (
   repos: Repositories,
-  args: AttendeeActivityBase & {
-    attendeeId: string;
-    assignedItemId: string;
-    itemId: string;
-    eventDateId: string | null;
-    status: AssignedItemStatus;
-  },
+  args: AttendeeActivityBase &
+    AssignedItemActivityFields & {
+      status: AssignedItemStatus;
+    },
 ): Promise<void> =>
   recordAttendeeActivity(repos, {
     ...args,
     type: "assigned_item.created",
-    metadata: {
-      assigned_item_id: args.assignedItemId,
-      item_id: args.itemId,
-      event_date_id: args.eventDateId,
-      status: args.status,
-    },
+    metadata: { ...assignedItemMetadata(args), status: args.status },
   });
 
 export const recordAssignedItemRemoved = (
   repos: Repositories,
-  args: AttendeeActivityBase & {
-    attendeeId: string;
-    assignedItemId: string;
-    itemId: string;
-  },
+  args: AttendeeActivityBase & AssignedItemActivityFields,
 ): Promise<void> =>
   recordAttendeeActivity(repos, {
     ...args,
     type: "assigned_item.removed",
-    metadata: { assigned_item_id: args.assignedItemId, item_id: args.itemId },
+    metadata: assignedItemMetadata(args),
   });
 
-type AssignedItemStatusActivityArgs = AttendeeActivityBase & {
-  attendeeId: string;
-  assignedItemId: string;
-  itemId: string;
-};
+type AssignedItemStatusActivityArgs = AttendeeActivityBase &
+  AssignedItemActivityFields;
 
 const recordAssignedItemStatusChange = (
   repos: Repositories,
@@ -242,7 +255,7 @@ const recordAssignedItemStatusChange = (
   recordAttendeeActivity(repos, {
     ...args,
     type,
-    metadata: { assigned_item_id: args.assignedItemId, item_id: args.itemId },
+    metadata: assignedItemMetadata(args),
   });
 
 /** Records `assigned_item.approved` for a status transition to `approved`. */

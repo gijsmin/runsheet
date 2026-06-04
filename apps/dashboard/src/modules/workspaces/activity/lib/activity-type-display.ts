@@ -102,6 +102,14 @@ export const activityTypeLabel = (type: string): string => {
       return "Assigned an item";
     case "assigned_item.removed":
       return "Removed an assigned item";
+    case "assigned_item.approved":
+      return "Approved an assigned item";
+    case "assigned_item.declined":
+      return "Declined an assigned item";
+    case "assigned_item.revoked":
+      return "Revoked an assigned item";
+    case "assigned_item.restored":
+      return "Restored an assigned item";
     case "partner.created":
       return "Created a partner";
     case "partner.updated":
@@ -185,6 +193,14 @@ export const activityTypeIcon = (type: string): ActivityTypeIcon => {
       return "tag";
     case "assigned_item.removed":
       return "trash";
+    case "assigned_item.approved":
+      return "check";
+    case "assigned_item.declined":
+      return "x";
+    case "assigned_item.revoked":
+      return "shield-off";
+    case "assigned_item.restored":
+      return "rotate";
     case "partner.created":
     case "partner_contact.created":
       return "user-plus";

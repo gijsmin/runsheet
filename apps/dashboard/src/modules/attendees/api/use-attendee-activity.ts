@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useClient } from "urql";
 import { AttendeeActivityQuery } from "@/graphql/queries/attendee-activity";
+import { groupAssignedItemActivity } from "@/modules/attendees/lib/group-assigned-item-activity";
 import type { ResultOf } from "@/lib/graphql";
 
 export type AttendeeActivityNode = ResultOf<
@@ -106,8 +107,13 @@ export const useAttendeeActivity = ({
     void run("initial");
   }, [enabled, run]);
 
+  // Collapse the backend's per-unit rows into grouped rows on the full
+  // accumulated list, so grouping survives "load more" page boundaries and both
+  // the Activity tab and the Overview preview (which slices these rows) match.
+  const groupedRows = useMemo(() => groupAssignedItemActivity(rows), [rows]);
+
   return {
-    rows,
+    rows: groupedRows,
     totalCount,
     error,
     fetching,

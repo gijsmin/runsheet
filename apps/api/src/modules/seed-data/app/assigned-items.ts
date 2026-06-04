@@ -3,6 +3,7 @@ import type {
   CreateAssignedItemInput,
   Repositories,
 } from "@runsheet/database";
+import { seedAssignedItemActivityDemo } from "./assigned-item-activity";
 
 /** Attendee index modulus per assignable item — staggers a realistic spread. */
 const ASSIGN_EVERY = [2, 3, 4, 5] as const;
@@ -144,5 +145,16 @@ export const seedAppAssignedItems = async (
     if (revokedItem) rows.push(lifecycleRow(revokedItem.id, "revoked"));
   }
 
-  await repos.assignedItems.createMany(rows);
+  const created = await repos.assignedItems.createMany(rows);
+
+  // Populate the Activity tab for the lifecycle attendee using the real
+  // recorders, so a fresh seed demonstrates grouped created + every status verb.
+  if (lifecycleAttendee) {
+    await seedAssignedItemActivityDemo(repos, {
+      workspaceId: args.workspaceId,
+      eventId: args.eventId,
+      actorUserId: args.createdBy,
+      rows: created.filter((row) => row.attendeeId === lifecycleAttendee.id),
+    });
+  }
 };

@@ -204,3 +204,121 @@ export const LongContent: Story = {
     }),
   },
 };
+
+const assignedItemRow = (
+  overrides: Partial<ActivityRowForDisplay>,
+): ActivityRowForDisplay =>
+  createActivityRow({
+    actorLabel: "Jules Rivera",
+    actorUserId: "usr_morgan",
+    actorUser: {
+      email: "jules@example.com",
+      firstName: "Jules",
+      lastName: "Rivera",
+    },
+    targetType: "attendee",
+    targetId: "att_jules",
+    ...overrides,
+  });
+
+// `quantity` is set by the frontend grouping pass; the metadata otherwise mirrors
+// the backend snapshot (item_name + event_date_label + group_id + status).
+export const AssignedItemAssigned: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_assigned",
+      type: "assigned_item.created",
+      metadata: {
+        item_name: "Weekend Ticket",
+        event_date_label: "Weekend",
+        status: "approved",
+        quantity: 2,
+        group_id: "grp_assign",
+      },
+      createdAt: "2026-06-04T10:00:00.000Z",
+    }),
+  },
+};
+
+export const AssignedItemAdded: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_added",
+      type: "assigned_item.created",
+      metadata: {
+        item_name: "Weekend Ticket",
+        event_date_label: "Weekend",
+        status: "pending",
+        quantity: 1,
+        group_id: "grp_added",
+      },
+      createdAt: "2026-06-04T09:45:00.000Z",
+    }),
+  },
+};
+
+export const AssignedItemApproved: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_approved",
+      type: "assigned_item.approved",
+      actorLabel: "Mara Klein",
+      metadata: {
+        item_name: "VIP Wristband",
+        event_date_label: "Sun, Jun 21",
+        quantity: 1,
+        group_id: "grp_approve",
+      },
+      createdAt: "2026-06-04T09:30:00.000Z",
+    }),
+  },
+};
+
+export const AssignedItemDeclined: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_declined",
+      type: "assigned_item.declined",
+      metadata: {
+        item_name: "VIP credential",
+        event_date_label: "Weekend",
+        quantity: 1,
+        group_id: "grp_decline",
+      },
+      createdAt: "2026-06-04T09:15:00.000Z",
+    }),
+  },
+};
+
+export const AssignedItemRevoked: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_revoked",
+      type: "assigned_item.revoked",
+      metadata: {
+        item_name: "Meal voucher",
+        event_date_label: "Sat, Jun 20",
+        quantity: 1,
+        group_id: "grp_revoke",
+      },
+      createdAt: "2026-06-04T09:00:00.000Z",
+    }),
+  },
+};
+
+export const AssignedItemRestored: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_restored",
+      type: "assigned_item.restored",
+      actorLabel: "Mara Klein",
+      metadata: {
+        item_name: "Weekend Parking Ticket",
+        event_date_label: "Weekend",
+        quantity: 1,
+        group_id: "grp_restore",
+      },
+      createdAt: "2026-06-04T08:45:00.000Z",
+    }),
+  },
+};
