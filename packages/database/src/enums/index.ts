@@ -39,8 +39,10 @@ export {
   fileStatusValues,
 } from "./files";
 export {
+  type CustomFieldActivityAuditVisibility,
   type CustomFieldStatus,
   type CustomFieldType,
+  customFieldActivityAuditVisibilityValues,
   customFieldStatusValues,
   customFieldTypeValues,
   type GuestlistStatus,

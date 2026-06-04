@@ -15,11 +15,17 @@ export const ActivityTimeline = <
   actorOptionsById,
   formatContext,
   groups,
+  hideAttendeeBadge = false,
+  hideEventBadge = false,
   workspaceSlug,
 }: {
   actorOptionsById: ReadonlyMap<string, ActorOption>;
   formatContext: ActivityFormatContext;
   groups: Array<{ label: ActivityPeriodLabel; rows: TRow[] }>;
+  /** Hides per-row attendee chips when the whole feed is scoped to one attendee. */
+  hideAttendeeBadge?: boolean;
+  /** Hides per-row event chips when the whole feed is scoped to one event. */
+  hideEventBadge?: boolean;
   workspaceSlug: string;
 }) => {
   const t = useTranslation();
@@ -43,6 +49,8 @@ export const ActivityTimeline = <
               workspaceSlug={workspaceSlug}
               actorOptionsById={actorOptionsById}
               formatContext={formatContext}
+              hideAttendeeBadge={hideAttendeeBadge}
+              hideEventBadge={hideEventBadge}
               compactTimestamp={group.label !== "activity.period.earlier"}
             />
           ))}

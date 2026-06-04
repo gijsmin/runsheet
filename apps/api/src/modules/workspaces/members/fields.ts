@@ -4,6 +4,7 @@ import type {
 } from "@generated/resolvers";
 import { ApiError } from "@/core/errors/api-error";
 import { loadRequired } from "@/core/graphql/loaders/required";
+import { redactCustomFieldAuditForViewer } from "@/modules/activity/helpers/custom-field-audit-redaction";
 import { toActivityLogEntryParent } from "@/modules/activity/mapper";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { toEventMembershipParent } from "@/modules/events/memberships/mapper";
@@ -88,8 +89,16 @@ export const workspaceMemberFieldResolvers: WorkspaceMemberResolvers = {
       filter: normalizeActivityFilter(args.filter),
     });
 
+    // A member's actions can include attendee custom-field edits; redact their
+    // values for viewers without `guestlist.custom_fields.view` on the event.
+    const rows = await redactCustomFieldAuditForViewer(
+      ctx,
+      parent.workspaceId,
+      page.rows,
+    );
+
     return {
-      edges: page.rows.map((row, index) => ({
+      edges: rows.map((row, index) => ({
         cursor: page.cursors[index] ?? "",
         node: toActivityLogEntryParent(row),
       })),

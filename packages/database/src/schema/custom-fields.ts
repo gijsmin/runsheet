@@ -13,7 +13,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { customFieldStatusValues, customFieldTypeValues } from "../enums";
+import {
+  customFieldActivityAuditVisibilityValues,
+  customFieldStatusValues,
+  customFieldTypeValues,
+} from "../enums";
 import { events } from "./events";
 import { guestlists } from "./guestlists";
 import { users } from "./users";
@@ -42,6 +46,11 @@ export const customFieldStatusEnum = pgEnum(
   customFieldStatusValues,
 );
 
+export const customFieldActivityAuditVisibilityEnum = pgEnum(
+  "custom_field_activity_audit_visibility",
+  customFieldActivityAuditVisibilityValues,
+);
+
 export const customFields = pgTable(
   "custom_fields",
   {
@@ -66,6 +75,13 @@ export const customFields = pgTable(
     defaultValue: jsonb("default_value").$type<CustomFieldDefaultValue>(),
     portalEditable: boolean("portal_editable").notNull().default(false),
     status: customFieldStatusEnum("status").notNull().default("active"),
+    // Controls how attendee value changes for this field appear in the activity
+    // log; values are redacted on read without `guestlist.custom_fields.view`.
+    activityAuditVisibility: customFieldActivityAuditVisibilityEnum(
+      "activity_audit_visibility",
+    )
+      .notNull()
+      .default("field_and_values"),
     createdByUserId: uuid("created_by_user_id").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },

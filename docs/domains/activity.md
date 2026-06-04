@@ -867,6 +867,27 @@ Reserved for future attendee specs. None recorded in MVP.
 - attendee.briefing_opened
 - attendee.briefing_code_rotated
 
+### Attendee field-change auditing (0029, amended 2026-06-04)
+
+Attendee field changes record before/after VALUES, gated by a per-field policy
+and server-side read redaction (this supersedes the earlier "values are never
+recorded" guidance for attendee fields):
+
+- `attendee.updated` records core fields as
+  `{ name: { old_display_value, new_display_value }, email: { … } }`. Core values
+  are visible to anyone with `attendee.activity.view`; not redacted.
+- `attendee.custom_field_value_updated` records
+  `{ audit: { field_id, field_label, field_type, audit_visibility, change_kind,
+  old_display_value?, new_display_value? } }`. The
+  `custom_fields.activity_audit_visibility` policy decides what is stored:
+  `none` (no row), `field_only` (no values), `field_and_values` (display-safe
+  values; default). Display values use option **labels** (never ids),
+  `Yes`/`No` for checkbox, the stable `YYYY-MM-DD` for date.
+- **Read redaction:** every feed (attendee, workspace, member) strips custom-field
+  display values (leaving the field identity + `values_redacted: true`) unless the
+  viewer has `guestlist.custom_fields.view` on the row's event. Note `body` is
+  never audited; the metadata denylist remains the secret-key backstop.
+
 ## Item Activity
 
 Item-definition activity introduced by `0027`:

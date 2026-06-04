@@ -47,6 +47,7 @@ export {
   type CustomField,
   type CustomFieldDefaultValue,
   type CustomFieldOption,
+  customFieldActivityAuditVisibilityEnum,
   customFieldStatusEnum,
   customFields,
   customFieldTypeEnum,

@@ -1,3 +1,4 @@
+import { ActivityAttendeeBadge } from "@/modules/workspaces/activity/components/activity-row/activity-attendee-badge";
 import { ActivityDetailList } from "@/modules/workspaces/activity/components/activity-row/activity-detail-list";
 import { ActivityEventBadge } from "@/modules/workspaces/activity/components/activity-row/activity-event-badge";
 import { ActivityIconBadge } from "@/modules/workspaces/activity/components/activity-row/activity-icon-badge";
@@ -16,12 +17,18 @@ export const ActivityRow = ({
   actorOptionsById,
   compactTimestamp,
   formatContext,
+  hideAttendeeBadge = false,
+  hideEventBadge = false,
   row,
   workspaceSlug,
 }: {
   actorOptionsById: ReadonlyMap<string, ActorOption>;
   compactTimestamp: boolean;
   formatContext: ActivityFormatContext;
+  /** Hides the per-row attendee chip when the feed is already scoped to one attendee. */
+  hideAttendeeBadge?: boolean;
+  /** Hides the per-row event chip when the feed is already scoped to one event. */
+  hideEventBadge?: boolean;
   row: ActivityRowForDisplay;
   workspaceSlug: string;
 }) => {
@@ -45,7 +52,14 @@ export const ActivityRow = ({
             details={formatted.details}
             workspaceSlug={workspaceSlug}
           />
-          {row.event ? (
+          {!hideAttendeeBadge && row.targetAttendee ? (
+            <ActivityAttendeeBadge
+              attendee={row.targetAttendee}
+              eventSlug={row.event?.slug}
+              workspaceSlug={workspaceSlug}
+            />
+          ) : null}
+          {!hideEventBadge && row.event ? (
             <ActivityEventBadge
               event={row.event}
               workspaceSlug={workspaceSlug}

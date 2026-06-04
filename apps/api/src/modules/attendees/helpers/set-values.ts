@@ -1,10 +1,12 @@
 import type {
   Attendee,
   AttendeeCustomFieldValueData,
+  CustomField,
   Repositories,
 } from "@runsheet/database";
 import type { AttendeeCustomFieldValueEntry } from "@runsheet/validation";
 import { recordAttendeeCustomFieldValueUpdated } from "../activity";
+import { buildCustomFieldAuditMetadata } from "./custom-field-audit";
 import {
   type ResolvedCustomFieldValue,
   resolveAttendeeCustomFieldValues,
@@ -69,6 +71,13 @@ export const applySetCustomFieldValues = async (args: {
   const toUpsert: ResolvedCustomFieldValue[] = [];
   const toClear: string[] = [];
   const changedFieldIds: string[] = [];
+  // Carry the changed field + its old/new value so the activity recorder can
+  // build display-safe audit metadata per the field's policy.
+  const changes: Array<{
+    field: CustomField;
+    oldValue: AttendeeCustomFieldValueData | undefined;
+    newValue: AttendeeCustomFieldValueData;
+  }> = [];
 
   for (const field of activeFields) {
     // Full-replace semantics: an active field omitted from the input clears.
@@ -80,6 +89,7 @@ export const applySetCustomFieldValues = async (args: {
     if (valuesEqual(existing, desired)) continue;
 
     changedFieldIds.push(field.id);
+    changes.push({ field, oldValue: existing, newValue: desired });
     if (desired === null) {
       if (existingByFieldId.has(field.id)) toClear.push(field.id);
     } else {
@@ -104,13 +114,20 @@ export const applySetCustomFieldValues = async (args: {
     });
   }
 
-  for (const fieldId of changedFieldIds) {
+  for (const change of changes) {
+    const built = buildCustomFieldAuditMetadata({
+      field: change.field,
+      oldValue: change.oldValue,
+      newValue: change.newValue,
+    });
+    // `null` means the field's policy is `none` (record nothing).
+    if (!built) continue;
     await recordAttendeeCustomFieldValueUpdated(repos, {
       workspaceId,
       eventId: attendee.eventId,
       actorUserId,
       attendeeId: attendee.id,
-      customFieldId: fieldId,
+      audit: built.audit,
     });
   }
 

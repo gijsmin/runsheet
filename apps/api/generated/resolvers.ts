@@ -62,6 +62,7 @@ export type ActivityLogEntry = {
   id: Scalars['ID']['output'];
   metadata: Scalars['JSON']['output'];
   summary: Scalars['String']['output'];
+  targetAttendee?: Maybe<Attendee>;
   targetId: Scalars['String']['output'];
   targetType: Scalars['String']['output'];
   type: Scalars['String']['output'];
@@ -2662,6 +2663,7 @@ export type ActivityLogEntryResolvers<ContextType = GraphQLContext, ParentType e
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   metadata?: Resolver<ResolversTypes['JSON'], ParentType, ContextType>;
   summary?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  targetAttendee?: Resolver<Maybe<ResolversTypes['Attendee']>, ParentType, ContextType>;
   targetId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   targetType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;

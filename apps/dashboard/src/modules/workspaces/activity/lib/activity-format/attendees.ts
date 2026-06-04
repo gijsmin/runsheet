@@ -1,6 +1,9 @@
 import {
   changedFieldsLabel,
+  fieldTransitionDetails,
+  isRecord,
   readChangedMarkers,
+  readDisplayFieldChanges,
   readString,
 } from "@/modules/workspaces/activity/lib/activity-format/metadata";
 import type {
@@ -18,9 +21,16 @@ export const formatAttendeeActivity = ({
     case "attendee.created":
       return { title: { prefix: "added attendee", subject: baseSubject } };
     case "attendee.updated": {
-      const changed = readChangedMarkers(metadata);
-      if (changed.length > 0) {
-        details.push({ kind: "text", label: changedFieldsLabel(changed) });
+      // New rows carry name/email before→after values; render them as
+      // transitions. Legacy rows only marked which field changed.
+      const changes = readDisplayFieldChanges(metadata);
+      if (changes.length > 0) {
+        for (const item of fieldTransitionDetails(changes)) details.push(item);
+      } else {
+        const changed = readChangedMarkers(metadata);
+        if (changed.length > 0) {
+          details.push({ kind: "text", label: changedFieldsLabel(changed) });
+        }
       }
       return { title: { prefix: "updated attendee", subject: baseSubject } };
     }
@@ -72,13 +82,31 @@ export const formatAttendeeActivity = ({
         },
         tone: "red",
       };
-    case "attendee.custom_field_value_updated":
-      return {
-        title: {
-          prefix: "updated a custom field for",
-          subject: baseSubject,
-        },
-      };
+    case "attendee.custom_field_value_updated": {
+      const audit = isRecord(metadata.audit) ? metadata.audit : null;
+      if (!audit) {
+        // Legacy rows (pre-audit metadata shape): which field is unknown.
+        return { title: { prefix: "updated a custom field" } };
+      }
+      const fieldLabel = readString(audit.field_label) ?? "a custom field";
+      const changeKind = readString(audit.change_kind);
+      const from = readString(audit.old_display_value);
+      const to = readString(audit.new_display_value);
+      if (changeKind === "changed" && from && to) {
+        details.push({ kind: "transition", from, to });
+      } else if (changeKind === "added" && to) {
+        details.push({ kind: "text", label: `set to ${to}` });
+      } else if (changeKind === "cleared" || changeKind === "removed") {
+        // Default tone (not muted): "cleared" is a meaningful state, and the
+        // muted token fails AA contrast for this short label.
+        details.push({ kind: "text", label: "cleared" });
+      }
+      // The field label is the bold subject; the event chip (rendered from the
+      // row's event) already provides event context, and the attendee is the
+      // surrounding pane — so no "for <event>" suffix (it read as duplicate and,
+      // since the row has no attendee name, misleadingly named the event).
+      return { title: { prefix: "updated", subject: fieldLabel } };
+    }
     case "assigned_item.created": {
       // Review-first assign creates `pending` rows ("added"); an approve-intent
       // assign creates `approved` rows ("assigned"). Quantity is always shown.

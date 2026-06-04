@@ -29,6 +29,7 @@ export type CreateCustomFieldInput = Pick<
       | "options"
       | "defaultValue"
       | "portalEditable"
+      | "activityAuditVisibility"
       | "createdByUserId"
       | "updatedByUserId"
     >
@@ -44,6 +45,7 @@ export type UpdateCustomFieldInput = Partial<
     | "options"
     | "defaultValue"
     | "portalEditable"
+    | "activityAuditVisibility"
     | "updatedByUserId"
   >
 >;
@@ -179,6 +181,9 @@ export const createCustomFieldsRepository = (db: DbClient) => ({
     }
     if (input.portalEditable !== undefined) {
       patch.portalEditable = input.portalEditable;
+    }
+    if (input.activityAuditVisibility !== undefined) {
+      patch.activityAuditVisibility = input.activityAuditVisibility;
     }
     if (input.updatedByUserId !== undefined) {
       patch.updatedByUserId = input.updatedByUserId;

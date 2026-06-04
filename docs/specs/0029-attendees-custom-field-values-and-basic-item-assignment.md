@@ -405,15 +405,36 @@ New canonical activity types (added to `apps/api/src/core/activity/types.ts`
 Recorded via `core/activity/record.ts` inside the mutation transaction, with
 domain wrappers in `apps/api/src/modules/attendees/activity.ts`. Target type
 `attendee` (target id = attendee id) for attendee/value/note/related/assigned-item
-events. Metadata uses the `{ field: { from, to } }` delta shape (no `changes`
-wrapper). **Free-text `name`, `email`, note `body`, and custom-field `value`
-contents must not be placed in metadata** — record `{ name: { changed: true } }`,
-`{ custom_field_id, changed: true }`, etc. `attendee.moved_guestlist` records
+events.
+
+**Attendee field auditing stores before/after values (amended 2026-06-04,
+superseding the original "values never recorded" rule).** The safety mechanism is
+now a per-field policy plus server-side read redaction, not omission:
+
+- **Core fields** — `attendee.updated` records
+  `{ name: { old_display_value, new_display_value }, email: { … } }`. These
+  values are visible to anyone who can read the attendee, so the activity feed
+  surfaces them to any viewer with `attendee.activity.view` (no redaction).
+- **Custom fields** — `attendee.custom_field_value_updated` records a structured
+  `{ audit: { field_id, field_label, field_type, audit_visibility, change_kind,
+  old_display_value?, new_display_value? } }` object, governed by the field's
+  `custom_fields.activity_audit_visibility` policy (`none` → no row;
+  `field_only` → identity + `change_kind`, no values; `field_and_values` →
+  display-safe values too). Default policy is `field_and_values`. Display values
+  are display-safe: select/multi_select store option **labels** (never ids),
+  checkbox `Yes`/`No`, date the stable `YYYY-MM-DD` string, number stringified.
+- **Read redaction** — every activity feed (attendee target, workspace, member)
+  strips `old/new_display_value` from custom-field rows (leaving the field
+  identity + a `values_redacted` marker) unless the viewer has
+  `guestlist.custom_fields.view` on the row's event. Note `body` is still never
+  audited.
+
+`attendee.moved_guestlist` records
 `{ from_guestlist_id, to_guestlist_id, from_display_id, to_display_id }` so the
 activity stays understandable after guestlist code-prefix changes. The
 `core/activity/metadata.ts` denylist
-(`/token/i`, `/hash/i`, `/secret/i`, `/url$/i`, etc.) is relied upon; never store
-tokens, hashes, or storage keys.
+(`/token/i`, `/hash/i`, `/secret/i`, `/url$/i`, etc.) remains the backstop;
+never store tokens, hashes, or storage keys.
 
 Explicitly **not** emitted here: `attendee.submitted` (portal → `0033`),
 `attendee.briefing_opened` / `attendee.briefing_code_rotated` (future Briefing),

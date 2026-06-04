@@ -7,6 +7,7 @@ import {
   parseActivityConnectionFirst,
   toActivityConnection,
 } from "@/modules/activity/helpers/connection";
+import { redactCustomFieldAuditForViewer } from "@/modules/activity/helpers/custom-field-audit-redaction";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { loadAttendee } from "../helpers/access";
 
@@ -54,5 +55,13 @@ export const attendeeActivityResolver: NonNullable<
     cursor,
   });
 
-  return toActivityConnection(page);
+  // Custom-field value changes carry display values; redact them for viewers
+  // without `guestlist.custom_fields.view`. Core name/email rows are untouched.
+  const rows = await redactCustomFieldAuditForViewer(
+    ctx,
+    loaded.event.workspaceId,
+    page.rows,
+  );
+
+  return toActivityConnection({ ...page, rows });
 };

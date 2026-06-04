@@ -21,6 +21,11 @@ export const WorkspaceActivityRowFragment = graphql(
       }
       targetType
       targetId
+      targetAttendee {
+        id
+        name
+        displayId
+      }
       metadata
       createdAt
     }

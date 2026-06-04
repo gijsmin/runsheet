@@ -102,6 +102,10 @@ export const AttendeeActivityTab = ({
           actorOptionsById={EMPTY_ACTOR_OPTIONS}
           formatContext={{}}
           workspaceSlug={workspaceSlug}
+          // This feed is already scoped to one event/attendee, so the per-row
+          // event + attendee chips would just repeat the same context everywhere.
+          hideEventBadge
+          hideAttendeeBadge
         />
         {hasNextPage ? (
           <div className="pt-3 pb-4">

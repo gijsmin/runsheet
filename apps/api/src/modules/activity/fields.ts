@@ -1,5 +1,6 @@
 import type { ActivityLogEntryResolvers } from "@generated/resolvers";
 import { loadRequired } from "@/core/graphql/loaders/required";
+import { toAttendeeParent } from "@/modules/attendees/mapper";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { deriveScheduleState } from "@/modules/events/helpers/schedule-state";
 import { toEventParent } from "@/modules/events/mapper";
@@ -29,6 +30,20 @@ export const activityLogEntryFieldResolvers: ActivityLogEntryResolvers = {
       row,
       deriveScheduleState({ status: row.status, dates }),
     );
+  },
+  targetAttendee: async (parent, _args, ctx) => {
+    if (parent.targetType !== "attendee") return null;
+    if (!ctx.user) return null;
+    const attendee = await ctx.loaders.attendeeById.load(parent.targetId);
+    if (!attendee) return null;
+    // Workspace isolation: never surface an attendee from another workspace.
+    if (attendee.workspaceId !== parent.workspaceId) return null;
+    const permissions = await ctx.loaders.eventPermissions.load({
+      userId: ctx.user.id,
+      eventId: attendee.eventId,
+    });
+    if (!permissions.has("attendee.view")) return null;
+    return toAttendeeParent(attendee);
   },
   actorUser: async (parent, _args, ctx) => {
     if (!parent.actorUserId) return null;

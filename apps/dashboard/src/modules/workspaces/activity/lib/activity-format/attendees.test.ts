@@ -97,3 +97,151 @@ describe("assigned-item activity formatting", () => {
     expect(formatted.tone).toBe("red");
   });
 });
+
+const subjectRow = (
+  type: string,
+  metadata: Record<string, unknown>,
+): ActivityRowForDisplay => ({
+  type,
+  metadata,
+  summary: "Sebastián",
+  createdAt: "2026-06-21T10:00:00.000Z",
+});
+
+const auditRow = (audit: Record<string, unknown>): ActivityRowForDisplay =>
+  subjectRow("attendee.custom_field_value_updated", { audit });
+
+describe("attendee custom-field audit formatting", () => {
+  it("renders a value change as a from -> to transition naming the field", () => {
+    const formatted = formatActivityRow(
+      auditRow({
+        field_label: "Dietary requirements",
+        field_type: "select",
+        change_kind: "changed",
+        old_display_value: "Vegetarian",
+        new_display_value: "Vegan",
+      }),
+    );
+    expect(formatted.summary).toBe("updated Dietary requirements");
+    expect(formatted.details).toContainEqual({
+      kind: "transition",
+      from: "Vegetarian",
+      to: "Vegan",
+    });
+  });
+
+  it("renders an added value as a 'set to' detail", () => {
+    const formatted = formatActivityRow(
+      auditRow({
+        field_label: "T-shirt size",
+        change_kind: "added",
+        old_display_value: null,
+        new_display_value: "Large",
+      }),
+    );
+    expect(formatted.details).toContainEqual({
+      kind: "text",
+      label: "set to Large",
+    });
+  });
+
+  it("renders a cleared value as a 'cleared' detail", () => {
+    const formatted = formatActivityRow(
+      auditRow({
+        field_label: "T-shirt size",
+        change_kind: "cleared",
+        old_display_value: "Large",
+        new_display_value: null,
+      }),
+    );
+    expect(formatted.details).toContainEqual({
+      kind: "text",
+      label: "cleared",
+    });
+  });
+
+  it("renders a multi-select change with joined labels", () => {
+    const formatted = formatActivityRow(
+      auditRow({
+        field_label: "Access zones",
+        field_type: "multi_select",
+        change_kind: "changed",
+        old_display_value: "VIP, Backstage",
+        new_display_value: "VIP, Backstage, Catering",
+      }),
+    );
+    expect(formatted.details).toContainEqual({
+      kind: "transition",
+      from: "VIP, Backstage",
+      to: "VIP, Backstage, Catering",
+    });
+  });
+
+  it("names the field but shows no values when redacted / field-only", () => {
+    const formatted = formatActivityRow(
+      auditRow({
+        field_label: "Medical notes",
+        change_kind: "changed",
+        values_redacted: true,
+      }),
+    );
+    expect(formatted.summary).toBe("updated Medical notes");
+    expect(
+      formatted.details.some((detail) => detail.kind === "transition"),
+    ).toBe(false);
+  });
+
+  it("falls back to a generic title for legacy rows without an audit object", () => {
+    const formatted = formatActivityRow(
+      subjectRow("attendee.custom_field_value_updated", {
+        custom_field_id: "cf_1",
+        changed: true,
+      }),
+    );
+    expect(formatted.summary).toBe("updated a custom field");
+  });
+});
+
+describe("attendee core-field (name/email) formatting", () => {
+  it("renders name and email before -> after as transitions", () => {
+    const formatted = formatActivityRow(
+      subjectRow("attendee.updated", {
+        name: {
+          old_display_value: "Sam Old",
+          new_display_value: "Sam New",
+        },
+        email: {
+          old_display_value: "old@example.com",
+          new_display_value: "new@example.com",
+        },
+      }),
+    );
+    expect(formatted.summary).toBe("updated attendee Sebastián");
+    expect(formatted.details).toContainEqual({
+      kind: "transition",
+      from: "Name: Sam Old",
+      to: "Sam New",
+    });
+    expect(formatted.details).toContainEqual({
+      kind: "transition",
+      from: "Email: old@example.com",
+      to: "new@example.com",
+    });
+  });
+
+  it("renders a cleared email as Not set", () => {
+    const formatted = formatActivityRow(
+      subjectRow("attendee.updated", {
+        email: {
+          old_display_value: "old@example.com",
+          new_display_value: null,
+        },
+      }),
+    );
+    expect(formatted.details).toContainEqual({
+      kind: "transition",
+      from: "Email: old@example.com",
+      to: "Not set",
+    });
+  });
+});

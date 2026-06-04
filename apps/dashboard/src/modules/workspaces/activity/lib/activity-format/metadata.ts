@@ -77,6 +77,36 @@ export const readChangedFields = (
 };
 
 /**
+ * Reads the attendee-audit before/after shape
+ * `{ old_display_value, new_display_value }` into a `{ from, to }` transition.
+ * Distinct from `readChange` (which reads the legacy `{ from, to }` shape used
+ * by `event.updated`). A cleared value (`null`) renders as "Not set".
+ */
+export const readDisplayChange = (
+  value: unknown,
+): { from: string; to: string } | null => {
+  if (!isRecord(value)) return null;
+  if (!("old_display_value" in value) && !("new_display_value" in value)) {
+    return null;
+  }
+  const from = readChangeValue(value.old_display_value);
+  const to = readChangeValue(value.new_display_value);
+  return from !== null && to !== null ? { from, to } : null;
+};
+
+/** Collects every `{ old_display_value, new_display_value }` field delta. */
+export const readDisplayFieldChanges = (
+  metadata: Record<string, unknown>,
+): FieldChange[] => {
+  const fields: FieldChange[] = [];
+  for (const [field, value] of Object.entries(metadata)) {
+    const change = readDisplayChange(value);
+    if (change) fields.push({ field, change });
+  }
+  return fields;
+};
+
+/**
  * Field markers from an attendee delta. Free-text/secret fields are recorded as
  * `{ field: { changed: true } }` (no raw value, per spec 0029 §Activity Log), so
  * a value transition is not available; this only surfaces which fields changed.

@@ -22,8 +22,9 @@ type AttendeeCorePatch = Pick<
 /**
  * Patch-style attendee edit. Applies (in one transaction):
  * - `name`/`email` changes to the core row — recorded as `attendee.updated` with
- *   MARKER metadata only (`{ name: { changed: true } }`, `{ email: { changed: true } }`);
- *   an explicit `null` email clears it.
+ *   before/after metadata (`{ name: { old_display_value, new_display_value } }`,
+ *   same for `email`); an explicit `null` email clears it. These core values are
+ *   visible to anyone who can read the attendee, so they are not redacted.
  * - a `guestlistId` change via the shared guestlist-move semantics (records
  *   `attendee.moved_guestlist`).
  * - a `customFieldValues` change via the shared set-values semantics (records
@@ -50,19 +51,25 @@ export const updateAttendeeResolver: NonNullable<
   const parsed = parseInput(updateAttendeeInputSchema, input);
   const actorUserId = ctx.user.id;
 
-  // Build the core (name/email) patch + its marker metadata, skipping unchanged
-  // fields so a resubmitted value is a no-op.
+  // Build the core (name/email) patch + its before/after metadata, skipping
+  // unchanged fields so a resubmitted value is a no-op.
   const corePatch: AttendeeCorePatch = {};
   const updatedMetadata: AttendeeUpdateActivityMetadata = {};
   if (parsed.name !== undefined && parsed.name !== attendee.name) {
     corePatch.name = parsed.name;
-    updatedMetadata.name = { changed: true };
+    updatedMetadata.name = {
+      old_display_value: attendee.name,
+      new_display_value: parsed.name,
+    };
   }
   if (parsed.email !== undefined) {
     const nextEmail = parsed.email; // string | null (explicit null clears)
     if (nextEmail !== attendee.email) {
       corePatch.email = nextEmail;
-      updatedMetadata.email = { changed: true };
+      updatedMetadata.email = {
+        old_display_value: attendee.email,
+        new_display_value: nextEmail,
+      };
     }
   }
   const hasCorePatch = Object.keys(corePatch).length > 0;

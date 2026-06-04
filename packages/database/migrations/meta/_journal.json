@@ -15,6 +15,13 @@
       "when": 1780168157873,
       "tag": "0001_motionless_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1780603401582,
+      "tag": "0002_clammy_goblin_queen",
+      "breakpoints": true
     }
   ]
 }

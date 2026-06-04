@@ -1,4 +1,4 @@
-import { activityLog } from "@runsheet/database";
+import { activityLog, customFields } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -6,23 +6,35 @@ import {
   seedAttendeeViewer,
 } from "@test/helpers/attendee-seed";
 import { truncateAll } from "@test/helpers/db";
+import { insertTestEventMembership } from "@test/helpers/events";
 import {
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   postGraphQL,
+  registerGraphQLUser,
 } from "@test/helpers/graphql";
+import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, asc, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { assertSafeActivityMetadata } from "@/core/activity/metadata";
 import { seedSystemData } from "@/modules/seed-data/system";
 
+const SET_VALUES = /* GraphQL */ `
+  mutation S($id: ID!, $i: SetAttendeeCustomFieldValuesInput!) {
+    setAttendeeCustomFieldValues(attendeeId: $id, input: $i) { id }
+  }
+`;
+
 /**
- * Activity recording + safe-metadata coverage (spec 0029 §Activity Log; Task 06
- * for the `attendeeActivity` permission pair). Exercises the full attendee
- * lifecycle through GraphQL, then asserts the persisted `activity_log` rows carry
- * the canonical types and NO free-text/secret metadata: every metadata blob
- * passes the denylist (`assertSafeActivityMetadata`) and never contains raw
- * `name`/`email`/note `body`/custom-field value contents.
+ * Activity recording + audit-metadata coverage. Attendee field auditing now
+ * stores before/after values (reversing the original spec 0029 "values never
+ * recorded" rule): core `name`/`email` changes carry
+ * `{ old_display_value, new_display_value }`, and custom-field changes carry a
+ * structured `audit` object whose display values honor the field's
+ * `activity_audit_visibility` policy. Read access redacts custom-field values
+ * unless the viewer has `guestlist.custom_fields.view`. Note bodies are never
+ * audited, and every metadata blob still passes the denylist
+ * (`assertSafeActivityMetadata`).
  */
 const CREATE = /* GraphQL */ `
   mutation Create($eventId: ID!, $input: CreateAttendeeInput!) {
@@ -91,7 +103,7 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     expectNoGraphQLErrors(create);
     const id = create.data?.createAttendee.id ?? "";
 
-    // Update name/email -> attendee.updated (marker metadata only).
+    // Update name/email -> attendee.updated (now carries before/after values).
     expectNoGraphQLErrors(
       await post(
         /* GraphQL */ "mutation U($id: ID!, $i: UpdateAttendeeInput!) { updateAttendee(attendeeId: $id, input: $i) { id } }",
@@ -156,13 +168,23 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
       // Throws if any KEY matches the metadata denylist (token/hash/secret/url/...).
       expect(() => assertSafeActivityMetadata(row.metadata)).not.toThrow();
       const values = stringValues(row.metadata).join(" ");
-      // Free-text + sensitive CONTENT must never appear as metadata values.
-      expect(values).not.toContain("@example.com");
-      expect(values).not.toContain("renamed person");
-      expect(values).not.toContain("activity subject");
+      // Note bodies are never audited (no value/marker for them).
       expect(values).not.toContain("top secret medical note");
-      expect(values).not.toContain("badge");
     }
+
+    // attendee.updated now records the core name/email before -> after values.
+    const updated = rows.find((r) => r.type === "attendee.updated");
+    const updatedMeta = updated?.metadata as
+      | Record<string, unknown>
+      | undefined;
+    expect(updatedMeta?.name).toEqual({
+      old_display_value: "Activity Subject",
+      new_display_value: "Renamed Person",
+    });
+    expect(updatedMeta?.email).toEqual({
+      old_display_value: "secret.person@example.com",
+      new_display_value: "another@example.com",
+    });
 
     // moved_guestlist records the non-secret display ids (CRW-1 -> VIP-1).
     const moved = rows.find((r) => r.type === "attendee.moved_guestlist");
@@ -171,7 +193,11 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     expect(movedMeta?.to_display_id).toBe("VIP-1");
   });
 
-  it("custom_field_value_updated records the field id + a changed marker, never the value", async () => {
+  // Creates a crew attendee (satisfying the required badge field) plus any extra
+  // initial custom-field values, and returns its id.
+  const createCrewAttendee = async (
+    extra: Array<{ customFieldId: string; value: unknown }> = [],
+  ): Promise<string> => {
     const create = await post<{ createAttendee: { id: string } }>(CREATE, {
       eventId: fixture.eventId,
       input: {
@@ -179,42 +205,195 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
         name: "Value Activity",
         customFieldValues: [
           { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+          ...extra,
         ],
       },
     });
     expectNoGraphQLErrors(create);
-    const id = create.data?.createAttendee.id ?? "";
+    return create.data?.createAttendee.id ?? "";
+  };
 
-    expectNoGraphQLErrors(
-      await post(
-        /* GraphQL */ "mutation S($id: ID!, $i: SetAttendeeCustomFieldValuesInput!) { setAttendeeCustomFieldValues(attendeeId: $id, input: $i) { id } }",
-        {
-          id,
-          i: {
-            values: [
-              { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
-              {
-                customFieldId: fixture.crewTextField.id,
-                value: "Confidential",
-              },
-            ],
-          },
-        },
-      ),
-    );
+  const setFieldPolicy = (
+    fieldId: string,
+    policy: "none" | "field_only" | "field_and_values",
+  ) =>
+    testApp
+      .getDb()
+      .update(customFields)
+      .set({ activityAuditVisibility: policy })
+      .where(eq(customFields.id, fieldId));
 
-    const rows = await attendeeActivityRows(id);
-    const valueRows = rows.filter(
+  const customFieldAuditRows = async (attendeeId: string) =>
+    (await attendeeActivityRows(attendeeId)).filter(
       (r) => r.type === "attendee.custom_field_value_updated",
     );
-    expect(valueRows.length).toBeGreaterThanOrEqual(1);
-    for (const row of valueRows) {
-      const meta = row.metadata as Record<string, unknown>;
-      expect(meta.custom_field_id).toBe(fixture.crewTextField.id);
-      expect(meta.changed).toBe(true);
-      // The value contents ("Confidential") must never be recorded.
-      expect(JSON.stringify(meta)).not.toContain("Confidential");
-    }
+
+  it("records a structured audit with display LABELS (never option ids) for a field_and_values change", async () => {
+    const id = await createCrewAttendee([
+      { customFieldId: fixture.crewSelectField.id, value: "m" },
+    ]);
+    expectNoGraphQLErrors(
+      await post(SET_VALUES, {
+        id,
+        i: {
+          values: [
+            { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+            { customFieldId: fixture.crewSelectField.id, value: "l" },
+          ],
+        },
+      }),
+    );
+
+    const [row] = await customFieldAuditRows(id);
+    const audit = (row?.metadata as { audit?: Record<string, unknown> }).audit;
+    expect(audit).toMatchObject({
+      field_id: fixture.crewSelectField.id,
+      field_label: "Shirt size",
+      field_type: "select",
+      audit_visibility: "field_and_values",
+      change_kind: "changed",
+      old_display_value: "M",
+      new_display_value: "L",
+    });
+    // Raw option ids ("m"/"l") must never appear — only the resolved labels.
+    expect(JSON.stringify(audit)).not.toContain('"m"');
+    expect(JSON.stringify(audit)).not.toContain('"l"');
+  });
+
+  it("field_only policy records the field + change kind but no values", async () => {
+    await setFieldPolicy(fixture.crewTextField.id, "field_only");
+    const id = await createCrewAttendee();
+    expectNoGraphQLErrors(
+      await post(SET_VALUES, {
+        id,
+        i: {
+          values: [
+            { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+            { customFieldId: fixture.crewTextField.id, value: "Confidential" },
+          ],
+        },
+      }),
+    );
+
+    const [row] = await customFieldAuditRows(id);
+    const audit = (row?.metadata as { audit?: Record<string, unknown> }).audit;
+    expect(audit).toMatchObject({
+      field_id: fixture.crewTextField.id,
+      audit_visibility: "field_only",
+      change_kind: "added",
+    });
+    expect(audit).not.toHaveProperty("old_display_value");
+    expect(audit).not.toHaveProperty("new_display_value");
+    // The typed value ("Confidential") must never be recorded under field_only.
+    expect(JSON.stringify(audit)).not.toContain("Confidential");
+  });
+
+  it("none policy records no activity row for the field", async () => {
+    await setFieldPolicy(fixture.crewTextField.id, "none");
+    const id = await createCrewAttendee();
+    expectNoGraphQLErrors(
+      await post(SET_VALUES, {
+        id,
+        i: {
+          values: [
+            { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+            { customFieldId: fixture.crewTextField.id, value: "Anything" },
+          ],
+        },
+      }),
+    );
+
+    const rows = await customFieldAuditRows(id);
+    expect(rows).toHaveLength(0);
+  });
+
+  it("redacts custom-field values for a viewer without guestlist.custom_fields.view", async () => {
+    const id = await createCrewAttendee([
+      { customFieldId: fixture.crewSelectField.id, value: "m" },
+    ]);
+    expectNoGraphQLErrors(
+      await post(SET_VALUES, {
+        id,
+        i: {
+          values: [
+            { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+            { customFieldId: fixture.crewSelectField.id, value: "l" },
+          ],
+        },
+      }),
+    );
+
+    const FEED = /* GraphQL */ `
+      query F($id: ID!) {
+        attendeeActivity(attendeeId: $id, first: 25) {
+          edges { node { type metadata } }
+        }
+      }
+    `;
+    type FeedNode = { type: string; metadata: Record<string, unknown> };
+    const auditFromFeed = (
+      data: unknown,
+    ): Record<string, unknown> | undefined => {
+      const edges =
+        (
+          data as {
+            attendeeActivity?: { edges?: Array<{ node: FeedNode }> };
+          }
+        ).attendeeActivity?.edges ?? [];
+      const node = edges.find(
+        (e) => e.node.type === "attendee.custom_field_value_updated",
+      )?.node;
+      return (node?.metadata as { audit?: Record<string, unknown> })?.audit;
+    };
+
+    // Owner has guestlist.custom_fields.view → sees the display values.
+    const ownerFeed = await post<unknown>(FEED, { id });
+    expectNoGraphQLErrors(ownerFeed);
+    const ownerAudit = auditFromFeed(ownerFeed.data);
+    expect(ownerAudit?.new_display_value).toBe("L");
+    expect(ownerAudit?.values_redacted).toBeUndefined();
+
+    // A viewer with activity access but WITHOUT guestlist.custom_fields.view.
+    const db = testApp.getDb();
+    const viewer = await registerGraphQLUser(testApp.app);
+    const workspaceViewerRole = await getSystemRole(db, "workspace", "viewer");
+    const membership = await insertTestMembership(db, {
+      workspaceId: fixture.workspaceId,
+      userId: viewer.id,
+      roleId: workspaceViewerRole.id,
+    });
+    const role = await testApp.repos.roles.createCustom({
+      workspaceId: fixture.workspaceId,
+      scope: "event",
+      name: "Activity without field values",
+      permissions: [
+        "event.view",
+        "event.activity.view",
+        "attendee.view",
+        "attendee.activity.view",
+      ],
+    });
+    await insertTestEventMembership(db, {
+      workspaceId: fixture.workspaceId,
+      eventId: fixture.eventId,
+      workspaceMembershipId: membership.id,
+      roleId: role.id,
+      createdBy: fixture.owner.id,
+    });
+
+    const viewerFeed = await postGraphQL<unknown>({
+      app: testApp.app,
+      query: FEED,
+      variables: { id },
+      headers: viewer.auth,
+    });
+    expectNoGraphQLErrors(viewerFeed);
+    const viewerAudit = auditFromFeed(viewerFeed.data);
+    expect(viewerAudit?.field_label).toBe("Shirt size");
+    expect(viewerAudit?.values_redacted).toBe(true);
+    expect(viewerAudit).not.toHaveProperty("old_display_value");
+    expect(viewerAudit).not.toHaveProperty("new_display_value");
+    expect(JSON.stringify(viewerAudit)).not.toContain('"L"');
   });
 
   it("attendeeActivity requires BOTH event.activity.view and attendee.activity.view", async () => {
@@ -265,5 +444,40 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
       headers: viewer.auth,
     });
     expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("resolves targetAttendee on attendee-targeted activity rows (with attendee.view)", async () => {
+    const create = await post<{ createAttendee: { id: string } }>(CREATE, {
+      eventId: fixture.eventId,
+      input: {
+        guestlistId: fixture.crewGuestlist.id,
+        name: "Targeted Attendee",
+        customFieldValues: [
+          { customFieldId: fixture.crewRequiredField.id, value: "B" },
+        ],
+      },
+    });
+    expectNoGraphQLErrors(create);
+    const id = create.data?.createAttendee.id ?? "";
+
+    const feed = await post<{
+      attendeeActivity: {
+        edges: Array<{
+          node: {
+            type: string;
+            targetAttendee: { id: string; name: string } | null;
+          };
+        }>;
+      };
+    }>(
+      /* GraphQL */ "query F($id: ID!) { attendeeActivity(attendeeId: $id, first: 10) { edges { node { type targetAttendee { id name } } } } }",
+      { id },
+    );
+    expectNoGraphQLErrors(feed);
+    const created = feed.data?.attendeeActivity.edges.find(
+      (e) => e.node.type === "attendee.created",
+    )?.node;
+    expect(created?.targetAttendee?.id).toBe(id);
+    expect(created?.targetAttendee?.name).toBe("Targeted Attendee");
   });
 });

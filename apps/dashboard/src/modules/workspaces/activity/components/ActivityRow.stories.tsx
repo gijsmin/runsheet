@@ -322,3 +322,153 @@ export const AssignedItemRestored: Story = {
     }),
   },
 };
+
+// Attendee custom-field audit rows. Metadata mirrors the backend `audit` object;
+// display values are present only for the `field_and_values` policy and are
+// stripped server-side (`values_redacted`) for viewers without field access.
+const customFieldRow = (
+  audit: Record<string, unknown>,
+  overrides: Partial<ActivityRowForDisplay> = {},
+): ActivityRowForDisplay =>
+  assignedItemRow({
+    id: "act_custom_field_updated",
+    type: "attendee.custom_field_value_updated",
+    eventId: "evt_spring_gala",
+    event: { id: "evt_spring_gala", slug: "spring-gala", name: "Spring Gala" },
+    metadata: { audit },
+    createdAt: "2026-06-04T10:15:00.000Z",
+    ...overrides,
+  });
+
+export const CustomFieldValueChanged: Story = {
+  args: {
+    row: customFieldRow({
+      field_id: "cf_diet",
+      field_label: "Dietary requirements",
+      field_type: "select",
+      audit_visibility: "field_and_values",
+      change_kind: "changed",
+      old_display_value: "Vegetarian",
+      new_display_value: "Vegan",
+    }),
+  },
+};
+
+// Inside an attendee's (event-scoped) Activity tab the per-row event chip is
+// suppressed, since the whole feed already belongs to one event.
+export const CustomFieldValueChangedEventScoped: Story = {
+  args: {
+    hideEventBadge: true,
+    row: customFieldRow({
+      field_id: "cf_diet",
+      field_label: "Dietary requirements",
+      field_type: "select",
+      audit_visibility: "field_and_values",
+      change_kind: "changed",
+      old_display_value: "Vegetarian",
+      new_display_value: "Vegan",
+    }),
+  },
+};
+
+// In the workspace/member feed the row also shows WHICH attendee it is about
+// (attendee chip) alongside the event chip.
+export const CustomFieldValueChangedWorkspaceFeed: Story = {
+  args: {
+    row: customFieldRow(
+      {
+        field_id: "cf_company",
+        field_label: "Company",
+        field_type: "text",
+        audit_visibility: "field_and_values",
+        change_kind: "changed",
+        old_display_value: "Arie BV",
+        new_display_value: "Arie's BV",
+      },
+      {
+        targetType: "attendee",
+        targetId: "att_yuki",
+        targetAttendee: {
+          id: "att_yuki",
+          name: "Yuki Aelbrecht",
+          displayId: "CRW-8",
+        },
+      },
+    ),
+  },
+};
+
+export const CustomFieldValueSet: Story = {
+  args: {
+    row: customFieldRow({
+      field_id: "cf_shirt",
+      field_label: "T-shirt size",
+      field_type: "select",
+      audit_visibility: "field_and_values",
+      change_kind: "added",
+      old_display_value: null,
+      new_display_value: "Large",
+    }),
+  },
+};
+
+export const CustomFieldValueCleared: Story = {
+  args: {
+    row: customFieldRow({
+      field_id: "cf_shirt",
+      field_label: "T-shirt size",
+      field_type: "select",
+      audit_visibility: "field_and_values",
+      change_kind: "cleared",
+      old_display_value: "Large",
+      new_display_value: null,
+    }),
+  },
+};
+
+export const CustomFieldMultiSelectChanged: Story = {
+  args: {
+    row: customFieldRow({
+      field_id: "cf_access",
+      field_label: "Access zones",
+      field_type: "multi_select",
+      audit_visibility: "field_and_values",
+      change_kind: "changed",
+      old_display_value: "VIP, Backstage",
+      new_display_value: "VIP, Backstage, Catering",
+    }),
+  },
+};
+
+export const CustomFieldValueRedacted: Story = {
+  args: {
+    row: customFieldRow({
+      field_id: "cf_medical",
+      field_label: "Medical notes",
+      field_type: "long_text",
+      audit_visibility: "field_and_values",
+      change_kind: "changed",
+      values_redacted: true,
+    }),
+  },
+};
+
+export const AttendeeNameAndEmailUpdated: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_attendee_updated",
+      type: "attendee.updated",
+      metadata: {
+        name: {
+          old_display_value: "Sebastián Carvalho",
+          new_display_value: "Sebastián C. Carvalho",
+        },
+        email: {
+          old_display_value: "old@example.com",
+          new_display_value: "new@example.com",
+        },
+      },
+      createdAt: "2026-06-04T10:20:00.000Z",
+    }),
+  },
+};

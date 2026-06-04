@@ -25,6 +25,7 @@ type ActivityLogEntry {
   id: ID!
   metadata: JSON!
   summary: String!
+  targetAttendee: Attendee
   targetId: String!
   targetType: String!
   type: String!

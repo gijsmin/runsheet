@@ -3,6 +3,10 @@ type ActivityLogEntry {
   workspace: Workspace!
   event: Event
   eventId: ID
+  # The attendee an attendee-targeted row is about, for feeds that span attendees
+  # (workspace/member). Null when not attendee-targeted or the viewer lacks
+  # attendee.view on that attendee's event.
+  targetAttendee: Attendee
   actorType: String!
   actorUser: User
   actorUserId: ID

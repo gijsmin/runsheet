@@ -9,6 +9,7 @@ import {
   parseActivityConnectionFirst,
   toActivityConnection,
 } from "@/modules/activity/helpers/connection";
+import { redactCustomFieldAuditForViewer } from "@/modules/activity/helpers/custom-field-audit-redaction";
 import { resolveWorkspaceActivityEventScope } from "@/modules/activity/helpers/workspace-feed-access";
 import type { WorkspaceActivityFeedFilter } from "@/modules/activity/helpers/workspace-feed-query";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
@@ -43,7 +44,15 @@ export const workspaceActivityResolver: NonNullable<
     includeAllWorkspaceEvents: eventScope.includeAllWorkspaceEvents,
   });
 
-  return toActivityConnection(page);
+  // Redact custom-field values per the row's event (a workspace feed mixes
+  // events the viewer may or may not have `guestlist.custom_fields.view` on).
+  const rows = await redactCustomFieldAuditForViewer(
+    ctx,
+    args.workspaceId,
+    page.rows,
+  );
+
+  return toActivityConnection({ ...page, rows });
 };
 
 const parseFilter = (

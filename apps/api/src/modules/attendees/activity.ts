@@ -1,6 +1,7 @@
 import type { AssignedItemStatus, Repositories } from "@runsheet/database";
 import { recordActivity } from "@/core/activity/record";
 import type { ActivityType } from "@/core/activity/types";
+import type { CustomFieldAuditMetadata } from "./helpers/custom-field-audit";
 
 type AttendeeActivityBase = {
   workspaceId: string;
@@ -35,11 +36,12 @@ const recordAttendeeActivity = (
   });
 
 /**
- * Caller-built metadata for `attendee.updated`. Uses the `{ field: { from, to } }`
- * delta shape for bounded fields and `{ changed: true }` markers for free-text
- * fields (`name`, `email`). Never carries raw name/email/note/value contents —
- * the metadata denylist in `core/activity/metadata.ts` is the backstop. Tasks
- * 07/08 build this from the attendee patch before calling `recordAttendeeUpdated`.
+ * Caller-built metadata for `attendee.updated`. Uses the per-field delta shape
+ * `{ field: { old_display_value, new_display_value } }` for the core attendee
+ * fields (`name`, `email`). These values are visible to anyone who can read the
+ * attendee, so the activity feed surfaces them to any viewer with
+ * `attendee.activity.view` (no redaction). The metadata denylist in
+ * `core/activity/metadata.ts` remains the backstop against secret-shaped keys.
  */
 export type AttendeeUpdateActivityMetadata = Record<string, unknown>;
 
@@ -184,13 +186,21 @@ export const recordRelatedAttendeeRemoved = (
 
 export const recordAttendeeCustomFieldValueUpdated = (
   repos: Repositories,
-  args: AttendeeActivityBase & { attendeeId: string; customFieldId: string },
+  args: AttendeeActivityBase & {
+    attendeeId: string;
+    audit: CustomFieldAuditMetadata;
+  },
 ): Promise<void> =>
   recordAttendeeActivity(repos, {
-    ...args,
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorUserId: args.actorUserId,
+    attendeeId: args.attendeeId,
     type: "attendee.custom_field_value_updated",
-    // Value contents are never recorded; only which field changed.
-    metadata: { custom_field_id: args.customFieldId, changed: true },
+    // The prebuilt audit object already honors the field's policy: it carries
+    // display-safe values only for `field_and_values`. Read access redacts them
+    // for viewers without `guestlist.custom_fields.view`.
+    metadata: { audit: args.audit },
   });
 
 /**

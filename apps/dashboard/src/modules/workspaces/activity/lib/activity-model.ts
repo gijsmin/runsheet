@@ -14,6 +14,8 @@ export type ActivityRowForDisplay = {
   event?: { id: string; slug: string; name: string } | null;
   targetType?: string | null;
   targetId?: string | null;
+  /** Resolved target attendee for attendee-scoped rows (workspace/member feeds). */
+  targetAttendee?: { id: string; name: string; displayId: string } | null;
   metadata?: unknown;
   createdAt: string;
 };
