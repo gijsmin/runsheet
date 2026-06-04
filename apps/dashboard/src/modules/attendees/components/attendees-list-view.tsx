@@ -149,14 +149,15 @@ export const AttendeesListView = ({
   // Design A02 master-detail: a list "queue" + a dominant detail aside. Uses the
   // shared `WorkspaceDetailLayout` (flex-1 list + fixed-width revealing side) so
   // the detail opens/closes with the same width+opacity reveal as members,
-  // guestlists, and items. The side width matches the design's detail pane
-  // (~712px), which yields the design's ~440px list at the 1440 design width.
+  // guestlists, and items. The pane only reveals at ≥1280px; its width scales up
+  // with the viewport (≈544 → 672 → 768px) so narrower desktops keep a usable
+  // list instead of a dominant pane, reaching the design's ~712px around 1440.
   return (
     <WorkspaceDetailLayout
       mainPane={mainPane}
       detailPane={detailPane}
       detailActive={detailActive}
-      sideClassName="w-[44.5rem] 2xl:w-[48rem]"
+      sideClassName="w-[34rem] min-[1440px]:w-[44.5rem] 2xl:w-[48rem]"
     />
   );
 };

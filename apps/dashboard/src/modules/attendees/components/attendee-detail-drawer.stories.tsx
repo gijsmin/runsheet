@@ -640,19 +640,16 @@ export const MissingOptionalFields: Story = {
   },
 };
 
-/** No email + a guestlist with no custom fields: the empty-value + no-fields copy. */
+/** No email + a guestlist with no custom fields: the Details section is hidden
+ *  entirely, so the Overview opens straight into Assigned items / Related. */
 export const MinimalAttendee: Story = {
   args: {
     attendee: makeAttendee({ email: null, customFieldValues: [] }),
     activeFields: [],
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("heading", { name: "Details" }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("This guestlist has no custom fields."),
-    ).toBeVisible();
+    await expect(canvas.queryByRole("heading", { name: "Details" })).toBeNull();
+    await expect(canvas.getByText("No items assigned")).toBeInTheDocument();
   },
 };
 

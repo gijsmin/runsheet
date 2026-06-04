@@ -16,6 +16,8 @@ const rowById = (itemId: string) => {
   return row;
 };
 const mealRow = rowById("i-meal");
+// i-parking has a single valid date (Weekend), exercising the read-only chip.
+const parkingRow = rowById("i-parking");
 
 const meta = {
   title: "Dashboard/Attendees/AssignedItems/EditForm",
@@ -66,6 +68,15 @@ export const AddingCopy: Story = {
       canvas.getByRole("button", { name: /save & approve new copy/i }),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+  },
+};
+
+/** Single valid date: the Date row shows one non-interactive, selected chip. */
+export const SingleDate: Story = {
+  args: { row: parkingRow },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Date")).toBeInTheDocument();
+    await expect(canvas.getByText("Weekend")).toBeInTheDocument();
   },
 };
 

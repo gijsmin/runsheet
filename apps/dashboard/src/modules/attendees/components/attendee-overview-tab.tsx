@@ -134,63 +134,55 @@ export const AttendeeOverviewTab = ({
     ],
   );
 
+  // The mutation returns the full attendee; graphcache replaces the entity, so
+  // the drawer + header subtitle update without an explicit refetch (no
+  // onChanged) — a value edit changes neither the list nor the display number.
   const persistCustomFields = (entries: CustomFieldValueEntry[]) =>
-    mutations
-      .setAttendeeCustomFieldValues(attendee.id, { values: entries })
-      .then((result) => {
-        onChanged();
-        return result;
-      });
+    mutations.setAttendeeCustomFieldValues(attendee.id, { values: entries });
 
   return (
     <WorkspacePaneBody>
       <div className="pb-6">
         {/* The DETAILS grid holds only custom fields (identity moved to the
-            header); a guestlist with no custom fields still shows the section
-            empty state so the panel does not silently skip Details. */}
-        <DrawerSection title={t("attendees.overview.quickFieldsTitle")}>
-          {activeFields.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-                {visibleFields.map((field) => (
-                  <AttendeeDetailFieldRow
-                    key={field.id}
-                    field={field}
-                    value={storedById.get(field.id) ?? null}
-                    activeFields={activeFields}
-                    storedById={storedById}
-                    readOnly={!canEdit}
-                    commit={persistCustomFields}
-                  />
-                ))}
-              </div>
+            header). A guestlist with no custom fields hides the section entirely
+            rather than showing an empty Details block. */}
+        {activeFields.length > 0 ? (
+          <DrawerSection title={t("attendees.overview.quickFieldsTitle")}>
+            <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+              {visibleFields.map((field) => (
+                <AttendeeDetailFieldRow
+                  key={field.id}
+                  field={field}
+                  value={storedById.get(field.id) ?? null}
+                  activeFields={activeFields}
+                  storedById={storedById}
+                  readOnly={!canEdit}
+                  commit={persistCustomFields}
+                />
+              ))}
+            </div>
 
-              {hasOverflowFields ? (
-                <button
-                  type="button"
-                  aria-expanded={showAllFields}
-                  onClick={() => setShowAllFields((prev) => !prev)}
-                  className="mt-2 flex items-center gap-1 rounded-md px-2 py-1 text-text-2 text-xs outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft"
-                >
-                  <ChevronDownIcon
-                    className={cn(
-                      "size-3.5 transition-transform",
-                      showAllFields && "rotate-180",
-                    )}
-                    aria-hidden="true"
-                  />
-                  {showAllFields
-                    ? t("attendees.overview.showFewerFields")
-                    : t("attendees.overview.showAllFields")}
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <p className="text-text-3 text-xs">
-              {t("attendees.fields.emptyCustomFields")}
-            </p>
-          )}
-        </DrawerSection>
+            {hasOverflowFields ? (
+              <button
+                type="button"
+                aria-expanded={showAllFields}
+                onClick={() => setShowAllFields((prev) => !prev)}
+                className="mt-2 flex items-center gap-1 rounded-md px-2 py-1 text-text-2 text-xs outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft"
+              >
+                <ChevronDownIcon
+                  className={cn(
+                    "size-3.5 transition-transform",
+                    showAllFields && "rotate-180",
+                  )}
+                  aria-hidden="true"
+                />
+                {showAllFields
+                  ? t("attendees.overview.showFewerFields")
+                  : t("attendees.overview.showAllFields")}
+              </button>
+            ) : null}
+          </DrawerSection>
+        ) : null}
 
         {permissions.canViewAssignedItems ? (
           <AssignedItemsOverviewSection

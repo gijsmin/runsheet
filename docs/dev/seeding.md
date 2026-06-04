@@ -8,6 +8,10 @@ pnpm --filter @runsheet/api db:seed
 
 This seeds system roles/permissions and one local dataset.
 
+The seed is idempotent and never clears existing data. For a destructive fresh
+start, use `pnpm db:reset`, which drops and recreates schema `public` (after a
+confirmation prompt), runs `db:push`, then runs this seed.
+
 Login:
 
 ```

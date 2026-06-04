@@ -126,8 +126,13 @@ export const EventDateSelectorMulti = ({
   );
 };
 
+/**
+ * The lone valid date for an item — non-interactive, but shown in the selected
+ * state (it is the date the assignment is on) to match the chip selection.
+ */
 const ReadOnlyDateChip = ({ label }: { label: string }) => (
-  <span className="inline-flex h-9 sm:-7 items-center rounded-lg border border-border-2 bg-surface-2 px-3 text-sm text-text-2">
+  <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-brand/35 bg-brand-soft px-3 font-medium text-brand-soft-fg text-sm">
+    <CheckIcon className="size-3" aria-hidden />
     {label}
   </span>
 );

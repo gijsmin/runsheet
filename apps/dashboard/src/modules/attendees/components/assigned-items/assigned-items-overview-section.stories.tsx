@@ -89,5 +89,25 @@ export const Empty: Story = {
   args: { assignedItems: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No items assigned")).toBeInTheDocument();
+    // The empty row carries the "Assign item" action (the header action is
+    // hidden while empty), so there is exactly one.
+    await expect(
+      canvas.getByRole("button", { name: "Assign item" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const EmptyMobile: Story = {
+  args: { assignedItems: [] },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  decorators: [
+    (Story) => (
+      <div className="w-full bg-canvas pb-4">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No items assigned")).toBeInTheDocument();
   },
 };

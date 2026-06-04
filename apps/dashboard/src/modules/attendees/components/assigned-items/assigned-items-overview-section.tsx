@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
-import { ChevronRightIcon, PackageIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
 import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
@@ -13,7 +13,7 @@ import {
 import { AssignedItemInspect } from "@/modules/attendees/components/assigned-items/assigned-item-inspect";
 import { AssignedItemRow } from "@/modules/attendees/components/assigned-items/assigned-item-row";
 import { AssignedItemsSummaryLine } from "@/modules/attendees/components/assigned-items/assigned-items-summary-line";
-import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
+import { AttendeeSectionEmpty } from "@/modules/attendees/components/attendee-section-empty";
 import { sortOverviewPreviewRows } from "@/modules/attendees/lib/assigned-items-approval";
 import { OVERVIEW_PREVIEW_ROW_CAP } from "@/modules/attendees/lib/assigned-items-constants";
 import {
@@ -126,30 +126,32 @@ export const AssignedItemsOverviewSection = ({
     />
   );
 
+  const isEmpty = rows.length === 0;
+  const assignButton = canManage ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-6 gap-1 px-2 text-brand text-xs hover:text-brand-hover"
+      onClick={() => setAssignOpen(true)}
+    >
+      <PlusIcon className="size-3" aria-hidden />
+      {t("attendees.items.addItem")}
+    </Button>
+  ) : undefined;
+
   return (
     <DrawerSection
       title={t("attendees.items.sectionTitle")}
-      action={
-        canManage ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-6 gap-1 px-2 text-brand text-xs hover:text-brand-hover"
-            onClick={() => setAssignOpen(true)}
-          >
-            <PlusIcon className="size-3" aria-hidden />
-            {t("attendees.items.addItem")}
-          </Button>
-        ) : undefined
-      }
+      // When empty, the add action lives inside the empty row; otherwise it sits
+      // in the section header next to the list.
+      action={isEmpty ? undefined : assignButton}
     >
-      {rows.length === 0 ? (
+      {isEmpty ? (
         <>
-          <AttendeeTabEmptyState
-            icon={<PackageIcon aria-hidden />}
-            title={t("attendees.items.emptyTitle")}
-            description={t("attendees.items.emptyDescription")}
+          <AttendeeSectionEmpty
+            label={t("attendees.items.emptyTitle")}
+            action={assignButton}
           />
           {assignDialog}
         </>

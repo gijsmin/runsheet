@@ -209,3 +209,29 @@ export const Mobile: Story = {
     ),
   ],
 };
+
+export const Empty: Story = {
+  args: { assignedItems: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No items assigned")).toBeInTheDocument();
+    // The minimal empty offers an inline "Assign item" action when manageable.
+    await expect(
+      canvas.getByRole("button", { name: "Assign item" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const EmptyMobile: Story = {
+  args: { assignedItems: [] },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  decorators: [
+    (Story) => (
+      <div className="w-full bg-canvas">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No items assigned")).toBeInTheDocument();
+  },
+};

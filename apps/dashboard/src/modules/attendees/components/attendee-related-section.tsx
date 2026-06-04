@@ -6,6 +6,7 @@ import type { AddRelatedAttendeeInput } from "@/modules/attendees/api/use-relate
 import { AddRelatedDialog } from "@/modules/attendees/components/attendee-related-section/add-related-dialog";
 import { RelatedAttendeesList } from "@/modules/attendees/components/attendee-related-section/related-attendees-list";
 import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section/types";
+import { AttendeeSectionEmpty } from "@/modules/attendees/components/attendee-section-empty";
 import type { AttendeeRelated } from "@/modules/attendees/lib/attendee-detail-records";
 
 export type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section/types";
@@ -64,29 +65,39 @@ export const AttendeeRelatedSection = ({
       .finally(() => setRemovingId(null));
   };
 
+  const isEmpty = relatedAttendees.length === 0;
+  const addDialog = canManage ? (
+    <AddRelatedDialog
+      selfId={selfId}
+      candidates={candidates}
+      relatedIds={relatedIds}
+      addRelatedAttendee={addRelatedAttendee}
+      onAdded={onChanged}
+    />
+  ) : undefined;
+
   return (
     <DrawerSection
       title={t("attendees.overview.relatedTitle")}
-      action={
-        canManage ? (
-          <AddRelatedDialog
-            selfId={selfId}
-            candidates={candidates}
-            relatedIds={relatedIds}
-            addRelatedAttendee={addRelatedAttendee}
-            onAdded={onChanged}
-          />
-        ) : undefined
-      }
+      // When empty, the add action lives inside the empty row; otherwise it sits
+      // in the section header next to the list.
+      action={isEmpty ? undefined : addDialog}
     >
-      <RelatedAttendeesList
-        canManage={canManage}
-        eventSlug={eventSlug}
-        relatedAttendees={relatedAttendees}
-        removingId={removingId}
-        workspaceSlug={workspaceSlug}
-        onRemove={removeRelated}
-      />
+      {isEmpty ? (
+        <AttendeeSectionEmpty
+          label={t("attendees.related.emptyTitle")}
+          action={addDialog}
+        />
+      ) : (
+        <RelatedAttendeesList
+          canManage={canManage}
+          eventSlug={eventSlug}
+          relatedAttendees={relatedAttendees}
+          removingId={removingId}
+          workspaceSlug={workspaceSlug}
+          onRemove={removeRelated}
+        />
+      )}
     </DrawerSection>
   );
 };

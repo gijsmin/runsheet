@@ -543,9 +543,7 @@ export const RelatedAttendeesEmpty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Related attendees")).toBeInTheDocument();
-    await expect(
-      canvas.getByText("Link colleagues, guests, or +1s in this event."),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No related attendees")).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: /add related/i }),
     ).toBeInTheDocument();

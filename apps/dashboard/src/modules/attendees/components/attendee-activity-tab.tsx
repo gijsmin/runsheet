@@ -7,7 +7,8 @@ import { ActivityIcon } from "lucide-react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
-import { ActivityRow } from "@/modules/workspaces/activity/components/activity-row";
+import { ActivityTimeline } from "@/modules/workspaces/activity/components/activity-timeline";
+import { groupActivityByPeriod } from "@/modules/workspaces/activity/lib/activity-grouping";
 
 export type AttendeeActivityTabProps = {
   workspaceSlug: string;
@@ -94,18 +95,14 @@ export const AttendeeActivityTab = ({
   return (
     <WorkspacePaneBody>
       <DrawerSection title={t("attendees.activity.sectionTitle")}>
-        <div className="overflow-hidden rounded-[8px] border border-border-1 bg-surface">
-          {rows.map((row) => (
-            <ActivityRow
-              key={row.id}
-              row={row}
-              actorOptionsById={EMPTY_ACTOR_OPTIONS}
-              compactTimestamp
-              formatContext={{}}
-              workspaceSlug={workspaceSlug}
-            />
-          ))}
-        </div>
+        {/* Same date-grouped timeline component + styling as the workspace /
+            member activity feeds (shared `ActivityTimeline` + period grouping). */}
+        <ActivityTimeline
+          groups={groupActivityByPeriod(rows, new Date())}
+          actorOptionsById={EMPTY_ACTOR_OPTIONS}
+          formatContext={{}}
+          workspaceSlug={workspaceSlug}
+        />
         {hasNextPage ? (
           <div className="pt-3 pb-4">
             <Button

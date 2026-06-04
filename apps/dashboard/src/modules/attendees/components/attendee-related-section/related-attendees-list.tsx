@@ -47,13 +47,9 @@ export const RelatedAttendeesList = ({
     return value;
   };
 
-  if (relatedAttendees.length === 0) {
-    return (
-      <p className="text-text-3 text-xs">
-        {t("attendees.related.emptyDescription")}
-      </p>
-    );
-  }
+  // Empty state is owned by the parent section (so the add action can live in
+  // the empty row); this list only renders populated rows.
+  if (relatedAttendees.length === 0) return null;
 
   return (
     <ul className="overflow-hidden rounded-[10px] border border-border-2">

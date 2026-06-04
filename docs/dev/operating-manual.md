@@ -33,6 +33,7 @@ This is the engineering reference for code structure, runtime conventions, comma
 - `pnpm db:generate` — drizzle-kit generate (`@runsheet/database`)
 - `pnpm db:check` — drizzle-kit migration history consistency check (`@runsheet/database`)
 - `pnpm db:migrate` — drizzle-kit migrate (`@runsheet/database`)
+- `pnpm db:reset` — destructive local fresh start: drops and recreates schema `public`, then `db:push` and `db:seed`. Prompts for confirmation first (skip with `--force`/`-y` or a non-TTY stdin). Intended for local dev only.
 - `pnpm lint` / `pnpm lint:fix` / `pnpm lint:fix:unsafe`
 - `pnpm format:fix` — Biome write
 - `pnpm check` / `pnpm check:write` — Biome check (root)

@@ -104,9 +104,12 @@ const AttendeeOperationalRow = ({
 }) => {
   const status = row.status as AttendeeStatusGroup;
   const timestamp = formatAttendeeRowTimestamp(row.createdAt);
+  // Fewer chips when the list is narrow (mobile, or the dense queue beside an
+  // open detail pane) so the name keeps priority.
+  const maxBadges = isWide ? (dense ? 1 : 3) : 1;
   const { badges, overflowCount } = getAttendeeRowItemBadges(
     row.assignedItems ?? [],
-    isWide ? 3 : 1,
+    maxBadges,
   );
 
   return (
@@ -130,13 +133,15 @@ const AttendeeOperationalRow = ({
         seed={row.id}
         className="size-[22px] shrink-0 text-[9px]"
       />
-      <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="truncate font-medium text-[13px] text-foreground leading-5">
+      <div className="flex min-w-0 grow shrink-0 items-baseline gap-2">
+        <span className="max-w-[16rem] truncate font-medium text-[13px] text-foreground leading-5">
           {row.name}
         </span>
         <AttendeeRowMetadata guestlist={row.guestlist} />
       </div>
-      <div className="hidden max-w-[15rem] shrink-0 items-center justify-end gap-1.5 sm:flex">
+      {/* Chips yield space before the name does: this group shrinks ~first and
+          clips, so the name is never truncated by chips. */}
+      <div className="hidden min-w-0 shrink-[9999] items-center justify-end gap-1.5 overflow-hidden sm:flex">
         {badges.map((badge) => (
           <AttendeeItemChip
             key={badge.key}

@@ -161,7 +161,7 @@ export const HeaderEmail = ({
 
   if (presentation.kind === "static") {
     return (
-      <p className="mt-0.5 min-w-0 truncate text-[12.5px] text-text-2 leading-5">
+      <p className="min-w-0 truncate text-[12.5px] text-text-2 leading-5">
         {presentation.label}
       </p>
     );
@@ -181,7 +181,7 @@ export const HeaderEmail = ({
           value={state.draft}
           // Borderless input matching the read button's box (`-ml-1 px-1`) so
           // click→edit never shifts the email line.
-          className="-ml-1 mt-0.5 h-6 w-full border-0 bg-surface-2 px-1 py-0.5 text-[12.5px] leading-5 shadow-none"
+          className="-ml-1 h-6 w-full border-0 bg-surface-2 px-1 py-0.5 text-[12.5px] leading-5 shadow-none"
           onChange={(event) => change(event.currentTarget.value)}
           onBlur={() => commitNow(state.draft)}
           onKeyDown={onKeyDown}
@@ -202,7 +202,7 @@ export const HeaderEmail = ({
       aria-label={editLabel}
       onClick={beginEdit}
       className={cn(
-        "group/header-edit -mx-1 mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[12.5px] leading-5 outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-soft",
+        "group/header-edit -mx-1 flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[12.5px] leading-5 outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-soft",
         presentation.muted ? "text-text-3" : "text-text-2",
       )}
     >

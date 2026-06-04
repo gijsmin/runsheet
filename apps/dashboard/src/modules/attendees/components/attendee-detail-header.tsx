@@ -125,7 +125,7 @@ export const AttendeeDetailHeader = ({
                 />
               ))}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <StatusBadge
                 tone={getAttendeeStatusTone(status)}
                 label={statusLabel}

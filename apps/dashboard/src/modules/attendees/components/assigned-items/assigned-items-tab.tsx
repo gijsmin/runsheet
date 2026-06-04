@@ -1,7 +1,8 @@
 import { useTranslation } from "@runsheet/i18n";
 import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
-import { PackageIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
 import {
@@ -15,7 +16,7 @@ import {
   type FilterChipCounts,
 } from "@/modules/attendees/components/assigned-items/assigned-items-toolbar";
 import { ResponsiveModal } from "@/modules/attendees/components/assigned-items/responsive-modal";
-import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
+import { AttendeeSectionEmpty } from "@/modules/attendees/components/attendee-section-empty";
 import { formatRowDateLabel } from "@/modules/attendees/lib/assigned-items-display";
 import { filterAssignedItemRows } from "@/modules/attendees/lib/assigned-items-filtering";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
@@ -201,11 +202,23 @@ export const AssignedItemsTab = ({
     return (
       <>
         {toolbar}
-        <div className="px-4 py-8">
-          <AttendeeTabEmptyState
-            icon={<PackageIcon aria-hidden />}
-            title={t("attendees.items.emptyTitle")}
-            description={t("attendees.items.emptyDescription")}
+        <div className="px-4 py-4">
+          <AttendeeSectionEmpty
+            label={t("attendees.items.emptyTitle")}
+            action={
+              canManage ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 gap-1 px-2 text-brand text-xs hover:text-brand-hover"
+                  onClick={() => setAssignOpen(true)}
+                >
+                  <PlusIcon className="size-3" aria-hidden />
+                  {t("attendees.items.addItem")}
+                </Button>
+              ) : undefined
+            }
           />
         </div>
         {assignDialog}
