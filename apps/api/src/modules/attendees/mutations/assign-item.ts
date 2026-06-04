@@ -19,11 +19,12 @@ import { toAttendeeParent } from "../mapper";
  * allows the attendee's current guestlist, and the optional `event_date_id`
  * respects the item's date scoping).
  *
- * `quantity` (>=1) expands to N rows — one row = one unit — each created with
- * status `approved` (internal staff assignment is pre-approved). Spec 0029 only
- * ever sets `approved`; there is NO pending/declined/revoked path and no issuing
- * here. Each created row records `assigned_item.created`. All rows + activity
- * commit in one transaction.
+ * `quantity` (>=1) expands to N rows — one row = one unit. The new rows' status
+ * is review-first: `approvalIntent` defaults to `PENDING_REVIEW` → `pending`,
+ * and `APPROVED` → `approved` is allowed only when the caller also holds
+ * `item.approve` (checked before any write, so a denied approve-intent assign
+ * writes no rows and no activity). Each created row records `assigned_item.created`.
+ * All rows + activity commit in one transaction.
  */
 export const assignItemResolver: NonNullable<
   MutationResolvers["assignItem"]
@@ -39,11 +40,24 @@ export const assignItemResolver: NonNullable<
     eventId: event.id,
     requiredKey: "item.assign",
   });
-  assertEventEditable(event);
 
   const parsed = parseInput(assignItemInputSchema, input);
   const eventDateId = parsed.eventDateId ?? null;
   const actorUserId = ctx.user.id;
+  // `approvalIntent` is API language; map it to the stored status enum. Creating
+  // `approved` rows is an approval action, so it requires `item.approve` on top
+  // of `item.assign`. Enforced here, before the transaction, so a forbidden
+  // approve-intent assign never writes a row or an activity entry.
+  const status = parsed.approvalIntent === "APPROVED" ? "approved" : "pending";
+  if (status === "approved") {
+    await requireEventPermission(ctx, {
+      workspaceId,
+      eventId: event.id,
+      requiredKey: "item.approve",
+    });
+  }
+
+  assertEventEditable(event);
 
   await ctx.db.transaction(async ({ repos }) => {
     const locked = await repos.attendees.lockById(attendee.id);
@@ -63,7 +77,7 @@ export const assignItemResolver: NonNullable<
       attendeeId: locked.id,
       itemId: item.id,
       eventDateId,
-      status: "approved",
+      status,
       createdByUserId: actorUserId,
     };
     const created = await repos.assignedItems.createMany(

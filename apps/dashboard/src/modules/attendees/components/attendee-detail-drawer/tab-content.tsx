@@ -65,15 +65,17 @@ export const AttendeeDetailTabContent = ({
 }: AttendeeDetailTabContentProps) => {
   const assignedItemActions = useAssignedItemsActions({
     attendeeId: attendee.id,
-    approvalEnabled: false,
+    approvalEnabled: true,
     mutations: assignedItemMutations,
     onChanged,
   });
 
-  // The Items tab turns on the real approval lifecycle for viewers with
-  // `item.approve`; issuing/download stay gated off (no real behavior yet).
+  // Review-first assignment is on: a plain assign creates pending rows, and
+  // viewers with `item.approve` get "Assign & approve" plus the approval
+  // lifecycle. Issuing/download stay gated off (no real behavior yet).
   const itemsCapabilities: AssignedItemsCapabilities = {
     ...PRODUCTION_CAPABILITIES,
+    canApproveAssignments: permissions.canApproveItems,
     canManageApprovals: permissions.canApproveItems,
   };
 
@@ -107,7 +109,7 @@ export const AttendeeDetailTabContent = ({
               eventDates={eventDates}
               timezone={timezone}
               capabilities={itemsCapabilities}
-              approvalEnabled={false}
+              approvalEnabled={true}
               canManage={permissions.canAssignItems && !isArchived}
               attendeeName={attendee.name}
               attendeeDisplayId={attendee.displayId}

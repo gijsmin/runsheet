@@ -17,6 +17,23 @@ export type AssignmentIntent = "save" | "saveAndApproveNew";
 
 export type NewCopyStatus = Extract<AssignedItemStatus, "PENDING" | "APPROVED">;
 
+/**
+ * Assign-time approval intent sent to the `assignItem` mutation. API language
+ * that mirrors the backend `AssignItemApprovalIntent` enum; the server maps it
+ * to the stored status (`PENDING_REVIEW` → pending, `APPROVED` → approved).
+ */
+export type AssignApprovalIntent = "PENDING_REVIEW" | "APPROVED";
+
+/**
+ * Maps a new copy's UI status to the `assignItem` approval intent. Each new row
+ * is created with its final status in one assign call — `APPROVED` copies are
+ * never created pending and then approved.
+ */
+export const approvalIntentForStatus = (
+  status: NewCopyStatus,
+): AssignApprovalIntent =>
+  status === "APPROVED" ? "APPROVED" : "PENDING_REVIEW";
+
 /** Identity of one `item × eventDate` assignment group. */
 export type AssignmentTarget = {
   itemId: string;

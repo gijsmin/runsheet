@@ -1,8 +1,12 @@
-import { assignedItems as assignedItemsTable } from "@runsheet/database";
+import {
+  activityLog,
+  assignedItems as assignedItemsTable,
+} from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
   seedAttendeeFixture,
+  seedAttendeeViewer,
 } from "@test/helpers/attendee-seed";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -15,12 +19,12 @@ import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
- * Assigned-item assign/remove coverage (spec 0029 §Validation Rules / §State
- * Transitions; Task 08). Covers the eligibility matrix (deleted item / scope
- * excludes attendees / guestlist not targeted / wrong-event-or-out-of-scope
- * date), quantity -> N `approved` rows, soft-delete remove, and the foundation
- * boundary (only `approved` create + soft-delete remove; no request/approve/
- * revoke/issue path is exposed).
+ * Assigned-item assign/remove coverage. Covers the eligibility matrix (deleted
+ * item / scope excludes attendees / guestlist not targeted / wrong-event-or-out-
+ * of-scope date), quantity -> N rows, soft-delete remove, and the review-first
+ * approval intent: a plain assign creates `pending` rows; `approvalIntent:
+ * APPROVED` creates `approved` rows but additionally requires `item.approve`, so
+ * an assign-only caller is FORBIDDEN and writes nothing.
  */
 const CREATE = /* GraphQL */ `
   mutation Create($eventId: ID!, $input: CreateAttendeeInput!) {
@@ -94,28 +98,110 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
   const assign = (
     input: Record<string, unknown>,
     attendeeId = crewAttendeeId,
+    headers = fixture.owner.auth,
   ) =>
     postGraphQL<{ assignItem: { assignedItems: AssignedRow[] } }>({
       app: testApp.app,
       query: ASSIGN,
       variables: { attendeeId, input },
-      headers: fixture.owner.auth,
+      headers,
     });
 
-  it("creates one approved row per unit for the requested quantity", async () => {
+  const assignedItemActivityCount = async (
+    attendeeId = crewAttendeeId,
+  ): Promise<number> => {
+    const rows = await testApp
+      .getDb()
+      .select()
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.targetType, "attendee"),
+          eq(activityLog.targetId, attendeeId),
+        ),
+      );
+    return rows.filter((r) => r.type === "assigned_item.created").length;
+  };
+
+  it("creates one pending row per unit by default (review-first)", async () => {
     const body = await assign({ itemId: fixture.items.open.id, quantity: 3 });
     expectNoGraphQLErrors(body);
     const rows = body.data?.assignItem.assignedItems ?? [];
     expect(rows).toHaveLength(3);
-    expect(rows.every((r) => r.status === "APPROVED")).toBe(true);
+    expect(rows.every((r) => r.status === "PENDING")).toBe(true);
     expect(rows.every((r) => r.item.id === fixture.items.open.id)).toBe(true);
 
-    // Persisted rows confirm one row = one unit, all approved.
+    // Persisted rows confirm one row = one unit, all pending.
     const persisted = await testApp.repos.assignedItems.listByAttendeeIds({
       attendeeIds: [crewAttendeeId],
     });
     expect(persisted).toHaveLength(3);
+    expect(persisted.every((r) => r.status === "pending")).toBe(true);
+  });
+
+  it("creates approved rows when approvalIntent is APPROVED and the caller can approve", async () => {
+    const body = await assign({
+      itemId: fixture.items.open.id,
+      quantity: 2,
+      approvalIntent: "APPROVED",
+    });
+    expectNoGraphQLErrors(body);
+    const rows = body.data?.assignItem.assignedItems ?? [];
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.status === "APPROVED")).toBe(true);
+
+    const persisted = await testApp.repos.assignedItems.listByAttendeeIds({
+      attendeeIds: [crewAttendeeId],
+    });
     expect(persisted.every((r) => r.status === "approved")).toBe(true);
+  });
+
+  it("lets an assign-only role create pending rows", async () => {
+    const assigner = await seedAttendeeViewer(
+      testApp,
+      fixture,
+      "item_assigner",
+    );
+    const body = await assign(
+      { itemId: fixture.items.open.id },
+      crewAttendeeId,
+      assigner.auth,
+    );
+    expectNoGraphQLErrors(body);
+    expect(body.data?.assignItem.assignedItems[0]?.status).toBe("PENDING");
+  });
+
+  it("forbids an assign-only role from creating approved rows and writes nothing", async () => {
+    const assigner = await seedAttendeeViewer(
+      testApp,
+      fixture,
+      "item_assigner",
+    );
+    const body = await assign(
+      { itemId: fixture.items.open.id, approvalIntent: "APPROVED" },
+      crewAttendeeId,
+      assigner.auth,
+    );
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+
+    // No assigned row and no activity were written on the denied attempt.
+    const persisted = await testApp.repos.assignedItems.listByAttendeeIds({
+      attendeeIds: [crewAttendeeId],
+    });
+    expect(persisted).toHaveLength(0);
+    expect(await assignedItemActivityCount()).toBe(0);
+  });
+
+  it("applies the approval intent to a dated item's date group", async () => {
+    const body = await assign({
+      itemId: fixture.items.dated.id,
+      eventDateId: fixture.eventDates[0]?.id,
+      approvalIntent: "APPROVED",
+    });
+    expectNoGraphQLErrors(body);
+    const row = body.data?.assignItem.assignedItems[0];
+    expect(row?.status).toBe("APPROVED");
+    expect(row?.eventDate?.id).toBe(fixture.eventDates[0]?.id);
   });
 
   it("defaults quantity to a single row", async () => {
@@ -125,7 +211,10 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
   });
 
   it("exposes all non-deleted assigned-item statuses in attendee detail", async () => {
-    const approved = await assign({ itemId: fixture.items.open.id });
+    const approved = await assign({
+      itemId: fixture.items.open.id,
+      approvalIntent: "APPROVED",
+    });
     expectNoGraphQLErrors(approved);
     const approvedId = approved.data?.assignItem.assignedItems[0]?.id ?? "";
 

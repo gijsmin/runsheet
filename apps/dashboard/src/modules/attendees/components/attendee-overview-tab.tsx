@@ -26,7 +26,10 @@ import type {
   AssignableItemOption,
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
-import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
+import {
+  type AssignedItemsCapabilities,
+  PRODUCTION_CAPABILITIES,
+} from "@/modules/attendees/lib/assigned-items-types";
 import type { CustomFieldValueEntry } from "@/modules/attendees/lib/attendee-form-model";
 import { parseAttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import { buildAttendeeOverviewModel } from "@/modules/attendees/lib/attendee-overview-model";
@@ -94,10 +97,17 @@ export const AttendeeOverviewTab = ({
   const [showAllFields, setShowAllFields] = useState(false);
   const assignedItemActions = useAssignedItemsActions({
     attendeeId: attendee.id,
-    approvalEnabled: false,
+    approvalEnabled: true,
     mutations: assignedItemMutations,
     onChanged,
   });
+  // Review-first assignment: plain assign creates pending rows; `item.approve`
+  // holders also get the "Assign & approve" affordance. Issuing/download stay off.
+  const itemsCapabilities: AssignedItemsCapabilities = {
+    ...PRODUCTION_CAPABILITIES,
+    canApproveAssignments: permissions.canApproveItems,
+    canManageApprovals: permissions.canApproveItems,
+  };
   const {
     canEdit,
     canManageRelated,
@@ -187,8 +197,8 @@ export const AttendeeOverviewTab = ({
             assignedItems={toGroupableAssignedItems(attendee.assignedItems)}
             eligibleItems={eligibleItems}
             timezone={timezone}
-            capabilities={PRODUCTION_CAPABILITIES}
-            approvalEnabled={false}
+            capabilities={itemsCapabilities}
+            approvalEnabled={true}
             canManage={permissions.canAssignItems && !isArchived}
             attendeeName={attendee.name}
             attendeeDisplayId={attendee.displayId}

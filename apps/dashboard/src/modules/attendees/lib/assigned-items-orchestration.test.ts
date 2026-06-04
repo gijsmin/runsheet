@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  approvalIntentForStatus,
   computeAssignmentDelta,
   isProtectedCopy,
   planMultiDateAssignment,
@@ -34,6 +35,42 @@ describe("resolveNewCopyStatus", () => {
   it("starts pending only when the approval flow is enabled", () => {
     expect(resolveNewCopyStatus("save", true)).toBe("PENDING");
     expect(resolveNewCopyStatus("save", false)).toBe("APPROVED");
+  });
+});
+
+describe("approvalIntentForStatus", () => {
+  it("maps a new copy's status to the assign-time approval intent", () => {
+    expect(approvalIntentForStatus("PENDING")).toBe("PENDING_REVIEW");
+    expect(approvalIntentForStatus("APPROVED")).toBe("APPROVED");
+  });
+
+  it("a save-intent quantity increase sends PENDING_REVIEW", () => {
+    const delta = computeAssignmentDelta({
+      current: { ...target, copies: [copy("a1", "2026-06-01T00:00:00Z")] },
+      desired: { ...target, quantity: 2 },
+      intent: "save",
+      approvalEnabled: true,
+    });
+    const spec = delta.toAssign[0];
+    expect(spec?.status).toBe("PENDING");
+    expect(approvalIntentForStatus(spec?.status ?? "PENDING")).toBe(
+      "PENDING_REVIEW",
+    );
+  });
+
+  it("approve-new creates new copies as APPROVED directly, not via toApprove", () => {
+    const delta = computeAssignmentDelta({
+      current: { ...target, copies: [copy("a1", "2026-06-01T00:00:00Z")] },
+      desired: { ...target, quantity: 2 },
+      intent: "saveAndApproveNew",
+      approvalEnabled: true,
+    });
+    const spec = delta.toAssign[0];
+    // The new copy carries APPROVED on the assign call itself...
+    expect(spec?.status).toBe("APPROVED");
+    expect(approvalIntentForStatus(spec?.status ?? "PENDING")).toBe("APPROVED");
+    // ...and the new row is never routed through the existing-copy approve list.
+    expect(delta.toApprove).toEqual([]);
   });
 });
 

@@ -17,6 +17,7 @@ import { QuantityStepper } from "@/modules/attendees/components/assigned-items/q
 import { ResponsiveModal } from "@/modules/attendees/components/assigned-items/responsive-modal";
 import { MULTI_DATE_PREVIEW_CAP } from "@/modules/attendees/lib/assigned-items-constants";
 import {
+  type AssignmentIntent,
   type AssignSpec,
   resolveNewCopyStatus,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
@@ -60,6 +61,7 @@ export const AssignItemDialog = ({
   eligibleItems,
   ranges,
   approvalEnabled,
+  canApprove = false,
   busy = false,
   onAssign,
 }: {
@@ -70,6 +72,8 @@ export const AssignItemDialog = ({
   eligibleItems: readonly AssignableItemOption[];
   ranges?: readonly EventDateRangeOption[] | undefined;
   approvalEnabled: boolean;
+  /** Show the secondary "Assign & approve" action (viewer holds item.approve). */
+  canApprove?: boolean | undefined;
   busy?: boolean | undefined;
   onAssign: (specs: AssignSpec[]) => void;
 }) => {
@@ -139,12 +143,15 @@ export const AssignItemDialog = ({
     setDateIds(entry.eventDateId ? [entry.eventDateId] : []);
   };
 
-  const assign = () => {
+  // The whole batch (drafts + current selection) shares one intent: plain
+  // "Assign" creates pending rows; "Assign & approve" creates approved rows.
+  const assign = (intent: AssignmentIntent) => {
+    const status = resolveNewCopyStatus(intent, approvalEnabled);
     const specs: AssignSpec[] = drafts.map((entry) => ({
       itemId: entry.item.id,
       eventDateId: entry.eventDateId,
       quantity: entry.quantity,
-      status: newCopyStatus,
+      status,
     }));
     if (item && currentValid) {
       for (const id of effectiveDateIds) {
@@ -152,7 +159,7 @@ export const AssignItemDialog = ({
           itemId: item.id,
           eventDateId: id,
           quantity,
-          status: newCopyStatus,
+          status,
         });
       }
     }
@@ -326,11 +333,22 @@ export const AssignItemDialog = ({
         >
           {t("attendees.items.cancel")}
         </Button>
+        {canApprove ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy || totalCopies === 0}
+            onClick={() => assign("saveAndApproveNew")}
+          >
+            {t("attendees.items.assignApproveCount", { count: totalCopies })}
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
           disabled={busy || totalCopies === 0}
-          onClick={assign}
+          onClick={() => assign("save")}
         >
           {t("attendees.items.assignItemsCount", { count: totalCopies })}
         </Button>

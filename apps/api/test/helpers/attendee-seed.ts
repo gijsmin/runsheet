@@ -288,7 +288,11 @@ export const seedAttendeeFixture = async (
 };
 
 /** The event-membership role granted to a seeded viewer. */
-export type ViewerEventRole = "event_manager" | "checkin_staff" | "none";
+export type ViewerEventRole =
+  | "event_manager"
+  | "checkin_staff"
+  | "item_assigner"
+  | "none";
 
 export interface SeededViewer {
   id: string;
@@ -300,10 +304,12 @@ export interface SeededViewer {
  * `viewer` workspace role (only `workspace.view`), then optionally grants an event
  * membership so the viewer's event permission set can be controlled precisely:
  *
- * - `"event_manager"` → every attendee key + `item.assign` (positive control).
+ * - `"event_manager"` → every attendee key + `item.assign` + `item.approve`.
  * - `"checkin_staff"` → `event.view` + `attendee.view` only (per-field denial:
  *   has `attendee.view` but not `notes.view`/`related.view`/`attendee.activity.view`
  *   /`event.activity.view`).
+ * - `"item_assigner"` → `item.assign` WITHOUT `item.approve` (review-first assign
+ *   control: can create pending rows, cannot create approved ones or approve).
  * - `"none"` → no event membership, so no attendee keys at all (full FORBIDDEN).
  *
  * The workspace `viewer` role grants no attendee keys, so the event membership is

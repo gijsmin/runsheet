@@ -172,6 +172,13 @@ describe("Permission derivation", () => {
     expect(
       itemPermissionsOnly(eventRoles.get("checkin_staff")?.permissions),
     ).toEqual([]);
+    // Item Assigner can assign + view items but cannot approve them.
+    expect(
+      itemPermissionsOnly(eventRoles.get("item_assigner")?.permissions),
+    ).toEqual(["item.assign", "item.view"]);
+    expect(eventRoles.get("item_assigner")?.permissions).not.toContain(
+      "item.approve",
+    );
     // Event Viewer keeps read-only item.view only (no item.assign).
     expect(itemPermissionsOnly(eventRoles.get("viewer")?.permissions)).toEqual([
       "item.view",

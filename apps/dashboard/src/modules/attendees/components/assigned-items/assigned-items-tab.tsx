@@ -175,6 +175,7 @@ export const AssignedItemsTab = ({
       eligibleItems={eligibleItems}
       ranges={ranges}
       approvalEnabled={approvalEnabled}
+      canApprove={capabilities.canApproveAssignments}
       busy={busy}
       onAssign={(specs) => {
         onAssign(specs);

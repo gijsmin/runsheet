@@ -204,6 +204,18 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
     description: "",
     permissions: ["event.view", "attendee.view"],
   },
+  // Item Assigner: can assign items (review-first → creates pending rows) but
+  // CANNOT approve them. The minimal surrounding keys are what the dashboard
+  // needs to open the attendee detail pane (`attendee.view`), list assignable
+  // items for the picker (`item.view`), and reach the event (`event.view`).
+  // Deliberately excludes `item.approve` and the approval lifecycle.
+  {
+    scope: "event",
+    key: "item_assigner",
+    name: "Item Assigner",
+    description: "",
+    permissions: ["event.view", "attendee.view", "item.view", "item.assign"],
+  },
   {
     scope: "event",
     key: "viewer",

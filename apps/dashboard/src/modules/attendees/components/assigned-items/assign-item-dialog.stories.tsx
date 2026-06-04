@@ -94,6 +94,45 @@ export const MultipleItemsDraft: Story = {
   },
 };
 
+export const PendingByDefault: Story = {
+  play: async () => {
+    await pickItem(/weekend ticket/i);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Weekend" }),
+    );
+    // Review-first: a non-approver only sees the plain Assign action, and the
+    // preview flags that the new copy will require review.
+    await expect(
+      await screen.findByRole("button", { name: /assign 1 item/i }),
+    ).toBeInTheDocument();
+    await expect(
+      screen.queryByRole("button", { name: /assign & approve/i }),
+    ).not.toBeInTheDocument();
+    await expect(
+      await screen.findByText(/require review/i),
+    ).toBeInTheDocument();
+  },
+};
+
+export const AssignAndApprove: Story = {
+  args: { canApprove: true, onAssign: fn() },
+  play: async ({ args }) => {
+    await pickItem(/weekend ticket/i);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Weekend" }),
+    );
+    // An item.approve holder also gets the elevated "Assign & approve" action,
+    // which assigns the new copies straight to APPROVED.
+    const approveButton = await screen.findByRole("button", {
+      name: /assign & approve 1/i,
+    });
+    await userEvent.click(approveButton);
+    await expect(args.onAssign).toHaveBeenCalledWith([
+      expect.objectContaining({ status: "APPROVED" }),
+    ]);
+  },
+};
+
 export const Mobile: Story = {
   parameters: { viewport: { defaultViewport: "mobileLg" } },
 };

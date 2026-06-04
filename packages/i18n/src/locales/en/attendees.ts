@@ -203,6 +203,7 @@ export const attendees = {
     addToDraft: "Add to draft",
     assignmentsToAdd: "Assignments to add",
     assignItemsCount: "Assign {count} items",
+    assignApproveCount: "Assign & approve {count}",
     perDateSummary: "{perDate}× {name} per selected date · {total} total",
     willBeAssignedItem: "{quantity}× {name}{suffix} will be assigned",
     previewMore: "+{count} more",

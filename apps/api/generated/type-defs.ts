@@ -40,7 +40,22 @@ input AddRelatedAttendeeInput {
   relationType: String
 }
 
+"""
+Assign-time approval intent. API-level language only; it maps to the stored
+AssignedItemStatus (PENDING_REVIEW maps to PENDING, APPROVED maps to APPROVED).
+The APPROVED intent additionally requires the item.approve permission.
+"""
+enum AssignItemApprovalIntent {
+  APPROVED
+  PENDING_REVIEW
+}
+
 input AssignItemInput {
+  """
+  Status the new copies start with. Defaults to PENDING_REVIEW (review-first).
+  APPROVED requires the item.approve permission in addition to item.assign.
+  """
+  approvalIntent: AssignItemApprovalIntent
   eventDateId: ID
   itemId: ID!
   quantity: Int

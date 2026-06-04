@@ -8,6 +8,7 @@ import {
   eligibleCopyIdsForAction,
 } from "@/modules/attendees/lib/assigned-items-approval";
 import {
+  approvalIntentForStatus,
   type AssignmentIntent,
   type AssignSpec,
   computeAssignmentDelta,
@@ -30,9 +31,11 @@ type SuccessKey =
  * the attendee is refetched on success, and on any failure we surface an error
  * and refetch to restore the source of truth (no misleading optimistic state).
  *
- * `AssignSpec.status` and the delta's `toApprove` are intentionally ignored
- * here — `assignItem` always creates approved copies (the server marks them
- * approved). Lifecycle transitions on existing copies go through the dedicated
+ * New copies carry their final status in one `assignItem` call: `AssignSpec.status`
+ * maps to the mutation's `approvalIntent` (PENDING → PENDING_REVIEW, APPROVED →
+ * APPROVED), so an "approve new" never creates pending rows and then approves
+ * them. The delta's `toApprove` (existing pending copies) stays inert in this
+ * phase — lifecycle transitions on *pre-existing* copies go through the dedicated
  * `approve/decline/revoke/restore` batch mutations below, each gated by
  * `item.approve` on the backend.
  */
@@ -56,6 +59,7 @@ export const useAssignedItemsActions = ({
         await mutations.assignItem(attendeeId, {
           itemId: spec.itemId,
           quantity: spec.quantity,
+          approvalIntent: approvalIntentForStatus(spec.status),
           ...(spec.eventDateId ? { eventDateId: spec.eventDateId } : {}),
         });
       }

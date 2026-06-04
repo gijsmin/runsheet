@@ -80,10 +80,10 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
     await truncateAll(db);
   });
 
-  it("inserts six system workspace roles and four system event roles", async () => {
+  it("inserts six system workspace roles and five system event roles", async () => {
     await seedSystemData(db);
     const rows = await db.select().from(roles).where(eq(roles.isSystem, true));
-    expect(rows.length).toBe(10);
+    expect(rows.length).toBe(11);
 
     const wsKeys = rows
       .filter((r) => r.scope === "workspace")
@@ -105,7 +105,13 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
       .map((r) => r.key)
       .sort();
     expect(evKeys).toEqual(
-      ["event_manager", "guestlist_manager", "checkin_staff", "viewer"].sort(),
+      [
+        "event_manager",
+        "guestlist_manager",
+        "checkin_staff",
+        "item_assigner",
+        "viewer",
+      ].sort(),
     );
   });
 
@@ -213,6 +219,13 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
     expect(
       itemPermissionsOnly(byScopeKey.get("event:checkin_staff")?.permissions),
     ).toEqual([]);
+    // Item Assigner gets item.assign + item.view, but NOT item.approve.
+    expect(
+      itemPermissionsOnly(byScopeKey.get("event:item_assigner")?.permissions),
+    ).toEqual(["item.assign", "item.view"]);
+    expect(byScopeKey.get("event:item_assigner")?.permissions).not.toContain(
+      "item.approve",
+    );
     expect(
       itemPermissionsOnly(byScopeKey.get("event:viewer")?.permissions),
     ).toEqual(["item.view"]);
@@ -360,6 +373,6 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
     await seedSystemData(db);
     await seedSystemData(db);
     const rows = await db.select().from(roles).where(eq(roles.isSystem, true));
-    expect(rows.length).toBe(10);
+    expect(rows.length).toBe(11);
   });
 });
