@@ -1,4 +1,8 @@
-import type { CreateAssignedItemInput, Repositories } from "@runsheet/database";
+import type {
+  AssignedItemStatus,
+  CreateAssignedItemInput,
+  Repositories,
+} from "@runsheet/database";
 
 /** Attendee index modulus per assignable item — staggers a realistic spread. */
 const ASSIGN_EVERY = [2, 3, 4, 5] as const;
@@ -63,8 +67,7 @@ export const seedAppAssignedItems = async (
   // Showcase row set on the first attendee so the live dashboard exercises the
   // full grouped Items-tab UI: a single-date item, a quantity > 1 item repeated
   // across two dates as separate rows, and a date-specific item spread across
-  // every event date (the many-date case). All approved (the loader surfaces
-  // only approved rows today).
+  // every event date with differing statuses (the many-date + lifecycle case).
   const showcaseAttendee = attendees[0];
   if (showcaseAttendee) {
     const eventDates = await repos.eventDates.listForEvent(args.eventId);
@@ -81,13 +84,14 @@ export const seedAppAssignedItems = async (
     const showcaseRow = (
       itemId: string,
       eventDateId: string | null,
+      status: AssignedItemStatus = "approved",
     ): CreateAssignedItemInput => ({
       workspaceId: args.workspaceId,
       eventId: args.eventId,
       attendeeId: showcaseAttendee.id,
       itemId,
       eventDateId,
-      status: "approved",
+      status,
       createdByUserId: args.createdBy,
     });
 
@@ -101,12 +105,43 @@ export const seedAppAssignedItems = async (
         rows.push(showcaseRow(meal.id, dateId), showcaseRow(meal.id, dateId));
       }
     }
-    // One copy per event date — the many-date list/summary case.
+    // One copy per event date with rotating statuses — multi-date rows that
+    // differ in lifecycle state (pending/approved/declined cycle).
     if (dayPass) {
-      for (const dateId of allDateIds) {
-        rows.push(showcaseRow(dayPass.id, dateId));
-      }
+      const cycle: AssignedItemStatus[] = ["approved", "pending", "declined"];
+      allDateIds.forEach((dateId, index) => {
+        rows.push(showcaseRow(dayPass.id, dateId, cycle[index % cycle.length]));
+      });
     }
+  }
+
+  // A second attendee (skipped by the bulk spread) carries the clean
+  // single-status lifecycle rows plus one mixed-status group, so every state is
+  // demoable: pending review, declined, revoked (Revoked filter only), and a
+  // qty-2 group that mixes pending + approved.
+  const lifecycleAttendee = attendees[1];
+  if (lifecycleAttendee) {
+    const lifecycleRow = (
+      itemId: string,
+      status: AssignedItemStatus,
+    ): CreateAssignedItemInput => ({
+      workspaceId: args.workspaceId,
+      eventId: args.eventId,
+      attendeeId: lifecycleAttendee.id,
+      itemId,
+      eventDateId: null,
+      status,
+      createdByUserId: args.createdBy,
+    });
+    const [mixedItem, declinedItem, revokedItem] = assignable;
+    if (mixedItem) {
+      rows.push(
+        lifecycleRow(mixedItem.id, "approved"),
+        lifecycleRow(mixedItem.id, "pending"),
+      );
+    }
+    if (declinedItem) rows.push(lifecycleRow(declinedItem.id, "declined"));
+    if (revokedItem) rows.push(lifecycleRow(revokedItem.id, "revoked"));
   }
 
   await repos.assignedItems.createMany(rows);

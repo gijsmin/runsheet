@@ -140,6 +140,13 @@ export type AssignedItemGroupRow = {
 export type AssignedItemsCapabilities = {
   /** Show approve affordances ("Save & approve new copy"). Default false. */
   canApproveAssignments: boolean;
+  /**
+   * Show the approval-lifecycle row actions (approve/decline/revoke/restore)
+   * in the Items-tab More menu. Backed by the real `item.approve` permission;
+   * default false. Distinct from `canApproveAssignments`, which gates the
+   * (still-mock) "approve on assign" affordance.
+   */
+  canManageApprovals: boolean;
   /** Show issue sublines / issued counts. Default false. */
   issuingEnabled: boolean;
   /** Show download icons / "Download all" / per-copy download. Default false. */
@@ -148,6 +155,7 @@ export type AssignedItemsCapabilities = {
 
 export const PRODUCTION_CAPABILITIES: AssignedItemsCapabilities = {
   canApproveAssignments: false,
+  canManageApprovals: false,
   issuingEnabled: false,
   downloadEnabled: false,
 };

@@ -44,6 +44,7 @@ const ATTENDEE_RELATED_VIEW = "attendee.related.view";
 const ATTENDEE_RELATED_MANAGE = "attendee.related.manage";
 const ATTENDEE_ACTIVITY_VIEW = "attendee.activity.view";
 const ITEM_ASSIGN = "item.assign";
+const ITEM_APPROVE = "item.approve";
 const ACTIVITY_VIEW = "activity.view";
 const WORKSPACE_BILLING_VIEW = "workspace.billing.view";
 const WORKSPACE_BILLING_MANAGE = "workspace.billing.manage";
@@ -222,6 +223,9 @@ export const canViewAttendeeActivity = (
 
 export const canAssignItems = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ITEM_ASSIGN);
+
+export const canApproveItems = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(ITEM_APPROVE);
 
 export const canViewWorkspaceRoles = (
   permissionKeys: readonly string[],

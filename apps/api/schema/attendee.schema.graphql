@@ -63,7 +63,9 @@ type AssignedItem {
   item: Item!
   eventDate: EventDate
   status: AssignedItemStatus!
+  createdBy: User
   createdAt: DateTime!
+  updatedAt: DateTime!
 }
 
 type AttendeeStatusCount {
@@ -158,4 +160,8 @@ extend type Mutation {
   removeRelatedAttendee(attendeeId: ID!, relatedAttendeeId: ID!): Attendee!
   assignItem(attendeeId: ID!, input: AssignItemInput!): Attendee!
   removeAssignedItem(assignedItemId: ID!): Attendee!
+  approveAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
 }

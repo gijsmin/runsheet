@@ -247,6 +247,11 @@ export const roles = {
           description:
             "Assign and remove items for attendees before they are issued.",
         },
+        approve: {
+          label: "Approve assigned items",
+          description:
+            "Approve, decline, revoke, and restore attendees' assigned items.",
+        },
       },
       attendee: {
         view: {

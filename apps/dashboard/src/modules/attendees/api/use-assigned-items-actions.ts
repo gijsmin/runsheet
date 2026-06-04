@@ -4,11 +4,24 @@ import { toast } from "sonner";
 import type { useAssignedItemMutations } from "@/modules/attendees/api/use-assigned-item-mutations";
 import type { EditSubmit } from "@/modules/attendees/components/assigned-items/assigned-item-edit-form";
 import {
+  type AssignedItemApprovalAction,
+  eligibleCopyIdsForAction,
+} from "@/modules/attendees/lib/assigned-items-approval";
+import {
   type AssignSpec,
   type AssignmentIntent,
   computeAssignmentDelta,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type { AssignedItemGroupRow } from "@/modules/attendees/lib/assigned-items-types";
+
+type SuccessKey =
+  | "assignManySuccess"
+  | "updateSuccess"
+  | "removeSuccess"
+  | "approveSuccess"
+  | "declineSuccess"
+  | "revokeSuccess"
+  | "restoreSuccess";
 
 /**
  * Turns the assigned-items UI intents (assign drafts, edit a grouped row,
@@ -18,9 +31,10 @@ import type { AssignedItemGroupRow } from "@/modules/attendees/lib/assigned-item
  * and refetch to restore the source of truth (no misleading optimistic state).
  *
  * `AssignSpec.status` and the delta's `toApprove` are intentionally ignored
- * here — production has no approve mutation, so new copies are created via
- * `assignItem` (server marks them approved). The approval branches stay covered
- * by the orchestration unit tests for when spec 0032 lands.
+ * here — `assignItem` always creates approved copies (the server marks them
+ * approved). Lifecycle transitions on existing copies go through the dedicated
+ * `approve/decline/revoke/restore` batch mutations below, each gated by
+ * `item.approve` on the backend.
  */
 export const useAssignedItemsActions = ({
   attendeeId,
@@ -59,10 +73,7 @@ export const useAssignedItemsActions = ({
   );
 
   const run = useCallback(
-    async (
-      operation: () => Promise<void>,
-      successKey: "assignManySuccess" | "updateSuccess" | "removeSuccess",
-    ) => {
+    async (operation: () => Promise<void>, successKey: SuccessKey) => {
       setBusy(true);
       try {
         await operation();
@@ -122,5 +133,79 @@ export const useAssignedItemsActions = ({
     [run, runRemove],
   );
 
-  return { busy, assign, editAssignment, removeGroup };
+  /**
+   * Runs one batch status transition for a grouped row. Only the eligible copy
+   * ids are sent, as a single mutation; if none are eligible it is a no-op
+   * (the row action is hidden in that case anyway).
+   */
+  const runStatusAction = useCallback(
+    (
+      row: AssignedItemGroupRow,
+      action: AssignedItemApprovalAction,
+      mutate: (ids: string[]) => Promise<unknown>,
+      successKey: SuccessKey,
+    ) => {
+      const ids = eligibleCopyIdsForAction(row.copies, action);
+      if (ids.length === 0) return;
+      void run(async () => {
+        await mutate(ids);
+      }, successKey);
+    },
+    [run],
+  );
+
+  const approveGroup = useCallback(
+    (row: AssignedItemGroupRow) =>
+      runStatusAction(
+        row,
+        "approve",
+        mutations.approveAssignedItems,
+        "approveSuccess",
+      ),
+    [runStatusAction, mutations],
+  );
+
+  const declineGroup = useCallback(
+    (row: AssignedItemGroupRow) =>
+      runStatusAction(
+        row,
+        "decline",
+        mutations.declineAssignedItems,
+        "declineSuccess",
+      ),
+    [runStatusAction, mutations],
+  );
+
+  const revokeGroup = useCallback(
+    (row: AssignedItemGroupRow) =>
+      runStatusAction(
+        row,
+        "revoke",
+        mutations.revokeAssignedItems,
+        "revokeSuccess",
+      ),
+    [runStatusAction, mutations],
+  );
+
+  const restoreGroup = useCallback(
+    (row: AssignedItemGroupRow) =>
+      runStatusAction(
+        row,
+        "restore",
+        mutations.restoreAssignedItems,
+        "restoreSuccess",
+      ),
+    [runStatusAction, mutations],
+  );
+
+  return {
+    busy,
+    assign,
+    editAssignment,
+    removeGroup,
+    approveGroup,
+    declineGroup,
+    revokeGroup,
+    restoreGroup,
+  };
 };

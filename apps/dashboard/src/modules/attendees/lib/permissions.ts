@@ -1,5 +1,6 @@
 import {
   canApproveAttendee,
+  canApproveItems,
   canAssignItems,
   canChangeAttendeeGuestlist,
   canCreateAttendee,
@@ -42,6 +43,8 @@ export type AttendeePermissions = {
   /** Assigned-items read requires item.view or item.assign in the backend. */
   canViewAssignedItems: boolean;
   canAssignItems: boolean;
+  /** Approve/decline/revoke/restore assigned items — backend `item.approve`. */
+  canApproveItems: boolean;
 };
 
 /** Builds the attendee affordance set from the viewer's event permission keys. */
@@ -67,4 +70,5 @@ export const getAttendeePermissions = (
   canViewAssignedItems:
     canViewItems(permissionKeys) || canAssignItems(permissionKeys),
   canAssignItems: canAssignItems(permissionKeys),
+  canApproveItems: canApproveItems(permissionKeys),
 });

@@ -17,6 +17,7 @@ import type {
 
 export const FULL_CAPABILITIES: AssignedItemsCapabilities = {
   canApproveAssignments: true,
+  canManageApprovals: true,
   issuingEnabled: true,
   downloadEnabled: true,
 };
@@ -225,6 +226,45 @@ export const MOCK_ASSIGNED_ITEMS: GroupableAssignedItem[] = [
 /** Overview preview dataset (5 rows, drops the Backstage row). */
 export const MOCK_OVERVIEW_ITEMS: GroupableAssignedItem[] =
   MOCK_ASSIGNED_ITEMS.filter((copy) => copy.item.id !== "i-backstage");
+
+/**
+ * Approval-lifecycle dataset exercising every status plus a mixed-status group:
+ * an approved row, a pending row, a declined row, a revoked row (only under the
+ * Revoked filter), and a qty-2 group mixing pending + approved.
+ */
+export const MOCK_APPROVAL_ITEMS: GroupableAssignedItem[] = [
+  ...copies({ itemId: "i-backstage", dateId: "d-sat", count: 1 }),
+  ...copies({
+    itemId: "i-vip-band",
+    dateId: "d-sun",
+    count: 1,
+    status: "PENDING",
+  }),
+  ...copies({
+    itemId: "i-parking",
+    dateId: "d-weekend",
+    count: 1,
+    status: "DECLINED",
+  }),
+  ...copies({
+    itemId: "i-meal",
+    dateId: "d-sat",
+    count: 1,
+    status: "REVOKED",
+  }),
+  ...copies({
+    itemId: "i-weekend-ticket",
+    dateId: "d-weekend",
+    count: 1,
+    status: "APPROVED",
+  }),
+  ...copies({
+    itemId: "i-weekend-ticket",
+    dateId: "d-weekend",
+    count: 1,
+    status: "PENDING",
+  }),
+];
 
 /** A date-specific item wired to 20 dates, for the many-date list/summary. */
 export const MOCK_20_EVENT_DATES: EventDateOption[] = Array.from(

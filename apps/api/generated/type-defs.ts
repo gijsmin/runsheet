@@ -48,10 +48,12 @@ input AssignItemInput {
 
 type AssignedItem {
   createdAt: DateTime!
+  createdBy: User
   eventDate: EventDate
   id: ID!
   item: Item!
   status: AssignedItemStatus!
+  updatedAt: DateTime!
 }
 
 enum AssignedItemStatus {
@@ -717,6 +719,7 @@ type Mutation {
   activateEvent(eventId: ID!): Event!
   addAttendeeNote(attendeeId: ID!, input: AddAttendeeNoteInput!): Attendee!
   addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
+  approveAssignedItems(assignedItemIds: [ID!]!): Attendee!
   approveAttendee(attendeeId: ID!): Attendee!
   archiveCustomField(customFieldId: ID!): CustomField!
   archiveEvent(eventId: ID!): Event!
@@ -761,6 +764,7 @@ type Mutation {
   createRole(input: CreateRoleInput!, workspaceId: ID!): Role!
   createWorkspace(input: CreateWorkspaceInput!): Workspace!
   deactivateWorkspace(input: DeactivateWorkspaceInput, workspaceId: ID!): DeactivateWorkspacePayload!
+  declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
   declineAttendee(attendeeId: ID!): Attendee!
   deleteAttendee(attendeeId: ID!): Attendee!
   deleteAttendeeNote(noteId: ID!): Attendee!
@@ -793,6 +797,7 @@ type Mutation {
   requestEmailVerification: SuccessResponse!
   requestPasswordReset(input: RequestPasswordResetInput!): SuccessResponse!
   resetPassword(input: ResetPasswordInput!): SuccessResponse!
+  restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
   restoreAttendee(attendeeId: ID!): Attendee!
   restoreCustomField(customFieldId: ID!): CustomField!
   restoreEvent(eventId: ID!): Event!
@@ -803,6 +808,7 @@ type Mutation {
   restoreRole(roleId: ID!): Role!
   restoreWorkspace(workspaceId: ID!): RestoreWorkspacePayload!
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
+  revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
   revokeEventMembership(eventMembershipId: ID!): ID!
   revokeSession(sessionId: ID!): RevokeSessionPayload!
   revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!

@@ -61,6 +61,10 @@ export const AssignedItemsTab = ({
   onAssign,
   onEditSubmit,
   onRemoveGroup,
+  onApproveGroup,
+  onDeclineGroup,
+  onRevokeGroup,
+  onRestoreGroup,
   onDownload,
   onDownloadCopy,
 }: {
@@ -82,6 +86,10 @@ export const AssignedItemsTab = ({
     intent: AssignmentIntent,
   ) => void;
   onRemoveGroup: (row: AssignedItemGroupRow) => void;
+  onApproveGroup?: ((row: AssignedItemGroupRow) => void) | undefined;
+  onDeclineGroup?: ((row: AssignedItemGroupRow) => void) | undefined;
+  onRevokeGroup?: ((row: AssignedItemGroupRow) => void) | undefined;
+  onRestoreGroup?: ((row: AssignedItemGroupRow) => void) | undefined;
   onDownload?: ((row: AssignedItemGroupRow) => void) | undefined;
   onDownloadCopy?: ((copyId: string) => void) | undefined;
 }) => {
@@ -222,6 +230,10 @@ export const AssignedItemsTab = ({
         onInspect={(row) => setInspectRow(row)}
         onDownload={onDownload}
         onRemove={canManage ? onRemoveGroup : undefined}
+        onApproveGroup={onApproveGroup}
+        onDeclineGroup={onDeclineGroup}
+        onRevokeGroup={onRevokeGroup}
+        onRestoreGroup={onRestoreGroup}
       />
 
       {/* Mobile edit lives in a bottom sheet. */}

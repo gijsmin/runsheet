@@ -8,6 +8,7 @@ import { AttendeeNotesTab } from "@/modules/attendees/components/attendee-notes-
 import { AttendeeOverviewTab } from "@/modules/attendees/components/attendee-overview-tab";
 import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
 import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
+import type { AssignedItemsCapabilities } from "@/modules/attendees/lib/assigned-items-types";
 import type { AttendeeDrawerTab } from "@/modules/attendees/lib/parse-attendee-route";
 import { AttendeeAccessLimitedState } from "./access-limited-state";
 import type { AttendeeDetailDrawerProps } from "./types";
@@ -69,6 +70,13 @@ export const AttendeeDetailTabContent = ({
     onChanged,
   });
 
+  // The Items tab turns on the real approval lifecycle for viewers with
+  // `item.approve`; issuing/download stay gated off (no real behavior yet).
+  const itemsCapabilities: AssignedItemsCapabilities = {
+    ...PRODUCTION_CAPABILITIES,
+    canManageApprovals: permissions.canApproveItems,
+  };
+
   return (
     <>
       {activeTab === "overview" ? (
@@ -98,7 +106,7 @@ export const AttendeeDetailTabContent = ({
               eligibleItems={eligibleItems}
               eventDates={eventDates}
               timezone={timezone}
-              capabilities={PRODUCTION_CAPABILITIES}
+              capabilities={itemsCapabilities}
               approvalEnabled={false}
               canManage={permissions.canAssignItems && !isArchived}
               attendeeName={attendee.name}
@@ -107,6 +115,10 @@ export const AttendeeDetailTabContent = ({
               onAssign={assignedItemActions.assign}
               onEditSubmit={assignedItemActions.editAssignment}
               onRemoveGroup={assignedItemActions.removeGroup}
+              onApproveGroup={assignedItemActions.approveGroup}
+              onDeclineGroup={assignedItemActions.declineGroup}
+              onRevokeGroup={assignedItemActions.revokeGroup}
+              onRestoreGroup={assignedItemActions.restoreGroup}
             />
           </WorkspacePaneBody>
         ) : (

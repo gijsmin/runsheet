@@ -28,6 +28,7 @@ const EVENT_ROLE_PERMISSION_KEYS = new Set([
   "item.restore",
   "item.reorder",
   "item.assign",
+  "item.approve",
   "attendee.view",
   "attendee.create",
   "attendee.update",

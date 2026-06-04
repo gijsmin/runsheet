@@ -29,11 +29,33 @@ describe("getAttendeeRowItemBadges", () => {
     ]);
     expect(result.overflowCount).toBe(1);
   });
+
+  it("counts only approved items as glance chips (skips pending/declined/revoked)", () => {
+    const result = getAttendeeRowItemBadges(
+      [
+        assignedItem("a1", "item_vip", "VIP credential"),
+        assignedItem("a2", "item_vip", "VIP credential", "PENDING"),
+        assignedItem("a3", "item_meal", "Meal", "DECLINED"),
+        assignedItem("a4", "item_parking", "Parking", "REVOKED"),
+      ],
+      5,
+    );
+
+    expect(result.badges).toEqual([
+      { color: "#7257ff", count: 1, key: "item_vip", label: "VIP credential" },
+    ]);
+    expect(result.overflowCount).toBe(0);
+  });
 });
 
-const assignedItem = (id: string, itemId: string, name: string) => ({
+const assignedItem = (
+  id: string,
+  itemId: string,
+  name: string,
+  status = "APPROVED",
+) => ({
   id,
-  status: "APPROVED",
+  status,
   item: {
     id: itemId,
     name,

@@ -248,4 +248,10 @@ export const assignedItemFieldResolvers: AssignedItemResolvers = {
     }
     return toGraphQLEventDate(date);
   },
+  createdBy: async (parent, _args, ctx) => {
+    await requireAssignedItemReadPermission(ctx, parent);
+    if (!parent.createdByUserId) return null;
+    const row = await ctx.loaders.userById.load(parent.createdByUserId);
+    return row ? toUser(toAuthUser(row)) : null;
+  },
 };
