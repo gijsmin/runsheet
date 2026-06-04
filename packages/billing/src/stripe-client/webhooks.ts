@@ -1,6 +1,6 @@
+import { BillingStripeConfigurationError } from "./config";
 import type { BillingStripeSdkGetter } from "./sdk";
 import type { BillingStripeConfig } from "./types";
-import { BillingStripeConfigurationError } from "./config";
 
 export const createStripeWebhookClient = ({
   config,

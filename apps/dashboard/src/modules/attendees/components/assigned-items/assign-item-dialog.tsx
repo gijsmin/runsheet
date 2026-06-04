@@ -1,19 +1,19 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
 import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
-import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
-import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
-import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
 import {
   type AssignmentDraftEntry,
   AssignmentDraftList,
 } from "@/modules/attendees/components/assigned-items/assignment-draft-list";
+import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
+import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
+import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
 import { ResponsiveModal } from "@/modules/attendees/components/assigned-items/responsive-modal";
 import { MULTI_DATE_PREVIEW_CAP } from "@/modules/attendees/lib/assigned-items-constants";
 import {

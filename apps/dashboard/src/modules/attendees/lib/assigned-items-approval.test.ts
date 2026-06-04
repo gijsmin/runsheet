@@ -46,6 +46,21 @@ describe("eligibleCopyIdsForAction", () => {
     ).toEqual([]);
     expect(eligibleCopyIdsForAction([], "revoke")).toEqual([]);
   });
+
+  // Exact task scenario: a grouped row mixing pending + approved + declined
+  // (no revoked). Each action targets only its eligible copies; restore is
+  // empty here, so the hook would no-op (no mutation call).
+  it("selects the right ids for a mixed pending/approved/declined group", () => {
+    const mixed = [
+      copy("p", "PENDING"),
+      copy("a", "APPROVED"),
+      copy("d", "DECLINED"),
+    ];
+    expect(eligibleCopyIdsForAction(mixed, "approve")).toEqual(["p", "d"]);
+    expect(eligibleCopyIdsForAction(mixed, "decline")).toEqual(["p", "a"]);
+    expect(eligibleCopyIdsForAction(mixed, "revoke")).toEqual(["p", "a", "d"]);
+    expect(eligibleCopyIdsForAction(mixed, "restore")).toEqual([]);
+  });
 });
 
 const summary = (byStatus: StatusSummary["byStatus"]): StatusSummary => {
@@ -78,6 +93,7 @@ const row = (
   downloadableSummary: null,
   createdAt: "2026-06-01T00:00:00.000Z",
   updatedAt: "2026-06-01T00:00:00.000Z",
+  assignedByName: null,
 });
 
 const counts = (

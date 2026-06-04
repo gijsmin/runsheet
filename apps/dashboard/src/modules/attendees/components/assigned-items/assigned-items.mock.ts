@@ -1,7 +1,7 @@
 import type {
   AssignableItemOption,
-  AssignedItemsCapabilities,
   AssignedItemStatus,
+  AssignedItemsCapabilities,
   EventDateOption,
   EventDateRangeOption,
   GroupableAssignedItem,
@@ -146,6 +146,7 @@ const copies = (args: {
   issued?: boolean;
   downloadable?: boolean;
   createdAt?: string;
+  assignedByName?: string | null;
 }): GroupableAssignedItem[] => {
   const item = itemById(args.itemId);
   const date = dateById(args.dateId);
@@ -156,6 +157,7 @@ const copies = (args: {
       status: args.status ?? "APPROVED",
       createdAt: args.createdAt ?? "2026-06-14T10:00:00.000Z",
       updatedAt: args.issued ? ISSUE.issuedAt : (args.createdAt ?? null),
+      assignedByName: args.assignedByName ?? null,
       deletedAt: null,
       issue: args.issued ? { ...ISSUE } : null,
       downloadable: args.downloadable ? { available: true } : null,
@@ -186,12 +188,19 @@ const descriptionFor = (itemId: string): string => {
 
 /** The 6-row design dataset (items-tab.png): 9 total copies, 1 pending review. */
 export const MOCK_ASSIGNED_ITEMS: GroupableAssignedItem[] = [
-  ...copies({ itemId: "i-backstage", dateId: "d-sat", count: 1, issued: true }),
+  ...copies({
+    itemId: "i-backstage",
+    dateId: "d-sat",
+    count: 1,
+    issued: true,
+    assignedByName: "Jules R.",
+  }),
   ...copies({
     itemId: "i-vip-band",
     dateId: "d-sun",
     count: 1,
     status: "PENDING",
+    assignedByName: "Jules R.",
   }),
   ...copies({
     itemId: "i-weekend-ticket",

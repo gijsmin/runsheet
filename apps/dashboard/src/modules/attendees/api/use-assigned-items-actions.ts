@@ -8,8 +8,8 @@ import {
   eligibleCopyIdsForAction,
 } from "@/modules/attendees/lib/assigned-items-approval";
 import {
-  type AssignSpec,
   type AssignmentIntent,
+  type AssignSpec,
   computeAssignmentDelta,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type { AssignedItemGroupRow } from "@/modules/attendees/lib/assigned-items-types";

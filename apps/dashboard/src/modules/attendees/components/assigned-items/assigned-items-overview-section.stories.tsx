@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
-import { AssignedItemsOverviewSection } from "@/modules/attendees/components/assigned-items/assigned-items-overview-section";
 import {
   FULL_CAPABILITIES,
   MOCK_ELIGIBLE_ITEMS,
@@ -8,6 +7,7 @@ import {
   MOCK_RANGES,
   MOCK_TIMEZONE,
 } from "@/modules/attendees/components/assigned-items/assigned-items.mock";
+import { AssignedItemsOverviewSection } from "@/modules/attendees/components/assigned-items/assigned-items-overview-section";
 
 const meta = {
   title: "Dashboard/Attendees/AssignedItems/OverviewSection",

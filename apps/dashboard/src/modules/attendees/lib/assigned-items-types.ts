@@ -64,6 +64,8 @@ export type AssignedItemCopy = {
   status: AssignedItemStatus;
   createdAt: string;
   updatedAt?: string | null;
+  /** Formatted assigner name ("Jules R."), or null when `createdBy` is absent. */
+  assignedByName?: string | null;
   /** Soft-delete marker; deleted copies are excluded from grouping. */
   deletedAt?: string | null;
   /** Mock-only fulfillment info (see {@link AssignedItemIssue}). */
@@ -129,6 +131,8 @@ export type AssignedItemGroupRow = {
   createdAt: string;
   /** Latest copy update/creation time in the group (ISO). */
   updatedAt: string;
+  /** Assigner of the earliest copy (pairs with `createdAt`), or null. */
+  assignedByName: string | null;
 };
 
 /**

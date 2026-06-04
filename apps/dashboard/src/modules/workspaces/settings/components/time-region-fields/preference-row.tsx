@@ -26,9 +26,7 @@ export const getSaveStatus = (
 export const renderSaveStatus = (
   status: ReturnType<typeof getSaveStatus>,
   savedLabel: string,
-) => (
-  <SettingsAutosaveStatus savedLabel={savedLabel} status={status} />
-);
+) => <SettingsAutosaveStatus savedLabel={savedLabel} status={status} />;
 
 export const TimeRegionPreferenceRow = ({
   children,

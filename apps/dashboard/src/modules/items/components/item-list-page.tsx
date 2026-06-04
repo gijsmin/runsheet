@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import {
   canArchiveItems,
   canCreateItems,
@@ -8,7 +9,6 @@ import {
   canUpdateItems,
   canViewItems,
 } from "@/lib/permissions";
-import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import { ItemsView } from "@/modules/items/components/items-view";

@@ -162,6 +162,8 @@ export const attendees = {
       issuedCount: "{count} issued",
       issuedOfTotal: "{issued} of {total} issued",
       assignedOn: "Assigned {date}",
+      assignedBy: "Assigned {date} by {name}",
+      byName: "by {name}",
       notIssued: "Not issued",
     },
     quantityIncrease: "Increase quantity",

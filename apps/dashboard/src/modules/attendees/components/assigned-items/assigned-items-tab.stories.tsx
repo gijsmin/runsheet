@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent } from "storybook/test";
-import { AssignedItemsTab } from "@/modules/attendees/components/assigned-items/assigned-items-tab";
 import {
   FULL_CAPABILITIES,
   MOCK_20_DATE_ITEMS,
@@ -12,6 +11,7 @@ import {
   MOCK_RANGES,
   MOCK_TIMEZONE,
 } from "@/modules/attendees/components/assigned-items/assigned-items.mock";
+import { AssignedItemsTab } from "@/modules/attendees/components/assigned-items/assigned-items-tab";
 
 const APPROVAL_CAPABILITIES = {
   canApproveAssignments: false,
@@ -69,6 +69,10 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("button", { name: /pending review/i }),
     ).toBeInTheDocument();
+    // createdBy threads into the row subline ("Assigned … by Jules R.").
+    // (Issuing is on here, so the date-only fallback is asserted in
+    // ProductionApprovedOnly where the assigned subline is shown.)
+    await expect(canvas.getAllByText(/by Jules R\./).length).toBeGreaterThan(0);
   },
 };
 
@@ -118,6 +122,15 @@ export const ProductionApprovedOnly: Story = {
     assignedItems: MOCK_ASSIGNED_ITEMS.filter(
       (copy) => copy.status === "APPROVED",
     ),
+  },
+  play: async ({ canvas }) => {
+    // Issuing off → the assigned subline shows. The named copy renders
+    // "Assigned … by Jules R."; copies without a createdBy fall back to the
+    // date-only subline.
+    await expect(canvas.getAllByText(/by Jules R\./).length).toBeGreaterThan(0);
+    await expect(
+      canvas.getAllByText(/^Assigned \w+ \d+$/).length,
+    ).toBeGreaterThan(0);
   },
 };
 

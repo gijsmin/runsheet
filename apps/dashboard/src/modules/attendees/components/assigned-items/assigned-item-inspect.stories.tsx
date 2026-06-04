@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen } from "storybook/test";
 import { AssignedItemInspect } from "@/modules/attendees/components/assigned-items/assigned-item-inspect";
-import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import {
   FULL_CAPABILITIES,
   MOCK_ASSIGNED_ITEMS,
   MOCK_TIMEZONE,
 } from "@/modules/attendees/components/assigned-items/assigned-items.mock";
+import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 
 const ROWS = groupAssignedItems(MOCK_ASSIGNED_ITEMS);
 const rowById = (itemId: string) => {

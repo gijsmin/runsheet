@@ -178,7 +178,7 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     status: "APPROVED",
     createdAt: NOW,
     updatedAt: NOW,
-    createdBy: null,
+    createdBy: { id: "user_jules", firstName: "Jules", lastName: "Renard" },
     item: {
       id: "item_lanyard",
       name: "Crew Lanyard",

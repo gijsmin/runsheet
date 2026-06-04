@@ -108,7 +108,14 @@ export const AssignedItemInspect = ({
       <div className="flex flex-col gap-px p-4">
         <KeyValue
           label={t("attendees.items.inspectAssigned")}
-          value={formatShortDate(row.createdAt, timezone)}
+          value={
+            row.assignedByName
+              ? t("attendees.items.subline.assignedBy", {
+                  date: formatShortDate(row.createdAt, timezone),
+                  name: row.assignedByName,
+                })
+              : formatShortDate(row.createdAt, timezone)
+          }
         />
         <KeyValue
           label={t("attendees.items.inspectUpdated")}
@@ -230,6 +237,15 @@ const CopyRow = ({
               date: formatShortDate(issue.issuedAt, timezone),
               name: issue.issuedByName,
             })}
+          </span>
+        </>
+      ) : copy.assignedByName ? (
+        <>
+          <span className="text-text-4" aria-hidden>
+            ·
+          </span>
+          <span className="min-w-0 truncate text-text-3">
+            {t("attendees.items.subline.byName", { name: copy.assignedByName })}
           </span>
         </>
       ) : null}
