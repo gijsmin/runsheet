@@ -8,22 +8,12 @@ import {
   HeaderEmail,
   HeaderName,
 } from "@/modules/attendees/components/attendee-detail-header-inline-fields";
-import {
-  buildAttendeeHeaderSubtitleSegments,
-  buildHeaderItemPillStyle,
-} from "@/modules/attendees/lib/attendee-detail-header-model";
+import { buildAttendeeHeaderSubtitleSegments } from "@/modules/attendees/lib/attendee-detail-header-model";
 import {
   getAttendeeStatusLabelKey,
   getAttendeeStatusTone,
 } from "@/modules/attendees/lib/attendee-detail-status";
 import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
-
-/** Assigned-item credential shown as a soft pill under the attendee name. */
-type AttendeeDetailHeaderItemBadge = {
-  key: string;
-  label: string;
-  color: string | null;
-};
 
 type AttendeeDetailHeaderProps = {
   name: string;
@@ -35,8 +25,6 @@ type AttendeeDetailHeaderProps = {
   /** Role/company value (resolved by the drawer), shown between guestlist and id. */
   subtitleDetail: string | null;
   status: AttendeeStatusGroup;
-  /** Assigned-item credentials rendered as soft color pills (VIP, Parking, …). */
-  itemBadges: readonly AttendeeDetailHeaderItemBadge[];
   /** Short name of a linked attendee for the "Related · {name}" pill, or null. */
   relatedLabel: string | null;
   /** `attendee.update` + not archived: name/email edit inline (backend stays authoritative). */
@@ -53,12 +41,13 @@ type AttendeeDetailHeaderProps = {
 /**
  * Identity-first attendee drawer header (design `AttendeeDetailHeader`; CONFIRMED
  * PRODUCT DECISION — name + email edit inline here, not in the Overview grid): a
- * 40px deterministic avatar, the click-to-edit name, an editable email line, a
- * `guestlist · role · display-id` subtitle, then a badge row carrying the status
- * pill, assigned-item credentials, and an optional related-attendee pill. Scoped
- * action icons (overflow + close) sit top-right on desktop; mobile gets a back
- * button. When the viewer lacks `attendee.update` or the event is archived, name
- * and email render as static text with no edit affordance.
+ * 40px deterministic avatar, the click-to-edit name, an editable email line, and
+ * a `guestlist · role · display-id` subtitle that carries the status pill on its
+ * right (keeping the header compact); an optional related-attendee pill sits
+ * below when present. Scoped action icons (overflow + close) sit top-right on
+ * desktop; mobile gets a back button. When the viewer lacks `attendee.update` or
+ * the event is archived, name and email render as static text with no edit
+ * affordance.
  */
 export const AttendeeDetailHeader = ({
   name,
@@ -68,7 +57,6 @@ export const AttendeeDetailHeader = ({
   guestlistName,
   subtitleDetail,
   status,
-  itemBadges,
   relatedLabel,
   canEdit,
   onSaveName,
@@ -115,35 +103,32 @@ export const AttendeeDetailHeader = ({
           <div className="min-w-0 flex-1">
             <HeaderName name={name} canEdit={canEdit} onSave={onSaveName} />
             <HeaderEmail email={email} canEdit={canEdit} onSave={onSaveEmail} />
-            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-text-3 text-xs">
-              {subtitleSegments.map((segment, index) => (
-                <SubtitleSegment
-                  key={`${segment}-${index}`}
-                  label={segment}
-                  isDisplayId={index === subtitleSegments.length - 1}
-                  showSeparator={index > 0}
-                />
-              ))}
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {/* Status rides on the subtitle line (below the top-right actions)
+                so it never needs its own row. */}
+            <div className="mt-0.5 flex min-w-0 items-center gap-2">
+              <p className="flex min-w-0 items-center gap-1.5 text-text-3 text-xs">
+                {subtitleSegments.map((segment, index) => (
+                  <SubtitleSegment
+                    key={`${segment}-${index}`}
+                    label={segment}
+                    isDisplayId={index === subtitleSegments.length - 1}
+                    showSeparator={index > 0}
+                  />
+                ))}
+              </p>
               <StatusBadge
                 tone={getAttendeeStatusTone(status)}
                 label={statusLabel}
-                className="h-[22px] rounded-full px-2 text-[11px]"
+                className="h-[22px] shrink-0 rounded-full px-2 text-[11px]"
               />
-              {itemBadges.map((badge) => (
-                <HeaderItemPill
-                  key={badge.key}
-                  label={badge.label}
-                  color={badge.color}
-                />
-              ))}
-              {relatedLabel ? (
+            </div>
+            {relatedLabel ? (
+              <div className="mt-1.5 flex">
                 <span className="inline-flex h-[22px] max-w-[12rem] items-center truncate rounded-full border border-border-2 bg-surface-2 px-2 text-[11px] text-text-2">
                   {t("attendees.detail.relatedBadge", { name: relatedLabel })}
                 </span>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
@@ -175,20 +160,3 @@ const SubtitleSegment = ({
     </span>
   </>
 );
-
-const HeaderItemPill = ({
-  label,
-  color,
-}: {
-  label: string;
-  color: string | null;
-}) => {
-  return (
-    <span
-      className="inline-flex h-[22px] max-w-[10rem] items-center rounded-full border px-2 font-medium text-[11px]"
-      style={buildHeaderItemPillStyle(color)}
-    >
-      <span className="truncate">{label}</span>
-    </span>
-  );
-};

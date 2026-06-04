@@ -167,8 +167,13 @@ export const GRAPHQL_CACHE_UPDATES: UpdatesConfig = {
     restoreAttendee(result, _args, cache) {
       invalidateAttendeeSurface(cache, result, "restoreAttendee");
     },
-    setAttendeeCustomFieldValues(result, _args, cache) {
-      invalidateAttendeeSurface(cache, result, "setAttendeeCustomFieldValues");
+    setAttendeeCustomFieldValues(_result, _args, cache) {
+      // The mutation returns the full attendee, so graphcache replaces the
+      // entity (drawer + header update on their own). A value edit does not
+      // change list membership or the display number, so the list /
+      // attendeeByDisplayNumber queries need no invalidation — only activity
+      // (which is paused unless the Activity tab is open).
+      invalidateQueryField(cache, "attendeeActivity");
     },
     addAttendeeNote(result, _args, cache) {
       invalidateAttendeeSurface(cache, result, "addAttendeeNote");

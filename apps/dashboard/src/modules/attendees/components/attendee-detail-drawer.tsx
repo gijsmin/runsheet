@@ -11,10 +11,7 @@ import {
 } from "@/modules/attendees/components/attendee-detail-tabs";
 import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
-import {
-  formatAttendeeRowTimestamp,
-  getAttendeeRowItemBadges,
-} from "@/modules/attendees/lib/attendee-list-row-presentation";
+import { formatAttendeeRowTimestamp } from "@/modules/attendees/lib/attendee-list-row-presentation";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
 import { getAttendeeSubtitleDetail } from "@/modules/attendees/lib/attendee-subtitle-detail";
 import { useDrawerOpenFocus } from "@/modules/attendees/lib/drawer-focus";
@@ -53,10 +50,6 @@ export const AttendeeDetailDrawer = ({
   const status = attendee.status as AttendeeStatusGroup;
   const canDelete = permissions.canDelete && !isArchived;
   const canChangeGuestlist = permissions.canChangeGuestlist && !isArchived;
-  const headerItemBadges = getAttendeeRowItemBadges(
-    attendee.assignedItems,
-    4,
-  ).badges;
   const headerRelatedLabel =
     attendee.relatedAttendees[0]?.attendee.name ?? null;
   const subtitleDetail = getAttendeeSubtitleDetail(attendee.customFieldValues, {
@@ -126,7 +119,6 @@ export const AttendeeDetailDrawer = ({
         guestlistName={attendee.guestlist.name}
         subtitleDetail={subtitleDetail}
         status={status}
-        itemBadges={headerItemBadges}
         relatedLabel={headerRelatedLabel}
         canEdit={permissions.canUpdate && !isArchived}
         onSaveName={(name) =>

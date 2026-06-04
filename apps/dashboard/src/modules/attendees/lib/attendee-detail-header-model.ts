@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 export const buildAttendeeHeaderSubtitleSegments = ({
   guestlistName,
   subtitleDetail,
@@ -34,16 +32,5 @@ export const buildHeaderEmailPresentation = ({
     kind: "editable",
     label: email ?? placeholder,
     muted: !email,
-  };
-};
-
-export const buildHeaderItemPillStyle = (
-  color: string | null,
-): CSSProperties => {
-  const tone = color ?? "var(--brand)";
-  return {
-    backgroundColor: `color-mix(in oklab, ${tone} 12%, transparent)`,
-    borderColor: `color-mix(in oklab, ${tone} 22%, transparent)`,
-    color: `color-mix(in oklab, ${tone} 62%, var(--foreground))`,
   };
 };
