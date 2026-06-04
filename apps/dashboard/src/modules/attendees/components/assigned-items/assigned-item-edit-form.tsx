@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { EventDateSelectorSingle } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
-import { computeAssignmentDelta } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type { AssignmentIntent } from "@/modules/attendees/lib/assigned-items-orchestration";
+import { computeAssignmentDelta } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type {
   AssignableItemOption,
   AssignedItemGroupRow,

@@ -51,6 +51,10 @@ export const groupAssignedItems = (
     const first = bucket[0];
     if (!first) continue;
 
+    // Copies are sorted newest-first, so the earliest (matching the displayed
+    // assigned date) is the last one; its assigner names the group.
+    const earliestCopy = copies[copies.length - 1];
+
     rows.push({
       key,
       item: first.item,
@@ -60,6 +64,7 @@ export const groupAssignedItems = (
       statusSummary: summarizeStatuses(copies),
       issueSummary: summarizeIssues(copies),
       downloadableSummary: summarizeDownloadable(copies),
+      assignedByName: earliestCopy?.assignedByName ?? null,
       createdAt: copies.reduce(
         (min, copy) =>
           compareIso(copy.createdAt, min) < 0 ? copy.createdAt : min,
@@ -85,6 +90,7 @@ const toCopy = (item: GroupableAssignedItem): AssignedItemCopy => ({
   status: item.status,
   createdAt: item.createdAt,
   updatedAt: item.updatedAt ?? null,
+  assignedByName: item.assignedByName ?? null,
   deletedAt: item.deletedAt ?? null,
   issue: item.issue ?? null,
   downloadable: item.downloadable ?? null,

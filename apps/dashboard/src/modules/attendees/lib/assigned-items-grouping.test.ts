@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import type {
-  GroupableAssignedItem,
   AssignedItemStatus,
+  GroupableAssignedItem,
 } from "@/modules/attendees/lib/assigned-items-types";
 
 const item = (id: string, name: string, category = "Ticket") => ({

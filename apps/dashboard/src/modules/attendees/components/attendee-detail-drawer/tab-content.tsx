@@ -1,12 +1,13 @@
 import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import type { ReactNode } from "react";
-import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import { useAssignedItemsActions } from "@/modules/attendees/api/use-assigned-items-actions";
-import { AttendeeActivityTab } from "@/modules/attendees/components/attendee-activity-tab";
+import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import { AssignedItemsTab } from "@/modules/attendees/components/assigned-items/assigned-items-tab";
+import { AttendeeActivityTab } from "@/modules/attendees/components/attendee-activity-tab";
 import { AttendeeNotesTab } from "@/modules/attendees/components/attendee-notes-tab";
 import { AttendeeOverviewTab } from "@/modules/attendees/components/attendee-overview-tab";
 import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
+import type { AssignedItemsCapabilities } from "@/modules/attendees/lib/assigned-items-types";
 import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
 import type { AttendeeDrawerTab } from "@/modules/attendees/lib/parse-attendee-route";
 import { AttendeeAccessLimitedState } from "./access-limited-state";
@@ -69,6 +70,13 @@ export const AttendeeDetailTabContent = ({
     onChanged,
   });
 
+  // The Items tab turns on the real approval lifecycle for viewers with
+  // `item.approve`; issuing/download stay gated off (no real behavior yet).
+  const itemsCapabilities: AssignedItemsCapabilities = {
+    ...PRODUCTION_CAPABILITIES,
+    canManageApprovals: permissions.canApproveItems,
+  };
+
   return (
     <>
       {activeTab === "overview" ? (
@@ -98,7 +106,7 @@ export const AttendeeDetailTabContent = ({
               eligibleItems={eligibleItems}
               eventDates={eventDates}
               timezone={timezone}
-              capabilities={PRODUCTION_CAPABILITIES}
+              capabilities={itemsCapabilities}
               approvalEnabled={false}
               canManage={permissions.canAssignItems && !isArchived}
               attendeeName={attendee.name}
@@ -107,6 +115,10 @@ export const AttendeeDetailTabContent = ({
               onAssign={assignedItemActions.assign}
               onEditSubmit={assignedItemActions.editAssignment}
               onRemoveGroup={assignedItemActions.removeGroup}
+              onApproveGroup={assignedItemActions.approveGroup}
+              onDeclineGroup={assignedItemActions.declineGroup}
+              onRevokeGroup={assignedItemActions.revokeGroup}
+              onRestoreGroup={assignedItemActions.restoreGroup}
             />
           </WorkspacePaneBody>
         ) : (

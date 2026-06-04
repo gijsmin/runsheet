@@ -86,10 +86,12 @@ export type AssignItemInput = {
 export type AssignedItem = {
   __typename?: 'AssignedItem';
   createdAt: Scalars['DateTime']['output'];
+  createdBy?: Maybe<User>;
   eventDate?: Maybe<EventDate>;
   id: Scalars['ID']['output'];
   item: Item;
   status: AssignedItemStatus;
+  updatedAt: Scalars['DateTime']['output'];
 };
 
 export type AssignedItemStatus =
@@ -784,6 +786,7 @@ export type Mutation = {
   activateEvent: Event;
   addAttendeeNote: Attendee;
   addRelatedAttendee: Attendee;
+  approveAssignedItems: Attendee;
   approveAttendee: Attendee;
   archiveCustomField: CustomField;
   archiveEvent: Event;
@@ -825,6 +828,7 @@ export type Mutation = {
   createRole: Role;
   createWorkspace: Workspace;
   deactivateWorkspace: DeactivateWorkspacePayload;
+  declineAssignedItems: Attendee;
   declineAttendee: Attendee;
   deleteAttendee: Attendee;
   deleteAttendeeNote: Attendee;
@@ -856,6 +860,7 @@ export type Mutation = {
   requestEmailVerification: SuccessResponse;
   requestPasswordReset: SuccessResponse;
   resetPassword: SuccessResponse;
+  restoreAssignedItems: Attendee;
   restoreAttendee: Attendee;
   restoreCustomField: CustomField;
   restoreEvent: Event;
@@ -866,6 +871,7 @@ export type Mutation = {
   restoreRole: Role;
   restoreWorkspace: RestoreWorkspacePayload;
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload;
+  revokeAssignedItems: Attendee;
   revokeEventMembership: Scalars['ID']['output'];
   revokeSession: RevokeSessionPayload;
   revokeWorkspaceInvitation: WorkspaceInvitation;
@@ -914,6 +920,11 @@ export type MutationAddAttendeeNoteArgs = {
 export type MutationAddRelatedAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
   input: AddRelatedAttendeeInput;
+};
+
+
+export type MutationApproveAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
 };
 
 
@@ -1066,6 +1077,11 @@ export type MutationDeactivateWorkspaceArgs = {
 };
 
 
+export type MutationDeclineAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
+};
+
+
 export type MutationDeclineAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
 };
@@ -1186,6 +1202,11 @@ export type MutationResetPasswordArgs = {
 };
 
 
+export type MutationRestoreAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
+};
+
+
 export type MutationRestoreAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
 };
@@ -1228,6 +1249,11 @@ export type MutationRestoreRoleArgs = {
 
 export type MutationRestoreWorkspaceArgs = {
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationRevokeAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
 };
 
 
@@ -2629,10 +2655,12 @@ export type ActivityLogEntryResolvers<ContextType = GraphQLContext, ParentType e
 
 export type AssignedItemResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['AssignedItem'] = ResolversParentTypes['AssignedItem']> = {
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  createdBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   eventDate?: Resolver<Maybe<ResolversTypes['EventDate']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   item?: Resolver<ResolversTypes['Item'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AssignedItemStatus'], ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
 
 export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Attendee'] = ResolversParentTypes['Attendee']> = {
@@ -2956,6 +2984,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   activateEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationActivateEventArgs, 'eventId'>>;
   addAttendeeNote?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationAddAttendeeNoteArgs, 'attendeeId' | 'input'>>;
   addRelatedAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationAddRelatedAttendeeArgs, 'attendeeId' | 'input'>>;
+  approveAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationApproveAssignedItemsArgs, 'assignedItemIds'>>;
   approveAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationApproveAttendeeArgs, 'attendeeId'>>;
   archiveCustomField?: Resolver<ResolversTypes['CustomField'], ParentType, ContextType, RequireFields<MutationArchiveCustomFieldArgs, 'customFieldId'>>;
   archiveEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationArchiveEventArgs, 'eventId'>>;
@@ -2984,6 +3013,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationCreateRoleArgs, 'input' | 'workspaceId'>>;
   createWorkspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType, RequireFields<MutationCreateWorkspaceArgs, 'input'>>;
   deactivateWorkspace?: Resolver<ResolversTypes['DeactivateWorkspacePayload'], ParentType, ContextType, RequireFields<MutationDeactivateWorkspaceArgs, 'workspaceId'>>;
+  declineAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAssignedItemsArgs, 'assignedItemIds'>>;
   declineAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAttendeeArgs, 'attendeeId'>>;
   deleteAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeleteAttendeeArgs, 'attendeeId'>>;
   deleteAttendeeNote?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeleteAttendeeNoteArgs, 'noteId'>>;
@@ -3010,6 +3040,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   requestEmailVerification?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
   requestPasswordReset?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationRequestPasswordResetArgs, 'input'>>;
   resetPassword?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'input'>>;
+  restoreAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRestoreAssignedItemsArgs, 'assignedItemIds'>>;
   restoreAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRestoreAttendeeArgs, 'attendeeId'>>;
   restoreCustomField?: Resolver<ResolversTypes['CustomField'], ParentType, ContextType, RequireFields<MutationRestoreCustomFieldArgs, 'customFieldId'>>;
   restoreEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationRestoreEventArgs, 'eventId'>>;
@@ -3020,6 +3051,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   restoreRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationRestoreRoleArgs, 'roleId'>>;
   restoreWorkspace?: Resolver<ResolversTypes['RestoreWorkspacePayload'], ParentType, ContextType, RequireFields<MutationRestoreWorkspaceArgs, 'workspaceId'>>;
   revokeAllOtherSessions?: Resolver<ResolversTypes['RevokeAllOtherSessionsPayload'], ParentType, ContextType>;
+  revokeAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRevokeAssignedItemsArgs, 'assignedItemIds'>>;
   revokeEventMembership?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRevokeEventMembershipArgs, 'eventMembershipId'>>;
   revokeSession?: Resolver<ResolversTypes['RevokeSessionPayload'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'sessionId'>>;
   revokeWorkspaceInvitation?: Resolver<ResolversTypes['WorkspaceInvitation'], ParentType, ContextType, RequireFields<MutationRevokeWorkspaceInvitationArgs, 'invitationId'>>;

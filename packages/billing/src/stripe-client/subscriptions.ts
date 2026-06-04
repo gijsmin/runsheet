@@ -17,10 +17,7 @@ export const createStripeSubscriptionClient = (
     subscriptionId: string,
     options?: BillingStripeRetrieveOptions,
   ): Promise<Stripe.Subscription> =>
-    getSdk().subscriptions.retrieve(
-      subscriptionId,
-      toRetrieveParams(options),
-    ),
+    getSdk().subscriptions.retrieve(subscriptionId, toRetrieveParams(options)),
 
   updateSubscriptionPrice: (
     input: UpdateStripeSubscriptionPriceInput,
@@ -64,7 +61,9 @@ export const createStripeSubscriptionClient = (
     const currentPeriodStart = Math.floor(
       input.currentPeriodStart.getTime() / 1000,
     );
-    const currentPeriodEnd = Math.floor(input.currentPeriodEnd.getTime() / 1000);
+    const currentPeriodEnd = Math.floor(
+      input.currentPeriodEnd.getTime() / 1000,
+    );
     const schedule = await getSdk().subscriptionSchedules.update(
       input.scheduleId,
       {

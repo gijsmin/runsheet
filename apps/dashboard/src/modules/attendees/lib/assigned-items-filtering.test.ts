@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import { filterAssignedItemRows } from "@/modules/attendees/lib/assigned-items-filtering";
+import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import type {
   AssignedItemsFilter,
   GroupableAssignedItem,

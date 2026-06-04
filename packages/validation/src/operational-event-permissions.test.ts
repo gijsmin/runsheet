@@ -30,6 +30,7 @@ describe("OPERATIONAL_EVENT_PERMISSION_KEYS", () => {
       "item.restore",
       "item.reorder",
       "item.assign",
+      "item.approve",
       "attendee.view",
       "attendee.create",
       "attendee.update",

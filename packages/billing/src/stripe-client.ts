@@ -4,8 +4,11 @@ import { createStripeInvoiceClient } from "./stripe-client/invoices";
 import { createStripePortalClient } from "./stripe-client/portal";
 import { createBillingStripeSdkGetter } from "./stripe-client/sdk";
 import { createStripeSubscriptionClient } from "./stripe-client/subscriptions";
+import type {
+  BillingStripeClient,
+  BillingStripeConfig,
+} from "./stripe-client/types";
 import { createStripeWebhookClient } from "./stripe-client/webhooks";
-import type { BillingStripeClient, BillingStripeConfig } from "./stripe-client/types";
 
 export {
   BillingStripeConfigurationError,

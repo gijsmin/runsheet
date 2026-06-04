@@ -124,17 +124,31 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
     expect(body.data?.assignItem.assignedItems).toHaveLength(1);
   });
 
-  it("only exposes approved assigned-item rows in attendee detail", async () => {
+  it("exposes all non-deleted assigned-item statuses in attendee detail", async () => {
     const approved = await assign({ itemId: fixture.items.open.id });
     expectNoGraphQLErrors(approved);
-    await testApp.repos.assignedItems.create({
+    const approvedId = approved.data?.assignItem.assignedItems[0]?.id ?? "";
+
+    const base = {
       workspaceId: fixture.workspaceId,
       eventId: fixture.eventId,
       attendeeId: crewAttendeeId,
       itemId: fixture.items.open.id,
-      status: "pending",
       createdByUserId: fixture.owner.id,
+    } as const;
+    const pending = await testApp.repos.assignedItems.create({
+      ...base,
+      status: "pending",
     });
+    const revoked = await testApp.repos.assignedItems.create({
+      ...base,
+      status: "revoked",
+    });
+    const removed = await testApp.repos.assignedItems.create({
+      ...base,
+      status: "approved",
+    });
+    await testApp.repos.assignedItems.softDelete({ id: removed.id });
 
     const body = await postGraphQL<{
       attendee: { assignedItems: AssignedRow[] };
@@ -146,9 +160,14 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
     });
     expectNoGraphQLErrors(body);
     const rows = body.data?.attendee.assignedItems ?? [];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.status).toBe("APPROVED");
-    expect(rows[0]?.id).toBe(approved.data?.assignItem.assignedItems[0]?.id);
+    const statusById = new Map(rows.map((row) => [row.id, row.status]));
+
+    // Every non-deleted lifecycle status is surfaced; the dashboard hides
+    // revoked client-side. The soft-deleted row is never returned.
+    expect(statusById.get(approvedId)).toBe("APPROVED");
+    expect(statusById.get(pending.id)).toBe("PENDING");
+    expect(statusById.get(revoked.id)).toBe("REVOKED");
+    expect(statusById.has(removed.id)).toBe(false);
   });
 
   it("assigns a guestlist-targeted item to an attendee in that guestlist", async () => {

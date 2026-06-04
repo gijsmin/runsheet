@@ -1,9 +1,9 @@
+import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from "@runsheet/ui/components/ui/dialog";
-import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
 import {
   Sheet,
   SheetContent,

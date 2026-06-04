@@ -105,6 +105,10 @@ export const PERMISSION_COPY_KEYS = {
     label: "roles.permissions.catalog.item.assign.label",
     description: "roles.permissions.catalog.item.assign.description",
   },
+  "item.approve": {
+    label: "roles.permissions.catalog.item.approve.label",
+    description: "roles.permissions.catalog.item.approve.description",
+  },
   "attendee.view": {
     label: "roles.permissions.catalog.attendee.view.label",
     description: "roles.permissions.catalog.attendee.view.description",

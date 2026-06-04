@@ -66,15 +66,24 @@ describe("ActivityType", () => {
     );
   });
 
+  it("includes the assigned-item approval lifecycle activity types", () => {
+    for (const type of [
+      "assigned_item.approved",
+      "assigned_item.declined",
+      "assigned_item.revoked",
+      "assigned_item.restored",
+    ] as const) {
+      expect(activityTypeValues).toContain(type);
+    }
+  });
+
   it("does not include deferred attendee/assigned-item activity types", () => {
+    // Request flow (order portal) and issuing (check-in) remain out of scope.
     const deferred = [
       "attendee.submitted",
       "attendee.briefing_opened",
       "attendee.briefing_code_rotated",
       "assigned_item.requested",
-      "assigned_item.approved",
-      "assigned_item.declined",
-      "assigned_item.revoked",
       "assigned_item.issued",
     ];
     for (const type of deferred) {

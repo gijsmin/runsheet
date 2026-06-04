@@ -68,6 +68,8 @@ const makeAssignedItems = (
       id: `assigned-${index}-${itemIndex}`,
       status: "APPROVED",
       createdAt: NOW,
+      updatedAt: NOW,
+      createdBy: null,
       item: {
         ...item,
         description: null,
@@ -231,6 +233,8 @@ const makeDetailAttendee = (row: AttendeeListRow): AttendeeDetailRecord => ({
   ],
   assignedItems: (row.assignedItems ?? []).map((assigned) => ({
     ...assigned,
+    updatedAt: NOW,
+    createdBy: null,
     item: { ...assigned.item, description: null },
   })),
 });

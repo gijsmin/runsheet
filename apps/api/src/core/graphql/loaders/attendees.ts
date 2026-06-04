@@ -69,7 +69,12 @@ export const createAttendeeCountByGuestlistIdLoader = (
     return keys.map((id) => byGuestlistId.get(id) ?? 0);
   });
 
-/** Batches an attendee's non-deleted approved assigned-item rows. */
+/**
+ * Batches an attendee's non-deleted assigned-item rows across ALL lifecycle
+ * statuses (pending/approved/declined/revoked). The authorized dashboard owns
+ * status visibility — it hides revoked from the default view and surfaces it
+ * only under the explicit Revoked filter. Soft-deleted rows are excluded.
+ */
 export const createAssignedItemsByAttendeeIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, AssignedItem[]> =>
@@ -77,7 +82,6 @@ export const createAssignedItemsByAttendeeIdLoader = (
     const keys = [...ids];
     const rows = await deps.repos.assignedItems.listByAttendeeIds({
       attendeeIds: keys,
-      status: "approved",
     });
     const grouped = groupBy(rows, (row) => row.attendeeId);
     return keys.map((id) => grouped.get(id) ?? []);

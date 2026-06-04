@@ -157,7 +157,8 @@ export const AttendeeDetailDrawer = ({
         activeTab={activeTab}
         counts={{
           items: permissions.canViewAssignedItems
-            ? attendee.assignedItems.length
+            ? attendee.assignedItems.filter((item) => item.status !== "REVOKED")
+                .length
             : null,
           notes: permissions.canViewNotes ? attendee.notes.length : null,
           activity: permissions.canViewActivity ? activity.totalCount : null,

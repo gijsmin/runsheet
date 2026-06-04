@@ -1,11 +1,11 @@
 import Stripe from "stripe";
-import type { BillingStripeConfig } from "./types";
 import {
   BillingStripeConfigurationError,
   STRIPE_API_VERSION,
   STRIPE_MAX_NETWORK_RETRIES,
   STRIPE_REQUEST_TIMEOUT_MS,
 } from "./config";
+import type { BillingStripeConfig } from "./types";
 
 export type BillingStripeSdkGetter = () => Stripe;
 

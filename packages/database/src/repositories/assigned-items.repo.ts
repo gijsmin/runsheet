@@ -74,6 +74,29 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .orderBy(asc(assignedItems.attendeeId), asc(assignedItems.createdAt));
   },
 
+  /**
+   * Sets the lifecycle status on a batch of non-deleted assigned items
+   * (approve/decline/revoke/restore). Bumps `updatedAt`; never touches
+   * `deletedAt`. Returns the updated rows.
+   */
+  updateStatusByIds: (args: {
+    ids: readonly string[];
+    status: AssignedItemStatus;
+    updatedAt?: Date;
+  }): Promise<AssignedItem[]> => {
+    if (args.ids.length === 0) return Promise.resolve([]);
+    return db
+      .update(assignedItems)
+      .set({ status: args.status, updatedAt: args.updatedAt ?? new Date() })
+      .where(
+        and(
+          inArray(assignedItems.id, [...args.ids]),
+          isNull(assignedItems.deletedAt),
+        ),
+      )
+      .returning();
+  },
+
   /** Soft-removes an assigned item (foundation slice has no issuing path). */
   softDelete: (args: { id: string; deletedAt?: Date }): Promise<AssignedItem> =>
     db

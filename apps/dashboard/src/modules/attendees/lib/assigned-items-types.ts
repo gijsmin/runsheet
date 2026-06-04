@@ -64,6 +64,8 @@ export type AssignedItemCopy = {
   status: AssignedItemStatus;
   createdAt: string;
   updatedAt?: string | null;
+  /** Formatted assigner name ("Jules R."), or null when `createdBy` is absent. */
+  assignedByName?: string | null;
   /** Soft-delete marker; deleted copies are excluded from grouping. */
   deletedAt?: string | null;
   /** Mock-only fulfillment info (see {@link AssignedItemIssue}). */
@@ -129,6 +131,8 @@ export type AssignedItemGroupRow = {
   createdAt: string;
   /** Latest copy update/creation time in the group (ISO). */
   updatedAt: string;
+  /** Assigner of the earliest copy (pairs with `createdAt`), or null. */
+  assignedByName: string | null;
 };
 
 /**
@@ -140,6 +144,13 @@ export type AssignedItemGroupRow = {
 export type AssignedItemsCapabilities = {
   /** Show approve affordances ("Save & approve new copy"). Default false. */
   canApproveAssignments: boolean;
+  /**
+   * Show the approval-lifecycle row actions (approve/decline/revoke/restore)
+   * in the Items-tab More menu. Backed by the real `item.approve` permission;
+   * default false. Distinct from `canApproveAssignments`, which gates the
+   * (still-mock) "approve on assign" affordance.
+   */
+  canManageApprovals: boolean;
   /** Show issue sublines / issued counts. Default false. */
   issuingEnabled: boolean;
   /** Show download icons / "Download all" / per-copy download. Default false. */
@@ -148,6 +159,7 @@ export type AssignedItemsCapabilities = {
 
 export const PRODUCTION_CAPABILITIES: AssignedItemsCapabilities = {
   canApproveAssignments: false,
+  canManageApprovals: false,
   issuingEnabled: false,
   downloadEnabled: false,
 };

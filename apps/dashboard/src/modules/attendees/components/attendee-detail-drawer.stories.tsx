@@ -177,6 +177,8 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     id: "assigned_lanyard",
     status: "APPROVED",
     createdAt: NOW,
+    updatedAt: NOW,
+    createdBy: { id: "user_jules", firstName: "Jules", lastName: "Renard" },
     item: {
       id: "item_lanyard",
       name: "Crew Lanyard",
@@ -192,6 +194,8 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     id: "assigned_meal",
     status: "APPROVED",
     createdAt: NOW,
+    updatedAt: NOW,
+    createdBy: null,
     item: {
       id: "item_meal",
       name: "Meal Voucher",
@@ -207,6 +211,8 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     id: "assigned_parking",
     status: "APPROVED",
     createdAt: NOW,
+    updatedAt: NOW,
+    createdBy: null,
     item: {
       id: "item_parking",
       name: "Parking",

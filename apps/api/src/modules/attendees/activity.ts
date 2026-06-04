@@ -227,3 +227,48 @@ export const recordAssignedItemRemoved = (
     type: "assigned_item.removed",
     metadata: { assigned_item_id: args.assignedItemId, item_id: args.itemId },
   });
+
+type AssignedItemStatusActivityArgs = AttendeeActivityBase & {
+  attendeeId: string;
+  assignedItemId: string;
+  itemId: string;
+};
+
+const recordAssignedItemStatusChange = (
+  repos: Repositories,
+  type: Extract<AttendeeActivityType, `assigned_item.${string}`>,
+  args: AssignedItemStatusActivityArgs,
+): Promise<void> =>
+  recordAttendeeActivity(repos, {
+    ...args,
+    type,
+    metadata: { assigned_item_id: args.assignedItemId, item_id: args.itemId },
+  });
+
+/** Records `assigned_item.approved` for a status transition to `approved`. */
+export const recordAssignedItemApproved = (
+  repos: Repositories,
+  args: AssignedItemStatusActivityArgs,
+): Promise<void> =>
+  recordAssignedItemStatusChange(repos, "assigned_item.approved", args);
+
+/** Records `assigned_item.declined` for a status transition to `declined`. */
+export const recordAssignedItemDeclined = (
+  repos: Repositories,
+  args: AssignedItemStatusActivityArgs,
+): Promise<void> =>
+  recordAssignedItemStatusChange(repos, "assigned_item.declined", args);
+
+/** Records `assigned_item.revoked` for a status transition to `revoked`. */
+export const recordAssignedItemRevoked = (
+  repos: Repositories,
+  args: AssignedItemStatusActivityArgs,
+): Promise<void> =>
+  recordAssignedItemStatusChange(repos, "assigned_item.revoked", args);
+
+/** Records `assigned_item.restored` for a status transition back to `pending`. */
+export const recordAssignedItemRestored = (
+  repos: Repositories,
+  args: AssignedItemStatusActivityArgs,
+): Promise<void> =>
+  recordAssignedItemStatusChange(repos, "assigned_item.restored", args);

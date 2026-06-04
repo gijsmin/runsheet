@@ -77,28 +77,24 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     expect(sdl.toLowerCase()).not.toContain("orderid");
   });
 
-  it("the AssignedItem SDL type exposes no request/approval/revocation/issuing flow", () => {
+  it("the AssignedItem SDL type exposes status but no issuing/download fields", () => {
     const sdl = readSchema("attendee.schema.graphql");
     const assignedItemBlock =
       sdl.slice(sdl.indexOf("type AssignedItem")).split("}")[0] ?? "";
     expect(assignedItemBlock).toContain("status");
-    for (const forbidden of [
-      "issued",
-      "issue",
-      "download",
-      "revoke",
-      "approve",
-      "decline",
-      "request",
-    ]) {
+    // The approval lifecycle is carried by `status` + the approve/decline/
+    // revoke/restore mutations — the type itself still exposes no issuing,
+    // download, or order-request fields (those remain out of scope).
+    for (const forbidden of ["issued", "issue", "download", "request"]) {
       expect(assignedItemBlock.toLowerCase(), forbidden).not.toContain(
         forbidden,
       );
     }
-    // No assigned-item request/approve/revoke/issue mutations exist anywhere.
-    expect(sdl).not.toMatch(
-      /requestItem|approveAssignedItem|revokeAssignedItem|issueAssignedItem/,
+    // Approval-lifecycle mutations exist; issuing and order-request do not.
+    expect(sdl).toMatch(
+      /approveAssignedItems|declineAssignedItems|revokeAssignedItems|restoreAssignedItems/,
     );
+    expect(sdl).not.toMatch(/requestItem|issueAssignedItem/);
   });
 
   it("CreateAttendeeInput / UpdateAttendeeInput accept no source/status/order fields", () => {

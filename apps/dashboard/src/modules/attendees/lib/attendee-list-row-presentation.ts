@@ -1,5 +1,6 @@
 export type AttendeeRowAssignedItem = {
   readonly id: string;
+  readonly status?: string | null | undefined;
   readonly item: {
     readonly id: string;
     readonly name: string;
@@ -28,6 +29,9 @@ export const getAttendeeRowItemBadges = (
   for (const assignedItem of assignedItems) {
     const item = assignedItem.item;
     if (!item) continue;
+    // Glance chips show only confirmed items; pending/declined/revoked are
+    // managed in the Items tab and must not read as "carried" here.
+    if (assignedItem.status && assignedItem.status !== "APPROVED") continue;
 
     const existing = grouped.get(item.id);
     if (existing) {

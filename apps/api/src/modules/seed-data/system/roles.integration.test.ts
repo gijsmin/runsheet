@@ -18,7 +18,7 @@ import {
 import { seedSystemData } from "@/modules/seed-data/system";
 
 const SKIP = !getTestDatabaseUrl();
-// Full item set = definition keys + item.assign (0029).
+// Full item set = definition keys + item.assign + item.approve.
 const ALL_ITEM_PERMISSION_KEYS: readonly PermissionKey[] = [
   "item.view",
   "item.create",
@@ -27,6 +27,7 @@ const ALL_ITEM_PERMISSION_KEYS: readonly PermissionKey[] = [
   "item.restore",
   "item.reorder",
   "item.assign",
+  "item.approve",
 ];
 
 const itemPermissionsOnly = (
@@ -202,12 +203,13 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
     expect(
       itemPermissionsOnly(byScopeKey.get("event:event_manager")?.permissions),
     ).toEqual(allItemKeys);
-    // Event Guestlist Manager gets item.assign but no item-definition keys (0029).
+    // Event Guestlist Manager gets item.assign + item.approve but no
+    // item-definition keys.
     expect(
       itemPermissionsOnly(
         byScopeKey.get("event:guestlist_manager")?.permissions,
       ),
-    ).toEqual(["item.assign"]);
+    ).toEqual(["item.approve", "item.assign"]);
     expect(
       itemPermissionsOnly(byScopeKey.get("event:checkin_staff")?.permissions),
     ).toEqual([]);

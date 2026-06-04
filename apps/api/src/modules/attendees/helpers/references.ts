@@ -79,3 +79,72 @@ export const requireAssignedItemForMutation = async (
   }
   return { ...resolved, assignedItem };
 };
+
+export type ResolvedAssignedItems = ResolvedAttendee & {
+  assignedItems: AssignedItem[];
+};
+
+/**
+ * Batch sibling of {@link requireAssignedItemForMutation} for status
+ * transitions (approve/decline/revoke/restore). Loads every id (de-duplicated,
+ * non-deleted) and enforces the batch is a single attendee within a single
+ * event/workspace before resolving the owning attendee. Rejects an empty list,
+ * any missing/soft-deleted row, or ids spanning multiple attendees/events.
+ */
+export const requireAssignedItemsForMutation = async (
+  ctx: GraphQLContext,
+  assignedItemIds: readonly string[],
+): Promise<ResolvedAssignedItems> => {
+  const ids = [...new Set(assignedItemIds)];
+  if (ids.length === 0) {
+    throw new ApiError("INVALID_INPUT", "No assigned items provided");
+  }
+
+  const loaded = await Promise.all(
+    ids.map((id) => ctx.repos.assignedItems.findById(id)),
+  );
+  const assignedItems: AssignedItem[] = [];
+  for (const row of loaded) {
+    if (!row || row.deletedAt !== null) {
+      throw new ApiError("NOT_FOUND", "Assigned item not found");
+    }
+    assignedItems.push(row);
+  }
+
+  const first = assignedItems[0];
+  if (!first) {
+    throw new ApiError("INVALID_INPUT", "No assigned items provided");
+  }
+  if (assignedItems.some((row) => row.attendeeId !== first.attendeeId)) {
+    throw new ApiError(
+      "INVALID_INPUT",
+      "Assigned items must belong to a single attendee",
+    );
+  }
+  if (
+    assignedItems.some(
+      (row) =>
+        row.workspaceId !== first.workspaceId || row.eventId !== first.eventId,
+    )
+  ) {
+    throw new ApiError(
+      "INVALID_INPUT",
+      "Assigned items must belong to a single event",
+    );
+  }
+
+  const resolved = await requireAttendeeForMutation(ctx, first.attendeeId);
+  if (
+    assignedItems.some(
+      (row) =>
+        row.workspaceId !== resolved.workspaceId ||
+        row.eventId !== resolved.event.id,
+    )
+  ) {
+    throw new ApiError(
+      "INTERNAL_SERVER_ERROR",
+      "Assigned item ownership mismatch",
+    );
+  }
+  return { ...resolved, assignedItems };
+};

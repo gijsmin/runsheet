@@ -137,7 +137,9 @@ export type AssignedItemParent = {
   itemId: string;
   eventDateId: string | null;
   status: AssignedItemStatus;
+  createdByUserId: string | null;
   createdAt: Date;
+  updatedAt: Date;
 };
 
 /** Maps an assigned-item row into the attendee assigned-item parent shape. */
@@ -150,5 +152,7 @@ export const toAssignedItemParent = (
   itemId: row.itemId,
   eventDateId: row.eventDateId,
   status: toGqlAssignedItemStatus(row.status),
+  createdByUserId: row.createdByUserId,
   createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 });

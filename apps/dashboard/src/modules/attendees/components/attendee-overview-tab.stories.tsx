@@ -181,6 +181,8 @@ const ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     id: "assigned_lanyard_1",
     status: "APPROVED",
     createdAt: NOW,
+    updatedAt: NOW,
+    createdBy: null,
     item: {
       id: "item_lanyard",
       name: "VIP credential",
@@ -196,6 +198,8 @@ const ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     id: "assigned_lanyard_2",
     status: "APPROVED",
     createdAt: NOW,
+    updatedAt: NOW,
+    createdBy: null,
     item: {
       id: "item_lanyard",
       name: "VIP credential",
@@ -211,6 +215,8 @@ const ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
     id: "assigned_meal",
     status: "PENDING",
     createdAt: NOW,
+    updatedAt: NOW,
+    createdBy: { id: "user_jules", firstName: "Jules", lastName: "Renard" },
     item: {
       id: "item_meal",
       name: "Meal voucher",

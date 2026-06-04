@@ -1,5 +1,4 @@
 import type { useTranslation } from "@runsheet/i18n";
-import { formatEventDate } from "@/modules/events/lib/event-display";
 import type {
   AssignableItemOption,
   AssignedItemGroupRow,
@@ -8,8 +7,15 @@ import type {
   EventDateOption,
   GroupableAssignedItem,
 } from "@/modules/attendees/lib/assigned-items-types";
+import { formatEventDate } from "@/modules/events/lib/event-display";
 
 type Translate = ReturnType<typeof useTranslation>;
+
+/** Minimal user shape carried by `AssignedItem.createdBy` (no email selected). */
+export type SourceAssigner = {
+  firstName?: string | null;
+  lastName?: string | null;
+};
 
 /** Source assigned-item shape from the attendee detail query (foundation fields). */
 export type SourceAssignedItem = {
@@ -17,6 +23,7 @@ export type SourceAssignedItem = {
   status: AssignedItemStatus;
   createdAt: string;
   updatedAt?: string | null;
+  createdBy?: SourceAssigner | null;
   item: {
     id: string;
     name: string;
@@ -31,6 +38,23 @@ export type SourceAssignedItem = {
     startsAt: string;
     endsAt?: string | null;
   } | null;
+};
+
+/**
+ * Formats an assigner as "first name + last initial" (e.g. "Jules R."), the
+ * same compact style as the mock `issuedByName`. Falls back to the first name
+ * alone, and to `null` when no name is available (the caller then shows the
+ * date-only subline). `createdBy.email` is intentionally not selected, so we
+ * cannot reuse the members `formatUserName` helper here. Never invents a name.
+ */
+export const formatAssignerName = (
+  createdBy: SourceAssigner | null | undefined,
+): string | null => {
+  const first = createdBy?.firstName?.trim();
+  const lastInitial = createdBy?.lastName?.trim()?.[0]?.toUpperCase();
+  if (first && lastInitial) return `${first} ${lastInitial}.`;
+  if (first) return first;
+  return null;
 };
 
 /** Title-cases a GraphQL `ItemCategory` enum value, e.g. ACCESS → "Access". */
@@ -53,6 +77,7 @@ export const toGroupableAssignedItems = (
     status: item.status,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt ?? null,
+    assignedByName: formatAssignerName(item.createdBy),
     deletedAt: null,
     issue: null,
     downloadable: null,
@@ -177,7 +202,12 @@ export const formatStatusSubline = (
       });
     }
   }
-  return t("attendees.items.subline.assignedOn", {
-    date: formatShortDate(row.createdAt, timezone),
-  });
+  const date = formatShortDate(row.createdAt, timezone);
+  if (row.assignedByName) {
+    return t("attendees.items.subline.assignedBy", {
+      date,
+      name: row.assignedByName,
+    });
+  }
+  return t("attendees.items.subline.assignedOn", { date });
 };

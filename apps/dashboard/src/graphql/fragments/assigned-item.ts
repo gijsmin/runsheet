@@ -2,9 +2,9 @@ import { EventDateFieldsFragment } from "@/graphql/fragments/event-date";
 import { graphql } from "@/lib/graphql";
 
 /**
- * A single internal assigned-item row (one row = one unit) for the Overview
- * assigned-items section. Exposes no issuing/download fields — `0029`
- * assign/remove only.
+ * A single internal assigned-item row (one row = one unit). Carries the full
+ * lifecycle `status` plus `createdBy`/`updatedAt`; issuing/download fields stay
+ * out of scope. The dashboard hides revoked from the default view client-side.
  */
 export const AssignedItemFragment = graphql(
   `
@@ -12,6 +12,12 @@ export const AssignedItemFragment = graphql(
       id
       status
       createdAt
+      updatedAt
+      createdBy {
+        id
+        firstName
+        lastName
+      }
       item {
         id
         name

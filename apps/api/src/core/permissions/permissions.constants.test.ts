@@ -15,10 +15,11 @@ const ITEM_DEFINITION_PERMISSION_KEYS: readonly PermissionKey[] = [
   "item.restore",
   "item.reorder",
 ];
-// Full item set = definition keys + item.assign (0029).
+// Full item set = definition keys + item.assign + item.approve.
 const ALL_ITEM_PERMISSION_KEYS: readonly PermissionKey[] = [
   ...ITEM_DEFINITION_PERMISSION_KEYS,
   "item.assign",
+  "item.approve",
 ];
 
 const ALL_PARTNER_PERMISSION_KEYS: readonly PermissionKey[] = [
@@ -163,10 +164,11 @@ describe("Permission derivation", () => {
     expect(
       itemPermissionsOnly(eventRoles.get("event_manager")?.permissions),
     ).toEqual(allItemKeys);
-    // Event Guestlist Manager gets item.assign but no item-definition keys (0029).
+    // Event Guestlist Manager gets item.assign + item.approve but no
+    // item-definition keys.
     expect(
       itemPermissionsOnly(eventRoles.get("guestlist_manager")?.permissions),
-    ).toEqual(["item.assign"]);
+    ).toEqual(["item.approve", "item.assign"]);
     expect(
       itemPermissionsOnly(eventRoles.get("checkin_staff")?.permissions),
     ).toEqual([]);

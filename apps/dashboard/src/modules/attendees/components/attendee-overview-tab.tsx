@@ -5,8 +5,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
-import { useAssignedItemsActions } from "@/modules/attendees/api/use-assigned-items-actions";
 import type { useAssignedItemMutations } from "@/modules/attendees/api/use-assigned-item-mutations";
+import { useAssignedItemsActions } from "@/modules/attendees/api/use-assigned-items-actions";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import type { useRelatedAttendeeMutations } from "@/modules/attendees/api/use-related-attendee-mutations";
@@ -27,8 +27,8 @@ import type {
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
 import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
-import { parseAttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import type { CustomFieldValueEntry } from "@/modules/attendees/lib/attendee-form-model";
+import { parseAttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import { buildAttendeeOverviewModel } from "@/modules/attendees/lib/attendee-overview-model";
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";

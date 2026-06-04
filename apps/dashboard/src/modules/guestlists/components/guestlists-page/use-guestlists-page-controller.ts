@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import {
   canArchiveGuestlists,
   canCreateGuestlists,
@@ -10,7 +11,6 @@ import {
   canViewGuestlistCustomFields,
   canViewGuestlists,
 } from "@/lib/permissions";
-import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";

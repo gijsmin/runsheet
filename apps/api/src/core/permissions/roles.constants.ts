@@ -70,10 +70,11 @@ const ALL_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.related.manage",
   "attendee.activity.view",
   "item.assign",
+  "item.approve",
 ];
 // Event Guestlist Manager subset: create/update/move + notes/related manage +
-// item.assign, but NOT approve/decline/delete/restore (reserved to Event
-// Manager / Owner / Admin per the 0029 matrix).
+// item.assign + item.approve, but NOT attendee approve/decline/delete/restore
+// (reserved to Event Manager / Owner / Admin per the matrix).
 const GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.view",
   "attendee.create",
@@ -85,6 +86,7 @@ const GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.related.manage",
   "attendee.activity.view",
   "item.assign",
+  "item.approve",
 ];
 // Event Viewer: read-only attendee access (no item.assign).
 const READONLY_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [

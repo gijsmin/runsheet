@@ -1,15 +1,16 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
 import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { ChevronRightIcon, PackageIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import { DrawerSection } from "@/components/drawer/drawer-section";
 import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
 import { AssignedItemInspect } from "@/modules/attendees/components/assigned-items/assigned-item-inspect";
 import { AssignedItemRow } from "@/modules/attendees/components/assigned-items/assigned-item-row";
 import { AssignedItemsSummaryLine } from "@/modules/attendees/components/assigned-items/assigned-items-summary-line";
-import { DrawerSection } from "@/components/drawer/drawer-section";
 import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
+import { sortOverviewPreviewRows } from "@/modules/attendees/lib/assigned-items-approval";
 import { OVERVIEW_PREVIEW_ROW_CAP } from "@/modules/attendees/lib/assigned-items-constants";
 import {
   formatRowDateLabel,
@@ -75,7 +76,11 @@ export const AssignedItemsOverviewSection = ({
     [assignedItems],
   );
   const summary = useMemo(() => computeAssignedItemsSummary(rows), [rows]);
-  const visibleRows = rows.slice(0, OVERVIEW_PREVIEW_ROW_CAP);
+  // Surface needs-attention rows (pending → approved → declined) first, then cap.
+  const visibleRows = useMemo(
+    () => sortOverviewPreviewRows(rows).slice(0, OVERVIEW_PREVIEW_ROW_CAP),
+    [rows],
+  );
 
   const assignDialog = (
     <AssignItemDialog

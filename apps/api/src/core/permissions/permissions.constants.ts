@@ -77,7 +77,8 @@ export const PERMISSION_CATALOG = [
   entry("guestlist.reorder", "guestlists"),
   entry("guestlist.custom_fields.view", "guestlists"),
   entry("guestlist.custom_fields.manage", "guestlists"),
-  // Items (7) — item.assign gates internal assign/remove of not-yet-issued assignments (0029)
+  // Items (8) — item.assign gates internal assign/remove; item.approve gates the
+  // assigned-item approval lifecycle (approve/decline/revoke/restore).
   entry("item.view", "items"),
   entry("item.create", "items"),
   entry("item.update", "items"),
@@ -85,6 +86,7 @@ export const PERMISSION_CATALOG = [
   entry("item.restore", "items"),
   entry("item.reorder", "items"),
   entry("item.assign", "items"),
+  entry("item.approve", "items"),
   // Attendees (13) — event-scoped, verbatim from docs/domains/attendees.md §Permissions (0029)
   entry("attendee.view", "attendees"),
   entry("attendee.create", "attendees"),

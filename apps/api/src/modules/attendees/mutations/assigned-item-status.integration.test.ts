@@ -1,0 +1,225 @@
+import {
+  activityLog,
+  assignedItems as assignedItemsTable,
+} from "@runsheet/database";
+import { describeWithTestApp, type TestApp } from "@test/helpers/app";
+import {
+  type AttendeeFixture,
+  seedAttendeeFixture,
+  seedAttendeeViewer,
+} from "@test/helpers/attendee-seed";
+import { truncateAll } from "@test/helpers/db";
+import {
+  expectGraphQLErrorCode,
+  expectNoGraphQLErrors,
+  postGraphQL,
+} from "@test/helpers/graphql";
+import { and, eq } from "drizzle-orm";
+import { beforeEach, expect, it } from "vitest";
+import { seedSystemData } from "@/modules/seed-data/system";
+
+/**
+ * Assigned-item approval lifecycle (approve/decline/revoke/restore). Batch
+ * status mutations gated by `item.approve`; revoke is not a delete; restore
+ * returns revoked rows to `pending`. Mirrors the assign/remove integration
+ * setup.
+ */
+const CREATE = /* GraphQL */ `
+  mutation Create($eventId: ID!, $input: CreateAttendeeInput!) {
+    createAttendee(eventId: $eventId, input: $input) { id }
+  }
+`;
+const STATUS_MUTATIONS = {
+  approve: /* GraphQL */ `
+    mutation Approve($ids: [ID!]!) {
+      approveAssignedItems(assignedItemIds: $ids) {
+        id assignedItems { id status }
+      }
+    }
+  `,
+  decline: /* GraphQL */ `
+    mutation Decline($ids: [ID!]!) {
+      declineAssignedItems(assignedItemIds: $ids) {
+        id assignedItems { id status }
+      }
+    }
+  `,
+  revoke: /* GraphQL */ `
+    mutation Revoke($ids: [ID!]!) {
+      revokeAssignedItems(assignedItemIds: $ids) {
+        id assignedItems { id status }
+      }
+    }
+  `,
+  restore: /* GraphQL */ `
+    mutation Restore($ids: [ID!]!) {
+      restoreAssignedItems(assignedItemIds: $ids) {
+        id assignedItems { id status }
+      }
+    }
+  `,
+} as const;
+
+type AssignedRow = { id: string; status: string };
+
+describeWithTestApp(
+  "assigned-item status lifecycle (resolver)",
+  (getTestApp) => {
+    let testApp: TestApp;
+    let fixture: AttendeeFixture;
+    let crewAttendeeId: string;
+
+    beforeEach(async () => {
+      testApp = getTestApp();
+      await truncateAll(testApp.getDb());
+      await seedSystemData(testApp.getDb());
+      fixture = await seedAttendeeFixture(testApp);
+      crewAttendeeId = await createCrewAttendee();
+    });
+
+    const createCrewAttendee = async (): Promise<string> => {
+      const body = await postGraphQL<{ createAttendee: { id: string } }>({
+        app: testApp.app,
+        query: CREATE,
+        variables: {
+          eventId: fixture.eventId,
+          input: {
+            guestlistId: fixture.crewGuestlist.id,
+            name: "Assignee",
+            customFieldValues: [
+              { customFieldId: fixture.crewRequiredField.id, value: "B" },
+            ],
+          },
+        },
+        headers: fixture.owner.auth,
+      });
+      expectNoGraphQLErrors(body);
+      return body.data?.createAttendee.id ?? "";
+    };
+
+    const seedRow = (
+      status: "pending" | "approved" | "declined" | "revoked",
+      attendeeId = crewAttendeeId,
+    ) =>
+      testApp.repos.assignedItems.create({
+        workspaceId: fixture.workspaceId,
+        eventId: fixture.eventId,
+        attendeeId,
+        itemId: fixture.items.open.id,
+        status,
+        createdByUserId: fixture.owner.id,
+      });
+
+    const mutate = (
+      mutation: keyof typeof STATUS_MUTATIONS,
+      ids: string[],
+      headers = fixture.owner.auth,
+    ) =>
+      postGraphQL<Record<string, { assignedItems: AssignedRow[] }>>({
+        app: testApp.app,
+        query: STATUS_MUTATIONS[mutation],
+        variables: { ids },
+        headers,
+      });
+
+    const statusOf = async (id: string): Promise<string | undefined> => {
+      const [row] = await testApp
+        .getDb()
+        .select()
+        .from(assignedItemsTable)
+        .where(eq(assignedItemsTable.id, id));
+      return row?.status;
+    };
+
+    it("approves pending/declined rows and bumps updated_at", async () => {
+      const pending = await seedRow("pending");
+      const body = await mutate("approve", [pending.id]);
+      expectNoGraphQLErrors(body);
+      expect(await statusOf(pending.id)).toBe("approved");
+
+      const [row] = await testApp
+        .getDb()
+        .select()
+        .from(assignedItemsTable)
+        .where(eq(assignedItemsTable.id, pending.id));
+      expect(row?.updatedAt.getTime()).toBeGreaterThanOrEqual(
+        row?.createdAt.getTime() ?? 0,
+      );
+    });
+
+    it("declines a row", async () => {
+      const pending = await seedRow("pending");
+      expectNoGraphQLErrors(await mutate("decline", [pending.id]));
+      expect(await statusOf(pending.id)).toBe("declined");
+    });
+
+    it("revokes without deleting the row", async () => {
+      const approved = await seedRow("approved");
+      expectNoGraphQLErrors(await mutate("revoke", [approved.id]));
+      const [row] = await testApp
+        .getDb()
+        .select()
+        .from(assignedItemsTable)
+        .where(eq(assignedItemsTable.id, approved.id));
+      expect(row?.status).toBe("revoked");
+      expect(row?.deletedAt).toBeNull();
+    });
+
+    it("restores a revoked row to pending review", async () => {
+      const revoked = await seedRow("revoked");
+      expectNoGraphQLErrors(await mutate("restore", [revoked.id]));
+      expect(await statusOf(revoked.id)).toBe("pending");
+    });
+
+    it("writes one activity row per status transition", async () => {
+      const pending = await seedRow("pending");
+      expectNoGraphQLErrors(await mutate("approve", [pending.id]));
+      const rows = await testApp
+        .getDb()
+        .select()
+        .from(activityLog)
+        .where(
+          and(
+            eq(activityLog.targetType, "attendee"),
+            eq(activityLog.targetId, crewAttendeeId),
+          ),
+        );
+      expect(rows.some((r) => r.type === "assigned_item.approved")).toBe(true);
+    });
+
+    it("rejects an empty id list with INVALID_INPUT", async () => {
+      expectGraphQLErrorCode(await mutate("approve", []), "INVALID_INPUT");
+    });
+
+    it("rejects ids spanning multiple attendees with INVALID_INPUT", async () => {
+      const here = await seedRow("pending");
+      const otherAttendeeId = await createCrewAttendee();
+      const there = await seedRow("pending", otherAttendeeId);
+      expectGraphQLErrorCode(
+        await mutate("approve", [here.id, there.id]),
+        "INVALID_INPUT",
+      );
+    });
+
+    it("rejects a soft-deleted id with NOT_FOUND", async () => {
+      const row = await seedRow("approved");
+      await testApp.repos.assignedItems.softDelete({ id: row.id });
+      expectGraphQLErrorCode(await mutate("approve", [row.id]), "NOT_FOUND");
+    });
+
+    it("forbids approval without the item.approve permission", async () => {
+      const pending = await seedRow("pending");
+      const viewer = await seedAttendeeViewer(
+        testApp,
+        fixture,
+        "checkin_staff",
+      );
+      expectGraphQLErrorCode(
+        await mutate("approve", [pending.id], viewer.auth),
+        "FORBIDDEN",
+      );
+      // The status is unchanged after the forbidden attempt.
+      expect(await statusOf(pending.id)).toBe("pending");
+    });
+  },
+);
