@@ -29,8 +29,8 @@
     "@opentelemetry/sdk-node": "^0.218.0",
     "@opentelemetry/sdk-trace-base": "^2.7.1",
     "@opentelemetry/semantic-conventions": "^1.41.1",
-    "@sentry/node": "^10.55.0",
-    "@sentry/opentelemetry": "^10.55.0",
+    "@sentry/node": "^10.56.0",
+    "@sentry/opentelemetry": "^10.56.0",
     "pino": "^10.3.1",
     "pino-pretty": "^13.1.3"
   },
