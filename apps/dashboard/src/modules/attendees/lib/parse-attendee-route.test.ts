@@ -10,11 +10,11 @@ describe("parseAttendeeRoute", () => {
     const tabs = [
       "overview",
       "items",
-      "notes",
+      "remarks",
       "activity",
     ] satisfies AttendeeDrawerTab[];
 
-    expect(tabs).toEqual(["overview", "items", "notes", "activity"]);
+    expect(tabs).toEqual(["overview", "items", "remarks", "activity"]);
   });
 
   it("normalizes a missing guestlist segment to the all scope", () => {
@@ -48,11 +48,11 @@ describe("parseAttendeeRoute", () => {
       parseAttendeeRoute({
         drawerSegment: "crew",
         drawerDetailSegment: "CRW-12",
-        drawerTabSegment: "notes",
+        drawerTabSegment: "remarks",
       }),
     ).toEqual({
       guestlistSlug: "crew",
-      drawer: { kind: "attendee", displayId: "CRW-12", tab: "notes" },
+      drawer: { kind: "attendee", displayId: "CRW-12", tab: "remarks" },
     });
   });
 

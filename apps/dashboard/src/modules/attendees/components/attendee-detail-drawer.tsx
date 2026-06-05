@@ -162,7 +162,7 @@ export const AttendeeDetailDrawer = ({
           items: permissions.canViewAssignedItems
             ? assignedItemGroupCount
             : null,
-          notes: permissions.canViewAttendeeRemarks
+          remarks: permissions.canViewAttendeeRemarks
             ? attendee.remarks.length
             : null,
           activity: permissions.canViewActivity ? activity.totalCount : null,

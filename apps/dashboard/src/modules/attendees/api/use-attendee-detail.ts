@@ -5,8 +5,8 @@ import type { ResultOf } from "@/lib/graphql";
 export type AttendeeDetailRecord = NonNullable<
   ResultOf<typeof AttendeeQuery>["attendee"]
 > & {
-  notes: NonNullable<
-    NonNullable<ResultOf<typeof AttendeeQuery>["attendee"]>["notes"]
+  remarks: NonNullable<
+    NonNullable<ResultOf<typeof AttendeeQuery>["attendee"]>["remarks"]
   >;
   relatedAttendees: NonNullable<
     NonNullable<ResultOf<typeof AttendeeQuery>["attendee"]>["relatedAttendees"]

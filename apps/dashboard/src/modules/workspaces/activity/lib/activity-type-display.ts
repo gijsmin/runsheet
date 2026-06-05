@@ -89,9 +89,9 @@ export const activityTypeLabel = (type: string): string => {
     case "attendee.restored":
       return "Restored an attendee";
     case "attendee.remark_added":
-      return "Added a note";
+      return "Added a remark";
     case "attendee.remark_updated":
-      return "Updated a note";
+      return "Updated a remark";
     case "attendee.related_added":
       return "Linked a related attendee";
     case "attendee.related_removed":

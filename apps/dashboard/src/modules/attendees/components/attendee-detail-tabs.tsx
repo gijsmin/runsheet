@@ -90,7 +90,7 @@ export const AttendeeDetailTabs = ({
           >
             <span className="inline-flex items-center gap-1.5">
               {t(TAB_LABEL_KEY[tab])}
-              {tab === "notes" ? (
+              {tab === "remarks" ? (
                 <LockIcon
                   className="size-3 text-text-3"
                   aria-label={t("attendees.remarks.internalOnlyAria")}

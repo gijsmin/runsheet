@@ -33,7 +33,7 @@ export {
   createAttendeeRemarkInputSchema,
   type UpdateAttendeeRemarkInput,
   updateAttendeeRemarkInputSchema,
-} from "./attendees/notes";
+} from "./attendees/remarks";
 export {
   attendeeEmailSchema,
   attendeeNameSchema,

@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent } from "storybook/test";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
+import { AttendeeAccessLimitedState } from "@/modules/attendees/components/attendee-detail-drawer/access-limited-state";
 import { AttendeeRemarksTab } from "@/modules/attendees/components/attendee-remarks-tab";
 
-type AttendeeRemark = AttendeeDetailRecord["notes"][number];
+type AttendeeRemark = AttendeeDetailRecord["remarks"][number];
 
 // Fixed "now" so "Today" timestamps render deterministically against the PNGs.
 const NOW = new Date("2026-06-15T15:00:00.000Z");
@@ -25,7 +26,7 @@ const author = (
   pendingEmailChange: null,
 });
 
-const makeNote = (note: {
+const makeRemark = (remark: {
   id: string;
   body: string;
   first: string;
@@ -34,15 +35,15 @@ const makeNote = (note: {
   createdAt: string;
   updatedAt?: string;
 }): AttendeeRemark => ({
-  id: note.id,
-  body: note.body,
-  createdBy: author(`user_${note.id}`, note.first, note.last),
-  createdByTitle: note.title,
-  createdAt: note.createdAt,
-  updatedAt: note.updatedAt ?? note.createdAt,
+  id: remark.id,
+  body: remark.body,
+  createdBy: author(`user_${remark.id}`, remark.first, remark.last),
+  createdByTitle: remark.title,
+  createdAt: remark.createdAt,
+  updatedAt: remark.updatedAt ?? remark.createdAt,
 });
 
-const ANA = makeNote({
+const ANA = makeRemark({
   id: "ana",
   first: "Ana",
   last: "Reyes",
@@ -51,7 +52,7 @@ const ANA = makeNote({
   createdAt: "2026-06-15T14:08:00.000Z",
 });
 
-const DANIEL = makeNote({
+const DANIEL = makeRemark({
   id: "daniel",
   first: "Daniel",
   last: "Park",
@@ -61,7 +62,7 @@ const DANIEL = makeNote({
   updatedAt: "2026-06-13T17:10:00.000Z",
 });
 
-const JULES = makeNote({
+const JULES = makeRemark({
   id: "jules",
   first: "Jules",
   last: "Renner",
@@ -70,7 +71,7 @@ const JULES = makeNote({
   createdAt: "2026-06-14T10:32:00.000Z",
 });
 
-const MIA_LONG = makeNote({
+const MIA_LONG = makeRemark({
   id: "mia",
   first: "Mia",
   last: "Chen",
@@ -79,18 +80,18 @@ const MIA_LONG = makeNote({
   createdAt: "2026-06-15T09:12:00.000Z",
 });
 
-const THREE_NOTES = [ANA, DANIEL, JULES];
+const THREE_REMARKS = [ANA, DANIEL, JULES];
 
 const meta = {
-  title: "Dashboard/Attendees/AttendeeRemarksTab",
+  title: "AttendeeDetail/Remarks",
   component: AttendeeRemarksTab,
   args: {
-    notes: THREE_NOTES,
+    remarks: THREE_REMARKS,
     canManage: true,
     now: NOW,
-    addNote: fn(() => Promise.resolve({})),
-    updateNote: fn(() => Promise.resolve({})),
-    deleteNote: fn(() => Promise.resolve({})),
+    addRemark: fn(() => Promise.resolve({})),
+    updateRemark: fn(() => Promise.resolve({})),
+    deleteRemark: fn(() => Promise.resolve({})),
     onChanged: fn(),
   },
   decorators: [
@@ -111,11 +112,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Editable list with composer — matches `notes-list.png`. */
-export const Default: Story = {
+export const EditableList: Story = {
   play: async ({ canvas }) => {
-    // The composer is present and "Add note" is disabled while empty.
+    // The composer is present and "Add remark" is disabled while empty.
     await expect(
-      canvas.getByRole("button", { name: "Add note" }),
+      canvas.getByRole("button", { name: "Add remark" }),
     ).toBeDisabled();
     // Author identity, title, and an "Edited" pill render.
     await expect(canvas.getByText("Ana Reyes")).toBeVisible();
@@ -124,13 +125,13 @@ export const Default: Story = {
   },
 };
 
-/** Empty state with "Add the first note" — matches `list-empty.png`. */
+/** Empty state with "Add the first remark" — matches `list-empty.png`. */
 export const Empty: Story = {
-  args: { notes: [] },
+  args: { remarks: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No internal notes yet")).toBeVisible();
+    await expect(canvas.getByText("No remarks yet")).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: "Add the first note" }),
+      canvas.getByRole("button", { name: "Add the first remark" }),
     ).toBeVisible();
   },
 };
@@ -140,34 +141,54 @@ export const ReadOnly: Story = {
   args: { canManage: false },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText("You have read-only access to internal notes."),
+      canvas.getByText("You have read-only access to attendee remarks."),
     ).toBeVisible();
-    // No composer textarea and no Add note action for view-only viewers.
+    // No composer textarea and no Add remark action for view-only viewers.
     await expect(canvas.queryByRole("textbox")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: "Add note" })).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Add remark" }),
+    ).toBeNull();
   },
 };
 
-/** A note opened into inline edit (Delete · Cancel · Save) — matches `inline-edit.png`. */
+/** A remark opened into inline edit (Delete · Cancel · Save) — matches `inline-edit.png`. */
 export const InlineEdit: Story = {
   play: async ({ canvas }) => {
-    // Open edit on the second note (Daniel Park) via its reveal-on-hover control.
-    const [, secondEdit] = canvas.getAllByRole("button", { name: "Edit note" });
-    if (!secondEdit) throw new Error("expected a second editable note");
+    // Open edit on the second remark (Daniel Park) via its reveal-on-hover control.
+    const [, secondEdit] = canvas.getAllByRole("button", {
+      name: "Edit remark",
+    });
+    if (!secondEdit) throw new Error("expected a second editable remark");
     await userEvent.click(secondEdit);
     // Save and Delete are unique to the edit footer (the composer uses "Add
-    // note"); their presence confirms inline edit opened.
+    // remark"); their presence confirms inline edit opened.
     await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Delete" })).toBeVisible();
   },
 };
 
-/** Long/multiple notes with a "Show more" clamp — matches `long-list.png`. */
+/** Long/multiple remarks with a "Show more" clamp — matches `long-list.png`. */
 export const LongList: Story = {
-  args: { notes: [MIA_LONG, ANA, DANIEL, JULES] },
+  args: { remarks: [MIA_LONG, ANA, DANIEL, JULES] },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Show more" }),
     ).toBeVisible();
+  },
+};
+
+/**
+ * Remarks are internal-only: a viewer without `attendee.remarks.view` (and any
+ * external/portal viewer, who never reaches this surface) gets the access-limited
+ * body instead of remark content — no authors, bodies, counts, or composer.
+ */
+export const HiddenForExternal: Story = {
+  render: () => <AttendeeAccessLimitedState kind="remarks" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You can't view remarks")).toBeVisible();
+    await expect(canvas.queryByText("Ana Reyes")).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Add remark" }),
+    ).toBeNull();
   },
 };

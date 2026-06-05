@@ -11,7 +11,7 @@ import {
   attendeeRemarkFieldResolvers,
   relatedAttendeeFieldResolvers,
 } from "./fields";
-import { createAttendeeRemarkResolver } from "./mutations/add-attendee-remark";
+import { createAttendeeRemarkResolver } from "./mutations/create-attendee-remark";
 import { addRelatedAttendeeResolver } from "./mutations/add-related-attendee";
 import { approveAssignedItemsResolver } from "./mutations/approve-assigned-items";
 import { approveAttendeeResolver } from "./mutations/approve-attendee";

@@ -286,14 +286,14 @@ export const roles = {
           label: "Change attendee guestlist",
           description: "Move attendees between guestlists.",
         },
-        notes: {
+        remarks: {
           view: {
-            label: "View attendee notes",
-            description: "See internal notes on attendees.",
+            label: "View attendee remarks",
+            description: "See internal remarks on attendees.",
           },
           manage: {
-            label: "Manage attendee notes",
-            description: "Add, edit, and remove internal notes on attendees.",
+            label: "Manage attendee remarks",
+            description: "Add, edit, and remove internal remarks on attendees.",
           },
         },
         related: {

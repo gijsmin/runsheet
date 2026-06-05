@@ -1,49 +1,49 @@
 import { useCallback } from "react";
 import { useMutation } from "urql";
-import { AddAttendeeRemarkMutation } from "@/graphql/mutations/add-attendee-remark";
+import { CreateAttendeeRemarkMutation } from "@/graphql/mutations/create-attendee-remark";
 import { DeleteAttendeeRemarkMutation } from "@/graphql/mutations/delete-attendee-remark";
 import { UpdateAttendeeRemarkMutation } from "@/graphql/mutations/update-attendee-remark";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
 export type CreateAttendeeRemarkInput = VariablesOf<
-  typeof AddAttendeeRemarkMutation
+  typeof CreateAttendeeRemarkMutation
 >["input"];
 export type UpdateAttendeeRemarkInput = VariablesOf<
   typeof UpdateAttendeeRemarkMutation
 >["input"];
 
 /**
- * Attendee Notes-tab mutations. Each returns the updated `Attendee` (so the
- * drawer's notes collection patches in place) and throws an `AppError` on
+ * Attendee Remarks-tab mutations. Each returns the updated `Attendee` (so the
+ * drawer's remarks collection patches in place) and throws an `AppError` on
  * failure; the consuming surface maps it to `toast.error`.
  */
 export const useAttendeeRemarkMutations = () => {
-  const [, addNote] = useMutation(AddAttendeeRemarkMutation);
-  const [, updateNote] = useMutation(UpdateAttendeeRemarkMutation);
-  const [, deleteNote] = useMutation(DeleteAttendeeRemarkMutation);
+  const [, addRemark] = useMutation(CreateAttendeeRemarkMutation);
+  const [, updateRemark] = useMutation(UpdateAttendeeRemarkMutation);
+  const [, deleteRemark] = useMutation(DeleteAttendeeRemarkMutation);
 
   return {
     createAttendeeRemark: useCallback(
       (attendeeId: string, input: CreateAttendeeRemarkInput) =>
-        addNote({ attendeeId, input }).then(
+        addRemark({ attendeeId, input }).then(
           unwrapMutationPayload((data) => data?.createAttendeeRemark),
         ),
-      [addNote],
+      [addRemark],
     ),
     updateAttendeeRemark: useCallback(
       (remarkId: string, input: UpdateAttendeeRemarkInput) =>
-        updateNote({ remarkId, input }).then(
+        updateRemark({ remarkId, input }).then(
           unwrapMutationPayload((data) => data?.updateAttendeeRemark),
         ),
-      [updateNote],
+      [updateRemark],
     ),
     deleteAttendeeRemark: useCallback(
       (remarkId: string) =>
-        deleteNote({ remarkId }).then(
+        deleteRemark({ remarkId }).then(
           unwrapMutationPayload((data) => data?.deleteAttendeeRemark),
         ),
-      [deleteNote],
+      [deleteRemark],
     ),
   };
 };
