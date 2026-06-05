@@ -28,13 +28,6 @@ export {
   parseAttendeeDisplayId,
 } from "./attendees/display-id";
 export {
-  attendeeRemarkBodySchema,
-  type CreateAttendeeRemarkInput,
-  createAttendeeRemarkInputSchema,
-  type UpdateAttendeeRemarkInput,
-  updateAttendeeRemarkInputSchema,
-} from "./attendees/remarks";
-export {
   attendeeEmailSchema,
   attendeeNameSchema,
 } from "./attendees/primitives";
@@ -45,6 +38,13 @@ export {
   attendeeRelationTypeKeys,
   relationTypeSchema,
 } from "./attendees/relations";
+export {
+  attendeeRemarkBodySchema,
+  type CreateAttendeeRemarkInput,
+  createAttendeeRemarkInputSchema,
+  type UpdateAttendeeRemarkInput,
+  updateAttendeeRemarkInputSchema,
+} from "./attendees/remarks";
 export {
   type CreateAttendeeInput,
   createAttendeeInputSchema,

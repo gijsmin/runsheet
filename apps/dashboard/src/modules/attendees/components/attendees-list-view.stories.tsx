@@ -199,7 +199,7 @@ const DETAIL_ATTENDEE: AttendeeDetailRecord = {
       customField: COMPANY_FIELD,
     },
   ],
-  notes: [],
+  remarks: [],
   relatedAttendees: [],
   assignedItems: makeAssignedItems(0),
 };
@@ -257,7 +257,7 @@ const ASSIGNED_ITEM_MUTATIONS = {
   removeAssignedItem: okMutation,
 } as unknown as AttendeeDetailDrawerProps["assignedItemMutations"];
 
-const NOTE_MUTATIONS = {
+const REMARK_MUTATIONS = {
   createAttendeeRemark: okMutation,
   updateAttendeeRemark: okMutation,
   deleteAttendeeRemark: okMutation,
@@ -303,7 +303,7 @@ const makeDetailPane = (attendee: AttendeeDetailRecord) => (
     }}
     mutations={DETAIL_MUTATIONS}
     assignedItemMutations={ASSIGNED_ITEM_MUTATIONS}
-    remarkMutations={NOTE_MUTATIONS}
+    remarkMutations={REMARK_MUTATIONS}
     relatedMutations={RELATED_MUTATIONS}
     onClose={fn()}
     onChanged={fn()}

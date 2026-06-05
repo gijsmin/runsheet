@@ -121,7 +121,7 @@ const makeAttendee = (
       customField: DIET_FIELD,
     },
   ],
-  notes: [],
+  remarks: [],
   relatedAttendees: [],
   assignedItems: [],
   ...overrides,
@@ -151,7 +151,7 @@ const ASSIGNED_ITEM_MUTATIONS = {
   removeAssignedItem: okMutation,
 } as unknown as AttendeeDetailDrawerProps["assignedItemMutations"];
 
-const NOTE_MUTATIONS = {
+const REMARK_MUTATIONS = {
   createAttendeeRemark: okMutation,
   updateAttendeeRemark: okMutation,
   deleteAttendeeRemark: okMutation,
@@ -226,7 +226,7 @@ const COUNTED_ASSIGNED_ITEMS: AttendeeDetailRecord["assignedItems"] = [
   },
 ];
 
-const COUNTED_NOTES: AttendeeDetailRecord["notes"] = [
+const COUNTED_REMARKS: AttendeeDetailRecord["remarks"] = [
   {
     id: "note_ops",
     body: "Needs early load-in access.",
@@ -524,7 +524,7 @@ const makeDesignAttendee = (
     ],
     relatedAttendees: DESIGN_RELATED,
     assignedItems: DESIGN_ASSIGNED_ITEMS,
-    notes: [COUNTED_NOTES[0]] as AttendeeDetailRecord["notes"],
+    remarks: [COUNTED_REMARKS[0]] as AttendeeDetailRecord["remarks"],
     ...overrides,
   });
 
@@ -548,7 +548,7 @@ const meta = {
     activity: EMPTY_ACTIVITY,
     mutations: MUTATIONS,
     assignedItemMutations: ASSIGNED_ITEM_MUTATIONS,
-    remarkMutations: NOTE_MUTATIONS,
+    remarkMutations: REMARK_MUTATIONS,
     relatedMutations: RELATED_MUTATIONS,
     onClose: fn(),
     onChanged: fn(),
@@ -751,7 +751,7 @@ export const WithCountBadges: Story = {
   args: {
     attendee: makeAttendee({
       assignedItems: COUNTED_ASSIGNED_ITEMS,
-      notes: COUNTED_NOTES,
+      remarks: COUNTED_REMARKS,
     }),
     activity: {
       ...EMPTY_ACTIVITY,
@@ -761,31 +761,31 @@ export const WithCountBadges: Story = {
 };
 
 /** Notes tab: compact composer and internal notes styled like operational rows. */
-export const Notes: Story = {
+export const Remarks: Story = {
   args: {
-    activeTab: "notes",
+    activeTab: "remarks",
     attendee: makeAttendee({
-      notes: COUNTED_NOTES,
+      remarks: COUNTED_REMARKS,
     }),
   },
   parameters: {
     app: {
       route:
-        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/notes",
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/remarks",
       permissions: ALL_ATTENDEE_PERMISSIONS,
     },
   },
 };
 
 /** Notes tab empty state mirrors the NoNotes design panel. */
-export const NotesEmpty: Story = {
+export const RemarksEmpty: Story = {
   args: {
-    activeTab: "notes",
+    activeTab: "remarks",
   },
   parameters: {
     app: {
       route:
-        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/notes",
+        "/demo/events/mainstage-fest-2026/attendees/mainstage-crew/CRW-1248/remarks",
       permissions: ALL_ATTENDEE_PERMISSIONS,
     },
   },

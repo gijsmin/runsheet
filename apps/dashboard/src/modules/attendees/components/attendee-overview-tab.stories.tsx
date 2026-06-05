@@ -262,7 +262,7 @@ const makeAttendee = (
     { id: "val_role", value: "Stage Manager", customField: ROLE_FIELD },
     { id: "val_diet", value: "vegetarian", customField: DIET_FIELD },
   ],
-  notes: [],
+  remarks: [],
   relatedAttendees: RELATED,
   assignedItems: [],
   ...overrides,

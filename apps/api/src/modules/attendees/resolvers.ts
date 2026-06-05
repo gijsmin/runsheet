@@ -11,13 +11,13 @@ import {
   attendeeRemarkFieldResolvers,
   relatedAttendeeFieldResolvers,
 } from "./fields";
-import { createAttendeeRemarkResolver } from "./mutations/create-attendee-remark";
 import { addRelatedAttendeeResolver } from "./mutations/add-related-attendee";
 import { approveAssignedItemsResolver } from "./mutations/approve-assigned-items";
 import { approveAttendeeResolver } from "./mutations/approve-attendee";
 import { assignItemResolver } from "./mutations/assign-item";
 import { changeAttendeeGuestlistResolver } from "./mutations/change-attendee-guestlist";
 import { createAttendeeResolver } from "./mutations/create-attendee";
+import { createAttendeeRemarkResolver } from "./mutations/create-attendee-remark";
 import { declineAssignedItemsResolver } from "./mutations/decline-assigned-items";
 import { declineAttendeeResolver } from "./mutations/decline-attendee";
 import { deleteAttendeeResolver } from "./mutations/delete-attendee";
