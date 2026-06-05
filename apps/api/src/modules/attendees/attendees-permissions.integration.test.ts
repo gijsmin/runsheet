@@ -19,7 +19,7 @@ import { seedSystemData } from "@/modules/seed-data/system";
 /**
  * Permission + workspace/event isolation coverage (spec 0029 §Test Plan; Tasks
  * 06/07/08). Proves: every attendee query/mutation is rejected without the
- * required event-scoped key (FORBIDDEN); per-field reads (`notes`/`related`/
+ * required event-scoped key (FORBIDDEN); per-field reads (`remarks`/`related`/
  * assigned items/activity) need their own keys even when `attendee.view` is granted; the
  * ownership chain rejects cross-workspace/event access with FORBIDDEN (not a
  * NOT_FOUND/INVALID leak); and archived-event mutations are rejected.
@@ -38,7 +38,7 @@ const ATTENDEE = /* GraphQL */ `
   query A($id: ID!) { attendee(id: $id) { id } }
 `;
 const ATTENDEE_NOTES = /* GraphQL */ `
-  query AN($id: ID!) { attendee(id: $id) { id notes { id } } }
+  query AN($id: ID!) { attendee(id: $id) { id remarks { id } } }
 `;
 const ATTENDEE_RELATED = /* GraphQL */ `
   query AR($id: ID!) { attendee(id: $id) { id relatedAttendees { id } } }
@@ -213,13 +213,13 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
     expectGraphQLErrorCode(body, "FORBIDDEN");
   });
 
-  it("allows attendee.view but denies notes/related/assigned-items/activity per-field for check-in staff", async () => {
+  it("allows attendee.view but denies remarks/related/assigned-items/activity per-field for check-in staff", async () => {
     const viewer = await seedAttendeeViewer(testApp, fixture, "checkin_staff");
 
     // attendee.view succeeds.
     expectNoGraphQLErrors(await run(ATTENDEE, { id: attendeeId }, viewer.auth));
 
-    // notes.view / related.view / item.view / activity.view are not granted by check-in staff.
+    // remarks.view / related.view / item.view / activity.view are not granted by check-in staff.
     expectGraphQLErrorCode(
       await run(ATTENDEE_NOTES, { id: attendeeId }, viewer.auth),
       "FORBIDDEN",
@@ -285,7 +285,7 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
     );
   });
 
-  it("lets an event-manager viewer read notes/related/assigned-items/activity", async () => {
+  it("lets an event-manager viewer read remarks/related/assigned-items/activity", async () => {
     const viewer = await seedAttendeeViewer(testApp, fixture, "event_manager");
     expectNoGraphQLErrors(
       await run(ATTENDEE_NOTES, { id: attendeeId }, viewer.auth),

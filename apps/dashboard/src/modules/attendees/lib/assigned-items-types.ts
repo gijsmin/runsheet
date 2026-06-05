@@ -191,10 +191,16 @@ export type AssignedItemsSummary = {
 /** An event date option for the date selector. */
 export type EventDateOption = {
   id: string;
-  /** Short label, e.g. "Sat Jun 20" or a named date. */
+  /** Full accessible label, e.g. "Fri Jun 21" or a named date. */
   label: string;
   /** Optional secondary label, e.g. "Saturday" / "Load-in". */
   sublabel?: string | null;
+  /** Short uppercased weekday for the chip/grid, e.g. "FRI" (null for named dates). */
+  weekday?: string | null;
+  /** Compact day label for the chip/grid, e.g. "21 Jun" (falls back to `label`). */
+  dayLabel?: string | null;
+  /** Whether this is a show day (drives the many-date "Show days" filter). */
+  isShowDay?: boolean;
 };
 
 /** A preset multi-date range (e.g. "Full weekend", "Full event"). */

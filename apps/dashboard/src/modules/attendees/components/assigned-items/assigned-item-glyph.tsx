@@ -15,7 +15,7 @@ export const AssignedItemGlyph = ({
 }: {
   icon: string | null | undefined;
   color: string | null | undefined;
-  size?: 22 | 26 | 28 | 30 | undefined;
+  size?: 22 | 26 | 28 | 30 | 40 | undefined;
   className?: string | undefined;
 }) => {
   const itemColor = color ?? "#5E6AD2";

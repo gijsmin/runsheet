@@ -734,11 +734,11 @@ Reports may include:
 - Check-in totals
 - Activity history
 
-## Internal Note
+## Remark
 
-An internal note is a note visible only to internal workspace users with the right permissions.
+A remark (formerly "internal note") is internal-only text on an attendee, visible only to internal workspace users with the right permissions (`attendee.remarks.view` / `attendee.remarks.manage`).
 
-Internal notes are not visible to partner contacts or attendees unless explicitly supported by a future feature.
+Remarks are not visible to partner contacts or attendees unless explicitly supported by a future feature.
 
 ## Related Attendee
 

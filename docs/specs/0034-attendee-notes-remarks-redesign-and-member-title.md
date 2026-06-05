@@ -1,7 +1,11 @@
-# Attendee Notes redesign + workspace-member title
+# Attendee Remarks redesign + workspace-member title
 
-> Product label is "Notes" / "Internal Notes". "Remarks" (in this spec's slug and
-> any older docs) is a legacy alias only — never a visible label.
+> The feature was subsequently renamed from "Notes" to **Remarks** (entity
+> `AttendeeRemark`, table `attendee_remarks`, permissions `attendee.remarks.*`,
+> mutations `createAttendeeRemark` / `updateAttendeeRemark` /
+> `deleteAttendeeRemark`, tab + section title "Remarks"). Older "Notes" wording
+> below and in the spec slug is the original as-built record; "Remarks" is the
+> canonical visible label. See `docs/domains/attendees.md` § Remark.
 
 ## Status
 
@@ -11,8 +15,8 @@ in progress
 
 The attendee detail drawer already has a working internal Notes tab (spec 0029):
 DB table `attendee_notes`, the `addAttendeeNote` / `updateAttendeeNote` /
-`deleteAttendeeNote` mutations, and a backend `attendee.notes.view` /
-`attendee.notes.manage` permission gate at the note field resolver. New visual
+`deleteAttendeeNote` mutations, and a backend `attendee.remarks.view` /
+`attendee.remarks.manage` permission gate at the note field resolver. New visual
 designs (`docs/designs/attendees/notes/*.png`) rename the tab to "Notes /
 Remarks" and add a richer, internal-only presentation: a lock-badged header with
 a note count, a composer with a "Visible to your team only" footer, and author
@@ -66,12 +70,12 @@ free-text **title** to workspace memberships and surfaces it on notes.
 - `AttendeeNote.createdByTitle: String` — field resolver loads the author's
   membership in the note's workspace via
   `ctx.loaders.workspaceMembershipByUserAndWorkspace` and returns its title.
-  Inherits the existing `attendee.notes.view` gate.
+  Inherits the existing `attendee.remarks.view` gate.
 
 ## Permissions
 
 - `workspace.members.update` (workspace-scoped) — set/clear member title.
-- `attendee.notes.view` / `attendee.notes.manage` (event-scoped) — unchanged;
+- `attendee.remarks.view` / `attendee.remarks.manage` (event-scoped) — unchanged;
   still gate note read and add/edit/delete.
 
 ## Activity Log

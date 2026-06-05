@@ -1,21 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import {
   type AssignmentDateOption,
   AssignmentDateQuantities,
 } from "@/modules/attendees/components/assigned-items/assignment-date-quantities";
 
 const TWO_DATES: AssignmentDateOption[] = [
-  { id: "d1", label: "Sat Jun 20" },
-  { id: "d2", label: "Sun Jun 21" },
+  { id: "d1", label: "Fri 21 Jun", weekday: "FRI", dayLabel: "21 Jun" },
+  { id: "d2", label: "Sun 23 Jun", weekday: "SUN", dayLabel: "23 Jun" },
 ];
 
 const MANY_DATES: AssignmentDateOption[] = Array.from(
   { length: 9 },
   (_, index) => ({
     id: `d${index}`,
-    label: `Day ${index + 1} · Jun ${10 + index}`,
+    label: `Day ${index + 1}`,
+    weekday: ["FRI", "SAT", "SUN"][index % 3] ?? "MON",
+    dayLabel: `${10 + index} Jun`,
   }),
 );
 
@@ -45,7 +47,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[min(24rem,calc(100vw-2rem))]">
+      <div className="w-[min(28rem,calc(100vw-2rem))]">
         <Story />
       </div>
     ),
@@ -57,22 +59,22 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Compact per-date rows — one quantity input per selected date (no card). */
+/** Bordered per-date rows (weekday · day + stepper) closed by a total row. */
 export const Rows: Story = {
   render: () => <Harness dates={TWO_DATES} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Sat Jun 20")).toBeInTheDocument();
-    await expect(canvas.getByText("Sun Jun 21")).toBeInTheDocument();
+    await expect(canvas.getByText("21 Jun")).toBeInTheDocument();
+    await expect(canvas.getByText("23 Jun")).toBeInTheDocument();
+    await expect(canvas.getByText("2 dates")).toBeInTheDocument();
+    await expect(canvas.getByText("2 total")).toBeInTheDocument();
   },
 };
 
-/** Many dates — a filter narrows the per-date rows so they never become a wall. */
-export const ManyDatesFilter: Story = {
+/** Many dates — the rows stay height-constrained and scroll. */
+export const ManyDates: Story = {
   render: () => <Harness dates={MANY_DATES} />,
   play: async ({ canvas }) => {
-    const filter = canvas.getByPlaceholderText(/filter dates/i);
-    await userEvent.type(filter, "Day 3");
-    await expect(canvas.getByText(/Day 3/)).toBeInTheDocument();
-    await expect(canvas.queryByText(/Day 1 /)).not.toBeInTheDocument();
+    await expect(canvas.getByText("9 dates")).toBeInTheDocument();
+    await expect(canvas.getByText("9 total")).toBeInTheDocument();
   },
 };

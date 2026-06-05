@@ -58,9 +58,6 @@ export const OVERVIEW_PREVIEW_ROW_CAP = 5;
 /** Date control switches from chips to a searchable dropdown above this count. */
 export const DATE_CHIP_MAX = 5;
 
-/** Multi-date assign preview shows this many dates before "+N more". */
-export const MULTI_DATE_PREVIEW_CAP = 5;
-
 /** Inspect dialog shows this many individual copies before "Show more". */
 export const INSPECT_COPY_PREVIEW_CAP = 10;
 

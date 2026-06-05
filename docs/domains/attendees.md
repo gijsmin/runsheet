@@ -230,13 +230,13 @@ Examples:
 
 Related attendees help users understand operational context between people.
 
-## Internal Note
+## Remark
 
-An internal note is text added by an internal workspace user.
+A remark is internal-only text added by an internal workspace user (the product term for what was previously called an "internal note"; entity `AttendeeRemark`, table `attendee_remarks`).
 
-Internal notes are for the event team and should not be visible to portal users or attendees unless a future feature explicitly allows it. They are surfaced only in the attendee detail "Notes" tab (section title "Internal Notes"), which is gated by `attendee.notes.view`; they are never included in briefing pages, communications, exports, the order portal, or any attendee-facing surface. "Remarks" survives only as a legacy/API alias, never as the visible product label.
+Remarks are for the event team and must not be visible to portal users or attendees unless a future feature explicitly allows it. They are surfaced only in the attendee detail "Remarks" tab (section title "Remarks"), which is gated by `attendee.remarks.view`; they are never included in briefing pages, communications, exports, the order portal, or any attendee-facing surface. "Notes" is no longer a visible product label for this feature; "remark(s)" is canonical.
 
-Each note shows its author and the author's workspace-member **title** (job title / team) at read time. The title is display-only metadata resolved from the author's current workspace membership — see `docs/domains/users-roles-and-permissions.md` — and is never stored on the note. If the author has no title or has left the workspace, the line is omitted.
+Each remark shows its author and the author's workspace-member **title** (job title / team) at read time. The title is display-only metadata resolved from the author's current workspace membership — see `docs/domains/users-roles-and-permissions.md` — and is never stored on the remark. If the author has no title or has left the workspace, the line is omitted.
 
 ## Source
 
@@ -334,7 +334,7 @@ Additional data:
 - Email
 - Custom field values
 - Assigned items
-- Internal notes
+- Remarks
 - Related attendees
 
 The attendee status defaults to Approved for internal creation, unless event or guestlist policy explicitly overrides it. Portal submissions default to Pending unless the order's `approval_mode` is auto-approval (see [Orders domain](orders.md)).
@@ -367,7 +367,7 @@ Updates may include:
 - Guestlist
 - Custom field values
 - Assigned items
-- Internal notes
+- Remarks
 - Related attendees
 - Approval state
 
@@ -467,7 +467,7 @@ Internal users with `attendee.update` may edit attendees after the attendee has 
 - Item assignment state is separate from attendee status.
 - Attendees created through an order portal should be connected to that order.
 - Portal users can only access attendees connected to their order.
-- Internal notes are not visible to portal users by default.
+- Remarks are not visible to portal users by default.
 - A briefing code is issued at attendee creation. Implementations store `briefing_token_hash`, not the raw code.
 - Issued items must not be silently removed.
 - Attendee data must not leak across workspaces.
@@ -495,8 +495,8 @@ A user can view or manage attendees if:
 - attendee.approve
 - attendee.decline
 - attendee.change_guestlist
-- attendee.notes.view
-- attendee.notes.manage
+- attendee.remarks.view
+- attendee.remarks.manage
 - attendee.related.view
 - attendee.related.manage
 - attendee.activity.view
@@ -910,7 +910,7 @@ The attendee detail view should show:
 - Sticky custom fields prominently
 - Assigned items
 - Related attendees
-- Internal notes
+- Remarks
 - Check-in state
 - Briefing access
 - Order origin where applicable
@@ -972,7 +972,7 @@ Reports may summarize attendees by:
 - Never delete custom field values silently when moving guestlists.
 - Never silently remove issued items.
 - Never rely only on frontend validation.
-- Internal notes must not be visible to portal users by default.
+- Remarks must not be visible to portal users by default.
 - Sensitive attendee fields may require additional permissions in the future.
 - Attendee changes should be auditable.
 
@@ -990,8 +990,8 @@ Suggested activity log entries (canonical strings in [activity.md](activity.md))
 - `attendee.restored`
 - `checkin.performed`
 - `checkin.undone`
-- `attendee.note_added`
-- `attendee.note_updated`
+- `attendee.remark_added`
+- `attendee.remark_updated`
 - `attendee.related_added`
 - `attendee.related_removed`
 - `attendee.custom_field_value_updated`
@@ -1014,6 +1014,6 @@ Activity should include:
 ## Open Questions
 
 - Future: Should related attendees support custom relation types?
-- Future: Should internal notes support mentions or attachments?
+- Future: Should remarks support mentions or attachments?
 - Future: Should preserved hidden custom field values be visible in an advanced history view?
 - Future: Should soft duplicate detection be added (and if so, based on name, email, or a combination)?

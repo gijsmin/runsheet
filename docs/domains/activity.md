@@ -859,8 +859,8 @@ Reserved for future attendee specs. None recorded in MVP.
 - attendee.declined
 - attendee.deleted
 - attendee.restored
-- attendee.note_added
-- attendee.note_updated
+- attendee.remark_added
+- attendee.remark_updated
 - attendee.related_added
 - attendee.related_removed
 - attendee.custom_field_value_updated

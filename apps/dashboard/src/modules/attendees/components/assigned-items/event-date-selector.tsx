@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@runsheet/ui/components/ui/popover";
 import { cn } from "@runsheet/ui/lib/utils";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DATE_CHIP_MAX } from "@/modules/attendees/lib/assigned-items-constants";
 import type {
@@ -22,11 +22,12 @@ type DateSelectorProps = {
 };
 
 /**
- * Adaptive event-date control. Options come only from the item's valid dates:
+ * Single-select event-date control (inline editor). Options come only from the
+ * item's valid dates:
  * - 0 dates → renders nothing (caller hides the Date field).
  * - 1 date → read-only chip.
- * - 2–5 dates → chips (single-select for edit, multi-select for assign).
- * - >5 dates → searchable dropdown / multi-select with optional range presets.
+ * - 2–5 dates → chips.
+ * - >5 dates → searchable dropdown.
  */
 export const EventDateSelectorSingle = ({
   dates,
@@ -42,7 +43,7 @@ export const EventDateSelectorSingle = ({
 
   if (dates.length === 1) {
     const only = dates[0];
-    return only ? <ReadOnlyDateChip label={only.label} /> : null;
+    return only ? <ReadOnlyDateChip date={only} /> : null;
   }
 
   if (dates.length <= DATE_CHIP_MAX) {
@@ -51,7 +52,7 @@ export const EventDateSelectorSingle = ({
         {dates.map((date) => (
           <DateChip
             key={date.id}
-            label={date.label}
+            date={date}
             selected={value === date.id}
             disabled={disabled}
             onClick={() => onChange(value === date.id ? null : date.id)}
@@ -74,13 +75,20 @@ export const EventDateSelectorSingle = ({
   );
 };
 
+/**
+ * Multi-select event-date control (assign dialog). Renders inline (never a
+ * popover):
+ * - 0 dates → renders nothing.
+ * - 1 date → read-only chip.
+ * - 2–5 dates → chips.
+ * - >5 dates → searchable grid with All / Show days / Clear and a selected count.
+ */
 export const EventDateSelectorMulti = ({
   dates,
-  ranges,
   disabled,
   value,
   onChange,
-}: DateSelectorProps & {
+}: Omit<DateSelectorProps, "ranges"> & {
   value: readonly string[];
   onChange: (next: string[]) => void;
 }) => {
@@ -88,7 +96,7 @@ export const EventDateSelectorMulti = ({
 
   if (dates.length === 1) {
     const only = dates[0];
-    return only ? <ReadOnlyDateChip label={only.label} /> : null;
+    return only ? <ReadOnlyDateChip date={only} /> : null;
   }
 
   const toggle = (id: string) =>
@@ -102,7 +110,7 @@ export const EventDateSelectorMulti = ({
         {dates.map((date) => (
           <DateChip
             key={date.id}
-            label={date.label}
+            date={date}
             selected={value.includes(date.id)}
             disabled={disabled}
             onClick={() => toggle(date.id)}
@@ -113,56 +121,220 @@ export const EventDateSelectorMulti = ({
   }
 
   return (
-    <DateDropdown
+    <DateGrid
       dates={dates}
-      ranges={ranges}
       disabled={disabled}
-      selected={value}
-      multi
+      value={value}
       onToggle={toggle}
+      onSelectAll={() => onChange(dates.map((date) => date.id))}
+      onSelectShowDays={() =>
+        onChange(dates.filter((date) => date.isShowDay).map((date) => date.id))
+      }
       onClear={() => onChange([])}
-      onSelectRange={(ids) => onChange(unique([...value, ...ids]))}
     />
   );
 };
 
-/**
- * The lone valid date for an item — non-interactive, but shown in the selected
- * state (it is the date the assignment is on) to match the chip selection.
- */
-const ReadOnlyDateChip = ({ label }: { label: string }) => (
-  <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-brand/35 bg-brand-soft px-3 font-medium text-brand-soft-fg text-sm">
-    <CheckIcon className="size-3" aria-hidden />
-    {label}
+/** Inline searchable date grid for the many-date assign case (matches design). */
+const DateGrid = ({
+  dates,
+  disabled,
+  value,
+  onToggle,
+  onSelectAll,
+  onSelectShowDays,
+  onClear,
+}: {
+  dates: readonly EventDateOption[];
+  disabled?: boolean | undefined;
+  value: readonly string[];
+  onToggle: (id: string) => void;
+  onSelectAll: () => void;
+  onSelectShowDays: () => void;
+  onClear: () => void;
+}) => {
+  const t = useTranslation();
+  const [search, setSearch] = useState("");
+
+  // "Show days" is a selection shortcut, not a visibility filter: the grid
+  // always lists every available date; it just selects the show days.
+  const showDayIds = useMemo(
+    () => dates.filter((date) => date.isShowDay).map((date) => date.id),
+    [dates],
+  );
+  const hasShowDays = showDayIds.length > 0;
+  const showDaysActive =
+    hasShowDays &&
+    value.length === showDayIds.length &&
+    showDayIds.every((id) => value.includes(id));
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return dates;
+    return dates.filter(
+      (date) =>
+        (date.dayLabel ?? date.label).toLowerCase().includes(query) ||
+        (date.weekday ?? "").toLowerCase().includes(query),
+    );
+  }, [dates, search]);
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Full-width search on its own row on mobile; inline (flex-1) from sm up. */}
+        <div className="relative w-full sm:w-auto sm:min-w-40 sm:flex-1">
+          <SearchIcon
+            className="-translate-y-1/2 absolute top-1/2 left-2.5 size-3.5 text-text-3"
+            aria-hidden
+          />
+          <Input
+            value={search}
+            disabled={disabled}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t("attendees.items.findDatePlaceholder")}
+            className="h-9 w-full pl-8"
+          />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          onClick={onSelectAll}
+        >
+          {t("attendees.items.dateAll")}
+        </Button>
+        {hasShowDays ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            aria-pressed={showDaysActive}
+            onClick={onSelectShowDays}
+            className={cn(
+              showDaysActive &&
+                "border-brand/60 bg-brand-soft text-brand-soft-fg hover:bg-brand-soft",
+            )}
+          >
+            {t("attendees.items.dateShowDays")}
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          onClick={onClear}
+        >
+          {t("attendees.items.dateClearShort")}
+        </Button>
+        <span className="ml-auto shrink-0 text-text-3 text-xs">
+          {t("attendees.items.selectedOfCount", {
+            count: value.length,
+            total: dates.length,
+          })}
+        </span>
+      </div>
+
+      {/* Chips hug their label and wrap, so the column count adapts to the date
+          names (short dates pack tight; long named dates take the room they
+          need) instead of being forced into a fixed grid. */}
+      <div className="max-h-44 overflow-y-auto rounded-lg border border-border-2 bg-surface-2 p-1.5 sm:max-h-60">
+        <div className="flex flex-wrap gap-1.5">
+          {visible.map((date) => (
+            <DateChip
+              key={date.id}
+              date={date}
+              selected={value.includes(date.id)}
+              disabled={disabled}
+              onClick={() => onToggle(date.id)}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** The lone valid date for an item — non-interactive, shown selected. */
+const ReadOnlyDateChip = ({ date }: { date: EventDateOption }) => (
+  <span className="inline-flex items-center gap-2 rounded-lg border border-brand/40 bg-brand-soft px-2.5 py-1.5">
+    <CheckSquare selected />
+    {date.weekday ? (
+      <span className="font-mono text-[10px] pt-0.5 text-brand-soft-fg uppercase tracking-wide">
+        {date.weekday}
+      </span>
+    ) : null}
+    <span className="font-medium text-[13px] text-brand-soft-fg">
+      {date.dayLabel ?? date.label}
+    </span>
   </span>
 );
 
+/** Design date chip: checkbox square + mono weekday + compact day label. */
 const DateChip = ({
-  label,
+  date,
   selected,
   disabled,
   onClick,
+  className,
 }: {
-  label: string;
+  date: EventDateOption;
   selected: boolean;
   disabled?: boolean | undefined;
   onClick: () => void;
+  className?: string | undefined;
 }) => (
   <button
     type="button"
     disabled={disabled}
     aria-pressed={selected}
+    aria-label={date.label}
     onClick={onClick}
     className={cn(
-      "inline-flex h-7 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors disabled:opacity-50",
+      "inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 transition-colors disabled:opacity-50",
       selected
-        ? "border-brand/35 bg-brand-soft font-medium text-brand-soft-fg"
-        : "border-border-2 bg-background text-text-2 hover:border-border-3 hover:text-foreground",
+        ? "border-brand/40 bg-brand-soft"
+        : "border-border-2 bg-background hover:border-border-3",
+      className,
     )}
   >
-    {selected ? <CheckIcon className="size-3" aria-hidden /> : null}
-    {label}
+    <CheckSquare selected={selected} />
+    {date.weekday ? (
+      <span
+        className={cn(
+          "font-mono text-[10px] uppercase pt-0.5 tracking-wide",
+          selected ? "text-brand-soft-fg" : "text-text-3",
+        )}
+      >
+        {date.weekday}
+      </span>
+    ) : null}
+    <span
+      className={cn(
+        "font-medium text-[13px]",
+        selected ? "text-brand-soft-fg" : "text-foreground",
+      )}
+    >
+      {date.dayLabel ?? date.label}
+    </span>
   </button>
+);
+
+/** The checkbox indicator inside a date chip/cell. */
+const CheckSquare = ({ selected }: { selected: boolean }) => (
+  <span
+    className={cn(
+      "grid size-4 shrink-0 place-items-center rounded border",
+      selected
+        ? "border-brand bg-brand text-white"
+        : "border-border-3 bg-background",
+    )}
+    aria-hidden
+  >
+    {selected ? <CheckIcon className="size-3" /> : null}
+  </span>
 );
 
 const DateDropdown = ({
@@ -316,5 +488,3 @@ const DateDropdown = ({
     </Popover>
   );
 };
-
-const unique = (values: readonly string[]): string[] => [...new Set(values)];

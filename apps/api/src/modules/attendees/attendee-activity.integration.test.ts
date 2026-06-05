@@ -125,10 +125,10 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     );
     // Note add (body must never reach metadata).
     const noteBody = await post<{
-      createAttendeeRemark: { notes: Array<{ id: string }> };
+      createAttendeeRemark: { remarks: Array<{ id: string }> };
     }>(
-      /* GraphQL */ "mutation N($id: ID!, $i: CreateAttendeeRemarkInput!) { createAttendeeRemark(attendeeId: $id, input: $i) { id notes { id } } }",
-      { id, i: { body: "Top secret medical note" } },
+      /* GraphQL */ "mutation N($id: ID!, $i: CreateAttendeeRemarkInput!) { createAttendeeRemark(attendeeId: $id, input: $i) { id remarks { id } } }",
+      { id, i: { body: "Top secret medical remark" } },
     );
     expectNoGraphQLErrors(noteBody);
     // Move Crew -> VIP (records attendee.moved_guestlist with display ids).
@@ -169,7 +169,7 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
       expect(() => assertSafeActivityMetadata(row.metadata)).not.toThrow();
       const values = stringValues(row.metadata).join(" ");
       // Note bodies are never audited (no value/marker for them).
-      expect(values).not.toContain("top secret medical note");
+      expect(values).not.toContain("top secret medical remark");
     }
 
     // attendee.updated now records the core name/email before -> after values.

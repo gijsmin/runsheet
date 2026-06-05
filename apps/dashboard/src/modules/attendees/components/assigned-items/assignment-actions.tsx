@@ -14,8 +14,7 @@ type ActionSpec = {
  * Assign & approve) and the inline editor (Remove · Cancel · Save · Save &
  * approve). The optional destructive action sits on the left; cancel, optional
  * secondary, and primary sit on the right. `busy` disables every button. Labels
- * are resolved by the caller — use {@link assignmentCountLabel} for the
- * zero-state-safe assign/approve counts so we never render "Assign 0 items".
+ * are resolved by the caller (zero-state-safe, so we never render "Assign 0").
  */
 export const AssignmentActions = ({
   className,
@@ -81,10 +80,3 @@ export const AssignmentActions = ({
     </Button>
   </div>
 );
-
-/** Zero-state-safe label: the count form when `count > 0`, else the plain label. */
-export const assignmentCountLabel = (
-  count: number,
-  withCount: string,
-  plain: string,
-): string => (count > 0 ? withCount : plain);

@@ -29,6 +29,13 @@
       "when": 1780650837561,
       "tag": "0003_condemned_wolf_cub",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1780650837562,
+      "tag": "0004_rename_attendee_notes_to_remarks",
+      "breakpoints": true
     }
   ]
 }

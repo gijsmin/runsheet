@@ -26,6 +26,7 @@ export const ResponsiveModal = ({
   children,
   className,
   sheetClassName,
+  desktopQuery = WORKSPACE_DESKTOP_QUERY,
 }: {
   open: boolean;
   onOpenChange: (next: boolean) => void;
@@ -33,8 +34,12 @@ export const ResponsiveModal = ({
   children: ReactNode;
   className?: string | undefined;
   sheetClassName?: string | undefined;
+  /** Media query that switches to the centered dialog. Defaults to the
+   * workspace desktop query; the assign dialog narrows it to `sm` so only true
+   * mobile (`max-sm`) gets the bottom sheet. */
+  desktopQuery?: string | undefined;
 }) => {
-  const isDesktop = useMediaQuery(WORKSPACE_DESKTOP_QUERY);
+  const isDesktop = useMediaQuery(desktopQuery);
 
   if (isDesktop) {
     return (
@@ -53,6 +58,10 @@ export const ResponsiveModal = ({
         side="bottom"
         className={cn("gap-0 rounded-t-2xl p-0", sheetClassName)}
       >
+        <span
+          className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-border-3"
+          aria-hidden
+        />
         <SheetTitle className="sr-only">{ariaTitle}</SheetTitle>
         {children}
       </SheetContent>

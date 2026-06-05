@@ -103,17 +103,47 @@ type SourceEventDate = {
   id: string;
   name?: string | null;
   startsAt: string;
+  isShowDay?: boolean;
 };
 
-/** Event date → date selector option (named, else formatted in the event tz). */
+/** Short uppercased weekday in the event tz, e.g. "FRI". */
+const formatWeekday = (date: Date, timezone: string): string =>
+  new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "short" })
+    .format(date)
+    .toUpperCase();
+
+/** Compact day-first label in the event tz, e.g. "21 Jun". */
+const formatDayMonth = (date: Date, timezone: string): string => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    day: "numeric",
+    month: "short",
+  }).formatToParts(date);
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  return `${day} ${month}`.trim();
+};
+
+/**
+ * Event date → date selector option. The `weekday` always comes from the date's
+ * `startsAt` (so even a named date like "Show Day 1" shows its FRI/SAT prefix,
+ * matching the design); the `dayLabel` is the custom name when present, else the
+ * formatted day ("21 Jun"). `label` stays the full accessible string.
+ */
 export const toEventDateOption = (
   date: SourceEventDate,
   timezone: string,
-): EventDateOption => ({
-  id: date.id,
-  label:
-    date.name?.trim() || formatEventDate(new Date(date.startsAt), timezone),
-});
+): EventDateOption => {
+  const parsed = new Date(date.startsAt);
+  const named = date.name?.trim();
+  return {
+    id: date.id,
+    label: named || formatEventDate(parsed, timezone),
+    weekday: formatWeekday(parsed, timezone),
+    dayLabel: named || formatDayMonth(parsed, timezone),
+    isShowDay: date.isShowDay ?? false,
+  };
+};
 
 export const toEventDateOptions = (
   dates: readonly SourceEventDate[],

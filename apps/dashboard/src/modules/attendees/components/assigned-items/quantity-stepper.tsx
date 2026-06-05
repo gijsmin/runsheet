@@ -22,6 +22,7 @@ export const QuantityStepper = ({
   min = 0,
   max = 250,
   disabled = false,
+  size = "default",
   className,
 }: {
   value: number;
@@ -29,18 +30,21 @@ export const QuantityStepper = ({
   min?: number | undefined;
   max?: number | undefined;
   disabled?: boolean | undefined;
+  /** `sm` is a tighter 32px-tall stepper for the assign dialog / per-date rows. */
+  size?: "default" | "sm" | undefined;
   className?: string | undefined;
 }) => {
   const t = useTranslation();
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const atMin = value <= min;
   const atMax = value >= max;
+  const buttonSize = size === "sm" ? "icon-xs" : "icon-sm";
 
   return (
-    <InputGroup className={cn("w-[7.5rem] shrink-0", className)}>
+    <InputGroup size={size} className={cn("w-[7.5rem] shrink-0", className)}>
       <InputGroupAddon align="inline-start">
         <InputGroupButton
-          size="icon-sm"
+          size={buttonSize}
           aria-label={t("attendees.items.quantityDecrease")}
           aria-disabled={atMin || undefined}
           disabled={disabled}
@@ -62,12 +66,12 @@ export const QuantityStepper = ({
           const digits = event.target.value.replace(/\D/g, "");
           onChange(digits === "" ? min : clamp(Number.parseInt(digits, 10)));
         }}
-        className="px-0 text-center font-medium tabular-nums"
+        className="px-0 text-center font-medium text-sm tabular-nums"
       />
 
       <InputGroupAddon align="inline-end">
         <InputGroupButton
-          size="icon-sm"
+          size={buttonSize}
           aria-label={t("attendees.items.quantityIncrease")}
           aria-disabled={atMax || undefined}
           disabled={disabled}

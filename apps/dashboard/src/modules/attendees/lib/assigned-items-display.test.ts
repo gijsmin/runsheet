@@ -3,12 +3,41 @@ import {
   formatAssignerName,
   formatInspectIssuedSuffix,
   formatStatusSubline,
+  toEventDateOption,
 } from "@/modules/attendees/lib/assigned-items-display";
 import {
   type AssignedItemGroupRow,
   type AssignedItemsCapabilities,
   PRODUCTION_CAPABILITIES,
 } from "@/modules/attendees/lib/assigned-items-types";
+
+describe("toEventDateOption", () => {
+  // 2026-06-19 is a Friday; 2026-06-20 a Saturday (UTC noon avoids tz edges).
+  it("derives a weekday + day label for a plain dated entry", () => {
+    const option = toEventDateOption(
+      { id: "d1", startsAt: "2026-06-19T12:00:00.000Z", isShowDay: true },
+      "America/New_York",
+    );
+    expect(option.weekday).toBe("FRI");
+    expect(option.dayLabel).toBe("19 Jun");
+    expect(option.isShowDay).toBe(true);
+  });
+
+  it("keeps the weekday for a named date and uses the name as the day label", () => {
+    const option = toEventDateOption(
+      {
+        id: "d2",
+        name: "Show Day 1",
+        startsAt: "2026-06-20T12:00:00.000Z",
+      },
+      "America/New_York",
+    );
+    expect(option.weekday).toBe("SAT");
+    expect(option.dayLabel).toBe("Show Day 1");
+    expect(option.label).toBe("Show Day 1");
+    expect(option.isShowDay).toBe(false);
+  });
+});
 
 describe("formatAssignerName", () => {
   it("formats first name + last initial", () => {

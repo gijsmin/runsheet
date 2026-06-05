@@ -116,9 +116,7 @@ export const AssignedItemsOverviewSection = ({
       attendeeName={attendeeName}
       attendeeDisplayId={attendeeDisplayId}
       eligibleItems={eligibleItems}
-      ranges={ranges}
       approvalEnabled={approvalEnabled}
-      canApprove={capabilities.canApproveAssignments}
       onAssign={(specs) => {
         onAssign(specs);
         setAssignOpen(false);

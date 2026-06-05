@@ -1,21 +1,22 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Input } from "@runsheet/ui/components/ui/input";
-import { useState } from "react";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
-import { DATE_CHIP_MAX } from "@/modules/attendees/lib/assigned-items-constants";
 
 /** A selected date a per-date quantity can be set for. */
 export type AssignmentDateOption = {
   id: string;
   label: string;
+  /** Short uppercased weekday, e.g. "FRI". */
+  weekday?: string | null;
+  /** Compact day label, e.g. "21 Jun" (falls back to `label`). */
+  dayLabel?: string | null;
 };
 
 /**
- * Compact per-date quantity rows — one `date … stepper` row per SELECTED date,
- * with a filter when there are many dates. Deliberately NOT a bordered card: it
- * renders as plain rows so the composer stays calm. The composer owns the
- * "Quantity per date" label and the uniform ⇄ per-date mode link. Pure: state +
- * the resolved quantities live in the composer.
+ * Per-date quantity table — one compact `weekday · day … stepper` row per
+ * SELECTED date inside a bordered container, closed by a muted total row
+ * ("{n} dates … {total} total"). Height-constrained + scrollable for the
+ * many-date case. Pure: state + the resolved quantities live in the composer;
+ * a missing per-date entry falls back to `uniformQuantity`.
  */
 export const AssignmentDateQuantities = ({
   dates,
@@ -33,43 +34,47 @@ export const AssignmentDateQuantities = ({
   disabled?: boolean | undefined;
 }) => {
   const t = useTranslation();
-  const [query, setQuery] = useState("");
 
-  const showFilter = dates.length > DATE_CHIP_MAX;
-  const trimmed = query.trim().toLowerCase();
-  const visibleDates =
-    showFilter && trimmed
-      ? dates.filter((date) => date.label.toLowerCase().includes(trimmed))
-      : dates;
+  const total = dates.reduce(
+    (sum, date) => sum + (value[date.id] ?? uniformQuantity),
+    0,
+  );
 
   return (
-    <div className="flex flex-col gap-1">
-      {showFilter ? (
-        <Input
-          value={query}
-          disabled={disabled}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("attendees.items.perDateSearchPlaceholder")}
-          className="h-8 text-xs"
-        />
-      ) : null}
-      <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-        {visibleDates.map((date) => (
+    <div className="overflow-hidden rounded-lg border border-border-2">
+      <div className="max-h-64 divide-y divide-border-1 overflow-y-auto">
+        {dates.map((date) => (
           <div
             key={date.id}
-            className="flex items-center justify-between gap-2"
+            className="flex items-center justify-between gap-3 px-3 py-2"
           >
-            <span className="min-w-0 truncate text-text-2 text-xs">
-              {date.label}
+            <span className="flex min-w-0 items-center gap-3">
+              {date.weekday ? (
+                <span className="w-8 shrink-0 font-mono text-[11px] text-text-3 uppercase tracking-wide">
+                  {date.weekday}
+                </span>
+              ) : null}
+              <span className="min-w-0 truncate font-medium text-foreground text-sm">
+                {date.dayLabel ?? date.label}
+              </span>
             </span>
             <QuantityStepper
               value={value[date.id] ?? uniformQuantity}
               min={1}
               disabled={disabled}
+              size="sm"
               onChange={(next) => onChange({ ...value, [date.id]: next })}
             />
           </div>
         ))}
+      </div>
+      <div className="flex items-center justify-between border-border-2 border-t bg-surface-2 px-3 py-2">
+        <span className="text-text-3 text-xs">
+          {t("attendees.items.datesCount", { count: dates.length })}
+        </span>
+        <span className="font-semibold text-foreground text-sm">
+          {t("attendees.items.totalCount", { count: total })}
+        </span>
       </div>
     </div>
   );

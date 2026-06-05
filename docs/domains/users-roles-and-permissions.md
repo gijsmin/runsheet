@@ -36,7 +36,7 @@ The membership defines:
 - When the user joined
 - Whether access has been removed
 
-The title is editable by members with `workspace.members.update` and is surfaced as the author's team on internal attendee notes. It is not a permission and grants no access.
+The title is editable by members with `workspace.members.update` and is surfaced as the author's team on attendee remarks. It is not a permission and grants no access.
 
 ## Workspace Role
 
@@ -472,7 +472,7 @@ Reserved for future attendee specs.
 - attendee.update
 - attendee.delete
 - attendee.restore
-- attendee.notes.manage
+- attendee.remarks.manage
 - attendee.related.manage
 - attendee.activity.view
 
