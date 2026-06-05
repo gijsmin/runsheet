@@ -25,11 +25,11 @@ export type AttendeeNotesTabProps = {
 };
 
 /**
- * Notes / Remarks tab body (design `docs/designs/attendees/notes/*`). Internal-
+ * Internal Notes tab body (design `docs/designs/attendees/notes/*`). Internal-
  * only: a lock-badged header with a note count, an add composer ("Visible to
  * your team only"), and notes rendered newest-first as author cards. Managers
  * (`attendee.notes.manage`) get the composer + per-note inline edit/delete;
- * view-only viewers (`attendee.notes.view`) see a "Read-only" badge and the list
+ * view-only viewers (`attendee.notes.view`) see a read-only notice and the list
  * with no controls. Backend authorization stays authoritative.
  */
 export const AttendeeNotesTab = ({
@@ -85,12 +85,15 @@ export const AttendeeNotesTab = ({
     if (!hasNotes) setComposerOpen(false);
   };
 
-  const countLabel = t(
-    orderedNotes.length === 1
-      ? "attendees.notes.count"
-      : "attendees.notes.countPlural",
-    { count: orderedNotes.length },
-  );
+  const countLabel =
+    orderedNotes.length === 0
+      ? t("attendees.notes.countNone")
+      : t(
+          orderedNotes.length === 1
+            ? "attendees.notes.count"
+            : "attendees.notes.countPlural",
+          { count: orderedNotes.length },
+        );
 
   return (
     <WorkspacePaneBody>
@@ -104,21 +107,16 @@ export const AttendeeNotesTab = ({
               <LockIcon className="size-3" aria-hidden="true" />
               {t("attendees.notes.internalOnly")}
             </Badge>
-            {!canManage ? (
-              <Badge
-                variant="outline"
-                className="gap-1 text-text-3"
-                aria-label={t("attendees.notes.readOnlyAria")}
-              >
-                <LockIcon className="size-3" aria-hidden="true" />
-                {t("attendees.notes.readOnly")}
-              </Badge>
-            ) : null}
           </div>
-          {hasNotes ? (
-            <span className="shrink-0 text-text-3 text-xs">{countLabel}</span>
-          ) : null}
+          <span className="shrink-0 text-text-3 text-xs">{countLabel}</span>
         </div>
+
+        {!canManage ? (
+          <p className="mb-3 flex items-center gap-1.5 rounded-[8px] border border-border-1 bg-surface-2 px-3 py-2 text-text-3 text-xs">
+            <LockIcon className="size-3 shrink-0" aria-hidden="true" />
+            {t("attendees.notes.readOnlyMessage")}
+          </p>
+        ) : null}
 
         {showComposer ? (
           <div className="mb-3 overflow-hidden rounded-[10px] border border-border-1 bg-surface">

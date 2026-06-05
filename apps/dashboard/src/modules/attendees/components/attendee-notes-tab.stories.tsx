@@ -135,11 +135,13 @@ export const Empty: Story = {
   },
 };
 
-/** Read-only viewer: list + "Read-only" badge, no composer — matches `read-only.png`. */
+/** Read-only viewer: list + read-only notice, no composer — matches `read-only.png`. */
 export const ReadOnly: Story = {
   args: { canManage: false },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Read-only")).toBeVisible();
+    await expect(
+      canvas.getByText("You have read-only access to internal notes."),
+    ).toBeVisible();
     // No composer textarea and no Add note action for view-only viewers.
     await expect(canvas.queryByRole("textbox")).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Add note" })).toBeNull();

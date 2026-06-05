@@ -2,17 +2,17 @@ import { useTranslation } from "@runsheet/i18n";
 import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
+import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import {
   AssignmentActions,
   assignmentCountLabel,
 } from "@/modules/attendees/components/assigned-items/assignment-actions";
 import { AssignmentDateQuantities } from "@/modules/attendees/components/assigned-items/assignment-date-quantities";
-import { AssignmentSummary } from "@/modules/attendees/components/assigned-items/assignment-summary";
-import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import {
   type AssignmentDraftEntry,
   AssignmentDraftList,
 } from "@/modules/attendees/components/assigned-items/assignment-draft-list";
+import { AssignmentSummary } from "@/modules/attendees/components/assigned-items/assignment-summary";
 import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";

@@ -1,4 +1,7 @@
-# Attendee Notes / Remarks redesign + workspace-member title
+# Attendee Notes redesign + workspace-member title
+
+> Product label is "Notes" / "Internal Notes". "Remarks" (in this spec's slug and
+> any older docs) is a legacy alias only — never a visible label.
 
 ## Status
 
@@ -83,9 +86,13 @@ existing member activity type covers a generic update (documented gap).
 
 ## UI Notes
 
-- Tab renamed "Notes / Remarks" with an internal-only lock indicator + count.
-- Section header: lock "Internal only" badge, plus a "Read-only" badge for
-  view-only viewers; right-aligned note count.
+- Visible product label is "Notes" (tab) / "Internal Notes" (section title).
+  "Remarks" is a legacy/API alias only, never shown. Code identifiers already use
+  `notes` / `attendeeNotes`.
+- Tab "Notes" carries an internal-only lock indicator + count.
+- Section header: "Internal Notes" + lock "Internal only" badge; right-aligned
+  count ("3 notes" / "1 note" / "No notes"). View-only viewers see an inline
+  notice "You have read-only access to internal notes." instead of the composer.
 - Composer (managers): textarea + "Visible to your team only" footer, Cancel +
   Add note (disabled while empty); collapsed behind "Add the first note" when the
   list is empty.

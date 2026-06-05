@@ -73,7 +73,7 @@ export const attendees = {
     tabs: {
       overview: "Overview",
       items: "Items",
-      notes: "Notes / Remarks",
+      notes: "Notes",
       activity: "Activity",
     },
     placeholderTab: "This section arrives in a later task.",
@@ -238,18 +238,18 @@ export const attendees = {
     accessLimitedDescription: "You need item access for this event.",
   },
   notes: {
-    sectionTitle: "Notes / Remarks",
+    sectionTitle: "Internal Notes",
     /** Lock badge next to the section title and tab label. */
     internalOnly: "Internal only",
     internalOnlyAria: "Internal only — visible to your team",
-    /** Read-only badge shown in the header when the viewer cannot manage notes. */
-    readOnly: "Read-only",
-    readOnlyAria: "Read-only — you can view but not edit notes",
+    /** Inline notice shown to viewers who can read but not manage notes. */
+    readOnlyMessage: "You have read-only access to internal notes.",
     /** Right-aligned note count in the section header. */
+    countNone: "No notes",
     count: "{count} note",
     countPlural: "{count} notes",
     add: "Add note",
-    placeholder: "Add an internal note for the access team…",
+    placeholder: "Add an internal note for the access team...",
     /** Composer footer reassurance next to the lock icon. */
     visibleToTeam: "Visible to your team only",
     save: "Save note",
