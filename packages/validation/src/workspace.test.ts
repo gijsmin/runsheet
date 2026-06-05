@@ -5,7 +5,9 @@ import {
   inviteWorkspaceMemberInputSchema,
   toWorkspaceSlugBase,
   updateWorkspaceInputSchema,
+  updateWorkspaceMemberInputSchema,
   workspaceLocaleSchema,
+  workspaceMemberTitleSchema,
   workspaceSlugSchema,
 } from "./workspace";
 
@@ -51,5 +53,26 @@ describe("workspace validation schemas", () => {
         token: "A".repeat(24),
       }).success,
     ).toBe(true);
+  });
+
+  it("validates the member title (trim, max 80, nullable)", () => {
+    expect(workspaceMemberTitleSchema.parse("  Production  ")).toBe(
+      "Production",
+    );
+    expect(workspaceMemberTitleSchema.safeParse("A".repeat(80)).success).toBe(
+      true,
+    );
+    expect(workspaceMemberTitleSchema.safeParse("A".repeat(81)).success).toBe(
+      false,
+    );
+
+    // Title sets a value, null clears it, and an absent title is rejected.
+    expect(
+      updateWorkspaceMemberInputSchema.parse({ title: " Access Lead " }),
+    ).toEqual({ title: "Access Lead" });
+    expect(updateWorkspaceMemberInputSchema.parse({ title: null })).toEqual({
+      title: null,
+    });
+    expect(updateWorkspaceMemberInputSchema.safeParse({}).success).toBe(false);
   });
 });

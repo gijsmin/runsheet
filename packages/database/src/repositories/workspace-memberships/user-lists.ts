@@ -29,6 +29,7 @@ export const createWorkspaceMembershipUserListRepository = (db: DbClient) => ({
         userId: workspaceMemberships.userId,
         roleId: workspaceMemberships.roleId,
         status: workspaceMemberships.status,
+        title: workspaceMemberships.title,
         invitedBy: workspaceMemberships.invitedBy,
         joinedAt: workspaceMemberships.joinedAt,
         removedAt: workspaceMemberships.removedAt,

@@ -86,6 +86,7 @@ const memberRows: MembersListRow[] = [
     member: {
       id: "mem_admin",
       status: "ACTIVE",
+      title: null,
       joinedAt: "2026-01-12T09:00:00.000Z",
       removedAt: null,
       createdAt: now,
@@ -111,6 +112,7 @@ const memberRows: MembersListRow[] = [
     member: {
       id: "mem_viewer",
       status: "ACTIVE",
+      title: null,
       joinedAt: "2026-02-04T09:00:00.000Z",
       removedAt: null,
       createdAt: now,

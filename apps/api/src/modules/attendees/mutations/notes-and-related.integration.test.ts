@@ -40,6 +40,11 @@ const DELETE_NOTE = /* GraphQL */ `
     deleteAttendeeNote(noteId: $noteId) { id notes { id body } }
   }
 `;
+const READ_NOTE_TITLES = /* GraphQL */ `
+  query ReadNoteTitles($id: ID!) {
+    attendee(id: $id) { id notes { id createdByTitle } }
+  }
+`;
 const ADD_RELATED = /* GraphQL */ `
   mutation AddRelated($attendeeId: ID!, $input: AddRelatedAttendeeInput!) {
     addRelatedAttendee(attendeeId: $attendeeId, input: $input) {
@@ -139,6 +144,47 @@ describeWithTestApp("attendee notes + related (resolver)", (getTestApp) => {
       headers: fixture.owner.auth,
     });
     expectGraphQLErrorCode(again, "NOT_FOUND");
+  });
+
+  it("resolves the author's workspace-member title on a note (null until set)", async () => {
+    const id = await createAttendee("Titled Author");
+    const added = await postGraphQL<{ addAttendeeNote: { notes: NoteRow[] } }>({
+      app: testApp.app,
+      query: ADD_NOTE,
+      variables: { attendeeId: id, input: { body: "Backstage briefing" } },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(added);
+
+    type TitleRow = { id: string; createdByTitle: string | null };
+    const before = await postGraphQL<{ attendee: { notes: TitleRow[] } }>({
+      app: testApp.app,
+      query: READ_NOTE_TITLES,
+      variables: { id },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(before);
+    expect(before.data?.attendee.notes[0]?.createdByTitle).toBeNull();
+
+    // Give the author a workspace-member title, then re-read the note.
+    const membership =
+      await testApp.repos.workspaceMemberships.findActiveByUserAndWorkspace({
+        userId: fixture.owner.id,
+        workspaceId: fixture.workspaceId,
+      });
+    await testApp.repos.workspaceMemberships.updateTitle({
+      id: membership?.id ?? "",
+      title: "Stage Crew",
+    });
+
+    const after = await postGraphQL<{ attendee: { notes: TitleRow[] } }>({
+      app: testApp.app,
+      query: READ_NOTE_TITLES,
+      variables: { id },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(after);
+    expect(after.data?.attendee.notes[0]?.createdByTitle).toBe("Stage Crew");
   });
 
   it("rejects an empty note body with INVALID_INPUT", async () => {

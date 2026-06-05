@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { LockIcon } from "lucide-react";
 import { DrawerTabLink } from "@/components/drawer/drawer-tab-link";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
 import type { AttendeeDrawerTab } from "@/modules/attendees/lib/parse-attendee-route";
@@ -89,6 +90,12 @@ export const AttendeeDetailTabs = ({
           >
             <span className="inline-flex items-center gap-1.5">
               {t(TAB_LABEL_KEY[tab])}
+              {tab === "notes" ? (
+                <LockIcon
+                  className="size-3 text-text-3"
+                  aria-label={t("attendees.notes.internalOnlyAria")}
+                />
+              ) : null}
               {tab === "overview" ? null : (
                 <TabCountBadge count={counts?.[tab]} />
               )}

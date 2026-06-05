@@ -46,6 +46,7 @@ type Mutation {
   acceptWorkspaceInvitation(input: AcceptWorkspaceInvitationInput!): WorkspaceMembership!
   revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!
   updateWorkspaceMemberRole(memberId: ID!, roleId: ID!): WorkspaceMember!
+  updateWorkspaceMember(memberId: ID!, input: UpdateWorkspaceMemberInput!): WorkspaceMember!
   removeWorkspaceMember(memberId: ID!): WorkspaceMember!
   leaveWorkspace(workspaceId: ID!): SuccessResponse!
   transferWorkspaceOwnership(

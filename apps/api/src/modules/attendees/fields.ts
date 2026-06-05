@@ -193,6 +193,17 @@ export const attendeeNoteFieldResolvers: AttendeeNoteResolvers = {
     const row = await ctx.loaders.userById.load(parent.createdByUserId);
     return row ? toUser(toAuthUser(row)) : null;
   },
+  // Author's free-text workspace-member title, resolved at read time. The note
+  // is already gated by `attendee.notes.view`, so this inherits that guard.
+  createdByTitle: async (parent, _args, ctx) => {
+    if (!parent.createdByUserId) return null;
+    const membership =
+      await ctx.loaders.workspaceMembershipByUserAndWorkspace.load({
+        userId: parent.createdByUserId,
+        workspaceId: parent.workspaceId,
+      });
+    return membership?.title ?? null;
+  },
 };
 
 export const relatedAttendeeFieldResolvers: RelatedAttendeeResolvers = {

@@ -1,0 +1,171 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent } from "storybook/test";
+import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
+import { AttendeeNotesTab } from "@/modules/attendees/components/attendee-notes-tab";
+
+type AttendeeNote = AttendeeDetailRecord["notes"][number];
+
+// Fixed "now" so "Today" timestamps render deterministically against the PNGs.
+const NOW = new Date("2026-06-15T15:00:00.000Z");
+
+const author = (
+  id: string,
+  firstName: string,
+  lastName: string,
+): NonNullable<AttendeeNote["createdBy"]> => ({
+  id,
+  email: `${firstName.toLowerCase()}@mainstage.co`,
+  firstName,
+  lastName,
+  language: "EN",
+  timezone: "Europe/Berlin",
+  emailVerifiedAt: "2026-01-01T00:00:00.000Z",
+  googleIdentity: null,
+  avatar: null,
+  pendingEmailChange: null,
+});
+
+const makeNote = (note: {
+  id: string;
+  body: string;
+  first: string;
+  last: string;
+  title: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}): AttendeeNote => ({
+  id: note.id,
+  body: note.body,
+  createdBy: author(`user_${note.id}`, note.first, note.last),
+  createdByTitle: note.title,
+  createdAt: note.createdAt,
+  updatedAt: note.updatedAt ?? note.createdAt,
+});
+
+const ANA = makeNote({
+  id: "ana",
+  first: "Ana",
+  last: "Reyes",
+  title: "Production",
+  body: "Dietary confirmed: vegetarian, no nuts. Catering deck notified for all three days — voucher batch already reflects this.",
+  createdAt: "2026-06-15T14:08:00.000Z",
+});
+
+const DANIEL = makeNote({
+  id: "daniel",
+  first: "Daniel",
+  last: "Park",
+  title: "Credentials",
+  body: "Keep her parking together with her brother Marcus (AT-1247) in Lot A — they're arriving in one vehicle on Jun 18 at 09:00.",
+  createdAt: "2026-06-13T16:47:00.000Z",
+  updatedAt: "2026-06-13T17:10:00.000Z",
+});
+
+const JULES = makeNote({
+  id: "jules",
+  first: "Jules",
+  last: "Renner",
+  title: "Access Lead",
+  body: "Tier-1 backstage is required — production confirmed she runs stage-left for the headline set. Do not issue a standard crew pass; she needs the VIP credential with riser access.",
+  createdAt: "2026-06-14T10:32:00.000Z",
+});
+
+const MIA_LONG = makeNote({
+  id: "mia",
+  first: "Mia",
+  last: "Chen",
+  title: "Safety & Ops",
+  body: "Heads up for the on-site team: Lina raised a safety concern about last year's stage-left riser. Production has rebuilt it to spec and walked her through the changes during the site visit, so this is resolved — but she asked that only the day-of crew lead contact her directly if anything shifts. Do not route this through the general radio channel; use the ops line. She will be on site from 07:00 each show day and prefers a quick in-person check-in before doors.",
+  createdAt: "2026-06-15T09:12:00.000Z",
+});
+
+const THREE_NOTES = [ANA, DANIEL, JULES];
+
+const meta = {
+  title: "Dashboard/Attendees/AttendeeNotesTab",
+  component: AttendeeNotesTab,
+  args: {
+    notes: THREE_NOTES,
+    canManage: true,
+    now: NOW,
+    addNote: fn(() => Promise.resolve({})),
+    updateNote: fn(() => Promise.resolve({})),
+    deleteNote: fn(() => Promise.resolve({})),
+    onChanged: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div className="flex h-[760px] w-[34rem] min-h-0 flex-col border-border-1 border-l bg-canvas">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: {
+    layout: "fullscreen",
+    viewport: { defaultViewport: "desktop" },
+    app: {},
+  },
+} satisfies Meta<typeof AttendeeNotesTab>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Editable list with composer — matches `notes-list.png`. */
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    // The composer is present and "Add note" is disabled while empty.
+    await expect(
+      canvas.getByRole("button", { name: "Add note" }),
+    ).toBeDisabled();
+    // Author identity, title, and an "Edited" pill render.
+    await expect(canvas.getByText("Ana Reyes")).toBeVisible();
+    await expect(canvas.getByText("Production")).toBeVisible();
+    await expect(canvas.getByText("Edited")).toBeVisible();
+  },
+};
+
+/** Empty state with "Add the first note" — matches `list-empty.png`. */
+export const Empty: Story = {
+  args: { notes: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No internal notes yet")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Add the first note" }),
+    ).toBeVisible();
+  },
+};
+
+/** Read-only viewer: list + "Read-only" badge, no composer — matches `read-only.png`. */
+export const ReadOnly: Story = {
+  args: { canManage: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Read-only")).toBeVisible();
+    // No composer textarea and no Add note action for view-only viewers.
+    await expect(canvas.queryByRole("textbox")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Add note" })).toBeNull();
+  },
+};
+
+/** A note opened into inline edit (Delete · Cancel · Save) — matches `inline-edit.png`. */
+export const InlineEdit: Story = {
+  play: async ({ canvas }) => {
+    // Open edit on the second note (Daniel Park) via its reveal-on-hover control.
+    const [, secondEdit] = canvas.getAllByRole("button", { name: "Edit note" });
+    if (!secondEdit) throw new Error("expected a second editable note");
+    await userEvent.click(secondEdit);
+    // Save and Delete are unique to the edit footer (the composer uses "Add
+    // note"); their presence confirms inline edit opened.
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Delete" })).toBeVisible();
+  },
+};
+
+/** Long/multiple notes with a "Show more" clamp — matches `long-list.png`. */
+export const LongList: Story = {
+  args: { notes: [MIA_LONG, ANA, DANIEL, JULES] },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Show more" }),
+    ).toBeVisible();
+  },
+};

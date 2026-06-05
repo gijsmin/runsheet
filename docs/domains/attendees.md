@@ -234,7 +234,9 @@ Related attendees help users understand operational context between people.
 
 An internal note is text added by an internal workspace user.
 
-Internal notes are for the event team and should not be visible to portal users or attendees unless a future feature explicitly allows it.
+Internal notes are for the event team and should not be visible to portal users or attendees unless a future feature explicitly allows it. They are surfaced only in the attendee detail "Notes / Remarks" tab, which is gated by `attendee.notes.view`; they are never included in briefing pages, communications, exports, the order portal, or any attendee-facing surface.
+
+Each note shows its author and the author's workspace-member **title** (job title / team) at read time. The title is display-only metadata resolved from the author's current workspace membership — see `docs/domains/users-roles-and-permissions.md` — and is never stored on the note. If the author has no title or has left the workspace, the line is omitted.
 
 ## Source
 

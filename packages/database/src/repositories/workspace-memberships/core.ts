@@ -116,6 +116,33 @@ export const createWorkspaceMembershipCoreRepository = (db: DbClient) => ({
         return row;
       }),
 
+  /** Updates a membership's free-text `title` (null clears it) and stamps `updatedAt`. */
+  updateTitle: (args: {
+    id: string;
+    title: string | null;
+    updatedAt?: Date;
+  }): Promise<WorkspaceMembership> =>
+    db
+      .update(workspaceMemberships)
+      .set({ title: args.title, updatedAt: args.updatedAt ?? new Date() })
+      .where(
+        and(
+          eq(workspaceMemberships.id, args.id),
+          eq(workspaceMemberships.status, "active"),
+        ),
+      )
+      .returning()
+      .then(([row]) => {
+        if (!row) {
+          return throwRepoInvariant(
+            "workspaceMemberships",
+            "updateTitle",
+            "update returned no rows",
+          );
+        }
+        return row;
+      }),
+
   /** Marks a membership `removed` with a `removedAt` timestamp; final transition. */
   markRemoved: (args: {
     id: string;

@@ -48,6 +48,12 @@ type AttendeeNote {
   id: ID!
   body: String!
   createdBy: User
+  """
+  Free-text title / team of the note author, read from their workspace
+  membership at read time (e.g. "Production"). Null when the author has no title
+  or is no longer a member. Internal-only, like the rest of the note.
+  """
+  createdByTitle: String
   createdAt: DateTime!
   updatedAt: DateTime!
 }

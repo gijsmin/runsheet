@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Dialog } from "@runsheet/ui/components/ui/dialog";
+import { Input } from "@runsheet/ui/components/ui/input";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,6 +27,7 @@ import {
 } from "@/modules/workspaces/access/lib/role-visibility";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useRemoveWorkspaceMember } from "@/modules/workspaces/members/api/use-remove-workspace-member";
+import { useUpdateWorkspaceMember } from "@/modules/workspaces/members/api/use-update-workspace-member";
 import { useUpdateWorkspaceMemberRole } from "@/modules/workspaces/members/api/use-update-workspace-member-role";
 import type { WorkspaceMemberDetail } from "@/modules/workspaces/members/api/use-workspace-members";
 import { MemberEventAccessCard } from "@/modules/workspaces/members/components/member-event-access-card";
@@ -76,6 +78,8 @@ export const MemberDetailsTab = ({
       : null,
   ].filter(Boolean);
 
+  const canEditTitle = canUpdateWorkspaceMembers(workspace.permissions);
+
   return (
     <div className="pb-6">
       <WorkspaceRoleCard
@@ -87,6 +91,12 @@ export const MemberDetailsTab = ({
           workspace.role?.key,
         )}
         disabled={!canUpdateRole}
+        onSuccess={onSuccess}
+      />
+      <MemberTitleCard
+        memberId={member.id}
+        currentTitle={member.title ?? null}
+        disabled={!canEditTitle}
         onSuccess={onSuccess}
       />
       <MemberEventAccessCard
@@ -159,6 +169,78 @@ const WorkspaceRoleCard = ({
         }}
       />
       {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+    </DrawerSection>
+  );
+};
+
+const MEMBER_TITLE_MAX = 80;
+
+/** Inline editor for a member's free-text title (job title / team). */
+const MemberTitleCard = ({
+  memberId,
+  currentTitle,
+  disabled,
+  onSuccess,
+}: {
+  memberId: string;
+  currentTitle: string | null;
+  disabled: boolean;
+  onSuccess: () => void;
+}) => {
+  const t = useTranslation();
+  const { updateWorkspaceMember, fetching } = useUpdateWorkspaceMember();
+  const [value, setValue] = useState(currentTitle ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  const trimmed = value.trim();
+  const baseline = currentTitle ?? "";
+  const isDirty = trimmed !== baseline;
+
+  const save = () => {
+    if (!isDirty || disabled) return;
+    void updateWorkspaceMember(memberId, trimmed.length > 0 ? trimmed : null)
+      .then(() => {
+        toast.success(t("members.memberTitle.updated"));
+        setValue(trimmed);
+        setError(null);
+        onSuccess();
+      })
+      .catch(() => {
+        setError(t("members.memberTitle.error"));
+      });
+  };
+
+  return (
+    <DrawerSection title={t("members.memberTitle.title")}>
+      <div className="flex items-center gap-2">
+        <Input
+          value={value}
+          disabled={disabled || fetching}
+          maxLength={MEMBER_TITLE_MAX}
+          placeholder={t("members.memberTitle.placeholder")}
+          aria-label={t("members.memberTitle.title")}
+          className="h-8 text-sm"
+          onChange={(changeEvent) => setValue(changeEvent.target.value)}
+          onKeyDown={(keyEvent) => {
+            if (keyEvent.key === "Enter") {
+              keyEvent.preventDefault();
+              save();
+            }
+          }}
+        />
+        <Button
+          type="button"
+          size="sm"
+          disabled={disabled || fetching || !isDirty}
+          onClick={save}
+        >
+          {t("members.memberTitle.save")}
+        </Button>
+      </div>
+      <p className="mt-1.5 text-text-3 text-xs">
+        {t("members.memberTitle.helper")}
+      </p>
+      {error ? <p className="mt-2 text-destructive text-sm">{error}</p> : null}
     </DrawerSection>
   );
 };

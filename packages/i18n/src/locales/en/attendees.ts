@@ -73,7 +73,7 @@ export const attendees = {
     tabs: {
       overview: "Overview",
       items: "Items",
-      notes: "Notes",
+      notes: "Notes / Remarks",
       activity: "Activity",
     },
     placeholderTab: "This section arrives in a later task.",
@@ -238,17 +238,36 @@ export const attendees = {
     accessLimitedDescription: "You need item access for this event.",
   },
   notes: {
-    sectionTitle: "Notes",
+    sectionTitle: "Notes / Remarks",
+    /** Lock badge next to the section title and tab label. */
+    internalOnly: "Internal only",
+    internalOnlyAria: "Internal only — visible to your team",
+    /** Read-only badge shown in the header when the viewer cannot manage notes. */
+    readOnly: "Read-only",
+    readOnlyAria: "Read-only — you can view but not edit notes",
+    /** Right-aligned note count in the section header. */
+    count: "{count} note",
+    countPlural: "{count} notes",
     add: "Add note",
-    placeholder: "Write an internal note…",
+    placeholder: "Add an internal note for the access team…",
+    /** Composer footer reassurance next to the lock icon. */
+    visibleToTeam: "Visible to your team only",
     save: "Save note",
     cancel: "Cancel",
     edit: "Edit note",
     editAria: "Edit note",
     deleteAria: "Delete note",
-    saveEdit: "Save changes",
-    emptyTitle: "No notes yet",
-    emptyDescription: "Add a note to share context with the rest of the team.",
+    saveEdit: "Save",
+    emptyTitle: "No internal notes yet",
+    emptyDescription:
+      "Add a private note to share context with the rest of the access team — arrival quirks, special handling, things that shouldn't reach the attendee.",
+    /** Primary action inside the empty state that opens the composer. */
+    addFirst: "Add the first note",
+    /** Relative day prefix for timestamps created on the current day. */
+    today: "Today",
+    /** Toggles for clamped long note bodies. */
+    showMore: "Show more",
+    showLess: "Show less",
     addSuccess: "Note added.",
     addError: "We couldn't add this note. Try again.",
     updateSuccess: "Note updated.",
@@ -259,7 +278,9 @@ export const attendees = {
     deleteConfirmDescription:
       "This note will be removed for everyone. This can't be undone.",
     delete: "Delete note",
-    edited: "edited",
+    /** Inline Delete control in the note edit footer. */
+    deleteInline: "Delete",
+    edited: "Edited",
     viewOnlyNote: "You can view but not add or edit notes.",
     accessLimitedTitle: "You can't view notes",
     accessLimitedDescription: "You need notes access for this event.",

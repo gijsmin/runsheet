@@ -10,6 +10,7 @@ export const AttendeeNoteFragment = graphql(
       createdBy {
         ...UserFields
       }
+      createdByTitle
       createdAt
       updatedAt
     }

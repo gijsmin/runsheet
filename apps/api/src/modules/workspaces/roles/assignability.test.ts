@@ -85,6 +85,7 @@ function makeAccess(role: Role): MembershipAccess {
       userId: "user-1",
       roleId: role.id,
       status: "active",
+      title: null,
       invitedBy: null,
       joinedAt: new Date("2026-05-01T00:00:00.000Z"),
       removedAt: null,

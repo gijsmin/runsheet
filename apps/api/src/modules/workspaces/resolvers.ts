@@ -23,6 +23,7 @@ import { transferWorkspaceOwnershipResolver } from "./mutations/transfer-workspa
 import { updateRoleResolver } from "./mutations/update-role";
 import { updateRolePermissionsResolver } from "./mutations/update-role-permissions";
 import { updateWorkspaceResolver } from "./mutations/update-workspace";
+import { updateWorkspaceMemberResolver } from "./mutations/update-workspace-member";
 import { updateWorkspaceMemberRoleResolver } from "./mutations/update-workspace-member-role";
 import { myWorkspacesResolver } from "./queries/my-workspaces";
 import { permissionCatalogResolver } from "./queries/permission-catalog";
@@ -62,6 +63,7 @@ type WorkspaceMutationKey =
   | "inviteWorkspaceMember"
   | "revokeWorkspaceInvitation"
   | "updateWorkspaceMemberRole"
+  | "updateWorkspaceMember"
   | "removeWorkspaceMember"
   | "leaveWorkspace"
   | "transferWorkspaceOwnership";
@@ -100,6 +102,7 @@ export const workspaceMutationResolvers = {
   inviteWorkspaceMember: inviteWorkspaceMemberResolver,
   revokeWorkspaceInvitation: revokeWorkspaceInvitationResolver,
   updateWorkspaceMemberRole: updateWorkspaceMemberRoleResolver,
+  updateWorkspaceMember: updateWorkspaceMemberResolver,
   removeWorkspaceMember: removeWorkspaceMemberResolver,
   leaveWorkspace: leaveWorkspaceResolver,
   transferWorkspaceOwnership: transferWorkspaceOwnershipResolver,

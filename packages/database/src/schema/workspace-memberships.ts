@@ -6,6 +6,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { workspaceMembershipStatusValues } from "../enums";
 import { roles } from "./roles";
@@ -31,6 +32,8 @@ export const workspaceMemberships = pgTable(
       .notNull()
       .references(() => roles.id),
     status: workspaceMembershipStatusEnum("status").notNull(),
+    /** Optional free-text job title / team for the member (e.g. "Production"). */
+    title: varchar("title", { length: 80 }),
     invitedBy: uuid("invited_by").references(() => users.id, {
       onDelete: "set null",
     }),

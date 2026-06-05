@@ -169,6 +169,12 @@ export type AttendeeNote = {
   body: Scalars['String']['output'];
   createdAt: Scalars['DateTime']['output'];
   createdBy?: Maybe<User>;
+  /**
+   * Free-text title / team of the note author, read from their workspace
+   * membership at read time (e.g. "Production"). Null when the author has no title
+   * or is no longer a member. Internal-only, like the rest of the note.
+   */
+  createdByTitle?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -911,6 +917,7 @@ export type Mutation = {
   updateRole: Role;
   updateRolePermissions: Role;
   updateWorkspace: Workspace;
+  updateWorkspaceMember: WorkspaceMember;
   updateWorkspaceMemberRole: WorkspaceMember;
   verifyEmail: VerifyEmailPayload;
 };
@@ -1408,6 +1415,12 @@ export type MutationUpdateRolePermissionsArgs = {
 export type MutationUpdateWorkspaceArgs = {
   input: UpdateWorkspaceInput;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdateWorkspaceMemberArgs = {
+  input: UpdateWorkspaceMemberInput;
+  memberId: Scalars['ID']['input'];
 };
 
 
@@ -2044,6 +2057,15 @@ export type UpdateWorkspaceInput = {
   startOfWeek?: InputMaybe<WorkspaceStartOfWeek>;
 };
 
+/**
+ * Input for the updateWorkspaceMember mutation. The title field sets the member's
+ * free-text title; an empty string clears it. Validated server-side (trimmed, max
+ * 80 chars).
+ */
+export type UpdateWorkspaceMemberInput = {
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UploadHeader = {
   __typename?: 'UploadHeader';
   name: Scalars['String']['output'];
@@ -2203,6 +2225,11 @@ export type WorkspaceMember = {
   removedAt?: Maybe<Scalars['DateTime']['output']>;
   role: Role;
   status: WorkspaceMembershipStatus;
+  /**
+   * Optional free-text job title / team for the member (e.g. "Production"). Shown
+   * as the author sub-label on internal attendee notes. Null when unset.
+   */
+  title?: Maybe<Scalars['String']['output']>;
   updatedAt: Scalars['DateTime']['output'];
   user: User;
   workspace: Workspace;
@@ -2475,6 +2502,7 @@ export type ResolversTypes = {
   UpdatePartnerInput: UpdatePartnerInput;
   UpdateRoleInput: UpdateRoleInput;
   UpdateWorkspaceInput: UpdateWorkspaceInput;
+  UpdateWorkspaceMemberInput: UpdateWorkspaceMemberInput;
   UploadHeader: ResolverTypeWrapper<UploadHeader>;
   User: ResolverTypeWrapper<UserParent>;
   VerifyEmailPayload: ResolverTypeWrapper<Omit<VerifyEmailPayload, 'user'> & { user?: Maybe<ResolversTypes['User']> }>;
@@ -2622,6 +2650,7 @@ export type ResolversParentTypes = {
   UpdatePartnerInput: UpdatePartnerInput;
   UpdateRoleInput: UpdateRoleInput;
   UpdateWorkspaceInput: UpdateWorkspaceInput;
+  UpdateWorkspaceMemberInput: UpdateWorkspaceMemberInput;
   UploadHeader: UploadHeader;
   User: UserParent;
   VerifyEmailPayload: Omit<VerifyEmailPayload, 'user'> & { user?: Maybe<ResolversParentTypes['User']> };
@@ -2720,6 +2749,7 @@ export type AttendeeNoteResolvers<ContextType = GraphQLContext, ParentType exten
   body?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   createdBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  createdByTitle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
@@ -3093,6 +3123,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updateRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationUpdateRoleArgs, 'input' | 'roleId'>>;
   updateRolePermissions?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationUpdateRolePermissionsArgs, 'permissionKeys' | 'roleId'>>;
   updateWorkspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceArgs, 'input' | 'workspaceId'>>;
+  updateWorkspaceMember?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceMemberArgs, 'input' | 'memberId'>>;
   updateWorkspaceMemberRole?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceMemberRoleArgs, 'memberId' | 'roleId'>>;
   verifyEmail?: Resolver<ResolversTypes['VerifyEmailPayload'], ParentType, ContextType, RequireFields<MutationVerifyEmailArgs, 'token'>>;
 };
@@ -3430,6 +3461,7 @@ export type WorkspaceMemberResolvers<ContextType = GraphQLContext, ParentType ex
   removedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['WorkspaceMembershipStatus'], ParentType, ContextType>;
+  title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
   workspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType>;

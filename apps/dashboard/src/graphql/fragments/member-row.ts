@@ -6,6 +6,7 @@ export const MemberRowFragment = graphql(
     fragment MemberRow on WorkspaceMember {
       id
       status
+      title
       joinedAt
       removedAt
       createdAt

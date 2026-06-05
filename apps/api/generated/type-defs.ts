@@ -129,6 +129,13 @@ type AttendeeNote {
   body: String!
   createdAt: DateTime!
   createdBy: User
+
+  """
+  Free-text title / team of the note author, read from their workspace
+  membership at read time (e.g. "Production"). Null when the author has no title
+  or is no longer a member. Internal-only, like the rest of the note.
+  """
+  createdByTitle: String
   id: ID!
   updatedAt: DateTime!
 }
@@ -849,6 +856,7 @@ type Mutation {
   updateRole(input: UpdateRoleInput!, roleId: ID!): Role!
   updateRolePermissions(permissionKeys: [String!]!, roleId: ID!): Role!
   updateWorkspace(input: UpdateWorkspaceInput!, workspaceId: ID!): Workspace!
+  updateWorkspaceMember(input: UpdateWorkspaceMemberInput!, memberId: ID!): WorkspaceMember!
   updateWorkspaceMemberRole(memberId: ID!, roleId: ID!): WorkspaceMember!
   verifyEmail(token: String!): VerifyEmailPayload!
 }
@@ -1261,6 +1269,15 @@ input UpdateWorkspaceInput {
   startOfWeek: WorkspaceStartOfWeek
 }
 
+"""
+Input for the updateWorkspaceMember mutation. The title field sets the member's
+free-text title; an empty string clears it. Validated server-side (trimmed, max
+80 chars).
+"""
+input UpdateWorkspaceMemberInput {
+  title: String
+}
+
 type UploadHeader {
   name: String!
   value: String!
@@ -1410,6 +1427,12 @@ type WorkspaceMember {
   removedAt: DateTime
   role: Role!
   status: WorkspaceMembershipStatus!
+
+  """
+  Optional free-text job title / team for the member (e.g. "Production"). Shown
+  as the author sub-label on internal attendee notes. Null when unset.
+  """
+  title: String
   updatedAt: DateTime!
   user: User!
   workspace: Workspace!

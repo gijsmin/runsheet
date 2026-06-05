@@ -118,6 +118,11 @@ type WorkspaceMember {
   workspace: Workspace!
   user: User!
   role: Role!
+  """
+  Optional free-text job title / team for the member (e.g. "Production"). Shown
+  as the author sub-label on internal attendee notes. Null when unset.
+  """
+  title: String
   status: WorkspaceMembershipStatus!
   invitedBy: User
   joinedAt: DateTime!
@@ -191,6 +196,15 @@ input CreateRoleInput {
 input UpdateRoleInput {
   name: String
   description: String
+}
+
+"""
+Input for the updateWorkspaceMember mutation. The title field sets the member's
+free-text title; an empty string clears it. Validated server-side (trimmed, max
+80 chars).
+"""
+input UpdateWorkspaceMemberInput {
+  title: String
 }
 
 type InviteWorkspaceMemberPayload {

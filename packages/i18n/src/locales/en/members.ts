@@ -115,6 +115,14 @@ export const members = {
       custom: "Custom workspace permissions.",
     },
   },
+  memberTitle: {
+    title: "Title",
+    placeholder: "e.g. Production, Credentials, Access Lead",
+    helper: "Shown as the author's team on internal attendee notes.",
+    save: "Save",
+    updated: "Title updated.",
+    error: "We couldn't update this title. Try again.",
+  },
   eventAccess: {
     title: "Event access",
     allEvents: "This workspace role grants access to all events.",

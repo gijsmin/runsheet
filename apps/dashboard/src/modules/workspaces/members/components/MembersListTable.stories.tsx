@@ -56,6 +56,7 @@ const activeMemberRow = {
   member: {
     id: "member_admin",
     status: "ACTIVE",
+    title: null,
     joinedAt: "2026-01-01T09:00:00.000Z",
     removedAt: null,
     createdAt: now,

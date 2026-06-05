@@ -125,6 +125,7 @@ const createMembership = (): WorkspaceMembership =>
     userId: "user-1",
     roleId: "role-1",
     status: "active",
+    title: null,
     invitedBy: null,
     joinedAt: new Date("2026-01-01T00:00:00.000Z"),
     removedAt: null,

@@ -15,6 +15,8 @@ export type WorkspaceMemberParent = {
   roleId: string;
   invitedById: string | null;
   status: WorkspaceMembershipStatus;
+  /** Optional free-text job title / team for the member. */
+  title: string | null;
   joinedAt: Date;
   removedAt: Date | null;
   createdAt: Date;
@@ -31,6 +33,7 @@ export const toWorkspaceMemberParent = (
   roleId: row.roleId,
   invitedById: row.invitedBy,
   status: toGqlWorkspaceMemberStatus(row.status),
+  title: row.title,
   joinedAt: row.joinedAt,
   removedAt: row.removedAt,
   createdAt: row.createdAt,

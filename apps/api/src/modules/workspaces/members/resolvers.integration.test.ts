@@ -41,6 +41,12 @@ const REMOVE_MEMBER = /* GraphQL */ `
   }
 `;
 
+const UPDATE_MEMBER = /* GraphQL */ `
+  mutation UM($memberId: ID!, $input: UpdateWorkspaceMemberInput!) {
+    updateWorkspaceMember(memberId: $memberId, input: $input) { id title }
+  }
+`;
+
 describeWithTestApp("member resolvers", (getTestApp) => {
   let testApp: TestApp;
 
@@ -205,6 +211,124 @@ describeWithTestApp("member resolvers", (getTestApp) => {
       headers: admin.auth,
     });
     expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("updateWorkspaceMember sets and clears a member's title", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    const db = testApp.getDb();
+
+    const target = await registerGraphQLUser(testApp.app);
+    const viewerRole = await getSystemRole(db, "workspace", "viewer");
+    const targetMembership = await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: target.id,
+      roleId: viewerRole.id,
+    });
+
+    const set = await postGraphQL<{
+      updateWorkspaceMember: { id: string; title: string | null };
+    }>({
+      app: testApp.app,
+      query: UPDATE_MEMBER,
+      variables: {
+        memberId: targetMembership.id,
+        input: { title: "  Production  " },
+      },
+      headers: owner.auth,
+    });
+    expectNoGraphQLErrors(set);
+    expect(set.data?.updateWorkspaceMember.title).toBe("Production");
+
+    const cleared = await postGraphQL<{
+      updateWorkspaceMember: { title: string | null };
+    }>({
+      app: testApp.app,
+      query: UPDATE_MEMBER,
+      variables: { memberId: targetMembership.id, input: { title: "" } },
+      headers: owner.auth,
+    });
+    expectNoGraphQLErrors(cleared);
+    expect(cleared.data?.updateWorkspaceMember.title).toBeNull();
+  });
+
+  it("updateWorkspaceMember rejects an over-length title with INVALID_INPUT", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    const db = testApp.getDb();
+    const target = await registerGraphQLUser(testApp.app);
+    const viewerRole = await getSystemRole(db, "workspace", "viewer");
+    const targetMembership = await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: target.id,
+      roleId: viewerRole.id,
+    });
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_MEMBER,
+      variables: {
+        memberId: targetMembership.id,
+        input: { title: "A".repeat(81) },
+      },
+      headers: owner.auth,
+    });
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
+  it("updateWorkspaceMember without workspace.members.update is FORBIDDEN", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    const db = testApp.getDb();
+    const viewerRole = await getSystemRole(db, "workspace", "viewer");
+
+    const viewer = await registerGraphQLUser(testApp.app);
+    await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: viewer.id,
+      roleId: viewerRole.id,
+    });
+    const target = await registerGraphQLUser(testApp.app);
+    const targetMembership = await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: target.id,
+      roleId: viewerRole.id,
+    });
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_MEMBER,
+      variables: { memberId: targetMembership.id, input: { title: "X" } },
+      headers: viewer.auth,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("updateWorkspaceMember across workspaces is rejected (NOT_FOUND for outsiders)", async () => {
+    const ownerA = await registerGraphQLUser(testApp.app);
+    const wsA = await createGraphQLWorkspace(testApp.app, ownerA.auth);
+    const db = testApp.getDb();
+    const viewerRole = await getSystemRole(db, "workspace", "viewer");
+    const target = await registerGraphQLUser(testApp.app);
+    const targetMembership = await insertTestMembership(db, {
+      workspaceId: wsA,
+      userId: target.id,
+      roleId: viewerRole.id,
+    });
+
+    // A caller who owns a different workspace has no membership in workspace A.
+    const ownerB = await registerGraphQLUser(testApp.app);
+    await createGraphQLWorkspace(testApp.app, ownerB.auth);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_MEMBER,
+      variables: { memberId: targetMembership.id, input: { title: "X" } },
+      headers: ownerB.auth,
+    });
+    // An outsider can't see the target workspace, so the membership reads as
+    // not found rather than leaking its existence.
+    expectGraphQLErrorCode(body, "NOT_FOUND");
   });
 
   it("removeWorkspaceMember targeting self is FORBIDDEN", async () => {

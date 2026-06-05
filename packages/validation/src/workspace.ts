@@ -160,6 +160,26 @@ export type InviteWorkspaceMemberInput = z.infer<
   typeof inviteWorkspaceMemberInputSchema
 >;
 
+/** Trimmed free-text member title / team, max 80 characters. */
+export const workspaceMemberTitleSchema = z.string().trim().max(80);
+
+/**
+ * Input for `updateWorkspaceMember`. `title` is the only mutable field: a string
+ * sets it, `null` clears it, `undefined` leaves it unchanged. At least one field
+ * must be supplied.
+ */
+export const updateWorkspaceMemberInputSchema = z
+  .object({
+    title: workspaceMemberTitleSchema.nullable().optional(),
+  })
+  .refine((value) => value.title !== undefined, {
+    message: "Provide at least one field to update",
+  });
+
+export type UpdateWorkspaceMemberInput = z.infer<
+  typeof updateWorkspaceMemberInputSchema
+>;
+
 /** Input for `acceptWorkspaceInvitation`: raw invitation token. */
 export const acceptWorkspaceInvitationInputSchema = z.object({
   token: outwardActionTokenSchema,

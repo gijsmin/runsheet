@@ -30,10 +30,13 @@ The membership defines:
 
 - Which workspace the user can access
 - Which workspace role the user has in that workspace
+- An optional free-text **title** (job title or team, e.g. "Production", "Credentials"); display-only, max 80 characters, distinct from the workspace role
 - Whether the membership is active
 - When the user was invited
 - When the user joined
 - Whether access has been removed
+
+The title is editable by members with `workspace.members.update` and is surfaced as the author's team on internal attendee notes. It is not a permission and grants no access.
 
 ## Workspace Role
 
