@@ -12,7 +12,7 @@ export const ATTENDEES_DRAWER_TO =
 const TAB_PATH_SEGMENT: Record<AttendeeDrawerTab, string | undefined> = {
   overview: undefined,
   items: "items",
-  notes: "notes",
+  remarks: "remarks",
   activity: "activity",
 };
 
@@ -32,14 +32,14 @@ type AttendeeDetailTabsProps = {
 const TABS: readonly AttendeeDrawerTab[] = [
   "overview",
   "items",
-  "notes",
+  "remarks",
   "activity",
 ];
 
 const TAB_LABEL_KEY = {
   overview: "attendees.detail.tabs.overview",
   items: "attendees.detail.tabs.items",
-  notes: "attendees.detail.tabs.notes",
+  remarks: "attendees.detail.tabs.remarks",
   activity: "attendees.detail.tabs.activity",
 } as const;
 
@@ -93,7 +93,7 @@ export const AttendeeDetailTabs = ({
               {tab === "notes" ? (
                 <LockIcon
                   className="size-3 text-text-3"
-                  aria-label={t("attendees.notes.internalOnlyAria")}
+                  aria-label={t("attendees.remarks.internalOnlyAria")}
                 />
               ) : null}
               {tab === "overview" ? null : (

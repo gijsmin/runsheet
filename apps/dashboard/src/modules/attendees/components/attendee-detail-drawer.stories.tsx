@@ -18,8 +18,8 @@ const ALL_ATTENDEE_PERMISSIONS = [
   "attendee.approve",
   "attendee.decline",
   "attendee.change_guestlist",
-  "attendee.notes.view",
-  "attendee.notes.manage",
+  "attendee.remarks.view",
+  "attendee.remarks.manage",
   "attendee.related.view",
   "attendee.related.manage",
   "attendee.activity.view",
@@ -152,10 +152,10 @@ const ASSIGNED_ITEM_MUTATIONS = {
 } as unknown as AttendeeDetailDrawerProps["assignedItemMutations"];
 
 const NOTE_MUTATIONS = {
-  addAttendeeNote: okMutation,
-  updateAttendeeNote: okMutation,
-  deleteAttendeeNote: okMutation,
-} as unknown as AttendeeDetailDrawerProps["noteMutations"];
+  createAttendeeRemark: okMutation,
+  updateAttendeeRemark: okMutation,
+  deleteAttendeeRemark: okMutation,
+} as unknown as AttendeeDetailDrawerProps["remarkMutations"];
 
 const RELATED_MUTATIONS = {
   addRelatedAttendee: okMutation,
@@ -326,7 +326,7 @@ const SAMPLE_ACTIVITY_ROWS: AttendeeDetailDrawerProps["activity"]["rows"] = [
   },
   {
     id: "act_note",
-    type: "attendee.note_added",
+    type: "attendee.remark_added",
     summary: "Lina Brandt",
     actorLabel: "Sam Lee",
     actorType: "USER",
@@ -548,7 +548,7 @@ const meta = {
     activity: EMPTY_ACTIVITY,
     mutations: MUTATIONS,
     assignedItemMutations: ASSIGNED_ITEM_MUTATIONS,
-    noteMutations: NOTE_MUTATIONS,
+    remarkMutations: NOTE_MUTATIONS,
     relatedMutations: RELATED_MUTATIONS,
     onClose: fn(),
     onChanged: fn(),
@@ -611,7 +611,7 @@ export const ViewOnly: Story = {
   args: {
     permissions: getAttendeePermissions([
       "attendee.view",
-      "attendee.notes.view",
+      "attendee.remarks.view",
       "attendee.related.view",
       "attendee.activity.view",
     ]),

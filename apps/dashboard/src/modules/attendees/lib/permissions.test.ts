@@ -23,11 +23,12 @@ describe("getAttendeePermissions", () => {
     expect(
       getAttendeePermissions(["attendee.change_guestlist"]).canChangeGuestlist,
     ).toBe(true);
-    expect(getAttendeePermissions(["attendee.notes.view"]).canViewNotes).toBe(
-      true,
-    );
     expect(
-      getAttendeePermissions(["attendee.notes.manage"]).canManageNotes,
+      getAttendeePermissions(["attendee.remarks.view"]).canViewAttendeeRemarks,
+    ).toBe(true);
+    expect(
+      getAttendeePermissions(["attendee.remarks.manage"])
+        .canManageAttendeeRemarks,
     ).toBe(true);
     expect(
       getAttendeePermissions(["attendee.related.view"]).canViewRelated,
@@ -70,6 +71,6 @@ describe("getAttendeePermissions", () => {
     expect(perms.canDelete).toBe(false);
     expect(perms.canViewAssignedItems).toBe(false);
     expect(perms.canAssignItems).toBe(false);
-    expect(perms.canManageNotes).toBe(false);
+    expect(perms.canManageAttendeeRemarks).toBe(false);
   });
 });

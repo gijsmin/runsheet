@@ -22,13 +22,13 @@ export type AttendeeDetailRecord = NonNullable<
  */
 export const useAttendeeDetail = ({
   attendeeId,
-  includeNotes,
+  includeRemarks,
   includeRelatedAttendees,
   includeAssignedItems,
   pause,
 }: {
   attendeeId: string | null;
-  includeNotes: boolean;
+  includeRemarks: boolean;
   includeRelatedAttendees: boolean;
   includeAssignedItems: boolean;
   pause?: boolean | undefined;
@@ -37,7 +37,7 @@ export const useAttendeeDetail = ({
     query: AttendeeQuery,
     variables: {
       id: attendeeId ?? "",
-      includeNotes,
+      includeRemarks,
       includeRelatedAttendees,
       includeAssignedItems,
     },
@@ -49,7 +49,7 @@ export const useAttendeeDetail = ({
     attendee: attendee
       ? ({
           ...attendee,
-          notes: attendee.notes ?? [],
+          remarks: attendee.remarks ?? [],
           relatedAttendees: attendee.relatedAttendees ?? [],
           assignedItems: attendee.assignedItems ?? [],
         } satisfies AttendeeDetailRecord)

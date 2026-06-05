@@ -7,7 +7,7 @@ import type {
   AssignedItem,
   Attendee,
   AttendeeCustomFieldValue,
-  AttendeeNote,
+  AttendeeRemark,
   ListAttendeesFilter,
   RelatedAttendee,
 } from "@runsheet/database";
@@ -88,7 +88,7 @@ export const toAttendeeCustomFieldValueParent = (
   value: row.value,
 });
 
-export type AttendeeNoteParent = {
+export type AttendeeRemarkParent = {
   id: string;
   workspaceId: string;
   eventId: string;
@@ -99,9 +99,9 @@ export type AttendeeNoteParent = {
 };
 
 /** Maps an attendee note row into the attendee note GraphQL parent shape. */
-export const toAttendeeNoteParent = (
-  row: AttendeeNote,
-): AttendeeNoteParent => ({
+export const toAttendeeRemarkParent = (
+  row: AttendeeRemark,
+): AttendeeRemarkParent => ({
   id: row.id,
   workspaceId: row.workspaceId,
   eventId: row.eventId,

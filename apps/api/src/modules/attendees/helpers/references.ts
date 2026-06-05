@@ -1,4 +1,4 @@
-import type { AssignedItem, AttendeeNote } from "@runsheet/database";
+import type { AssignedItem, AttendeeRemark } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { type ResolvedAttendee, requireAttendeeForMutation } from "./access";
@@ -18,17 +18,19 @@ import { type ResolvedAttendee, requireAttendeeForMutation } from "./access";
  * that somehow points at a foreign attendee can never leak across tenants.
  */
 
-export type ResolvedAttendeeNote = ResolvedAttendee & { note: AttendeeNote };
+export type ResolvedAttendeeRemark = ResolvedAttendee & {
+  note: AttendeeRemark;
+};
 
 /**
  * Loads an attendee note by id, resolves its owning attendee, and asserts the
  * full ownership chain. Soft-deleted notes are treated as missing.
  */
-export const requireAttendeeNoteForMutation = async (
+export const requireAttendeeRemarkForMutation = async (
   ctx: GraphQLContext,
-  noteId: string,
-): Promise<ResolvedAttendeeNote> => {
-  const note = await ctx.repos.attendeeNotes.findById(noteId);
+  remarkId: string,
+): Promise<ResolvedAttendeeRemark> => {
+  const note = await ctx.repos.attendeeRemarks.findById(remarkId);
   if (!note || note.deletedAt !== null) {
     throw new ApiError("NOT_FOUND", "Attendee note not found");
   }

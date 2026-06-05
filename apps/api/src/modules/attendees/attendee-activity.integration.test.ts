@@ -125,9 +125,9 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     );
     // Note add (body must never reach metadata).
     const noteBody = await post<{
-      addAttendeeNote: { notes: Array<{ id: string }> };
+      createAttendeeRemark: { notes: Array<{ id: string }> };
     }>(
-      /* GraphQL */ "mutation N($id: ID!, $i: AddAttendeeNoteInput!) { addAttendeeNote(attendeeId: $id, input: $i) { id notes { id } } }",
+      /* GraphQL */ "mutation N($id: ID!, $i: CreateAttendeeRemarkInput!) { createAttendeeRemark(attendeeId: $id, input: $i) { id notes { id } } }",
       { id, i: { body: "Top secret medical note" } },
     );
     expectNoGraphQLErrors(noteBody);
@@ -153,7 +153,7 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     expect(types).toContain("attendee.updated");
     expect(types).toContain("attendee.declined");
     expect(types).toContain("attendee.approved");
-    expect(types).toContain("attendee.note_added");
+    expect(types).toContain("attendee.remark_added");
     expect(types).toContain("attendee.moved_guestlist");
     expect(types).toContain("assigned_item.created");
 

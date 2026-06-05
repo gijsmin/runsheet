@@ -1,34 +1,34 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { throwRepoInvariant } from "../errors";
 import {
-  type AttendeeNote,
-  attendeeNotes,
-  type NewAttendeeNote,
+  type AttendeeRemark,
+  attendeeRemarks,
+  type NewAttendeeRemark,
 } from "../schema";
 import type { DbClient } from "../types";
 
-export type CreateAttendeeNoteInput = Pick<
-  NewAttendeeNote,
+export type CreateAttendeeRemarkInput = Pick<
+  NewAttendeeRemark,
   "workspaceId" | "eventId" | "attendeeId" | "body"
 > &
-  Partial<Pick<NewAttendeeNote, "createdByUserId" | "updatedByUserId">>;
+  Partial<Pick<NewAttendeeRemark, "createdByUserId" | "updatedByUserId">>;
 
-export type AttendeeNotesRepository = ReturnType<
-  typeof createAttendeeNotesRepository
+export type AttendeeRemarksRepository = ReturnType<
+  typeof createAttendeeRemarksRepository
 >;
 
-/** Repository factory for the `attendee_notes` table. */
-export const createAttendeeNotesRepository = (db: DbClient) => ({
+/** Repository factory for the `attendee_remarks` table. */
+export const createAttendeeRemarksRepository = (db: DbClient) => ({
   /** Inserts one attendee note row. */
-  create: (input: CreateAttendeeNoteInput): Promise<AttendeeNote> =>
+  create: (input: CreateAttendeeRemarkInput): Promise<AttendeeRemark> =>
     db
-      .insert(attendeeNotes)
+      .insert(attendeeRemarks)
       .values(input)
       .returning()
       .then(([row]) => {
         if (!row) {
           return throwRepoInvariant(
-            "attendeeNotes",
+            "attendeeRemarks",
             "create",
             "insert returned no rows",
           );
@@ -37,11 +37,11 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
       }),
 
   /** Finds a note by id without filtering soft-deleted rows. */
-  findById: (id: string): Promise<AttendeeNote | null> =>
+  findById: (id: string): Promise<AttendeeRemark | null> =>
     db
       .select()
-      .from(attendeeNotes)
-      .where(eq(attendeeNotes.id, id))
+      .from(attendeeRemarks)
+      .where(eq(attendeeRemarks.id, id))
       .limit(1)
       .then(([row]) => row ?? null),
 
@@ -49,15 +49,17 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
     includeDeleted?: boolean;
-  }): Promise<AttendeeNote[]> => {
+  }): Promise<AttendeeRemark[]> => {
     if (args.attendeeIds.length === 0) return Promise.resolve([]);
-    const filters = [inArray(attendeeNotes.attendeeId, [...args.attendeeIds])];
-    if (!args.includeDeleted) filters.push(isNull(attendeeNotes.deletedAt));
+    const filters = [
+      inArray(attendeeRemarks.attendeeId, [...args.attendeeIds]),
+    ];
+    if (!args.includeDeleted) filters.push(isNull(attendeeRemarks.deletedAt));
     return db
       .select()
-      .from(attendeeNotes)
+      .from(attendeeRemarks)
       .where(and(...filters))
-      .orderBy(asc(attendeeNotes.attendeeId), asc(attendeeNotes.createdAt));
+      .orderBy(asc(attendeeRemarks.attendeeId), asc(attendeeRemarks.createdAt));
   },
 
   /** Updates a note body and optional updater id. */
@@ -65,9 +67,9 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
     id: string;
     body: string;
     updatedByUserId?: string | null;
-  }): Promise<AttendeeNote> =>
+  }): Promise<AttendeeRemark> =>
     db
-      .update(attendeeNotes)
+      .update(attendeeRemarks)
       .set({
         body: args.body,
         updatedAt: new Date(),
@@ -75,12 +77,12 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
           ? { updatedByUserId: args.updatedByUserId }
           : {}),
       })
-      .where(eq(attendeeNotes.id, args.id))
+      .where(eq(attendeeRemarks.id, args.id))
       .returning()
       .then(([row]) => {
         if (!row) {
           return throwRepoInvariant(
-            "attendeeNotes",
+            "attendeeRemarks",
             "update",
             "update returned no rows",
           );
@@ -93,9 +95,9 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
     id: string;
     deletedAt?: Date;
     updatedByUserId?: string | null;
-  }): Promise<AttendeeNote> =>
+  }): Promise<AttendeeRemark> =>
     db
-      .update(attendeeNotes)
+      .update(attendeeRemarks)
       .set({
         deletedAt: args.deletedAt ?? new Date(),
         updatedAt: new Date(),
@@ -103,12 +105,12 @@ export const createAttendeeNotesRepository = (db: DbClient) => ({
           ? { updatedByUserId: args.updatedByUserId }
           : {}),
       })
-      .where(eq(attendeeNotes.id, args.id))
+      .where(eq(attendeeRemarks.id, args.id))
       .returning()
       .then(([row]) => {
         if (!row) {
           return throwRepoInvariant(
-            "attendeeNotes",
+            "attendeeRemarks",
             "softDelete",
             "update returned no rows",
           );

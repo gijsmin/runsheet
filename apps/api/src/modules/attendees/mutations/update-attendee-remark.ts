@@ -1,47 +1,47 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import { updateAttendeeNoteInputSchema } from "@runsheet/validation";
+import { updateAttendeeRemarkInputSchema } from "@runsheet/validation";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import { recordAttendeeNoteUpdated } from "../activity";
-import { requireAttendeeNoteForMutation } from "../helpers/references";
+import { recordAttendeeRemarkUpdated } from "../activity";
+import { requireAttendeeRemarkForMutation } from "../helpers/references";
 import { toAttendeeParent } from "../mapper";
 
 /**
- * Edits an attendee note body (`attendee.notes.manage`). The note is resolved by
+ * Edits an attendee note body (`attendee.remarks.manage`). The note is resolved by
  * id first, then its owning attendee runs the shared ownership/permission/editable
- * chain. The body update and `attendee.note_updated` activity commit in one
+ * chain. The body update and `attendee.remark_updated` activity commit in one
  * transaction; the body NEVER enters metadata (only the note id).
  */
-export const updateAttendeeNoteResolver: NonNullable<
-  MutationResolvers["updateAttendeeNote"]
-> = async (_parent, { noteId, input }, ctx) => {
+export const updateAttendeeRemarkResolver: NonNullable<
+  MutationResolvers["updateAttendeeRemark"]
+> = async (_parent, { remarkId, input }, ctx) => {
   requireAuth(ctx);
   const { attendee, event, workspaceId, note } =
-    await requireAttendeeNoteForMutation(ctx, noteId);
+    await requireAttendeeRemarkForMutation(ctx, remarkId);
 
   await requireEventPermission(ctx, {
     workspaceId,
     eventId: event.id,
-    requiredKey: "attendee.notes.manage",
+    requiredKey: "attendee.remarks.manage",
   });
   assertEventEditable(event);
 
-  const parsed = parseInput(updateAttendeeNoteInputSchema, input);
+  const parsed = parseInput(updateAttendeeRemarkInputSchema, input);
 
   await ctx.db.transaction(async ({ repos }) => {
-    await repos.attendeeNotes.update({
+    await repos.attendeeRemarks.update({
       id: note.id,
       body: parsed.body,
       updatedByUserId: ctx.user.id,
     });
-    await recordAttendeeNoteUpdated(repos, {
+    await recordAttendeeRemarkUpdated(repos, {
       workspaceId,
       eventId: event.id,
       actorUserId: ctx.user.id,
       attendeeId: attendee.id,
-      noteId: note.id,
+      remarkId: note.id,
     });
   });
 

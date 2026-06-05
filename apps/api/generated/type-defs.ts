@@ -32,10 +32,6 @@ type ActivityLogEntry {
   workspace: Workspace!
 }
 
-input AddAttendeeNoteInput {
-  body: String!
-}
-
 input AddRelatedAttendeeInput {
   relatedAttendeeId: ID!
   relationType: String
@@ -95,8 +91,8 @@ type Attendee {
   guestlist: Guestlist!
   id: ID!
   name: String!
-  notes: [AttendeeNote!]!
   relatedAttendees: [RelatedAttendee!]!
+  remarks: [AttendeeRemark!]!
   source: AttendeeSource!
   status: AttendeeStatus!
   updatedAt: DateTime!
@@ -125,15 +121,15 @@ type AttendeeEdge {
   node: Attendee!
 }
 
-type AttendeeNote {
+type AttendeeRemark {
   body: String!
   createdAt: DateTime!
   createdBy: User
 
   """
-  Free-text title / team of the note author, read from their workspace
+  Free-text title / team of the remark author, read from their workspace
   membership at read time (e.g. "Production"). Null when the author has no title
-  or is no longer a member. Internal-only, like the rest of the note.
+  or is no longer a member. Internal-only, like the rest of the remark.
   """
   createdByTitle: String
   id: ID!
@@ -213,6 +209,10 @@ input CreateAttendeeInput {
   email: String
   guestlistId: ID!
   name: String!
+}
+
+input CreateAttendeeRemarkInput {
+  body: String!
 }
 
 input CreateCustomFieldInput {
@@ -740,7 +740,6 @@ input LoginInput {
 type Mutation {
   acceptWorkspaceInvitation(input: AcceptWorkspaceInvitationInput!): WorkspaceMembership!
   activateEvent(eventId: ID!): Event!
-  addAttendeeNote(attendeeId: ID!, input: AddAttendeeNoteInput!): Attendee!
   addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
   approveAssignedItems(assignedItemIds: [ID!]!): Attendee!
   approveAttendee(attendeeId: ID!): Attendee!
@@ -776,6 +775,7 @@ type Mutation {
   """
   confirmEmailChange(token: String!): ConfirmEmailChangePayload!
   createAttendee(eventId: ID!, input: CreateAttendeeInput!): Attendee!
+  createAttendeeRemark(attendeeId: ID!, input: CreateAttendeeRemarkInput!): Attendee!
   createCustomField(guestlistId: ID!, input: CreateCustomFieldInput!): CustomField!
   createEvent(input: CreateEventInput!, workspaceId: ID!): Event!
   createEventDate(eventId: ID!, input: CreateEventDateInput!): EventDate!
@@ -790,7 +790,7 @@ type Mutation {
   declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
   declineAttendee(attendeeId: ID!): Attendee!
   deleteAttendee(attendeeId: ID!): Attendee!
-  deleteAttendeeNote(noteId: ID!): Attendee!
+  deleteAttendeeRemark(remarkId: ID!): Attendee!
   deleteEvent(eventId: ID!): Event!
   deleteFile(fileId: ID!): File!
   deleteRole(roleId: ID!): Role!
@@ -843,7 +843,7 @@ type Mutation {
   startWorkspaceCheckout(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): CheckoutSessionPayload!
   transferWorkspaceOwnership(demoteCallerToRoleId: ID!, targetMembershipId: ID!, workspaceId: ID!): TransferWorkspaceOwnershipPayload!
   updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
-  updateAttendeeNote(input: UpdateAttendeeNoteInput!, noteId: ID!): Attendee!
+  updateAttendeeRemark(input: UpdateAttendeeRemarkInput!, remarkId: ID!): Attendee!
   updateCustomField(customFieldId: ID!, input: UpdateCustomFieldInput!): CustomField!
   updateEmailPreferences(input: UpdateEmailPreferencesInput!): [EmailPreference!]!
   updateEvent(eventId: ID!, input: UpdateEventInput!): Event!
@@ -1174,7 +1174,7 @@ input UpdateAttendeeInput {
   name: String
 }
 
-input UpdateAttendeeNoteInput {
+input UpdateAttendeeRemarkInput {
   body: String!
 }
 

@@ -175,14 +175,14 @@ export const GRAPHQL_CACHE_UPDATES: UpdatesConfig = {
       // (which is paused unless the Activity tab is open).
       invalidateQueryField(cache, "attendeeActivity");
     },
-    addAttendeeNote(result, _args, cache) {
-      invalidateAttendeeSurface(cache, result, "addAttendeeNote");
+    createAttendeeRemark(result, _args, cache) {
+      invalidateAttendeeSurface(cache, result, "createAttendeeRemark");
     },
-    updateAttendeeNote(result, _args, cache) {
-      invalidateAttendeeSurface(cache, result, "updateAttendeeNote");
+    updateAttendeeRemark(result, _args, cache) {
+      invalidateAttendeeSurface(cache, result, "updateAttendeeRemark");
     },
-    deleteAttendeeNote(result, _args, cache) {
-      invalidateAttendeeSurface(cache, result, "deleteAttendeeNote");
+    deleteAttendeeRemark(result, _args, cache) {
+      invalidateAttendeeSurface(cache, result, "deleteAttendeeRemark");
     },
     addRelatedAttendee(result, _args, cache) {
       invalidateAttendeeSurface(cache, result, "addRelatedAttendee");

@@ -28,11 +28,11 @@ export {
   parseAttendeeDisplayId,
 } from "./attendees/display-id";
 export {
-  type AddAttendeeNoteInput,
-  addAttendeeNoteInputSchema,
-  attendeeNoteBodySchema,
-  type UpdateAttendeeNoteInput,
-  updateAttendeeNoteInputSchema,
+  attendeeRemarkBodySchema,
+  type CreateAttendeeRemarkInput,
+  createAttendeeRemarkInputSchema,
+  type UpdateAttendeeRemarkInput,
+  updateAttendeeRemarkInputSchema,
 } from "./attendees/notes";
 export {
   attendeeEmailSchema,

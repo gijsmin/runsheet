@@ -73,7 +73,7 @@ export const attendees = {
     tabs: {
       overview: "Overview",
       items: "Items",
-      notes: "Notes",
+      remarks: "Remarks",
       activity: "Activity",
     },
     placeholderTab: "This section arrives in a later task.",
@@ -237,55 +237,55 @@ export const attendees = {
     accessLimitedTitle: "You can't view assigned items",
     accessLimitedDescription: "You need item access for this event.",
   },
-  notes: {
-    sectionTitle: "Internal Notes",
+  remarks: {
+    sectionTitle: "Remarks",
     /** Lock badge next to the section title and tab label. */
     internalOnly: "Internal only",
     internalOnlyAria: "Internal only — visible to your team",
-    /** Inline notice shown to viewers who can read but not manage notes. */
-    readOnlyMessage: "You have read-only access to internal notes.",
-    /** Right-aligned note count in the section header. */
-    countNone: "No notes",
-    count: "{count} note",
-    countPlural: "{count} notes",
-    add: "Add note",
-    placeholder: "Add an internal note for the access team...",
+    /** Inline notice shown to viewers who can read but not manage remarks. */
+    readOnlyMessage: "You have read-only access to attendee remarks.",
+    /** Right-aligned remark count in the section header. */
+    countNone: "No remarks",
+    count: "{count} remark",
+    countPlural: "{count} remarks",
+    add: "Add remark",
+    placeholder: "Add an internal remark for the access team...",
     /** Composer footer reassurance next to the lock icon. */
     visibleToTeam: "Visible to your team only",
-    save: "Save note",
+    save: "Save remark",
     cancel: "Cancel",
-    edit: "Edit note",
-    editAria: "Edit note",
-    deleteAria: "Delete note",
+    edit: "Edit remark",
+    editAria: "Edit remark",
+    deleteAria: "Delete remark",
     saveEdit: "Save",
-    emptyTitle: "No internal notes yet",
+    emptyTitle: "No remarks yet",
     emptyDescription:
-      "Add a private note to share context with the rest of the access team — arrival quirks, special handling, things that shouldn't reach the attendee.",
+      "Add internal remarks that should only be visible to your team.",
     /** Primary action inside the empty state that opens the composer. */
-    addFirst: "Add the first note",
+    addFirst: "Add the first remark",
     /** Relative day prefix for timestamps created on the current day. */
     today: "Today",
-    /** Toggles for clamped long note bodies. */
+    /** Toggles for clamped long remark bodies. */
     showMore: "Show more",
     showLess: "Show less",
-    addSuccess: "Note added.",
-    addError: "We couldn't add this note. Try again.",
-    updateSuccess: "Note updated.",
-    updateError: "We couldn't update this note. Try again.",
-    deleteSuccess: "Note deleted.",
-    deleteError: "We couldn't delete this note. Try again.",
-    deleteConfirmTitle: "Delete this note?",
+    addSuccess: "Remark added.",
+    addError: "We couldn't add this remark. Try again.",
+    updateSuccess: "Remark updated.",
+    updateError: "We couldn't update this remark. Try again.",
+    deleteSuccess: "Remark deleted.",
+    deleteError: "We couldn't delete this remark. Try again.",
+    deleteConfirmTitle: "Delete this remark?",
     deleteConfirmDescription:
-      "This note will be removed for everyone. This can't be undone.",
-    delete: "Delete note",
-    /** Inline Delete control in the note edit footer. */
+      "This remark will be removed for everyone. This can't be undone.",
+    delete: "Delete remark",
+    /** Inline Delete control in the remark edit footer. */
     deleteInline: "Delete",
     edited: "Edited",
-    viewOnlyNote: "You can view but not add or edit notes.",
-    accessLimitedTitle: "You can't view notes",
-    accessLimitedDescription: "You need notes access for this event.",
-    bodyTooShort: "Write a note before saving.",
-    bodyTooLong: "Notes must be 4000 characters or fewer.",
+    viewOnlyNote: "You can view but not add or edit remarks.",
+    accessLimitedTitle: "You can't view remarks",
+    accessLimitedDescription: "You need remarks access for this event.",
+    bodyTooShort: "Write a remark before saving.",
+    bodyTooLong: "Remarks must be 4000 characters or fewer.",
   },
   related: {
     add: "Add related",

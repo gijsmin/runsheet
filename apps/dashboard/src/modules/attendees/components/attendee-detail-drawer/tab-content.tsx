@@ -4,8 +4,8 @@ import { useAssignedItemsActions } from "@/modules/attendees/api/use-assigned-it
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import { AssignedItemsTab } from "@/modules/attendees/components/assigned-items/assigned-items-tab";
 import { AttendeeActivityTab } from "@/modules/attendees/components/attendee-activity-tab";
-import { AttendeeNotesTab } from "@/modules/attendees/components/attendee-notes-tab";
 import { AttendeeOverviewTab } from "@/modules/attendees/components/attendee-overview-tab";
+import { AttendeeRemarksTab } from "@/modules/attendees/components/attendee-remarks-tab";
 import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
 import type { AssignedItemsCapabilities } from "@/modules/attendees/lib/assigned-items-types";
 import { PRODUCTION_CAPABILITIES } from "@/modules/attendees/lib/assigned-items-types";
@@ -27,7 +27,7 @@ type AttendeeDetailTabContentProps = Pick<
   | "isArchived"
   | "mutations"
   | "assignedItemMutations"
-  | "noteMutations"
+  | "remarkMutations"
   | "relatedMutations"
   | "activity"
   | "onChanged"
@@ -57,7 +57,7 @@ export const AttendeeDetailTabContent = ({
   isArchived,
   mutations,
   assignedItemMutations,
-  noteMutations,
+  remarkMutations,
   relatedMutations,
   activity,
   activityPreview,
@@ -127,22 +127,22 @@ export const AttendeeDetailTabContent = ({
           <AttendeeAccessLimitedState kind="items" />
         )
       ) : null}
-      {activeTab === "notes" ? (
-        permissions.canViewNotes ? (
-          <AttendeeNotesTab
-            notes={attendee.notes}
-            canManage={permissions.canManageNotes && !isArchived}
-            addNote={(body) =>
-              noteMutations.addAttendeeNote(attendee.id, { body })
+      {activeTab === "remarks" ? (
+        permissions.canViewAttendeeRemarks ? (
+          <AttendeeRemarksTab
+            remarks={attendee.remarks}
+            canManage={permissions.canManageAttendeeRemarks && !isArchived}
+            addRemark={(body) =>
+              remarkMutations.createAttendeeRemark(attendee.id, { body })
             }
-            updateNote={(noteId, body) =>
-              noteMutations.updateAttendeeNote(noteId, { body })
+            updateRemark={(remarkId, body) =>
+              remarkMutations.updateAttendeeRemark(remarkId, { body })
             }
-            deleteNote={noteMutations.deleteAttendeeNote}
+            deleteRemark={remarkMutations.deleteAttendeeRemark}
             onChanged={onChanged}
           />
         ) : (
-          <AttendeeAccessLimitedState kind="notes" />
+          <AttendeeAccessLimitedState kind="remarks" />
         )
       ) : null}
       {activeTab === "activity" ? (

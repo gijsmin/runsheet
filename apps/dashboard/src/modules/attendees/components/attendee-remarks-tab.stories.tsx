@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent } from "storybook/test";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
-import { AttendeeNotesTab } from "@/modules/attendees/components/attendee-notes-tab";
+import { AttendeeRemarksTab } from "@/modules/attendees/components/attendee-remarks-tab";
 
-type AttendeeNote = AttendeeDetailRecord["notes"][number];
+type AttendeeRemark = AttendeeDetailRecord["notes"][number];
 
 // Fixed "now" so "Today" timestamps render deterministically against the PNGs.
 const NOW = new Date("2026-06-15T15:00:00.000Z");
@@ -12,7 +12,7 @@ const author = (
   id: string,
   firstName: string,
   lastName: string,
-): NonNullable<AttendeeNote["createdBy"]> => ({
+): NonNullable<AttendeeRemark["createdBy"]> => ({
   id,
   email: `${firstName.toLowerCase()}@mainstage.co`,
   firstName,
@@ -33,7 +33,7 @@ const makeNote = (note: {
   title: string | null;
   createdAt: string;
   updatedAt?: string;
-}): AttendeeNote => ({
+}): AttendeeRemark => ({
   id: note.id,
   body: note.body,
   createdBy: author(`user_${note.id}`, note.first, note.last),
@@ -82,8 +82,8 @@ const MIA_LONG = makeNote({
 const THREE_NOTES = [ANA, DANIEL, JULES];
 
 const meta = {
-  title: "Dashboard/Attendees/AttendeeNotesTab",
-  component: AttendeeNotesTab,
+  title: "Dashboard/Attendees/AttendeeRemarksTab",
+  component: AttendeeRemarksTab,
   args: {
     notes: THREE_NOTES,
     canManage: true,
@@ -105,7 +105,7 @@ const meta = {
     viewport: { defaultViewport: "desktop" },
     app: {},
   },
-} satisfies Meta<typeof AttendeeNotesTab>;
+} satisfies Meta<typeof AttendeeRemarksTab>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

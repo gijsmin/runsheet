@@ -3,7 +3,7 @@ import {
   createAttendeeByIdLoader,
   createAttendeeCountByGuestlistIdLoader,
   createAttendeeCustomFieldValuesByAttendeeIdLoader,
-  createAttendeeNotesByAttendeeIdLoader,
+  createAttendeeRemarksByAttendeeIdLoader,
   createRelatedAttendeesByAttendeeIdLoader,
 } from "./attendees";
 import {
@@ -54,7 +54,7 @@ export const createDataLoaders = (
   attendeeById: createAttendeeByIdLoader(deps),
   attendeeCustomFieldValuesByAttendeeId:
     createAttendeeCustomFieldValuesByAttendeeIdLoader(deps),
-  attendeeNotesByAttendeeId: createAttendeeNotesByAttendeeIdLoader(deps),
+  attendeeRemarksByAttendeeId: createAttendeeRemarksByAttendeeIdLoader(deps),
   relatedAttendeesByAttendeeId: createRelatedAttendeesByAttendeeIdLoader(deps),
   assignedItemsByAttendeeId: createAssignedItemsByAttendeeIdLoader(deps),
   attendeeCountByGuestlistId: createAttendeeCountByGuestlistIdLoader(deps),

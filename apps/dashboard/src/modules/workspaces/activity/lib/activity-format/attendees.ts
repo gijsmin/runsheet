@@ -60,9 +60,9 @@ export const formatAttendeeActivity = ({
         title: { prefix: "restored attendee", subject: baseSubject },
         tone: "green",
       };
-    case "attendee.note_added":
+    case "attendee.remark_added":
       return { title: { prefix: "added a note", subject: baseSubject } };
-    case "attendee.note_updated":
+    case "attendee.remark_updated":
       return { title: { prefix: "edited a note", subject: baseSubject } };
     case "attendee.related_added":
       return {

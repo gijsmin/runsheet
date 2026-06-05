@@ -22,7 +22,7 @@ const isSameCalendarDay = (a: Date, b: Date): boolean =>
  * `Jun 13 · 16:47` otherwise. `now` and `todayLabel` are injectable so callers
  * can localize the prefix and tests stay deterministic.
  */
-export const formatNoteTimestamp = (
+export const formatRemarkTimestamp = (
   value: string,
   now: Date = new Date(),
   todayLabel = "Today",

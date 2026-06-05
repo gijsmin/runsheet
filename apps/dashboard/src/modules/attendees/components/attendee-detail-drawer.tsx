@@ -41,7 +41,7 @@ export const AttendeeDetailDrawer = ({
   activity,
   mutations,
   assignedItemMutations,
-  noteMutations,
+  remarkMutations,
   relatedMutations,
   onClose,
   onChanged,
@@ -162,7 +162,9 @@ export const AttendeeDetailDrawer = ({
           items: permissions.canViewAssignedItems
             ? assignedItemGroupCount
             : null,
-          notes: permissions.canViewNotes ? attendee.notes.length : null,
+          notes: permissions.canViewAttendeeRemarks
+            ? attendee.remarks.length
+            : null,
           activity: permissions.canViewActivity ? activity.totalCount : null,
         }}
       />
@@ -180,7 +182,7 @@ export const AttendeeDetailDrawer = ({
         isArchived={isArchived}
         mutations={mutations}
         assignedItemMutations={assignedItemMutations}
-        noteMutations={noteMutations}
+        remarkMutations={remarkMutations}
         relatedMutations={relatedMutations}
         activity={activity}
         activityPreview={activityPreview}

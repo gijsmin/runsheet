@@ -11,8 +11,8 @@ import { events } from "./events";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
-export const attendeeNotes = pgTable(
-  "attendee_notes",
+export const attendeeRemarks = pgTable(
+  "attendee_remarks",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     workspaceId: uuid("workspace_id")
@@ -42,9 +42,12 @@ export const attendeeNotes = pgTable(
       .notNull(),
   },
   (t) => [
-    index("attendee_notes_attendee_deleted_idx").on(t.attendeeId, t.deletedAt),
+    index("attendee_remarks_attendee_deleted_idx").on(
+      t.attendeeId,
+      t.deletedAt,
+    ),
   ],
 );
 
-export type AttendeeNote = typeof attendeeNotes.$inferSelect;
-export type NewAttendeeNote = typeof attendeeNotes.$inferInsert;
+export type AttendeeRemark = typeof attendeeRemarks.$inferSelect;
+export type NewAttendeeRemark = typeof attendeeRemarks.$inferInsert;

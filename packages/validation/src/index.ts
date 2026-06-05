@@ -1,21 +1,21 @@
 import { z } from "zod";
 
 export {
-  type AddAttendeeNoteInput,
   type AddRelatedAttendeeInput,
   type AssignItemInput,
   type AttendeeCustomFieldValueEntry,
   type AttendeeCustomFieldValueErrorCode,
   type AttendeeCustomFieldValueResult,
   type AttendeeRelationType,
-  addAttendeeNoteInputSchema,
   addRelatedAttendeeInputSchema,
   assignItemInputSchema,
   attendeeNameSchema,
-  attendeeNoteBodySchema,
   attendeeRelationTypeKeys,
+  attendeeRemarkBodySchema,
   type CreateAttendeeInput,
+  type CreateAttendeeRemarkInput,
   createAttendeeInputSchema,
+  createAttendeeRemarkInputSchema,
   formatAttendeeDisplayId,
   type NormalizedAttendeeCustomFieldValue,
   normalizeAttendeeCustomFieldValue,
@@ -24,9 +24,9 @@ export {
   type SetAttendeeCustomFieldValuesInput,
   setAttendeeCustomFieldValuesInputSchema,
   type UpdateAttendeeInput,
-  type UpdateAttendeeNoteInput,
+  type UpdateAttendeeRemarkInput,
   updateAttendeeInputSchema,
-  updateAttendeeNoteInputSchema,
+  updateAttendeeRemarkInputSchema,
 } from "./attendees";
 export {
   type ChangePasswordInput,

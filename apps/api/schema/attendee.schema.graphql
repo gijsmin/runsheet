@@ -31,7 +31,7 @@ type Attendee {
   status: AttendeeStatus!
   source: AttendeeSource!
   customFieldValues: [AttendeeCustomFieldValue!]!
-  notes: [AttendeeNote!]!
+  remarks: [AttendeeRemark!]!
   relatedAttendees: [RelatedAttendee!]!
   assignedItems: [AssignedItem!]!
   createdAt: DateTime!
@@ -44,14 +44,14 @@ type AttendeeCustomFieldValue {
   value: JSON
 }
 
-type AttendeeNote {
+type AttendeeRemark {
   id: ID!
   body: String!
   createdBy: User
   """
-  Free-text title / team of the note author, read from their workspace
+  Free-text title / team of the remark author, read from their workspace
   membership at read time (e.g. "Production"). Null when the author has no title
-  or is no longer a member. Internal-only, like the rest of the note.
+  or is no longer a member. Internal-only, like the rest of the remark.
   """
   createdByTitle: String
   createdAt: DateTime!
@@ -121,11 +121,11 @@ input SetAttendeeCustomFieldValuesInput {
   values: [AttendeeCustomFieldValueInput!]!
 }
 
-input AddAttendeeNoteInput {
+input CreateAttendeeRemarkInput {
   body: String!
 }
 
-input UpdateAttendeeNoteInput {
+input UpdateAttendeeRemarkInput {
   body: String!
 }
 
@@ -174,9 +174,9 @@ extend type Mutation {
   deleteAttendee(attendeeId: ID!): Attendee!
   restoreAttendee(attendeeId: ID!): Attendee!
   setAttendeeCustomFieldValues(attendeeId: ID!, input: SetAttendeeCustomFieldValuesInput!): Attendee!
-  addAttendeeNote(attendeeId: ID!, input: AddAttendeeNoteInput!): Attendee!
-  updateAttendeeNote(noteId: ID!, input: UpdateAttendeeNoteInput!): Attendee!
-  deleteAttendeeNote(noteId: ID!): Attendee!
+  createAttendeeRemark(attendeeId: ID!, input: CreateAttendeeRemarkInput!): Attendee!
+  updateAttendeeRemark(remarkId: ID!, input: UpdateAttendeeRemarkInput!): Attendee!
+  deleteAttendeeRemark(remarkId: ID!): Attendee!
   addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
   removeRelatedAttendee(attendeeId: ID!, relatedAttendeeId: ID!): Attendee!
   assignItem(attendeeId: ID!, input: AssignItemInput!): Attendee!

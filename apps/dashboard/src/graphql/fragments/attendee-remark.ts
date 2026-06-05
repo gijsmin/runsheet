@@ -2,9 +2,9 @@ import { UserFieldsFragment } from "@/graphql/fragments/user";
 import { graphql } from "@/lib/graphql";
 
 /** A single internal attendee note for the Notes tab. */
-export const AttendeeNoteFragment = graphql(
+export const AttendeeRemarkFragment = graphql(
   `
-    fragment AttendeeNote on AttendeeNote {
+    fragment AttendeeRemark on AttendeeRemark {
       id
       body
       createdBy {

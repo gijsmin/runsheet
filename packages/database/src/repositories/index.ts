@@ -12,9 +12,9 @@ import {
   createAttendeeCustomFieldValuesRepository,
 } from "./attendee-custom-field-values.repo";
 import {
-  type AttendeeNotesRepository,
-  createAttendeeNotesRepository,
-} from "./attendee-notes.repo";
+  type AttendeeRemarksRepository,
+  createAttendeeRemarksRepository,
+} from "./attendee-remarks.repo";
 import {
   type AttendeesRepository,
   createAttendeesRepository,
@@ -133,7 +133,7 @@ export type Repositories = {
   activityLog: ActivityLogRepository;
   assignedItems: AssignedItemsRepository;
   attendeeCustomFieldValues: AttendeeCustomFieldValuesRepository;
-  attendeeNotes: AttendeeNotesRepository;
+  attendeeRemarks: AttendeeRemarksRepository;
   attendees: AttendeesRepository;
   relatedAttendees: RelatedAttendeesRepository;
   authIdentities: AuthIdentitiesRepository;
@@ -176,7 +176,7 @@ export const createRepositories = (db: DbClient): Repositories => ({
   activityLog: createActivityLogRepository(db),
   assignedItems: createAssignedItemsRepository(db),
   attendeeCustomFieldValues: createAttendeeCustomFieldValuesRepository(db),
-  attendeeNotes: createAttendeeNotesRepository(db),
+  attendeeRemarks: createAttendeeRemarksRepository(db),
   attendees: createAttendeesRepository(db),
   relatedAttendees: createRelatedAttendeesRepository(db),
   authIdentities: createAuthIdentitiesRepository(db),
@@ -223,7 +223,7 @@ export {
 } from "./activity-log/workspace-feed";
 export type { CreateAssignedItemInput } from "./assigned-items.repo";
 export type { UpsertAttendeeCustomFieldValueInput } from "./attendee-custom-field-values.repo";
-export type { CreateAttendeeNoteInput } from "./attendee-notes.repo";
+export type { CreateAttendeeRemarkInput } from "./attendee-remarks.repo";
 export type {
   AttendeeStatusCountRow,
   AttendeesConnectionArgs,

@@ -83,29 +83,29 @@ describeRepository("attendee sub-record repositories", (ctx) => {
     });
 
     expect(
-      await ctx.repos.attendeeNotes.listByAttendeeIds({ attendeeIds: [] }),
+      await ctx.repos.attendeeRemarks.listByAttendeeIds({ attendeeIds: [] }),
     ).toEqual([]);
 
-    const note = await ctx.repos.attendeeNotes.create({
+    const note = await ctx.repos.attendeeRemarks.create({
       workspaceId: base.workspaceId,
       eventId: base.eventId,
       attendeeId: attendee.id,
       body: "first note",
     });
-    const edited = await ctx.repos.attendeeNotes.update({
+    const edited = await ctx.repos.attendeeRemarks.update({
       id: note.id,
       body: "edited note",
     });
     expect(edited.body).toBe("edited note");
 
-    await ctx.repos.attendeeNotes.softDelete({ id: note.id });
+    await ctx.repos.attendeeRemarks.softDelete({ id: note.id });
     expect(
-      await ctx.repos.attendeeNotes.listByAttendeeIds({
+      await ctx.repos.attendeeRemarks.listByAttendeeIds({
         attendeeIds: [attendee.id],
       }),
     ).toHaveLength(0);
     expect(
-      await ctx.repos.attendeeNotes.listByAttendeeIds({
+      await ctx.repos.attendeeRemarks.listByAttendeeIds({
         attendeeIds: [attendee.id],
         includeDeleted: true,
       }),

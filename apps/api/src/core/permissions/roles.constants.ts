@@ -64,8 +64,8 @@ const ALL_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.approve",
   "attendee.decline",
   "attendee.change_guestlist",
-  "attendee.notes.view",
-  "attendee.notes.manage",
+  "attendee.remarks.view",
+  "attendee.remarks.manage",
   "attendee.related.view",
   "attendee.related.manage",
   "attendee.activity.view",
@@ -80,8 +80,8 @@ const GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.create",
   "attendee.update",
   "attendee.change_guestlist",
-  "attendee.notes.view",
-  "attendee.notes.manage",
+  "attendee.remarks.view",
+  "attendee.remarks.manage",
   "attendee.related.view",
   "attendee.related.manage",
   "attendee.activity.view",
@@ -91,7 +91,7 @@ const GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
 // Event Viewer: read-only attendee access (no item.assign).
 const READONLY_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.view",
-  "attendee.notes.view",
+  "attendee.remarks.view",
   "attendee.related.view",
   "attendee.activity.view",
 ];

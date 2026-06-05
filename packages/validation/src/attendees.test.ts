@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  addAttendeeNoteInputSchema,
   addRelatedAttendeeInputSchema,
   assignItemInputSchema,
   createAttendeeInputSchema,
+  createAttendeeRemarkInputSchema,
   formatAttendeeDisplayId,
   normalizeAttendeeCustomFieldValue,
   parseAttendeeDisplayId,
   setAttendeeCustomFieldValuesInputSchema,
   updateAttendeeInputSchema,
-  updateAttendeeNoteInputSchema,
+  updateAttendeeRemarkInputSchema,
 } from "./attendees";
 import type { CustomFieldOption } from "./guestlists";
 
@@ -192,21 +192,23 @@ describe("setAttendeeCustomFieldValuesInputSchema", () => {
   });
 });
 
-describe("addAttendeeNoteInputSchema / updateAttendeeNoteInputSchema", () => {
+describe("createAttendeeRemarkInputSchema / updateAttendeeRemarkInputSchema", () => {
   it("trims the note body and enforces 1..4000 chars", () => {
-    const parsed = addAttendeeNoteInputSchema.parse({ body: "  hello  " });
+    const parsed = createAttendeeRemarkInputSchema.parse({ body: "  hello  " });
     expect(parsed.body).toBe("hello");
-    expect(() => addAttendeeNoteInputSchema.parse({ body: "   " })).toThrow();
     expect(() =>
-      addAttendeeNoteInputSchema.parse({ body: "x".repeat(4001) }),
+      createAttendeeRemarkInputSchema.parse({ body: "   " }),
+    ).toThrow();
+    expect(() =>
+      createAttendeeRemarkInputSchema.parse({ body: "x".repeat(4001) }),
     ).toThrow();
   });
 
   it("uses the same body rule for updates", () => {
-    expect(updateAttendeeNoteInputSchema.parse({ body: "edited" })).toEqual({
+    expect(updateAttendeeRemarkInputSchema.parse({ body: "edited" })).toEqual({
       body: "edited",
     });
-    expect(() => updateAttendeeNoteInputSchema.parse({ body: "" })).toThrow();
+    expect(() => updateAttendeeRemarkInputSchema.parse({ body: "" })).toThrow();
   });
 });
 

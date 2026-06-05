@@ -6,15 +6,15 @@ import {
   canCreateAttendee,
   canDeclineAttendee,
   canDeleteAttendee,
-  canManageNotes,
+  canManageAttendeeRemarks,
   canManageRelated,
   canRestoreAttendee,
   canUpdateAttendee,
   canViewAttendeeActivity,
+  canViewAttendeeRemarks,
   canViewAttendees,
   canViewEventActivity,
   canViewItems,
-  canViewNotes,
   canViewRelated,
 } from "@/lib/permissions";
 
@@ -34,8 +34,8 @@ export type AttendeePermissions = {
   canApprove: boolean;
   canDecline: boolean;
   canChangeGuestlist: boolean;
-  canViewNotes: boolean;
-  canManageNotes: boolean;
+  canViewAttendeeRemarks: boolean;
+  canManageAttendeeRemarks: boolean;
   canViewRelated: boolean;
   canManageRelated: boolean;
   /** Activity tab needs BOTH event.activity.view AND attendee.activity.view. */
@@ -59,8 +59,8 @@ export const getAttendeePermissions = (
   canApprove: canApproveAttendee(permissionKeys),
   canDecline: canDeclineAttendee(permissionKeys),
   canChangeGuestlist: canChangeAttendeeGuestlist(permissionKeys),
-  canViewNotes: canViewNotes(permissionKeys),
-  canManageNotes: canManageNotes(permissionKeys),
+  canViewAttendeeRemarks: canViewAttendeeRemarks(permissionKeys),
+  canManageAttendeeRemarks: canManageAttendeeRemarks(permissionKeys),
   canViewRelated: canViewRelated(permissionKeys),
   canManageRelated: canManageRelated(permissionKeys),
   canViewActivity:

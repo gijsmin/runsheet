@@ -3,7 +3,7 @@ import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import { LockIcon } from "lucide-react";
 import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
 
-type AccessLimitedKind = "items" | "notes" | "activity";
+type AccessLimitedKind = "items" | "remarks" | "activity";
 
 type AttendeeAccessLimitedStateProps = {
   kind: AccessLimitedKind;
@@ -35,10 +35,10 @@ const accessLimitedCopy = (
         title: "attendees.items.accessLimitedTitle",
         description: "attendees.items.accessLimitedDescription",
       };
-    case "notes":
+    case "remarks":
       return {
-        title: "attendees.notes.accessLimitedTitle",
-        description: "attendees.notes.accessLimitedDescription",
+        title: "attendees.remarks.accessLimitedTitle",
+        description: "attendees.remarks.accessLimitedDescription",
       };
     case "activity":
       return {

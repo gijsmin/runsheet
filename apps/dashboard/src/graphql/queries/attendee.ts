@@ -1,6 +1,6 @@
 import { AssignedItemFragment } from "@/graphql/fragments/assigned-item";
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
-import { AttendeeNoteFragment } from "@/graphql/fragments/attendee-note";
+import { AttendeeRemarkFragment } from "@/graphql/fragments/attendee-remark";
 import { RelatedAttendeeFragment } from "@/graphql/fragments/related-attendee";
 import { graphql } from "@/lib/graphql";
 
@@ -9,14 +9,14 @@ export const AttendeeQuery = graphql(
   `
     query Attendee(
       $id: ID!
-      $includeNotes: Boolean! = false
+      $includeRemarks: Boolean! = false
       $includeRelatedAttendees: Boolean! = false
       $includeAssignedItems: Boolean! = false
     ) {
       attendee(id: $id) {
         ...AttendeeDetail
-        notes @include(if: $includeNotes) {
-          ...AttendeeNote
+        remarks @include(if: $includeRemarks) {
+          ...AttendeeRemark
         }
         relatedAttendees @include(if: $includeRelatedAttendees) {
           ...RelatedAttendee
@@ -29,7 +29,7 @@ export const AttendeeQuery = graphql(
   `,
   [
     AttendeeDetailFragment,
-    AttendeeNoteFragment,
+    AttendeeRemarkFragment,
     RelatedAttendeeFragment,
     AssignedItemFragment,
   ],

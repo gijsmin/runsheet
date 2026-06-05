@@ -8,10 +8,10 @@ import {
   attendeeConnectionFieldResolvers,
   attendeeCustomFieldValueFieldResolvers,
   attendeeFieldResolvers,
-  attendeeNoteFieldResolvers,
+  attendeeRemarkFieldResolvers,
   relatedAttendeeFieldResolvers,
 } from "./fields";
-import { addAttendeeNoteResolver } from "./mutations/add-attendee-note";
+import { createAttendeeRemarkResolver } from "./mutations/add-attendee-remark";
 import { addRelatedAttendeeResolver } from "./mutations/add-related-attendee";
 import { approveAssignedItemsResolver } from "./mutations/approve-assigned-items";
 import { approveAttendeeResolver } from "./mutations/approve-attendee";
@@ -21,7 +21,7 @@ import { createAttendeeResolver } from "./mutations/create-attendee";
 import { declineAssignedItemsResolver } from "./mutations/decline-assigned-items";
 import { declineAttendeeResolver } from "./mutations/decline-attendee";
 import { deleteAttendeeResolver } from "./mutations/delete-attendee";
-import { deleteAttendeeNoteResolver } from "./mutations/delete-attendee-note";
+import { deleteAttendeeRemarkResolver } from "./mutations/delete-attendee-remark";
 import { removeAssignedItemResolver } from "./mutations/remove-assigned-item";
 import { removeRelatedAttendeeResolver } from "./mutations/remove-related-attendee";
 import { restoreAssignedItemsResolver } from "./mutations/restore-assigned-items";
@@ -29,7 +29,7 @@ import { restoreAttendeeResolver } from "./mutations/restore-attendee";
 import { revokeAssignedItemsResolver } from "./mutations/revoke-assigned-items";
 import { setAttendeeCustomFieldValuesResolver } from "./mutations/set-attendee-custom-field-values";
 import { updateAttendeeResolver } from "./mutations/update-attendee";
-import { updateAttendeeNoteResolver } from "./mutations/update-attendee-note";
+import { updateAttendeeRemarkResolver } from "./mutations/update-attendee-remark";
 import { attendeeResolver } from "./queries/attendee";
 import { attendeeActivityResolver } from "./queries/attendee-activity";
 import { attendeeByDisplayNumberResolver } from "./queries/attendee-by-display-number";
@@ -48,9 +48,9 @@ type AttendeeMutationKey =
   | "deleteAttendee"
   | "restoreAttendee"
   | "setAttendeeCustomFieldValues"
-  | "addAttendeeNote"
-  | "updateAttendeeNote"
-  | "deleteAttendeeNote"
+  | "createAttendeeRemark"
+  | "updateAttendeeRemark"
+  | "deleteAttendeeRemark"
   | "addRelatedAttendee"
   | "removeRelatedAttendee"
   | "assignItem"
@@ -64,7 +64,7 @@ type AttendeeTypeKey =
   | "Attendee"
   | "AttendeeConnection"
   | "AttendeeCustomFieldValue"
-  | "AttendeeNote"
+  | "AttendeeRemark"
   | "RelatedAttendee"
   | "AssignedItem";
 
@@ -83,9 +83,9 @@ export const attendeeMutationResolvers = {
   deleteAttendee: deleteAttendeeResolver,
   restoreAttendee: restoreAttendeeResolver,
   setAttendeeCustomFieldValues: setAttendeeCustomFieldValuesResolver,
-  addAttendeeNote: addAttendeeNoteResolver,
-  updateAttendeeNote: updateAttendeeNoteResolver,
-  deleteAttendeeNote: deleteAttendeeNoteResolver,
+  createAttendeeRemark: createAttendeeRemarkResolver,
+  updateAttendeeRemark: updateAttendeeRemarkResolver,
+  deleteAttendeeRemark: deleteAttendeeRemarkResolver,
   addRelatedAttendee: addRelatedAttendeeResolver,
   removeRelatedAttendee: removeRelatedAttendeeResolver,
   assignItem: assignItemResolver,
@@ -100,7 +100,7 @@ export const attendeeTypeResolvers = {
   Attendee: attendeeFieldResolvers,
   AttendeeConnection: attendeeConnectionFieldResolvers,
   AttendeeCustomFieldValue: attendeeCustomFieldValueFieldResolvers,
-  AttendeeNote: attendeeNoteFieldResolvers,
+  AttendeeRemark: attendeeRemarkFieldResolvers,
   RelatedAttendee: relatedAttendeeFieldResolvers,
   AssignedItem: assignedItemFieldResolvers,
 } satisfies Pick<Resolvers, AttendeeTypeKey>;

@@ -38,8 +38,8 @@ const ATTENDEE_RESTORE = "attendee.restore";
 const ATTENDEE_APPROVE = "attendee.approve";
 const ATTENDEE_DECLINE = "attendee.decline";
 const ATTENDEE_CHANGE_GUESTLIST = "attendee.change_guestlist";
-const ATTENDEE_NOTES_VIEW = "attendee.notes.view";
-const ATTENDEE_NOTES_MANAGE = "attendee.notes.manage";
+const ATTENDEE_NOTES_VIEW = "attendee.remarks.view";
+const ATTENDEE_NOTES_MANAGE = "attendee.remarks.manage";
 const ATTENDEE_RELATED_VIEW = "attendee.related.view";
 const ATTENDEE_RELATED_MANAGE = "attendee.related.manage";
 const ATTENDEE_ACTIVITY_VIEW = "attendee.activity.view";
@@ -205,11 +205,13 @@ export const canChangeAttendeeGuestlist = (
   permissionKeys: readonly string[],
 ): boolean => permissionKeys.includes(ATTENDEE_CHANGE_GUESTLIST);
 
-export const canViewNotes = (permissionKeys: readonly string[]): boolean =>
-  permissionKeys.includes(ATTENDEE_NOTES_VIEW);
+export const canViewAttendeeRemarks = (
+  permissionKeys: readonly string[],
+): boolean => permissionKeys.includes(ATTENDEE_NOTES_VIEW);
 
-export const canManageNotes = (permissionKeys: readonly string[]): boolean =>
-  permissionKeys.includes(ATTENDEE_NOTES_MANAGE);
+export const canManageAttendeeRemarks = (
+  permissionKeys: readonly string[],
+): boolean => permissionKeys.includes(ATTENDEE_NOTES_MANAGE);
 
 export const canViewRelated = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ATTENDEE_RELATED_VIEW);

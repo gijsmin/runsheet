@@ -2,7 +2,7 @@ import type { useAssignedItemMutations } from "@/modules/attendees/api/use-assig
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
-import type { useAttendeeNoteMutations } from "@/modules/attendees/api/use-attendee-note-mutations";
+import type { useAttendeeRemarkMutations } from "@/modules/attendees/api/use-attendee-remark-mutations";
 import type { useRelatedAttendeeMutations } from "@/modules/attendees/api/use-related-attendee-mutations";
 import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section";
 import type {
@@ -52,7 +52,7 @@ export type AttendeeDetailDrawerProps = {
   activity: AttendeeActivityState;
   mutations: ReturnType<typeof useAttendeeMutations>;
   assignedItemMutations: ReturnType<typeof useAssignedItemMutations>;
-  noteMutations: ReturnType<typeof useAttendeeNoteMutations>;
+  remarkMutations: ReturnType<typeof useAttendeeRemarkMutations>;
   relatedMutations: ReturnType<typeof useRelatedAttendeeMutations>;
   onClose: () => void;
   onChanged: () => void;

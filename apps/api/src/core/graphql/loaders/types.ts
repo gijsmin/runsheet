@@ -2,7 +2,7 @@ import type {
   AssignedItem,
   Attendee,
   AttendeeCustomFieldValue,
-  AttendeeNote,
+  AttendeeRemark,
   CustomField,
   Event,
   EventDate,
@@ -55,7 +55,7 @@ export type DataLoaders = {
     string,
     AttendeeCustomFieldValue[]
   >;
-  attendeeNotesByAttendeeId: DataLoader<string, AttendeeNote[]>;
+  attendeeRemarksByAttendeeId: DataLoader<string, AttendeeRemark[]>;
   relatedAttendeesByAttendeeId: DataLoader<string, RelatedAttendee[]>;
   assignedItemsByAttendeeId: DataLoader<string, AssignedItem[]>;
   attendeeCountByGuestlistId: DataLoader<string, number>;

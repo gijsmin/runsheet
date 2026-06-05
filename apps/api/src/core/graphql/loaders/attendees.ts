@@ -2,7 +2,7 @@ import type {
   AssignedItem,
   Attendee,
   AttendeeCustomFieldValue,
-  AttendeeNote,
+  AttendeeRemark,
   RelatedAttendee,
 } from "@runsheet/database";
 import DataLoader from "dataloader";
@@ -29,12 +29,12 @@ export const createAttendeeCustomFieldValuesByAttendeeIdLoader = (
   });
 
 /** Batches an attendee's non-deleted notes. */
-export const createAttendeeNotesByAttendeeIdLoader = (
+export const createAttendeeRemarksByAttendeeIdLoader = (
   deps: CreateDataLoadersDeps,
-): DataLoader<string, AttendeeNote[]> =>
+): DataLoader<string, AttendeeRemark[]> =>
   new DataLoader(async (ids) => {
     const keys = [...ids];
-    const rows = await deps.repos.attendeeNotes.listByAttendeeIds({
+    const rows = await deps.repos.attendeeRemarks.listByAttendeeIds({
       attendeeIds: keys,
     });
     const grouped = groupBy(rows, (row) => row.attendeeId);

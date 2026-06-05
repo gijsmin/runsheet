@@ -4,7 +4,7 @@ import { useAttendeeActivity } from "@/modules/attendees/api/use-attendee-activi
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
-import { useAttendeeNoteMutations } from "@/modules/attendees/api/use-attendee-note-mutations";
+import { useAttendeeRemarkMutations } from "@/modules/attendees/api/use-attendee-remark-mutations";
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
 import { useRelatedAttendeeMutations } from "@/modules/attendees/api/use-related-attendee-mutations";
 import type { AttendeeDetailDrawerProps } from "@/modules/attendees/components/attendee-detail-drawer";
@@ -45,7 +45,7 @@ export const useAttendeeDetailPaneModel = ({
   );
   const mutations = useAttendeeMutations(eventId);
   const assignedItemMutations = useAssignedItemMutations();
-  const noteMutations = useAttendeeNoteMutations();
+  const remarkMutations = useAttendeeRemarkMutations();
   const relatedMutations = useRelatedAttendeeMutations();
 
   const resolved = useAttendeeByDisplayId({
@@ -57,7 +57,7 @@ export const useAttendeeDetailPaneModel = ({
 
   const detail = useAttendeeDetail({
     attendeeId: attendeeId ?? "",
-    includeNotes: permissions.canViewNotes,
+    includeRemarks: permissions.canViewAttendeeRemarks,
     includeRelatedAttendees: permissions.canViewRelated,
     includeAssignedItems: permissions.canViewAssignedItems,
     pause: !permissions.canView || attendeeId === null,
@@ -188,7 +188,7 @@ export const useAttendeeDetailPaneModel = ({
       activity,
       mutations,
       assignedItemMutations,
-      noteMutations,
+      remarkMutations,
       relatedMutations,
       onChanged: () => {
         detail.refetch();

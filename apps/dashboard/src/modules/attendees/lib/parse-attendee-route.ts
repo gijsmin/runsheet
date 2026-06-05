@@ -1,10 +1,10 @@
 /**
  * Detail drawer tabs for an attendee (design `DetailTabs`): Overview, Items,
- * Notes, Activity. Overview keeps the assigned-items summary; the Items tab is
+ * Remarks, Activity. Overview keeps the assigned-items summary; the Items tab is
  * the fuller assigned-item viewer (0029 assign/remove/status only). Quick fields
  * and related attendees still live inside Overview (no standalone tab).
  */
-export type AttendeeDrawerTab = "overview" | "items" | "notes" | "activity";
+export type AttendeeDrawerTab = "overview" | "items" | "remarks" | "activity";
 
 /** Sentinel guestlist-scope slug for the unfiltered "all guestlists" list. */
 export const ALL_GUESTLISTS_SLUG = "all";
@@ -33,7 +33,7 @@ export type OpenAttendeeDrawerRoute = Exclude<
  *   /attendees/all                   → all guestlists, no detail
  *   /attendees/crew                  → Crew list, no detail
  *   /attendees/all/CRW-12            → all guestlists, CRW-12 open on Overview
- *   /attendees/crew/CRW-12/notes     → Crew list, CRW-12 open on Notes
+ *   /attendees/crew/CRW-12/remarks   → Crew list, CRW-12 open on Remarks
  *
  * The scope slug is independent of the open attendee, so opening a row keeps the
  * current scope (`all` stays `all`) and closing returns to that same list.
@@ -47,7 +47,7 @@ export type AttendeeRouteState = {
 const TAB_SEGMENTS: readonly AttendeeDrawerTab[] = [
   "overview",
   "items",
-  "notes",
+  "remarks",
   "activity",
 ];
 

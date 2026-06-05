@@ -16,10 +16,10 @@ export {
   type NewAttendeeCustomFieldValue,
 } from "./attendee-custom-field-values";
 export {
-  type AttendeeNote,
-  attendeeNotes,
-  type NewAttendeeNote,
-} from "./attendee-notes";
+  type AttendeeRemark,
+  attendeeRemarks,
+  type NewAttendeeRemark,
+} from "./attendee-remarks";
 export {
   type Attendee,
   attendeeSourceEnum,

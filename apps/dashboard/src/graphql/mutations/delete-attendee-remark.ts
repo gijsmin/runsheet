@@ -1,10 +1,10 @@
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
-export const AddAttendeeNoteMutation = graphql(
+export const DeleteAttendeeRemarkMutation = graphql(
   `
-    mutation AddAttendeeNote($attendeeId: ID!, $input: AddAttendeeNoteInput!) {
-      addAttendeeNote(attendeeId: $attendeeId, input: $input) {
+    mutation DeleteAttendeeRemark($remarkId: ID!) {
+      deleteAttendeeRemark(remarkId: $remarkId) {
         ...AttendeeDetail
       }
     }

@@ -4,8 +4,8 @@ import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-
 export type AttendeeAssignedItem =
   AttendeeDetailRecord["assignedItems"][number];
 
-/** One internal attendee note. */
-export type AttendeeNote = AttendeeDetailRecord["notes"][number];
+/** One internal attendee remark. */
+export type AttendeeRemark = AttendeeDetailRecord["remarks"][number];
 
 /** One same-event related-attendee link. */
 export type AttendeeRelated = AttendeeDetailRecord["relatedAttendees"][number];

@@ -88,9 +88,9 @@ export const activityTypeLabel = (type: string): string => {
       return "Deleted an attendee";
     case "attendee.restored":
       return "Restored an attendee";
-    case "attendee.note_added":
+    case "attendee.remark_added":
       return "Added a note";
-    case "attendee.note_updated":
+    case "attendee.remark_updated":
       return "Updated a note";
     case "attendee.related_added":
       return "Linked a related attendee";
@@ -180,8 +180,8 @@ export const activityTypeIcon = (type: string): ActivityTypeIcon => {
       return "rotate";
     case "attendee.updated":
     case "attendee.custom_field_value_updated":
-    case "attendee.note_added":
-    case "attendee.note_updated":
+    case "attendee.remark_added":
+    case "attendee.remark_updated":
       return "pencil";
     case "attendee.moved_guestlist":
       return "user-minus";

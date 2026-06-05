@@ -2,34 +2,34 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import { requireAttendeeNoteForMutation } from "../helpers/references";
+import { requireAttendeeRemarkForMutation } from "../helpers/references";
 import { toAttendeeParent } from "../mapper";
 
 /**
- * Soft-deletes an attendee note (`attendee.notes.manage`; sets `deleted_at`, the
+ * Soft-deletes an attendee note (`attendee.remarks.manage`; sets `deleted_at`, the
  * row is preserved). The note is resolved by id first, then its owning attendee
  * runs the shared ownership/permission/editable chain.
  *
  * No activity is recorded: spec 0029 §Activity Log defines only
- * `attendee.note_added` / `attendee.note_updated` — there is NO
+ * `attendee.remark_added` / `attendee.remark_updated` — there is NO
  * note-deleted/removed activity type, so this mutation intentionally records
  * none.
  */
-export const deleteAttendeeNoteResolver: NonNullable<
-  MutationResolvers["deleteAttendeeNote"]
-> = async (_parent, { noteId }, ctx) => {
+export const deleteAttendeeRemarkResolver: NonNullable<
+  MutationResolvers["deleteAttendeeRemark"]
+> = async (_parent, { remarkId }, ctx) => {
   requireAuth(ctx);
   const { attendee, event, workspaceId, note } =
-    await requireAttendeeNoteForMutation(ctx, noteId);
+    await requireAttendeeRemarkForMutation(ctx, remarkId);
 
   await requireEventPermission(ctx, {
     workspaceId,
     eventId: event.id,
-    requiredKey: "attendee.notes.manage",
+    requiredKey: "attendee.remarks.manage",
   });
   assertEventEditable(event);
 
-  await ctx.repos.attendeeNotes.softDelete({
+  await ctx.repos.attendeeRemarks.softDelete({
     id: note.id,
     updatedByUserId: ctx.user.id,
   });

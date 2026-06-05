@@ -142,13 +142,14 @@ export const PERMISSION_COPY_KEYS = {
     description:
       "roles.permissions.catalog.attendee.changeGuestlist.description",
   },
-  "attendee.notes.view": {
-    label: "roles.permissions.catalog.attendee.notes.view.label",
-    description: "roles.permissions.catalog.attendee.notes.view.description",
+  "attendee.remarks.view": {
+    label: "roles.permissions.catalog.attendee.remarks.view.label",
+    description: "roles.permissions.catalog.attendee.remarks.view.description",
   },
-  "attendee.notes.manage": {
-    label: "roles.permissions.catalog.attendee.notes.manage.label",
-    description: "roles.permissions.catalog.attendee.notes.manage.description",
+  "attendee.remarks.manage": {
+    label: "roles.permissions.catalog.attendee.remarks.manage.label",
+    description:
+      "roles.permissions.catalog.attendee.remarks.manage.description",
   },
   "attendee.related.view": {
     label: "roles.permissions.catalog.attendee.related.view.label",

@@ -24,20 +24,20 @@ const CREATE = /* GraphQL */ `
   }
 `;
 const ADD_NOTE = /* GraphQL */ `
-  mutation AddNote($attendeeId: ID!, $input: AddAttendeeNoteInput!) {
-    addAttendeeNote(attendeeId: $attendeeId, input: $input) {
+  mutation AddNote($attendeeId: ID!, $input: CreateAttendeeRemarkInput!) {
+    createAttendeeRemark(attendeeId: $attendeeId, input: $input) {
       id notes { id body }
     }
   }
 `;
 const UPDATE_NOTE = /* GraphQL */ `
-  mutation UpdateNote($noteId: ID!, $input: UpdateAttendeeNoteInput!) {
-    updateAttendeeNote(noteId: $noteId, input: $input) { id notes { id body } }
+  mutation UpdateNote($remarkId: ID!, $input: UpdateAttendeeRemarkInput!) {
+    updateAttendeeRemark(remarkId: $remarkId, input: $input) { id notes { id body } }
   }
 `;
 const DELETE_NOTE = /* GraphQL */ `
-  mutation DeleteNote($noteId: ID!) {
-    deleteAttendeeNote(noteId: $noteId) { id notes { id body } }
+  mutation DeleteNote($remarkId: ID!) {
+    deleteAttendeeRemark(remarkId: $remarkId) { id notes { id body } }
   }
 `;
 const READ_NOTE_TITLES = /* GraphQL */ `
@@ -101,46 +101,50 @@ describeWithTestApp("attendee notes + related (resolver)", (getTestApp) => {
   it("adds, updates, and soft-deletes a note (body never leaves the note row)", async () => {
     const id = await createAttendee("Note Subject");
 
-    const added = await postGraphQL<{ addAttendeeNote: { notes: NoteRow[] } }>({
+    const added = await postGraphQL<{
+      createAttendeeRemark: { notes: NoteRow[] };
+    }>({
       app: testApp.app,
       query: ADD_NOTE,
       variables: { attendeeId: id, input: { body: "  Allergic to nuts  " } },
       headers: fixture.owner.auth,
     });
     expectNoGraphQLErrors(added);
-    const noteId = added.data?.addAttendeeNote.notes[0]?.id ?? "";
-    expect(added.data?.addAttendeeNote.notes[0]?.body).toBe("Allergic to nuts");
+    const remarkId = added.data?.createAttendeeRemark.notes[0]?.id ?? "";
+    expect(added.data?.createAttendeeRemark.notes[0]?.body).toBe(
+      "Allergic to nuts",
+    );
 
     const updated = await postGraphQL<{
-      updateAttendeeNote: { notes: NoteRow[] };
+      updateAttendeeRemark: { notes: NoteRow[] };
     }>({
       app: testApp.app,
       query: UPDATE_NOTE,
-      variables: { noteId, input: { body: "Updated note" } },
+      variables: { remarkId, input: { body: "Updated note" } },
       headers: fixture.owner.auth,
     });
     expectNoGraphQLErrors(updated);
-    expect(updated.data?.updateAttendeeNote.notes[0]?.body).toBe(
+    expect(updated.data?.updateAttendeeRemark.notes[0]?.body).toBe(
       "Updated note",
     );
 
     const deleted = await postGraphQL<{
-      deleteAttendeeNote: { notes: NoteRow[] };
+      deleteAttendeeRemark: { notes: NoteRow[] };
     }>({
       app: testApp.app,
       query: DELETE_NOTE,
-      variables: { noteId },
+      variables: { remarkId },
       headers: fixture.owner.auth,
     });
     expectNoGraphQLErrors(deleted);
     // Soft-deleted notes drop out of the attendee's notes list.
-    expect(deleted.data?.deleteAttendeeNote.notes).toHaveLength(0);
+    expect(deleted.data?.deleteAttendeeRemark.notes).toHaveLength(0);
 
     // A second delete on the now-missing note is NOT_FOUND.
     const again = await postGraphQL({
       app: testApp.app,
       query: DELETE_NOTE,
-      variables: { noteId },
+      variables: { remarkId },
       headers: fixture.owner.auth,
     });
     expectGraphQLErrorCode(again, "NOT_FOUND");
@@ -148,7 +152,9 @@ describeWithTestApp("attendee notes + related (resolver)", (getTestApp) => {
 
   it("resolves the author's workspace-member title on a note (null until set)", async () => {
     const id = await createAttendee("Titled Author");
-    const added = await postGraphQL<{ addAttendeeNote: { notes: NoteRow[] } }>({
+    const added = await postGraphQL<{
+      createAttendeeRemark: { notes: NoteRow[] };
+    }>({
       app: testApp.app,
       query: ADD_NOTE,
       variables: { attendeeId: id, input: { body: "Backstage briefing" } },

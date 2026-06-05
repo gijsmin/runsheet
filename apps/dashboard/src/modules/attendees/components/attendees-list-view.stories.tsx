@@ -149,8 +149,8 @@ const ALL_ATTENDEE_PERMISSIONS = [
   "attendee.approve",
   "attendee.decline",
   "attendee.change_guestlist",
-  "attendee.notes.view",
-  "attendee.notes.manage",
+  "attendee.remarks.view",
+  "attendee.remarks.manage",
   "attendee.related.view",
   "attendee.related.manage",
   "attendee.activity.view",
@@ -258,10 +258,10 @@ const ASSIGNED_ITEM_MUTATIONS = {
 } as unknown as AttendeeDetailDrawerProps["assignedItemMutations"];
 
 const NOTE_MUTATIONS = {
-  addAttendeeNote: okMutation,
-  updateAttendeeNote: okMutation,
-  deleteAttendeeNote: okMutation,
-} as unknown as AttendeeDetailDrawerProps["noteMutations"];
+  createAttendeeRemark: okMutation,
+  updateAttendeeRemark: okMutation,
+  deleteAttendeeRemark: okMutation,
+} as unknown as AttendeeDetailDrawerProps["remarkMutations"];
 
 const RELATED_MUTATIONS = {
   addRelatedAttendee: okMutation,
@@ -303,7 +303,7 @@ const makeDetailPane = (attendee: AttendeeDetailRecord) => (
     }}
     mutations={DETAIL_MUTATIONS}
     assignedItemMutations={ASSIGNED_ITEM_MUTATIONS}
-    noteMutations={NOTE_MUTATIONS}
+    remarkMutations={NOTE_MUTATIONS}
     relatedMutations={RELATED_MUTATIONS}
     onClose={fn()}
     onChanged={fn()}

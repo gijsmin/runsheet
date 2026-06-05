@@ -137,25 +137,25 @@ export const recordAttendeeRestored = (
     type: "attendee.restored",
   });
 
-export const recordAttendeeNoteAdded = (
+export const recordAttendeeRemarkAdded = (
   repos: Repositories,
-  args: AttendeeActivityBase & { attendeeId: string; noteId: string },
+  args: AttendeeActivityBase & { attendeeId: string; remarkId: string },
 ): Promise<void> =>
   recordAttendeeActivity(repos, {
     ...args,
-    type: "attendee.note_added",
+    type: "attendee.remark_added",
     // Note body is free-text and is never recorded; only the note id.
-    metadata: { note_id: args.noteId },
+    metadata: { note_id: args.remarkId },
   });
 
-export const recordAttendeeNoteUpdated = (
+export const recordAttendeeRemarkUpdated = (
   repos: Repositories,
-  args: AttendeeActivityBase & { attendeeId: string; noteId: string },
+  args: AttendeeActivityBase & { attendeeId: string; remarkId: string },
 ): Promise<void> =>
   recordAttendeeActivity(repos, {
     ...args,
-    type: "attendee.note_updated",
-    metadata: { note_id: args.noteId },
+    type: "attendee.remark_updated",
+    metadata: { note_id: args.remarkId },
   });
 
 export const recordRelatedAttendeeAdded = (

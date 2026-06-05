@@ -2,7 +2,7 @@ import type {
   AssignedItemResolvers,
   AttendeeConnectionResolvers,
   AttendeeCustomFieldValueResolvers,
-  AttendeeNoteResolvers,
+  AttendeeRemarkResolvers,
   AttendeeResolvers,
   RelatedAttendeeResolvers,
 } from "@generated/resolvers";
@@ -26,8 +26,8 @@ import { toGqlAttendeeStatus } from "./helpers/graphql-enums";
 import {
   toAssignedItemParent,
   toAttendeeCustomFieldValueParent,
-  toAttendeeNoteParent,
   toAttendeeParent,
+  toAttendeeRemarkParent,
   toRelatedAttendeeParent,
 } from "./mapper";
 
@@ -115,14 +115,14 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
       .filter((row) => activeFieldIds.has(row.customFieldId))
       .map(toAttendeeCustomFieldValueParent);
   },
-  notes: async (parent, _args, ctx) => {
+  remarks: async (parent, _args, ctx) => {
     await requireEventPermission(ctx, {
       workspaceId: parent.workspaceId,
       eventId: parent.eventId,
-      requiredKey: "attendee.notes.view",
+      requiredKey: "attendee.remarks.view",
     });
-    const rows = await ctx.loaders.attendeeNotesByAttendeeId.load(parent.id);
-    return rows.map(toAttendeeNoteParent);
+    const rows = await ctx.loaders.attendeeRemarksByAttendeeId.load(parent.id);
+    return rows.map(toAttendeeRemarkParent);
   },
   relatedAttendees: async (parent, _args, ctx) => {
     await requireEventPermission(ctx, {
@@ -187,14 +187,14 @@ export const attendeeCustomFieldValueFieldResolvers: AttendeeCustomFieldValueRes
     },
   };
 
-export const attendeeNoteFieldResolvers: AttendeeNoteResolvers = {
+export const attendeeRemarkFieldResolvers: AttendeeRemarkResolvers = {
   createdBy: async (parent, _args, ctx) => {
     if (!parent.createdByUserId) return null;
     const row = await ctx.loaders.userById.load(parent.createdByUserId);
     return row ? toUser(toAuthUser(row)) : null;
   },
   // Author's free-text workspace-member title, resolved at read time. The note
-  // is already gated by `attendee.notes.view`, so this inherits that guard.
+  // is already gated by `attendee.remarks.view`, so this inherits that guard.
   createdByTitle: async (parent, _args, ctx) => {
     if (!parent.createdByUserId) return null;
     const membership =

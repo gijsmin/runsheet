@@ -22,7 +22,8 @@ const config: CodegenConfig = {
             "../src/modules/attendees/mapper#AttendeeConnectionParent",
           AttendeeCustomFieldValue:
             "../src/modules/attendees/mapper#AttendeeCustomFieldValueParent",
-          AttendeeNote: "../src/modules/attendees/mapper#AttendeeNoteParent",
+          AttendeeRemark:
+            "../src/modules/attendees/mapper#AttendeeRemarkParent",
           RelatedAttendee:
             "../src/modules/attendees/mapper#RelatedAttendeeParent",
           AssignedItem: "../src/modules/attendees/mapper#AssignedItemParent",

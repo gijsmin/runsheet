@@ -137,7 +137,7 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
         { id: attendeeId },
       ],
       [
-        /* GraphQL */ "mutation M($id: ID!, $i: AddAttendeeNoteInput!) { addAttendeeNote(attendeeId: $id, input: $i) { id } }",
+        /* GraphQL */ "mutation M($id: ID!, $i: CreateAttendeeRemarkInput!) { createAttendeeRemark(attendeeId: $id, input: $i) { id } }",
         { id: attendeeId, i: { body: "x" } },
       ],
       [

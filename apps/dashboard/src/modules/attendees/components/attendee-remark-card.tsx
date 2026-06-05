@@ -14,71 +14,71 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { AttendeeNote } from "@/modules/attendees/lib/attendee-detail-records";
-import { isValidNoteBody } from "@/modules/attendees/lib/attendee-note-form";
+import type { AttendeeRemark } from "@/modules/attendees/lib/attendee-detail-records";
+import { isValidRemarkBody } from "@/modules/attendees/lib/attendee-remark-form";
 import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 
 /**
- * One internal note card (design `notes-list.png` / `inline-edit.png`). Shows the
+ * One internal remark card (design `remarks-list.png` / `inline-edit.png`). Shows the
  * author avatar + name + workspace title, a right-aligned timestamp with an
  * optional "Edited" pill, and the body with a "Show more" clamp for long text.
  * Managers reveal an edit affordance on hover/focus; editing swaps in a textarea
  * with an inline Delete (confirmed) + Cancel + Save footer. Delete is a
  * server-side soft delete.
  */
-export const AttendeeNoteRow = ({
-  note,
+export const AttendeeRemarkCard = ({
+  remark,
   canManage,
   timestampLabel,
-  updateNote,
-  deleteNote,
+  updateRemark,
+  deleteRemark,
   onChanged,
 }: {
-  note: AttendeeNote;
+  remark: AttendeeRemark;
   canManage: boolean;
   timestampLabel: string;
-  updateNote: (noteId: string, body: string) => Promise<unknown>;
-  deleteNote: (noteId: string) => Promise<unknown>;
+  updateRemark: (remarkId: string, body: string) => Promise<unknown>;
+  deleteRemark: (remarkId: string) => Promise<unknown>;
   onChanged: () => void;
 }) => {
   const t = useTranslation();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(note.body);
+  const [draft, setDraft] = useState(remark.body);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const authorName = note.createdBy
-    ? formatUserName(note.createdBy)
-    : t("attendees.notes.sectionTitle");
-  const authorSeed = note.createdBy?.id ?? note.id;
-  const wasEdited = note.updatedAt !== note.createdAt;
+  const authorName = remark.createdBy
+    ? formatUserName(remark.createdBy)
+    : t("attendees.remarks.sectionTitle");
+  const authorSeed = remark.createdBy?.id ?? remark.id;
+  const wasEdited = remark.updatedAt !== remark.createdAt;
 
   const saveEdit = () => {
-    if (!isValidNoteBody(draft)) return;
+    if (!isValidRemarkBody(draft)) return;
     setBusy(true);
-    void updateNote(note.id, draft.trim())
+    void updateRemark(remark.id, draft.trim())
       .then(() => {
-        toast.success(t("attendees.notes.updateSuccess"));
+        toast.success(t("attendees.remarks.updateSuccess"));
         setEditing(false);
         onChanged();
       })
       .catch(() => {
-        toast.error(t("attendees.notes.updateError"));
+        toast.error(t("attendees.remarks.updateError"));
       })
       .finally(() => setBusy(false));
   };
 
   const runDelete = () => {
     setBusy(true);
-    void deleteNote(note.id)
+    void deleteRemark(remark.id)
       .then(() => {
-        toast.success(t("attendees.notes.deleteSuccess"));
+        toast.success(t("attendees.remarks.deleteSuccess"));
         setConfirmDelete(false);
         setEditing(false);
         onChanged();
       })
       .catch(() => {
-        toast.error(t("attendees.notes.deleteError"));
+        toast.error(t("attendees.remarks.deleteError"));
       })
       .finally(() => setBusy(false));
   };
@@ -90,7 +90,7 @@ export const AttendeeNoteRow = ({
           value={draft}
           disabled={busy}
           rows={3}
-          aria-label={t("attendees.notes.editAria")}
+          aria-label={t("attendees.remarks.editAria")}
           className="min-h-[76px] resize-none text-sm"
           onChange={(changeEvent) => setDraft(changeEvent.target.value)}
         />
@@ -104,7 +104,7 @@ export const AttendeeNoteRow = ({
             onClick={() => setConfirmDelete(true)}
           >
             <Trash2Icon className="size-3.5" aria-hidden="true" />
-            {t("attendees.notes.deleteInline")}
+            {t("attendees.remarks.deleteInline")}
           </Button>
           <div className="flex items-center gap-2">
             <Button
@@ -114,18 +114,18 @@ export const AttendeeNoteRow = ({
               disabled={busy}
               onClick={() => {
                 setEditing(false);
-                setDraft(note.body);
+                setDraft(remark.body);
               }}
             >
-              {t("attendees.notes.cancel")}
+              {t("attendees.remarks.cancel")}
             </Button>
             <Button
               type="button"
               size="sm"
-              disabled={busy || !isValidNoteBody(draft)}
+              disabled={busy || !isValidRemarkBody(draft)}
               onClick={saveEdit}
             >
-              {t("attendees.notes.saveEdit")}
+              {t("attendees.remarks.saveEdit")}
             </Button>
           </div>
         </div>
@@ -152,19 +152,19 @@ export const AttendeeNoteRow = ({
           <p className="truncate font-medium text-foreground text-sm leading-tight">
             {authorName}
           </p>
-          {note.createdByTitle ? (
+          {remark.createdByTitle ? (
             <p className="truncate text-text-3 text-xs leading-tight">
-              {note.createdByTitle}
+              {remark.createdByTitle}
             </p>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {wasEdited ? (
             <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[10.5px] text-text-3 leading-none">
-              {t("attendees.notes.edited")}
+              {t("attendees.remarks.edited")}
             </span>
           ) : null}
-          <time dateTime={note.createdAt} className="text-text-3 text-xs">
+          <time dateTime={remark.createdAt} className="text-text-3 text-xs">
             {timestampLabel}
           </time>
           {canManage ? (
@@ -173,9 +173,9 @@ export const AttendeeNoteRow = ({
               variant="ghost"
               size="icon"
               className="size-6 text-text-3 opacity-0 transition-opacity focus-visible:opacity-100 hover:text-foreground group-hover:opacity-100"
-              aria-label={t("attendees.notes.editAria")}
+              aria-label={t("attendees.remarks.editAria")}
               onClick={() => {
-                setDraft(note.body);
+                setDraft(remark.body);
                 setEditing(true);
               }}
             >
@@ -184,13 +184,13 @@ export const AttendeeNoteRow = ({
           ) : null}
         </div>
       </div>
-      <NoteBody body={note.body} />
+      <RemarkBody body={remark.body} />
     </div>
   );
 };
 
-/** Note body with a 3-line clamp and a "Show more" / "Show less" toggle. */
-const NoteBody = ({ body }: { body: string }) => {
+/** Remark body with a 3-line clamp and a "Show more" / "Show less" toggle. */
+const RemarkBody = ({ body }: { body: string }) => {
   const t = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [clampable, setClampable] = useState(false);
@@ -223,8 +223,8 @@ const NoteBody = ({ body }: { body: string }) => {
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded
-            ? t("attendees.notes.showLess")
-            : t("attendees.notes.showMore")}
+            ? t("attendees.remarks.showLess")
+            : t("attendees.remarks.showMore")}
         </button>
       ) : null}
     </div>
@@ -247,9 +247,9 @@ const DeleteConfirmDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>{t("attendees.notes.deleteConfirmTitle")}</DialogTitle>
+          <DialogTitle>{t("attendees.remarks.deleteConfirmTitle")}</DialogTitle>
           <DialogDescription>
-            {t("attendees.notes.deleteConfirmDescription")}
+            {t("attendees.remarks.deleteConfirmDescription")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -260,7 +260,7 @@ const DeleteConfirmDialog = ({
             disabled={busy}
             onClick={onConfirm}
           >
-            {t("attendees.notes.delete")}
+            {t("attendees.remarks.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>
