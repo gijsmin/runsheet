@@ -35,11 +35,15 @@ export const CheckboxFieldRow = ({
   };
 
   return (
-    <InlineEditableField label={field.label} required={field.required}>
+    <InlineEditableField
+      label={field.label}
+      required={field.required}
+      pending={pending}
+    >
       {readOnly ? (
         <p
           className={cn(
-            "px-2 py-1 text-left text-xs leading-5",
+            "-mx-2 px-2 py-1 text-left text-xs leading-5",
             checked ? "text-text-1" : "text-text-3",
           )}
         >
@@ -50,7 +54,7 @@ export const CheckboxFieldRow = ({
       ) : (
         <label
           htmlFor={controlId}
-          className="flex h-7 cursor-pointer items-center gap-2 px-2 text-text-1 text-xs"
+          className="-mx-2 flex h-7 cursor-pointer items-center gap-2 px-2 text-text-1 text-xs"
         >
           <Checkbox
             id={controlId}

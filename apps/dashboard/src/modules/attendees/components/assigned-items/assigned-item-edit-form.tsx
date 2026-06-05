@@ -174,7 +174,7 @@ export const AssignedItemEditForm = ({
     <div
       className={
         isMobile
-          ? "px-4 py-3"
+          ? "border-border-1 border-b bg-surface px-4 py-3"
           : "border-border-1 border-b bg-surface px-4 py-3.5"
       }
     >

@@ -54,19 +54,23 @@ export const applySetCustomFieldValues = async (args: {
 }): Promise<{ changedFieldIds: string[] }> => {
   const { repos, attendee, workspaceId, actorUserId } = args;
 
-  const { providedByFieldId, activeFields } =
-    await resolveAttendeeCustomFieldValues({
-      repos,
-      guestlistId: attendee.guestlistId,
-      inputValues: args.inputValues,
-    });
-
   const existingRows = await repos.attendeeCustomFieldValues.listByAttendeeIds({
     attendeeIds: [attendee.id],
   });
   const existingByFieldId = new Map(
     existingRows.map((row) => [row.customFieldId, row.value]),
   );
+
+  // Edit path: pass the stored values so the required check only rejects
+  // CLEARING a filled required field — an already-empty required field (e.g.
+  // added after this attendee was created) must not block editing other fields.
+  const { providedByFieldId, activeFields } =
+    await resolveAttendeeCustomFieldValues({
+      repos,
+      guestlistId: attendee.guestlistId,
+      inputValues: args.inputValues,
+      existingByFieldId,
+    });
 
   const toUpsert: ResolvedCustomFieldValue[] = [];
   const toClear: string[] = [];

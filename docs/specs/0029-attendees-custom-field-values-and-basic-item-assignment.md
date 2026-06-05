@@ -465,10 +465,16 @@ Explicitly **not** emitted here: `attendee.submitted` (portal → `0033`),
   deleted guestlists rejected with `INVALID_INPUT`.
 - Custom-field values: each value must target an **active** custom field on the
   attendee's **current** guestlist, validated against the field's type/options
-  using the `0026` per-type validators; **required active fields must have a valid
-  value** on create and on update that changes guestlist/fields. Values for fields
-  not on the current guestlist are preserved but hidden (`INVALID_INPUT` if a
-  client submits a value for a field outside the current guestlist).
+  using the `0026` per-type validators. **Required active fields must have a valid
+  value on create and on a guestlist move.** On the per-field **edit** path
+  (`setAttendeeCustomFieldValues` / `updateAttendee`, used by the inline Overview
+  editor), the required rule is change-aware: it only rejects **clearing a filled
+  required field** — a required field that is *already empty* (e.g. the field was
+  made required after the attendee was created) does **not** block edits to other
+  fields, so an attendee can be completed progressively (amended 2026-06-05).
+  Values for fields not on the current guestlist are preserved but hidden
+  (`INVALID_INPUT` if a client submits a value for a field outside the current
+  guestlist).
 - `display_number`: server-allocated only; never client-supplied. Unique per
   event (DB constraint + advisory-lock allocation).
 - `relation_type`: optional, trimmed, and restricted to the stable

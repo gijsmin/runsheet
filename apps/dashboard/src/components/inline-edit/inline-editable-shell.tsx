@@ -9,34 +9,42 @@ type InlineEditableFieldProps = {
   /** Sentence-case row label (e.g. "Phone", "License plate"). */
   label: string;
   required?: boolean | undefined;
+  /** Shows the inline "Saving…" hint to the right of the label while persisting. */
+  pending?: boolean | undefined;
   className?: string | undefined;
   children: ReactNode;
 };
 
 /**
  * One cell of a detail DETAILS grid: an uppercase label stacked above the value,
- * no leading icon and no row divider. The value reads as plain text at rest and
- * only swaps to an input on interaction — the swap (and the hover fill + pencil
- * affordance) is owned by the typed inline components below, which compose this
- * via `children`. Shared across detail surfaces (attendees, partners, …).
+ * no leading icon and no row divider. The label and value text sit flush with the
+ * section's left edge (e.g. the `DETAILS` heading); the value's read/edit box
+ * carries its rounded fill on a NEGATIVE horizontal margin (`-mx-2`) so the
+ * hover/edit affordance bleeds outward without indenting the text. The value swap
+ * (read ⇄ input) is owned by the typed inline components below, which compose
+ * this via `children`. Shared across detail surfaces (attendees, partners, …).
  */
 export const InlineEditableField = ({
   label,
   required,
+  pending,
   className,
   children,
 }: InlineEditableFieldProps) => (
   <div
     className={cn("group/quick-field flex min-w-0 flex-col py-1", className)}
   >
-    <span className="px-2 font-medium text-[10.5px] text-text-3 uppercase leading-4 tracking-[0.03em]">
-      {label}
-      {required ? (
-        <span className="ml-0.5 text-destructive" aria-hidden="true">
-          *
-        </span>
-      ) : null}
-    </span>
+    <div className="flex min-h-4 min-w-0 items-center gap-2">
+      <span className="font-medium text-[10.5px] text-text-3 uppercase leading-4 tracking-[0.03em]">
+        {label}
+        {required ? (
+          <span className="ml-0.5 text-destructive" aria-hidden="true">
+            *
+          </span>
+        ) : null}
+      </span>
+      {pending ? <PendingHint /> : null}
+    </div>
     <span className="flex min-w-0 flex-col items-start text-left">
       {children}
     </span>
@@ -56,14 +64,16 @@ type ReadValueButtonProps = {
 };
 
 /**
- * Shared base classes for the read affordance. The box geometry mirrors the
- * edit control exactly — a reserved transparent 1px border + `px-2.5` reproduce
- * the input's 11px text inset, so the value text never shifts when read swaps to
- * the input. At rest it reads as plain text (border transparent, no fill);
- * hovering fills with `bg-hover` and reveals the pencil edit hint.
+ * Shared base classes for the read affordance. The box bleeds outward with
+ * `-mx-2` and pulls its text back with `px-2`, so the rounded hover/edit fill
+ * extends past the column while the value text stays flush with the label (and
+ * the section heading). The matching geometry on the edit control keeps the text
+ * from shifting when read swaps to the input. At rest it reads as plain text
+ * (border transparent, no fill); hovering fills with `bg-hover` and reveals the
+ * pencil edit hint.
  */
 const READ_VALUE_CLASS =
-  "group/inline flex w-full min-w-0 justify-start gap-1.5 rounded-md border border-transparent px-2.5 text-left text-xs leading-5 outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft";
+  "group/inline -mx-2 flex w-full min-w-0 justify-start gap-1.5 rounded-md border border-transparent px-2 text-left text-xs leading-5 outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft";
 
 /**
  * Per-variant sizing that keeps the read box identical to its edit control:
@@ -134,7 +144,7 @@ export const StaticValue = ({
   return (
     <p
       className={cn(
-        "flex w-full min-w-0 break-words border border-transparent px-2.5 text-left text-xs leading-5",
+        "-mx-2 flex w-full min-w-0 break-words border border-transparent px-2 text-left text-xs leading-5",
         readValueSizing(multiline),
         readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
       )}

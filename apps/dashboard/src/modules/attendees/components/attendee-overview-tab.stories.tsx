@@ -774,7 +774,13 @@ const ACTIVITY_PREVIEW_ROWS: AttendeeActivityNode[] = [
     targetType: "assigned_item",
     targetId: "assigned_vip",
     targetAttendee: null,
-    metadata: {},
+    metadata: {
+      item_name: "VIP Wristband",
+      event_date_label: null,
+      status: "approved",
+      quantity: 1,
+      group_id: "grp_preview",
+    },
     createdAt: "2026-05-20T08:00:00.000Z",
   },
   {
@@ -814,7 +820,8 @@ export const ActivityPreview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("View all")).toBeInTheDocument();
-    // The recent rows reuse the shared ActivityRow formatter.
-    await expect(canvas.getByText(/assigned an item/i)).toBeInTheDocument();
+    // The recent rows reuse the shared ActivityRow formatter; the item snapshot
+    // subject ("1× VIP Wristband") is unique to the activity preview row.
+    await expect(canvas.getByText(/VIP Wristband/i)).toBeInTheDocument();
   },
 };

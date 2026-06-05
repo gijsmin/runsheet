@@ -157,9 +157,6 @@ export const AssignedItemsOverviewSection = ({
         </>
       ) : (
         <>
-          <div className="mb-2">
-            <AssignedItemsSummaryLine summary={summary} />
-          </div>
           <div className="overflow-hidden rounded-[10px] border border-border-2 bg-surface">
             {visibleRows.map((row) => {
               const isEditing = editingKey === row.key;
@@ -226,6 +223,11 @@ export const AssignedItemsOverviewSection = ({
               {t("attendees.items.viewAssignedItems")}
               <ChevronRightIcon className="size-3.5" aria-hidden />
             </Button>
+          </div>
+
+          {/* Summary count sits below the list (design feedback 2026-06-05). */}
+          <div className="mt-2">
+            <AssignedItemsSummaryLine summary={summary} />
           </div>
 
           <AssignedItemInspect

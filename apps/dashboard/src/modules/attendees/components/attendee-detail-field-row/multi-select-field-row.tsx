@@ -61,11 +61,15 @@ export const MultiSelectFieldRow = ({
   };
 
   return (
-    <InlineEditableField label={field.label} required={field.required}>
+    <InlineEditableField
+      label={field.label}
+      required={field.required}
+      pending={pending}
+    >
       {readOnly ? (
         <p
           className={cn(
-            "px-2 py-1 text-left text-xs leading-5",
+            "-mx-2 px-2 py-1 text-left text-xs leading-5",
             display ? "text-text-1" : "text-text-3",
           )}
         >
@@ -90,7 +94,7 @@ export const MultiSelectFieldRow = ({
                 type="button"
                 aria-label={editLabel}
                 className={cn(
-                  "group/inline flex w-full min-w-0 items-center justify-start gap-1.5 rounded-md px-2 py-1 text-left text-xs leading-5 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft",
+                  "group/inline -mx-2 flex w-full min-w-0 items-center justify-start gap-1.5 rounded-md px-2 py-1 text-left text-xs leading-5 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-soft",
                   display ? "text-text-1" : "text-text-3",
                 )}
               />

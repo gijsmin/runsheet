@@ -1,3 +1,4 @@
+import { customFields } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -10,6 +11,7 @@ import {
   expectNoGraphQLErrors,
   postGraphQL,
 } from "@test/helpers/graphql";
+import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
@@ -173,6 +175,39 @@ describeWithTestApp("attendee custom-field values (resolver)", (getTestApp) => {
       { customFieldId: fixture.crewTextField.id, value: "Vegan" },
     ]);
     expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
+  it("allows editing other fields while a required field is already empty (added after creation)", async () => {
+    const id = await createCrewAttendee([
+      { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+    ]);
+    // Make the (currently empty) Meal field required AFTER creation, mimicking a
+    // required field added once attendees already exist. The attendee now has a
+    // required-but-empty field it never had a value for.
+    await testApp
+      .getDb()
+      .update(customFields)
+      .set({ required: true })
+      .where(eq(customFields.id, fixture.crewTextField.id));
+
+    // Editing the (optional) select must still succeed: an already-empty required
+    // field is not being cleared, so it does not block the edit.
+    const ok = await setValues(fixture.owner.auth, id, [
+      { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+      { customFieldId: fixture.crewSelectField.id, value: "m" },
+    ]);
+    expectNoGraphQLErrors(ok);
+    const stored = valuesById(
+      ok.data?.setAttendeeCustomFieldValues.customFieldValues,
+    );
+    expect(stored.get(fixture.crewSelectField.id)).toBe("m");
+
+    // But CLEARING the filled required badge field is still rejected.
+    const cleared = await setValues(fixture.owner.auth, id, [
+      { customFieldId: fixture.crewRequiredField.id, value: null },
+      { customFieldId: fixture.crewSelectField.id, value: "m" },
+    ]);
+    expectGraphQLErrorCode(cleared, "INVALID_INPUT");
   });
 
   it("rejects a value for a field outside the current guestlist with INVALID_INPUT", async () => {

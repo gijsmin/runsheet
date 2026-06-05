@@ -11,7 +11,6 @@ import type { InlineSelectOption, InlineValidator } from "./inline-edit-types";
 import {
   InlineEditableField,
   InlineError,
-  PendingHint,
   ReadValueButton,
   StaticValue,
 } from "./inline-editable-shell";
@@ -72,6 +71,7 @@ export const InlineEditableSelect = ({
     <InlineEditableField
       label={label}
       required={required}
+      pending={pending}
       className={className}
     >
       {readOnly ? (
@@ -110,7 +110,7 @@ export const InlineEditableSelect = ({
             size="sm"
             aria-label={label}
             aria-invalid={state.errorKey !== null}
-            className="w-full text-xs"
+            className="-mx-2 w-full px-2 text-xs"
           >
             <SelectValue>
               {selectedLabel || (
@@ -132,7 +132,6 @@ export const InlineEditableSelect = ({
           </SelectContent>
         </Select>
       )}
-      {pending ? <PendingHint /> : null}
       {state.errorKey ? (
         <InlineError
           id={errorId}

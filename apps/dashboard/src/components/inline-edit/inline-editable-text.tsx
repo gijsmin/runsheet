@@ -8,7 +8,6 @@ import type { InlineValidator } from "./inline-edit-types";
 import {
   InlineEditableField,
   InlineError,
-  PendingHint,
   ReadValueButton,
   StaticValue,
 } from "./inline-editable-shell";
@@ -127,6 +126,7 @@ export const InlineEditableText = <TValue = string | null>({
     <InlineEditableField
       label={label}
       required={required}
+      pending={pending}
       className={className}
     >
       {readOnly ? (
@@ -152,7 +152,7 @@ export const InlineEditableText = <TValue = string | null>({
           id={controlId}
           rows={3}
           autoFocus
-          className="w-full text-left text-xs"
+          className="-mx-2 w-full px-2 text-left text-xs"
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
@@ -170,7 +170,7 @@ export const InlineEditableText = <TValue = string | null>({
           type={type}
           inputMode={inputMode}
           maxLength={maxLength}
-          className="w-full text-left"
+          className="-mx-2 w-full px-2 text-left"
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
@@ -181,7 +181,6 @@ export const InlineEditableText = <TValue = string | null>({
           onKeyDown={onKeyDown}
         />
       )}
-      {pending ? <PendingHint /> : null}
       {state.errorKey ? (
         <InlineError
           id={errorId}

@@ -34,6 +34,16 @@ export type ResolveAttendeeCustomFieldValuesResult = {
 
 type UnknownFieldMode = "reject" | "ignore";
 
+/** True for the empty stored values (null/undefined, blank string, empty array). */
+const isEmptyStoredValue = (
+  value: AttendeeCustomFieldValueData | undefined,
+): boolean => {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return value.trim().length === 0;
+  if (Array.isArray(value)) return value.length === 0;
+  return false;
+};
+
 /**
  * Validates a set of attendee custom-field value entries against the ACTIVE
  * custom-field definitions of one guestlist (spec 0029 §Validation Rules).
@@ -58,6 +68,15 @@ export const resolveAttendeeCustomFieldValues = async (args: {
   guestlistId: string;
   inputValues: readonly AttendeeCustomFieldValueEntry[];
   onUnknownField?: UnknownFieldMode;
+  /**
+   * Stored values per field id for an EXISTING attendee (the edit path). When
+   * provided, a required field that resolves empty is allowed as long as it was
+   * ALREADY empty — i.e. only CLEARING a filled required field is rejected, so a
+   * required field left empty by a later field addition does not block edits to
+   * other fields. Omit it (create / guestlist-move gate) to keep the strict
+   * "every required field must be non-empty" rule.
+   */
+  existingByFieldId?: ReadonlyMap<string, AttendeeCustomFieldValueData>;
 }): Promise<ResolveAttendeeCustomFieldValuesResult> => {
   const onUnknownField: UnknownFieldMode = args.onUnknownField ?? "reject";
 
@@ -97,10 +116,22 @@ export const resolveAttendeeCustomFieldValues = async (args: {
       value: provided ? providedById.get(field.id) : null,
     });
     if (!result.ok) {
-      throw new ApiError("INVALID_INPUT", result.message, {
-        path: ["customFieldValues"],
-        details: { fieldId: field.id, code: result.code },
-      });
+      // Edit path only: a required field that is still empty because it was
+      // ALREADY empty (not being cleared from a value) is allowed — it must not
+      // block edits to other fields. Clearing a filled required field, and the
+      // create / move gate (no `existingByFieldId`), still reject.
+      const isUnchangedEmptyRequired =
+        result.code === "REQUIRED" &&
+        args.existingByFieldId !== undefined &&
+        isEmptyStoredValue(args.existingByFieldId.get(field.id));
+      if (!isUnchangedEmptyRequired) {
+        throw new ApiError("INVALID_INPUT", result.message, {
+          path: ["customFieldValues"],
+          details: { fieldId: field.id, code: result.code },
+        });
+      }
+      if (provided) providedByFieldId.set(field.id, null);
+      continue;
     }
     if (provided) {
       providedByFieldId.set(field.id, result.value);
