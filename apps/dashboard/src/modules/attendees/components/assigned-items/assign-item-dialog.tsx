@@ -4,8 +4,12 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, PlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { useRef, useState } from "react";
+import {
+  AssignmentActions,
+  assignmentCountLabel,
+} from "@/modules/attendees/components/assigned-items/assignment-actions";
+import { AssignmentDateQuantities } from "@/modules/attendees/components/assigned-items/assignment-date-quantities";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import {
   type AssignmentDraftEntry,
@@ -26,32 +30,13 @@ import type {
   EventDateRangeOption,
 } from "@/modules/attendees/lib/assigned-items-types";
 
-/** Label + control row; mobile stacks label above a full-width control. */
-const AssignFieldRow = ({
-  label,
-  isMobile,
-  children,
-}: {
-  label: string;
-  isMobile: boolean;
-  children: ReactNode;
-}) =>
-  isMobile ? (
-    <div className="grid gap-1.5">
-      <span className="text-[11px] text-text-3">{label}</span>
-      {children}
-    </div>
-  ) : (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-4">
-      <span className="pt-2 text-[11px] text-text-3">{label}</span>
-      <div>{children}</div>
-    </div>
-  );
-
 /**
  * Assign flow (single-date, multi-date, many-dates, and multiple-item drafts).
- * Quantity applies per selected date; each item × date is a separate draft and
- * a separate assign call upstream. Matches `items-tab.assign.*`.
+ * A uniform quantity applies to every selected date by default; an optional
+ * "Customize quantities per date" reveals a per-date quantity for each selected
+ * date. Each item × date is a separate draft and a separate assign call upstream
+ * (one `assignItem` call per spec, carrying its own quantity). Matches
+ * `items-tab.assign.*`.
  */
 export const AssignItemDialog = ({
   open,
@@ -84,13 +69,26 @@ export const AssignItemDialog = ({
   const [item, setItem] = useState<AssignableItemOption | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [dateIds, setDateIds] = useState<string[]>([]);
+  const [customizePerDate, setCustomizePerDate] = useState(false);
+  const [perDateQuantities, setPerDateQuantities] = useState<
+    Record<string, number>
+  >({});
   const [drafts, setDrafts] = useState<AssignmentDraftEntry[]>([]);
 
   const reset = () => {
     setItem(null);
     setQuantity(1);
     setDateIds([]);
+    setCustomizePerDate(false);
+    setPerDateQuantities({});
     setDrafts([]);
+  };
+  // Selecting a different item resets its date-specific state.
+  const selectItem = (next: AssignableItemOption | null) => {
+    setItem(next);
+    setDateIds([]);
+    setCustomizePerDate(false);
+    setPerDateQuantities({});
   };
 
   const supportsDates = Boolean(item?.supportsDates && item.dates.length > 0);
@@ -107,17 +105,37 @@ export const AssignItemDialog = ({
   const dateLabelOf = (id: string | null): string | null =>
     id === null ? null : (item?.dates.find((d) => d.id === id)?.label ?? null);
 
+  // Per-date customization only applies when more than one date is selected.
+  const perDateActive = customizePerDate && dateIds.length > 1;
+  const quantityFor = (id: string | null): number =>
+    perDateActive && id !== null
+      ? (perDateQuantities[id] ?? quantity)
+      : quantity;
+
   const currentValid =
     item !== null &&
     quantity > 0 &&
     (!supportsDates || effectiveDateIds.length > 0);
-  const currentCopies = currentValid ? quantity * effectiveDateIds.length : 0;
+  const currentCopies = currentValid
+    ? effectiveDateIds.reduce((sum, id) => sum + quantityFor(id), 0)
+    : 0;
   const draftCopies = drafts.reduce((sum, entry) => sum + entry.quantity, 0);
   const totalCopies = draftCopies + currentCopies;
   const newCopyStatus = resolveNewCopyStatus("save", approvalEnabled);
 
-  const previewDates = effectiveDateIds.slice(0, MULTI_DATE_PREVIEW_CAP);
-  const previewOverflow = effectiveDateIds.length - previewDates.length;
+  const previewIds = effectiveDateIds.slice(0, MULTI_DATE_PREVIEW_CAP);
+  const previewEntries = previewIds.map((id) => ({
+    label: dateLabelOf(id),
+    quantity: quantityFor(id),
+  }));
+  const previewOverflow = effectiveDateIds.length - previewIds.length;
+
+  const selectedDateOptions =
+    supportsDates && item
+      ? item.dates
+          .filter((date) => dateIds.includes(date.id))
+          .map((date) => ({ id: date.id, label: date.label }))
+      : [];
 
   const addToDraft = () => {
     if (!item || !currentValid) return;
@@ -128,12 +146,14 @@ export const AssignItemDialog = ({
       item,
       eventDateId: id,
       eventDateLabel: dateLabelOf(id),
-      quantity,
+      quantity: quantityFor(id),
     }));
     setDrafts((current) => [...current, ...next]);
     setItem(null);
     setQuantity(1);
     setDateIds([]);
+    setCustomizePerDate(false);
+    setPerDateQuantities({});
   };
 
   const editDraft = (entry: AssignmentDraftEntry) => {
@@ -141,6 +161,8 @@ export const AssignItemDialog = ({
     setItem(entry.item);
     setQuantity(entry.quantity);
     setDateIds(entry.eventDateId ? [entry.eventDateId] : []);
+    setCustomizePerDate(false);
+    setPerDateQuantities({});
   };
 
   // The whole batch (drafts + current selection) shares one intent: plain
@@ -158,7 +180,7 @@ export const AssignItemDialog = ({
         specs.push({
           itemId: item.id,
           eventDateId: id,
-          quantity,
+          quantity: quantityFor(id),
           status,
         });
       }
@@ -181,10 +203,7 @@ export const AssignItemDialog = ({
       items={eligibleItems}
       value={item}
       disabled={busy}
-      onChange={(next) => {
-        setItem(next);
-        setDateIds([]);
-      }}
+      onChange={selectItem}
     />
   );
 
@@ -196,7 +215,7 @@ export const AssignItemDialog = ({
         if (next) reset();
       }}
       ariaTitle={t("attendees.items.assignItem")}
-      className="sm:max-w-[480px]"
+      className="sm:max-w-[600px]"
     >
       <div className="border-border-1 border-b px-4 py-3">
         <div className="font-medium text-foreground text-sm">
@@ -224,60 +243,63 @@ export const AssignItemDialog = ({
               </div>
             ) : null}
 
-            <div className={isMobile ? "grid gap-3" : "grid gap-3"}>
-              <AssignFieldRow
-                label={t("attendees.items.assignmentLabel")}
-                isMobile={isMobile}
-              >
-                <div
-                  className={
-                    isMobile
-                      ? "flex flex-col items-start gap-2"
-                      : "flex items-center gap-2"
-                  }
-                >
-                  {isMobile ? (
-                    <div className="w-full">{itemSelectorEl}</div>
-                  ) : (
-                    <>
-                      {stepperEl}
-                      <div className="min-w-0 flex-1">{itemSelectorEl}</div>
-                    </>
-                  )}
-                  {isMobile ? stepperEl : null}
-                </div>
-              </AssignFieldRow>
-
-              {supportsDates ? (
-                <AssignFieldRow
-                  label={t("attendees.items.dateFieldLabel")}
-                  isMobile={isMobile}
-                >
-                  <div className="grid gap-1">
-                    <EventDateSelectorMulti
-                      dates={item?.dates ?? []}
-                      ranges={ranges}
-                      disabled={busy}
-                      value={dateIds}
-                      onChange={setDateIds}
-                    />
-                    {item && item.dates.length > 1 ? (
-                      <span className="text-[10.5px] text-text-3">
-                        {t("attendees.items.dateChooseHint")}
-                      </span>
-                    ) : null}
-                  </div>
-                </AssignFieldRow>
-              ) : null}
+            {/* Full-width: quantity + item selector share the row, no label gutter. */}
+            <div
+              className={
+                isMobile
+                  ? "flex flex-col items-stretch gap-2"
+                  : "flex items-center gap-2"
+              }
+            >
+              {isMobile ? (
+                <>
+                  <div className="w-full">{itemSelectorEl}</div>
+                  {stepperEl}
+                </>
+              ) : (
+                <>
+                  {stepperEl}
+                  <div className="min-w-0 flex-1">{itemSelectorEl}</div>
+                </>
+              )}
             </div>
+
+            {supportsDates ? (
+              <div className="grid gap-1.5">
+                <span className="text-[11px] text-text-3">
+                  {t("attendees.items.dateFieldLabel")}
+                </span>
+                <EventDateSelectorMulti
+                  dates={item?.dates ?? []}
+                  ranges={ranges}
+                  disabled={busy}
+                  value={dateIds}
+                  onChange={setDateIds}
+                />
+                {item && item.dates.length > 1 ? (
+                  <span className="text-[10.5px] text-text-3">
+                    {t("attendees.items.dateChooseHint")}
+                  </span>
+                ) : null}
+                {dateIds.length > 1 ? (
+                  <AssignmentDateQuantities
+                    dates={selectedDateOptions}
+                    uniformQuantity={quantity}
+                    value={perDateQuantities}
+                    customized={customizePerDate}
+                    onCustomizedChange={setCustomizePerDate}
+                    onChange={setPerDateQuantities}
+                    disabled={busy}
+                  />
+                ) : null}
+              </div>
+            ) : null}
 
             {currentValid ? (
               <AssignPreview
                 itemName={item?.name ?? ""}
-                quantity={quantity}
-                dateLabels={previewDates.map(dateLabelOf)}
+                entries={previewEntries}
                 overflow={previewOverflow}
-                perDate={supportsDates && dateIds.length > 1 ? quantity : null}
                 total={currentCopies}
                 requiresReview={newCopyStatus === "PENDING"}
               />
@@ -323,97 +345,95 @@ export const AssignItemDialog = ({
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 border-border-1 border-t p-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={() => onOpenChange(false)}
-        >
-          {t("attendees.items.cancel")}
-        </Button>
-        {canApprove ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy || totalCopies === 0}
-            onClick={() => assign("saveAndApproveNew")}
-          >
-            {t("attendees.items.assignApproveCount", { count: totalCopies })}
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          disabled={busy || totalCopies === 0}
-          onClick={() => assign("save")}
-        >
-          {t("attendees.items.assignItemsCount", { count: totalCopies })}
-        </Button>
-      </div>
+      <AssignmentActions
+        className="border-border-1 border-t p-3"
+        busy={busy}
+        cancel={{
+          label: t("attendees.items.cancel"),
+          onClick: () => onOpenChange(false),
+        }}
+        secondary={
+          canApprove
+            ? {
+                label: assignmentCountLabel(
+                  totalCopies,
+                  t("attendees.items.assignApproveCount", {
+                    count: totalCopies,
+                  }),
+                  t("attendees.items.assignApprove"),
+                ),
+                onClick: () => assign("saveAndApproveNew"),
+                disabled: totalCopies === 0,
+              }
+            : undefined
+        }
+        primary={{
+          label: assignmentCountLabel(
+            totalCopies,
+            t("attendees.items.assignItemsCount", { count: totalCopies }),
+            t("attendees.items.assignItems"),
+          ),
+          onClick: () => assign("save"),
+          disabled: totalCopies === 0,
+        }}
+      />
     </ResponsiveModal>
   );
 };
 
 const AssignPreview = ({
   itemName,
-  quantity,
-  dateLabels,
+  entries,
   overflow,
-  perDate,
   total,
   requiresReview,
 }: {
   itemName: string;
-  quantity: number;
-  dateLabels: readonly (string | null)[];
+  entries: readonly { label: string | null; quantity: number }[];
   overflow: number;
-  perDate: number | null;
   total: number;
   requiresReview: boolean;
 }) => {
   const t = useTranslation();
-  const isMultiDate = perDate !== null;
-  const firstLabel = dateLabels[0] ?? null;
+  const isMulti = entries.length > 1;
+  const first = entries[0];
   return (
     <div className="rounded-lg bg-brand-soft px-3 py-2.5 text-brand-soft-fg">
       <div className="flex items-center gap-1.5 font-medium text-[12px]">
         <CheckIcon className="size-3.5 shrink-0" aria-hidden />
-        {isMultiDate ? (
+        {isMulti ? (
           <span>
-            {t("attendees.items.perDateSummary", {
-              perDate,
+            {t("attendees.items.willBeAssignedItem", {
+              quantity: total,
               name: itemName,
-              total,
+              suffix: "",
             })}
           </span>
         ) : (
           <span>
             {t("attendees.items.willBeAssignedItem", {
-              quantity,
+              quantity: first?.quantity ?? 0,
               name: itemName,
-              suffix: firstLabel ? ` · ${firstLabel}` : "",
+              suffix: first?.label ? ` · ${first.label}` : "",
             })}
           </span>
         )}
       </div>
 
-      {isMultiDate ? (
+      {isMulti ? (
         <ul className="mt-1.5 flex flex-col gap-1">
-          {dateLabels.map((label, index) => (
+          {entries.map((entry, index) => (
             <li
-              key={label ?? `no-date-${index}`}
+              key={entry.label ?? `no-date-${index}`}
               className="flex items-center gap-1.5 text-[12px] text-brand-soft-fg"
             >
               <CheckIcon className="size-3 shrink-0 opacity-80" aria-hidden />
-              <span>{label}</span>
+              <span>{entry.label}</span>
               <span className="text-brand-soft-fg/60" aria-hidden>
                 ·
               </span>
               <span className="tabular-nums">
-                {quantity}× {itemName}
+                {entry.quantity}× {itemName}
               </span>
             </li>
           ))}

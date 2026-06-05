@@ -322,6 +322,14 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
         },
       }),
     );
+    // Also change core name/email so the feed has an attendee.updated row whose
+    // values are NOT governed by custom-field visibility.
+    expectNoGraphQLErrors(
+      await post(
+        /* GraphQL */ "mutation U($id: ID!, $i: UpdateAttendeeInput!) { updateAttendee(attendeeId: $id, input: $i) { id } }",
+        { id, i: { name: "Renamed Crew", email: "renamed@example.com" } },
+      ),
+    );
 
     const FEED = /* GraphQL */ `
       query F($id: ID!) {
@@ -394,6 +402,28 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     expect(viewerAudit).not.toHaveProperty("old_display_value");
     expect(viewerAudit).not.toHaveProperty("new_display_value");
     expect(JSON.stringify(viewerAudit)).not.toContain('"L"');
+
+    // Core name/email are NOT governed by custom-field visibility: the SAME
+    // viewer (who lacks guestlist.custom_fields.view) still sees their
+    // before/after on the attendee.updated row.
+    const coreFieldFromFeed = (data: unknown, field: "name" | "email") => {
+      const edges =
+        (
+          data as {
+            attendeeActivity?: { edges?: Array<{ node: FeedNode }> };
+          }
+        ).attendeeActivity?.edges ?? [];
+      const node = edges.find((e) => e.node.type === "attendee.updated")?.node;
+      return (node?.metadata as Record<string, unknown> | undefined)?.[field] as
+        | Record<string, unknown>
+        | undefined;
+    };
+    expect(coreFieldFromFeed(viewerFeed.data, "name")?.new_display_value).toBe(
+      "Renamed Crew",
+    );
+    expect(coreFieldFromFeed(viewerFeed.data, "email")?.new_display_value).toBe(
+      "renamed@example.com",
+    );
   });
 
   it("attendeeActivity requires BOTH event.activity.view and attendee.activity.view", async () => {

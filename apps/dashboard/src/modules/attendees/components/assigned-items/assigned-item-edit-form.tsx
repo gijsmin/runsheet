@@ -1,8 +1,8 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
-import { CheckIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { AssignmentActions } from "@/modules/attendees/components/assigned-items/assignment-actions";
 import { EventDateSelectorSingle } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
@@ -218,56 +218,37 @@ export const AssignedItemEditForm = ({
         ) : null}
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={onRemove}
-          className="shrink-0 text-status-red-fg hover:bg-status-red-soft hover:text-status-red-fg"
-        >
-          <Trash2Icon data-icon="inline-start" aria-hidden />
-          {isMobile
+      {/* Shared footer cluster. "Save & approve new copy" stays desktop-only —
+          the mobile sheet keeps Remove · Cancel · Save (per design); approval is
+          capability-gated off in production regardless. */}
+      <AssignmentActions
+        className="mt-3"
+        busy={busy}
+        destructive={{
+          label: isMobile
             ? t("attendees.items.remove")
-            : t("attendees.items.removeAssignment")}
-        </Button>
-        <span className="flex-1" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={onCancel}
-        >
-          {t("attendees.items.cancel")}
-        </Button>
-        {/* "Save & approve new copy" is desktop-only — the mobile sheet keeps
-            the footer to Remove · Cancel · Save (per design); approval is
-            capability-gated off in production regardless. */}
-        {showApproveNew && !isMobile ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => submit("saveAndApproveNew")}
-          >
-            <CheckIcon data-icon="inline-start" aria-hidden />
-            {delta.addedCount > 1
-              ? t("attendees.items.saveApproveNewPlural")
-              : t("attendees.items.saveApproveNew")}
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          disabled={busy || !dirty}
-          onClick={() => submit("save")}
-        >
-          {t("attendees.items.save")}
-        </Button>
-      </div>
+            : t("attendees.items.removeAssignment"),
+          onClick: onRemove,
+        }}
+        cancel={{ label: t("attendees.items.cancel"), onClick: onCancel }}
+        secondary={
+          showApproveNew && !isMobile
+            ? {
+                label:
+                  delta.addedCount > 1
+                    ? t("attendees.items.saveApproveNewPlural")
+                    : t("attendees.items.saveApproveNew"),
+                onClick: () => submit("saveAndApproveNew"),
+              }
+            : undefined
+        }
+        secondaryIcon={<CheckIcon data-icon="inline-start" aria-hidden />}
+        primary={{
+          label: t("attendees.items.save"),
+          onClick: () => submit("save"),
+          disabled: !dirty,
+        }}
+      />
     </div>
   );
 };

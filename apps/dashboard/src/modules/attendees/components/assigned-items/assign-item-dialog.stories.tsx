@@ -57,9 +57,50 @@ export const MultiDate: Story = {
     await userEvent.click(
       await screen.findByRole("button", { name: "Sun Jun 21" }),
     );
+    // One uniform quantity (1) across the two selected dates → 2 copies total.
     await expect(
-      await screen.findByText(/per selected date/i),
+      await screen.findByRole("button", { name: /assign 2 items/i }),
     ).toBeInTheDocument();
+  },
+};
+
+/**
+ * Nothing selected: the primary/secondary actions read plainly ("Assign items"
+ * / "Assign & approve") and stay disabled — never the awkward "Assign 0 items".
+ */
+export const EmptyZeroState: Story = {
+  args: { canApprove: true },
+  play: async () => {
+    await expect(
+      screen.queryByRole("button", { name: /assign 0 items/i }),
+    ).not.toBeInTheDocument();
+    await expect(
+      await screen.findByRole("button", { name: /^assign items$/i }),
+    ).toBeDisabled();
+    await expect(
+      await screen.findByRole("button", { name: /^assign & approve$/i }),
+    ).toBeDisabled();
+  },
+};
+
+/**
+ * Multi-date with the optional per-date override: turning on "Customize
+ * quantities per date" reveals a quantity input per selected date.
+ */
+export const PerDateCustomized: Story = {
+  play: async () => {
+    await pickItem(/meal voucher/i);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Sat Jun 20" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Sun Jun 21" }),
+    );
+    const toggle = await screen.findByRole("checkbox", {
+      name: /customize quantities per date/i,
+    });
+    await userEvent.click(toggle);
+    await expect(toggle).toBeChecked();
   },
 };
 
