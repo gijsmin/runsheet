@@ -1,7 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Checkbox } from "@runsheet/ui/components/ui/checkbox";
 import { Input } from "@runsheet/ui/components/ui/input";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
 import { DATE_CHIP_MAX } from "@/modules/attendees/lib/assigned-items-constants";
 
@@ -12,34 +11,28 @@ export type AssignmentDateOption = {
 };
 
 /**
- * Optional per-date quantity override for a date-limited assignment. Off by
- * default — a single uniform quantity then applies to every selected date.
- * Turning it on reveals a compact quantity input per SELECTED date (seeded from
- * the uniform value); when there are many dates a filter narrows the list so the
- * control never becomes a wall. Pure/presentational: state + the resolved
- * quantities live in the composer.
+ * Compact per-date quantity rows — one `date … stepper` row per SELECTED date,
+ * with a filter when there are many dates. Deliberately NOT a bordered card: it
+ * renders as plain rows so the composer stays calm. The composer owns the
+ * "Quantity per date" label and the uniform ⇄ per-date mode link. Pure: state +
+ * the resolved quantities live in the composer.
  */
 export const AssignmentDateQuantities = ({
   dates,
   uniformQuantity,
   value,
-  customized,
-  onCustomizedChange,
   onChange,
   disabled = false,
 }: {
   /** The currently selected dates (≥ 2 — a single date uses the uniform stepper). */
   dates: readonly AssignmentDateOption[];
   uniformQuantity: number;
-  /** Per-date overrides; a missing entry falls back to `uniformQuantity`. */
+  /** Per-date quantities; a missing entry falls back to `uniformQuantity`. */
   value: Record<string, number>;
-  customized: boolean;
-  onCustomizedChange: (next: boolean) => void;
   onChange: (next: Record<string, number>) => void;
   disabled?: boolean | undefined;
 }) => {
   const t = useTranslation();
-  const toggleId = useId();
   const [query, setQuery] = useState("");
 
   const showFilter = dates.length > DATE_CHIP_MAX;
@@ -50,51 +43,34 @@ export const AssignmentDateQuantities = ({
       : dates;
 
   return (
-    <div className="grid gap-2">
-      <label
-        htmlFor={toggleId}
-        className="flex w-fit cursor-pointer items-center gap-2 text-[11.5px] text-text-2"
-      >
-        <Checkbox
-          id={toggleId}
-          checked={customized}
+    <div className="flex flex-col gap-1">
+      {showFilter ? (
+        <Input
+          value={query}
           disabled={disabled}
-          onCheckedChange={(next) => onCustomizedChange(next === true)}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("attendees.items.perDateSearchPlaceholder")}
+          className="h-8 text-xs"
         />
-        {t("attendees.items.customizePerDate")}
-      </label>
-
-      {customized ? (
-        <div className="grid gap-1.5 rounded-lg border border-border-2 p-2">
-          {showFilter ? (
-            <Input
-              value={query}
-              disabled={disabled}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("attendees.items.perDateSearchPlaceholder")}
-              className="h-8 text-xs"
-            />
-          ) : null}
-          <div className="grid max-h-56 gap-1 overflow-y-auto">
-            {visibleDates.map((date) => (
-              <div
-                key={date.id}
-                className="flex items-center justify-between gap-2"
-              >
-                <span className="min-w-0 truncate text-text-2 text-xs">
-                  {date.label}
-                </span>
-                <QuantityStepper
-                  value={value[date.id] ?? uniformQuantity}
-                  min={1}
-                  disabled={disabled}
-                  onChange={(next) => onChange({ ...value, [date.id]: next })}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
       ) : null}
+      <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+        {visibleDates.map((date) => (
+          <div
+            key={date.id}
+            className="flex items-center justify-between gap-2"
+          >
+            <span className="min-w-0 truncate text-text-2 text-xs">
+              {date.label}
+            </span>
+            <QuantityStepper
+              value={value[date.id] ?? uniformQuantity}
+              min={1}
+              disabled={disabled}
+              onChange={(next) => onChange({ ...value, [date.id]: next })}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

@@ -61,6 +61,10 @@ export const MultiDate: Story = {
     await expect(
       await screen.findByRole("button", { name: /assign 2 items/i }),
     ).toBeInTheDocument();
+    // Lightweight summary line reflects the computed total.
+    await expect(
+      await screen.findByText(/2× Meal voucher will be assigned/i),
+    ).toBeInTheDocument();
   },
 };
 
@@ -84,10 +88,11 @@ export const EmptyZeroState: Story = {
 };
 
 /**
- * Multi-date with the optional per-date override: turning on "Customize
- * quantities per date" reveals a quantity input per selected date.
+ * Switching uniform → per-date: the "Use different quantities per date" link
+ * hides the global stepper and reveals the "Quantity per date" section (the only
+ * editable quantity source), with a reverse link back to uniform.
  */
-export const PerDateCustomized: Story = {
+export const PerDateMode: Story = {
   play: async () => {
     await pickItem(/meal voucher/i);
     await userEvent.click(
@@ -96,11 +101,19 @@ export const PerDateCustomized: Story = {
     await userEvent.click(
       await screen.findByRole("button", { name: "Sun Jun 21" }),
     );
-    const toggle = await screen.findByRole("checkbox", {
-      name: /customize quantities per date/i,
-    });
-    await userEvent.click(toggle);
-    await expect(toggle).toBeChecked();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: /use different quantities per date/i,
+      }),
+    );
+    await expect(
+      await screen.findByText("Quantity per date"),
+    ).toBeInTheDocument();
+    await expect(
+      await screen.findByRole("button", {
+        name: /use same quantity for all dates/i,
+      }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -120,17 +133,17 @@ export const MultipleItemsDraft: Story = {
   play: async () => {
     await pickItem(/vip credential/i);
     await userEvent.click(
-      await screen.findByRole("button", { name: /add to draft/i }),
+      await screen.findByRole("button", { name: /add another item/i }),
     );
     await pickItem(/weekend ticket/i);
     await userEvent.click(
       await screen.findByRole("button", { name: "Weekend" }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /add to draft/i }),
+      await screen.findByRole("button", { name: /add another item/i }),
     );
     await expect(
-      await screen.findByText("Assignments to add"),
+      await screen.findByText(/Assignments to add/i),
     ).toBeInTheDocument();
   },
 };

@@ -19,23 +19,14 @@ const MANY_DATES: AssignmentDateOption[] = Array.from(
   }),
 );
 
-/** Controlled harness so the toggle + per-date quantities are interactive. */
-const Harness = ({
-  dates,
-  startCustomized = false,
-}: {
-  dates: AssignmentDateOption[];
-  startCustomized?: boolean;
-}) => {
-  const [customized, setCustomized] = useState(startCustomized);
+/** Controlled harness so the per-date quantities are interactive. */
+const Harness = ({ dates }: { dates: AssignmentDateOption[] }) => {
   const [value, setValue] = useState<Record<string, number>>({});
   return (
     <AssignmentDateQuantities
       dates={dates}
       uniformQuantity={1}
       value={value}
-      customized={customized}
-      onCustomizedChange={setCustomized}
       onChange={setValue}
     />
   );
@@ -50,13 +41,11 @@ const meta = {
     dates: TWO_DATES,
     uniformQuantity: 1,
     value: {},
-    customized: false,
-    onCustomizedChange: fn(),
     onChange: fn(),
   },
   decorators: [
     (Story) => (
-      <div className="w-[min(28rem,calc(100vw-2rem))]">
+      <div className="w-[min(24rem,calc(100vw-2rem))]">
         <Story />
       </div>
     ),
@@ -68,31 +57,18 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Off by default — only the toggle shows; the uniform quantity applies. */
-export const Collapsed: Story = {
+/** Compact per-date rows — one quantity input per selected date (no card). */
+export const Rows: Story = {
   render: () => <Harness dates={TWO_DATES} />,
-  play: async ({ canvas }) => {
-    const toggle = canvas.getByRole("checkbox", {
-      name: /customize quantities per date/i,
-    });
-    await expect(toggle).not.toBeChecked();
-    await userEvent.click(toggle);
-    await expect(toggle).toBeChecked();
-  },
-};
-
-/** Expanded — one quantity input per selected date. */
-export const Customized: Story = {
-  render: () => <Harness dates={TWO_DATES} startCustomized />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Sat Jun 20")).toBeInTheDocument();
     await expect(canvas.getByText("Sun Jun 21")).toBeInTheDocument();
   },
 };
 
-/** Many dates — a filter narrows the per-date list so it never becomes a wall. */
+/** Many dates — a filter narrows the per-date rows so they never become a wall. */
 export const ManyDatesFilter: Story = {
-  render: () => <Harness dates={MANY_DATES} startCustomized />,
+  render: () => <Harness dates={MANY_DATES} />,
   play: async ({ canvas }) => {
     const filter = canvas.getByPlaceholderText(/filter dates/i);
     await userEvent.type(filter, "Day 3");

@@ -1,15 +1,13 @@
 import { useTranslation } from "@runsheet/i18n";
-import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspace";
-import { Button } from "@runsheet/ui/components/ui/button";
-import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
-import { cn } from "@runsheet/ui/lib/utils";
-import { CheckIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import {
   AssignmentActions,
   assignmentCountLabel,
 } from "@/modules/attendees/components/assigned-items/assignment-actions";
 import { AssignmentDateQuantities } from "@/modules/attendees/components/assigned-items/assignment-date-quantities";
+import { AssignmentSummary } from "@/modules/attendees/components/assigned-items/assignment-summary";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import {
   type AssignmentDraftEntry,
@@ -30,13 +28,49 @@ import type {
   EventDateRangeOption,
 } from "@/modules/attendees/lib/assigned-items-types";
 
+/** Subtle secondary link to switch between the uniform / per-date quantity modes. */
+const ModeLink = ({
+  onClick,
+  disabled,
+  children,
+}: {
+  onClick: () => void;
+  disabled?: boolean | undefined;
+  children: ReactNode;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onClick}
+    className="w-fit text-[11px] text-brand transition-colors hover:text-brand-hover disabled:opacity-50"
+  >
+    {children}
+  </button>
+);
+
+/** Small fixed-width row label for the compact composer rows (Dates, Quantity). */
+const RowLabel = ({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string | undefined;
+}) => (
+  <span
+    className={`w-14 shrink-0 text-[11px] text-text-3 ${className ?? ""}`.trim()}
+  >
+    {children}
+  </span>
+);
+
 /**
- * Assign flow (single-date, multi-date, many-dates, and multiple-item drafts).
- * A uniform quantity applies to every selected date by default; an optional
- * "Customize quantities per date" reveals a per-date quantity for each selected
- * date. Each item × date is a separate draft and a separate assign call upstream
- * (one `assignItem` call per spec, carrying its own quantity). Matches
- * `items-tab.assign.*`.
+ * Compact, Linear-style assign composer (single-date, multi-date, many-dates,
+ * and multiple-item drafts). The item appears once (glyph + selector row);
+ * dates, quantity, and a lightweight summary read as calm inline rows rather than
+ * boxed panels. Exactly ONE quantity model is visible at a time: a uniform
+ * quantity by default, or the per-date "Quantity per date" rows. Each item × date
+ * is a separate draft and a separate assign call upstream (one `assignItem` call
+ * per spec, carrying its own quantity). No API change.
  */
 export const AssignItemDialog = ({
   open,
@@ -63,13 +97,12 @@ export const AssignItemDialog = ({
   onAssign: (specs: AssignSpec[]) => void;
 }) => {
   const t = useTranslation();
-  const isMobile = !useMediaQuery(WORKSPACE_DESKTOP_QUERY);
   const draftId = useRef(0);
 
   const [item, setItem] = useState<AssignableItemOption | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [dateIds, setDateIds] = useState<string[]>([]);
-  const [customizePerDate, setCustomizePerDate] = useState(false);
+  const [perDateMode, setPerDateMode] = useState(false);
   const [perDateQuantities, setPerDateQuantities] = useState<
     Record<string, number>
   >({});
@@ -79,7 +112,7 @@ export const AssignItemDialog = ({
     setItem(null);
     setQuantity(1);
     setDateIds([]);
-    setCustomizePerDate(false);
+    setPerDateMode(false);
     setPerDateQuantities({});
     setDrafts([]);
   };
@@ -87,7 +120,7 @@ export const AssignItemDialog = ({
   const selectItem = (next: AssignableItemOption | null) => {
     setItem(next);
     setDateIds([]);
-    setCustomizePerDate(false);
+    setPerDateMode(false);
     setPerDateQuantities({});
   };
 
@@ -105,12 +138,39 @@ export const AssignItemDialog = ({
   const dateLabelOf = (id: string | null): string | null =>
     id === null ? null : (item?.dates.find((d) => d.id === id)?.label ?? null);
 
-  // Per-date customization only applies when more than one date is selected.
-  const perDateActive = customizePerDate && dateIds.length > 1;
+  // Per-date quantities only apply when the per-date mode is on AND more than one
+  // date is selected; otherwise the uniform quantity is the single source.
+  const perDateActive = perDateMode && dateIds.length > 1;
   const quantityFor = (id: string | null): number =>
     perDateActive && id !== null
       ? (perDateQuantities[id] ?? quantity)
       : quantity;
+
+  // Mode switch: seed per-date with the current uniform value; derive a sensible
+  // uniform value back from the first selected date when leaving per-date mode.
+  const enablePerDate = () => {
+    setPerDateQuantities(
+      Object.fromEntries(dateIds.map((id) => [id, quantity])),
+    );
+    setPerDateMode(true);
+  };
+  const disablePerDate = () => {
+    const first = dateIds[0];
+    setQuantity(first ? (perDateQuantities[first] ?? quantity) : quantity);
+    setPerDateMode(false);
+  };
+  // Keep per-date state in sync with the selected dates: seed new dates with the
+  // current uniform value, drop removed dates.
+  const handleDatesChange = (nextIds: string[]) => {
+    setDateIds(nextIds);
+    if (perDateMode) {
+      setPerDateQuantities((current) => {
+        const next: Record<string, number> = {};
+        for (const id of nextIds) next[id] = current[id] ?? quantity;
+        return next;
+      });
+    }
+  };
 
   const currentValid =
     item !== null &&
@@ -152,7 +212,7 @@ export const AssignItemDialog = ({
     setItem(null);
     setQuantity(1);
     setDateIds([]);
-    setCustomizePerDate(false);
+    setPerDateMode(false);
     setPerDateQuantities({});
   };
 
@@ -161,7 +221,7 @@ export const AssignItemDialog = ({
     setItem(entry.item);
     setQuantity(entry.quantity);
     setDateIds(entry.eventDateId ? [entry.eventDateId] : []);
-    setCustomizePerDate(false);
+    setPerDateMode(false);
     setPerDateQuantities({});
   };
 
@@ -227,76 +287,83 @@ export const AssignItemDialog = ({
         </div>
       </div>
 
-      <div className="flex max-h-[60vh] flex-col gap-3.5 overflow-y-auto p-4">
+      <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto p-4">
         {hasItems ? (
           <>
-            {item ? (
-              <div className="flex items-center gap-2.5">
+            {/* Item row — the item appears once: glyph (when selected) + selector. */}
+            <div className="flex items-center gap-2">
+              {item ? (
                 <AssignedItemGlyph
                   icon={item.icon}
                   color={item.color}
                   size={26}
                 />
-                <span className="font-medium text-foreground text-sm">
-                  {item.name}
-                </span>
-              </div>
-            ) : null}
-
-            {/* Full-width: quantity + item selector share the row, no label gutter. */}
-            <div
-              className={
-                isMobile
-                  ? "flex flex-col items-stretch gap-2"
-                  : "flex items-center gap-2"
-              }
-            >
-              {isMobile ? (
-                <>
-                  <div className="w-full">{itemSelectorEl}</div>
-                  {stepperEl}
-                </>
-              ) : (
-                <>
-                  {stepperEl}
-                  <div className="min-w-0 flex-1">{itemSelectorEl}</div>
-                </>
-              )}
+              ) : null}
+              <div className="min-w-0 flex-1">{itemSelectorEl}</div>
             </div>
 
             {supportsDates ? (
-              <div className="grid gap-1.5">
-                <span className="text-[11px] text-text-3">
-                  {t("attendees.items.dateFieldLabel")}
-                </span>
-                <EventDateSelectorMulti
-                  dates={item?.dates ?? []}
-                  ranges={ranges}
-                  disabled={busy}
-                  value={dateIds}
-                  onChange={setDateIds}
-                />
-                {item && item.dates.length > 1 ? (
-                  <span className="text-[10.5px] text-text-3">
-                    {t("attendees.items.dateChooseHint")}
-                  </span>
-                ) : null}
-                {dateIds.length > 1 ? (
-                  <AssignmentDateQuantities
-                    dates={selectedDateOptions}
-                    uniformQuantity={quantity}
-                    value={perDateQuantities}
-                    customized={customizePerDate}
-                    onCustomizedChange={setCustomizePerDate}
-                    onChange={setPerDateQuantities}
+              <div className="flex items-start gap-3">
+                <RowLabel className="mt-1.5">
+                  {t("attendees.items.datesLabel")}
+                </RowLabel>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <EventDateSelectorMulti
+                    dates={item?.dates ?? []}
+                    ranges={ranges}
                     disabled={busy}
+                    value={dateIds}
+                    onChange={handleDatesChange}
                   />
-                ) : null}
+                  {item && item.dates.length > 1 ? (
+                    <span className="text-[10.5px] text-text-3">
+                      {t("attendees.items.dateChooseHint")}
+                    </span>
+                  ) : null}
+                </div>
               </div>
             ) : null}
 
+            {/* Quantity — exactly one model visible at a time. */}
+            {item ? (
+              perDateActive ? (
+                <div className="flex items-start gap-3">
+                  <RowLabel className="mt-1">
+                    {t("attendees.items.quantityPerDate")}
+                  </RowLabel>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <AssignmentDateQuantities
+                      dates={selectedDateOptions}
+                      uniformQuantity={quantity}
+                      value={perDateQuantities}
+                      onChange={setPerDateQuantities}
+                      disabled={busy}
+                    />
+                    <ModeLink onClick={disablePerDate} disabled={busy}>
+                      {t("attendees.items.useSameForAllDates")}
+                    </ModeLink>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <RowLabel>{t("attendees.items.quantityLabel")}</RowLabel>
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                    {stepperEl}
+                    {dateIds.length > 1 ? (
+                      <div className="ml-auto flex items-center gap-2 text-[11px] text-text-3">
+                        <span>{t("attendees.items.appliesEachDate")}</span>
+                        <ModeLink onClick={enablePerDate} disabled={busy}>
+                          {t("attendees.items.useDifferentPerDate")}
+                        </ModeLink>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              )
+            ) : null}
+
             {currentValid ? (
-              <AssignPreview
+              <AssignmentSummary
                 itemName={item?.name ?? ""}
                 entries={previewEntries}
                 overflow={previewOverflow}
@@ -305,27 +372,24 @@ export const AssignItemDialog = ({
               />
             ) : null}
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy || !currentValid}
-              onClick={addToDraft}
-              className={cn(
-                "text-brand hover:text-brand-hover",
-                "w-full justify-center rounded-lg border border-border-3 border-dashed hover:bg-hover",
-              )}
-            >
-              <PlusIcon className="size-3.5" aria-hidden />
-              {t("attendees.items.addToDraft")}
-            </Button>
+            {/* Small secondary action — not a primary dropzone. */}
+            {item ? (
+              <button
+                type="button"
+                disabled={busy || !currentValid}
+                onClick={addToDraft}
+                className="flex w-fit items-center gap-1 text-[12px] text-brand transition-colors hover:text-brand-hover disabled:opacity-50"
+              >
+                <PlusIcon className="size-3.5" aria-hidden />
+                {t("attendees.items.addAnotherItem")}
+              </button>
+            ) : null}
 
             {drafts.length > 0 ? (
-              <div className="border-border-1 border-t pt-3">
-                <div className="mb-2 flex items-center gap-2 font-medium text-[11px] text-text-3 uppercase tracking-wide">
-                  {t("attendees.items.assignmentsToAdd")}
-                  <span className="font-mono text-text-3">{drafts.length}</span>
-                </div>
+              <div className="flex flex-col gap-2 border-border-1 border-t pt-3">
+                <span className="font-medium text-[11px] text-text-3 uppercase tracking-wide">
+                  {t("attendees.items.assignmentsToAdd")} · {drafts.length}
+                </span>
                 <AssignmentDraftList
                   entries={drafts}
                   onEdit={editDraft}
@@ -378,79 +442,5 @@ export const AssignItemDialog = ({
         }}
       />
     </ResponsiveModal>
-  );
-};
-
-const AssignPreview = ({
-  itemName,
-  entries,
-  overflow,
-  total,
-  requiresReview,
-}: {
-  itemName: string;
-  entries: readonly { label: string | null; quantity: number }[];
-  overflow: number;
-  total: number;
-  requiresReview: boolean;
-}) => {
-  const t = useTranslation();
-  const isMulti = entries.length > 1;
-  const first = entries[0];
-  return (
-    <div className="rounded-lg bg-brand-soft px-3 py-2.5 text-brand-soft-fg">
-      <div className="flex items-center gap-1.5 font-medium text-[12px]">
-        <CheckIcon className="size-3.5 shrink-0" aria-hidden />
-        {isMulti ? (
-          <span>
-            {t("attendees.items.willBeAssignedItem", {
-              quantity: total,
-              name: itemName,
-              suffix: "",
-            })}
-          </span>
-        ) : (
-          <span>
-            {t("attendees.items.willBeAssignedItem", {
-              quantity: first?.quantity ?? 0,
-              name: itemName,
-              suffix: first?.label ? ` · ${first.label}` : "",
-            })}
-          </span>
-        )}
-      </div>
-
-      {isMulti ? (
-        <ul className="mt-1.5 flex flex-col gap-1">
-          {entries.map((entry, index) => (
-            <li
-              key={entry.label ?? `no-date-${index}`}
-              className="flex items-center gap-1.5 text-[12px] text-brand-soft-fg"
-            >
-              <CheckIcon className="size-3 shrink-0 opacity-80" aria-hidden />
-              <span>{entry.label}</span>
-              <span className="text-brand-soft-fg/60" aria-hidden>
-                ·
-              </span>
-              <span className="tabular-nums">
-                {entry.quantity}× {itemName}
-              </span>
-            </li>
-          ))}
-          {overflow > 0 ? (
-            <li className="text-[11px] text-brand-soft-fg">
-              {t("attendees.items.previewMore", { count: overflow })}
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
-
-      {requiresReview ? (
-        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-brand-soft-fg">
-          <span className="size-1 rounded-full bg-current" aria-hidden />
-          {t("attendees.items.requiresReview")}
-        </div>
-      ) : null}
-    </div>
   );
 };
