@@ -57,6 +57,118 @@ processed automatically — recovery is manual.**
    for a one-shot operator drain if needed — they are simply **not started by the
    worker runtime**.
 
+Use placeholders only in runbooks, tickets, and chat. Do not paste recipient
+addresses, rendered email bodies, Stripe payloads, secrets, bearer tokens, or
+real Pub/Sub push tokens.
+
+#### Find rows to recover
+
+Prefer the structured `pubsub.publish_failed` log because it includes the exact
+`topic`, `outboxId`, and optional `workspaceId`. If logs are unavailable, inspect
+only scheduling/status columns.
+
+Email:
+
+```sql
+select id, status, attempts, max_attempts, next_attempt_at, locked_at, created_at
+from email_outbox
+where status in ('queued', 'processing')
+  and sent_at is null
+order by next_attempt_at asc, created_at asc
+limit 50;
+```
+
+Billing action:
+
+```sql
+select id, workspace_id, action_type, status, attempts, next_retry_at, locked_at, created_at
+from billing_action_outbox
+where status in ('pending', 'failed', 'processing')
+  and processed_at is null
+order by next_retry_at asc, created_at asc
+limit 50;
+```
+
+Rows that are still within a `processing` lease may need Pub/Sub redelivery to
+wait until the lease expires. The by-id processors reclaim stale processing rows
+after the configured lease and no-op when a row is already settled.
+
+#### Re-publish an email trigger
+
+Run from a secure operator shell with GCP credentials for the target project.
+`WORKSPACE_ID` is optional for account-level emails.
+
+```sh
+PROJECT_ID="<gcp-project-id>" \
+OUTBOX_ID="<email_outbox.id>" \
+WORKSPACE_ID="<optional-workspace-id>" \
+pnpm --filter @runsheet/api exec tsx --eval '
+import { createPublisher } from "@runsheet/pubsub";
+
+const projectId = process.env.PROJECT_ID;
+const outboxId = process.env.OUTBOX_ID;
+const workspaceId = process.env.WORKSPACE_ID || undefined;
+
+if (!projectId || !outboxId) {
+  throw new Error("PROJECT_ID and OUTBOX_ID are required");
+}
+
+const publisher = createPublisher({ provider: "gcp", gcp: { projectId } });
+await publisher.publish(
+  "emailSendRequested",
+  workspaceId ? { outboxId, workspaceId } : { outboxId },
+  {
+    idempotencyKey: `manual-email-${outboxId}`,
+    workspaceId,
+  },
+);
+'
+```
+
+This publishes an `email.send.requested.v1` envelope to the `email` channel.
+
+#### Re-publish a billing action trigger
+
+Billing action triggers require `workspaceId`.
+
+```sh
+PROJECT_ID="<gcp-project-id>" \
+OUTBOX_ID="<billing_action_outbox.id>" \
+WORKSPACE_ID="<workspace-id>" \
+pnpm --filter @runsheet/api exec tsx --eval '
+import { createPublisher } from "@runsheet/pubsub";
+
+const projectId = process.env.PROJECT_ID;
+const outboxId = process.env.OUTBOX_ID;
+const workspaceId = process.env.WORKSPACE_ID;
+
+if (!projectId || !outboxId || !workspaceId) {
+  throw new Error("PROJECT_ID, OUTBOX_ID, and WORKSPACE_ID are required");
+}
+
+const publisher = createPublisher({ provider: "gcp", gcp: { projectId } });
+await publisher.publish(
+  "billingActionRequested",
+  { workspaceId, outboxId },
+  {
+    idempotencyKey: `manual-billing-${outboxId}`,
+    workspaceId,
+  },
+);
+'
+```
+
+This publishes a `billing.action.requested.v1` envelope to the
+`workspace-events` channel.
+
+#### Backfill scripts
+
+`pnpm --filter @runsheet/api billing:backfill-summary` creates
+`billing_action_outbox` rows but does not publish push triggers. After running a
+backfill, use the billing query above to collect created rows and publish one
+`billingActionRequested` trigger per row. Keep the worker push consumer enabled
+and watch `pubsub.handled` logs for the matching `outboxId` values.
+
 ## Future reliability options
 
 If at-least-once *without* manual recovery becomes a requirement, in rough order

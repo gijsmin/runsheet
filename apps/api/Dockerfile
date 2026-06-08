@@ -6,7 +6,7 @@
 #
 # Final image: Distroless Node 24 (nonroot). No shell, package manager, or source.
 
-FROM node:24-bookworm-slim AS base
+FROM node:24-bookworm-slim@sha256:242549cd46785b480c832479a730f4f2a20865d61ea2e404fdb2a5c3d3b73ecf AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     CI=1
@@ -51,7 +51,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @runsheet/api deploy --prod --legacy --config.node-linker=hoisted /prod/api
 
 # ---- Runtime: Distroless Node 24 (nonroot, uid 65532) ----
-FROM gcr.io/distroless/nodejs24-debian12:nonroot AS runtime
+FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 # Sentry release the running service reports; must equal the SENTRY_RELEASE used
