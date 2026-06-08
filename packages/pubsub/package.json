@@ -19,13 +19,13 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
-    "@google-cloud/pubsub": "^5.3.0",
+    "@google-cloud/pubsub": "^5.3.1",
     "fastify": "^5.8.5",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
-    "@types/node": "^25.9.1",
+    "@types/node": "^25.9.2",
     "typescript": "^6.0.3",
     "vitest": "^4.1.8"
   }

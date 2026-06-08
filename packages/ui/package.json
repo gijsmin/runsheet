@@ -60,7 +60,7 @@
     "@runsheet/tsconfig": "workspace:*",
     "@storybook/react-vite": "10.4.2",
     "@tailwindcss/vite": "^4.3.0",
-    "@types/react": "^19.2.16",
+    "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "shadcn": "^4.10.0",
     "storybook": "10.4.2",
