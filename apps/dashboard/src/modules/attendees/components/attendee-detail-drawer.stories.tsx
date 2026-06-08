@@ -1,6 +1,6 @@
 import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { AttendeeDetailDrawerProps } from "@/modules/attendees/components/attendee-detail-drawer";
 import { AttendeeDetailDrawer } from "@/modules/attendees/components/attendee-detail-drawer";
@@ -723,6 +723,37 @@ export const ItemsDesign: Story = {
     await expect(
       canvas.getByRole("button", { name: /approve attendee/i }),
     ).toBeInTheDocument();
+  },
+};
+
+/**
+ * Approving a pending attendee that holds the item-approve permission cascades:
+ * one click approves the attendee AND its still-pending assigned items.
+ */
+export const ApproveCascadesToItems: Story = {
+  args: {
+    attendee: makeDesignAttendee(),
+    permissions: getAttendeePermissions([
+      ...ALL_ATTENDEE_PERMISSIONS,
+      "item.approve",
+    ]),
+    mutations: {
+      ...MUTATIONS,
+      approveAttendee: fn(() => Promise.resolve({})),
+    } as unknown as AttendeeDetailDrawerProps["mutations"],
+    assignedItemMutations: {
+      ...ASSIGNED_ITEM_MUTATIONS,
+      approveAssignedItems: fn(() => Promise.resolve({})),
+    } as unknown as AttendeeDetailDrawerProps["assignedItemMutations"],
+  },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /approve attendee/i }),
+    );
+    await expect(args.mutations.approveAttendee).toHaveBeenCalled();
+    await expect(
+      args.assignedItemMutations.approveAssignedItems,
+    ).toHaveBeenCalled();
   },
 };
 

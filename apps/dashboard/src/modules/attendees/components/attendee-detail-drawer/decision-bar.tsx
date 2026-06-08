@@ -13,6 +13,12 @@ type AttendeeDecisionBarProps = {
   isArchived: boolean;
   /** Left-aligned lifecycle summary (e.g. "3 items pending review · Submitted Jun 14"). */
   summary: string;
+  /**
+   * Whether there are still pending items the viewer can approve. Keeps the
+   * Approve action live (to approve those items) even after the attendee itself
+   * is approved; the button only goes disabled once nothing is left to approve.
+   */
+  hasPendingItems: boolean;
   approve: () => Promise<unknown>;
   decline: () => Promise<unknown>;
   onChanged: () => void;
@@ -27,6 +33,7 @@ export const AttendeeDecisionBar = ({
   permissions,
   isArchived,
   summary,
+  hasPendingItems,
   approve,
   decline,
   onChanged,
@@ -96,7 +103,7 @@ export const AttendeeDecisionBar = ({
             type="button"
             size="sm"
             aria-label={t("attendees.actionBar.approveAttendee")}
-            disabled={busy || status === "APPROVED"}
+            disabled={busy || (status === "APPROVED" && !hasPendingItems)}
             className="h-8 flex-1 px-4 sm:flex-none"
             onClick={() =>
               run(approve, t("attendees.actionBar.approveSuccess"))

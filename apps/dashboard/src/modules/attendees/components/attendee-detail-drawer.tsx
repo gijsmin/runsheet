@@ -9,6 +9,7 @@ import {
   ATTENDEES_DRAWER_TO,
   AttendeeDetailTabs,
 } from "@/modules/attendees/components/attendee-detail-tabs";
+import { planAttendeeApproval } from "@/modules/attendees/lib/attendee-approval";
 import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import { formatAttendeeRowTimestamp } from "@/modules/attendees/lib/attendee-list-row-presentation";
@@ -61,6 +62,23 @@ export const AttendeeDetailDrawer = ({
   const pendingItemCount = attendee.assignedItems.filter(
     (item) => item.status === "PENDING",
   ).length;
+  // Approving an attendee also approves its still-pending items in one click;
+  // the action stays live until both the attendee and its items are approved.
+  const approvalPlan = planAttendeeApproval({
+    status,
+    copies: attendee.assignedItems,
+    canApproveItems: permissions.canApproveItems,
+  });
+  const approveAttendeeWithItems = async () => {
+    if (approvalPlan.approveAttendee) {
+      await mutations.approveAttendee(attendee.id);
+    }
+    if (approvalPlan.pendingItemIds.length > 0) {
+      await assignedItemMutations.approveAssignedItems(
+        approvalPlan.pendingItemIds,
+      );
+    }
+  };
   // Items tab badge counts grouped item×date rows (matching the tab's
   // "N assigned items" summary), excluding revoked-only groups — not raw copies.
   const assignedItemGroupCount = groupAssignedItems(
@@ -195,7 +213,8 @@ export const AttendeeDetailDrawer = ({
         permissions={permissions}
         isArchived={isArchived}
         summary={decisionSummary}
-        approve={() => mutations.approveAttendee(attendee.id)}
+        hasPendingItems={approvalPlan.pendingItemIds.length > 0}
+        approve={approveAttendeeWithItems}
         decline={() => mutations.declineAttendee(attendee.id)}
         onChanged={onChanged}
       />
