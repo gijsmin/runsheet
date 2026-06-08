@@ -18,7 +18,7 @@ export type AssignedItemStatus =
   | "REVOKED";
 
 /** Minimal item shape used across the assigned-items UI. */
-export type AssignedItemItem = {
+type AssignedItemItem = {
   id: string;
   name: string;
   description?: string | null;
@@ -33,7 +33,7 @@ export type AssignedItemItem = {
 };
 
 /** Event-date scope for an assigned item (null = not date-specific). */
-export type AssignedItemEventDate = {
+type AssignedItemEventDate = {
   id: string;
   name?: string | null;
   startsAt: string;
@@ -44,7 +44,7 @@ export type AssignedItemEventDate = {
  * Issue/fulfillment info for a single copy. **Mock-only** — never persisted in
  * `0029`; owned by the future Check-in spec. Capability-gated in the UI.
  */
-export type AssignedItemIssue = {
+type AssignedItemIssue = {
   issuedAt: string;
   issuedByName: string;
 };
@@ -53,7 +53,7 @@ export type AssignedItemIssue = {
  * Downloadable-file info for a single copy. **Mock-only** — never persisted in
  * `0029`; owned by the future Briefing spec. Capability-gated in the UI.
  */
-export type AssignedItemDownloadable = {
+type AssignedItemDownloadable = {
   /** Whether a download is currently available for this copy. */
   available: boolean;
 };

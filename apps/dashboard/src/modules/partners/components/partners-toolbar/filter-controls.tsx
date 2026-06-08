@@ -24,7 +24,7 @@ import type {
 import { partnerTypeLabelKey } from "@/modules/partners/lib/partner-badges";
 import { PARTNER_TYPE_VALUES } from "@/modules/partners/lib/partner-types";
 
-export const STATUS_TAB_VALUES: readonly PartnerStatusTab[] = [
+const STATUS_TAB_VALUES: readonly PartnerStatusTab[] = [
   "active",
   "archived",
   "all",

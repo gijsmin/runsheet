@@ -14,7 +14,7 @@ import { CalendarIcon, FilterIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { activityTypeLabel } from "@/modules/workspaces/activity/lib/activity-feed";
 
-export const MEMBER_ACTIVITY_TYPES = [
+const MEMBER_ACTIVITY_TYPES = [
   "workspace.member_invited",
   "workspace.invitation_revoked",
   "workspace.member_joined",

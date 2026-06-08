@@ -6,7 +6,7 @@ import {
 import type { FieldValue } from "@/modules/attendees/lib/attendee-form-model";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
-export const PLACEHOLDER_REQUIRED = "attendees.overview.addRequired" as const;
+const PLACEHOLDER_REQUIRED = "attendees.overview.addRequired" as const;
 
 /**
  * Empty-field placeholder for a custom field. Optional fields read "Add {label}"

@@ -1,4 +1,3 @@
-import type { Button } from "@runsheet/ui/components/ui/button";
 import type { ComponentProps } from "react";
 import type { CompactSelect } from "@/components/drawer/drawer-section";
 import type { DrawerRoleOption } from "@/components/drawer/member-drawer-role-card";
@@ -11,5 +10,3 @@ export type EventAccessEventOption = ComponentProps<
 >["options"][number];
 
 export type EventAccessRoleOption = DrawerRoleOption;
-
-export type EventAccessButtonClick = ComponentProps<typeof Button>["onClick"];

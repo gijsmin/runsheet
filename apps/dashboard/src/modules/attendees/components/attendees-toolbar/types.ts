@@ -3,7 +3,7 @@ import type {
   AttendeeStatusFilter,
 } from "@/modules/attendees/lib/attendee-list-search";
 
-export type GuestlistOption = { id: string; name: string; slug: string };
+type GuestlistOption = { id: string; name: string; slug: string };
 
 export type AttendeesToolbarProps = {
   search: AttendeeListSearch;
@@ -19,7 +19,7 @@ export type AttendeesToolbarProps = {
   onCreate: () => void;
 };
 
-export type AttendeeStatusLabeler = (value: AttendeeStatusFilter) => string;
+type AttendeeStatusLabeler = (value: AttendeeStatusFilter) => string;
 
 export type FilterControlProps = {
   activeCount: number;

@@ -1,4 +1,4 @@
-export type OAuthSessionResult = {
+type OAuthSessionResult = {
   raw: string;
   expiresAt: Date;
   sessionId: string;

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/gijs/Projects/runsheet/.codex/hooks/enforce-agent-scope.mjs'"
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/enforce-agent-scope.mjs\""
           }
         ]
       },
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/gijs/Projects/runsheet/.codex/hooks/block-dangerous-bash.mjs'"
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/block-dangerous-bash.mjs\""
           }
         ]
       }
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/gijs/Projects/runsheet/.codex/hooks/biome-format.mjs'"
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/biome-format.mjs\""
           }
         ]
       }

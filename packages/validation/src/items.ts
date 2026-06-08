@@ -16,12 +16,9 @@ export {
   itemStatusValues,
 } from "./items/enums";
 export {
-  eventDateIdsSchema,
-  guestlistIdsSchema,
   itemColorSchema,
   itemDescriptionSchema,
   itemIconSchema,
-  itemIdsSchema,
   itemNameSchema,
   itemQuantityLimitSchema,
   normalizeItemColor,
@@ -36,11 +33,4 @@ export {
   type UpdateItemInput,
   updateItemInputSchema,
 } from "./items/schemas";
-export {
-  duplicateIndexes,
-  validateGuestlistIds,
-  validateItemDateScope,
-  validateItemPerDateLimits,
-  validateItemQuantityLimit,
-  validateItemsPathDateConflict,
-} from "./items/validation";
+export { validateItemQuantityLimit } from "./items/validation";

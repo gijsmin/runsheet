@@ -18,7 +18,7 @@ type FormStatus = "idle" | "error" | "success";
  * Shape of the future submission. The form is frontend-only for now — nothing is sent
  * or stored — so the success copy must not claim the address was saved.
  */
-export type EarlyAccessPayload = {
+type EarlyAccessPayload = {
   email: string;
   locale: Locale;
   utm: UtmParams;

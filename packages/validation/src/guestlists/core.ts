@@ -3,7 +3,7 @@ import { z } from "zod";
 export const guestlistStatusValues = ["active", "archived"] as const;
 export type GuestlistStatus = (typeof guestlistStatusValues)[number];
 
-export const GUESTLIST_SLUG_MAX_LENGTH = 60;
+const GUESTLIST_SLUG_MAX_LENGTH = 60;
 export const GUESTLIST_CODE_PREFIX_LENGTH = 3;
 
 export const guestlistStatusInputSchema = z

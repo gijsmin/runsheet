@@ -9,9 +9,8 @@
   ],
   "workspaces": {
     ".": {
-      "entry": [".claude/hooks/*.mjs"],
-      "ignoreBinaries": ["terraform"],
-      "ignoreDependencies": ["terraform"]
+      "entry": [".claude/hooks/*.mjs", ".codex/hooks/*.mjs"],
+      "ignoreBinaries": ["tofu"]
     },
     "apps/api": {
       "entry": ["healthcheck.ts"],

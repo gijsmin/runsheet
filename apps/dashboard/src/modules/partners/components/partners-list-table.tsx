@@ -14,7 +14,6 @@ import {
 export {
   PartnerMobileRow,
   PartnerStatusBadge,
-  PartnerTypeBadge,
 } from "@/modules/partners/components/partners-list-table/cells";
 
 import {

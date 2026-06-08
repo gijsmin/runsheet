@@ -6,8 +6,6 @@
  */
 export {
   getInlineCommit,
-  type InlineCommit,
-  type InlineEditAction,
   type InlineEditState,
   initialInlineEditState,
   inlineEditReducer,

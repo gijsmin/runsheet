@@ -63,7 +63,7 @@ export const draftToItemMutationInput = (
  * An empty array stays — Decision A — and the backend keeps the mode with
  * zero rows.
  */
-export const perDateLimitsForSubmit = (
+const perDateLimitsForSubmit = (
   draft: ItemDraft,
 ): PerDateLimitEntry[] | undefined => {
   if (draft.quantityLimitMode !== "PER_DATE") return undefined;
@@ -75,7 +75,7 @@ export const perDateLimitsForSubmit = (
     .map((entry) => ({ eventDateId: entry.eventDateId, limit: entry.limit }));
 };
 
-export const normalizeNullableText = (value: string): string | null => {
+const normalizeNullableText = (value: string): string | null => {
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 };
@@ -88,7 +88,7 @@ export const normalizeNullableText = (value: string): string | null => {
  * `null` — the form's submit guard surfaces the typed error before reaching
  * this point.
  */
-export const normalizedQuantityLimit = (draft: ItemDraft): number | null => {
+const normalizedQuantityLimit = (draft: ItemDraft): number | null => {
   const result = validateItemQuantityLimitForSubmit(
     draft.quantityLimitMode,
     draft.quantityLimit,

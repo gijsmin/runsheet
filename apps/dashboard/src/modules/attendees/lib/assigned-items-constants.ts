@@ -1,4 +1,3 @@
-import type { StatusBadgeTone } from "@runsheet/ui/components/data-display/status-badge";
 import type {
   AssignedItemStatus,
   AssignedItemsFilterKey,
@@ -17,17 +16,6 @@ export const ASSIGNED_ITEM_STATUS_ORDER: readonly AssignedItemStatus[] = [
   "DECLINED",
   "REVOKED",
 ];
-
-/** Status → StatusBadge tone. */
-export const ASSIGNED_ITEM_STATUS_TONE: Record<
-  AssignedItemStatus,
-  StatusBadgeTone
-> = {
-  PENDING: "warning",
-  APPROVED: "success",
-  DECLINED: "danger",
-  REVOKED: "neutral",
-};
 
 /** Status → i18n key for its human label. */
 export const ASSIGNED_ITEM_STATUS_LABEL_KEY: Record<

@@ -24,7 +24,6 @@ export type {
   ActivityFormatContext,
   ActivityPeriodLabel,
   ActivityRowForDisplay,
-  ActivityTypeIcon,
   WorkspaceActivityFilterChip,
   WorkspaceActivityViewState,
 } from "@/modules/workspaces/activity/lib/activity-model";

@@ -5,7 +5,7 @@ import type { EventRoleChangeRetryPlan } from "@/modules/workspaces/members/lib/
 
 export type EventMembersReadOnlyReason = "archived" | "permission";
 
-export type RoleChangeSubmitResult =
+type RoleChangeSubmitResult =
   | { kind: "changed" }
   | { kind: "partial-failure"; retryInput: EventRoleChangeRetryPlan };
 

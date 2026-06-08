@@ -31,6 +31,12 @@ jobs:
       - name: Required-env coverage
         run: pnpm check:required-env
 
+      - name: Format and static checks
+        run: pnpm check
+
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+
       - name: Check generated artifacts
         run: pnpm codegen:check
 
@@ -84,6 +90,11 @@ jobs:
 
       - name: Check migration history
         run: pnpm db:check
+
+      - name: Verify integration database URL
+        run: |
+          test -n "${TEST_DATABASE_URL:-}"
+          node -e "new URL(process.env.TEST_DATABASE_URL)"
 
       - name: Integration tests
         run: pnpm test:integration

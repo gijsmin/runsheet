@@ -9,14 +9,14 @@ import type {
   ItemTab,
 } from "@/modules/items/components/types";
 
-export type EventDateOption = {
+type EventDateOption = {
   id: string;
   startsAt?: string | null;
   endsAt?: string | null;
   name?: string | null;
 };
 
-export type GuestlistOption = {
+type GuestlistOption = {
   id: string;
   name: string;
   color?: string | null;

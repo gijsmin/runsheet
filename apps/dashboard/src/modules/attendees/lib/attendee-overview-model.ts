@@ -4,7 +4,7 @@ import {
 } from "@/modules/attendees/lib/attendee-form-model";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
-export const CUSTOM_FIELDS_VISIBLE_LIMIT = 6;
+const CUSTOM_FIELDS_VISIBLE_LIMIT = 6;
 
 export type AttendeeOverviewModel = {
   canEdit: boolean;
@@ -48,7 +48,7 @@ export const buildAttendeeOverviewModel = ({
   };
 };
 
-export const buildStoredCustomFieldValueMap = (
+const buildStoredCustomFieldValueMap = (
   values: readonly LoadedCustomFieldValue[],
 ): ReadonlyMap<string, FieldValue> => {
   const map = new Map<string, FieldValue>();

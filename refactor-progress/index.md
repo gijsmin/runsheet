@@ -1,5 +1,12 @@
 # Refactor Progress Index
 
+> **Historical / superseded.** This progress tree records an earlier refactor
+> review baseline. It is kept for review history, but it is not the current
+> source of truth. Use [`docs/refactor-plan/`](../docs/refactor-plan/) for the
+> active roadmap. The historical baseline below reported `pnpm knip` as clean;
+> the current refactor plan documents that knip later regressed and must be made
+> blocking after cleanup.
+
 ## Compact Checklist Format
 
 - Area files use compact checkbox lists grouped by file type under `Source Files`.
@@ -129,7 +136,8 @@
 
 - `pnpm verify:fast` - passed. Turbo ran typecheck and lint across 17 packages.
 - `pnpm test:unit` - passed. Turbo ran unit tests across 17 packages.
-- `pnpm knip` - passed with no output/findings.
+- `pnpm knip` - historical baseline passed with no output/findings; this is not
+  current as of the active `docs/refactor-plan/` roadmap.
 - `pnpm db:check` - passed; Drizzle reported migration history is consistent.
 - Baseline warning noted: `packages/email` tests emit an existing React email JSX-transform warning during `src/render.test.ts`.
 - Not run before source-refactor approval: `pnpm codegen:check` and full `pnpm verify`, because `codegen:check` can regenerate generated artifacts and `verify` includes integration tests that may require `TEST_DATABASE_URL`.

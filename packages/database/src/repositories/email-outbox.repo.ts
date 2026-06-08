@@ -6,10 +6,7 @@ import { createEmailOutboxReadRepository } from "./email-outbox/read";
 import { createEmailOutboxSettleRepository } from "./email-outbox/settle";
 
 export type {
-  ClaimByIdOptions,
-  ClaimResult,
   InsertQueuedInput,
-  InsertQueuedResult,
   MarkFailedInput,
   MarkSentInput,
   ScheduleRetryInput,

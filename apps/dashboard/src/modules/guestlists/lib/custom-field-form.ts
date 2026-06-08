@@ -12,11 +12,7 @@ export {
   optionsInput,
   stringifyDefaultValue,
 } from "./custom-field-form/draft";
-export type {
-  FieldDraft,
-  FieldErrors,
-  Translate,
-} from "./custom-field-form/types";
+export type { FieldDraft } from "./custom-field-form/types";
 export {
   applyFieldErrorsToForm,
   fieldDraftResolver,

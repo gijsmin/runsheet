@@ -2,30 +2,15 @@ import { count, desc } from "drizzle-orm";
 import type { ActivityLog } from "../schema/activity-log";
 import { activityLog } from "../schema/activity-log";
 import type { DbClient } from "../types";
-import {
-  createActivityLogMemberFeedRepository,
-  type ListMemberActivityPageArgs,
-} from "./activity-log/member-feed";
-import {
-  createActivityLogTargetFeedRepository,
-  type ListTargetFeedArgs,
-} from "./activity-log/target-feed";
+import { createActivityLogMemberFeedRepository } from "./activity-log/member-feed";
+import { createActivityLogTargetFeedRepository } from "./activity-log/target-feed";
 import {
   buildWorkspaceFeedWhereCondition,
   encodeWorkspaceActivityCursor,
   type WorkspaceActivityCursor,
   type WorkspaceActivityFeedFilter,
 } from "./activity-log/workspace-feed";
-import {
-  createActivityLogWriteRepository,
-  type InsertActivityInput,
-} from "./activity-log/write";
-
-export type {
-  InsertActivityInput,
-  ListMemberActivityPageArgs,
-  ListTargetFeedArgs,
-};
+import { createActivityLogWriteRepository } from "./activity-log/write";
 
 export type ActivityLogRepository = ReturnType<
   typeof createActivityLogRepository

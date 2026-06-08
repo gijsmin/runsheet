@@ -66,7 +66,7 @@ export const buildPlanCardViewModel = ({
   };
 };
 
-export const formatPriceParts = (
+const formatPriceParts = (
   amountCents: number,
   currency: string,
 ): { currency: string; amount: string } => {

@@ -35,7 +35,7 @@ export const approvalIntentForStatus = (
   status === "APPROVED" ? "APPROVED" : "PENDING_REVIEW";
 
 /** Identity of one `item × eventDate` assignment group. */
-export type AssignmentTarget = {
+type AssignmentTarget = {
   itemId: string;
   eventDateId: string | null;
 };
@@ -47,12 +47,12 @@ export type AssignSpec = AssignmentTarget & {
 };
 
 /** Instruction to soft-delete one existing copy. */
-export type RemoveSpec = { id: string };
+type RemoveSpec = { id: string };
 
 /** Instruction to approve one existing copy (future approve mutation). */
-export type ApproveSpec = { id: string };
+type ApproveSpec = { id: string };
 
-export type AssignmentDeltaKind = "none" | "add" | "remove" | "replace";
+type AssignmentDeltaKind = "none" | "add" | "remove" | "replace";
 
 export type AssignmentDelta = {
   kind: AssignmentDeltaKind;

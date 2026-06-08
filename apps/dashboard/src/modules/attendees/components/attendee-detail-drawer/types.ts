@@ -13,10 +13,10 @@ import type { AttendeeDrawerTab } from "@/modules/attendees/lib/parse-attendee-r
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
-export type GuestlistOption = { id: string; name: string };
+type GuestlistOption = { id: string; name: string };
 
 /** Activity-feed slice the Activity tab renders (owned by the pane container). */
-export type AttendeeActivityState = {
+type AttendeeActivityState = {
   rows: readonly AttendeeActivityNode[];
   totalCount: number | null;
   fetching: boolean;

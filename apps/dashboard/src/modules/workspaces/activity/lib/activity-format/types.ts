@@ -5,8 +5,8 @@ import type {
   FormattedActivityRow,
 } from "@/modules/workspaces/activity/lib/activity-model";
 
-export type ActivityTitle = FormattedActivityRow["title"];
-export type ActivityTone = FormattedActivityRow["tone"];
+type ActivityTitle = FormattedActivityRow["title"];
+type ActivityTone = FormattedActivityRow["tone"];
 export type ActivityFormatterResult = {
   title: ActivityTitle;
   tone?: ActivityTone | undefined;

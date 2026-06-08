@@ -82,7 +82,7 @@ export const readChangedFields = (
  * Distinct from `readChange` (which reads the legacy `{ from, to }` shape used
  * by `event.updated`). A cleared value (`null`) renders as "Not set".
  */
-export const readDisplayChange = (
+const readDisplayChange = (
   value: unknown,
 ): { from: string; to: string } | null => {
   if (!isRecord(value)) return null;

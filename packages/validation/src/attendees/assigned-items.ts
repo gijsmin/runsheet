@@ -8,12 +8,7 @@ const ASSIGN_ITEM_QUANTITY_MAX = 250;
  * Defaults to `PENDING_REVIEW` (review-first); `APPROVED` requires `item.approve`
  * in addition to `item.assign`, enforced in the resolver.
  */
-export const assignItemApprovalIntentValues = [
-  "PENDING_REVIEW",
-  "APPROVED",
-] as const;
-export type AssignItemApprovalIntent =
-  (typeof assignItemApprovalIntentValues)[number];
+const assignItemApprovalIntentValues = ["PENDING_REVIEW", "APPROVED"] as const;
 
 /**
  * Input for `assignItem`. One row is created per unit; `quantity` (>=1) expands

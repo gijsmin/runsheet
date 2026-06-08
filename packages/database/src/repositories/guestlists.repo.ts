@@ -6,7 +6,6 @@ import { createGuestlistWriteRepository } from "./guestlists/write";
 export type {
   CreateGuestlistInput,
   LargestEventGuestlistCount,
-  ListGuestlistsFilter,
   UpdateGuestlistInput,
 } from "./guestlists/types";
 

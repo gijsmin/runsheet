@@ -168,7 +168,7 @@ export const InlineError = ({
 );
 
 /** Subtle per-field saving indicator (no global footer save bar). */
-export const PendingHint = () => {
+const PendingHint = () => {
   const t = useTranslation();
   return (
     <span

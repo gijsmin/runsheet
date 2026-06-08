@@ -8,7 +8,7 @@ const CUSTOM_FIELD_VALUES_MAX_LENGTH = 250;
  * deferred to `normalizeAttendeeCustomFieldValue`, which the resolver runs
  * against the attendee's active guestlist fields; here the payload is opaque.
  */
-export const attendeeCustomFieldValueEntrySchema = z.object({
+const attendeeCustomFieldValueEntrySchema = z.object({
   customFieldId: z.uuid(),
   value: z.unknown().nullable(),
 });

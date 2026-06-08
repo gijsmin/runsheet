@@ -4,15 +4,17 @@ Event guestlist SaaS in a pnpm monorepo.
 
 - API: `@runsheet/api` — Fastify, GraphQL Yoga, Drizzle. Producer-only; no
   background polling loops.
-- Worker: `@runsheet/worker` — drains the email outbox, the billing action
-  outbox, runs over-limit reconciliation, runs the domain event relay, and
-  consumes `@runsheet/pubsub` push deliveries. Running only the API is no
-  longer sufficient for email or billing background work.
+- Worker: `@runsheet/worker` — consumes `@runsheet/pubsub` push deliveries for
+  email and billing outbox rows, and runs scheduled over-limit reconciliation.
+  The domain-event relay code is present but dormant; it is not started at
+  runtime. Running only the API is no longer sufficient for email or billing
+  background work.
 - Web: `@runsheet/web` — TanStack Start static marketing site for the public
   acquisition surface.
 - Dashboard: `@runsheet/dashboard` — Vite, React, TanStack Router, urql, gql.tada.
-- Packages: `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`,
-  `@runsheet/billing`, `@runsheet/email`, `@runsheet/ui`, `@runsheet/i18n`,
+- Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`,
+  `@runsheet/events`, `@runsheet/billing`, `@runsheet/email`,
+  `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`,
   `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
 
 ## Prerequisites
@@ -64,12 +66,11 @@ the repo-root `.env.example` for the full annotated surface.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` | production | Stripe request-time API and webhook signature verification. |
 
 Worker variables are read in `apps/worker/src/config/`. The worker hosts the
-email outbox, billing action outbox, over-limit reconciliation, the domain
-event relay, and the `@runsheet/pubsub` push consumer. See the repo-root
-`.env.example` and
-`docs/dev/async-jobs-and-events.md` for the full surface and feature flags
-(`EMAIL_WORKER_ENABLED`, `BILLING_OUTBOX_WORKER_ENABLED`,
-`BILLING_OVER_LIMIT_RECONCILIATION_ENABLED`, `DOMAIN_EVENTS_RELAY_ENABLED`).
+`@runsheet/pubsub` push consumer for email/billing outbox trigger messages and
+the scheduled over-limit reconciliation loop. Domain-event relay code remains
+dormant and inactive because `publishDomainEvent` has no production callers; see
+`docs/pubsub-migration.md`. See the repo-root `.env.example` and
+`docs/dev/async-jobs-and-events.md` for the full surface and feature flags.
 Legacy `*_INPROCESS=false` env vars remain as mixed-version disable overrides.
 
 Dashboard variables are read only through `apps/dashboard/src/lib/env.ts`.
@@ -126,7 +127,7 @@ apps/
   worker/
     run.ts                  # worker process entrypoint
     src/
-      server.ts             # process lifecycle: relay + outbox workers + pubsub push
+      server.ts             # process lifecycle: pubsub push + over-limit loop
       config/               # worker env validation (per-domain slices via @runsheet/config)
       shutdown.ts           # signal handlers
       email/, billing/, events/, handlers/, pubsub/  # runtime wiring per concern
@@ -150,8 +151,11 @@ packages/
   events/                   # publishDomainEvent + schemas
   billing/                  # Stripe client + billing outbox + over-limit
   email/                    # email templates + provider + outbox worker runtime
+  builder/                  # Node/Docker bundle helpers
   ui/
   i18n/
+  i18n2/                    # Paraglide-powered web localization
+  config/
   validation/
   observability/
   tsconfig/

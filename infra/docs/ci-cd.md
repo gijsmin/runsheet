@@ -1,7 +1,7 @@
 # CI/CD
 
-GitHub Actions for CI and deploys. This doc describes **responsibilities** of each workflow — no workflow files are
-implemented yet.
+GitHub Actions for CI and deploys. This doc describes the current workflows and
+remaining planned responsibilities.
 
 ## 1. Today (Decided baseline)
 
@@ -12,10 +12,10 @@ implemented yet.
 - **Production smoke** — builds `api`/`worker`/`dashboard` in prd mode, probes readiness/health, asserts the dashboard
   bundle has no localhost URLs.
 
-**Cloudflare Pages deploys exist:** [`deploy-web.yml`](../../.github/workflows/deploy-web.yml) and
+**Deploy workflows exist:** [`deploy-web.yml`](../../.github/workflows/deploy-web.yml) and
 [`deploy-dashboard.yml`](../../.github/workflows/deploy-dashboard.yml) build and `wrangler pages deploy` the marketing
-site and dashboard per environment (push to `main` → prd; manual dispatch → dev). The Cloud Run **deploy/release** and
-**secret-sync** workflows are still planned (below).
+site and dashboard per environment (push to `main` → prd; manual dispatch → dev). [`deploy.yml`](../../.github/workflows/deploy.yml)
+builds and deploys Cloud Run API/worker changes through Terraform. Secret-sync remains planned.
 
 ## 2. Planned workflows (Decided responsibilities, not implemented)
 
@@ -24,7 +24,7 @@ site and dashboard per environment (push to `main` → prd; manual dispatch → 
 | `ci.yml` *(exists)* | PR + push `main` | Quality gate, integration, smoke. |
 | `deploy-web.yml` *(exists)* | push `main` (prd) / manual (dev) | Build `apps/web` (static prerender), verify output, `wrangler pages deploy` to the env's Pages project. |
 | `deploy-dashboard.yml` *(exists)* | push `main` (prd) / manual (dev) | Build `apps/dashboard` (Vite), `wrangler pages deploy` to the env's Pages project. |
-| `deploy-dev.yml` | push `main` | Build changed **Cloud Run** services (`api`/`worker`), push SHA images, resolve digest, Terraform-apply the changed dev service stack. |
+| `deploy.yml` *(exists)* | push `main` / manual | Build changed **Cloud Run** services (`api`/`worker`), push SHA images, resolve digest, Terraform-apply the selected service stack. |
 | `version-packages.yml` | push `main` | Changesets opens/updates the **Version Packages** PR. |
 | `release-prd.yml` | Version Packages PR **merged** (creates a *candidate*) or manual | Promote/tag image digests with versions; **pause for GitHub Environment approval**, then Terraform-apply affected **prd** stacks. |
 | `sync-secrets.yml` | SOPS file change | Decrypt SOPS → write Secret Manager versions (dev auto, prd protected). |

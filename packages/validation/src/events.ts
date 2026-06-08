@@ -9,7 +9,6 @@ export {
   grantEventMembershipInputSchema,
 } from "./events/memberships";
 export {
-  eventDateBoundarySchema,
   eventDateNameSchema,
   eventDescriptionSchema,
   eventLocationSchema,

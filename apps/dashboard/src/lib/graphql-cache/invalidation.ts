@@ -12,7 +12,7 @@ export const invalidateQueryField = (cache: Cache, fieldName: string): void => {
     });
 };
 
-export const invalidateEntityFieldVariants = (
+const invalidateEntityFieldVariants = (
   cache: Cache,
   entityKey: string,
   fieldName: string,

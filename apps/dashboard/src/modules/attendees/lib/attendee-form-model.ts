@@ -4,7 +4,6 @@
  * barrel while the implementation stays split by concern below.
  */
 
-export type { CustomFieldSaveDecision } from "@/modules/attendees/lib/attendee-form-model/autosave";
 export {
   customFieldValuesEqual,
   getCustomFieldSaveDecision,
@@ -16,7 +15,6 @@ export type {
   FieldValueState,
 } from "@/modules/attendees/lib/attendee-form-model/field-types";
 export {
-  coerceFieldValue,
   emptyValueForType,
   getActiveCustomFields,
   parseFieldOptions,
@@ -32,13 +30,7 @@ export {
   normalizeFieldValues,
   toValueEntries,
 } from "@/modules/attendees/lib/attendee-form-model/field-values";
-export type {
-  AttendeeFormErrorKey,
-  AttendeeIdentityDraft,
-  AttendeeIdentityErrors,
-  AttendeeIdentityField,
-  AutosaveDecision,
-} from "@/modules/attendees/lib/attendee-form-model/identity";
+export type { AttendeeIdentityDraft } from "@/modules/attendees/lib/attendee-form-model/identity";
 export {
   buildCreateInput,
   buildUpdateInput,

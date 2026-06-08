@@ -2,10 +2,10 @@
 
 Target hosting, deployment, release, and secrets strategy for Runsheet on **GCP + Cloudflare**.
 
-> **Status: partially implemented.** Terraform modules + Terragrunt stacks exist (bootstrap, the GCP `dev` foundation,
-> and the Cloudflare `dev`/`prd` Pages/DNS/R2 stacks); the Cloudflare Pages deploy workflows exist; per-service
-> Dockerfiles exist for `api`/`worker`. The Cloud Run service stacks and the Cloud Run deploy/release/secret-sync
-> workflows are still pending. See [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) for build order.
+> **Status: partially implemented.** Terraform modules + Terragrunt stacks exist for bootstrap, the GCP `dev` and
+> `prd` foundations, Cloud Run API/worker, Cloud SQL, Pub/Sub, secrets, and the Cloudflare Pages/DNS/R2 stacks.
+> Cloudflare Pages deploy workflows and the Cloud Run deploy workflow exist; secret-sync and some hardening work remain
+> future items. See [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) for historical build order.
 
 ## How to read these docs
 
@@ -69,9 +69,11 @@ Anything not yet built is described in the present-tense **target** with the cur
 - Code and config snippets are **illustrative**, not runnable scripts.
 - No `latest` image tags anywhere — deploy by digest (see [releases-and-versioning.md](docs/releases-and-versioning.md)).
 
-## Repo reality (today, 2026-05-28)
+## Repo reality (today, 2026-06-08)
 
-The repo currently ships **no** deployment artifacts. Services build to `dist/run.js` and run as plain Node processes;
-CI is `.github/workflows/ci.yml` (quality gate + integration + production-smoke). Apps are `apps/api`, `apps/worker`, and
-`apps/dashboard` and the static marketing app `apps/web`. Async messaging goes through
-**`@runsheet/pubsub`** (GCP Pub/Sub push); the worker also runs Postgres-backed relay/outbox loops — see [pubsub-worker.md](docs/pubsub-worker.md).
+The repo has production Dockerfiles for `apps/api` and `apps/worker`, Cloud Run stacks under `infra/live/*/cloud-run-*`,
+Cloudflare Pages stacks for `apps/web` and `apps/dashboard`, and deploy workflows under `.github/workflows/`. CI is
+`.github/workflows/ci.yml` (quality gate + integration + production smoke). Async messaging goes through
+**`@runsheet/pubsub`** (GCP Pub/Sub push); the worker has no email/billing outbox poller fallback and the domain-event
+relay is inactive because there are no producers — see [pubsub-worker.md](docs/pubsub-worker.md) and
+[`../docs/pubsub-migration.md`](../docs/pubsub-migration.md).

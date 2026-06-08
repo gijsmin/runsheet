@@ -53,7 +53,7 @@ export const isPerDateActive = (selection: AssignItemSelection): boolean =>
   selection.perDateMode && selection.dateIds.length > 1;
 
 /** Quantity for one effective date: the per-date value when active, else uniform. */
-export const quantityFor = (
+const quantityFor = (
   selection: AssignItemSelection,
   id: string | null,
 ): number =>

@@ -7,7 +7,7 @@ import type { AttendeesConnectionCursor, ListAttendeesFilter } from "./types";
 // event connection; tie-broken by display_number then id for stable pagination.
 export const statusGroupOrder = sql<number>`case ${attendees.status} when 'pending' then 0 when 'approved' then 1 when 'declined' then 2 else 3 end`;
 
-export const statusOrderValue = (status: AttendeeStatus): number => {
+const statusOrderValue = (status: AttendeeStatus): number => {
   switch (status) {
     case "pending":
       return 0;

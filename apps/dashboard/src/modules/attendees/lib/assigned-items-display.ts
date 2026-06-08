@@ -58,7 +58,7 @@ export const formatAssignerName = (
 };
 
 /** Title-cases a GraphQL `ItemCategory` enum value, e.g. ACCESS → "Access". */
-export const humanizeItemCategory = (category: string): string => {
+const humanizeItemCategory = (category: string): string => {
   if (!category) return "";
   const lower = category.toLowerCase().replace(/_/g, " ");
   return lower.charAt(0).toUpperCase() + lower.slice(1);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { toAsciiKeyBase } from "../core";
 
-export const CUSTOM_FIELD_KEY_MAX_LENGTH = 60;
+const CUSTOM_FIELD_KEY_MAX_LENGTH = 60;
 const CUSTOM_FIELD_OPTION_VALUE_MAX_LENGTH = 60;
 
 export const customFieldLabelSchema = z.string().trim().min(1).max(120);

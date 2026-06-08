@@ -9,8 +9,7 @@ import type {
  * The activity row `type` whose metadata carries a custom-field `audit` object.
  * Used by the read-time redaction pass to find rows that may expose values.
  */
-export const CUSTOM_FIELD_AUDIT_ACTIVITY_TYPE =
-  "attendee.custom_field_value_updated";
+const CUSTOM_FIELD_AUDIT_ACTIVITY_TYPE = "attendee.custom_field_value_updated";
 
 /**
  * Kind of change recorded for a custom-field value. The recorder emits `added`

@@ -275,7 +275,7 @@ export const MOCK_APPROVAL_ITEMS: GroupableAssignedItem[] = [
 ];
 
 /** A date-specific item wired to 20 dates, for the many-date list/summary. */
-export const MOCK_20_EVENT_DATES: EventDateOption[] = Array.from(
+const MOCK_20_EVENT_DATES: EventDateOption[] = Array.from(
   { length: 20 },
   (_, index) => ({
     id: `d20-${index + 1}`,
@@ -368,7 +368,7 @@ const DRINK_TOKEN_DATES: EventDateOption[] = DRINK_WEEKDAYS.map(
     ),
 );
 
-export const MOCK_NO_DATE_ITEM: AssignableItemOption = {
+const MOCK_NO_DATE_ITEM: AssignableItemOption = {
   id: "i-weekend-ticket-access",
   name: "Weekend Ticket",
   category: "Access",
@@ -378,7 +378,7 @@ export const MOCK_NO_DATE_ITEM: AssignableItemOption = {
   dates: [],
 };
 
-export const MOCK_PER_DATE_ITEM: AssignableItemOption = {
+const MOCK_PER_DATE_ITEM: AssignableItemOption = {
   id: "i-meal-voucher",
   name: "Meal Voucher",
   category: "Voucher",
@@ -388,7 +388,7 @@ export const MOCK_PER_DATE_ITEM: AssignableItemOption = {
   dates: MEAL_VOUCHER_DATES,
 };
 
-export const MOCK_MANY_DATE_VOUCHER: AssignableItemOption = {
+const MOCK_MANY_DATE_VOUCHER: AssignableItemOption = {
   id: "i-drink-tokens",
   name: "Drink Tokens",
   category: "Voucher",
@@ -433,7 +433,7 @@ const NAMED_SCHEDULE_DATES: EventDateOption[] = [
   })),
 ];
 
-export const MOCK_NAMED_MANY_DATE_ITEM: AssignableItemOption = {
+const MOCK_NAMED_MANY_DATE_ITEM: AssignableItemOption = {
   id: "i-day-crew-pass",
   name: "Day Crew Pass",
   category: "Access",

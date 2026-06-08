@@ -42,8 +42,8 @@ This is the engineering reference for code structure, runtime conventions, comma
 
 ## 3. Monorepo overview
 
-- Apps: `@runsheet/api` (Fastify + GraphQL Yoga producer), `@runsheet/dashboard` (Vite + React + urql + gql.tada), `@runsheet/worker` (domain event relay, email outbox, billing action outbox, over-limit reconciliation, and the `@runsheet/pubsub` push consumer).
-- Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`, `@runsheet/email`, `@runsheet/billing`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
+- Apps: `@runsheet/api` (Fastify + GraphQL Yoga producer), `@runsheet/dashboard` (Vite + React + urql + gql.tada), `@runsheet/web` (TanStack Start static marketing site), `@runsheet/worker` (Pub/Sub push consumer for email/billing outbox rows plus scheduled over-limit reconciliation; domain-event relay code is present but dormant).
+- Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`, `@runsheet/email`, `@runsheet/billing`, `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`, `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
 - Cross-package code goes through `@runsheet/<pkg>` workspace imports. Internal packages export from `src/index.ts`; never deep-import package internals.
 
 ## 4. API architecture
@@ -202,7 +202,7 @@ Async foundations:
 - `@runsheet/events` owns domain event kinds, Zod discriminated-union payload schemas, persisted event validation, and `publishDomainEvent(tx, event)`. Use it when follow-up work must be recorded atomically with a transaction.
 - `@runsheet/pubsub` owns the provider-agnostic messaging layer: typed topic contracts, the message envelope, the publisher interface, the GCP Pub/Sub provider, and an in-memory test provider. `@google-cloud/pubsub` is imported only inside this package.
 - `apps/api` is a producer only — domain events, `@runsheet/pubsub` messages, and existing outbox rows. It does not start email, billing action outbox, or over-limit polling loops.
-- `apps/worker` runs the domain event relay, drains `email_outbox`, drains `billing_action_outbox`, runs over-limit reconciliation, and consumes `@runsheet/pubsub` GCP push deliveries. It must not import `apps/api`.
+- `apps/worker` consumes `@runsheet/pubsub` GCP push deliveries for email/billing outbox rows and runs scheduled over-limit reconciliation. Domain-event relay code is retained as dormant migration scaffolding; it is not started while `publishDomainEvent` has no production callers. The worker must not import `apps/api`.
 - `@runsheet/email` owns email rendering/provider code plus email worker runtime and outbox body helpers.
 - `@runsheet/billing` owns Stripe client code, billing action constants, billing summary sync, billing outbox runtime, and over-limit read/recompute/reconciliation helpers.
 - Domain event relay subscribers run inside the claim transaction and must be fast and local. Slow or external work should publish a `@runsheet/pubsub` message instead.

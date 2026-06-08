@@ -25,7 +25,7 @@ export type AttendeeRelationType = (typeof attendeeRelationTypeKeys)[number];
  * Optional controlled relation type. Blank coerces to `null` (omitted stays
  * `undefined`); free-text labels are intentionally rejected.
  */
-export const relationTypeSchema = z
+const relationTypeSchema = z
   .string()
   .trim()
   .transform((value, ctx): AttendeeRelationType | null => {

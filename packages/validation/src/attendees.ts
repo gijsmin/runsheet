@@ -15,8 +15,6 @@ export {
   type AttendeeCustomFieldValueEntry,
   type AttendeeCustomFieldValueErrorCode,
   type AttendeeCustomFieldValueResult,
-  attendeeCustomFieldValueEntrySchema,
-  attendeeCustomFieldValuesSchema,
   type NormalizedAttendeeCustomFieldValue,
   normalizeAttendeeCustomFieldValue,
   type SetAttendeeCustomFieldValuesInput,
@@ -27,16 +25,12 @@ export {
   type ParsedAttendeeDisplayId,
   parseAttendeeDisplayId,
 } from "./attendees/display-id";
-export {
-  attendeeEmailSchema,
-  attendeeNameSchema,
-} from "./attendees/primitives";
+export { attendeeNameSchema } from "./attendees/primitives";
 export {
   type AddRelatedAttendeeInput,
   type AttendeeRelationType,
   addRelatedAttendeeInputSchema,
   attendeeRelationTypeKeys,
-  relationTypeSchema,
 } from "./attendees/relations";
 export {
   attendeeRemarkBodySchema,

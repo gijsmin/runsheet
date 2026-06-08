@@ -4,8 +4,9 @@ Infrastructure as code with **Terraform modules** + **Terragrunt** live stacks, 
 project ([ADR 0005](../adr/0005-use-terraform-terragrunt.md)). Terraform also owns Cloud Run image + config
 ([ADR 0006](../adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md)).
 
-> Nothing here is implemented yet. Layout and sequence are the spec for Phase 1+
-> ([implementation-roadmap.md](implementation-roadmap.md)).
+> Much of this is now implemented. The layout below remains the intended structure,
+> but use the live stack directories and workflow files as the source of truth for
+> current state.
 
 ## 1. Bootstrap sequence — the chicken-and-egg (Decided)
 
@@ -46,8 +47,8 @@ infra/live/
     secrets          # Secret Manager containers + IAM (no payloads)
     pubsub
     cloud-sql
-    cloud-run-api               # pending
-    cloud-run-worker            # pending
+    cloud-run-api
+    cloud-run-worker
     cloudflare-pages-web        # marketing Pages project + custom domain
     cloudflare-pages-dashboard  # dashboard Pages project + custom domain
     cloudflare-dns              # apex/app/www records + www->apex redirect
@@ -57,7 +58,7 @@ infra/live/
     cloudflare-pages-dashboard
     cloudflare-dns
     cloudflare-r2
-    # GCP foundation stacks (project-services/network/iam/secrets/pubsub/cloud-sql/cloud-run-*) mirror dev when built
+    # GCP foundation stacks (project-services/network/iam/secrets/pubsub/cloud-sql/cloud-run-*) mirror dev
 ```
 
 Cloudflare stacks are environment-aware (each reads its own `env.hcl`). The `cloudflare` provider is generated for

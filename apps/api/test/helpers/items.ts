@@ -16,7 +16,7 @@ import {
   registerGraphQLUser,
 } from "./graphql";
 
-export const CREATE_GUESTLIST = /* GraphQL */ `
+const CREATE_GUESTLIST = /* GraphQL */ `
   mutation CreateGuestlist($eventId: ID!, $input: CreateGuestlistInput!) {
     createGuestlist(eventId: $eventId, input: $input) {
       id
@@ -132,7 +132,7 @@ export type ItemResult = {
   targetGuestlists: Array<{ id: string; name?: string; status?: string }>;
 };
 
-export type ItemScenarioUser = Awaited<ReturnType<typeof registerGraphQLUser>>;
+type ItemScenarioUser = Awaited<ReturnType<typeof registerGraphQLUser>>;
 
 export type ItemScenario = {
   owner: ItemScenarioUser;

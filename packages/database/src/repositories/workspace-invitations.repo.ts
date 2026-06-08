@@ -15,8 +15,3 @@ export const createWorkspaceInvitationsRepository = (db: DbClient) => ({
 export type WorkspaceInvitationsRepository = ReturnType<
   typeof createWorkspaceInvitationsRepository
 >;
-
-export type {
-  CreateInvitationInput,
-  WorkspaceInvitationConnectionPage,
-} from "./workspace-invitations/types";
