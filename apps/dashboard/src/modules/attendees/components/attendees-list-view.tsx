@@ -42,6 +42,8 @@ export type AttendeesListViewProps = {
   canCreate: boolean;
   detailPane: ReactNode;
   detailActive: boolean;
+  /** Temporary draft row pinned at the top of the list while creating. */
+  draft?: { name: string; guestlistName: string } | null | undefined;
   onSearchChange: (search: AttendeeListSearch) => void;
   onSelectGuestlist: (slug: string) => void;
   onResetFilters: () => void;
@@ -76,6 +78,7 @@ export const AttendeesListView = ({
   canCreate,
   detailPane,
   detailActive,
+  draft,
   onSearchChange,
   onSelectGuestlist,
   onResetFilters,
@@ -122,6 +125,7 @@ export const AttendeesListView = ({
       <AttendeesTableSurface
         canCreate={canCreate}
         columnsCompact={detailActive && isDesktop}
+        draft={draft}
         error={error}
         groupCounts={groupCounts}
         guestlistSlug={guestlistSlug}

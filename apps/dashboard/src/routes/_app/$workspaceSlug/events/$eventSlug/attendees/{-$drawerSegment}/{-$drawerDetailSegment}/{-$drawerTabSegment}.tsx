@@ -7,7 +7,10 @@ import {
   DEFAULT_ATTENDEE_LIST_SEARCH,
   parseAttendeeListSearch,
 } from "@/modules/attendees/lib/attendee-list-search";
-import { parseAttendeeRoute } from "@/modules/attendees/lib/parse-attendee-route";
+import {
+  CREATE_DRAWER_SEGMENT,
+  parseAttendeeRoute,
+} from "@/modules/attendees/lib/parse-attendee-route";
 
 const NAVIGATE_TO =
   "/$workspaceSlug/events/$eventSlug/attendees/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}" as const;
@@ -90,7 +93,19 @@ function EventAttendeesRoute() {
         });
       }}
       onCreate={() => {
-        // Create flow lands in Task 11; keep the affordance inert for now.
+        // Route-driven create: `/attendees/{scope}/new` opens the create pane
+        // in the side slot, keeping the current guestlist scope + filters.
+        navigate({
+          to: NAVIGATE_TO,
+          params: {
+            workspaceSlug,
+            eventSlug,
+            drawerSegment: guestlistSlug,
+            drawerDetailSegment: CREATE_DRAWER_SEGMENT,
+            drawerTabSegment: undefined,
+          },
+          search: carrySearch,
+        });
       }}
       drawer={{
         drawerRoute: routeState.drawer,

@@ -13,7 +13,7 @@ export const renderAttendeeDetailPane = ({
   onClose: () => void;
   onRefetchList: () => void;
 }): ReactNode => {
-  if (drawerRoute.kind === "list") return null;
+  if (drawerRoute.kind !== "attendee") return null;
   return (
     <AttendeeDetailPane
       guestlistSlug={guestlistSlug}

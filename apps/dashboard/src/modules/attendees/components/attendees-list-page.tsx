@@ -1,8 +1,19 @@
-import { useMemo, useState } from "react";
+import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@runsheet/ui/components/ui/dialog";
+import { useEffect, useMemo, useState } from "react";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
-import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
-import { AttendeeCreateForm } from "@/modules/attendees/components/attendee-create-form";
+import type { AttendeeCreatePaneDraft } from "@/modules/attendees/components/attendee-create-pane/attendee-create-pane";
+import { AttendeeCreatePaneContainer } from "@/modules/attendees/components/attendee-create-pane-container";
 import { renderAttendeeDetailPane } from "@/modules/attendees/components/attendees-list-page/detail-pane-slot";
 import {
   buildAttendeesListFilter,
@@ -64,14 +75,26 @@ export const AttendeesListPage = ({
   onCreate,
   drawer,
 }: AttendeesListPageProps) => {
+  const t = useTranslation();
   const { event, isArchived } = useActiveEvent();
   const eventId = event.id;
   const permissions = useMemo(
     () => getAttendeePermissions(event.permissions),
     [event.permissions],
   );
-  const mutations = useAttendeeMutations(eventId);
-  const [createOpen, setCreateOpen] = useState(false);
+  // Create is route-driven: the `new` detail segment opens the create pane.
+  const createActive = drawer.drawerRoute.kind === "create";
+  // Live draft reported by the open create pane (drives the list draft row +
+  // the unsaved-change guard on row activation).
+  const [createDraft, setCreateDraft] =
+    useState<AttendeeCreatePaneDraft | null>(null);
+  // Display id the viewer tried to open while an unsaved create draft is open;
+  // confirming discards the draft and navigates.
+  const [pendingActivate, setPendingActivate] = useState<string | null>(null);
+  // Drop the stale draft once the create route closes.
+  useEffect(() => {
+    if (!createActive) setCreateDraft(null);
+  }, [createActive]);
   // Create is read-only on an archived event (spec 0029 §UI Notes); the backend
   // stays authoritative via `assertEventEditable`.
   const canCreate = permissions.canCreate && !isArchived;
@@ -152,6 +175,8 @@ export const AttendeesListPage = ({
   }
 
   const selectedDisplayId = getAttendeeDrawerDisplayId(drawer.drawerRoute);
+  // The create pane (`create`) and a detail drawer (`attendee`) share the side
+  // slot; both reveal it, so any non-list route is "detail active".
   const detailActive = drawer.drawerRoute.kind !== "list";
   const displayIdRows = filterDisplayIdRows({
     attendee: displayIdLookup.attendee,
@@ -165,6 +190,47 @@ export const AttendeesListPage = ({
   const refetchRows = displayIdSearchActive
     ? displayIdLookup.refetch
     : list.refetch;
+
+  const detailPane = createActive ? (
+    <AttendeeCreatePaneContainer
+      defaultGuestlistId={scopedGuestlistId ?? null}
+      onClose={drawer.onClose}
+      onCreated={(attendee) =>
+        drawer.onOpenAttendee({
+          displayId: attendee.displayId,
+          guestlistSlug: attendee.guestlist.slug,
+        })
+      }
+      onDraftChange={setCreateDraft}
+    />
+  ) : (
+    renderAttendeeDetailPane({
+      guestlistSlug,
+      drawerRoute: drawer.drawerRoute,
+      onClose: drawer.onClose,
+      onRefetchList: refetchRows,
+    })
+  );
+
+  const draftRow =
+    createActive && createDraft
+      ? {
+          name: createDraft.name,
+          guestlistName:
+            guestlists.find((entry) => entry.id === createDraft.guestlistId)
+              ?.name ?? "",
+        }
+      : null;
+
+  // Activating a row while an unsaved create draft is open confirms first;
+  // otherwise it navigates straight to the attendee (leaving the create route).
+  const activateRow = (displayId: string) => {
+    if (createActive && createDraft?.hasMeaningfulInput) {
+      setPendingActivate(displayId);
+      return;
+    }
+    drawer.onOpenAttendee({ displayId });
+  };
 
   return (
     <>
@@ -188,38 +254,51 @@ export const AttendeesListPage = ({
         selectedDisplayId={selectedDisplayId}
         resultSetKey={resultSetKey}
         canCreate={canCreate}
-        detailPane={renderAttendeeDetailPane({
-          guestlistSlug,
-          drawerRoute: drawer.drawerRoute,
-          onClose: drawer.onClose,
-          onRefetchList: refetchRows,
-        })}
+        detailPane={detailPane}
         detailActive={detailActive}
+        draft={draftRow}
         onSearchChange={onSearchChange}
         onSelectGuestlist={onSelectGuestlist}
         onResetFilters={() => onSearchChange(DEFAULT_ATTENDEE_LIST_SEARCH)}
         onRefetch={refetchRows}
         onLoadMore={list.loadMore}
-        onCreate={() => {
-          onCreate();
-          setCreateOpen(true);
+        onCreate={onCreate}
+        onRowActivate={(row) => activateRow(row.displayId)}
+      />
+      <Dialog
+        open={pendingActivate !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingActivate(null);
         }}
-        onRowActivate={(row) =>
-          drawer.onOpenAttendee({ displayId: row.displayId })
-        }
-      />
-      <AttendeeCreateForm
-        open={createOpen}
-        guestlists={activeGuestlists}
-        createAttendee={mutations.createAttendee}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(attendee) =>
-          drawer.onOpenAttendee({
-            displayId: attendee.displayId,
-            guestlistSlug: attendee.guestlist.slug,
-          })
-        }
-      />
+      >
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>{t("attendees.create.unsavedTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("attendees.create.unsavedDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose
+              render={<Button type="button" variant="outline" size="sm" />}
+            >
+              {t("attendees.create.unsavedCancel")}
+            </DialogClose>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                const target = pendingActivate;
+                setPendingActivate(null);
+                if (target) drawer.onOpenAttendee({ displayId: target });
+              }}
+            >
+              {t("attendees.create.unsavedConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

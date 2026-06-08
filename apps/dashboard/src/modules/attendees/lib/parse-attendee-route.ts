@@ -10,17 +10,27 @@ export type AttendeeDrawerTab = "overview" | "items" | "remarks" | "activity";
 export const ALL_GUESTLISTS_SLUG = "all";
 
 /**
+ * Reserved detail segment that opens the create pane (`/attendees/all/new`,
+ * `/attendees/crew/new`). Cannot collide with an attendee display id (those are
+ * `PREFIX-123`) and is excluded as a guestlist slug elsewhere.
+ */
+export const CREATE_DRAWER_SEGMENT = "new";
+
+/**
  * The open-attendee drawer target. Addressed by the rendered display id
  * (`CRW-12`) — not the UUID — so attendee URLs stay human-readable; the pane
- * resolves the display id back to the attendee record.
+ * resolves the display id back to the attendee record. `create` is the
+ * route-driven "New attendee" pane (the `new` detail segment).
  */
 export type AttendeeDrawerRoute =
   | { kind: "list" }
+  | { kind: "create" }
   | { kind: "attendee"; displayId: string; tab: AttendeeDrawerTab };
 
-export type OpenAttendeeDrawerRoute = Exclude<
+/** The open detail-drawer route (excludes the list + create states). */
+export type OpenAttendeeDrawerRoute = Extract<
   AttendeeDrawerRoute,
-  { kind: "list" }
+  { kind: "attendee" }
 >;
 
 /**
@@ -70,6 +80,10 @@ export const parseAttendeeRoute = (args: {
 
   if (args.drawerDetailSegment === undefined) {
     return { guestlistSlug, drawer: { kind: "list" } };
+  }
+
+  if (args.drawerDetailSegment === CREATE_DRAWER_SEGMENT) {
+    return { guestlistSlug, drawer: { kind: "create" } };
   }
 
   const tab =

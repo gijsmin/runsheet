@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_GUESTLISTS_SLUG,
   type AttendeeDrawerTab,
+  CREATE_DRAWER_SEGMENT,
   parseAttendeeRoute,
 } from "./parse-attendee-route";
 
@@ -40,6 +41,30 @@ describe("parseAttendeeRoute", () => {
     ).toEqual({
       guestlistSlug: "crew",
       drawer: { kind: "attendee", displayId: "CRW-12", tab: "overview" },
+    });
+  });
+
+  it("opens the create pane for the `new` segment under the all scope", () => {
+    expect(
+      parseAttendeeRoute({
+        drawerSegment: ALL_GUESTLISTS_SLUG,
+        drawerDetailSegment: CREATE_DRAWER_SEGMENT,
+      }),
+    ).toEqual({
+      guestlistSlug: ALL_GUESTLISTS_SLUG,
+      drawer: { kind: "create" },
+    });
+  });
+
+  it("opens the create pane scoped to a guestlist", () => {
+    expect(
+      parseAttendeeRoute({
+        drawerSegment: "guests",
+        drawerDetailSegment: CREATE_DRAWER_SEGMENT,
+      }),
+    ).toEqual({
+      guestlistSlug: "guests",
+      drawer: { kind: "create" },
     });
   });
 

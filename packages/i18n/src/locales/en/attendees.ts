@@ -386,6 +386,48 @@ export const attendees = {
     save: "Save changes",
     close: "Close",
   },
+  /**
+   * Canvas-style create pane (the create equivalent of the detail aside).
+   * Distinct from the legacy `form.*` Sheet keys, which are removed once the
+   * pane fully replaces the Sheet.
+   */
+  create: {
+    title: "Create attendee",
+    close: "Close",
+    guestlistLabel: "Guestlist",
+    identityTitle: "Identity",
+    quickFieldsTitle: "Quick fields",
+    configuredFor: "Configured for {guestlist}",
+    addFieldAria: "Add {label}",
+    itemsTitle: "Assigned items",
+    addItem: "Add item",
+    itemTitle: "{count}× {name}",
+    itemWholeEvent: "Whole event",
+    itemNotIssued: "Not issued",
+    itemPendingReview: "Pending review",
+    removeItemAria: "Remove {name}",
+    relatedTitle: "Related attendees",
+    addRelation: "Add relation",
+    relationPlaceholder: "Set relation",
+    removeRelationAria: "Remove link to {name}",
+    noteTitle: "Internal note",
+    notePlaceholder: "Add internal note…",
+    noteExpandedPlaceholder:
+      "Context for the access team — special handling, approvals, history…",
+    noteHelper: "Only your workspace team can see internal notes.",
+    createAnother: "Create another after saving",
+    submit: "Create attendee",
+    cancel: "Cancel",
+    draftName: "New attendee",
+    draftBadge: "Draft · unsaved",
+    createSuccess: "Attendee created.",
+    createError: "We couldn't create this attendee. Try again.",
+    createPartial: "Attendee created, but some details couldn't be saved.",
+    unsavedTitle: "Discard new attendee?",
+    unsavedDescription: "You have unsaved changes that will be lost.",
+    unsavedConfirm: "Discard",
+    unsavedCancel: "Keep editing",
+  },
   fields: {
     name: "Name",
     namePlaceholder: "Full name",
