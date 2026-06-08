@@ -125,6 +125,7 @@ export const attendees = {
     /** Header overflow submenu label that opens the guestlist radio list. */
     menuLabel: "Change guestlist",
     success: "Guestlist changed.",
+    itemUnavailable: "This item is not available for the selected guestlist.",
   },
   items: {
     sectionTitle: "Assigned items",
@@ -249,6 +250,12 @@ export const attendees = {
     assignManySuccess: "Items assigned.",
     updateSuccess: "Assignment updated.",
     updateError: "We couldn't update this assignment. Try again.",
+    errors: {
+      dateRequired: "Select a date for this item.",
+      dateUnavailable: "This item is not available for the selected date.",
+      guestlistUnavailable:
+        "This item is not available for the selected guestlist.",
+    },
     removeSuccess: "Item removed.",
     approveSuccess: "Items approved.",
     declineSuccess: "Items declined.",

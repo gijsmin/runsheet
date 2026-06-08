@@ -77,6 +77,13 @@ export type GroupEditInput = {
   approvalEnabled: boolean;
 };
 
+export type AssignmentEditDateError = "dateRequired";
+
+export type AssignmentEditDateState = {
+  eventDateId: string | null;
+  error: AssignmentEditDateError | null;
+};
+
 /**
  * A copy is protected from silent removal once it is issued (a download marks a
  * copy issued per the domain). Protected copies are removed last and only with
@@ -94,6 +101,29 @@ export const resolveNewCopyStatus = (
 ): NewCopyStatus => {
   if (intent === "saveAndApproveNew") return "APPROVED";
   return approvalEnabled ? "PENDING" : "APPROVED";
+};
+
+export const resolveAssignmentEditDate = (input: {
+  supportsDates: boolean;
+  dates: readonly { id: string }[];
+  selectedDateId: string | null;
+}): AssignmentEditDateState => {
+  if (!input.supportsDates) {
+    return { eventDateId: null, error: null };
+  }
+  if (input.selectedDateId) {
+    const selectedStillValid = input.dates.some(
+      (date) => date.id === input.selectedDateId,
+    );
+    if (selectedStillValid) {
+      return { eventDateId: input.selectedDateId, error: null };
+    }
+  }
+  const onlyDate = input.dates.length === 1 ? input.dates[0] : undefined;
+  if (onlyDate) {
+    return { eventDateId: onlyDate.id, error: null };
+  }
+  return { eventDateId: null, error: "dateRequired" };
 };
 
 /**

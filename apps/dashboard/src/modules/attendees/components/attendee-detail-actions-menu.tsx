@@ -18,6 +18,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DestructiveConfirmationDialogContent } from "@/components/drawer/drawer-section";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { mapChangeGuestlistItemErrorKey } from "@/modules/attendees/lib/assigned-items-errors";
 
 type AttendeeDetailActionsMenuProps = {
   attendeeName: string;
@@ -88,7 +89,10 @@ export const AttendeeDetailActionsMenu = ({
         onChanged();
       })
       .catch((error) => {
-        toast.error(t(getSafeAppErrorMessageKey(coerceAppError(error))));
+        const itemErrorKey = mapChangeGuestlistItemErrorKey(error);
+        toast.error(
+          t(itemErrorKey ?? getSafeAppErrorMessageKey(coerceAppError(error))),
+        );
       });
   };
 

@@ -1,10 +1,18 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Event, Item, Repositories } from "@runsheet/database";
-import { updateItemInputSchema } from "@runsheet/validation";
+import {
+  type UpdateItemInput,
+  updateItemInputSchema,
+} from "@runsheet/validation";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
+import {
+  assertAssignedEventDateAllowedByScope,
+  assertGuestlistTargetsAllow,
+  assertItemAssignmentScopeAllowsAttendees,
+} from "@/modules/attendees/helpers/assign-eligibility";
 import { recordItemUpdated } from "../activity";
 import { requireEditableItemAccess } from "../helpers/access";
 import { diffIds, type IdDiff, idDiffHasChanges } from "../helpers/id-diff";
@@ -75,6 +83,12 @@ export const updateItemResolver: NonNullable<
     parsedPerDateLimits: parsed.perDateLimits,
     nextQuantityMode,
     nextEventDateIds: eventDateIds,
+  });
+  await assertItemUpdateKeepsAssignedRowsAvailable(ctx.repos, {
+    item,
+    parsed,
+    eventDateIds,
+    guestlistIds,
   });
 
   const scalarPatch = buildChangedItemScalarPatch(item, parsed);
@@ -196,6 +210,97 @@ const currentSelectedEventDateIds = async (
   const rows = await ctx.repos.itemDates.listByItemIds({ itemIds: [itemId] });
   if (rows.length === 0) return null;
   return rows.map((row) => row.eventDateId);
+};
+
+const assertItemUpdateKeepsAssignedRowsAvailable = async (
+  repos: Repositories,
+  args: {
+    item: Item;
+    parsed: Pick<UpdateItemInput, "appliesToMode" | "assignmentScope">;
+    eventDateIds: readonly string[] | undefined;
+    guestlistIds: readonly string[] | undefined;
+  },
+): Promise<void> => {
+  const availabilityTouched =
+    args.parsed.appliesToMode !== undefined ||
+    args.parsed.assignmentScope !== undefined ||
+    args.eventDateIds !== undefined ||
+    args.guestlistIds !== undefined;
+  if (!availabilityTouched) return;
+
+  const assignedRows = await repos.assignedItems.listByItemIds({
+    itemIds: [args.item.id],
+  });
+  if (assignedRows.length === 0) return;
+
+  const nextAssignmentScope =
+    args.parsed.assignmentScope ?? args.item.assignmentScope;
+  assertItemAssignmentScopeAllowsAttendees(nextAssignmentScope, [
+    "assignmentScope",
+  ]);
+
+  const nextAppliesToMode =
+    args.parsed.appliesToMode ?? args.item.appliesToMode;
+  const nextEventDateIds = await resolveNextEventDateIds(repos, {
+    item: args.item,
+    appliesToMode: nextAppliesToMode,
+    eventDateIds: args.eventDateIds,
+  });
+  for (const row of assignedRows) {
+    assertAssignedEventDateAllowedByScope({
+      appliesToMode: nextAppliesToMode,
+      eventDateId: row.eventDateId,
+      allowedEventDateIds: nextEventDateIds,
+      path: ["eventDateIds"],
+    });
+  }
+
+  const nextGuestlistIds = await resolveNextGuestlistIds(repos, {
+    itemId: args.item.id,
+    guestlistIds: args.guestlistIds,
+  });
+  if (nextGuestlistIds.length === 0) return;
+
+  const attendeeIds = [...new Set(assignedRows.map((row) => row.attendeeId))];
+  const attendees = await repos.attendees.findByIds({ ids: attendeeIds });
+  const attendeesById = new Map(
+    attendees.map((attendee) => [attendee.id, attendee]),
+  );
+  for (const row of assignedRows) {
+    const attendee = attendeesById.get(row.attendeeId);
+    if (!attendee) continue;
+    assertGuestlistTargetsAllow(nextGuestlistIds, attendee.guestlistId, [
+      "guestlistIds",
+    ]);
+  }
+};
+
+const resolveNextEventDateIds = async (
+  repos: Repositories,
+  args: {
+    item: Item;
+    appliesToMode: Item["appliesToMode"];
+    eventDateIds: readonly string[] | undefined;
+  },
+): Promise<readonly string[]> => {
+  if (args.appliesToMode !== "specific_dates") return [];
+  if (args.eventDateIds !== undefined) return args.eventDateIds;
+  const rows = await repos.itemDates.listByItemIds({ itemIds: [args.item.id] });
+  return rows.map((row) => row.eventDateId);
+};
+
+const resolveNextGuestlistIds = async (
+  repos: Repositories,
+  args: {
+    itemId: string;
+    guestlistIds: readonly string[] | undefined;
+  },
+): Promise<readonly string[]> => {
+  if (args.guestlistIds !== undefined) return args.guestlistIds;
+  const rows = await repos.itemGuestlists.listByItemIds({
+    itemIds: [args.itemId],
+  });
+  return rows.map((row) => row.guestlistId);
 };
 
 const applyPerDateLimitsAction = async (

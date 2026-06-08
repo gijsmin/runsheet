@@ -13,7 +13,7 @@ import {
   toEventDateOptions,
 } from "@/modules/attendees/lib/assigned-items-display";
 import { getActiveCustomFields } from "@/modules/attendees/lib/attendee-form-model";
-import { isAttendeeAssignableItem } from "@/modules/attendees/lib/eligible-items";
+import { filterAttendeeAssignableItems } from "@/modules/attendees/lib/eligible-items";
 import type { OpenAttendeeDrawerRoute } from "@/modules/attendees/lib/parse-attendee-route";
 import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
@@ -98,13 +98,13 @@ export const useAttendeeDetailPaneModel = ({
     eventId,
     pause: !permissions.canView || !permissions.canAssignItems,
   });
-  const eligibleItems = useMemo(
-    () =>
-      (itemsResult.data?.eventBySlug?.items ?? [])
-        .filter(isAttendeeAssignableItem)
-        .map((item) => toAssignableItemOption(item, event.timezone)),
-    [itemsResult.data?.eventBySlug?.items, event.timezone],
-  );
+  const eligibleItems = useMemo(() => {
+    if (!attendee) return [];
+    return filterAttendeeAssignableItems(
+      itemsResult.data?.eventBySlug?.items ?? [],
+      attendee.guestlist.id,
+    ).map((item) => toAssignableItemOption(item, event.timezone));
+  }, [attendee, itemsResult.data?.eventBySlug?.items, event.timezone]);
 
   const eventDates = useMemo(
     () => toEventDateOptions(event.dates, event.timezone),

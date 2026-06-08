@@ -7,6 +7,7 @@ import {
   type AssignedItemApprovalAction,
   eligibleCopyIdsForAction,
 } from "@/modules/attendees/lib/assigned-items-approval";
+import { mapAssignedItemMutationErrorKey } from "@/modules/attendees/lib/assigned-items-errors";
 import {
   type AssignmentIntent,
   type AssignSpec,
@@ -82,8 +83,8 @@ export const useAssignedItemsActions = ({
       try {
         await operation();
         toast.success(t(`attendees.items.${successKey}`));
-      } catch {
-        toast.error(t("attendees.items.updateError"));
+      } catch (error) {
+        toast.error(t(mapAssignedItemMutationErrorKey(error)));
       } finally {
         setBusy(false);
         onChanged();

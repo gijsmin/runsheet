@@ -4,6 +4,7 @@ import {
   formatAttendeeDisplayId,
 } from "@runsheet/validation";
 import { recordAttendeeMovedGuestlist } from "../activity";
+import { assertAssignedItemsAvailableForGuestlist } from "./assign-eligibility";
 import { resolveAttendeeCustomFieldValues } from "./custom-field-values";
 import { requireTargetGuestlist } from "./guestlist";
 
@@ -64,6 +65,12 @@ export const applyGuestlistMove = async (args: {
     guestlistId: targetGuestlist.id,
     inputValues: replayValues,
     onUnknownField: "ignore",
+  });
+  await assertAssignedItemsAvailableForGuestlist({
+    repos,
+    attendeeId: attendee.id,
+    targetGuestlistId: targetGuestlist.id,
+    path: ["guestlistId"],
   });
 
   const updated = await repos.attendees.update(attendee.id, {

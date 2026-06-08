@@ -226,6 +226,13 @@ describeWithTestApp("attendee custom-field values (resolver)", (getTestApp) => {
       { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
       { customFieldId: fixture.crewTextField.id, value: "Vegan" },
     ]);
+    await testApp.repos.assignedItems.create({
+      workspaceId: fixture.workspaceId,
+      eventId: fixture.eventId,
+      attendeeId: id,
+      itemId: fixture.items.open.id,
+      createdByUserId: fixture.owner.id,
+    });
     const before = await readValues(id);
     expect(before?.displayNumber).toBe(1);
 
@@ -248,6 +255,25 @@ describeWithTestApp("attendee custom-field values (resolver)", (getTestApp) => {
     );
     expect(onCrew.get(fixture.crewTextField.id)).toBe("Vegan");
     expect(onCrew.get(fixture.crewRequiredField.id)).toBe("Badge");
+  });
+
+  it("rejects a move when an assigned item is unavailable on the target guestlist", async () => {
+    const id = await createCrewAttendee([
+      { customFieldId: fixture.crewRequiredField.id, value: "Badge" },
+    ]);
+    await testApp.repos.assignedItems.create({
+      workspaceId: fixture.workspaceId,
+      eventId: fixture.eventId,
+      attendeeId: id,
+      itemId: fixture.items.crewOnly.id,
+      createdByUserId: fixture.owner.id,
+    });
+
+    const body = await moveTo(id, fixture.vipGuestlist.id);
+    expectGraphQLErrorCode(body, "ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE");
+
+    const after = await readValues(id);
+    expect(after?.displayNumber).toBe(1);
   });
 
   // SPEC REQUIREMENT (0029 §Decisions Applied / §State Transitions): values for

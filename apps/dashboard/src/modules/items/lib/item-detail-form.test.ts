@@ -234,6 +234,45 @@ describe("mapItemError", () => {
     ).toEqual({ form: "items.errors.unknown" });
   });
 
+  it("maps assigned-item date conflicts to the availability section", () => {
+    expect(
+      mapItemError(
+        appError("ASSIGNED_ITEM_DATE_REQUIRED" as AppErrorCode, [
+          "eventDateIds",
+        ]),
+        t,
+      ),
+    ).toEqual({
+      availability: "items.errors.assignedItemDateRequired",
+    });
+  });
+
+  it("maps assigned-item guestlist conflicts to the guestlists section", () => {
+    expect(
+      mapItemError(
+        appError("ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE" as AppErrorCode, [
+          "guestlistIds",
+        ]),
+        t,
+      ),
+    ).toEqual({
+      guestlists: "items.errors.assignedItemGuestlistUnavailable",
+    });
+  });
+
+  it("maps assigned-item scope conflicts to a form-level error", () => {
+    expect(
+      mapItemError(
+        appError("ASSIGNED_ITEM_SCOPE_UNAVAILABLE" as AppErrorCode, [
+          "assignmentScope",
+        ]),
+        t,
+      ),
+    ).toEqual({
+      form: "items.errors.assignedItemScopeUnavailable",
+    });
+  });
+
   it("falls back to the generic form error for a non-AppError", () => {
     expect(mapItemError(new Error("boom"), t)).toEqual({
       form: "items.errors.unknown",
@@ -358,6 +397,18 @@ describe("applyItemErrorsToForm", () => {
     expect(setError).toHaveBeenCalledWith("root", {
       type: "server",
       message: "f",
+    });
+  });
+
+  it("forwards rules-tab errors to the root key", () => {
+    const setError = vi.fn();
+    applyItemErrorsToForm(
+      { setError } as unknown as Parameters<typeof applyItemErrorsToForm>[0],
+      { availability: "a", guestlists: "g" },
+    );
+    expect(setError).toHaveBeenCalledWith("root", {
+      type: "server",
+      message: "a",
     });
   });
 

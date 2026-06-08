@@ -7,7 +7,10 @@ import { EventDateSelectorSingle } from "@/modules/attendees/components/assigned
 import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
 import type { AssignmentIntent } from "@/modules/attendees/lib/assigned-items-orchestration";
-import { computeAssignmentDelta } from "@/modules/attendees/lib/assigned-items-orchestration";
+import {
+  computeAssignmentDelta,
+  resolveAssignmentEditDate,
+} from "@/modules/attendees/lib/assigned-items-orchestration";
 import type {
   AssignableItemOption,
   AssignedItemGroupRow,
@@ -110,6 +113,15 @@ export const AssignedItemEditForm = ({
   );
 
   const dateOptions = selectedItem.dates;
+  const dateState = useMemo(
+    () =>
+      resolveAssignmentEditDate({
+        supportsDates: selectedItem.supportsDates,
+        dates: dateOptions,
+        selectedDateId,
+      }),
+    [selectedItem.supportsDates, dateOptions, selectedDateId],
+  );
 
   const delta = useMemo(
     () =>
@@ -121,24 +133,26 @@ export const AssignedItemEditForm = ({
         },
         desired: {
           itemId: selectedItem.id,
-          eventDateId: selectedItem.supportsDates ? selectedDateId : null,
+          eventDateId: dateState.eventDateId,
           quantity,
         },
         intent: "save",
         approvalEnabled,
       }),
-    [row, selectedItem, selectedDateId, quantity, approvalEnabled],
+    [row, selectedItem.id, dateState.eventDateId, quantity, approvalEnabled],
   );
 
-  const submit = (intent: AssignmentIntent) =>
+  const submit = (intent: AssignmentIntent) => {
+    if (dateState.error) return;
     onSubmit(
       {
         itemId: selectedItem.id,
-        eventDateId: selectedItem.supportsDates ? selectedDateId : null,
+        eventDateId: dateState.eventDateId,
         quantity,
       },
       intent,
     );
+  };
 
   const showApproveNew =
     capabilities.canApproveAssignments &&
@@ -163,9 +177,12 @@ export const AssignedItemEditForm = ({
       onChange={(next) => {
         if (!next) return;
         setSelectedItem(next);
-        if (!next.dates.some((date) => date.id === selectedDateId)) {
-          setSelectedDateId(null);
-        }
+        const nextDateState = resolveAssignmentEditDate({
+          supportsDates: next.supportsDates,
+          dates: next.dates,
+          selectedDateId,
+        });
+        setSelectedDateId(nextDateState.eventDateId);
       }}
     />
   );
@@ -211,9 +228,14 @@ export const AssignedItemEditForm = ({
               dates={dateOptions}
               ranges={ranges}
               disabled={busy}
-              value={selectedDateId}
+              value={dateState.eventDateId}
               onChange={setSelectedDateId}
             />
+            {dateState.error === "dateRequired" ? (
+              <p className="mt-1 text-[11px] text-status-red-fg">
+                {t("attendees.items.errors.dateRequired")}
+              </p>
+            ) : null}
           </FieldRow>
         ) : null}
       </div>
@@ -239,6 +261,7 @@ export const AssignedItemEditForm = ({
                     ? t("attendees.items.saveApproveNewPlural")
                     : t("attendees.items.saveApproveNew"),
                 onClick: () => submit("saveAndApproveNew"),
+                disabled: dateState.error !== null,
               }
             : undefined
         }
@@ -246,7 +269,7 @@ export const AssignedItemEditForm = ({
         primary={{
           label: t("attendees.items.save"),
           onClick: () => submit("save"),
-          disabled: !dirty,
+          disabled: !dirty || dateState.error !== null,
         }}
       />
     </div>

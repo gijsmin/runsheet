@@ -9,9 +9,9 @@ import {
   ATTENDEES_DRAWER_TO,
   AttendeeDetailTabs,
 } from "@/modules/attendees/components/attendee-detail-tabs";
-import { planAttendeeApproval } from "@/modules/attendees/lib/attendee-approval";
 import { toGroupableAssignedItems } from "@/modules/attendees/lib/assigned-items-display";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
+import { planAttendeeApproval } from "@/modules/attendees/lib/attendee-approval";
 import { formatAttendeeRowTimestamp } from "@/modules/attendees/lib/attendee-list-row-presentation";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
 import { getAttendeeSubtitleDetail } from "@/modules/attendees/lib/attendee-subtitle-detail";

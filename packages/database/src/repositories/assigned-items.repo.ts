@@ -74,6 +74,23 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .orderBy(asc(assignedItems.attendeeId), asc(assignedItems.createdAt));
   },
 
+  /** Lists assigned items for item definitions, excluding soft-deleted rows by default. */
+  listByItemIds: (args: {
+    itemIds: readonly string[];
+    includeDeleted?: boolean;
+    status?: AssignedItemStatus;
+  }): Promise<AssignedItem[]> => {
+    if (args.itemIds.length === 0) return Promise.resolve([]);
+    const filters = [inArray(assignedItems.itemId, [...args.itemIds])];
+    if (!args.includeDeleted) filters.push(isNull(assignedItems.deletedAt));
+    if (args.status) filters.push(eq(assignedItems.status, args.status));
+    return db
+      .select()
+      .from(assignedItems)
+      .where(and(...filters))
+      .orderBy(asc(assignedItems.itemId), asc(assignedItems.createdAt));
+  },
+
   /**
    * Sets the lifecycle status on a batch of non-deleted assigned items
    * (approve/decline/revoke/restore). Bumps `updatedAt`; never touches

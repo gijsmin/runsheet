@@ -1,11 +1,11 @@
 import { useTranslation } from "@runsheet/i18n";
 import { toast } from "sonner";
-import { coerceAppError } from "@/lib/app-error";
 import {
   type CreateItemInput,
   type UpdateItemInput,
   useItemMutations,
 } from "@/modules/items/api/use-item-mutations";
+import { mapItemError } from "@/modules/items/lib/item-detail-form";
 
 type UseItemListPageActionsArgs = {
   eventId: string;
@@ -29,8 +29,16 @@ export const useItemListPageActions = ({
   });
 
   const handleMutationError = (error: unknown) => {
-    const appError = coerceAppError(error);
-    toast.error(appError?.message ?? t("items.errors.unknown"));
+    const mapped = mapItemError(error, t);
+    toast.error(
+      mapped.form ??
+        mapped.name ??
+        mapped.availability ??
+        mapped.quantityLimit ??
+        mapped.perDateLimits ??
+        mapped.guestlists ??
+        t("items.errors.unknown"),
+    );
   };
 
   const reorderItems = async (itemIds: string[]) => {

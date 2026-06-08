@@ -20,11 +20,25 @@ const dateAId = "77777777-7777-4777-8777-777777777777";
 const dateBId = "88888888-8888-4888-8888-888888888888";
 const membershipId = "99999999-9999-4999-8999-999999999999";
 const roleId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const guestlistAId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const guestlistBId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const attendeeAId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
 type EventDateRow = {
   id: string;
   workspaceId: string;
   eventId: string;
+};
+
+type AssignedItemRow = {
+  attendeeId: string;
+  itemId: string;
+  eventDateId: string | null;
+};
+
+type AttendeeRow = {
+  id: string;
+  guestlistId: string;
 };
 
 const event = {
@@ -68,6 +82,8 @@ type CtxOptions = {
     eventId: string;
     deletedAt: Date | null;
   }>;
+  assignedItems?: readonly AssignedItemRow[];
+  attendees?: readonly AttendeeRow[];
 };
 
 const buildCtx = (options: CtxOptions = {}) => {
@@ -109,6 +125,23 @@ const buildCtx = (options: CtxOptions = {}) => {
       findById: vi.fn().mockResolvedValue(itemToUse),
       findByEventAndName: vi.fn().mockResolvedValue(null),
       update: itemsUpdate,
+    },
+    attendees: {
+      findByIds: vi
+        .fn()
+        .mockImplementation(async ({ ids }: { ids: readonly string[] }) =>
+          (options.attendees ?? []).filter((row) => ids.includes(row.id)),
+        ),
+    },
+    assignedItems: {
+      listByItemIds: vi
+        .fn()
+        .mockImplementation(
+          async ({ itemIds }: { itemIds: readonly string[] }) =>
+            (options.assignedItems ?? []).filter((row) =>
+              itemIds.includes(row.itemId),
+            ),
+        ),
     },
     itemDates: {
       replaceForItem: itemDatesReplaceForItem,
@@ -436,5 +469,142 @@ describe("updateItemResolver appliesToMode conflict refinement", () => {
         {} as never,
       ),
     ).rejects.toMatchObject({ code: "INVALID_INPUT" });
+  });
+});
+
+describe("updateItemResolver assigned-item availability guards", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("rejects changing an item with undated assigned rows to specific dates", async () => {
+    const ctx = buildCtx({
+      eventDates: [{ id: dateAId, workspaceId, eventId }],
+      assignedItems: [{ itemId, attendeeId: attendeeAId, eventDateId: null }],
+    });
+
+    await expect(
+      callUpdateItem(
+        {},
+        {
+          itemId,
+          input: {
+            appliesToMode: "SPECIFIC_DATES",
+            eventDateIds: [dateAId],
+          },
+        },
+        ctx,
+        {} as never,
+      ),
+    ).rejects.toMatchObject({ code: "ASSIGNED_ITEM_DATE_REQUIRED" });
+    expect(ctx.repos.items.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects shrinking specific dates when assigned rows use a removed date", async () => {
+    const item: Item = { ...baseItem, appliesToMode: "specific_dates" };
+    const ctx = buildCtx({
+      item,
+      eventDates: [{ id: dateAId, workspaceId, eventId }],
+      itemDateLinks: [
+        { itemId, eventDateId: dateAId },
+        { itemId, eventDateId: dateBId },
+      ],
+      assignedItems: [
+        { itemId, attendeeId: attendeeAId, eventDateId: dateBId },
+      ],
+    });
+
+    await expect(
+      callUpdateItem(
+        {},
+        {
+          itemId,
+          input: {
+            appliesToMode: "SPECIFIC_DATES",
+            eventDateIds: [dateAId],
+          },
+        },
+        ctx,
+        {} as never,
+      ),
+    ).rejects.toMatchObject({ code: "ASSIGNED_ITEM_DATE_UNAVAILABLE" });
+    expect(ctx.repos.items.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects guestlist targeting that excludes attendees with assigned rows", async () => {
+    const ctx = buildCtx({
+      guestlists: [{ id: guestlistAId, workspaceId, eventId, deletedAt: null }],
+      assignedItems: [{ itemId, attendeeId: attendeeAId, eventDateId: null }],
+      attendees: [{ id: attendeeAId, guestlistId: guestlistBId }],
+    });
+
+    await expect(
+      callUpdateItem(
+        {},
+        {
+          itemId,
+          input: { guestlistIds: [guestlistAId] },
+        },
+        ctx,
+        {} as never,
+      ),
+    ).rejects.toMatchObject({
+      code: "ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE",
+    });
+    expect(ctx.repos.items.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects removing attendee assignment scope while assigned rows exist", async () => {
+    const ctx = buildCtx({
+      assignedItems: [{ itemId, attendeeId: attendeeAId, eventDateId: null }],
+    });
+
+    await expect(
+      callUpdateItem(
+        {},
+        {
+          itemId,
+          input: { assignmentScope: "ORDERS" },
+        },
+        ctx,
+        {} as never,
+      ),
+    ).rejects.toMatchObject({ code: "ASSIGNED_ITEM_SCOPE_UNAVAILABLE" });
+    expect(ctx.repos.items.update).not.toHaveBeenCalled();
+  });
+
+  it("allows item rule updates when existing assigned rows remain available", async () => {
+    const item: Item = { ...baseItem, appliesToMode: "specific_dates" };
+    const ctx = buildCtx({
+      item,
+      eventDates: [{ id: dateAId, workspaceId, eventId }],
+      guestlists: [{ id: guestlistAId, workspaceId, eventId, deletedAt: null }],
+      itemDateLinks: [{ itemId, eventDateId: dateAId }],
+      itemGuestlistLinks: [{ itemId, guestlistId: guestlistAId }],
+      assignedItems: [
+        { itemId, attendeeId: attendeeAId, eventDateId: dateAId },
+      ],
+      attendees: [{ id: attendeeAId, guestlistId: guestlistAId }],
+    });
+
+    await callUpdateItem(
+      {},
+      {
+        itemId,
+        input: {
+          name: "Still available",
+          appliesToMode: "SPECIFIC_DATES",
+          eventDateIds: [dateAId],
+          guestlistIds: [guestlistAId],
+        },
+      },
+      ctx,
+      {} as never,
+    );
+
+    expect(ctx.repos.items.update).toHaveBeenCalledWith(
+      itemId,
+      expect.objectContaining({ name: "Still available" }),
+    );
   });
 });

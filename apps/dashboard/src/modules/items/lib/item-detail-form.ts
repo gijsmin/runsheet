@@ -76,6 +76,27 @@ export const mapItemError = (error: unknown, t: Translate): ItemErrors => {
   if (appError?.code === "INVALID_INPUT" && appError.path?.[0] === "name") {
     return { name: t("items.validation.nameRequired") };
   }
+  if (
+    appError?.code === "ASSIGNED_ITEM_DATE_REQUIRED" ||
+    appError?.code === "ASSIGNED_ITEM_DATE_UNAVAILABLE"
+  ) {
+    return {
+      availability:
+        appError.code === "ASSIGNED_ITEM_DATE_REQUIRED"
+          ? t("items.errors.assignedItemDateRequired")
+          : t("items.errors.assignedItemDateUnavailable"),
+    };
+  }
+  if (appError?.code === "ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE") {
+    return {
+      guestlists: t("items.errors.assignedItemGuestlistUnavailable"),
+    };
+  }
+  if (appError?.code === "ASSIGNED_ITEM_SCOPE_UNAVAILABLE") {
+    return {
+      form: t("items.errors.assignedItemScopeUnavailable"),
+    };
+  }
   return { form: t("items.errors.unknown") };
 };
 
@@ -125,5 +146,14 @@ export const applyItemErrorsToForm = (
   }
   if (errors.form) {
     form.setError("root", { type: "server", message: errors.form });
+    return;
+  }
+  const rulesMessage =
+    errors.availability ??
+    errors.quantityLimit ??
+    errors.perDateLimits ??
+    errors.guestlists;
+  if (rulesMessage) {
+    form.setError("root", { type: "server", message: rulesMessage });
   }
 };

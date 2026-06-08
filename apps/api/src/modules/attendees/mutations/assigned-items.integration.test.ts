@@ -323,13 +323,13 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
 
   it("rejects an item whose assignment scope excludes attendees", async () => {
     const body = await assign({ itemId: fixture.items.ordersScoped.id });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
+    expectGraphQLErrorCode(body, "ASSIGNED_ITEM_SCOPE_UNAVAILABLE");
   });
 
   it("rejects an item not targeted to the attendee's guestlist", async () => {
     // vipOnly is targeted to VIP; the attendee is on Crew.
     const body = await assign({ itemId: fixture.items.vipOnly.id });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
+    expectGraphQLErrorCode(body, "ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE");
   });
 
   it("rejects a date on a not-date-specific item", async () => {
@@ -337,7 +337,12 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
       itemId: fixture.items.open.id,
       eventDateId: fixture.eventDates[0]?.id,
     });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
+    expectGraphQLErrorCode(body, "ASSIGNED_ITEM_DATE_UNAVAILABLE");
+  });
+
+  it("rejects a date-specific item without an event date", async () => {
+    const body = await assign({ itemId: fixture.items.dated.id });
+    expectGraphQLErrorCode(body, "ASSIGNED_ITEM_DATE_REQUIRED");
   });
 
   it("rejects an event date outside a dated item's scope", async () => {
@@ -346,7 +351,7 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
       itemId: fixture.items.dated.id,
       eventDateId: fixture.eventDates[1]?.id,
     });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
+    expectGraphQLErrorCode(body, "ASSIGNED_ITEM_DATE_UNAVAILABLE");
   });
 
   it("accepts an in-scope event date on a dated item", async () => {

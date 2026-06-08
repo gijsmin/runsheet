@@ -190,5 +190,13 @@ export const items = {
   errors: {
     unknown: "Something went wrong. Try again.",
     duplicateItemName: "An item with this name already exists.",
+    assignedItemDateRequired:
+      "Existing assignments for this item need a selected date.",
+    assignedItemDateUnavailable:
+      "Existing assignments for this item use a date outside this selection.",
+    assignedItemGuestlistUnavailable:
+      "Existing assignments for this item are on guestlists outside this selection.",
+    assignedItemScopeUnavailable:
+      "This item is already assigned to attendees. Remove those assignments before changing its assignment scope.",
   },
 } as const;

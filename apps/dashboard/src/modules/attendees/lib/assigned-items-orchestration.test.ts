@@ -4,6 +4,7 @@ import {
   computeAssignmentDelta,
   isProtectedCopy,
   planMultiDateAssignment,
+  resolveAssignmentEditDate,
   resolveNewCopyStatus,
   totalAssignedCopies,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
@@ -266,6 +267,47 @@ describe("computeAssignmentDelta — approvals + no-op", () => {
     expect(delta.kind).toBe("none");
     expect(delta.toAssign).toEqual([]);
     expect(delta.toRemove).toEqual([]);
+  });
+});
+
+describe("resolveAssignmentEditDate", () => {
+  it("requires a date when editing to a date-specific item with multiple dates", () => {
+    expect(
+      resolveAssignmentEditDate({
+        supportsDates: true,
+        dates: [{ id: "d1" }, { id: "d2" }],
+        selectedDateId: null,
+      }),
+    ).toEqual({
+      eventDateId: null,
+      error: "dateRequired",
+    });
+  });
+
+  it("auto-selects the only valid date for single-date items", () => {
+    expect(
+      resolveAssignmentEditDate({
+        supportsDates: true,
+        dates: [{ id: "d1" }],
+        selectedDateId: null,
+      }),
+    ).toEqual({
+      eventDateId: "d1",
+      error: null,
+    });
+  });
+
+  it("clears stale selected dates for non-date-specific items", () => {
+    expect(
+      resolveAssignmentEditDate({
+        supportsDates: false,
+        dates: [{ id: "d1" }],
+        selectedDateId: "d1",
+      }),
+    ).toEqual({
+      eventDateId: null,
+      error: null,
+    });
   });
 });
 
