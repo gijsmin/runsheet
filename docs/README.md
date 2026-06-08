@@ -74,7 +74,11 @@ Authoritative behavior and data model rules per domain.
 
 ## Frontend Conventions
 
-- [i18n.md](i18n.md) — Translation package conventions, `useTranslation` hook, `translate` helper, and how to add keys.
+- [i18n.md](i18n.md) — Translation package conventions for `@runsheet/i18n` plus the `@runsheet/i18n2` web split.
+
+## Architecture Decisions
+
+- [adr/0001-i18n-package-direction.md](adr/0001-i18n-package-direction.md) — Current split between the product-app translator and web localization package.
 
 ## Engineering Docs
 

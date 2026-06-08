@@ -16,6 +16,9 @@ Event guestlist SaaS in a pnpm monorepo.
   `@runsheet/events`, `@runsheet/billing`, `@runsheet/email`,
   `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`,
   `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
+  `@runsheet/i18n` is the English-only dashboard/API-adjacent/email translator;
+  `@runsheet/i18n2` is the Paraglide localization package used by `apps/web`.
+  See `docs/adr/0001-i18n-package-direction.md`.
 
 ## Prerequisites
 
@@ -153,7 +156,7 @@ packages/
   email/                    # email templates + provider + outbox worker runtime
   builder/                  # Node/Docker bundle helpers
   ui/
-  i18n/
+  i18n/                     # English-only product-app/API/email translations
   i18n2/                    # Paraglide-powered web localization
   config/
   validation/

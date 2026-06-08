@@ -44,6 +44,7 @@ This is the engineering reference for code structure, runtime conventions, comma
 
 - Apps: `@runsheet/api` (Fastify + GraphQL Yoga producer), `@runsheet/dashboard` (Vite + React + urql + gql.tada), `@runsheet/web` (TanStack Start static marketing site), `@runsheet/worker` (Pub/Sub push consumer for email/billing outbox rows plus scheduled over-limit reconciliation; domain-event relay code is present but dormant).
 - Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`, `@runsheet/email`, `@runsheet/billing`, `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`, `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
+- Translation packages are split by surface: `@runsheet/i18n` is the English-only product-app/API-adjacent/email translator, while `@runsheet/i18n2` is the Paraglide localization package for `apps/web`. Do not migrate, rename, or add dashboard/email locales without a dedicated spec; see `docs/adr/0001-i18n-package-direction.md`.
 - Cross-package code goes through `@runsheet/<pkg>` workspace imports. Internal packages export from `src/index.ts`; never deep-import package internals.
 
 ## 4. API architecture
