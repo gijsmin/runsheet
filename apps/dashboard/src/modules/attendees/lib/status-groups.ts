@@ -20,7 +20,9 @@ export type AttendeeStatusGroupCount = {
   count: number;
 };
 
-const isRenderedStatus = (status: string): status is AttendeeStatusGroup =>
+export const isRenderedStatus = (
+  status: string,
+): status is AttendeeStatusGroup =>
   (ATTENDEE_STATUS_GROUP_ORDER as readonly string[]).includes(status);
 
 /**

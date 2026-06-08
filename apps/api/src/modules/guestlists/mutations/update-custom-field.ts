@@ -2,8 +2,7 @@ import type { MutationResolvers } from "@generated/resolvers";
 import type { CustomField, Repositories } from "@runsheet/database";
 import { updateCustomFieldInputSchema } from "@runsheet/validation";
 import { diffFields } from "@/core/activity/changes";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { recordCustomFieldUpdated } from "../activity";
@@ -85,11 +84,11 @@ const updateCustomField = async (
   try {
     return await repos.customFields.update(id, patch);
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Custom field already exists", {
-        cause: err,
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Custom field already exists",
+      }) ?? err
+    );
   }
 };

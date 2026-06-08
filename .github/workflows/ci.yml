@@ -48,7 +48,6 @@ jobs:
 
       - name: Dead-code scan
         run: pnpm knip
-        continue-on-error: true
 
       - name: Unit tests
         run: pnpm test:unit

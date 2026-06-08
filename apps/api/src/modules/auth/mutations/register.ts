@@ -2,7 +2,7 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { logger } from "@runsheet/observability";
 import { registerInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { ACCESS_TOKEN_TTL_SECONDS, AUTH_PROVIDER_PASSWORD } from "../constants";
@@ -73,12 +73,13 @@ export const registerResolver: NonNullable<
       };
     });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throwApiError("EMAIL_ALREADY_IN_USE", "Email already in use", {
+    throw (
+      mapUniqueViolation(err, {
+        code: "EMAIL_ALREADY_IN_USE",
+        message: "Email already in use",
         path: ["email"],
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+      }) ?? err
+    );
   }
   const { user, refreshRaw, refreshExpiresAt, sessionId } = sessionResult;
 

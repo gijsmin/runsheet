@@ -4,7 +4,10 @@ import type { DataTableGroupHeaderContext } from "@runsheet/ui/data-table";
 import { cn } from "@runsheet/ui/lib/utils";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { getAttendeeStatusCircleStatus } from "@/modules/attendees/lib/attendee-status-presentation";
-import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
+import {
+  type AttendeeStatusGroup,
+  isRenderedStatus,
+} from "@/modules/attendees/lib/status-groups";
 
 /** Pre-shipped status-tint helpers (`packages/ui` v2.5 §4): light status-family
  * background on the group card. */
@@ -26,7 +29,9 @@ export const AttendeeStatusGroupHeader = ({
   onCreate,
 }: AttendeeStatusGroupHeaderProps) => {
   const t = useTranslation();
-  const status = context.groupKey as AttendeeStatusGroup;
+  const status = isRenderedStatus(context.groupKey)
+    ? context.groupKey
+    : "PENDING";
   const label =
     typeof context.label === "string" ? context.label : String(context.label);
   const count = context.meta.count ?? 0;

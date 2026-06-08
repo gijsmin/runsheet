@@ -1,8 +1,7 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Item, Repositories } from "@runsheet/database";
 import { createItemInputSchema } from "@runsheet/validation";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import {
@@ -109,9 +108,11 @@ const insertItem = async (
   try {
     return await repos.items.create(input);
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Item already exists", { cause: err });
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Item already exists",
+      }) ?? err
+    );
   }
 };

@@ -18,7 +18,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CompactSelect } from "@/components/drawer/drawer-section";
-import { extractAppError, isAppError } from "@/lib/app-error";
+import { coerceAppError } from "@/lib/app-error";
 import { useTransferWorkspaceOwnership } from "@/modules/workspaces/members/api/use-transfer-workspace-ownership";
 import type { WorkspaceMemberDetail } from "@/modules/workspaces/members/api/use-workspace-members";
 import { mapTransferOwnershipError } from "@/modules/workspaces/members/lib/member-error-map";
@@ -219,9 +219,7 @@ export const TransferOwnershipSettingsDialog = ({
                   onSuccess();
                 })
                 .catch((caught) => {
-                  const appError = isAppError(caught)
-                    ? caught
-                    : extractAppError(caught);
+                  const appError = coerceAppError(caught);
                   const message = t(mapTransferOwnershipError(appError));
                   setError(message);
                   toast.error(message);

@@ -16,6 +16,14 @@ export const storybookCoverageConfig = {
       root: "packages/ui/src/components/layout",
       pattern: "*.tsx",
     },
+    {
+      root: "apps/dashboard/src/components/inline-edit",
+      pattern: "*.tsx",
+    },
+    {
+      root: "apps/dashboard/src/components/settings",
+      pattern: "*.tsx",
+    },
   ],
   advisory: [
     {

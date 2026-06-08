@@ -14,7 +14,7 @@ import {
   DrawerRoleCard,
   type DrawerRoleOption,
 } from "@/components/drawer/member-drawer-role-card";
-import { extractAppError, isAppError } from "@/lib/app-error";
+import { coerceAppError } from "@/lib/app-error";
 import {
   canRemoveWorkspaceMembers,
   canUpdateWorkspaceMembers,
@@ -161,9 +161,7 @@ const WorkspaceRoleCard = ({
               onSuccess();
             })
             .catch((caught) => {
-              const appError = isAppError(caught)
-                ? caught
-                : extractAppError(caught);
+              const appError = coerceAppError(caught);
               setError(t(mapRoleChangeError(appError)));
             });
         }}
@@ -310,9 +308,7 @@ const RemoveMemberAction = ({
                 onSuccess();
               })
               .catch((caught) => {
-                const appError = isAppError(caught)
-                  ? caught
-                  : extractAppError(caught);
+                const appError = coerceAppError(caught);
                 setError(t(mapRemoveMemberError(appError)));
               });
           }}

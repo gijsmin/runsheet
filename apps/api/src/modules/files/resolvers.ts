@@ -3,6 +3,8 @@ import type {
   QueryResolvers,
   Resolvers,
 } from "@generated/resolvers";
+import { logger } from "@runsheet/observability";
+import type { StorageProvider } from "@/core/storage/storage.types";
 import { completeFileUploadResolver } from "./mutations/complete-file-upload";
 import { createFileUploadResolver } from "./mutations/create-file-upload";
 import { deleteFileResolver } from "./mutations/delete-file";
@@ -23,8 +25,70 @@ type FileMutationKey =
 
 type FileTypeKey = "File";
 
+type SignableFile = {
+  id: string;
+  kind: string;
+  status: string;
+  deletedAt: Date | null;
+  storageKey: string;
+};
+
+type SignedDownloadUrl = { url: string; expiresAt: Date } | null;
+
+const signedDownloadUrlCache = new WeakMap<
+  StorageProvider,
+  WeakMap<SignableFile, Promise<SignedDownloadUrl>>
+>();
+
 const canSignFileUrl = (file: { status: string; deletedAt: Date | null }) =>
   file.status === "UPLOADED" && file.deletedAt === null;
+
+const createSignedDownloadUrl = async (
+  file: SignableFile,
+  storage: StorageProvider,
+): Promise<SignedDownloadUrl> => {
+  if (!canSignFileUrl(file)) {
+    return null;
+  }
+  const storageCache = getSignedDownloadUrlCache(storage);
+  const cached = storageCache.get(file);
+  if (cached) return cached;
+
+  const signed = signDownloadUrl(file, storage);
+  storageCache.set(file, signed);
+  return signed;
+};
+
+const getSignedDownloadUrlCache = (
+  storage: StorageProvider,
+): WeakMap<SignableFile, Promise<SignedDownloadUrl>> => {
+  const cached = signedDownloadUrlCache.get(storage);
+  if (cached) return cached;
+  const next = new WeakMap<SignableFile, Promise<SignedDownloadUrl>>();
+  signedDownloadUrlCache.set(storage, next);
+  return next;
+};
+
+const signDownloadUrl = async (
+  file: SignableFile,
+  storage: StorageProvider,
+): Promise<SignedDownloadUrl> => {
+  try {
+    return await storage.createPresignedGetUrl({
+      key: file.storageKey,
+      expiresIn: storage.downloadTtlSeconds,
+    });
+  } catch (err) {
+    logger.warn({
+      err,
+      file_id: file.id,
+      kind: file.kind,
+      status: file.status,
+      msg: "files.presigned_download_url_failed",
+    });
+    return null;
+  }
+};
 
 export const fileQueryResolvers = {
   file: fileResolver,
@@ -42,24 +106,12 @@ export const fileMutationResolvers = {
 export const fileTypeResolvers = {
   File: {
     url: async (parent, _args, ctx) => {
-      if (!canSignFileUrl(parent)) {
-        return null;
-      }
-      try {
-        const signed = await ctx.storage.createPresignedGetUrl({
-          key: parent.storageKey,
-          expiresIn: ctx.storage.downloadTtlSeconds,
-        });
-        return signed.url;
-      } catch {
-        return null;
-      }
+      const signed = await createSignedDownloadUrl(parent, ctx.storage);
+      return signed?.url ?? null;
     },
-    urlExpiresAt: (parent, _args, ctx) => {
-      if (!canSignFileUrl(parent)) {
-        return null;
-      }
-      return new Date(Date.now() + ctx.storage.downloadTtlSeconds * 1000);
+    urlExpiresAt: async (parent, _args, ctx) => {
+      const signed = await createSignedDownloadUrl(parent, ctx.storage);
+      return signed?.expiresAt ?? null;
     },
   },
 } satisfies Pick<Resolvers, FileTypeKey>;

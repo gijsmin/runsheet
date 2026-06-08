@@ -3,7 +3,7 @@ import type {
   WorkspaceInvitation,
   WorkspaceMembership,
 } from "@runsheet/database";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
 import {
   assertPlanLimitAllowed,
@@ -98,13 +98,12 @@ export const acceptWorkspaceInvitationForUser = async (
       invitedBy: invitation.invitedBy,
     });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError(
-        "CONFLICT",
-        "User is already an active member of this workspace",
-      );
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "User is already an active member of this workspace",
+      }) ?? err
+    );
   }
 
   await recordWorkspaceMemberJoined(repos, {

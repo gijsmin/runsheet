@@ -1,7 +1,6 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import { createRoleInputSchema } from "@runsheet/validation";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 import { fromGqlRoleScope } from "../helpers/graphql-enums";
@@ -59,9 +58,11 @@ export const createRoleResolver: NonNullable<
     });
     return toGraphQLRole(role, { workspaceContextId: workspaceId });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Role name already exists");
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Role name already exists",
+      }) ?? err
+    );
   }
 };

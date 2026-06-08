@@ -1,6 +1,6 @@
 import type { Event, Repositories } from "@runsheet/database";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError, throwApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
+import { ApiError } from "@/core/errors/api-error";
 import { eventSlugCandidates } from "../../event/slug";
 import type { EventCreateFields } from "./types";
 
@@ -28,12 +28,13 @@ const insertWithSuppliedSlug = async (
   try {
     return await repos.events.create({ ...fields, slug });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throwApiError("SLUG_TAKEN", "Event slug is already in use", {
+    throw (
+      mapUniqueViolation(err, {
+        code: "SLUG_TAKEN",
+        message: "Event slug is already in use",
         path: ["slug"],
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+      }) ?? err
+    );
   }
 };
 

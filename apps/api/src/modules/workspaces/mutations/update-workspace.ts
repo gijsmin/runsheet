@@ -2,7 +2,7 @@ import type { MutationResolvers } from "@generated/resolvers";
 import type { Workspace } from "@runsheet/database";
 import { updateWorkspaceInputSchema } from "@runsheet/validation";
 import { diffFields } from "@/core/activity/changes";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
@@ -64,12 +64,13 @@ export const updateWorkspaceResolver: NonNullable<
       return updated;
     });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throwApiError("SLUG_TAKEN", "Workspace slug is already in use", {
+    throw (
+      mapUniqueViolation(err, {
+        code: "SLUG_TAKEN",
+        message: "Workspace slug is already in use",
         path: ["slug"],
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+      }) ?? err
+    );
   }
 
   return toGraphQLWorkspace(next);

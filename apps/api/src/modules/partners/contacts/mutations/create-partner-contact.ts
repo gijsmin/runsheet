@@ -1,8 +1,7 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { PartnerContact, Repositories } from "@runsheet/database";
 import { createPartnerContactInputSchema } from "@runsheet/validation";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { recordPartnerContactCreated } from "../../activity";
 import { requirePartnerAccess } from "../../helpers/access";
@@ -64,11 +63,11 @@ const insertContact = async (
   try {
     return await repos.partnerContacts.create(input);
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Partner already has a primary contact", {
-        cause: err,
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Partner already has a primary contact",
+      }) ?? err
+    );
   }
 };

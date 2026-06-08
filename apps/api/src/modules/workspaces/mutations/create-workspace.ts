@@ -1,7 +1,7 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Repositories, Workspace } from "@runsheet/database";
 import { createWorkspaceInputSchema } from "@runsheet/validation";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError, throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
@@ -79,12 +79,13 @@ const insertWithSuppliedSlug = async (
   try {
     return await repos.workspaces.create({ name, slug });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throwApiError("SLUG_TAKEN", "Workspace slug is already in use", {
+    throw (
+      mapUniqueViolation(err, {
+        code: "SLUG_TAKEN",
+        message: "Workspace slug is already in use",
         path: ["slug"],
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+      }) ?? err
+    );
   }
 };
 

@@ -15,7 +15,7 @@ import { formatAttendeeRowTimestamp } from "@/modules/attendees/lib/attendee-lis
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
 import { getAttendeeSubtitleDetail } from "@/modules/attendees/lib/attendee-subtitle-detail";
 import { useDrawerOpenFocus } from "@/modules/attendees/lib/drawer-focus";
-import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
+import { isRenderedStatus } from "@/modules/attendees/lib/status-groups";
 
 export type { AttendeeDetailDrawerProps } from "@/modules/attendees/components/attendee-detail-drawer/types";
 
@@ -47,7 +47,9 @@ export const AttendeeDetailDrawer = ({
   onChanged,
 }: AttendeeDetailDrawerProps) => {
   const t = useTranslation();
-  const status = attendee.status as AttendeeStatusGroup;
+  const status = isRenderedStatus(attendee.status)
+    ? attendee.status
+    : "PENDING";
   const canDelete = permissions.canDelete && !isArchived;
   const canChangeGuestlist = permissions.canChangeGuestlist && !isArchived;
   const headerRelatedLabel =

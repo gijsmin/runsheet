@@ -1,3 +1,4 @@
+import type { ErrorCode } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
 
 const POSTGRES_UNIQUE_VIOLATION = "23505";
@@ -10,6 +11,12 @@ const MAX_CAUSE_DEPTH = 8;
 type PostgresError = {
   code: string;
   source: Record<string, unknown>;
+};
+
+type UniqueViolationMapping = {
+  code: ErrorCode;
+  message: string;
+  path?: string[];
 };
 
 /** True for Postgres unique-violation errors (SQLSTATE 23505). */
@@ -70,6 +77,23 @@ export const mapPostgresError = (err: unknown): ApiError | null => {
   }
 
   return null;
+};
+
+/** Maps a unique violation to a domain-specific API error, or falls back to the generic Postgres mapper. */
+export const mapUniqueViolation = (
+  err: unknown,
+  mapping: UniqueViolationMapping,
+): ApiError | null => {
+  if (isUniqueViolation(err)) {
+    return new ApiError(
+      mapping.code,
+      mapping.message,
+      mapping.path === undefined
+        ? { cause: err }
+        : { cause: err, path: mapping.path },
+    );
+  }
+  return mapPostgresError(err);
 };
 
 const hasPostgresCode = (err: unknown, code: string): boolean =>

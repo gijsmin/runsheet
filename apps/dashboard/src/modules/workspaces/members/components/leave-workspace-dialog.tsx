@@ -10,7 +10,7 @@ import { seedToColors } from "@runsheet/ui/lib/seed";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { extractAppError, isAppError } from "@/lib/app-error";
+import { coerceAppError } from "@/lib/app-error";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useLeaveWorkspace } from "@/modules/workspaces/members/api/use-leave-workspace";
 import { mapLeaveWorkspaceError } from "@/modules/workspaces/members/lib/member-error-map";
@@ -41,7 +41,7 @@ export const LeaveWorkspaceDialog = ({
         router.history.replace(navigationTarget);
       })
       .catch((caught) => {
-        const appError = isAppError(caught) ? caught : extractAppError(caught);
+        const appError = coerceAppError(caught);
         const message = t(mapLeaveWorkspaceError(appError));
         setError(message);
         toast.error(message);

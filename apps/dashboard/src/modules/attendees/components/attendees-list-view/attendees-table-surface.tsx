@@ -28,7 +28,7 @@ import {
 import { ATTENDEE_ROW_FOCUS_ATTR } from "@/modules/attendees/lib/drawer-focus";
 import {
   ATTENDEE_STATUS_GROUP_ORDER,
-  type AttendeeStatusGroup,
+  isRenderedStatus,
 } from "@/modules/attendees/lib/status-groups";
 
 type GuestlistOption = { id: string; name: string; slug: string };
@@ -86,7 +86,7 @@ export const AttendeesTableSurface = ({
 
   const getGroupMeta = useMemo(() => {
     return (groupKey: string): DataTableGroupMeta => {
-      const status = groupKey as AttendeeStatusGroup;
+      const status = isRenderedStatus(groupKey) ? groupKey : "PENDING";
       const meta = buildAttendeeGroupMeta(groupCounts, status);
       return {
         count: meta.count,
@@ -146,7 +146,8 @@ export const AttendeesTableSurface = ({
       collapsible: true,
       getGroupKey: (row) => row.status,
       groupOrder: ATTENDEE_STATUS_GROUP_ORDER,
-      getGroupLabel: (groupKey) => statusLabel(groupKey as AttendeeStatusGroup),
+      getGroupLabel: (groupKey) =>
+        statusLabel(isRenderedStatus(groupKey) ? groupKey : "PENDING"),
       getGroupMeta,
       renderGroupHeader: (context) => (
         <AttendeeStatusGroupHeader

@@ -1,8 +1,7 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Partner, Repositories } from "@runsheet/database";
 import { createPartnerInputSchema } from "@runsheet/validation";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 import { recordPartnerCreated } from "../activity";
@@ -50,9 +49,11 @@ const insertPartner = async (
   try {
     return await repos.partners.create(input);
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Partner already exists", { cause: err });
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Partner already exists",
+      }) ?? err
+    );
   }
 };

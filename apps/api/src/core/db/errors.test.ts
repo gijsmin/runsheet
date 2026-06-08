@@ -7,6 +7,7 @@ import {
   isSerializationFailure,
   isUniqueViolation,
   mapPostgresError,
+  mapUniqueViolation,
 } from "./errors";
 
 describe("isUniqueViolation", () => {
@@ -88,5 +89,44 @@ describe("mapPostgresError", () => {
   it("returns null for unknown errors and unsupported SQLSTATE values", () => {
     expect(mapPostgresError(new Error("boom"))).toBeNull();
     expect(mapPostgresError({ code: "22001" })).toBeNull();
+  });
+});
+
+describe("mapUniqueViolation", () => {
+  it("maps unique violations to a domain-specific ApiError", () => {
+    const err = { code: "23505" };
+
+    const mapped = mapUniqueViolation(err, {
+      code: "SLUG_TAKEN",
+      message: "Workspace slug is already in use",
+      path: ["slug"],
+    });
+
+    expect(mapped).toBeInstanceOf(ApiError);
+    expect(mapped).toMatchObject({
+      code: "SLUG_TAKEN",
+      message: "Workspace slug is already in use",
+      cause: err,
+      path: ["slug"],
+    });
+  });
+
+  it("falls back to the generic Postgres mapper for other supported SQLSTATEs", () => {
+    const mapped = mapUniqueViolation(
+      { code: "23503", table_name: "workspace_members" },
+      {
+        code: "CONFLICT",
+        message: "Workspace member already exists",
+      },
+    );
+
+    expect(mapped).toMatchObject({
+      code: "INVALID_INPUT",
+      message: "Invalid database reference",
+      details: {
+        postgresCode: "23503",
+        table: "workspace_members",
+      },
+    });
   });
 });

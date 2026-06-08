@@ -15,7 +15,10 @@ import {
   ATTENDEE_STATUS_LABEL_KEY,
   getAttendeeStatusCircleStatus,
 } from "@/modules/attendees/lib/attendee-status-presentation";
-import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups";
+import {
+  type AttendeeStatusGroup,
+  isRenderedStatus,
+} from "@/modules/attendees/lib/status-groups";
 
 /** Stable per-row key for the virtualizer (real attendee id, never an index). */
 export const getAttendeeListRowId = (row: AttendeeListRow): string => row.id;
@@ -102,7 +105,7 @@ const AttendeeOperationalRow = ({
   itemQuantityLabel: (count: number, name: string) => string;
   overflowLabel: (count: number) => string;
 }) => {
-  const status = row.status as AttendeeStatusGroup;
+  const status = isRenderedStatus(row.status) ? row.status : "PENDING";
   const timestamp = formatAttendeeRowTimestamp(row.createdAt);
   // Fewer chips when the list is narrow (mobile, or the dense queue beside an
   // open detail pane) so the name keeps priority.

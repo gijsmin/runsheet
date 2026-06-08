@@ -1,6 +1,6 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import { grantEventMembershipInputSchema } from "@runsheet/validation";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
@@ -90,9 +90,11 @@ export const grantEventMembershipResolver: NonNullable<
     });
     return toEventMembershipParent(created);
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Event membership already exists");
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Event membership already exists",
+      }) ?? err
+    );
   }
 };

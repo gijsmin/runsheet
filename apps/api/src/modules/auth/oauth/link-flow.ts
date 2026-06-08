@@ -2,7 +2,7 @@ import type { OAuthState } from "@runsheet/database";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
 import type { AppContext } from "@/app/app-context";
 import { env } from "@/app/config";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
 import { AUTH_PROVIDER_GOOGLE } from "../constants";
 import { normalizeEmail } from "../helpers/email";
@@ -106,13 +106,12 @@ export const runGoogleOAuthLinkFlow = async (args: {
       if (linkedEmail.status === "queued") linkedEmailId = linkedEmail.id;
     });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError(
-        "GOOGLE_IDENTITY_ALREADY_LINKED",
-        "Google account is already connected",
-      );
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "GOOGLE_IDENTITY_ALREADY_LINKED",
+        message: "Google account is already connected",
+      }) ?? err
+    );
   }
 
   await publishOAuthLinkedIdentityEmail({

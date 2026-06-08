@@ -2,8 +2,7 @@ import type { MutationResolvers } from "@generated/resolvers";
 import type { Guestlist, Repositories } from "@runsheet/database";
 import { updateGuestlistInputSchema } from "@runsheet/validation";
 import { diffFields } from "@/core/activity/changes";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
-import { ApiError } from "@/core/errors/api-error";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { recordGuestlistUpdated } from "../activity";
@@ -76,11 +75,11 @@ const updateGuestlist = async (
   try {
     return await repos.guestlists.update(id, patch);
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new ApiError("CONFLICT", "Guestlist already exists", {
-        cause: err,
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      mapUniqueViolation(err, {
+        code: "CONFLICT",
+        message: "Guestlist already exists",
+      }) ?? err
+    );
   }
 };

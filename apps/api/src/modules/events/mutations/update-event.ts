@@ -5,7 +5,7 @@ import {
   updateEventInputSchema,
 } from "@runsheet/validation";
 import { diffFields } from "@/core/activity/changes";
-import { isUniqueViolation, mapPostgresError } from "@/core/db/errors";
+import { mapPostgresError, mapUniqueViolation } from "@/core/db/errors";
 import { throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { recordEventUpdated } from "../activity";
@@ -104,11 +104,14 @@ const updateEventFields = async (
   try {
     return await repos.events.updateFields(eventId, patch);
   } catch (err) {
-    if (patch.slug !== undefined && isUniqueViolation(err)) {
-      throwApiError("SLUG_TAKEN", "Event slug is already in use", {
-        path: ["slug"],
-      });
-    }
-    throw mapPostgresError(err) ?? err;
+    throw (
+      (patch.slug !== undefined
+        ? mapUniqueViolation(err, {
+            code: "SLUG_TAKEN",
+            message: "Event slug is already in use",
+            path: ["slug"],
+          })
+        : mapPostgresError(err)) ?? err
+    );
   }
 };
