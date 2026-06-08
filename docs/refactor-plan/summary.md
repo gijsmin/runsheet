@@ -1,5 +1,15 @@
 # Refactor Plan Summary
 
+> **Second-pass review available.** An independent validation of this audit lives in
+> [`claude-review.md`](claude-review.md), [`claude-validation-matrix.md`](claude-validation-matrix.md),
+> [`claude-missed-opportunities.md`](claude-missed-opportunities.md), and
+> [`claude-prioritized-roadmap.md`](claude-prioritized-roadmap.md). Read it before
+> implementing — notably, **Quick Win #1 (remove `.codex/hooks`) is incorrect**: those
+> hooks are wired via `.codex/hooks.json`; the fix is to register them in `knip.json`,
+> not delete them. The review also adds two net-new high-value security findings
+> (rate-limit `trustProxy`, missing CI supply-chain scanning) and corrects the
+> `terraform` npm dependency claim.
+
 This audit is documentation-only. It records concrete refactor opportunities
 observed in the current repo and does not propose new product behavior or a new
 architecture. It intentionally keeps the existing Runsheet conventions: inline
