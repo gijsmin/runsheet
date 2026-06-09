@@ -61,9 +61,10 @@ export const EditFooter: Story = {
   args: {
     className: "p-3",
     destructive: { label: "Remove assignment", onClick: fn() },
-    secondary: { label: "Save & approve new copy", onClick: fn() },
+    secondary: { label: "Save & approve", onClick: fn() },
     secondaryIcon: <CheckIcon data-icon="inline-start" aria-hidden />,
     primary: { label: "Save", onClick: fn() },
+    primaryIcon: <CheckIcon data-icon="inline-start" aria-hidden />,
   },
   play: async ({ canvas }) => {
     await expect(

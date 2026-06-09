@@ -63,9 +63,9 @@ export const AddingCopy: Story = {
       canvas.getByRole("button", { name: /increase quantity/i }),
     );
     // Adding a copy makes the form dirty (Save enabled) and, with approval
-    // permission, offers the secondary "Save & approve new copy".
+    // permission, offers the secondary "Save & approve".
     await expect(
-      canvas.getByRole("button", { name: /save & approve new copy/i }),
+      canvas.getByRole("button", { name: "Save & approve" }),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
   },

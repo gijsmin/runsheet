@@ -142,7 +142,7 @@ export type AssignedItemGroupRow = {
  * behind it yet.
  */
 export type AssignedItemsCapabilities = {
-  /** Show approve affordances ("Save & approve new copy"). Default false. */
+  /** Show approve affordances ("Save & approve"). Default false. */
   canApproveAssignments: boolean;
   /**
    * Show the approval-lifecycle row actions (approve/decline/revoke/restore)

@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
+import { CalendarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { AssignedItemActions } from "@/modules/attendees/components/assigned-items/assigned-item-actions";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
@@ -67,12 +68,12 @@ export const AssignedItemRow = ({
             {row.item.name}
           </span>
           {dateLabel ? (
-            <>
-              <span className="shrink-0 text-text-4" aria-hidden>
-                ·
-              </span>
-              <span className="shrink-0 text-text-2 text-sm">{dateLabel}</span>
-            </>
+            // v2.5 §7 meta pill: neutral filled chip (theme-aware gray, no
+            // status/category color) + calendar icon to mark the event date.
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-2 bg-foreground/10 py-0.5 pr-2 pl-1.5 font-medium text-or text-text-2">
+              <CalendarIcon className="size-3 text-text-3" aria-hidden />
+              {dateLabel}
+            </span>
           ) : null}
         </span>
         <span className="mt-px block truncate text-[11px] text-text-3">

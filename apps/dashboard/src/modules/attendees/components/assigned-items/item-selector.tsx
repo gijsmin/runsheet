@@ -32,6 +32,11 @@ type ItemSelectorProps = {
    * glyph, name, category chip, and date mode, opening a searchable list.
    */
   variant?: "compact" | "rich" | undefined;
+  /**
+   * Control height for the `compact` variant — `sm` (32px) for dense inline
+   * editors that sit beside a quantity stepper. Ignored by `rich`.
+   */
+  size?: "default" | "sm" | undefined;
 };
 
 /**
@@ -50,6 +55,7 @@ const CompactItemSelector = ({
   onChange,
   disabled = false,
   id,
+  size = "default",
 }: ItemSelectorProps) => {
   const t = useTranslation();
   return (
@@ -64,6 +70,7 @@ const CompactItemSelector = ({
     >
       <ComboboxInput
         id={id}
+        size={size}
         showClear
         showTrigger={false}
         aria-label={t("attendees.items.itemPlaceholder")}
@@ -135,7 +142,7 @@ const RichItemSelector = ({
             aria-label={
               value ? value.name : t("attendees.items.selectItemPlaceholder")
             }
-            className="flex min-h-15 w-full items-center gap-3 rounded-lg border border-border-2 bg-background px-3 py-2.5 text-left transition-colors hover:border-border-3 disabled:opacity-50 data-[popup-open]:border-brand/50"
+            className="flex min-h-13 w-full items-center gap-3 rounded-lg border border-border-2 bg-background px-3 py-2 text-left transition-colors hover:border-border-3 disabled:opacity-50 data-[popup-open]:border-brand/50"
           />
         }
       >
@@ -144,7 +151,7 @@ const RichItemSelector = ({
             <AssignedItemGlyph
               icon={value.icon}
               color={value.color}
-              size={40}
+              size={30}
               className="rounded-xl"
             />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">

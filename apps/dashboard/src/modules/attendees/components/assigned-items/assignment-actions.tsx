@@ -24,6 +24,7 @@ export const AssignmentActions = ({
   secondary,
   secondaryIcon,
   primary,
+  primaryIcon,
 }: {
   /** Container styling (the composer adds a top border; the inline editor a margin). */
   className?: string | undefined;
@@ -33,6 +34,7 @@ export const AssignmentActions = ({
   secondary?: ActionSpec | undefined;
   secondaryIcon?: ReactNode | undefined;
   primary: ActionSpec;
+  primaryIcon?: ReactNode | undefined;
 }) => (
   <div className={cn("flex items-center gap-2", className)}>
     {destructive ? (
@@ -76,6 +78,7 @@ export const AssignmentActions = ({
       disabled={busy || primary.disabled}
       onClick={primary.onClick}
     >
+      {primaryIcon}
       {primary.label}
     </Button>
   </div>

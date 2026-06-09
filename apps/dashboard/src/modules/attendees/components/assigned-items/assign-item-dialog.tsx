@@ -29,7 +29,10 @@ import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestr
 import { resolveNewCopyStatus } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
 
-/** Small field label above each composer section. */
+/**
+ * Small uppercase field label above each composer section — the same idiom as
+ * the create-attendee pane and the inline edit form (`text-or`, tracked, muted).
+ */
 const FieldLabel = ({
   children,
   className,
@@ -37,7 +40,12 @@ const FieldLabel = ({
   children: ReactNode;
   className?: string | undefined;
 }) => (
-  <span className={cn("font-medium text-sm text-text-2", className)}>
+  <span
+    className={cn(
+      "text-or font-medium uppercase tracking-[0.06em] text-text-3",
+      className,
+    )}
+  >
     {children}
   </span>
 );
@@ -264,7 +272,7 @@ export const AssignItemDialog = ({
                 onChange={setQuantity}
                 disabled={busy}
                 size="sm"
-                className="w-[11.5rem]"
+                className="w-[7.5rem]"
               />
             </div>
           </>
@@ -299,7 +307,7 @@ export const AssignItemDialog = ({
                 <div className="flex items-baseline gap-1.5">
                   <FieldLabel>{t("attendees.items.quantityLabel")}</FieldLabel>
                   {hasMultipleDates ? (
-                    <span className="text-sm text-text-3">
+                    <span className="text-or text-text-3">
                       · {t("attendees.items.appliesEachDateSuffix")}
                     </span>
                   ) : null}
@@ -309,7 +317,8 @@ export const AssignItemDialog = ({
                   min={1}
                   onChange={setQuantity}
                   disabled={busy}
-                  className="w-[11.5rem]"
+                  size="sm"
+                  className="w-[7.5rem]"
                 />
               </div>
               {datesSection}

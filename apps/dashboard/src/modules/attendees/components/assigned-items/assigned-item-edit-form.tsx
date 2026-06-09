@@ -1,7 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { CheckIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { AssignmentActions } from "@/modules/attendees/components/assigned-items/assignment-actions";
 import { EventDateSelectorSingle } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import { ItemSelector } from "@/modules/attendees/components/assigned-items/item-selector";
@@ -25,34 +24,17 @@ export type EditSubmit = {
 };
 
 /**
- * Label + control row. Desktop uses a fixed label column; mobile stacks the
- * label above a full-width control so the item selector is not squeezed.
+ * Compact uppercase field label, matching the create-attendee pane
+ * (`create-pane-identity-section`). Rendered above its control, not inline.
  */
-const FieldRow = ({
-  label,
-  isMobile,
-  children,
-}: {
-  label: string;
-  isMobile: boolean;
-  children: ReactNode;
-}) =>
-  isMobile ? (
-    <div className="grid gap-1.5">
-      <span className="text-[11px] text-text-3">{label}</span>
-      {children}
-    </div>
-  ) : (
-    <div className="grid grid-cols-[65px_minmax(0,1fr)] items-center gap-x-4 gap-y-1">
-      <span className="text-[11px] text-text-3">{label}</span>
-      <div>{children}</div>
-    </div>
-  );
+const FIELD_LABEL_CLASS =
+  "text-or font-medium uppercase tracking-[0.06em] text-text-3";
 
 /**
  * Inline edit form for a single grouped assignment (matches `items-tab.edit` /
- * `add-date`). Quantity stepper + item selector on one row, an adaptive date
- * control, and Cancel / Save / (gated) Save & approve. Only the controls needed
+ * `add-date`). Item selector + a narrow, secondary quantity stepper on one row
+ * under a stacked label, an adaptive date control, and Cancel / Save / (gated)
+ * Save & approve. Only the controls needed
  * to make the change — the resulting status shows in the item row after saving.
  * Computes the delta for the Save-enabled / approve gating but defers mutations
  * to `onSubmit`.
@@ -82,6 +64,9 @@ export const AssignedItemEditForm = ({
 }) => {
   const t = useTranslation();
   const isMobile = layout === "mobile";
+  const groupId = useId();
+  const assignmentLabelId = `${groupId}-assignment`;
+  const dateLabelId = `${groupId}-date`;
 
   const currentItemOption = useMemo<AssignableItemOption>(() => {
     const match = eligibleItems.find((item) => item.id === row.item.id);
@@ -167,10 +152,13 @@ export const AssignedItemEditForm = ({
       min={0}
       onChange={setQuantity}
       disabled={busy}
+      size="sm"
+      className="w-[6.5rem]"
     />
   );
   const itemSelectorEl = (
     <ItemSelector
+      size="sm"
       items={eligibleItems}
       value={selectedItem}
       disabled={busy}
@@ -188,42 +176,36 @@ export const AssignedItemEditForm = ({
   );
 
   return (
-    <div
-      className={
-        isMobile
-          ? "border-border-1 border-b bg-surface px-4 py-3"
-          : "border-border-1 border-b bg-surface px-4 py-3.5"
-      }
-    >
-      <div className="grid gap-2.5">
-        <FieldRow
-          label={t("attendees.items.assignmentLabel")}
-          isMobile={isMobile}
+    <div className="border-border-1 border-b bg-surface px-4 py-3.5">
+      <div className="grid gap-4">
+        {/* ASSIGNMENT — the item selector (primary, fills the row) and a narrow,
+            secondary quantity stepper share one row; the label sits above, the
+            same stacked rhythm as the create-attendee pane. */}
+        <div
+          role="group"
+          aria-labelledby={assignmentLabelId}
+          className="grid gap-1.5"
         >
-          <div
-            className={
-              isMobile
-                ? "flex flex-col items-start gap-2"
-                : "flex items-center gap-2"
-            }
-          >
-            {isMobile ? (
-              <div className="w-full">{itemSelectorEl}</div>
-            ) : (
-              <>
-                {stepperEl}
-                <div className="min-w-0 flex-1">{itemSelectorEl}</div>
-              </>
-            )}
-            {isMobile ? stepperEl : null}
+          <span id={assignmentLabelId} className={FIELD_LABEL_CLASS}>
+            {t("attendees.items.assignmentLabel")}
+          </span>
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">{itemSelectorEl}</div>
+            {stepperEl}
           </div>
-        </FieldRow>
+        </div>
 
+        {/* DATE — same label-above-control rhythm; chips are the shared create-flow
+            control (EventDateSelectorSingle). */}
         {selectedItem.supportsDates && dateOptions.length > 0 ? (
-          <FieldRow
-            label={t("attendees.items.dateFieldLabel")}
-            isMobile={isMobile}
+          <div
+            role="group"
+            aria-labelledby={dateLabelId}
+            className="grid gap-1.5"
           >
+            <span id={dateLabelId} className={FIELD_LABEL_CLASS}>
+              {t("attendees.items.dateFieldLabel")}
+            </span>
             <EventDateSelectorSingle
               dates={dateOptions}
               ranges={ranges}
@@ -232,19 +214,19 @@ export const AssignedItemEditForm = ({
               onChange={setSelectedDateId}
             />
             {dateState.error === "dateRequired" ? (
-              <p className="mt-1 text-[11px] text-status-red-fg">
+              <p className="text-[11px] text-status-red-fg">
                 {t("attendees.items.errors.dateRequired")}
               </p>
             ) : null}
-          </FieldRow>
+          </div>
         ) : null}
       </div>
 
-      {/* Shared footer cluster. "Save & approve new copy" stays desktop-only —
+      {/* Shared footer cluster. "Save & approve" stays desktop-only —
           the mobile sheet keeps Remove · Cancel · Save (per design); approval is
           capability-gated off in production regardless. */}
       <AssignmentActions
-        className="mt-3"
+        className="mt-4"
         busy={busy}
         destructive={{
           label: isMobile
@@ -256,16 +238,14 @@ export const AssignedItemEditForm = ({
         secondary={
           showApproveNew && !isMobile
             ? {
-                label:
-                  delta.addedCount > 1
-                    ? t("attendees.items.saveApproveNewPlural")
-                    : t("attendees.items.saveApproveNew"),
+                label: t("attendees.items.saveApproveNew"),
                 onClick: () => submit("saveAndApproveNew"),
                 disabled: dateState.error !== null,
               }
             : undefined
         }
         secondaryIcon={<CheckIcon data-icon="inline-start" aria-hidden />}
+        primaryIcon={<CheckIcon data-icon="inline-start" aria-hidden />}
         primary={{
           label: t("attendees.items.save"),
           onClick: () => submit("save"),
