@@ -1,7 +1,7 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
-import { ChevronRightIcon, DownloadIcon } from "lucide-react";
+import { ChevronRightIcon, DownloadIcon, InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { AssignedItemAllocationChips } from "@/modules/attendees/components/assigned-items/assigned-item-allocation-chips";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
@@ -162,6 +162,18 @@ export const AssignedItemGroupRowView = ({
               <DownloadIcon className="size-4" aria-hidden />
             </Button>
           ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t("attendees.items.inspectAria", {
+              name: row.item.name,
+            })}
+            className="size-7 text-text-3 hover:text-foreground"
+            onClick={onOpenDetails}
+          >
+            <InfoIcon className="size-4" aria-hidden />
+          </Button>
           <AssignedItemGroupActionsMenu
             itemName={row.item.name}
             onViewDetails={onOpenDetails}

@@ -214,9 +214,11 @@ export const attendees = {
       "Cannot reduce below {count} because {count} are already issued.",
     editorUnsaved: "Unsaved changes may require review",
     editorResolve: "Resolve the issue above to save",
+    editorClean: "No unsaved changes",
     cancelChanges: "Cancel changes",
     saveChanges: "Save changes",
     close: "Close",
+    done: "Done",
     removeAll: "Remove all",
     // Remove-all confirmation.
     removeAllTitle: "Remove all {name}?",

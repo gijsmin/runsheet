@@ -40,22 +40,31 @@ export const AssignedItemsSummaryLine = ({
         <>
           {" "}
           ·{" "}
-          <BoldFirst
-            text={t("attendees.items.summary.pendingReview", {
-              count: summary.pendingReview,
-            })}
-          />
+          <span className="text-status-yellow-fg">
+            <BoldFirst
+              text={t("attendees.items.summary.pendingReview", {
+                count: summary.pendingReview,
+              })}
+              tone="text-status-yellow-fg"
+            />
+          </span>
         </>
       ) : null}
     </span>
   );
 };
 
-const BoldFirst = ({ text }: { text: string }) => {
+const BoldFirst = ({
+  text,
+  tone = "text-text-2",
+}: {
+  text: string;
+  tone?: string;
+}) => {
   const [first, ...rest] = text.split(" ");
   return (
     <>
-      <b className="font-semibold text-text-2">{first}</b> {rest.join(" ")}
+      <b className={`font-semibold ${tone}`}>{first}</b> {rest.join(" ")}
     </>
   );
 };

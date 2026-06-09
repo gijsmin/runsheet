@@ -68,6 +68,10 @@ export const GroupedDefault: Story = {
     await expect(canvas.getByText("Meal voucher")).toBeInTheDocument();
     await expect(canvas.getByText("Backstage Wristband")).toBeInTheDocument();
     await expect(canvas.getByText("14 of 17 issued")).toBeInTheDocument();
+    // Dedicated per-row info icon (promoted out of the ⋯ menu).
+    await expect(
+      canvas.getByRole("button", { name: /view meal voucher details/i }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -126,6 +130,11 @@ export const ExpandedDateSpecific: Story = {
     await expandMealVoucher(canvas);
     await expect(await canvas.findByText("Mon Jun 22")).toBeInTheDocument();
     await expect(canvas.getByText("Sat Jun 20")).toBeInTheDocument();
+    // Clean-state editor footer: "Done" + "No unsaved changes" caption.
+    await expect(
+      canvas.getByRole("button", { name: "Done" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("No unsaved changes")).toBeInTheDocument();
   },
 };
 

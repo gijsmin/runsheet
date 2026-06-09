@@ -159,10 +159,10 @@ export const AssignedItemExpandedEditor = ({
           text: t("attendees.items.editorUnsaved"),
           tone: "text-status-yellow-fg",
         }
-      : null;
+      : { text: t("attendees.items.editorClean"), tone: "text-text-3" };
 
   return (
-    <div className="border-border-1 border-b bg-surface">
+    <div className="border-border-1 border-b border-l-2 border-l-brand bg-surface">
       <div>
         {visibleRows.map((item) => (
           <AllocationRow
@@ -213,13 +213,9 @@ export const AssignedItemExpandedEditor = ({
             >
               {t("attendees.items.removeAll")}
             </Button>
-            {footerNote ? (
-              <span
-                className={cn("text-[11px] leading-tight", footerNote.tone)}
-              >
-                {footerNote.text}
-              </span>
-            ) : null}
+            <span className={cn("text-[11px] leading-tight", footerNote.tone)}>
+              {footerNote.text}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             {anyDirty ? (
@@ -250,7 +246,7 @@ export const AssignedItemExpandedEditor = ({
                 size="sm"
                 onClick={onClose}
               >
-                {t("attendees.items.close")}
+                {t("attendees.items.done")}
               </Button>
             )}
           </div>
