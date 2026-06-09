@@ -39,7 +39,7 @@ describe("computeAssignedItemsSummary", () => {
     ...overrides,
   });
 
-  it("counts accreditation types and assigned totals over the full grouped set", () => {
+  it("counts item types and assigned totals over the full grouped set", () => {
     const groups = groupAssignedItems([
       make("a1", "ticket", "APPROVED", "d1"),
       make("a2", "ticket", "APPROVED", "d1"),

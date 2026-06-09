@@ -54,7 +54,9 @@ export const AssignedItemExpandedEditor = ({
 }) => {
   const t = useTranslation();
   const isMobile = density === "mobile";
-  const rows = getExpandedAllocationRows(row, timezone);
+  const rows = getExpandedAllocationRows(row, timezone, {
+    issuingEnabled: capabilities.issuingEnabled,
+  });
   const counts = getRemovableCounts(row);
 
   const [edits, setEdits] = useState<Map<string, number>>(new Map());

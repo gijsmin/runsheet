@@ -83,6 +83,8 @@ export type ExpandedAllocationRow = {
   isDateSpecific: boolean;
   /** Date label, or `null` for the not-date-specific row (shown as "Quantity"). */
   dateLabel: string | null;
+  /** Event-date start (ISO) for chronological ordering; null for non-date. */
+  startsAt: string | null;
   /** Context-derived status (MIXED when copies differ). */
   status: AssignedItemGroupStatus;
   /** True when any copy on this date is pending review. */
@@ -97,22 +99,46 @@ export type ExpandedAllocationRow = {
   records: AssignedItemCopy[];
 };
 
-const allocationRank = (row: ExpandedAllocationRow): number =>
-  row.hasPending ? 0 : row.issued === 0 ? 1 : 2;
+/**
+ * Operational priority bucket: pending review → not issued → partially issued
+ * → fully issued. Lower sorts first.
+ */
+const allocationRank = (row: ExpandedAllocationRow): number => {
+  if (row.hasPending) return 0;
+  if (row.issued === 0) return 1;
+  if (row.issued < row.quantity) return 2;
+  return 3;
+};
+
+const compareStartsAt = (
+  a: ExpandedAllocationRow,
+  b: ExpandedAllocationRow,
+): number => {
+  if (a.startsAt && b.startsAt) {
+    return a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0;
+  }
+  if (a.startsAt) return -1;
+  if (b.startsAt) return 1;
+  return 0;
+};
 
 /**
- * Editor rows for one group, sorted **exceptions-first** (pending → not issued
- * → issued), then chronologically within each bucket (the incoming context
- * order is already chronological, and the sort is stable).
+ * Editor rows for one group, sorted by **operational priority** (pending → not
+ * issued → partially issued → fully issued), then by date ascending within each
+ * bucket. When `issuingEnabled` is false (production), issued/locked are
+ * neutralized so no rows lock and no issued affordances appear — matching the
+ * production gate even if the data carries mock issue info.
  */
 export const getExpandedAllocationRows = (
   row: AssignedItemGroupRow,
   timezone: string,
+  options?: { issuingEnabled?: boolean | undefined },
 ): ExpandedAllocationRow[] => {
+  const issuingEnabled = options?.issuingEnabled ?? true;
   const rows = row.contexts.map((context): ExpandedAllocationRow => {
     const records = contextCopies(context);
     const quantity = context.totalAssigned;
-    const issued = context.totalIssued;
+    const issued = issuingEnabled ? context.totalIssued : 0;
     const status = getGroupStatus(records);
     const locked = issued > 0 && issued >= quantity;
     return {
@@ -120,17 +146,20 @@ export const getExpandedAllocationRows = (
       contextId: context.contextId,
       isDateSpecific: context.contextId !== null,
       dateLabel: getAllocationChipLabel(context, timezone),
+      startsAt: context.eventDate?.startsAt ?? null,
       status,
       hasPending: records.some((copy) => copy.status === "PENDING"),
       quantity,
       issued,
-      issuedDataAvailable: row.issuedDataAvailable,
+      issuedDataAvailable: issuingEnabled && row.issuedDataAvailable,
       locked,
       editable: !locked && status !== "DECLINED" && status !== "REVOKED",
       records,
     };
   });
-  return rows.sort((a, b) => allocationRank(a) - allocationRank(b));
+  return rows.sort(
+    (a, b) => allocationRank(a) - allocationRank(b) || compareStartsAt(a, b),
+  );
 };
 
 /** Right-rail status display for a collapsed group row. */

@@ -2,9 +2,9 @@ import { useTranslation } from "@runsheet/i18n";
 import type { AssignedItemsSummary } from "@/modules/attendees/lib/assigned-items-types";
 
 /**
- * "4 accreditation types · 15 assigned" or
- * "Showing 3 of 4 accreditation types · 8 of 15 assigned" — bold leading
- * counts. Pending review is hidden when zero.
+ * "4 item types · 15 assigned" or
+ * "Showing 3 of 4 item types · 8 of 15 assigned" — bold leading counts.
+ * Pending review is hidden when zero.
  */
 export const AssignedItemsSummaryLine = ({
   summary,
@@ -19,7 +19,7 @@ export const AssignedItemsSummaryLine = ({
         visible: summary.visibleTypes,
         total: summary.totalTypes,
       })
-    : t("attendees.items.summary.accreditationTypes", {
+    : t("attendees.items.summary.itemTypes", {
         count: summary.totalTypes,
       });
   const assignedText = summary.filtered

@@ -47,6 +47,8 @@ export const AssignedItemGroupActionsMenu = ({
           {t("attendees.items.viewHistory")}
         </DropdownMenuItem>
         {onViewActivity ? (
+          // TODO: opens the attendee Activity tab UNFILTERED. Scope it to this
+          // item once the backend supports item-level activity filtering.
           <DropdownMenuItem onClick={onViewActivity}>
             {t("attendees.items.viewActivity")}
           </DropdownMenuItem>

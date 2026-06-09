@@ -6,8 +6,8 @@ import type {
 
 /**
  * Counts behind the Items-tab summary line:
- * "4 accreditation types · 15 assigned" or
- * "Showing 3 of 4 accreditation types · 8 of 15 assigned".
+ * "4 item types · 15 assigned" or
+ * "Showing 3 of 4 item types · 8 of 15 assigned".
  */
 export const getAssignedItemsSummary = (
   allGroups: readonly AssignedItemGroupRow[],

@@ -158,7 +158,7 @@ export const attendees = {
       showing: "Showing",
       assignedItems: "{count} assigned items",
       totalAssigned: "{count} total assigned",
-      accreditationTypes: "{count} item types",
+      itemTypes: "{count} item types",
       assigned: "{count} assigned",
       filteredTypes: "{visible} of {total} item types",
       filteredAssigned: "{visible} of {total} assigned",

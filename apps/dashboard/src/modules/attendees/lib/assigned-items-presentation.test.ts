@@ -143,13 +143,52 @@ describe("getCollapsedChips", () => {
 });
 
 describe("getExpandedAllocationRows", () => {
-  it("orders rows exceptions-first: pending → not issued → issued", () => {
+  it("orders rows by operational priority then date", () => {
     const group = mixedFulfilmentGroup();
     if (!group) throw new Error("expected group");
     const rows = getExpandedAllocationRows(group, TZ);
     expect(rows.map((row) => row.contextId)).toEqual(["d21", "d20", "d19"]);
     expect(rows[0]?.hasPending).toBe(true);
     expect(rows[2]?.issued).toBe(1);
+  });
+
+  it("sorts partially-issued before fully-issued (pending → none → partial → full)", () => {
+    const mealOn = (id: string, startsAt: string) => ({
+      id,
+      item: item("meal", "Meal voucher", "Meal"),
+      eventDate: date(id, startsAt, id),
+    });
+    const group = groupAssignedItems([
+      // d-full: 1 copy, issued (fully issued)
+      copy({
+        ...mealOn("d-full", "2026-06-19T12:00:00.000Z"),
+        id: "f1",
+        issue,
+      }),
+      // d-partial: 2 copies, 1 issued (partial)
+      copy({
+        ...mealOn("d-part", "2026-06-20T12:00:00.000Z"),
+        id: "p1",
+        issue,
+      }),
+      copy({ ...mealOn("d-part", "2026-06-20T12:00:00.000Z"), id: "p2" }),
+      // d-open: 1 copy, not issued
+      copy({ ...mealOn("d-open", "2026-06-21T12:00:00.000Z"), id: "o1" }),
+      // d-pending: 1 copy, pending
+      copy({
+        ...mealOn("d-pend", "2026-06-22T12:00:00.000Z"),
+        id: "pd1",
+        status: "PENDING",
+      }),
+    ])[0];
+    if (!group) throw new Error("expected group");
+    const rows = getExpandedAllocationRows(group, TZ);
+    expect(rows.map((row) => row.contextId)).toEqual([
+      "d-pend",
+      "d-open",
+      "d-part",
+      "d-full",
+    ]);
   });
 
   it("locks fully-issued rows and leaves them non-editable", () => {

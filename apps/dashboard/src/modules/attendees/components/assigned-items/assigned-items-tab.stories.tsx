@@ -233,10 +233,31 @@ export const RowMoreMenu: Story = {
 
 /** Production capabilities: issuing/download gated off — no issued sublines,
  *  no download icons, no locked rows. */
+/**
+ * Visual regression for production capabilities OFF: no issued summaries, no
+ * download icons, and — once expanded — no locked rows or disabled-stepper
+ * placeholders (every editable date keeps a live stepper).
+ */
 export const ProductionGated: Story = {
   args: { capabilities: PRODUCTION_CAPABILITIES },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Meal voucher")).toBeInTheDocument();
+    // No issued summaries anywhere.
     await expect(canvas.queryByText("14 of 17 issued")).toBeNull();
+    await expect(canvas.queryByText("All issued")).toBeNull();
+    await expect(canvas.queryByText("Not issued")).toBeNull();
+    // No download affordances.
+    await expect(
+      canvas.queryByRole("button", { name: /download/i }),
+    ).toBeNull();
+    // Expanded editor: no locked rows, live steppers, no guard/issued labels.
+    await expandMealVoucher(canvas);
+    await expect(
+      await canvas.findByText("Show 9 more dates · 17 total"),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText("Locked")).toBeNull();
+    await expect(
+      canvas.getAllByLabelText("Increase quantity").length,
+    ).toBeGreaterThan(0);
   },
 };
