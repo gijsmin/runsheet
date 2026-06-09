@@ -15,6 +15,10 @@ import {
   approvalIntentForStatus,
   computeAssignmentDelta,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
+import {
+  planAllocationSave,
+  removableCopyIds,
+} from "@/modules/attendees/lib/assigned-items-presentation";
 import type {
   AssignedItemGroupRow,
   AssignedItemVariant,
@@ -84,13 +88,18 @@ export const useAssignedItemsActions = ({
   );
 
   const run = useCallback(
-    async (operation: () => Promise<void>, successKey: SuccessKey) => {
+    async (
+      operation: () => Promise<void>,
+      successKey: SuccessKey,
+    ): Promise<boolean> => {
       setBusy(true);
       try {
         await operation();
         toast.success(t(`attendees.items.${successKey}`));
+        return true;
       } catch (error) {
         toast.error(t(mapAssignedItemMutationErrorKey(error)));
+        return false;
       } finally {
         setBusy(false);
         onChanged();
@@ -143,6 +152,45 @@ export const useAssignedItemsActions = ({
         () => runRemove(row.copies.map((copy) => copy.id)),
         "removeSuccess",
       );
+    },
+    [run, runRemove],
+  );
+
+  /**
+   * Persists the inline allocation editor's per-date quantities as one
+   * operation: each changed date is turned into add/remove specs via
+   * {@link planAllocationSave} (real `assignItem` / `removeAssignedItem`).
+   * Resolves `true` on success so the editor can collapse only when saved.
+   */
+  const saveAllocationQuantities = useCallback(
+    (
+      row: AssignedItemGroupRow,
+      desiredByContextKey: ReadonlyMap<string, number>,
+    ): Promise<boolean> => {
+      const plan = planAllocationSave(row, desiredByContextKey, {
+        approvalEnabled,
+      });
+      if (plan.toAssign.length === 0 && plan.toRemove.length === 0) {
+        return Promise.resolve(true);
+      }
+      return run(async () => {
+        await runRemove(plan.toRemove.map((removal) => removal.id));
+        await runAssign(plan.toAssign);
+      }, "updateSuccess");
+    },
+    [approvalEnabled, run, runAssign, runRemove],
+  );
+
+  /**
+   * Removes every removable (unissued) copy in a group — backs both the
+   * editor's "Remove all" and the row menu's "Remove unissued". Issued copies
+   * are protected (none exist in production).
+   */
+  const removeAllRemovable = useCallback(
+    (row: AssignedItemGroupRow): Promise<boolean> => {
+      const ids = removableCopyIds(row);
+      if (ids.length === 0) return Promise.resolve(true);
+      return run(() => runRemove(ids), "removeSuccess");
     },
     [run, runRemove],
   );
@@ -311,6 +359,8 @@ export const useAssignedItemsActions = ({
     assign,
     editAssignment,
     removeGroup,
+    saveAllocationQuantities,
+    removeAllRemovable,
     approveGroup,
     declineGroup,
     revokeGroup,

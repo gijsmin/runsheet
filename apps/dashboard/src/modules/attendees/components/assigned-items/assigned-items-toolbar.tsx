@@ -15,7 +15,10 @@ import {
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { AssignedItemsSummaryLine } from "@/modules/attendees/components/assigned-items/assigned-items-summary-line";
-import { ASSIGNED_ITEM_FILTER_CHIPS } from "@/modules/attendees/lib/assigned-items-constants";
+import {
+  ASSIGNED_ITEM_FILTER_CHIPS,
+  ASSIGNED_ITEM_MORE_FILTERS,
+} from "@/modules/attendees/lib/assigned-items-constants";
 import type {
   AssignedItemsFilter,
   AssignedItemsFilterKey,
@@ -108,10 +111,9 @@ export const AssignedItemsToolbar = ({
         />
 
         <MoreFilterMenu
-          revokedActive={filter.status === "revoked"}
-          onToggleRevoked={() =>
-            setStatus(filter.status === "revoked" ? "all" : "revoked")
-          }
+          status={filter.status}
+          showIssuedChip={showIssuedChip}
+          onStatusChange={setStatus}
         />
       </div>
 
@@ -235,20 +237,32 @@ const DateFilterChip = ({
 };
 
 const MoreFilterMenu = ({
-  revokedActive,
-  onToggleRevoked,
+  status,
+  showIssuedChip,
+  onStatusChange,
 }: {
-  revokedActive: boolean;
-  onToggleRevoked: () => void;
+  status: AssignedItemsFilterKey;
+  showIssuedChip: boolean;
+  onStatusChange: (status: AssignedItemsFilterKey) => void;
 }) => {
   const t = useTranslation();
+  const filters = ASSIGNED_ITEM_MORE_FILTERS.filter(
+    (filter) => filter.key !== "issued" || showIssuedChip,
+  );
+  const active = filters.some((filter) => filter.key === status);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <button
             type="button"
-            className="inline-flex h-6 items-center gap-1 rounded-full border border-border-2 bg-background px-[9px] font-medium text-[11px] text-text-2 transition-colors hover:bg-hover"
+            aria-pressed={active}
+            className={cn(
+              "inline-flex h-6 items-center gap-1 rounded-full border px-[9px] font-medium text-[11px] transition-colors",
+              active
+                ? "border-foreground bg-foreground text-background"
+                : "border-border-2 bg-background text-text-2 hover:bg-hover",
+            )}
           />
         }
       >
@@ -256,12 +270,17 @@ const MoreFilterMenu = ({
         <ChevronDownIcon className="size-2.5 opacity-60" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuCheckboxItem
-          checked={revokedActive}
-          onCheckedChange={onToggleRevoked}
-        >
-          {t("attendees.items.status.revoked")}
-        </DropdownMenuCheckboxItem>
+        {filters.map((filter) => (
+          <DropdownMenuCheckboxItem
+            key={filter.key}
+            checked={status === filter.key}
+            onCheckedChange={(checked) =>
+              onStatusChange(checked ? filter.key : "all")
+            }
+          >
+            {t(filter.labelKey as TranslationKey)}
+          </DropdownMenuCheckboxItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

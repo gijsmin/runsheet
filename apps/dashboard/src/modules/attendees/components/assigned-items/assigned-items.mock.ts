@@ -33,7 +33,16 @@ export const MOCK_EVENT_DATES: EventDateOption[] = [
   { id: "d-weekend", label: "Weekend" },
   { id: "d-sat", label: "Sat Jun 20", sublabel: "Saturday" },
   { id: "d-sun", label: "Sun Jun 21", sublabel: "Sunday" },
+  { id: "d-mon", label: "Mon Jun 22", sublabel: "Monday" },
 ];
+
+/** Distinct start times so contexts sort chronologically (chip + editor order). */
+const DATE_STARTS: Record<string, string> = {
+  "d-weekend": "2026-06-19T12:00:00.000Z",
+  "d-sat": "2026-06-20T12:00:00.000Z",
+  "d-sun": "2026-06-21T12:00:00.000Z",
+  "d-mon": "2026-06-22T12:00:00.000Z",
+};
 
 const SATSUN: EventDateOption[] = [
   { id: "d-sat", label: "Sat Jun 20", sublabel: "Saturday" },
@@ -129,11 +138,12 @@ const dateById = (id: string | null): GroupableAssignedItem["eventDate"] => {
   if (!id) return null;
   const found = MOCK_EVENT_DATES.find((date) => date.id === id);
   if (!found) return null;
+  const startsAt = DATE_STARTS[found.id] ?? "2026-06-20T12:00:00.000Z";
   return {
     id: found.id,
     name: found.label,
-    startsAt: "2026-06-20T12:00:00.000Z",
-    endsAt: "2026-06-20T23:00:00.000Z",
+    startsAt,
+    endsAt: null,
   };
 };
 
@@ -490,4 +500,167 @@ export const MOCK_20_DATE_ITEMS: GroupableAssignedItem[] = [
     count: 1,
     issued: true,
   }),
+];
+
+// --- Design-refresh Items-tab fixtures (grouped row + inline editor) ---
+
+const pad = (value: number): string => String(value).padStart(2, "0");
+
+/** Meal voucher across 17 dates, first 14 issued — matches items-list(-many).png. */
+const MEAL_VOUCHER_17: GroupableAssignedItem[] = Array.from(
+  { length: 17 },
+  (_, index) => {
+    seq += 1;
+    const day = index + 1;
+    const issued = index < 14;
+    return {
+      id: `mv-${seq}`,
+      status: "APPROVED",
+      createdAt: "2026-06-14T10:00:00.000Z",
+      updatedAt: issued ? ISSUE.issuedAt : "2026-06-14T10:00:00.000Z",
+      assignedByName: "Jules R.",
+      deletedAt: null,
+      issue: issued ? { ...ISSUE } : null,
+      downloadable: { available: true },
+      item: {
+        id: "i-meal",
+        name: "Meal voucher",
+        category: "Meal",
+        description: "Catering deck",
+        icon: "meal",
+        color: "#00B86C",
+      },
+      eventDate: {
+        id: `mv-d${day}`,
+        name: `Jun ${day}`,
+        startsAt: `2026-06-${pad(day)}T12:00:00.000Z`,
+        endsAt: null,
+      },
+    } satisfies GroupableAssignedItem;
+  },
+);
+
+const crewTshirts = (count: number): GroupableAssignedItem[] =>
+  Array.from({ length: count }, () => {
+    seq += 1;
+    return {
+      id: `crew-${seq}`,
+      status: "APPROVED",
+      createdAt: "2026-06-14T10:00:00.000Z",
+      updatedAt: "2026-06-14T10:00:00.000Z",
+      assignedByName: "Jules R.",
+      deletedAt: null,
+      issue: null,
+      downloadable: null,
+      item: {
+        id: "i-crew",
+        name: "Crew T-shirt",
+        category: "Apparel",
+        description: "Size M",
+        icon: "shirt",
+        color: "#9333EA",
+      },
+      eventDate: null,
+    } satisfies GroupableAssignedItem;
+  });
+
+/** The six-row design list (items-list.png): a 17-date Meal voucher (14 issued),
+ *  weekend ticket + parking (all issued), two not-date-specific items, and a
+ *  pending Backstage Wristband. */
+export const MOCK_TAB_ITEMS: GroupableAssignedItem[] = [
+  ...MEAL_VOUCHER_17,
+  ...copies({
+    itemId: "i-weekend-ticket",
+    dateId: "d-weekend",
+    count: 2,
+    issued: true,
+    downloadable: true,
+  }),
+  ...copies({
+    itemId: "i-parking",
+    dateId: "d-weekend",
+    count: 1,
+    issued: true,
+    downloadable: true,
+    assignedByName: "Jules R.",
+  }),
+  ...copies({
+    itemId: "i-vip-band",
+    dateId: null,
+    count: 1,
+    assignedByName: "Jules R.",
+  }),
+  ...crewTshirts(2),
+  ...copies({
+    itemId: "i-backstage",
+    dateId: "d-sun",
+    count: 1,
+    status: "PENDING",
+    assignedByName: "Jules R.",
+  }),
+];
+
+/** Editor-focused Meal voucher — Sat fully issued (locked), Sun partially issued
+ *  (drives the guard / unsaved stories), Mon open — plus a couple of context
+ *  rows. */
+export const MOCK_TAB_EDITOR_ITEMS: GroupableAssignedItem[] = [
+  ...copies({
+    itemId: "i-weekend-ticket",
+    dateId: "d-weekend",
+    count: 2,
+    issued: true,
+  }),
+  ...copies({ itemId: "i-meal", dateId: "d-sat", count: 2, issued: true }),
+  ...copies({ itemId: "i-meal", dateId: "d-sun", count: 2, issued: true }),
+  ...copies({ itemId: "i-meal", dateId: "d-sun", count: 1, issued: false }),
+  ...copies({ itemId: "i-meal", dateId: "d-mon", count: 2, issued: false }),
+  ...copies({
+    itemId: "i-backstage",
+    dateId: "d-sun",
+    count: 1,
+    status: "PENDING",
+  }),
+];
+
+const mealCopy = (args: {
+  day: number;
+  status?: AssignedItemStatus;
+  issued?: boolean;
+}): GroupableAssignedItem => {
+  seq += 1;
+  return {
+    id: `mx-${seq}`,
+    status: args.status ?? "APPROVED",
+    createdAt: "2026-06-14T10:00:00.000Z",
+    updatedAt: args.issued ? ISSUE.issuedAt : "2026-06-14T10:00:00.000Z",
+    assignedByName: "Jules R.",
+    deletedAt: null,
+    issue: args.issued ? { ...ISSUE } : null,
+    downloadable: null,
+    item: {
+      id: "i-meal",
+      name: "Meal voucher",
+      category: "Meal",
+      description: "Catering deck",
+      icon: "meal",
+      color: "#00B86C",
+    },
+    eventDate: {
+      id: `mx-d${args.day}`,
+      name: `Jun ${args.day}`,
+      startsAt: `2026-06-${pad(args.day)}T12:00:00.000Z`,
+      endsAt: null,
+    },
+  };
+};
+
+/** Approved + pending Meal voucher across six dates — matches
+ *  row-expanded-mixed-status.png ("1 pending review · 5 approved · 1 pending"). */
+export const MOCK_TAB_MIXED_ITEMS: GroupableAssignedItem[] = [
+  mealCopy({ day: 19, issued: true }),
+  mealCopy({ day: 20, issued: true }),
+  mealCopy({ day: 21, status: "PENDING" }),
+  mealCopy({ day: 22, issued: true }),
+  mealCopy({ day: 23 }),
+  mealCopy({ day: 24, issued: true }),
 ];

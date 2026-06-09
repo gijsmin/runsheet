@@ -3,18 +3,20 @@ import { WORKSPACE_DESKTOP_QUERY } from "@runsheet/ui/components/layout/workspac
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AssignedItemDetailsSheet,
   AssignItemsSheet,
-  EditItemAllocationsSheet,
 } from "@/modules/attendees/components/assigned-items/assigned-item-sheets";
-import { AssignedItemsList } from "@/modules/attendees/components/assigned-items/assigned-items-list";
+import { AssignedItemsEmptyState } from "@/modules/attendees/components/assigned-items/assigned-items-empty";
+import {
+  type AllocationFocus,
+  AssignedItemsList,
+} from "@/modules/attendees/components/assigned-items/assigned-items-list";
 import {
   AssignedItemsToolbar,
   type FilterChipCounts,
 } from "@/modules/attendees/components/assigned-items/assigned-items-toolbar";
-import { AttendeeSectionEmpty } from "@/modules/attendees/components/attendee-section-empty";
 import { filterAssignedItemGroups } from "@/modules/attendees/lib/assigned-items-filtering";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestration";
@@ -24,9 +26,7 @@ import type {
   AssignedItemGroupRow,
   AssignedItemsCapabilities,
   AssignedItemsFilter,
-  AssignedItemVariant,
   EventDateOption,
-  EventDateRangeOption,
   GroupableAssignedItem,
 } from "@/modules/attendees/lib/assigned-items-types";
 
@@ -36,16 +36,11 @@ const EMPTY_FILTER: AssignedItemsFilter = {
   eventDateIds: [],
 };
 
-type VariantEditState = {
-  value: number;
-  saving: boolean;
-  error?: string | null | undefined;
-};
-
 /**
  * Full assigned-items management surface (Items tab): item-first grouped list,
- * nested variants, variant-scoped inline quantity edits, and right-side sheets
- * for assignment, allocation editing, and raw current assignment records.
+ * collapsed allocation chips, and an inline per-date allocation editor with an
+ * explicit save model. Quantity edits / removals reuse the existing
+ * `assignItem` / `removeAssignedItem` mutations through the parent callbacks.
  */
 export const AssignedItemsTab = ({
   assignedItems,
@@ -59,16 +54,13 @@ export const AssignedItemsTab = ({
   attendeeDisplayId,
   busy = false,
   onAssign,
-  onVariantQuantityChange,
-  onApproveVariant,
-  onDeclineVariant,
-  onRevokeVariant,
-  onRevokeGroup,
+  onSaveAllocations,
+  onRemoveAll,
+  onViewActivity,
 }: {
   assignedItems: readonly GroupableAssignedItem[];
   eligibleItems: readonly AssignableItemOption[];
   eventDates: readonly EventDateOption[];
-  ranges?: readonly EventDateRangeOption[] | undefined;
   timezone: string;
   capabilities: AssignedItemsCapabilities;
   approvalEnabled: boolean;
@@ -77,38 +69,25 @@ export const AssignedItemsTab = ({
   attendeeDisplayId?: string | undefined;
   busy?: boolean | undefined;
   onAssign: (specs: AssignSpec[]) => void;
-  onVariantQuantityChange: (
+  onSaveAllocations: (
     row: AssignedItemGroupRow,
-    variant: AssignedItemVariant,
-    quantity: number,
-  ) => Promise<void>;
-  onApproveVariant?: ((variant: AssignedItemVariant) => void) | undefined;
-  onDeclineVariant?: ((variant: AssignedItemVariant) => void) | undefined;
-  onRevokeVariant?: ((variant: AssignedItemVariant) => void) | undefined;
-  onRevokeGroup?: ((row: AssignedItemGroupRow) => void) | undefined;
+    desired: ReadonlyMap<string, number>,
+  ) => Promise<boolean>;
+  onRemoveAll: (row: AssignedItemGroupRow) => Promise<boolean>;
+  onViewActivity?: ((row: AssignedItemGroupRow) => void) | undefined;
 }) => {
   const t = useTranslation();
   const isDesktop = useMediaQuery(WORKSPACE_DESKTOP_QUERY);
+  const density = isDesktop ? "desktop" : "mobile";
   const [filter, setFilter] = useState<AssignedItemsFilter>(EMPTY_FILTER);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
-  const [variantStates, setVariantStates] = useState<
-    Map<string, VariantEditState>
-  >(new Map());
+  const [focus, setFocus] = useState<AllocationFocus | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignInitialItemId, setAssignInitialItemId] = useState<string | null>(
     null,
   );
-  const [editGroup, setEditGroup] = useState<AssignedItemGroupRow | null>(null);
   const [detailsGroup, setDetailsGroup] = useState<AssignedItemGroupRow | null>(
     null,
-  );
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
-  useEffect(
-    () => () => {
-      for (const timer of timers.current.values()) clearTimeout(timer);
-    },
-    [],
   );
 
   const groupedRows = useMemo(
@@ -146,13 +125,19 @@ export const AssignedItemsTab = ({
   const toggleGroup = (row: AssignedItemGroupRow) => {
     setExpandedKeys((current) => {
       const next = new Set(current);
-      if (next.has(row.key)) {
-        next.delete(row.key);
-      } else {
-        next.add(row.key);
-      }
+      if (next.has(row.key)) next.delete(row.key);
+      else next.add(row.key);
       return next;
     });
+  };
+
+  const focusChip = (row: AssignedItemGroupRow, contextId: string) => {
+    setExpandedKeys((current) => new Set(current).add(row.key));
+    setFocus((current) => ({
+      rowKey: row.key,
+      contextKey: contextId,
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
   };
 
   const openAssignSheet = (itemId: string | null = null) => {
@@ -160,46 +145,7 @@ export const AssignedItemsTab = ({
     setAssignOpen(true);
   };
 
-  const handleVariantQuantityChange = (
-    row: AssignedItemGroupRow,
-    variant: AssignedItemVariant,
-    quantity: number,
-  ) => {
-    const timer = timers.current.get(variant.key);
-    if (timer) clearTimeout(timer);
-    setVariantStates((current) => {
-      const next = new Map(current);
-      next.set(variant.key, { value: quantity, saving: true, error: null });
-      return next;
-    });
-    timers.current.set(
-      variant.key,
-      setTimeout(() => {
-        void onVariantQuantityChange(row, variant, quantity)
-          .then(() => {
-            setVariantStates((current) => {
-              const next = new Map(current);
-              next.delete(variant.key);
-              return next;
-            });
-          })
-          .catch((error) => {
-            setVariantStates((current) => {
-              const next = new Map(current);
-              next.set(variant.key, {
-                value: variant.quantity,
-                saving: false,
-                error:
-                  error instanceof Error
-                    ? error.message
-                    : t("attendees.items.updateError"),
-              });
-              return next;
-            });
-          });
-      }, 450),
-    );
-  };
+  const searchActive = filter.search.trim().length > 0;
 
   const toolbar = (
     <AssignedItemsToolbar
@@ -210,98 +156,58 @@ export const AssignedItemsTab = ({
       eventDates={eventDates}
       showIssuedChip={groupedRows.some((group) => group.issuedDataAvailable)}
       showDownloadableChip={capabilities.downloadEnabled}
-      canAssign={canManage}
+      canAssign={canManage && isDesktop}
       onAssign={() => openAssignSheet()}
     />
   );
-
-  if (groupedRows.length === 0) {
-    return (
-      <>
-        {toolbar}
-        <div className="px-4 py-4">
-          <AttendeeSectionEmpty
-            label={t("attendees.items.emptyTitle")}
-            action={
-              canManage ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 gap-1 px-2 text-brand text-xs hover:text-brand-hover"
-                  onClick={() => openAssignSheet()}
-                >
-                  <PlusIcon className="size-3" aria-hidden />
-                  {t("attendees.items.addItem")}
-                </Button>
-              ) : undefined
-            }
-          />
-        </div>
-        <AssignItemsSheet
-          open={assignOpen}
-          onOpenChange={setAssignOpen}
-          attendeeName={attendeeName}
-          attendeeDisplayId={attendeeDisplayId}
-          eligibleItems={eligibleItems}
-          existingGroups={groupedRows}
-          initialItemId={assignInitialItemId}
-          approvalEnabled={approvalEnabled}
-          canApprove={capabilities.canApproveAssignments}
-          busy={busy}
-          onAssign={(specs) => {
-            onAssign(specs);
-            setAssignOpen(false);
-          }}
-        />
-      </>
-    );
-  }
 
   return (
     <>
       {toolbar}
 
-      {filteredRows.length === 0 ? (
-        <div className="px-4 py-6">
-          <AttendeeSectionEmpty label={t("attendees.items.noFilterResults")} />
-        </div>
+      {groupedRows.length === 0 ? (
+        <AssignedItemsEmptyState
+          variant="none"
+          canManage={canManage}
+          onAssign={() => openAssignSheet()}
+        />
+      ) : filteredRows.length === 0 ? (
+        <AssignedItemsEmptyState
+          variant={searchActive ? "search" : "filter"}
+          query={filter.search}
+          onClearSearch={() => setFilter({ ...filter, search: "" })}
+          onClearFilters={() => setFilter(EMPTY_FILTER)}
+        />
       ) : (
         <AssignedItemsList
           rows={filteredRows}
           timezone={timezone}
           capabilities={capabilities}
-          density={isDesktop ? "desktop" : "mobile"}
+          density={density}
           canManage={canManage}
           expandedKeys={expandedKeys}
-          variantStates={variantStates}
+          focus={focus}
           onToggleGroup={toggleGroup}
-          onOpenAssign={(row) => openAssignSheet(row.item.id)}
-          onOpenEditGroup={setEditGroup}
+          onChipClick={focusChip}
           onOpenDetails={setDetailsGroup}
-          onVariantQuantityChange={handleVariantQuantityChange}
-          onApproveVariant={
-            capabilities.canManageApprovals && canManage
-              ? onApproveVariant
-              : undefined
-          }
-          onDeclineVariant={
-            capabilities.canManageApprovals && canManage
-              ? onDeclineVariant
-              : undefined
-          }
-          onRevokeVariant={
-            capabilities.canManageApprovals && canManage
-              ? onRevokeVariant
-              : undefined
-          }
-          onRevokeGroup={
-            capabilities.canManageApprovals && canManage
-              ? onRevokeGroup
-              : undefined
-          }
+          onViewActivity={onViewActivity}
+          onSaveAllocations={onSaveAllocations}
+          onRemoveAll={onRemoveAll}
         />
       )}
+
+      {!isDesktop && canManage ? (
+        <div className="sticky bottom-0 z-10 border-border-1 border-t bg-canvas px-4 py-3">
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => openAssignSheet()}
+          >
+            <PlusIcon data-icon="inline-start" aria-hidden />
+            {t("attendees.items.addItem")}
+          </Button>
+        </div>
+      ) : null}
 
       <AssignItemsSheet
         open={assignOpen}
@@ -317,18 +223,6 @@ export const AssignedItemsTab = ({
         onAssign={(specs) => {
           onAssign(specs);
           setAssignOpen(false);
-        }}
-      />
-      <EditItemAllocationsSheet
-        group={editGroup}
-        open={editGroup !== null}
-        onOpenChange={(next) => {
-          if (!next) setEditGroup(null);
-        }}
-        variantStates={variantStates}
-        onQuantityChange={(variant, quantity) => {
-          if (!editGroup) return;
-          handleVariantQuantityChange(editGroup, variant, quantity);
         }}
       />
       <AssignedItemDetailsSheet

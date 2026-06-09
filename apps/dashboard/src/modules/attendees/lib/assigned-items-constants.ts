@@ -38,7 +38,7 @@ export const ASSIGNED_ITEM_GROUP_STATUS_LABEL_KEY: Record<
   MIXED: "attendees.items.status.mixed",
 };
 
-/** Filter chip → i18n label key (order defines render order). */
+/** Primary (always-visible) filter chips — matches the design's top row. */
 export const ASSIGNED_ITEM_FILTER_CHIPS: readonly {
   key: AssignedItemsFilterKey;
   labelKey: string;
@@ -46,10 +46,18 @@ export const ASSIGNED_ITEM_FILTER_CHIPS: readonly {
   { key: "all", labelKey: "attendees.items.filter.all" },
   { key: "pending", labelKey: "attendees.items.filter.pending" },
   { key: "approved", labelKey: "attendees.items.filter.approved" },
+  { key: "downloadable", labelKey: "attendees.items.filter.downloadable" },
+];
+
+/** Secondary status filters tucked under the "More" menu. */
+export const ASSIGNED_ITEM_MORE_FILTERS: readonly {
+  key: AssignedItemsFilterKey;
+  labelKey: string;
+}[] = [
   { key: "declined", labelKey: "attendees.items.filter.declined" },
   { key: "mixed", labelKey: "attendees.items.filter.mixed" },
   { key: "issued", labelKey: "attendees.items.filter.issued" },
-  { key: "downloadable", labelKey: "attendees.items.filter.downloadable" },
+  { key: "revoked", labelKey: "attendees.items.status.revoked" },
 ];
 
 /** Overview preview shows at most this many rows. */

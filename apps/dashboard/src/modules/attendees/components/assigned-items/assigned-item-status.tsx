@@ -9,13 +9,38 @@ import type { AssignedItemGroupStatus } from "@/modules/attendees/lib/assigned-i
  * plus an optional muted sub-line ("Issued Jun 15", "Assigned Jun 14",
  * "2 issued"). Not a filled pill — that is reserved for the attendee header.
  */
-const STATUS_TEXT_CLASS: Record<AssignedItemGroupStatus, string> = {
+export const STATUS_TONE_CLASS: Record<AssignedItemGroupStatus, string> = {
   PENDING: "text-status-yellow-fg",
   APPROVED: "text-status-green-fg",
   DECLINED: "text-status-red-fg",
   REVOKED: "text-text-3",
   MIXED: "text-text-2",
 };
+
+/**
+ * Colored dot + arbitrary label, in a status tone. Used for derived labels the
+ * status enum doesn't cover ("1 pending review", "Mixed status").
+ */
+export const AssignedItemStatusLabel = ({
+  tone,
+  children,
+  className,
+}: {
+  tone: AssignedItemGroupStatus;
+  children: ReactNode;
+  className?: string | undefined;
+}) => (
+  <span
+    className={cn(
+      "inline-flex items-center gap-1.5 font-medium text-[11.5px] leading-tight",
+      STATUS_TONE_CLASS[tone],
+      className,
+    )}
+  >
+    <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
+    {children}
+  </span>
+);
 
 export const AssignedItemStatusDot = ({
   status,
@@ -26,16 +51,9 @@ export const AssignedItemStatusDot = ({
 }) => {
   const t = useTranslation();
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 font-medium text-[11.5px] leading-tight",
-        STATUS_TEXT_CLASS[status],
-        className,
-      )}
-    >
-      <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
+    <AssignedItemStatusLabel tone={status} className={className}>
       {t(ASSIGNED_ITEM_GROUP_STATUS_LABEL_KEY[status] as TranslationKey)}
-    </span>
+    </AssignedItemStatusLabel>
   );
 };
 

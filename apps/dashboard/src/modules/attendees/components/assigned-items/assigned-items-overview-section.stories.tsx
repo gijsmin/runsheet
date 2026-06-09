@@ -55,7 +55,7 @@ type Story = StoryObj<typeof meta>;
 export const Desktop: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Assigned items")).toBeInTheDocument();
-    await expect(canvas.getByText(/accreditation types/i)).toBeInTheDocument();
+    await expect(canvas.getByText(/item types/i)).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: /view all assigned items/i }),
     ).toBeInTheDocument();

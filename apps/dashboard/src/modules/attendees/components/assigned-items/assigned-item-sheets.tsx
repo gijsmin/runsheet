@@ -35,14 +35,7 @@ import { resolveNewCopyStatus } from "@/modules/attendees/lib/assigned-items-orc
 import type {
   AssignableItemOption,
   AssignedItemGroupRow,
-  AssignedItemVariant,
 } from "@/modules/attendees/lib/assigned-items-types";
-
-type VariantEditState = {
-  value: number;
-  saving: boolean;
-  error?: string | null | undefined;
-};
 
 const FieldLabel = ({
   children,
@@ -263,48 +256,6 @@ export const AssignItemsSheet = ({
   );
 };
 
-/** Right-side drawer for editing every variant in one item group. */
-export const EditItemAllocationsSheet = ({
-  group,
-  open,
-  onOpenChange,
-  variantStates,
-  onQuantityChange,
-}: {
-  group: AssignedItemGroupRow | null;
-  open: boolean;
-  onOpenChange: (next: boolean) => void;
-  variantStates: ReadonlyMap<string, VariantEditState>;
-  onQuantityChange: (variant: AssignedItemVariant, quantity: number) => void;
-}) => {
-  const t = useTranslation();
-  if (!group) return null;
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[620px]">
-        <SheetHeader className="border-border-1 border-b px-5 py-4 pr-12">
-          <SheetTitle className="text-base">
-            {t("attendees.items.allocationsTitle", { name: group.item.name })}
-          </SheetTitle>
-          <p className="text-sm text-text-3">
-            {t("attendees.items.groupAssignedSummary", {
-              count: group.totalAssigned,
-            })}
-          </p>
-        </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <VariantEditorList
-            group={group}
-            variantStates={variantStates}
-            onQuantityChange={onQuantityChange}
-          />
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-};
-
 /** Right-side drawer for item details and raw current assignment records. */
 export const AssignedItemDetailsSheet = ({
   group,
@@ -428,50 +379,6 @@ const StatusChoice = ({
   </button>
 );
 
-const VariantEditorList = ({
-  group,
-  variantStates,
-  onQuantityChange,
-}: {
-  group: AssignedItemGroupRow;
-  variantStates: ReadonlyMap<string, VariantEditState>;
-  onQuantityChange: (variant: AssignedItemVariant, quantity: number) => void;
-}) => (
-  <div className="overflow-hidden rounded-md border border-border-1">
-    {group.contexts.map((context) => (
-      <div
-        key={context.key}
-        className="border-border-1 border-b last:border-b-0"
-      >
-        <div className="bg-surface-2 px-3 py-2 font-medium text-text-2 text-xs">
-          {context.contextLabel}
-        </div>
-        {context.variants.map((variant) => {
-          const state = variantStates.get(variant.key);
-          const value = state?.value ?? variant.quantity;
-          return (
-            <div
-              key={variant.key}
-              className="grid gap-2 border-border-1 border-t px-3 py-2.5 sm:grid-cols-[1fr_auto_auto] sm:items-center"
-            >
-              <AssignedItemStatusDot status={variant.status} />
-              <QuantityStepper
-                value={value}
-                min={variant.issued}
-                disabled={!variant.editable || state?.saving}
-                size="sm"
-                className="w-[6.5rem]"
-                onChange={(next) => onQuantityChange(variant, next)}
-              />
-              <VariantStateText state={state} />
-            </div>
-          );
-        })}
-      </div>
-    ))}
-  </div>
-);
-
 const VariantReadOnlyList = ({ group }: { group: AssignedItemGroupRow }) => (
   <div className="overflow-hidden rounded-md border border-border-1">
     {group.contexts.map((context) => (
@@ -497,26 +404,3 @@ const VariantReadOnlyList = ({ group }: { group: AssignedItemGroupRow }) => (
     ))}
   </div>
 );
-
-const VariantStateText = ({
-  state,
-}: {
-  state?: VariantEditState | undefined;
-}) => {
-  const t = useTranslation();
-  if (state?.saving) {
-    return (
-      <span className="text-[11px] text-text-3">
-        {t("attendees.items.saving")}
-      </span>
-    );
-  }
-  if (state?.error) {
-    return (
-      <span className="max-w-52 text-[11px] text-status-red-fg">
-        {state.error}
-      </span>
-    );
-  }
-  return <span className="hidden sm:block" aria-hidden />;
-};
