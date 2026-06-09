@@ -162,7 +162,7 @@ export const AssignedItemsOverviewSection = ({
               type="button"
               variant="ghost"
               onClick={onViewAll}
-              className="h-auto w-full justify-center gap-1 rounded-none py-2 font-medium text-brand text-xs hover:bg-hover hover:text-brand"
+              className="h-auto w-full justify-center gap-1 rounded-none py-2 font-medium text-brand text-xs hover:bg-hover hover:text-brand border-t-border"
             >
               {t("attendees.items.viewAssignedItems")}
               <ChevronRightIcon className="size-3.5" aria-hidden />
