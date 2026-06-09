@@ -90,7 +90,7 @@ listed; add `partner.contacts.restore`).
 - NEW `apps/dashboard/src/modules/partners/{components,forms,helpers,constants.ts,types.ts}` + `*.stories.tsx`. Pattern survey + design-image comparison done just-in-time at Task 7/9. i18n keys in `packages/i18n`.
 
 ### Task 14 — Final verification
-- `pnpm verify` (or `verify:fast` + targeted DB tests), `pnpm codegen:check`, Storybook validation via `runsheet-storybook-mcp`, design-image comparison.
+- `pnpm verify` (or `verify:fast` + targeted DB tests), `pnpm codegen:check`, Storybook validation via `ado-storybook-mcp`, design-image comparison.
 
 ## Validation & commit cadence
 Each task: implement → typecheck/test (+ Storybook/visual where UI) → inspect `git diff` (no attendee files, no stray generated drift) → commit with the brief's message. Backend tasks (1–6) gate on `pnpm verify:fast` + package typecheck + (where DB available) integration tests; UI tasks add Storybook + design-image checks.

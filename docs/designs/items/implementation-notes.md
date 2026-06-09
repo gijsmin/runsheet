@@ -160,7 +160,7 @@ collapses the reveal to instant via `useReducedMotion`.
 
 ## 9. MCP validation summary
 
-- **Storybook**: validate with `runsheet-storybook-mcp` list/preview/run-story-tests
+- **Storybook**: validate with `ado-storybook-mcp` list/preview/run-story-tests
   plus `pnpm --filter @runsheet/dashboard storybook:test`.
 - **Playwright**: validate with Playwright MCP on the live dashboard at 390, 834,
   1440, 1920, and 2560. Required assertions: one `<main>`, no Items

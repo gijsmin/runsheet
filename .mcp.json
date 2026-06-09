@@ -9,7 +9,7 @@
       "command": "npx",
       "args": ["@playwright/mcp@latest"]
     },
-    "runsheet-storybook-mcp": {
+    "ado-storybook-mcp": {
       "url": "http://localhost:6006/mcp",
       "type": "http"
     }

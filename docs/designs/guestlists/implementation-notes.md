@@ -160,7 +160,7 @@ No business components or mutation/data behavior were merged.
 
 ## 9. Validation summary
 
-- **Storybook** — validate affected page stories with `runsheet-storybook-mcp`
+- **Storybook** — validate affected page stories with `ado-storybook-mcp`
   previews/tests where the MCP endpoint is available, then run
   `pnpm --filter @runsheet/dashboard storybook:test`.
 - **Playwright MCP** — live dashboard validation remains required at

@@ -143,7 +143,7 @@ Other low-risk reusable pieces:
   `Dashboard/Items/ItemsView` and `Dashboard/Guestlists/GuestlistsView` stories)
   assert pane counts, the direct-child `<main>`/`<aside>` structure, a single
   `<main>`, no nested panes, close buttons where expected, and the capped detail
-  width. Use `runsheet-storybook-mcp` previews/tests where available, plus the native
+  width. Use `ado-storybook-mcp` previews/tests where available, plus the native
   dashboard `storybook:test` command.
 - Playwright MCP against the real routes asserts the same plus: no `SidebarInset`
   wrapper, grey gutters between panes, close/dirty flows, and no horizontal
