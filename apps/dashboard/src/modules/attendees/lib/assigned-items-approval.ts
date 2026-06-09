@@ -1,7 +1,6 @@
 import type {
   AssignedItemCopy,
   AssignedItemGroupRow,
-  AssignedItemStatus,
 } from "@/modules/attendees/lib/assigned-items-types";
 
 /** The four batch status transitions exposed on a grouped row's More menu. */
@@ -22,16 +21,17 @@ export type AssignedItemApprovalAction =
  * - restore  → revoked copies only (returned to pending review)
  */
 const isCopyEligibleForAction = (
-  status: AssignedItemStatus,
+  copy: AssignedItemCopy,
   action: AssignedItemApprovalAction,
 ): boolean => {
+  const { status } = copy;
   switch (action) {
     case "approve":
       return status !== "APPROVED" && status !== "REVOKED";
     case "decline":
       return status !== "DECLINED" && status !== "REVOKED";
     case "revoke":
-      return status !== "REVOKED";
+      return status !== "REVOKED" && !copy.issue;
     case "restore":
       return status === "REVOKED";
   }
@@ -47,7 +47,7 @@ export const eligibleCopyIdsForAction = (
   action: AssignedItemApprovalAction,
 ): string[] =>
   copies
-    .filter((copy) => isCopyEligibleForAction(copy.status, action))
+    .filter((copy) => isCopyEligibleForAction(copy, action))
     .map((copy) => copy.id);
 
 /**

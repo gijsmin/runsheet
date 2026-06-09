@@ -36,6 +36,24 @@ describe("eligibleCopyIdsForAction", () => {
     expect(eligibleCopyIdsForAction(ALL, "revoke")).toEqual(["p", "a", "d"]);
   });
 
+  it("revoke does not target issued copies", () => {
+    expect(
+      eligibleCopyIdsForAction(
+        [
+          {
+            ...copy("issued", "APPROVED"),
+            issue: {
+              issuedAt: "2026-06-01T10:00:00.000Z",
+              issuedByName: "Jules R.",
+            },
+          },
+          copy("unissued", "APPROVED"),
+        ],
+        "revoke",
+      ),
+    ).toEqual(["unissued"]);
+  });
+
   it("restore targets only revoked copies", () => {
     expect(eligibleCopyIdsForAction(ALL, "restore")).toEqual(["r"]);
   });
@@ -82,19 +100,30 @@ const summary = (byStatus: StatusSummary["byStatus"]): StatusSummary => {
 const row = (
   key: string,
   byStatus: StatusSummary["byStatus"],
-): AssignedItemGroupRow => ({
-  key,
-  item: { id: `item-${key}`, name: key, category: "Access" },
-  eventDate: null,
-  quantity: byStatus.PENDING + byStatus.APPROVED + byStatus.DECLINED,
-  copies: [],
-  statusSummary: summary(byStatus),
-  issueSummary: null,
-  downloadableSummary: null,
-  createdAt: "2026-06-01T00:00:00.000Z",
-  updatedAt: "2026-06-01T00:00:00.000Z",
-  assignedByName: null,
-});
+): AssignedItemGroupRow => {
+  const statusSummary = summary(byStatus);
+  return {
+    key,
+    item: { id: `item-${key}`, name: key, category: "Access" },
+    eventDate: null,
+    quantity: statusSummary.total,
+    totalAssigned: statusSummary.total,
+    totalIssued: 0,
+    issuedDataAvailable: false,
+    contextCount: 1,
+    status: statusSummary.mixed ? "MIXED" : statusSummary.dominant,
+    variants: [],
+    contexts: [],
+    copies: [],
+    records: [],
+    statusSummary,
+    issueSummary: null,
+    downloadableSummary: null,
+    createdAt: "2026-06-01T00:00:00.000Z",
+    updatedAt: "2026-06-01T00:00:00.000Z",
+    assignedByName: null,
+  };
+};
 
 const counts = (
   partial: Partial<StatusSummary["byStatus"]>,

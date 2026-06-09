@@ -1,4 +1,5 @@
 import type {
+  AssignedItemGroupStatus,
   AssignedItemStatus,
   AssignedItemsFilterKey,
 } from "@/modules/attendees/lib/assigned-items-types";
@@ -28,6 +29,15 @@ export const ASSIGNED_ITEM_STATUS_LABEL_KEY: Record<
   REVOKED: "attendees.items.status.revoked",
 };
 
+/** Derived group status → i18n key for its human label. */
+export const ASSIGNED_ITEM_GROUP_STATUS_LABEL_KEY: Record<
+  AssignedItemGroupStatus,
+  string
+> = {
+  ...ASSIGNED_ITEM_STATUS_LABEL_KEY,
+  MIXED: "attendees.items.status.mixed",
+};
+
 /** Filter chip → i18n label key (order defines render order). */
 export const ASSIGNED_ITEM_FILTER_CHIPS: readonly {
   key: AssignedItemsFilterKey;
@@ -37,6 +47,8 @@ export const ASSIGNED_ITEM_FILTER_CHIPS: readonly {
   { key: "pending", labelKey: "attendees.items.filter.pending" },
   { key: "approved", labelKey: "attendees.items.filter.approved" },
   { key: "declined", labelKey: "attendees.items.filter.declined" },
+  { key: "mixed", labelKey: "attendees.items.filter.mixed" },
+  { key: "issued", labelKey: "attendees.items.filter.issued" },
   { key: "downloadable", labelKey: "attendees.items.filter.downloadable" },
 ];
 

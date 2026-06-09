@@ -2,9 +2,9 @@ import { useTranslation } from "@runsheet/i18n";
 import type { AssignedItemsSummary } from "@/modules/attendees/lib/assigned-items-types";
 
 /**
- * "Showing 6 assigned items · 9 total assigned · 1 pending review" — bold
- * leading counts. `showingPrefix` adds the Items-tab "Showing" lead-in; the
- * Overview omits it. Pending review is hidden when zero.
+ * "4 accreditation types · 15 assigned" or
+ * "Showing 3 of 4 accreditation types · 8 of 15 assigned" — bold leading
+ * counts. Pending review is hidden when zero.
  */
 export const AssignedItemsSummaryLine = ({
   summary,
@@ -14,30 +14,44 @@ export const AssignedItemsSummaryLine = ({
   showingPrefix?: boolean | undefined;
 }) => {
   const t = useTranslation();
+  const typeText = summary.filtered
+    ? t("attendees.items.summary.filteredTypes", {
+        visible: summary.visibleTypes,
+        total: summary.totalTypes,
+      })
+    : t("attendees.items.summary.accreditationTypes", {
+        count: summary.totalTypes,
+      });
+  const assignedText = summary.filtered
+    ? t("attendees.items.summary.filteredAssigned", {
+        visible: summary.visibleAssigned,
+        total: summary.totalAssigned,
+      })
+    : t("attendees.items.summary.assigned", {
+        count: summary.totalAssigned,
+      });
   return (
     <span className="text-[11.5px] text-text-3">
-      {showingPrefix ? `${t("attendees.items.summary.showing")} ` : null}
-      <Value count={summary.assignedItemCount} label="assignedItems" /> ·{" "}
-      <Value count={summary.totalAssigned} label="totalAssigned" />
+      {showingPrefix && summary.filtered
+        ? `${t("attendees.items.summary.showing")} `
+        : null}
+      <BoldFirst text={typeText} /> · <BoldFirst text={assignedText} />
       {summary.pendingReview > 0 ? (
         <>
           {" "}
-          · <Value count={summary.pendingReview} label="pendingReview" />
+          ·{" "}
+          <BoldFirst
+            text={t("attendees.items.summary.pendingReview", {
+              count: summary.pendingReview,
+            })}
+          />
         </>
       ) : null}
     </span>
   );
 };
 
-const Value = ({
-  count,
-  label,
-}: {
-  count: number;
-  label: "assignedItems" | "totalAssigned" | "pendingReview";
-}) => {
-  const t = useTranslation();
-  const text = t(`attendees.items.summary.${label}`, { count });
+const BoldFirst = ({ text }: { text: string }) => {
   const [first, ...rest] = text.split(" ");
   return (
     <>

@@ -18,7 +18,7 @@ export type AssignedItemStatus =
   | "REVOKED";
 
 /** Minimal item shape used across the assigned-items UI. */
-type AssignedItemItem = {
+export type AssignedItemItem = {
   id: string;
   name: string;
   description?: string | null;
@@ -33,7 +33,7 @@ type AssignedItemItem = {
 };
 
 /** Event-date scope for an assigned item (null = not date-specific). */
-type AssignedItemEventDate = {
+export type AssignedItemEventDate = {
   id: string;
   name?: string | null;
   startsAt: string;
@@ -90,6 +90,9 @@ export type StatusSummary = {
   mixed: boolean;
 };
 
+/** Derived group status; MIXED never comes from GraphQL. */
+export type AssignedItemGroupStatus = AssignedItemStatus | "MIXED";
+
 /** Aggregate issue/fulfillment info for a grouped row (mock-only data). */
 export type IssueSummary = {
   /** Number of copies in the group that are issued. */
@@ -108,20 +111,65 @@ export type DownloadableSummary = {
   total: number;
 };
 
+/** A status/issued bucket inside one item context. */
+export type AssignedItemVariant = {
+  /** Stable key: item id + context id + status + optional issued bucket. */
+  key: string;
+  itemId: string;
+  /** Event-date id, or null for not-date-specific assignments. */
+  contextId: string | null;
+  contextLabel: string;
+  eventDate: AssignedItemEventDate;
+  status: AssignedItemStatus;
+  /** Number of copies (= number of underlying assigned item rows). */
+  quantity: number;
+  /** Number of issued copies when issued data exists. */
+  issued: number;
+  /** True when at least one record in this data set exposes issue data. */
+  issuedDataAvailable: boolean;
+  /** Inline quantity edits are safe for this exact variant. */
+  editable: boolean;
+  /** The underlying records, newest first. */
+  records: AssignedItemCopy[];
+  createdAt: string;
+  updatedAt: string;
+  assignedByName: string | null;
+};
+
+/** One date/context block, containing one or more status rows. */
+export type AssignedItemContextGroup = {
+  key: string;
+  contextId: string | null;
+  contextLabel: string;
+  eventDate: AssignedItemEventDate;
+  totalAssigned: number;
+  totalIssued: number;
+  variants: AssignedItemVariant[];
+};
+
 /**
- * One flat list row: a unique `item × eventDate` combination. Quantity > 1
- * means multiple copies of the same item on the same date. Status is **not**
- * part of the identity (a row may contain mixed statuses, summarized below).
+ * One item/accreditation group. Raw assigned item rows stay available through
+ * `records`/`copies`; variants are derived UI buckets only.
  */
 export type AssignedItemGroupRow = {
-  /** Stable key: `${itemId}::${eventDateId ?? "no-date"}`. */
+  /** Stable key: item id. */
   key: string;
   item: AssignedItemItem;
+  /** Compatibility date alias for legacy inspect/edit helpers; null for multi-context groups. */
   eventDate: AssignedItemEventDate;
-  /** Number of copies (= number of underlying `assigned_items` rows). */
+  /** Number of copies (= number of underlying assigned item rows). */
   quantity: number;
+  totalAssigned: number;
+  totalIssued: number;
+  issuedDataAvailable: boolean;
+  contextCount: number;
+  status: AssignedItemGroupStatus;
+  variants: AssignedItemVariant[];
+  contexts: AssignedItemContextGroup[];
   /** The underlying copies, newest first. */
   copies: AssignedItemCopy[];
+  /** Alias for `copies`, naming the raw assignment records for detail drawers. */
+  records: AssignedItemCopy[];
   statusSummary: StatusSummary;
   /** Present only when any copy carries mock issue data. */
   issueSummary: IssueSummary | null;
@@ -133,6 +181,8 @@ export type AssignedItemGroupRow = {
   updatedAt: string;
   /** Assigner of the earliest copy (pairs with `createdAt`), or null. */
   assignedByName: string | null;
+  /** Variant keys that matched the active filter/search, if any filter exists. */
+  matchedVariantKeys?: readonly string[] | undefined;
 };
 
 /**
@@ -170,6 +220,8 @@ export type AssignedItemsFilterKey =
   | "pending"
   | "approved"
   | "declined"
+  | "issued"
+  | "mixed"
   | "downloadable"
   | "revoked";
 
@@ -181,11 +233,14 @@ export type AssignedItemsFilter = {
   eventDateIds: readonly string[];
 };
 
-/** The "Showing X · Y total · Z pending review" counts. */
+/** The Items-tab summary counts. */
 export type AssignedItemsSummary = {
-  assignedItemCount: number;
+  totalTypes: number;
+  visibleTypes: number;
   totalAssigned: number;
+  visibleAssigned: number;
   pendingReview: number;
+  filtered: boolean;
 };
 
 /** An event date option for the date selector. */

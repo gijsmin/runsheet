@@ -66,6 +66,7 @@ export const AttendeeDetailTabContent = ({
   const assignedItemActions = useAssignedItemsActions({
     attendeeId: attendee.id,
     approvalEnabled: true,
+    canApproveAssignments: permissions.canApproveItems,
     mutations: assignedItemMutations,
     onChanged,
   });
@@ -115,12 +116,13 @@ export const AttendeeDetailTabContent = ({
               attendeeDisplayId={attendee.displayId}
               busy={assignedItemActions.busy}
               onAssign={assignedItemActions.assign}
-              onEditSubmit={assignedItemActions.editAssignment}
-              onRemoveGroup={assignedItemActions.removeGroup}
-              onApproveGroup={assignedItemActions.approveGroup}
-              onDeclineGroup={assignedItemActions.declineGroup}
+              onVariantQuantityChange={
+                assignedItemActions.updateVariantQuantity
+              }
+              onApproveVariant={assignedItemActions.approveVariant}
+              onDeclineVariant={assignedItemActions.declineVariant}
+              onRevokeVariant={assignedItemActions.revokeVariant}
               onRevokeGroup={assignedItemActions.revokeGroup}
-              onRestoreGroup={assignedItemActions.restoreGroup}
             />
           </WorkspacePaneBody>
         ) : (

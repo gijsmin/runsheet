@@ -37,6 +37,7 @@ export const AssignedItemsToolbar = ({
   counts,
   summary,
   eventDates,
+  showIssuedChip,
   showDownloadableChip,
   canAssign,
   onAssign,
@@ -46,6 +47,7 @@ export const AssignedItemsToolbar = ({
   counts: FilterChipCounts;
   summary: AssignedItemsSummary;
   eventDates: readonly EventDateOption[];
+  showIssuedChip: boolean;
   showDownloadableChip: boolean;
   canAssign: boolean;
   onAssign: () => void;
@@ -83,9 +85,11 @@ export const AssignedItemsToolbar = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2.5">
-        {ASSIGNED_ITEM_FILTER_CHIPS.filter(
-          (chip) => chip.key !== "downloadable" || showDownloadableChip,
-        ).map((chip) => (
+        {ASSIGNED_ITEM_FILTER_CHIPS.filter((chip) => {
+          if (chip.key === "downloadable") return showDownloadableChip;
+          if (chip.key === "issued") return showIssuedChip;
+          return true;
+        }).map((chip) => (
           <FilterChip
             key={chip.key}
             label={t(chip.labelKey as TranslationKey)}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterAssignedItemRows } from "@/modules/attendees/lib/assigned-items-filtering";
+import { filterAssignedItemGroups } from "@/modules/attendees/lib/assigned-items-filtering";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import type {
   AssignedItemsFilter,
@@ -34,7 +34,7 @@ const filter = (
 
 describe("filterAssignedItemRows", () => {
   it("all excludes fully-revoked rows", () => {
-    const rows = groupAssignedItems([
+    const groups = groupAssignedItems([
       make({ id: "a1", status: "APPROVED" }),
       make({
         id: "a2",
@@ -49,29 +49,53 @@ describe("filterAssignedItemRows", () => {
         status: "REVOKED",
       }),
     ]);
-    const result = filterAssignedItemRows(rows, filter({ status: "all" }));
-    expect(result.map((r) => r.item.id)).toEqual(["i1"]);
+    const result = filterAssignedItemGroups(groups, filter({ status: "all" }));
+    expect(result.map((group) => group.item.id)).toEqual(["i1"]);
   });
 
-  it("status chips match rows where any copy has that status", () => {
-    const rows = groupAssignedItems([
+  it("status chips return groups when any nested variant has that status", () => {
+    const groups = groupAssignedItems([
       make({ id: "a1", status: "APPROVED" }),
       make({ id: "a2", status: "PENDING" }),
     ]);
-    // a1 + a2 are the same item+date (null) → one mixed row.
+    // a1 + a2 are the same item/date (null) → one mixed group/context.
     expect(
-      filterAssignedItemRows(rows, filter({ status: "pending" })),
+      filterAssignedItemGroups(groups, filter({ status: "pending" })),
     ).toHaveLength(1);
     expect(
-      filterAssignedItemRows(rows, filter({ status: "approved" })),
+      filterAssignedItemGroups(groups, filter({ status: "approved" })),
     ).toHaveLength(1);
     expect(
-      filterAssignedItemRows(rows, filter({ status: "declined" })),
+      filterAssignedItemGroups(groups, filter({ status: "declined" })),
     ).toHaveLength(0);
   });
 
+  it("mixed status filter matches only derived mixed groups", () => {
+    const groups = groupAssignedItems([
+      make({ id: "a1", status: "APPROVED" }),
+      make({ id: "a2", status: "PENDING" }),
+      make({
+        id: "b1",
+        item: {
+          id: "i2",
+          name: "Parking Pass",
+          category: "Logistics",
+          description: null,
+          color: null,
+          icon: null,
+        },
+        status: "APPROVED",
+      }),
+    ]);
+    const result = filterAssignedItemGroups(
+      groups,
+      filter({ status: "mixed" }),
+    );
+    expect(result.map((group) => group.item.id)).toEqual(["i1"]);
+  });
+
   it("downloadable matches only rows with a downloadable summary", () => {
-    const rows = groupAssignedItems([
+    const groups = groupAssignedItems([
       make({ id: "a1", downloadable: { available: true } }),
       make({
         id: "a2",
@@ -85,25 +109,25 @@ describe("filterAssignedItemRows", () => {
         },
       }),
     ]);
-    const result = filterAssignedItemRows(
-      rows,
+    const result = filterAssignedItemGroups(
+      groups,
       filter({ status: "downloadable" }),
     );
-    expect(result.map((r) => r.item.id)).toEqual(["i1"]);
+    expect(result.map((group) => group.item.id)).toEqual(["i1"]);
   });
 
   it("revoked view surfaces revoked rows", () => {
-    const rows = groupAssignedItems([make({ id: "a1", status: "REVOKED" })]);
+    const groups = groupAssignedItems([make({ id: "a1", status: "REVOKED" })]);
     expect(
-      filterAssignedItemRows(rows, filter({ status: "revoked" })),
+      filterAssignedItemGroups(groups, filter({ status: "revoked" })),
     ).toHaveLength(1);
     expect(
-      filterAssignedItemRows(rows, filter({ status: "all" })),
+      filterAssignedItemGroups(groups, filter({ status: "all" })),
     ).toHaveLength(0);
   });
 
-  it("search matches name, description, category, and date label", () => {
-    const rows = groupAssignedItems([
+  it("search matches name, description, category, date label, and status", () => {
+    const groups = groupAssignedItems([
       make({
         id: "a1",
         item: {
@@ -123,21 +147,24 @@ describe("filterAssignedItemRows", () => {
       }),
     ]);
     expect(
-      filterAssignedItemRows(rows, filter({ search: "backstage" })),
+      filterAssignedItemGroups(groups, filter({ search: "backstage" })),
     ).toHaveLength(1);
     expect(
-      filterAssignedItemRows(rows, filter({ search: "wristband" })),
+      filterAssignedItemGroups(groups, filter({ search: "wristband" })),
     ).toHaveLength(1);
     expect(
-      filterAssignedItemRows(rows, filter({ search: "sat jun" })),
+      filterAssignedItemGroups(groups, filter({ search: "sat jun" })),
     ).toHaveLength(1);
     expect(
-      filterAssignedItemRows(rows, filter({ search: "nope" })),
+      filterAssignedItemGroups(groups, filter({ search: "approved" })),
+    ).toHaveLength(1);
+    expect(
+      filterAssignedItemGroups(groups, filter({ search: "nope" })),
     ).toHaveLength(0);
   });
 
-  it("event-date filter keeps only selected dates and drops no-date rows", () => {
-    const rows = groupAssignedItems([
+  it("date filter returns matching groups and marks nested matching variants", () => {
+    const groups = groupAssignedItems([
       make({
         id: "a1",
         eventDate: {
@@ -157,13 +184,55 @@ describe("filterAssignedItemRows", () => {
           color: null,
           icon: null,
         },
-        eventDate: null,
+        eventDate: {
+          id: "d2",
+          startsAt: "2026-06-21T12:00:00.000Z",
+          endsAt: null,
+          name: "Sun",
+        },
       }),
     ]);
-    const result = filterAssignedItemRows(
-      rows,
+    const result = filterAssignedItemGroups(
+      groups,
       filter({ eventDateIds: ["d1"] }),
     );
-    expect(result.map((r) => r.eventDate?.id)).toEqual(["d1"]);
+    expect(result.map((group) => group.item.id)).toEqual(["i1"]);
+    expect(result[0]?.matchedVariantKeys).toEqual([
+      result[0]?.variants[0]?.key,
+    ]);
+    expect(result[0]?.variants).toHaveLength(1);
+  });
+
+  it("keeps mixed context statuses visible when one nested status matches", () => {
+    const groups = groupAssignedItems([
+      make({
+        id: "a1",
+        status: "APPROVED",
+        eventDate: {
+          id: "d1",
+          startsAt: "2026-06-20T12:00:00.000Z",
+          endsAt: null,
+          name: "Show Day 2",
+        },
+      }),
+      make({
+        id: "a2",
+        status: "PENDING",
+        eventDate: {
+          id: "d1",
+          startsAt: "2026-06-20T12:00:00.000Z",
+          endsAt: null,
+          name: "Show Day 2",
+        },
+      }),
+    ]);
+    const [result] = filterAssignedItemGroups(
+      groups,
+      filter({ status: "pending" }),
+    );
+
+    expect(
+      result?.contexts[0]?.variants.map((variant) => variant.status),
+    ).toEqual(["PENDING", "APPROVED"]);
   });
 });

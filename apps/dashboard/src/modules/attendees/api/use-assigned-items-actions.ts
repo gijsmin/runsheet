@@ -8,13 +8,17 @@ import {
   eligibleCopyIdsForAction,
 } from "@/modules/attendees/lib/assigned-items-approval";
 import { mapAssignedItemMutationErrorKey } from "@/modules/attendees/lib/assigned-items-errors";
+import { canReduceVariantQuantity } from "@/modules/attendees/lib/assigned-items-grouping";
 import {
   type AssignmentIntent,
   type AssignSpec,
   approvalIntentForStatus,
   computeAssignmentDelta,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
-import type { AssignedItemGroupRow } from "@/modules/attendees/lib/assigned-items-types";
+import type {
+  AssignedItemGroupRow,
+  AssignedItemVariant,
+} from "@/modules/attendees/lib/assigned-items-types";
 
 type SuccessKey =
   | "assignManySuccess"
@@ -43,11 +47,13 @@ type SuccessKey =
 export const useAssignedItemsActions = ({
   attendeeId,
   approvalEnabled,
+  canApproveAssignments,
   mutations,
   onChanged,
 }: {
   attendeeId: string;
   approvalEnabled: boolean;
+  canApproveAssignments: boolean;
   mutations: ReturnType<typeof useAssignedItemMutations>;
   onChanged: () => void;
 }) => {
@@ -109,7 +115,10 @@ export const useAssignedItemsActions = ({
       const delta = computeAssignmentDelta({
         current: {
           itemId: row.item.id,
-          eventDateId: row.eventDate?.id ?? null,
+          eventDateId:
+            row.contexts.length === 1
+              ? (row.contexts[0]?.contextId ?? null)
+              : null,
           copies: row.copies,
         },
         desired: {
@@ -151,6 +160,64 @@ export const useAssignedItemsActions = ({
       successKey: SuccessKey,
     ) => {
       const ids = eligibleCopyIdsForAction(row.copies, action);
+      if (ids.length === 0) return;
+      void run(async () => {
+        await mutate(ids);
+      }, successKey);
+    },
+    [run],
+  );
+
+  const updateVariantQuantity = useCallback(
+    async (
+      row: AssignedItemGroupRow,
+      variant: AssignedItemVariant,
+      quantity: number,
+    ) => {
+      try {
+        if (quantity > variant.quantity) {
+          const added = quantity - variant.quantity;
+          const status =
+            variant.status === "APPROVED" && canApproveAssignments
+              ? "APPROVED"
+              : variant.status === "PENDING"
+                ? "PENDING"
+                : "PENDING";
+          await runAssign([
+            {
+              itemId: row.item.id,
+              eventDateId: variant.contextId,
+              quantity: added,
+              status,
+            },
+          ]);
+        } else if (quantity < variant.quantity) {
+          const reduction = canReduceVariantQuantity(variant, quantity);
+          if (!reduction.ok) {
+            throw new Error(reduction.message);
+          }
+          await runRemove(reduction.removableRecordIds);
+        }
+        onChanged();
+      } catch (error) {
+        onChanged();
+        if (error instanceof Error && error.message.startsWith("Cannot ")) {
+          throw error;
+        }
+        throw new Error(t(mapAssignedItemMutationErrorKey(error)));
+      }
+    },
+    [canApproveAssignments, onChanged, runAssign, runRemove, t],
+  );
+
+  const runVariantStatusAction = useCallback(
+    (
+      variant: AssignedItemVariant,
+      action: AssignedItemApprovalAction,
+      mutate: (ids: string[]) => Promise<unknown>,
+      successKey: SuccessKey,
+    ) => {
+      const ids = eligibleCopyIdsForAction(variant.records, action);
       if (ids.length === 0) return;
       void run(async () => {
         await mutate(ids);
@@ -203,6 +270,42 @@ export const useAssignedItemsActions = ({
     [runStatusAction, mutations],
   );
 
+  const approveVariant = useCallback(
+    (variant: AssignedItemVariant) => {
+      void runVariantStatusAction(
+        variant,
+        "approve",
+        mutations.approveAssignedItems,
+        "approveSuccess",
+      );
+    },
+    [runVariantStatusAction, mutations],
+  );
+
+  const declineVariant = useCallback(
+    (variant: AssignedItemVariant) => {
+      void runVariantStatusAction(
+        variant,
+        "decline",
+        mutations.declineAssignedItems,
+        "declineSuccess",
+      );
+    },
+    [runVariantStatusAction, mutations],
+  );
+
+  const revokeVariant = useCallback(
+    (variant: AssignedItemVariant) => {
+      void runVariantStatusAction(
+        variant,
+        "revoke",
+        mutations.revokeAssignedItems,
+        "revokeSuccess",
+      );
+    },
+    [runVariantStatusAction, mutations],
+  );
+
   return {
     busy,
     assign,
@@ -212,5 +315,9 @@ export const useAssignedItemsActions = ({
     declineGroup,
     revokeGroup,
     restoreGroup,
+    updateVariantQuantity,
+    approveVariant,
+    declineVariant,
+    revokeVariant,
   };
 };

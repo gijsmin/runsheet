@@ -31,6 +31,7 @@ export const AssignedItemRow = ({
   onDownload,
   downloadVariant,
   moreMenu,
+  rowActionLabel,
 }: {
   row: AssignedItemGroupRow;
   dateLabel: string | null;
@@ -42,6 +43,7 @@ export const AssignedItemRow = ({
   onDownload?: (() => void) | undefined;
   downloadVariant?: "icon" | "wide" | undefined;
   moreMenu?: ReactNode | undefined;
+  rowActionLabel?: string | undefined;
 }) => {
   const t = useTranslation();
   const isMobile = density === "mobile";
@@ -114,7 +116,10 @@ export const AssignedItemRow = ({
           type="button"
           variant="ghost"
           onClick={onRowClick}
-          aria-label={t("attendees.items.editAria", { name: row.item.name })}
+          aria-label={
+            rowActionLabel ??
+            t("attendees.items.editAria", { name: row.item.name })
+          }
           className="h-auto min-w-0 flex-1 shrink justify-start gap-[11px] rounded bg-transparent px-0 py-0 text-left font-normal text-foreground hover:bg-transparent dark:hover:bg-transparent"
         >
           {main}

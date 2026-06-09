@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent } from "storybook/test";
 import {
   FULL_CAPABILITIES,
   MOCK_ASSIGNED_ITEMS,
@@ -8,6 +8,12 @@ import {
   MOCK_TIMEZONE,
 } from "@/modules/attendees/components/assigned-items/assigned-items.mock";
 import { AssignedItemsOverviewSection } from "@/modules/attendees/components/assigned-items/assigned-items-overview-section";
+
+const first = <T,>(items: readonly T[]): T => {
+  const item = items[0];
+  if (!item) throw new Error("Expected story element to be present.");
+  return item;
+};
 
 const meta = {
   title: "Dashboard/Attendees/AssignedItems/OverviewSection",
@@ -25,8 +31,6 @@ const meta = {
     attendeeName: "Lina Brandt",
     attendeeDisplayId: "AT-1248",
     onAssign: fn(),
-    onEditSubmit: fn(),
-    onRemoveGroup: fn(),
     onViewAll: fn(),
     onDownload: fn(),
     onDownloadCopy: fn(),
@@ -51,26 +55,23 @@ type Story = StoryObj<typeof meta>;
 export const Desktop: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Assigned items")).toBeInTheDocument();
-    await expect(canvas.getByText(/total assigned/)).toBeInTheDocument();
+    await expect(canvas.getByText(/accreditation types/i)).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: /view all assigned items/i }),
     ).toBeInTheDocument();
   },
 };
 
-/**
- * Manage permission + an edit handler: clicking a row opens the same inline edit
- * form as the Items tab (the info icon still opens inspect).
- */
-export const EditOnRowClick: Story = {
+export const DetailsOnRowClick: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: /edit weekend parking ticket/i }),
+      first(
+        canvas.getAllByRole("button", {
+          name: /view weekend parking ticket details/i,
+        }),
+      ),
     );
-    await expect(await canvas.findByText("Assignment")).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Save" }),
-    ).toBeInTheDocument();
+    await expect(await screen.findByText("Updated")).toBeInTheDocument();
   },
 };
 

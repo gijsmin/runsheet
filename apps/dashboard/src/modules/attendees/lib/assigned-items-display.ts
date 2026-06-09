@@ -186,7 +186,8 @@ export const formatRowDateLabel = (
   row: AssignedItemGroupRow,
   timezone: string,
 ): string | null => {
-  const { eventDate } = row;
+  if (row.contexts.length !== 1) return null;
+  const eventDate = row.contexts[0]?.eventDate ?? null;
   if (!eventDate) return null;
   const name = eventDate.name?.trim();
   if (name) return name;
