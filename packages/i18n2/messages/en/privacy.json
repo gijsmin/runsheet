@@ -1,0 +1,19 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "privacy_badge": "Privacy",
+  "privacy_title": "Privacy on the Runsheet marketing site",
+  "privacy_intro": "This page explains what the public Runsheet marketing site stores, when analytics can load, and how early-access contact details are handled.",
+  "privacy_last_updated": "Last updated: 10 June 2026",
+  "privacy_section_site_title": "Marketing-site scope",
+  "privacy_section_site_body": "This policy covers the public Runsheet website. The product workspace, API, and authenticated dashboard have separate operational data flows and controls.",
+  "privacy_section_cookies_title": "Cookie consent",
+  "privacy_section_cookies_body": "We store your cookie choice in localStorage on your device under runsheet_cookie_consent_v1. You can accept or decline analytics, and you can reopen cookie settings from the footer.",
+  "privacy_section_gtm_title": "Analytics, Google Tag Manager, and Google Analytics",
+  "privacy_section_gtm_body": "Google Tag Manager and Google Analytics only load after you explicitly accept analytics. If you decline, the marketing site blocks GTM/GA and keeps analytics off.",
+  "privacy_section_form_title": "Early-access form",
+  "privacy_section_form_body": "If you leave your email for early access, we use it to contact you about Runsheet launch updates and access. The marketing page does not require an account to browse.",
+  "privacy_section_rights_title": "Your choices",
+  "privacy_section_rights_body": "You can change cookie preferences from the footer at any time. You can also contact us to ask about marketing-site data connected to an email address you submitted.",
+  "privacy_section_contact_title": "Contact",
+  "privacy_section_contact_body": "For privacy questions, contact Runsheet through the same channel where you received your invite or launch communication."
+}

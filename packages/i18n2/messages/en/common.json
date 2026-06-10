@@ -10,5 +10,7 @@
   "common_choose_language": "Choose language",
   "common_footer_summary": "Events, guestlists, attendees, partners, items, briefings, check-in, and reporting — one operational source of truth for the teams who run events.",
   "common_footer_copyright": "© 2026 Runsheet. All rights reserved.",
-  "common_footer_status": "Launching soon"
+  "common_footer_status": "Launching soon",
+  "common_footer_privacy": "Privacy",
+  "common_cookie_settings": "Cookie settings"
 }

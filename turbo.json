@@ -121,7 +121,8 @@
         "PUBLIC_SITE_ENV",
         "PUBLIC_SITE_URL",
         "PUBLIC_APP_URL",
-        "PUBLIC_API_URL"
+        "PUBLIC_API_URL",
+        "PUBLIC_GTM_ID"
       ],
       "inputs": [
         ".env*",

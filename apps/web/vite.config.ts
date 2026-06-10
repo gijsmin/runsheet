@@ -17,6 +17,11 @@ export default defineConfig(({ mode }) => {
     { hreflang: "nl", href: `${site.url}/nl` },
     { hreflang: "x-default", href: `${site.url}/` },
   ];
+  const privacyAlternateRefs = [
+    { hreflang: "en", href: `${site.url}/privacy` },
+    { hreflang: "nl", href: `${site.url}/nl/privacy` },
+    { hreflang: "x-default", href: `${site.url}/privacy` },
+  ];
 
   return {
     envPrefix: ["VITE_", "PUBLIC_"],
@@ -46,6 +51,11 @@ export default defineConfig(({ mode }) => {
         pages: [
           { path: "/", sitemap: { alternateRefs } },
           { path: "/nl", sitemap: { alternateRefs } },
+          { path: "/privacy", sitemap: { alternateRefs: privacyAlternateRefs } },
+          {
+            path: "/nl/privacy",
+            sitemap: { alternateRefs: privacyAlternateRefs },
+          },
           // Write the 404 straight to dist/client/404.html for the static fallback.
           {
             path: "/404",

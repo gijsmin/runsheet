@@ -47,6 +47,7 @@ jobs:
               echo "PUBLIC_SITE_URL=https://runsheet.events"
               echo "PUBLIC_APP_URL=https://app.runsheet.events"
               echo "PUBLIC_API_URL=https://api.runsheet.events"
+              echo "PUBLIC_GTM_ID=GTM-K5TTBCWB"
               echo "CF_PROJECT=runsheet-web-prd"
             } >> "$GITHUB_ENV"
           else
@@ -55,6 +56,7 @@ jobs:
               echo "PUBLIC_SITE_URL=https://dev.runsheet.events"
               echo "PUBLIC_APP_URL=https://app.dev.runsheet.events"
               echo "PUBLIC_API_URL=https://api.dev.runsheet.events"
+              echo "PUBLIC_GTM_ID=GTM-K5TTBCWB"
               echo "CF_PROJECT=runsheet-web-dev"
             } >> "$GITHUB_ENV"
           fi
@@ -68,7 +70,7 @@ jobs:
       - name: Verify prerendered output
         run: |
           base=apps/web/dist/client
-          for f in index.html nl/index.html 404.html sitemap.xml robots.txt _headers _redirects; do
+          for f in index.html nl/index.html privacy/index.html nl/privacy/index.html 404.html sitemap.xml robots.txt _headers _redirects; do
             if [ ! -f "$base/$f" ]; then echo "missing $base/$f"; exit 1; fi
           done
           echo "All prerendered routes present."

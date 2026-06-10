@@ -18,6 +18,8 @@ export type SiteConfig = {
   description: string;
   /** Default Open Graph image path, resolved against `url`. */
   ogImage: string;
+  /** Optional public Google Tag Manager container id. */
+  gtmId: string | null;
 };
 
 type RawEnv = Record<string, string | undefined>;
@@ -26,6 +28,9 @@ type RawEnv = Record<string, string | undefined>;
 const DEFAULT_URL = "https://runsheet.events";
 
 const stripTrailingSlash = (value: string): string => value.replace(/\/+$/, "");
+
+const resolveGtmId = (value: string | undefined): string | null =>
+  value && /^GTM-[A-Z0-9]+$/.test(value) ? value : null;
 
 /** Build the site config from a raw env map (PUBLIC_* keys). */
 export function resolveSiteConfig(env: RawEnv): SiteConfig {
@@ -38,5 +43,6 @@ export function resolveSiteConfig(env: RawEnv): SiteConfig {
     description:
       "Runsheet brings guestlists, attendees, partner orders, item allocation, approvals, briefings, and check-in into one workspace for event teams.",
     ogImage: "/og/runsheet-og.png",
+    gtmId: resolveGtmId(env.PUBLIC_GTM_ID),
   };
 }

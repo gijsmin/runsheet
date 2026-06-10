@@ -1,5 +1,7 @@
 import { m } from "@runsheet/i18n2/messages";
+import { buttonVariants } from "@runsheet/ui/components/ui/button";
 import { Separator } from "@runsheet/ui/components/ui/separator";
+import { CookieSettingsButton } from "@/components/site/CookieSettingsButton";
 import { Logo } from "@/components/site/Logo";
 import { type Locale, localeHref } from "@/lib/i18n";
 
@@ -21,9 +23,31 @@ function StatusLine({ label }: { label: string }) {
   );
 }
 
+const privacyHref = (locale: Locale): string =>
+  locale === "nl" ? "/nl/privacy" : "/privacy";
+
+function FooterLinks({ locale }: { locale: Locale }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <StatusLine label={m.common_footer_status()} />
+      <a
+        href={privacyHref(locale)}
+        className={buttonVariants({
+          variant: "link",
+          size: "sm",
+          className:
+            "h-auto p-0 font-mono text-[12.5px] font-medium tracking-[0.02em] text-text-2 hover:text-foreground",
+        })}
+      >
+        {m.common_footer_privacy()}
+      </a>
+      <CookieSettingsButton label={m.common_cookie_settings()} />
+    </div>
+  );
+}
+
 export function Footer({ locale, variant = "full" }: FooterProps) {
   const copyright = m.common_footer_copyright();
-  const status = m.common_footer_status();
 
   if (variant === "compact") {
     return (
@@ -31,7 +55,7 @@ export function Footer({ locale, variant = "full" }: FooterProps) {
         <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[12.5px] tracking-[0.02em] text-text-2">
             <span>{copyright}</span>
-            <StatusLine label={status} />
+            <FooterLinks locale={locale} />
           </div>
         </div>
       </footer>
@@ -50,7 +74,7 @@ export function Footer({ locale, variant = "full" }: FooterProps) {
         <Separator className="mt-8 bg-border-1" />
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 font-mono text-[12.5px] tracking-[0.02em] text-text-2">
           <span>{copyright}</span>
-          <StatusLine label={status} />
+          <FooterLinks locale={locale} />
         </div>
       </div>
     </footer>

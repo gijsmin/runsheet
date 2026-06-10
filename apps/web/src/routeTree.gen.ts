@@ -9,10 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as NlRouteImport } from './routes/nl'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as NlPrivacyRouteImport } from './routes/nl_.privacy'
 
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NlRoute = NlRouteImport.update({
   id: '/nl',
   path: '/nl',
@@ -28,39 +35,59 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NlPrivacyRoute = NlPrivacyRouteImport.update({
+  id: '/nl_/privacy',
+  path: '/nl/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/nl': typeof NlRoute
+  '/privacy': typeof PrivacyRoute
+  '/nl/privacy': typeof NlPrivacyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/nl': typeof NlRoute
+  '/privacy': typeof PrivacyRoute
+  '/nl/privacy': typeof NlPrivacyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/nl': typeof NlRoute
+  '/privacy': typeof PrivacyRoute
+  '/nl_/privacy': typeof NlPrivacyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/404' | '/nl'
+  fullPaths: '/' | '/404' | '/nl' | '/privacy' | '/nl/privacy'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/404' | '/nl'
-  id: '__root__' | '/' | '/404' | '/nl'
+  to: '/' | '/404' | '/nl' | '/privacy' | '/nl/privacy'
+  id: '__root__' | '/' | '/404' | '/nl' | '/privacy' | '/nl_/privacy'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R404Route: typeof R404Route
   NlRoute: typeof NlRoute
+  PrivacyRoute: typeof PrivacyRoute
+  NlPrivacyRoute: typeof NlPrivacyRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/nl': {
       id: '/nl'
       path: '/nl'
@@ -82,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nl_/privacy': {
+      id: '/nl_/privacy'
+      path: '/nl/privacy'
+      fullPath: '/nl/privacy'
+      preLoaderRoute: typeof NlPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +123,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R404Route: R404Route,
   NlRoute: NlRoute,
+  PrivacyRoute: PrivacyRoute,
+  NlPrivacyRoute: NlPrivacyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -64,4 +64,20 @@ describe("buildSeo", () => {
     const { links } = buildSeo({ locale: "en", path: "/" });
     expect(canonical(links)).not.toContain("?");
   });
+
+  it("emits localized privacy page alternates", () => {
+    const { links } = buildSeo({
+      locale: "en",
+      path: "/privacy",
+      alternatePaths: {
+        en: "/privacy",
+        nl: "/nl/privacy",
+      },
+    });
+
+    expect(canonical(links)).toBe(`${SITE.url}/privacy`);
+    expect(hreflang(links, "en")).toBe(`${SITE.url}/privacy`);
+    expect(hreflang(links, "nl")).toBe(`${SITE.url}/nl/privacy`);
+    expect(hreflang(links, "x-default")).toBe(`${SITE.url}/privacy`);
+  });
 });

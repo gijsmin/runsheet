@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_API_URL: https://api.example.invalid
+      PUBLIC_GTM_ID: GTM-K5TTBCWB
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4

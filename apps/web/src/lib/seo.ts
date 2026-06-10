@@ -29,6 +29,8 @@ export type SeoInput = {
   robots?: string;
   /** Emit hreflang alternates (off for the 404 page). */
   alternates?: boolean;
+  /** Localized alternate paths for non-home pages. Defaults to the localized homes. */
+  alternatePaths?: Partial<Record<Locale, string>>;
   type?: "website" | "article";
 };
 
@@ -76,10 +78,18 @@ export function buildSeo(input: SeoInput): {
 
   const links: LinkTag[] = [{ rel: "canonical", href: canonical }];
   if (input.alternates ?? true) {
+    const alternatePaths = {
+      en: input.alternatePaths?.en ?? "/",
+      nl: input.alternatePaths?.nl ?? "/nl",
+    } satisfies Record<Locale, string>;
     links.push(
-      { rel: "alternate", hrefLang: "en", href: absolute("/") },
-      { rel: "alternate", hrefLang: "nl", href: absolute("/nl") },
-      { rel: "alternate", hrefLang: "x-default", href: absolute("/") },
+      { rel: "alternate", hrefLang: "en", href: absolute(alternatePaths.en) },
+      { rel: "alternate", hrefLang: "nl", href: absolute(alternatePaths.nl) },
+      {
+        rel: "alternate",
+        hrefLang: "x-default",
+        href: absolute(alternatePaths.en),
+      },
     );
   }
 

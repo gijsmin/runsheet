@@ -50,5 +50,9 @@
   "web_early_submit": "Houd me op de hoogte",
   "web_early_note": "Geen spam, alleen één bericht bij de lancering.",
   "web_early_success": "Bedankt! Aanmelden voor early access wordt binnenkort gekoppeld.",
-  "web_early_error_invalid": "Vul een geldig e-mailadres in."
+  "web_early_error_invalid": "Vul een geldig e-mailadres in.",
+  "cookie_title": "Cookies",
+  "cookie_body": "We gebruiken noodzakelijke opslag om je keuze te onthouden. Met jouw toestemming laden we Google Tag Manager en Google Analytics om sitegebruik te meten.",
+  "cookie_decline": "Weigeren",
+  "cookie_accept": "Analytics accepteren"
 }

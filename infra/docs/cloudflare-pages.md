@@ -32,8 +32,9 @@ Required CI values: `CLOUDFLARE_API_TOKEN` (secret) + `CLOUDFLARE_ACCOUNT_ID`. S
 
 Public client config is **baked into the bundle at build time**, so each Pages build is environment-specific:
 
-- **web:** `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`. `PUBLIC_SITE_ENV` labels the
-  deployment environment for non-SEO diagnostics; indexability is controlled by route metadata and emitted Pages assets.
+- **web:** `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`, `PUBLIC_GTM_ID`.
+  `PUBLIC_SITE_ENV` labels the deployment environment for non-SEO diagnostics; indexability is controlled by route
+  metadata and emitted Pages assets. `PUBLIC_GTM_ID` enables consent-gated Google Tag Manager on the marketing site.
 - **dashboard:** `VITE_API_URL` (dev → `https://api.dev.runsheet.events`, prd → `https://api.runsheet.events`).
 
 Never put secrets behind `PUBLIC_*` / `VITE_*` — anything in the bundle is public.

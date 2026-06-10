@@ -16,7 +16,7 @@
     "format:fix": "biome check --write ."
   },
   "peerDependencies": {
-    "react": "^19.2.6"
+    "react": "^19.2.7"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "privacy_badge": "Privacy",
+  "privacy_title": "Privacy op de Runsheet-marketingsite",
+  "privacy_intro": "Deze pagina legt uit wat de publieke Runsheet-marketingsite opslaat, wanneer analytics mag laden en hoe contactgegevens voor early access worden behandeld.",
+  "privacy_last_updated": "Laatst bijgewerkt: 10 juni 2026",
+  "privacy_section_site_title": "Scope van de marketingsite",
+  "privacy_section_site_body": "Dit beleid geldt voor de publieke Runsheet-website. De product-workspace, API en ingelogde dashboardomgeving hebben eigen operationele datastromen en controles.",
+  "privacy_section_cookies_title": "Cookie-toestemming",
+  "privacy_section_cookies_body": "We slaan je cookiekeuze op in localStorage op je apparaat onder runsheet_cookie_consent_v1. Je kunt analytics accepteren of weigeren en cookie-instellingen opnieuw openen via de footer.",
+  "privacy_section_gtm_title": "Analytics, Google Tag Manager en Google Analytics",
+  "privacy_section_gtm_body": "Google Tag Manager en Google Analytics laden alleen nadat je analytics expliciet accepteert. Als je weigert, blokkeert de marketingsite GTM/GA en blijven analytics uit.",
+  "privacy_section_form_title": "Early-accessformulier",
+  "privacy_section_form_body": "Als je je e-mailadres achterlaat voor early access, gebruiken we het om je te contacteren over Runsheet-lanceringsupdates en toegang. Browsen op de marketingsite vereist geen account.",
+  "privacy_section_rights_title": "Jouw keuzes",
+  "privacy_section_rights_body": "Je kunt cookievoorkeuren altijd aanpassen via de footer. Je kunt ook contact opnemen met vragen over marketingsitegegevens die horen bij een e-mailadres dat je hebt achtergelaten.",
+  "privacy_section_contact_title": "Contact",
+  "privacy_section_contact_body": "Voor privacyvragen kun je Runsheet bereiken via hetzelfde kanaal waar je je uitnodiging of lanceringsbericht hebt ontvangen."
+}

@@ -50,5 +50,9 @@
   "web_early_submit": "Notify me",
   "web_early_note": "No spam, just one launch note.",
   "web_early_success": "Thanks! Early-access signup will be connected shortly.",
-  "web_early_error_invalid": "Please enter a valid email address."
+  "web_early_error_invalid": "Please enter a valid email address.",
+  "cookie_title": "Cookies",
+  "cookie_body": "We use necessary storage to remember your choice. With your permission, we load Google Tag Manager and Google Analytics to measure site usage.",
+  "cookie_decline": "Decline",
+  "cookie_accept": "Accept analytics"
 }
