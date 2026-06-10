@@ -56,19 +56,3 @@ export const AssignedItemStatusDot = ({
     </AssignedItemStatusLabel>
   );
 };
-
-/** Right-aligned status cell: a {@link AssignedItemStatusDot} over a sub-line. */
-export const AssignedItemStatusCell = ({
-  status,
-  subline,
-}: {
-  status: AssignedItemGroupStatus;
-  subline?: ReactNode | undefined;
-}) => (
-  <div className="flex flex-col items-end gap-px whitespace-nowrap text-right">
-    <AssignedItemStatusDot status={status} />
-    {subline ? (
-      <span className="text-[11px] text-text-3 leading-tight">{subline}</span>
-    ) : null}
-  </div>
-);

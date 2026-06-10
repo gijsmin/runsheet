@@ -4,15 +4,9 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-  AssignedItemDetailsSheet,
-  AssignItemsSheet,
-} from "@/modules/attendees/components/assigned-items/assigned-item-sheets";
+import { AssignItemsSheet } from "@/modules/attendees/components/assigned-items/assigned-item-sheets";
 import { AssignedItemsEmptyState } from "@/modules/attendees/components/assigned-items/assigned-items-empty";
-import {
-  type AllocationFocus,
-  AssignedItemsList,
-} from "@/modules/attendees/components/assigned-items/assigned-items-list";
+import { AssignedItemsList } from "@/modules/attendees/components/assigned-items/assigned-items-list";
 import {
   AssignedItemsToolbar,
   type FilterChipCounts,
@@ -80,13 +74,8 @@ export const AssignedItemsTab = ({
   const isDesktop = useMediaQuery(WORKSPACE_DESKTOP_QUERY);
   const density = isDesktop ? "desktop" : "mobile";
   const [filter, setFilter] = useState<AssignedItemsFilter>(EMPTY_FILTER);
-  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
-  const [focus, setFocus] = useState<AllocationFocus | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignInitialItemId, setAssignInitialItemId] = useState<string | null>(
-    null,
-  );
-  const [detailsGroup, setDetailsGroup] = useState<AssignedItemGroupRow | null>(
     null,
   );
 
@@ -121,24 +110,6 @@ export const AssignedItemsTab = ({
     }),
     [groupedRows, capabilities.downloadEnabled],
   );
-
-  const toggleGroup = (row: AssignedItemGroupRow) => {
-    setExpandedKeys((current) => {
-      const next = new Set(current);
-      if (next.has(row.key)) next.delete(row.key);
-      else next.add(row.key);
-      return next;
-    });
-  };
-
-  const focusChip = (row: AssignedItemGroupRow, contextId: string) => {
-    setExpandedKeys((current) => new Set(current).add(row.key));
-    setFocus((current) => ({
-      rowKey: row.key,
-      contextKey: contextId,
-      nonce: (current?.nonce ?? 0) + 1,
-    }));
-  };
 
   const openAssignSheet = (itemId: string | null = null) => {
     setAssignInitialItemId(itemId);
@@ -185,11 +156,6 @@ export const AssignedItemsTab = ({
           capabilities={capabilities}
           density={density}
           canManage={canManage}
-          expandedKeys={expandedKeys}
-          focus={focus}
-          onToggleGroup={toggleGroup}
-          onChipClick={focusChip}
-          onOpenDetails={setDetailsGroup}
           onViewActivity={onViewActivity}
           onSaveAllocations={onSaveAllocations}
           onRemoveAll={onRemoveAll}
@@ -224,14 +190,6 @@ export const AssignedItemsTab = ({
           onAssign(specs);
           setAssignOpen(false);
         }}
-      />
-      <AssignedItemDetailsSheet
-        group={detailsGroup}
-        open={detailsGroup !== null}
-        onOpenChange={(next) => {
-          if (!next) setDetailsGroup(null);
-        }}
-        timezone={timezone}
       />
     </>
   );

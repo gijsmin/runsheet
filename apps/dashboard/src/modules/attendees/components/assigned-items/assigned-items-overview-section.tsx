@@ -5,14 +5,12 @@ import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
-import { AssignedItemInspect } from "@/modules/attendees/components/assigned-items/assigned-item-inspect";
-import { AssignedItemRow } from "@/modules/attendees/components/assigned-items/assigned-item-row";
 import { AssignItemsSheet } from "@/modules/attendees/components/assigned-items/assigned-item-sheets";
+import { AssignedItemsList } from "@/modules/attendees/components/assigned-items/assigned-items-list";
 import { AssignedItemsSummaryLine } from "@/modules/attendees/components/assigned-items/assigned-items-summary-line";
 import { AttendeeSectionEmpty } from "@/modules/attendees/components/attendee-section-empty";
 import { sortOverviewPreviewRows } from "@/modules/attendees/lib/assigned-items-approval";
 import { OVERVIEW_PREVIEW_ROW_CAP } from "@/modules/attendees/lib/assigned-items-constants";
-import { formatStatusSubline } from "@/modules/attendees/lib/assigned-items-display";
 import { groupAssignedItems } from "@/modules/attendees/lib/assigned-items-grouping";
 import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestration";
 import { computeAssignedItemsSummary } from "@/modules/attendees/lib/assigned-items-summary";
@@ -20,15 +18,16 @@ import type {
   AssignableItemOption,
   AssignedItemGroupRow,
   AssignedItemsCapabilities,
-  EventDateRangeOption,
   GroupableAssignedItem,
 } from "@/modules/attendees/lib/assigned-items-types";
 
 /**
  * Overview-tab assigned-items preview: a capped (max 5) grouped list with the
- * summary line, an Assign action, and a "View all" link to the Items tab. When
- * the viewer can manage items, Assign uses the same sheet as the Items tab;
- * row click opens the details popover. No filters, no search.
+ * summary line, an Assign action, and a "View all" link to the Items tab. The
+ * rows reuse the same `AssignedItemsList` the Items tab renders (expand-to-edit,
+ * allocation chips, ⓘ details, ⋯ menu) — only sorted needs-attention first,
+ * capped, and wrapped in the preview card. When the viewer can manage items,
+ * Assign uses the same sheet as the Items tab.
  */
 export const AssignedItemsOverviewSection = ({
   assignedItems,
@@ -41,12 +40,12 @@ export const AssignedItemsOverviewSection = ({
   attendeeDisplayId,
   onAssign,
   onViewAll,
-  onDownload,
-  onDownloadCopy,
+  onSaveAllocations,
+  onRemoveAll,
+  onViewActivity,
 }: {
   assignedItems: readonly GroupableAssignedItem[];
   eligibleItems: readonly AssignableItemOption[];
-  ranges?: readonly EventDateRangeOption[] | undefined;
   timezone: string;
   capabilities: AssignedItemsCapabilities;
   approvalEnabled: boolean;
@@ -55,14 +54,15 @@ export const AssignedItemsOverviewSection = ({
   attendeeDisplayId?: string | undefined;
   onAssign: (specs: AssignSpec[]) => void;
   onViewAll: () => void;
-  onDownload?: ((row: AssignedItemGroupRow) => void) | undefined;
-  onDownloadCopy?: ((copyId: string) => void) | undefined;
+  onSaveAllocations: (
+    row: AssignedItemGroupRow,
+    desired: ReadonlyMap<string, number>,
+  ) => Promise<boolean>;
+  onRemoveAll: (row: AssignedItemGroupRow) => Promise<boolean>;
+  onViewActivity?: ((row: AssignedItemGroupRow) => void) | undefined;
 }) => {
   const t = useTranslation();
   const isDesktop = useMediaQuery(WORKSPACE_DESKTOP_QUERY);
-  const [inspectRow, setInspectRow] = useState<AssignedItemGroupRow | null>(
-    null,
-  );
   const [assignOpen, setAssignOpen] = useState(false);
 
   const rows = useMemo(
@@ -128,41 +128,26 @@ export const AssignedItemsOverviewSection = ({
       ) : (
         <>
           <div className="overflow-hidden rounded-md border border-border-2 bg-surface">
-            {visibleRows.map((row) => {
-              return (
-                <div key={row.key}>
-                  <AssignedItemRow
-                    row={row}
-                    density={isDesktop ? "overview" : "mobile"}
-                    dateLabel={formatOverviewDateLabel(row)}
-                    statusSubline={formatStatusSubline(
-                      row,
-                      capabilities,
-                      timezone,
-                      t,
-                    )}
-                    onRowClick={() => setInspectRow(row)}
-                    rowActionLabel={t("attendees.items.inspectAria", {
-                      name: row.item.name,
-                    })}
-                    onInspect={() => setInspectRow(row)}
-                    onDownload={
-                      capabilities.downloadEnabled && row.downloadableSummary
-                        ? () => onDownload?.(row)
-                        : undefined
-                    }
-                    downloadVariant={row.quantity > 1 ? "wide" : "icon"}
-                  />
-                </div>
-              );
-            })}
+            {/* Same grouped rows as the Items tab; the card supplies the frame so
+                the list skips its own top border. */}
+            <AssignedItemsList
+              className=""
+              rows={visibleRows}
+              timezone={timezone}
+              capabilities={capabilities}
+              density={isDesktop ? "desktop" : "mobile"}
+              canManage={canManage}
+              onSaveAllocations={onSaveAllocations}
+              onRemoveAll={onRemoveAll}
+              onViewActivity={onViewActivity}
+            />
             {/* Divider comes from the last row's border-b; the footer adds none
                 (avoids a double border). */}
             <Button
               type="button"
               variant="ghost"
               onClick={onViewAll}
-              className="h-auto w-full justify-center gap-1 rounded-none py-2 font-medium text-brand text-xs hover:bg-hover hover:text-brand border-t-border"
+              className="h-auto w-full justify-center gap-1 rounded-none border-t-border py-2 font-medium text-brand text-xs hover:bg-hover hover:text-brand"
             >
               {t("attendees.items.viewAssignedItems")}
               <ChevronRightIcon className="size-3.5" aria-hidden />
@@ -174,26 +159,9 @@ export const AssignedItemsOverviewSection = ({
             <AssignedItemsSummaryLine summary={summary} />
           </div>
 
-          <AssignedItemInspect
-            row={inspectRow}
-            open={inspectRow !== null}
-            onOpenChange={(next) => {
-              if (!next) setInspectRow(null);
-            }}
-            capabilities={capabilities}
-            timezone={timezone}
-            onDownloadAll={onDownload}
-            onDownloadCopy={onDownloadCopy}
-          />
           {assignSheet}
         </>
       )}
     </DrawerSection>
   );
-};
-
-const formatOverviewDateLabel = (row: AssignedItemGroupRow): string | null => {
-  if (row.contextCount === 0) return null;
-  if (row.contextCount === 1) return row.contexts[0]?.contextLabel ?? null;
-  return null;
 };

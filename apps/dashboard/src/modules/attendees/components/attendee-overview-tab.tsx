@@ -209,6 +209,24 @@ export const AttendeeOverviewTab = ({
                 search: (current) => parseAttendeeListSearch(current),
               })
             }
+            onSaveAllocations={assignedItemActions.saveAllocationQuantities}
+            onRemoveAll={assignedItemActions.removeAllRemovable}
+            onViewActivity={
+              permissions.canViewActivity
+                ? () =>
+                    void navigate({
+                      to: ATTENDEES_DRAWER_TO,
+                      params: {
+                        workspaceSlug,
+                        eventSlug,
+                        drawerSegment: attendee.guestlist.slug,
+                        drawerDetailSegment: attendee.displayId,
+                        drawerTabSegment: "activity",
+                      },
+                      search: (current) => parseAttendeeListSearch(current),
+                    })
+                : undefined
+            }
           />
         ) : null}
 

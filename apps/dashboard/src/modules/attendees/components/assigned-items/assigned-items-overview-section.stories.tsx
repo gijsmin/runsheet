@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 import {
   FULL_CAPABILITIES,
   MOCK_ASSIGNED_ITEMS,
   MOCK_ELIGIBLE_ITEMS,
-  MOCK_RANGES,
   MOCK_TIMEZONE,
 } from "@/modules/attendees/components/assigned-items/assigned-items.mock";
 import { AssignedItemsOverviewSection } from "@/modules/attendees/components/assigned-items/assigned-items-overview-section";
@@ -23,7 +22,6 @@ const meta = {
     // displayed preview to 5 (matches the overview-tab design).
     assignedItems: MOCK_ASSIGNED_ITEMS,
     eligibleItems: MOCK_ELIGIBLE_ITEMS,
-    ranges: MOCK_RANGES,
     timezone: MOCK_TIMEZONE,
     capabilities: FULL_CAPABILITIES,
     approvalEnabled: true,
@@ -32,8 +30,9 @@ const meta = {
     attendeeDisplayId: "AT-1248",
     onAssign: fn(),
     onViewAll: fn(),
-    onDownload: fn(),
-    onDownloadCopy: fn(),
+    onSaveAllocations: fn(async () => true),
+    onRemoveAll: fn(async () => true),
+    onViewActivity: fn(),
   },
   decorators: [
     (Story) => (
@@ -71,7 +70,12 @@ export const DetailsOnRowClick: Story = {
         }),
       ),
     );
-    await expect(await screen.findByText("Updated")).toBeInTheDocument();
+    // The ⓘ opens the same details sheet the Items tab uses (a right-side dialog
+    // titled with the item name).
+    const dialog = await screen.findByRole("dialog");
+    await expect(
+      within(dialog).getByText("Weekend Parking Ticket"),
+    ).toBeInTheDocument();
   },
 };
 
