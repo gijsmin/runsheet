@@ -28,9 +28,9 @@ describe("resolveSiteConfig", () => {
   });
 
   it("resolves a valid public GTM container id", () => {
-    expect(
-      resolveSiteConfig({ PUBLIC_GTM_ID: "GTM-K5TTBCWB" }).gtmId,
-    ).toBe("GTM-K5TTBCWB");
+    expect(resolveSiteConfig({ PUBLIC_GTM_ID: "GTM-K5TTBCWB" }).gtmId).toBe(
+      "GTM-K5TTBCWB",
+    );
     expect(resolveSiteConfig({ PUBLIC_GTM_ID: "G-123456" }).gtmId).toBeNull();
     expect(resolveSiteConfig({}).gtmId).toBeNull();
   });

@@ -235,9 +235,12 @@ export const AttendeeDetailHeader = ({
             className="h-5.5 pr-2.5 pl-2 text-xxs"
           />
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-0.5 flex flex-wrap items-center gap-2">
           <span className="flex w-full min-w-0 items-center gap-1.5 text-text-2 text-xs">
-            <MailIcon className="size-3.5 shrink-0 text-text-4" aria-hidden />
+            <MailIcon
+              className="size-3.5 shrink-0 text-text-4 -mb-1"
+              aria-hidden
+            />
             {canEdit && editing ? (
               <HeaderEmail
                 email={attendee.email || null}

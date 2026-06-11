@@ -12,8 +12,8 @@ import {
 } from "@/modules/attendees/lib/attendee-routes";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import {
-  AttendeeDetailPage,
   type AttendeeDetailListContext,
+  AttendeeDetailPage,
 } from "./attendee-detail-page";
 import {
   AttendeeDetailMessage,

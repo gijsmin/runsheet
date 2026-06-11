@@ -11,10 +11,10 @@ import {
   ClipboardCheckIcon,
   CopyIcon,
   LayoutDashboardIcon,
+  type LucideIcon,
   MoreHorizontalIcon,
   SettingsIcon,
   UsersIcon,
-  type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -116,9 +116,7 @@ export const AttendeeDetailPageSidebar = ({ open }: { open?: boolean }) => (
         iconClassName="text-status-green"
         label="Attendees"
         badge={412}
-        trailing={
-          <ChevronRightIcon className="size-3 rotate-90 text-text-3" />
-        }
+        trailing={<ChevronRightIcon className="size-3 rotate-90 text-text-3" />}
       />
       <div className="relative ml-3.5 mt-0.5 mb-1 pl-3 before:absolute before:top-1 before:bottom-1 before:left-0 before:w-px before:bg-border-3 before:content-['']">
         {GUESTLISTS.map((list) => (

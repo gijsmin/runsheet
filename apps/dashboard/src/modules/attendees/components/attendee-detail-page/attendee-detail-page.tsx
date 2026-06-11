@@ -71,7 +71,8 @@ export const AttendeeDetailPage = ({
 
   const tabs: AttendeeDetailTabDescriptor[] = [
     { id: "overview", label: "Overview" },
-    { id: "items", label: "Items", count: data.assignedItems.length },
+    // Total ACTIVE assigned copies, not the grouped row count.
+    { id: "items", label: "Items", count: data.assignedItemsTotal },
     { id: "notes", label: "Notes", count: data.notes.length },
     { id: "history", label: "History" },
   ];
@@ -107,6 +108,7 @@ export const AttendeeDetailPage = ({
                 expanded={expanded}
                 onToggleFields={() => setExpanded((value) => !value)}
                 onAddNote={() => selectTab("notes")}
+                onViewAllItems={() => selectTab("items")}
                 editing={editing}
               />
             ) : null}

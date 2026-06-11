@@ -3,9 +3,9 @@ import { Badge } from "@runsheet/ui/components/ui/badge";
 import { Button, buttonVariants } from "@runsheet/ui/components/ui/button";
 import { useEffect, useState } from "react";
 import {
+  type CookieConsent,
   readCookieConsent,
   writeCookieConsent,
-  type CookieConsent,
 } from "@/lib/cookie-consent";
 import { loadGoogleTagManager, pushMarketingEvent } from "@/lib/gtm";
 import type { Locale } from "@/lib/i18n";

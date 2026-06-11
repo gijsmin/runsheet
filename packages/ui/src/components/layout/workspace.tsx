@@ -136,7 +136,10 @@ export const WorkspacePaneBody = ({
   ...rest
 }: ComponentPropsWithoutRef<"div">) => (
   <div
-    className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
+    className={cn(
+      "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+      className,
+    )}
     {...rest}
   />
 );

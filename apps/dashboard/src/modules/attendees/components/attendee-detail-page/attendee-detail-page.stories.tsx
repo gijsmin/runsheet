@@ -3,6 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 import {
+  type AssignedItem,
+  summarizeAttendeeDetailItems,
+} from "@/modules/attendees/lib/attendee-detail-items";
+import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
+import {
   AttendeeDetailPage,
   type AttendeeDetailPageProps,
 } from "./attendee-detail-page";
@@ -37,13 +42,176 @@ const buildLongAssignedItem = (index: number) => {
   };
 };
 
+const LONG_ASSIGNED_ITEMS = Array.from({ length: 36 }, (_, index) =>
+  buildLongAssignedItem(index),
+);
+const LONG_ASSIGNED_ITEMS_SUMMARY =
+  summarizeAttendeeDetailItems(LONG_ASSIGNED_ITEMS);
 const LONG_ASSIGNED_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
-  assignedItems: Array.from({ length: 36 }, (_, index) =>
-    buildLongAssignedItem(index),
-  ),
+  assignedItems: LONG_ASSIGNED_ITEMS,
+  assignedItemsTotal: LONG_ASSIGNED_ITEMS_SUMMARY.total,
+  assignedItemsSummary: LONG_ASSIGNED_ITEMS_SUMMARY,
   summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
-    row.key === "Assigned items" ? { ...row, value: "36" } : row,
+    row.key === "Assigned items"
+      ? { ...row, value: String(LONG_ASSIGNED_ITEMS_SUMMARY.total) }
+      : row,
+  ),
+};
+
+/**
+ * Builds one grouped row the same way the real grouper would: quantity badge
+ * only when count > 1, partial "{n} pending" detail only when both approved and
+ * pending copies exist, status pending if anything is pending.
+ */
+const manyItemsGroup = (over: {
+  id: string;
+  itemId: string;
+  name: string;
+  category: string;
+  icon: string;
+  color: string;
+  eventDateId?: string | null;
+  dateLabel?: string;
+  approved: number;
+  pending?: number;
+}): AssignedItem => {
+  const pending = over.pending ?? 0;
+  const count = over.approved + pending;
+  const records = [
+    ...Array.from({ length: over.approved }, (_, i) => ({
+      id: `${over.id}-a${i}`,
+      status: "APPROVED" as const,
+    })),
+    ...Array.from({ length: pending }, (_, i) => ({
+      id: `${over.id}-p${i}`,
+      status: "PENDING" as const,
+    })),
+  ];
+  return {
+    id: over.id,
+    itemId: over.itemId,
+    eventDateId: over.eventDateId ?? null,
+    icon: over.icon,
+    color: over.color,
+    categoryLabel: over.category,
+    name: over.name,
+    meta: over.dateLabel ? [over.category, over.dateLabel] : [over.category],
+    status: pending > 0 ? "pending" : "approved",
+    count,
+    approvedCount: over.approved,
+    pendingCount: pending,
+    records,
+    ...(count > 1 ? { quantity: `${count}×` } : {}),
+    ...(pending > 0 && over.approved > 0
+      ? { detail: `${pending} pending` }
+      : {}),
+  };
+};
+
+// GST-91: 25 Drink Tokens collapse to one 25× row; 8 groups exceed the overview
+// cap; the same item on different dates stays separate (Day 1 vs Day 2).
+const MANY_ITEMS: AssignedItem[] = [
+  manyItemsGroup({
+    id: "drink-d2",
+    itemId: "drink",
+    name: "Drink Tokens",
+    category: "VOUCHER",
+    icon: "ticket",
+    color: "#F59E0B",
+    eventDateId: "d2",
+    dateLabel: "Show Day 2",
+    approved: 25,
+  }),
+  manyItemsGroup({
+    id: "drink-d1",
+    itemId: "drink",
+    name: "Drink Tokens",
+    category: "VOUCHER",
+    icon: "ticket",
+    color: "#F59E0B",
+    eventDateId: "d1",
+    dateLabel: "Show Day 1",
+    approved: 12,
+  }),
+  manyItemsGroup({
+    id: "meal-d1",
+    itemId: "meal",
+    name: "Meal Voucher",
+    category: "VOUCHER",
+    icon: "meal",
+    color: "#D97706",
+    eventDateId: "d1",
+    dateLabel: "Show Day 1",
+    approved: 2,
+    pending: 1,
+  }),
+  manyItemsGroup({
+    id: "meal-d2",
+    itemId: "meal",
+    name: "Meal Voucher",
+    category: "VOUCHER",
+    icon: "meal",
+    color: "#D97706",
+    eventDateId: "d2",
+    dateLabel: "Show Day 2",
+    approved: 3,
+  }),
+  manyItemsGroup({
+    id: "vip",
+    itemId: "vip",
+    name: "VIP Wristband",
+    category: "ACCESS",
+    icon: "wristband",
+    color: "#7C3AED",
+    approved: 1,
+  }),
+  manyItemsGroup({
+    id: "parking",
+    itemId: "parking",
+    name: "Parking pass",
+    category: "LOGISTICS",
+    icon: "parking",
+    color: "#2F80ED",
+    approved: 2,
+  }),
+  manyItemsGroup({
+    id: "shirt",
+    itemId: "shirt",
+    name: "Crew Shirt",
+    category: "MERCH",
+    icon: "shirt",
+    color: "#10B981",
+    approved: 1,
+  }),
+  manyItemsGroup({
+    id: "locker",
+    itemId: "locker",
+    name: "Locker key",
+    category: "EQUIPMENT",
+    icon: "key",
+    color: "#5E6AD2",
+    approved: 1,
+  }),
+];
+const MANY_ITEMS_SUMMARY = summarizeAttendeeDetailItems(MANY_ITEMS);
+const MANY_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    name: "Arie Kanarie",
+    displayId: "GST-91",
+    email: "ariekanarie@gmail.com",
+    status: "approved",
+    statusLabel: "Approved",
+  },
+  assignedItems: MANY_ITEMS,
+  assignedItemsTotal: MANY_ITEMS_SUMMARY.total,
+  assignedItemsSummary: MANY_ITEMS_SUMMARY,
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
+    row.key === "Assigned items"
+      ? { ...row, value: String(MANY_ITEMS_SUMMARY.total) }
+      : row,
   ),
 };
 
@@ -71,6 +239,30 @@ const SHORT_EDITABLE_HEADER_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   },
 };
 
+const EDITABLE_COMPANY_FIELD = {
+  id: "field-company",
+  label: "Company",
+  type: "TEXT",
+  required: false,
+  sticky: true,
+  sortOrder: 0,
+  description: null,
+  options: null,
+  defaultValue: null,
+  status: "ACTIVE",
+  createdAt: "2026-06-11T00:00:00.000Z",
+  updatedAt: "2026-06-11T00:00:00.000Z",
+} as CustomFieldRecord;
+
+const EDITABLE_DETAIL_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  details: ATTENDEE_DETAIL_SAMPLE.details.map((field) =>
+    field.key === "Company"
+      ? { ...field, fieldId: EDITABLE_COMPANY_FIELD.id }
+      : field,
+  ),
+};
+
 const EDITING_STUB = {
   canEditFields: true,
   activeFields: [],
@@ -82,6 +274,12 @@ const EDITING_STUB = {
   canDecline: false,
   onApprove: async () => undefined,
   onDecline: async () => undefined,
+} satisfies NonNullable<AttendeeDetailPageProps["editing"]>;
+
+const EDITING_WITH_CUSTOM_FIELD_STUB = {
+  ...EDITING_STUB,
+  activeFields: [EDITABLE_COMPANY_FIELD],
+  storedById: new Map([[EDITABLE_COMPANY_FIELD.id, "Harder Agency"]]),
 } satisfies NonNullable<AttendeeDetailPageProps["editing"]>;
 
 const STORY_LIST_CONTEXT = {
@@ -162,6 +360,25 @@ const expectRecordSummaryValuesRightAligned = async (
         listValue.getBoundingClientRect().right,
     ),
   ).toBeLessThan(1);
+};
+
+const closestMatching = (
+  element: Element,
+  predicate: (candidate: HTMLElement) => boolean,
+) => {
+  let candidate = element.parentElement;
+  while (candidate) {
+    if (predicate(candidate)) return candidate;
+    candidate = candidate.parentElement;
+  }
+  return null;
+};
+
+const expectHoverBackgroundClass = async (row: HTMLElement, label: string) => {
+  await expect(
+    row.className,
+    `${label} should use the light-mode gray-50 hover background`,
+  ).toContain("hover:bg-gray-50");
 };
 
 const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
@@ -248,7 +465,8 @@ export const Desktop: Story = {
     await expect(canvas.getByText("Mainstage Crew")).toBeVisible();
     // Tab bar with counts.
     await expect(canvas.getByRole("tab", { name: "Overview" })).toBeVisible();
-    await expect(canvas.getByRole("tab", { name: /Items\s*4/ })).toBeVisible();
+    // Items badge is the total ACTIVE copies (1 + 2 + 3 + 1), not the row count.
+    await expect(canvas.getByRole("tab", { name: /Items\s*7/ })).toBeVisible();
     await expectRecordSummaryValuesRightAligned(canvasElement);
   },
 };
@@ -289,12 +507,102 @@ export const Tablet: Story = {
   },
 };
 
-/** Items tab — full assigned-items list with the summary line. */
+/** Items tab — full assigned-items list with the grouped summary line. */
 export const ItemsTab: Story = {
   args: { defaultTab: "items" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/4 assigned · 2 approved/)).toBeVisible();
+    await expect(
+      canvas.getByText(/7 assigned · 5 approved · 2 pending/),
+    ).toBeVisible();
+  },
+};
+
+/**
+ * Many assigned copies (GST-91): 25 Drink Tokens collapse into a single 25×
+ * grouped row, and 8 logical groups exceed the overview cap, so the overview
+ * shows the first 6 + "View all items". Static fixture — no API.
+ */
+export const ManyItems: Story = {
+  args: { data: MANY_ITEMS_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    // 25 raw Drink Tokens render as one grouped 25× row.
+    await expect(canvas.getAllByText(/25×/).length).toBeGreaterThan(0);
+    await expect(canvas.getAllByText("Drink Tokens").length).toBeGreaterThan(0);
+    // Items badge = total active copies (48), not the 8 grouped rows.
+    await expect(canvas.getByRole("tab", { name: /Items\s*48/ })).toBeVisible();
+    // 8 groups > 6 → overview caps and links to the Items tab.
+    await expect(
+      canvas.getByRole("button", { name: /View all items/i }),
+    ).toBeVisible();
+  },
+};
+
+/** ManyItems on the Items tab: full grouped list + summary line, no overview cap. */
+export const ManyItemsTab: Story = {
+  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/48 assigned · 47 approved · 1 pending/),
+    ).toBeVisible();
+    // The Items tab renders every group, so no "View all items" link.
+    await expect(
+      canvas.queryByRole("button", { name: /View all items/i }),
+    ).toBeNull();
+    await expect(canvas.getByText("Crew Shirt")).toBeVisible();
+  },
+};
+
+/** ManyItems on mobile: grouped rows stay full-width and readable. */
+export const ManyItemsMobile: Story = {
+  args: { data: MANY_ITEMS_SAMPLE },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvasElement }) => {
+    await expectMobileOverviewSectionsToFill(canvasElement);
+  },
+};
+
+/** Hover affordances for item rows, editable custom fields, and related rows. */
+export const HoverStates: Story = {
+  args: {
+    data: EDITABLE_DETAIL_SAMPLE,
+    editing: EDITING_WITH_CUSTOM_FIELD_STUB,
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    const assignedItemRow = closestMatching(
+      canvas.getByText("VIP credential"),
+      (candidate) => candidate.className.includes("grid-cols-[30px_1fr"),
+    );
+    const customFieldRow = closestMatching(
+      canvas.getByRole("button", { name: /edit company/i }),
+      (candidate) => candidate.className.includes("grid-cols-[140px_1fr"),
+    );
+    const relatedName = canvas.getAllByText("Marcus Brandt")[0];
+    await expect(relatedName).not.toBeUndefined();
+    if (!relatedName) return;
+    const relatedRow = closestMatching(relatedName, (candidate) =>
+      candidate.className.includes("grid-cols-[1fr_14px]"),
+    );
+
+    await expect(assignedItemRow).not.toBeNull();
+    await expect(customFieldRow).not.toBeNull();
+    await expect(relatedRow).not.toBeNull();
+    if (!assignedItemRow || !customFieldRow || !relatedRow) return;
+
+    await expectHoverBackgroundClass(assignedItemRow, "assigned item row");
+    await expectHoverBackgroundClass(customFieldRow, "custom field row");
+    await expectHoverBackgroundClass(relatedRow, "related attendee row");
+
+    const companyTrigger = canvas.getByRole("button", {
+      name: /edit company/i,
+    });
+    await expect(
+      companyTrigger.className,
+      "custom field value should reveal its edit border from row hover",
+    ).toContain("group-hover/row:border-border-2");
   },
 };
 

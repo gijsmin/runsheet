@@ -2,8 +2,14 @@ import { translate } from "@runsheet/i18n";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
-  getAttendeeStatusLabelKey,
+  type AssignedItem,
+  type AssignedItemsSummary,
+  groupAttendeeDetailItems,
+  summarizeAttendeeDetailItems,
+} from "@/modules/attendees/lib/attendee-detail-items";
+import {
   type AttendeeStatusLabelKey,
+  getAttendeeStatusLabelKey,
 } from "@/modules/attendees/lib/attendee-detail-status";
 import type {
   CustomFieldValueEntry,
@@ -28,20 +34,15 @@ export type DetailField = {
   fieldId?: string;
 };
 
-export type AssignedItem = {
-  id: string;
-  icon: string | null;
-  color: string | null;
-  categoryLabel: string | null;
-  /** Optional leading quantity, e.g. "2×". */
-  quantity?: string;
-  name: string;
-  /** Dot-separated meta segments, e.g. ["Credential", "All-access", "Days 1–3"]. */
-  meta: string[];
-  /** Optional allocation detail, e.g. "1 of 2 issued". */
-  detail?: string;
-  status: Extract<LifecycleTone, "pending" | "approved" | "issued">;
-};
+/**
+ * The grouped assigned-item row + its summary live in `lib/attendee-detail-items`
+ * (pure, unit-tested). Re-exported here so the page blocks/panels keep importing
+ * the row contract from the view model.
+ */
+export type {
+  AssignedItem,
+  AssignedItemCopyRef,
+} from "@/modules/attendees/lib/attendee-detail-items";
 
 export type SummaryRow = {
   key: string;
@@ -91,6 +92,10 @@ export type AttendeeDetailData = {
   /** Fields revealed by "Show N more fields". */
   detailsOverflow: DetailField[];
   assignedItems: AssignedItem[];
+  /** Total active assigned copies (PENDING+APPROVED) — the header/tab/summary count, NOT the row count. */
+  assignedItemsTotal: number;
+  /** Active-assigned breakdown ({ total, approved, pending }) for the Items-tab summary line. */
+  assignedItemsSummary: AssignedItemsSummary;
   summary: SummaryRow[];
   related: RelatedAttendee[];
   notes: Note[];
@@ -115,6 +120,27 @@ export type AttendeeDetailEditing = {
   canDecline: boolean;
   onApprove: () => Promise<unknown>;
   onDecline: () => Promise<unknown>;
+};
+
+/**
+ * Optional quick-edit capability for grouped assigned items, injected by the
+ * route container (absent in Storybook → rows render read-only). Permission
+ * flags gate which actions a row offers; `busyGroupKey` is the group currently
+ * mutating (its controls disable). Each handler resolves `true` on success so
+ * the row can leave edit mode only when the change persisted.
+ */
+export type AttendeeDetailItemEditing = {
+  /** `item.assign`: edit quantity + remove group. */
+  canManage: boolean;
+  /** `item.approve`: approve / decline / revoke. */
+  canApprove: boolean;
+  /** Group key of the in-flight mutation, or null when idle. */
+  busyGroupKey: string | null;
+  onSetQuantity: (group: AssignedItem, nextCount: number) => Promise<boolean>;
+  onRemoveGroup: (group: AssignedItem) => Promise<boolean>;
+  onApprove: (group: AssignedItem) => Promise<boolean>;
+  onDecline: (group: AssignedItem) => Promise<boolean>;
+  onRevoke: (group: AssignedItem) => Promise<boolean>;
 };
 
 /* ------------------------------------------------------------- Adapter inputs */
@@ -229,31 +255,14 @@ const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
     body: remark.body,
   }));
 
-type AssignedItemRecord = AttendeeDetailRecord["assignedItems"][number];
-
-const eventDateLabel = (
-  eventDate: AssignedItemRecord["eventDate"],
-): string | null => eventDate?.name ?? null;
-
+/**
+ * Groups the raw assigned-item records into one row per logical item (item +
+ * event date). Pending/approved only; declined/revoked are excluded. Grouping,
+ * counts, and status live in `lib/attendee-detail-items` (pure + unit-tested),
+ * so the presentational components never compute grouping inline.
+ */
 const mapAssignedItems = (record: AttendeeDetailRecord): AssignedItem[] =>
-  record.assignedItems
-    // Best-effort: the simplified row only renders pending/approved (no
-    // issuance/quantity source yet); declined/revoked are dropped.
-    .filter((row) => row.status === "PENDING" || row.status === "APPROVED")
-    .map((row) => {
-      const meta = [row.item.category, eventDateLabel(row.eventDate)].filter(
-        (segment): segment is string => Boolean(segment),
-      );
-      return {
-        id: row.id,
-        icon: row.item.icon ?? null,
-        color: row.item.color ?? null,
-        categoryLabel: row.item.category ?? null,
-        name: row.item.name,
-        meta,
-        status: row.status === "APPROVED" ? "approved" : "pending",
-      };
-    });
+  groupAttendeeDetailItems(record.assignedItems);
 
 const mapSummary = (
   record: AttendeeDetailRecord,
@@ -289,6 +298,7 @@ export const mapAttendeeDetailToViewModel = ({
 }: AttendeeDetailViewModelInput): AttendeeDetailData => {
   const tz = event.timezone;
   const assignedItems = mapAssignedItems(record);
+  const assignedItemsSummary = summarizeAttendeeDetailItems(assignedItems);
   const notes = mapNotes(record, tz);
 
   return {
@@ -311,7 +321,9 @@ export const mapAttendeeDetailToViewModel = ({
       .filter((field) => !field.sticky)
       .map((field) => toDetailRow(field, storedById)),
     assignedItems,
-    summary: mapSummary(record, tz, assignedItems.length, notes.length),
+    assignedItemsTotal: assignedItemsSummary.total,
+    assignedItemsSummary,
+    summary: mapSummary(record, tz, assignedItemsSummary.total, notes.length),
     related: mapRelated(record),
     notes,
     history: [],

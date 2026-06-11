@@ -51,7 +51,10 @@ export default defineConfig(({ mode }) => {
         pages: [
           { path: "/", sitemap: { alternateRefs } },
           { path: "/nl", sitemap: { alternateRefs } },
-          { path: "/privacy", sitemap: { alternateRefs: privacyAlternateRefs } },
+          {
+            path: "/privacy",
+            sitemap: { alternateRefs: privacyAlternateRefs },
+          },
           {
             path: "/nl/privacy",
             sitemap: { alternateRefs: privacyAlternateRefs },

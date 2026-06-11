@@ -27,6 +27,10 @@ export type AttendeeDetailEditContext = {
   canEditFields: boolean;
   canApprove: boolean;
   canDecline: boolean;
+  /** `item.assign`: quick-edit quantity + remove grouped assigned items. */
+  canAssignItems: boolean;
+  /** `item.approve`: approve / decline / revoke grouped assigned items. */
+  canApproveItems: boolean;
 };
 
 export type AttendeeDetailPageModel = {
@@ -40,6 +44,8 @@ export type AttendeeDetailPageModel = {
   error: boolean;
   /** Editing context once the record + guestlist fields resolve (else `null`). */
   edit: AttendeeDetailEditContext | null;
+  /** Refetches the attendee detail query (network-only) — drives quick-edit refresh. */
+  refetch: () => void;
 };
 
 export type AttendeeDetailPageModelArgs = {
@@ -135,6 +141,8 @@ export const useAttendeeDetailPageModel = ({
             canEditFields: permissions.canUpdate && !isArchived,
             canApprove: permissions.canApprove && !isArchived,
             canDecline: permissions.canDecline && !isArchived,
+            canAssignItems: permissions.canAssignItems && !isArchived,
+            canApproveItems: permissions.canApproveItems && !isArchived,
           }
         : null,
     [record, canView, activeFields, storedById, permissions, isArchived],
@@ -159,5 +167,6 @@ export const useAttendeeDetailPageModel = ({
     accessDenied: !canView,
     error,
     edit,
+    refetch: detail.refetch,
   };
 };

@@ -39,6 +39,9 @@ const OVERVIEW_HISTORY_IDS = [
   "h-plus-one",
 ];
 
+/** Overview shows at most this many grouped item rows before linking to the Items tab. */
+const OVERVIEW_ITEM_GROUP_CAP = 6;
+
 const DetailRow = ({
   field,
   editing,
@@ -142,22 +145,30 @@ const EmptyState = ({
 const AssignedItemsSection = ({
   data,
   withSummaryLine,
+  onViewAllItems,
   className,
 }: {
   data: AttendeeDetailData;
   withSummaryLine?: boolean;
+  /**
+   * Overview-only: when set and there are more groups than the cap, render the
+   * first {@link OVERVIEW_ITEM_GROUP_CAP} rows + a "View all items" link. The
+   * Items tab passes nothing and renders the full grouped list.
+   */
+  onViewAllItems?: (() => void) | undefined;
   className?: string;
 }) => {
-  const items = data.assignedItems;
-  const isEmpty = items.length === 0;
-  const approved = items.filter((item) => item.status === "approved").length;
-  const issued = items.filter((item) => item.status === "issued").length;
-  const pending = items.filter((item) => item.status === "pending").length;
+  const groups = data.assignedItems;
+  const isEmpty = groups.length === 0;
+  const summary = data.assignedItemsSummary;
+  const capped =
+    onViewAllItems !== undefined && groups.length > OVERVIEW_ITEM_GROUP_CAP;
+  const visible = capped ? groups.slice(0, OVERVIEW_ITEM_GROUP_CAP) : groups;
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
         title="Assigned items"
-        count={items.length || undefined}
+        count={data.assignedItemsTotal || undefined}
         action={
           isEmpty ? undefined : (
             <Button size="xs" variant="outline">
@@ -173,14 +184,17 @@ const AssignedItemsSection = ({
         <>
           {withSummaryLine ? (
             <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-              {items.length} assigned · {approved} approved · {issued} issued ·{" "}
-              {pending} pending
+              {summary.total} assigned · {summary.approved} approved ·{" "}
+              {summary.pending} pending
             </div>
           ) : null}
           <Surface>
-            {items.map((item) => (
+            {visible.map((item) => (
               <AssignedItemRow key={item.id} item={item} />
             ))}
+            {capped ? (
+              <SecLink onClick={onViewAllItems}>View all items</SecLink>
+            ) : null}
           </Surface>
         </>
       )}
@@ -290,7 +304,7 @@ const RelatedSection = ({
           {data.related.map((related) => (
             <div
               key={related.id}
-              className="grid grid-cols-[1fr_14px] items-center gap-2.5 px-3.5 py-2 [&+&]:border-border-1 [&+&]:border-t"
+              className="grid grid-cols-[1fr_14px] items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-gray-50 dark:hover:bg-hover [&+&]:border-border-1 [&+&]:border-t"
             >
               <div className="min-w-0">
                 <div className="truncate font-medium text-foreground">
@@ -338,12 +352,15 @@ export const AttendeeDetailOverviewPanel = ({
   expanded,
   onToggleFields,
   onAddNote,
+  onViewAllItems,
   editing,
 }: {
   data: AttendeeDetailData;
   expanded: boolean;
   onToggleFields: () => void;
   onAddNote: () => void;
+  /** Jump to the Items tab from the overview's capped "View all items" link. */
+  onViewAllItems: () => void;
   editing?: AttendeeDetailEditing | undefined;
 }) => (
   <div
@@ -358,7 +375,11 @@ export const AttendeeDetailOverviewPanel = ({
         editing={editing}
         className="max-lg:order-1"
       />
-      <AssignedItemsSection data={data} className="max-lg:order-2" />
+      <AssignedItemsSection
+        data={data}
+        onViewAllItems={onViewAllItems}
+        className="max-lg:order-2"
+      />
       <LatestNoteSection
         data={data}
         onAddNote={onAddNote}

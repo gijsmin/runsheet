@@ -1,8 +1,4 @@
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@runsheet/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@runsheet/ui/components/ui/tabs";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 
 export type AttendeeDetailTabDescriptor = {

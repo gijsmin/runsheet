@@ -112,6 +112,7 @@ const RECORD = {
     },
   ],
   assignedItems: [
+    // Singleton, approved — one Parking pass scoped to Day 1.
     {
       id: "i1",
       status: "APPROVED",
@@ -135,6 +136,7 @@ const RECORD = {
         isShowDay: true,
       },
     },
+    // Declined — excluded from grouped rows and counts.
     {
       id: "i2",
       status: "DECLINED",
@@ -148,6 +150,118 @@ const RECORD = {
         category: "VOUCHER",
         color: null,
         icon: null,
+        status: "ACTIVE",
+      },
+      eventDate: null,
+    },
+    // Three Drink Tokens on Day 2 (2 approved + 1 pending) → one partial group.
+    {
+      id: "d2a",
+      status: "APPROVED",
+      createdAt: "2026-06-10T10:00:00.000Z",
+      updatedAt: "2026-06-10T10:00:00.000Z",
+      createdBy: { id: "u1", firstName: "Grace", lastName: "Hopper" },
+      item: {
+        id: "drink",
+        name: "Drink Tokens",
+        description: null,
+        category: "VOUCHER",
+        color: "#f59e0b",
+        icon: "ticket",
+        status: "ACTIVE",
+      },
+      eventDate: {
+        id: "d2",
+        name: "Day 2",
+        startsAt: "2026-06-21T08:00:00.000Z",
+        endsAt: "2026-06-21T23:00:00.000Z",
+        isShowDay: true,
+      },
+    },
+    {
+      id: "d2b",
+      status: "APPROVED",
+      createdAt: "2026-06-10T10:00:00.000Z",
+      updatedAt: "2026-06-10T10:00:00.000Z",
+      createdBy: { id: "u1", firstName: "Grace", lastName: "Hopper" },
+      item: {
+        id: "drink",
+        name: "Drink Tokens",
+        description: null,
+        category: "VOUCHER",
+        color: "#f59e0b",
+        icon: "ticket",
+        status: "ACTIVE",
+      },
+      eventDate: {
+        id: "d2",
+        name: "Day 2",
+        startsAt: "2026-06-21T08:00:00.000Z",
+        endsAt: "2026-06-21T23:00:00.000Z",
+        isShowDay: true,
+      },
+    },
+    {
+      id: "d2c",
+      status: "PENDING",
+      createdAt: "2026-06-10T10:00:00.000Z",
+      updatedAt: "2026-06-10T10:00:00.000Z",
+      createdBy: { id: "u1", firstName: "Grace", lastName: "Hopper" },
+      item: {
+        id: "drink",
+        name: "Drink Tokens",
+        description: null,
+        category: "VOUCHER",
+        color: "#f59e0b",
+        icon: "ticket",
+        status: "ACTIVE",
+      },
+      eventDate: {
+        id: "d2",
+        name: "Day 2",
+        startsAt: "2026-06-21T08:00:00.000Z",
+        endsAt: "2026-06-21T23:00:00.000Z",
+        isShowDay: true,
+      },
+    },
+    // Same Drink Tokens item on a DIFFERENT date → must stay a separate group.
+    {
+      id: "d1drink",
+      status: "APPROVED",
+      createdAt: "2026-06-10T10:00:00.000Z",
+      updatedAt: "2026-06-10T10:00:00.000Z",
+      createdBy: { id: "u1", firstName: "Grace", lastName: "Hopper" },
+      item: {
+        id: "drink",
+        name: "Drink Tokens",
+        description: null,
+        category: "VOUCHER",
+        color: "#f59e0b",
+        icon: "ticket",
+        status: "ACTIVE",
+      },
+      eventDate: {
+        id: "d1",
+        name: "Day 1",
+        startsAt: "2026-06-20T08:00:00.000Z",
+        endsAt: "2026-06-20T23:00:00.000Z",
+        isShowDay: true,
+      },
+    },
+    // Singleton credential, no date.
+    {
+      id: "v1",
+      status: "APPROVED",
+      createdAt: "2026-06-10T10:00:00.000Z",
+      updatedAt: "2026-06-10T10:00:00.000Z",
+      createdBy: { id: "u1", firstName: "Grace", lastName: "Hopper" },
+      item: {
+        id: "vip",
+        name: "VIP Wristband",
+        description: null,
+        category: "ACCESS",
+        color: "#7c3aed",
+        icon: "wristband",
         status: "ACTIVE",
       },
       eventDate: null,
@@ -194,7 +308,9 @@ describe("mapAttendeeDetailToViewModel", () => {
     expect(byKey.List).toBe("Crew");
     expect(byKey.Submitted).toBe("Jun 10");
     expect(byKey["Last updated"]).toBe("Jun 12, 14:32");
-    expect(byKey["Assigned items"]).toBe("1");
+    // Total ACTIVE assigned copies (1 parking + 3 drink Day2 + 1 drink Day1 + 1 VIP),
+    // NOT the grouped row count and NOT the declined Meal voucher.
+    expect(byKey["Assigned items"]).toBe("6");
     expect(byKey.Notes).toBe("1");
   });
 
@@ -216,16 +332,50 @@ describe("mapAttendeeDetailToViewModel", () => {
     });
   });
 
-  it("keeps only active assigned items and maps real item visuals", () => {
-    expect(vm.assignedItems).toHaveLength(1);
-    expect(vm.assignedItems[0]).toMatchObject({
+  it("groups active assigned items by item + date, excluding declined/revoked", () => {
+    // 4 groups: VIP (no date), Parking pass (Day 1), Drink Tokens (Day 1),
+    // Drink Tokens (Day 2). The declined Meal voucher is excluded entirely.
+    expect(vm.assignedItems).toHaveLength(4);
+    expect(vm.assignedItems.map((item) => item.name)).not.toContain(
+      "Meal voucher",
+    );
+
+    const parking = vm.assignedItems.find((item) => item.itemId === "it1");
+    expect(parking).toMatchObject({
       name: "Parking pass",
       categoryLabel: "PARKING",
       icon: "parking",
       color: "#2563eb",
       status: "approved",
+      count: 1,
     });
-    expect(vm.assignedItems[0]?.meta).toContain("Day 1");
+    expect(parking?.quantity).toBeUndefined();
+    expect(parking?.meta).toContain("Day 1");
+
+    // The Day-2 Drink Tokens group collapses 3 copies (2 approved + 1 pending).
+    const drinkDay2 = vm.assignedItems.find((item) => item.id === "drink::d2");
+    expect(drinkDay2).toMatchObject({
+      name: "Drink Tokens",
+      count: 3,
+      approvedCount: 2,
+      pendingCount: 1,
+      status: "pending",
+      quantity: "3×",
+      detail: "1 pending",
+    });
+
+    // Same item on Day 1 stays a separate single-copy group.
+    const drinkDay1 = vm.assignedItems.find((item) => item.id === "drink::d1");
+    expect(drinkDay1).toMatchObject({ count: 1, status: "approved" });
+  });
+
+  it("exposes the active assigned total + summary breakdown", () => {
+    expect(vm.assignedItemsTotal).toBe(6);
+    expect(vm.assignedItemsSummary).toEqual({
+      total: 6,
+      approved: 5,
+      pending: 1,
+    });
   });
 
   it("leaves history empty (activity mapping is a follow-up)", () => {

@@ -34,7 +34,7 @@ const SELECT_CLEAR = "__inline_clear__";
 
 /** Two-column row (label + full-width value); dividers/height match `PropRow`. */
 const ROW_CLASS =
-  "grid min-h-9 grid-cols-[140px_1fr] items-center gap-2.5 py-0.5 pr-1 pl-3.5 [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[108px_1fr] max-lg:gap-2";
+  "grid min-h-9 grid-cols-[140px_1fr] items-center gap-2.5 py-0.5 pr-1 pl-3.5 transition-colors [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[108px_1fr] max-lg:gap-2";
 
 // Read affordance: a transparent box that reveals a gray hairline border when
 // the row is hovered (the field "outlines" itself), and fills full-width.
@@ -252,7 +252,13 @@ export const EditableDetailRow = ({
       field.type === "CHECKBOX");
 
   return (
-    <div className={cn(ROW_CLASS, editable && "group/row")}>
+    <div
+      className={cn(
+        ROW_CLASS,
+        editable &&
+          "group/row hover:bg-gray-50 focus-within:bg-gray-50 dark:hover:bg-hover dark:focus-within:bg-hover",
+      )}
+    >
       <Label label={label} />
       {editable &&
       (isTextLikeField(field.type) || field.type === "LONG_TEXT") ? (

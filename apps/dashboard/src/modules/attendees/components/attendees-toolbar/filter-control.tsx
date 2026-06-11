@@ -20,11 +20,11 @@ import {
 import { CheckIcon, ChevronDownIcon, ListFilterIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { FilterControlProps } from "@/modules/attendees/components/attendees-toolbar/types";
+import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 import {
   ATTENDEE_STATUS_FILTER_VALUES,
   isAttendeeStatusFilter,
 } from "@/modules/attendees/lib/attendee-status-filter";
-import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 
 /** Renders desktop and mobile attendee filter controls. */
 export const FilterControl = (props: FilterControlProps) => (

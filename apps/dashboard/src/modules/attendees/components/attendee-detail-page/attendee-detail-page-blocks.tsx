@@ -1,17 +1,10 @@
-import {
-  StatusBadge,
-  type StatusBadgeTone,
-} from "@runsheet/ui/components/data-display/status-badge";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import type {
-  AssignedItem,
   DetailField,
   HistoryEntry,
-  LifecycleTone,
   Note,
 } from "./attendee-detail-view-model";
 
@@ -21,9 +14,6 @@ import type {
  * mapping in @runsheet/ui StatusBadge); dimensions use the Tailwind v4 numeric
  * spacing scale. Rest-state only — no hover/focus/edit affordances.
  */
-
-const capitalize = (value: string) =>
-  value.charAt(0).toUpperCase() + value.slice(1);
 
 /* ------------------------------------------------------------- Block + Surface */
 
@@ -92,35 +82,23 @@ export const Block = ({
   </section>
 );
 
-/** Footer link inside a surface ("View all notes", "View full history"). */
-export const SecLink = ({ children }: { children: ReactNode }) => (
+/** Footer link inside a surface ("View all items", "View all notes"). */
+export const SecLink = ({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick?: (() => void) | undefined;
+}) => (
   <Button
     type="button"
     variant="ghost"
+    onClick={onClick}
     className="flex h-auto w-full justify-start rounded-none border-border-1 border-t px-3.5 py-2.5 font-medium text-brand-soft-fg text-xxs hover:bg-hover"
   >
     {children}
     <ChevronRightIcon className="size-3 text-text-4" aria-hidden="true" />
   </Button>
-);
-
-/* ----------------------------------------------------------------- Status pills */
-
-const STATUS_BADGE_TONE: Record<LifecycleTone, StatusBadgeTone> = {
-  pending: "warning",
-  approved: "success",
-  declined: "danger",
-  issued: "neutral",
-};
-
-/** Smaller item-row status badge. */
-const ItemStatusBadge = ({ tone }: { tone: LifecycleTone }) => (
-  <StatusBadge
-    label={capitalize(tone)}
-    tone={STATUS_BADGE_TONE[tone]}
-    dot
-    className="px-2 py-0.5 text-or"
-  />
 );
 
 /* ------------------------------------------------------------------ Meta line */
@@ -135,45 +113,6 @@ export const DotMeta = ({ segments }: { segments: string[] }) => (
       </span>
     ))}
   </>
-);
-
-/* ------------------------------------------------------------- Assigned item row */
-
-export const AssignedItemRow = ({ item }: { item: AssignedItem }) => (
-  <div className="grid grid-cols-[30px_1fr_auto_28px] items-center gap-3 px-3.5 py-2.5 [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[30px_1fr_28px] max-lg:items-start max-lg:[grid-template-areas:'ic_main_more'_'ic_end_end']">
-    <AssignedItemGlyph
-      icon={item.icon}
-      color={item.color}
-      size={30}
-      className="max-lg:[grid-area:ic]"
-    />
-    <div className="min-w-0 max-lg:[grid-area:main]">
-      <div className="font-medium text-foreground">
-        {item.quantity ? (
-          <span className="text-text-2 tabular-nums">{item.quantity} </span>
-        ) : null}
-        {item.name}
-      </div>
-      <div className="mt-0.5 truncate text-text-3 text-xxs">
-        <DotMeta segments={item.meta} />
-      </div>
-    </div>
-    <div className="flex items-center gap-2.5 max-lg:[grid-area:end] max-lg:pt-1.5">
-      {item.detail ? (
-        <span className="text-or text-text-3 tabular-nums">{item.detail}</span>
-      ) : null}
-      <ItemStatusBadge tone={item.status} />
-    </div>
-    <Button
-      type="button"
-      aria-label="More"
-      variant="ghost"
-      size="icon-xs"
-      className="text-text-2 max-lg:[grid-area:more]"
-    >
-      <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-    </Button>
-  </div>
 );
 
 /* ------------------------------------------------------------------- Notes */
