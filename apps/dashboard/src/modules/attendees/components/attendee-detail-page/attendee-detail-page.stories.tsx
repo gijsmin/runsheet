@@ -16,6 +16,31 @@ const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   related: [],
 };
 
+const buildLongAssignedItem = (index: number) => {
+  const template =
+    ATTENDEE_DETAIL_SAMPLE.assignedItems[
+      index % ATTENDEE_DETAIL_SAMPLE.assignedItems.length
+    ];
+  if (!template) {
+    throw new Error("Attendee detail story fixture requires assigned items");
+  }
+  return {
+    ...template,
+    id: `${template.id}-${index}`,
+    name: `${template.name} ${index + 1}`,
+  };
+};
+
+const LONG_ASSIGNED_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  assignedItems: Array.from({ length: 36 }, (_, index) =>
+    buildLongAssignedItem(index),
+  ),
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
+    row.key === "Assigned items" ? { ...row, value: "36" } : row,
+  ),
+};
+
 const EDITABLE_HEADER_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
   attendee: {
@@ -49,7 +74,7 @@ const STORY_LIST_CONTEXT = {
 const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
-    <div className="grid min-h-screen grid-cols-[236px_1fr] bg-sb-bg text-foreground max-lg:grid-cols-1">
+    <div className="grid h-screen overflow-hidden grid-cols-[236px_1fr] bg-sb-bg text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:grid-cols-1 max-lg:overflow-visible">
       <AttendeeDetailPageSidebar open={sidebarOpen} />
       {sidebarOpen ? (
         <button
@@ -143,6 +168,51 @@ export const ItemsTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/4 assigned · 2 approved/)).toBeVisible();
+  },
+};
+
+/** Desktop overflow regression: long items scroll inside the detail body only. */
+export const LongAssignedItems: Story = {
+  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE, defaultTab: "items" },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas, canvasElement }) => {
+    const heading = canvas.getByRole("heading", {
+      name: "Lina Brandt",
+      level: 1,
+    });
+    await expect(heading).toBeVisible();
+
+    const panel = canvasElement.querySelector<HTMLElement>(
+      '[data-component="AttendeeDetailPanel"]',
+    );
+    const scrollBody = canvasElement.querySelector<HTMLElement>(
+      '[data-component="AttendeeDetailScrollBody"]',
+    );
+
+    await expect(panel).not.toBeNull();
+    await expect(scrollBody).not.toBeNull();
+    if (!panel || !scrollBody) return;
+
+    await waitFor(async () => {
+      await expect(scrollBody.scrollHeight).toBeGreaterThan(
+        scrollBody.clientHeight + 100,
+      );
+    });
+
+    const panelTop = panel.getBoundingClientRect().top;
+    const headingTop = heading.getBoundingClientRect().top;
+    scrollBody.scrollTop = 360;
+    scrollBody.dispatchEvent(new Event("scroll", { bubbles: true }));
+
+    await waitFor(async () => {
+      await expect(scrollBody.scrollTop).toBeGreaterThan(0);
+    });
+    await expect(Math.abs(panel.getBoundingClientRect().top - panelTop)).toBeLessThan(
+      1,
+    );
+    await expect(heading.getBoundingClientRect().top).toBeLessThan(
+      headingTop - 100,
+    );
   },
 };
 

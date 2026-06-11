@@ -77,13 +77,24 @@ export const AttendeeDetailPage = ({
   ];
 
   return (
-    <main className="flex min-h-screen w-full min-w-0 flex-col bg-sb-bg p-3 text-foreground max-lg:p-0">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-lg:overflow-visible max-lg:rounded-none max-lg:border-0">
-        <AttendeeDetailContextBar
-          listContext={listContext}
-          onMenu={onRequestMenu}
-        />
-        <div className="min-h-0 flex-1 bg-muted">
+    <main
+      data-component="AttendeeDetailPage"
+      className="flex h-svh min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:p-0"
+    >
+      <div
+        data-component="AttendeeDetailPanel"
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-lg:overflow-visible max-lg:rounded-none max-lg:border-0"
+      >
+        <div className="shrink-0">
+          <AttendeeDetailContextBar
+            listContext={listContext}
+            onMenu={onRequestMenu}
+          />
+        </div>
+        <div
+          data-component="AttendeeDetailScrollBody"
+          className="min-h-0 flex-1 overflow-y-auto bg-muted max-lg:overflow-visible"
+        >
           <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-lg:max-w-none max-lg:px-4 max-lg:pt-5 max-lg:pb-10">
             <AttendeeDetailHeader
               attendee={data.attendee}

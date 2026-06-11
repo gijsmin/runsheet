@@ -88,8 +88,8 @@ const DashboardLayoutFrame = ({
       {sidebarNode}
       <SidebarInset>
         <DashboardTopbar />
-        <div className="flex flex-col min-w-0 flex-1 px-4 py-0 md:px-7 md:py-7">
-          <div className="flex flex-col flex-1 mx-auto w-full max-w-7xl">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-4 py-0 md:px-7 md:py-7">
+          <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
             {children}
           </div>
         </div>

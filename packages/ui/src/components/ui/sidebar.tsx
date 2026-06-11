@@ -184,7 +184,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative isolate sm:m-2 ml-0 flex flex-auto flex-col place-items-stretch overflow-y-auto overflow-x-clip sm:rounded-xl sm:border-[0.5px] sm:border-sidebar-inset-border bg-canvas sm:shadow-sidebar-inset",
+        "relative isolate sm:m-2 ml-0 flex flex-auto flex-col place-items-stretch overflow-hidden sm:rounded-xl sm:border-[0.5px] sm:border-sidebar-inset-border bg-canvas sm:shadow-sidebar-inset",
         className,
       )}
       {...props}
