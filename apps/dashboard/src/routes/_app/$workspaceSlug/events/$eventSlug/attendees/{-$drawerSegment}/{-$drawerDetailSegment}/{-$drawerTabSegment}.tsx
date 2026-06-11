@@ -1,6 +1,7 @@
 import { translate } from "@runsheet/i18n";
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { startTransition, useMemo } from "react";
+import { AttendeeDetailRoutePage } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-route-page";
 import { AttendeesListPage } from "@/modules/attendees/components/attendees-list-page";
 import {
   type AttendeeListSearch,
@@ -31,7 +32,16 @@ export const Route = createFileRoute(
     workspaceSection: "events",
     routeShell: {
       title: translate("attendees.list.title"),
-      surface: "workspace",
+      // An open attendee detail renders full-bleed (its own sidebar + panel);
+      // the list + create pane keep the standard workspace chrome.
+      surface: ({ currentMatch }) => {
+        const detailSegment = (
+          currentMatch.params as { drawerDetailSegment?: string }
+        ).drawerDetailSegment;
+        return detailSegment && detailSegment !== CREATE_DRAWER_SEGMENT
+          ? "fullscreen"
+          : "workspace";
+      },
     },
   },
   component: EventAttendeesRoute,
@@ -60,6 +70,18 @@ function EventAttendeesRoute() {
     [drawerSegment, drawerDetailSegment, drawerTabSegment],
   );
   const guestlistSlug = routeState.guestlistSlug;
+
+  // The attendee detail is its own full-page surface (fullscreen, no app
+  // sidebar) — not the split-view drawer.
+  if (routeState.drawer.kind === "attendee") {
+    return (
+      <AttendeeDetailRoutePage
+        displayId={routeState.drawer.displayId}
+        guestlistSlug={guestlistSlug}
+        tab={routeState.drawer.tab}
+      />
+    );
+  }
 
   // Status + search are carried through every navigation so changing the
   // guestlist scope or opening/closing the drawer never resets the filters.

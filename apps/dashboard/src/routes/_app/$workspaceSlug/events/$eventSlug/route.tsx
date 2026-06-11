@@ -74,7 +74,10 @@ function WorkspaceEventShellRoute() {
 
   return (
     <EventProvider event={event} workspaceSlug={workspaceSlug}>
-      {routeShell.surface === "workspace" ? (
+      {routeShell.surface === "workspace" ||
+      routeShell.surface === "fullscreen" ? (
+        // `workspace`/`fullscreen` surfaces own their entire layout; the padded
+        // content column + archived banner are only for the `default` surface.
         <Outlet />
       ) : (
         <div className="flex flex-1 flex-col gap-5">

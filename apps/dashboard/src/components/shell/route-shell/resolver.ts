@@ -74,13 +74,7 @@ export const resolveSidebar = (
  */
 export const resolveSurface = (
   matches: readonly RouteShellMatch[],
-): SurfaceVariant => {
-  for (let index = matches.length - 1; index >= 0; index -= 1) {
-    const surface = matches[index]?.staticData.routeShell?.surface;
-    if (surface) return surface;
-  }
-  return "default";
-};
+): SurfaceVariant => resolveShellProperty(matches, "surface") ?? "default";
 
 /** Reads the event boundary entity from a shell route's loader data, if present and non-null. */
 const readEventSidebarEntity = (

@@ -14,14 +14,33 @@ import {
   AuditTimeline,
 } from "./attendee-detail-page-blocks";
 import { Icon } from "./attendee-detail-page-icons";
-import {
-  ATTENDEE_DETAIL_SAMPLE,
-  type AttendeeDetailData,
-  type LifecycleTone,
+import type {
+  AttendeeDetailData,
+  LifecycleTone,
 } from "./attendee-detail-page-sample-data";
 import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
 
-type TabId = "overview" | "items" | "notes" | "history";
+export type TabId = "overview" | "items" | "notes" | "history";
+
+/**
+ * Context-bar configuration: the back affordance and the optional "N of M"
+ * position indicator. Driven by the route/list state; falls back to the
+ * approved sample values so the Storybook stories render the design as-is.
+ */
+export type AttendeeDetailListContext = {
+  backLabel: string;
+  onBack?: (() => void) | undefined;
+  position?:
+    | { index: number; total: number; suffix?: string | undefined }
+    | undefined;
+  onPrevious?: (() => void) | undefined;
+  onNext?: (() => void) | undefined;
+};
+
+const DEFAULT_LIST_CONTEXT: AttendeeDetailListContext = {
+  backLabel: "Back to Guests",
+  position: { index: 2, total: 5, suffix: "matching filters" },
+};
 
 const STATUS_DOT: Record<LifecycleTone, string> = {
   pending: "bg-status-yellow",
@@ -41,7 +60,13 @@ const OVERVIEW_HISTORY_IDS = [
 
 /* ----------------------------------------------------------------- Context bar */
 
-const ContextBar = ({ onMenu }: { onMenu: () => void }) => (
+const ContextBar = ({
+  listContext,
+  onMenu,
+}: {
+  listContext: AttendeeDetailListContext;
+  onMenu: () => void;
+}) => (
   <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-[900px]:sticky max-[900px]:top-0 max-[900px]:z-20 max-[900px]:border-border-2 max-[900px]:bg-card max-[900px]:px-3.5 max-[900px]:py-2.25">
     <button
       type="button"
@@ -53,32 +78,45 @@ const ContextBar = ({ onMenu }: { onMenu: () => void }) => (
     </button>
     <button
       type="button"
+      onClick={listContext.onBack}
       className="inline-flex h-7 items-center gap-2 rounded-full border border-border-2 bg-card pr-3 pl-2.25 font-medium text-foreground text-xxs whitespace-nowrap"
     >
       <Icon name="ic-arrow-left" size={13} className="text-text-3" />
-      Back to Guests
+      {listContext.backLabel}
     </button>
     <div className="flex-1" />
-    <div className="inline-flex items-center gap-1.5">
-      <span className="px-1 text-text-3 text-xxs tabular-nums whitespace-nowrap">
-        <b className="font-medium text-foreground">2</b> of 5{" "}
-        <span className="max-[900px]:hidden">matching filters</span>
-      </span>
-      <button
-        type="button"
-        aria-label="Previous attendee"
-        className="grid size-6.5 place-items-center rounded-md border border-border-2 bg-card text-text-2"
-      >
-        <Icon name="ic-chev" size={14} className="-scale-x-100" />
-      </button>
-      <button
-        type="button"
-        aria-label="Next attendee"
-        className="grid size-6.5 place-items-center rounded-md border border-border-2 bg-card text-text-2"
-      >
-        <Icon name="ic-chev" size={14} />
-      </button>
-    </div>
+    {listContext.position ? (
+      <div className="inline-flex items-center gap-1.5">
+        <span className="px-1 text-text-3 text-xxs tabular-nums whitespace-nowrap">
+          <b className="font-medium text-foreground">
+            {listContext.position.index}
+          </b>{" "}
+          of {listContext.position.total}
+          {listContext.position.suffix ? (
+            <span className="max-[900px]:hidden">
+              {" "}
+              {listContext.position.suffix}
+            </span>
+          ) : null}
+        </span>
+        <button
+          type="button"
+          onClick={listContext.onPrevious}
+          aria-label="Previous attendee"
+          className="grid size-6.5 place-items-center rounded-md border border-border-2 bg-card text-text-2"
+        >
+          <Icon name="ic-chev" size={14} className="-scale-x-100" />
+        </button>
+        <button
+          type="button"
+          onClick={listContext.onNext}
+          aria-label="Next attendee"
+          className="grid size-6.5 place-items-center rounded-md border border-border-2 bg-card text-text-2"
+        >
+          <Icon name="ic-chev" size={14} />
+        </button>
+      </div>
+    ) : null}
   </div>
 );
 
@@ -109,7 +147,7 @@ const Header = ({ attendee }: { attendee: AttendeeDetailData["attendee"] }) => (
       </Btn>
       <Btn icon="ic-x">Decline</Btn>
       <Btn icon="ic-plus">Assign item</Btn>
-      <Btn size="icon">
+      <Btn size="icon" aria-label="More">
         <Icon name="ic-dots" size={15} className="text-text-2" />
       </Btn>
     </div>
@@ -118,22 +156,19 @@ const Header = ({ attendee }: { attendee: AttendeeDetailData["attendee"] }) => (
 
 /* ----------------------------------------------------------------------- Tabs */
 
-const TABS: { id: TabId; label: string; count?: number }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "items", label: "Items", count: 4 },
-  { id: "notes", label: "Notes", count: 1 },
-  { id: "history", label: "History" },
-];
+type TabDescriptor = { id: TabId; label: string; count?: number | undefined };
 
 const Tabs = ({
+  tabs,
   active,
   onSelect,
 }: {
+  tabs: TabDescriptor[];
   active: TabId;
   onSelect: (tab: TabId) => void;
 }) => (
   <nav className="mt-4.5 flex items-center gap-0.5 border-border-2 border-b max-[900px]:-mx-4 max-[900px]:px-4">
-    {TABS.map((tab) => {
+    {tabs.map((tab) => {
       const isActive = tab.id === active;
       return (
         <button
@@ -431,7 +466,7 @@ const MobileActions = () => (
     <Btn icon="ic-x" className="flex-1">
       Decline
     </Btn>
-    <Btn size="icon">
+    <Btn size="icon" aria-label="More">
       <Icon name="ic-dots" size={15} className="text-text-2" />
     </Btn>
   </div>
@@ -440,24 +475,50 @@ const MobileActions = () => (
 /* ---------------------------------------------------------------------- Page */
 
 export type AttendeeDetailPageProps = {
-  data?: AttendeeDetailData;
-  defaultTab?: TabId;
+  data: AttendeeDetailData;
+  listContext?: AttendeeDetailListContext | undefined;
+  /** Controlled active tab. When omitted, the page tracks the tab locally. */
+  activeTab?: TabId | undefined;
+  /** Initial tab when uncontrolled. */
+  defaultTab?: TabId | undefined;
+  onTabChange?: ((tab: TabId) => void) | undefined;
 };
 
 /**
- * Static, presentational attendee-detail page — a pixel-faithful React port of
- * the approved reference (docs/designs/attendees/detail). No data layer, no
- * routing; sample content lives in attendee-detail-page-sample-data.ts.
+ * Presentational attendee-detail page — a pixel-faithful React port of the
+ * approved reference (docs/designs/attendees/detail). Pure presentation: it
+ * takes a typed view model (`data`) plus context-bar/tab wiring as props. The
+ * route container supplies data via an adapter; Storybook supplies the static
+ * sample fixture. Tabs are controlled when `activeTab`/`onTabChange` are
+ * provided, otherwise tracked locally.
  */
 export const AttendeeDetailPage = ({
-  data = ATTENDEE_DETAIL_SAMPLE,
+  data,
+  listContext,
+  activeTab,
   defaultTab = "overview",
+  onTabChange,
 }: AttendeeDetailPageProps) => {
-  const [tab, setTab] = useState<TabId>(defaultTab);
-  // Default to expanded so the static page matches the reference screenshot
-  // (all attendee-detail fields visible). The toggle still collapses.
+  const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
+  // Default to expanded so the page matches the reference screenshot (all
+  // attendee-detail fields visible). The toggle still collapses.
   const [expanded, setExpanded] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const tab = activeTab ?? internalTab;
+  const selectTab = (next: TabId) => {
+    if (onTabChange) onTabChange(next);
+    else setInternalTab(next);
+  };
+
+  const resolvedListContext = listContext ?? DEFAULT_LIST_CONTEXT;
+
+  const tabs: TabDescriptor[] = [
+    { id: "overview", label: "Overview" },
+    { id: "items", label: "Items", count: data.assignedItems.length },
+    { id: "notes", label: "Notes", count: data.notes.length },
+    { id: "history", label: "History" },
+  ];
 
   return (
     <div className="grid min-h-screen grid-cols-[236px_1fr] bg-sb-bg text-foreground max-[900px]:grid-cols-1">
@@ -473,17 +534,20 @@ export const AttendeeDetailPage = ({
 
       <main className="flex min-h-0 min-w-0 flex-col py-3 pr-3 pl-0 max-[900px]:p-0">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-[900px]:overflow-visible max-[900px]:rounded-none max-[900px]:border-0">
-          <ContextBar onMenu={() => setSidebarOpen(true)} />
+          <ContextBar
+            listContext={resolvedListContext}
+            onMenu={() => setSidebarOpen(true)}
+          />
           <div className="min-h-0 flex-1 bg-muted">
             <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-[900px]:max-w-none max-[900px]:px-4 max-[900px]:pt-5 max-[900px]:pb-10">
               <Header attendee={data.attendee} />
-              <Tabs active={tab} onSelect={setTab} />
+              <Tabs tabs={tabs} active={tab} onSelect={selectTab} />
               {tab === "overview" ? (
                 <OverviewPanel
                   data={data}
                   expanded={expanded}
                   onToggleFields={() => setExpanded((value) => !value)}
-                  onAddNote={() => setTab("notes")}
+                  onAddNote={() => selectTab("notes")}
                 />
               ) : null}
               {tab === "items" ? <ItemsPanel data={data} /> : null}

@@ -25,7 +25,7 @@ export type RouteShellCrumb = {
 
 export type RouteShellMatch = Pick<
   AnyRouteMatch,
-  "id" | "loaderData" | "staticData"
+  "id" | "loaderData" | "staticData" | "params"
 >;
 
 /** Context passed to route-shell metadata resolvers for title, breadcrumbs, and actions only. */
@@ -46,9 +46,11 @@ type SidebarVariant = "workspace" | "event";
  * standard `SidebarInset` + topbar + `max-w-7xl` padding. `workspace` renders
  * `{children}` directly as a sibling of the sidebar (the children are then
  * responsible for their own surface — typically a `WorkspaceRoot` from
- * `@runsheet/ui`).
+ * `@runsheet/ui`). `fullscreen` renders `{children}` with NO workspace
+ * sidebar/inset at all — for self-contained pages that bring their own chrome
+ * (e.g. the attendee detail page renders its own sidebar + panel).
  */
-export type SurfaceVariant = "default" | "workspace";
+export type SurfaceVariant = "default" | "workspace" | "fullscreen";
 
 export type RouteShellConfig = {
   title?: RouteShellResolver<string> | undefined;
@@ -59,9 +61,11 @@ export type RouteShellConfig = {
   sidebar?: SidebarVariant | undefined;
   /**
    * Declares the surface treatment a route wraps its children in. Deepest
-   * match wins; defaults to `"default"` when no match declares one.
+   * match wins; defaults to `"default"` when no match declares one. May be a
+   * resolver so a route can pick its surface from params (e.g. the attendees
+   * route is `fullscreen` for an open attendee detail, `workspace` otherwise).
    */
-  surface?: SurfaceVariant | undefined;
+  surface?: RouteShellResolver<SurfaceVariant> | undefined;
 };
 
 /** Event boundary fields the event sidebar reads from the shell route loader data. */

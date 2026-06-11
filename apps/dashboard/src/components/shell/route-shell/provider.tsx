@@ -42,6 +42,7 @@ export const RouteShellProvider = ({ children }: { children: ReactNode }) => {
         routeId: match.routeId,
         loaderData: match.loaderData,
         staticData: match.staticData,
+        params: match.params,
       })),
   });
   const location = useLocation();

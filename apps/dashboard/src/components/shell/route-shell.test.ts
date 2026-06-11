@@ -22,14 +22,17 @@ const match = ({
   id,
   staticData = {},
   loaderData,
+  params = {},
 }: {
   id: string;
   staticData?: RouteShellMatch["staticData"];
   loaderData?: unknown;
+  params?: RouteShellMatch["params"];
 }): RouteShellMatch => ({
   id,
   loaderData,
   staticData,
+  params,
 });
 
 describe("resolveRouteShell", () => {
@@ -243,6 +246,34 @@ describe("resolveSurface", () => {
         match({
           id: "items",
           staticData: { routeShell: { surface: "workspace" } },
+        }),
+      ]),
+    ).toBe("workspace");
+  });
+
+  it("resolves a function surface from the match params (attendee detail → fullscreen)", () => {
+    const surface = (context: {
+      currentMatch: RouteShellMatch;
+    }): "fullscreen" | "workspace" =>
+      (context.currentMatch.params as { detail?: string }).detail
+        ? "fullscreen"
+        : "workspace";
+
+    expect(
+      resolveSurface([
+        match({
+          id: "attendees",
+          staticData: { routeShell: { surface } },
+          params: { detail: "GST-21" },
+        }),
+      ]),
+    ).toBe("fullscreen");
+    expect(
+      resolveSurface([
+        match({
+          id: "attendees",
+          staticData: { routeShell: { surface } },
+          params: {},
         }),
       ]),
     ).toBe("workspace");

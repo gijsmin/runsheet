@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { AttendeeDetailPage } from "./attendee-detail-page";
+import { ATTENDEE_DETAIL_SAMPLE } from "./attendee-detail-page-sample-data";
 
 /**
  * Full-page, static design replica of the approved attendee-detail reference
@@ -12,6 +13,8 @@ import { AttendeeDetailPage } from "./attendee-detail-page";
 const meta = {
   title: "Dashboard/Attendees/AttendeeDetailPage",
   component: AttendeeDetailPage,
+  // Stories render the approved static fixture directly (no app routing/data).
+  args: { data: ATTENDEE_DETAIL_SAMPLE },
   parameters: {
     layout: "fullscreen",
   },
