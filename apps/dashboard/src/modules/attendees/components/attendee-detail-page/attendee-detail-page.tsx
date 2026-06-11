@@ -79,7 +79,7 @@ export const AttendeeDetailPage = ({
   return (
     <main
       data-component="AttendeeDetailPage"
-      className="flex h-svh min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:p-0"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:p-0"
     >
       <div
         data-component="AttendeeDetailPanel"

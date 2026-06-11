@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
  */
 
 const Frame = ({ children }: { children: ReactNode }) => (
-  <div className="flex h-svh min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:p-0">
+  <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:p-0">
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-lg:overflow-visible max-lg:rounded-none max-lg:border-0">
       {children}
     </div>

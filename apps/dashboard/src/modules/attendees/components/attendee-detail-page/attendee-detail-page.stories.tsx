@@ -1,3 +1,6 @@
+import {
+  SidebarProvider,
+} from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
@@ -92,6 +95,31 @@ const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
     </div>
   );
 };
+
+const AttendeeDetailDashboardShellFrame = (args: AttendeeDetailPageProps) => (
+  <SidebarProvider>
+    <AttendeeDetailPageSidebar open={false} />
+    <div
+      data-slot="sidebar-inset"
+      className="relative isolate ml-0 flex min-h-0 min-w-0 flex-auto flex-col place-items-stretch overflow-hidden bg-canvas sm:m-2 sm:ml-0 sm:rounded-xl sm:border-[0.5px] sm:border-sidebar-inset-border sm:shadow-sidebar-inset"
+    >
+      <div className="flex h-11 shrink-0 items-center border-border-1 border-b bg-canvas px-5">
+        <span className="font-medium text-text-2 text-xs">Dashboard topbar</span>
+      </div>
+      <div
+        data-component="StoryDashboardContentCanvas"
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-4 py-0 md:px-7 md:py-7"
+      >
+        <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col">
+          <AttendeeDetailPage
+            {...args}
+            listContext={args.listContext ?? STORY_LIST_CONTEXT}
+          />
+        </div>
+      </div>
+    </div>
+  </SidebarProvider>
+);
 
 /**
  * Full-page, static design replica of the approved attendee-detail reference
@@ -213,6 +241,55 @@ export const LongAssignedItems: Story = {
     await expect(heading.getBoundingClientRect().top).toBeLessThan(
       headingTop - 100,
     );
+  },
+};
+
+/** Dashboard shell regression: no second scroll layer outside attendee detail. */
+export const DashboardShellLongAssignedItems: Story = {
+  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE, defaultTab: "items" },
+  render: (args) => <AttendeeDetailDashboardShellFrame {...args} />,
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getByRole("heading", { name: "Lina Brandt", level: 1 }),
+    ).toBeVisible();
+
+    const contentCanvas = canvasElement.querySelector<HTMLElement>(
+      '[data-component="StoryDashboardContentCanvas"]',
+    );
+    const shell = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="sidebar-wrapper"]',
+    );
+    const scrollBody = canvasElement.querySelector<HTMLElement>(
+      '[data-component="AttendeeDetailScrollBody"]',
+    );
+
+    await expect(contentCanvas).not.toBeNull();
+    await expect(shell).not.toBeNull();
+    await expect(scrollBody).not.toBeNull();
+    if (!contentCanvas || !shell || !scrollBody) return;
+
+    await waitFor(async () => {
+      await expect(scrollBody.scrollHeight).toBeGreaterThan(
+        scrollBody.clientHeight + 100,
+      );
+    });
+
+    await expect(contentCanvas.scrollHeight).toBeLessThanOrEqual(
+      contentCanvas.clientHeight + 1,
+    );
+    await expect(
+      canvasElement.ownerDocument.scrollingElement?.scrollHeight ?? 0,
+    ).toBeLessThanOrEqual(
+      (canvasElement.ownerDocument.scrollingElement?.clientHeight ?? 0) + 1,
+    );
+
+    scrollBody.scrollTop = 360;
+    scrollBody.dispatchEvent(new Event("scroll", { bubbles: true }));
+    await waitFor(async () => {
+      await expect(scrollBody.scrollTop).toBeGreaterThan(0);
+    });
+    await expect(contentCanvas.scrollTop).toBe(0);
   },
 };
 
