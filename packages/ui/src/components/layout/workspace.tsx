@@ -135,7 +135,10 @@ export const WorkspacePaneBody = ({
   className,
   ...rest
 }: ComponentPropsWithoutRef<"div">) => (
-  <div className={cn("min-h-0 flex-1 overflow-y-auto", className)} {...rest} />
+  <div
+    className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
+    {...rest}
+  />
 );
 
 /** Pinned footer band shared by both panes (e.g. a detail action bar). */

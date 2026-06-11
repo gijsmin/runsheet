@@ -263,17 +263,30 @@ export const DashboardShellLongAssignedItems: Story = {
     const scrollBody = canvasElement.querySelector<HTMLElement>(
       '[data-component="AttendeeDetailScrollBody"]',
     );
+    const page = canvasElement.querySelector<HTMLElement>(
+      '[data-component="AttendeeDetailPage"]',
+    );
+    const panel = canvasElement.querySelector<HTMLElement>(
+      '[data-component="AttendeeDetailPanel"]',
+    );
 
     await expect(contentCanvas).not.toBeNull();
     await expect(shell).not.toBeNull();
     await expect(scrollBody).not.toBeNull();
-    if (!contentCanvas || !shell || !scrollBody) return;
+    await expect(page).not.toBeNull();
+    await expect(panel).not.toBeNull();
+    if (!contentCanvas || !shell || !scrollBody || !page || !panel) return;
 
     await waitFor(async () => {
       await expect(scrollBody.scrollHeight).toBeGreaterThan(
         scrollBody.clientHeight + 100,
       );
     });
+
+    const getStyle = canvasElement.ownerDocument.defaultView?.getComputedStyle;
+    await expect(getStyle?.(page).overscrollBehaviorY).toBe("none");
+    await expect(getStyle?.(panel).overscrollBehaviorY).toBe("none");
+    await expect(getStyle?.(scrollBody).overscrollBehaviorY).toBe("contain");
 
     await expect(contentCanvas.scrollHeight).toBeLessThanOrEqual(
       contentCanvas.clientHeight + 1,

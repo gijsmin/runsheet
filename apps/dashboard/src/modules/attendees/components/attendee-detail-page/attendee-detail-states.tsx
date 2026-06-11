@@ -10,8 +10,8 @@ import type { ReactNode } from "react";
  */
 
 const Frame = ({ children }: { children: ReactNode }) => (
-  <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:p-0">
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-lg:overflow-visible max-lg:rounded-none max-lg:border-0">
+  <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden overscroll-none bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:overscroll-auto max-lg:p-0">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden overscroll-none rounded-xl border border-border-2 bg-muted max-lg:overflow-visible max-lg:overscroll-auto max-lg:rounded-none max-lg:border-0">
       {children}
     </div>
   </div>
@@ -52,7 +52,7 @@ export const AttendeeDetailSkeleton = ({
       <div className="flex-1" />
       <Pulse className="h-6 w-28" />
     </div>
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted max-lg:overflow-visible">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted max-lg:overflow-visible max-lg:overscroll-auto">
       <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-lg:px-4 max-lg:pt-5">
         <span className="sr-only">Loading {backLabel}</span>
         <Pulse className="h-7 w-56" />
