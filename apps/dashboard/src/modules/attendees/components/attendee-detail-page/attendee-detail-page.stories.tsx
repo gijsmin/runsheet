@@ -1,7 +1,7 @@
 import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import {
   type AssignedItem,
   summarizeAttendeeDetailItems,
@@ -282,6 +282,19 @@ const EDITING_WITH_CUSTOM_FIELD_STUB = {
   storedById: new Map([[EDITABLE_COMPANY_FIELD.id, "Harder Agency"]]),
 } satisfies NonNullable<AttendeeDetailPageProps["editing"]>;
 
+// Full-permission quick-edit context with no-op async handlers — demonstrates the
+// grouped-row More menu + inline quantity editor without any live API.
+const MOCK_ITEM_EDITING = {
+  canManage: true,
+  canApprove: true,
+  busyGroupKey: null,
+  onSetQuantity: async () => true,
+  onRemoveGroup: async () => true,
+  onApprove: async () => true,
+  onDecline: async () => true,
+  onRevoke: async () => true,
+} satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
+
 const STORY_LIST_CONTEXT = {
   backLabel: "Back to Guests",
   position: { index: 2, total: 5, suffix: "matching filters" },
@@ -561,6 +574,55 @@ export const ManyItemsMobile: Story = {
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvasElement }) => {
     await expectMobileOverviewSectionsToFill(canvasElement);
+  },
+};
+
+/**
+ * Editable grouped rows (mock no-op handlers — no live API): each row gets a
+ * permission-/eligibility-gated More menu, and "Edit quantity" swaps the row's
+ * right cluster for the inline stepper. The fully-approved Drink Tokens group
+ * hides "Approve" (nothing pending), proving eligibility-based hiding.
+ */
+export const EditableItems: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    const [firstMore] = canvas.getAllByRole("button", {
+      name: /more actions for/i,
+    });
+    await expect(firstMore).toBeTruthy();
+    if (!firstMore) return;
+    // Menu content portals to the body — query via screen, not the canvas.
+    await userEvent.click(firstMore);
+    await expect(
+      await screen.findByRole("menuitem", { name: "Edit quantity" }),
+    ).toBeVisible();
+    await expect(
+      screen.getByRole("menuitem", { name: "Remove" }),
+    ).toBeVisible();
+    await expect(
+      screen.queryByRole("menuitem", { name: "Approve" }),
+    ).toBeNull();
+
+    // Enter inline quantity edit, then cancel back to the read view.
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Edit quantity" }),
+    );
+    await expect(
+      await screen.findByRole("button", { name: /save quantity/i }),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: /cancel quantity edit/i }),
+    );
+    await waitFor(async () => {
+      await expect(
+        screen.queryByRole("button", { name: /save quantity/i }),
+      ).toBeNull();
+    });
   },
 };
 

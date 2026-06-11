@@ -1,6 +1,7 @@
 import { useSidebar } from "@runsheet/ui/components/ui/sidebar";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attendee-detail-item-actions";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
@@ -19,7 +20,10 @@ import {
   AttendeeDetailMessage,
   AttendeeDetailSkeleton,
 } from "./attendee-detail-states";
-import type { AttendeeDetailEditing } from "./attendee-detail-view-model";
+import type {
+  AttendeeDetailEditing,
+  AttendeeDetailItemEditing,
+} from "./attendee-detail-view-model";
 import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
 
 const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
@@ -58,6 +62,13 @@ export const AttendeeDetailRoutePage = ({
   const { event } = useActiveEvent();
   const mutations = useAttendeeMutations(event.id);
   const model = useAttendeeDetailPageModel({ attendeeId });
+  // Item quick-edit runner (hooks must be unconditional; the real attendee UUID
+  // + approve flag arrive once `model.edit` resolves, before any row is shown).
+  const itemActions = useAttendeeDetailItemActions({
+    attendeeId: model.edit?.attendeeId ?? "",
+    canApprove: model.edit?.canApproveItems ?? false,
+    refetch: model.refetch,
+  });
 
   const listContext = useMemo<AttendeeDetailListContext>(
     () => ({
@@ -125,6 +136,20 @@ export const AttendeeDetailRoutePage = ({
         onDecline: () => mutations.declineAttendee(edit.attendeeId),
       }
     : undefined;
+  // Grouped-row quick edits run through the item-actions hook, gated per row by
+  // the viewer's `item.assign` / `item.approve` permissions + copy eligibility.
+  const itemEditing: AttendeeDetailItemEditing | undefined = edit
+    ? {
+        canManage: edit.canAssignItems,
+        canApprove: edit.canApproveItems,
+        busyGroupKey: itemActions.busyGroupKey,
+        onSetQuantity: itemActions.setQuantity,
+        onRemoveGroup: itemActions.removeGroup,
+        onApprove: itemActions.approveGroup,
+        onDecline: itemActions.declineGroup,
+        onRevoke: itemActions.revokeGroup,
+      }
+    : undefined;
 
   return (
     <AttendeeDetailPage
@@ -146,6 +171,7 @@ export const AttendeeDetailRoutePage = ({
       }}
       onRequestMenu={() => setOpenMobile(true)}
       editing={editing}
+      itemEditing={itemEditing}
       defaultFieldsExpanded={false}
     />
   );

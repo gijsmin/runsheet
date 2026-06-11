@@ -193,6 +193,8 @@ const RowQuantityEditor = ({
   onCancel: () => void;
 }) => (
   <div
+    role="group"
+    aria-label="Edit assigned item quantity"
     className="flex items-center gap-1.5 max-lg:[grid-area:end] max-lg:pt-1.5"
     onKeyDown={(event) => {
       if (event.key === "Escape") onCancel();

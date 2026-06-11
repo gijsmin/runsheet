@@ -19,6 +19,7 @@ import {
 import type {
   AttendeeDetailData,
   AttendeeDetailEditing,
+  AttendeeDetailItemEditing,
 } from "./attendee-detail-view-model";
 
 export type { AttendeeDetailListContext };
@@ -38,6 +39,8 @@ export type AttendeeDetailPageProps = {
   onRequestMenu?: (() => void) | undefined;
   /** Editing capability injected by the route container; absent in Storybook. */
   editing?: AttendeeDetailEditing | undefined;
+  /** Grouped assigned-item quick-edit context; absent in Storybook → read-only rows. */
+  itemEditing?: AttendeeDetailItemEditing | undefined;
   /**
    * Initial state of the attendee-details "show more/fewer fields" toggle.
    * Storybook defaults to expanded; the app passes `false`.
@@ -58,6 +61,7 @@ export const AttendeeDetailPage = ({
   onTabChange,
   onRequestMenu,
   editing,
+  itemEditing,
   defaultFieldsExpanded = true,
 }: AttendeeDetailPageProps) => {
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
@@ -110,9 +114,12 @@ export const AttendeeDetailPage = ({
                 onAddNote={() => selectTab("notes")}
                 onViewAllItems={() => selectTab("items")}
                 editing={editing}
+                itemEditing={itemEditing}
               />
             ) : null}
-            {tab === "items" ? <AttendeeDetailItemsPanel data={data} /> : null}
+            {tab === "items" ? (
+              <AttendeeDetailItemsPanel data={data} itemEditing={itemEditing} />
+            ) : null}
             {tab === "notes" ? <AttendeeDetailNotesPanel data={data} /> : null}
             {tab === "history" ? (
               <AttendeeDetailHistoryPanel data={data} />

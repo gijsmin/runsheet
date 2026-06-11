@@ -6,8 +6,8 @@ import {
   PlusIcon,
   UserPlusIcon,
 } from "lucide-react";
+import { AssignedItemRow } from "./attendee-assigned-item-row";
 import {
-  AssignedItemRow,
   AuditTimeline,
   Block,
   BlockHeader,
@@ -20,6 +20,7 @@ import {
 import type {
   AttendeeDetailData,
   AttendeeDetailEditing,
+  AttendeeDetailItemEditing,
   DetailField,
   LifecycleTone,
 } from "./attendee-detail-view-model";
@@ -146,6 +147,7 @@ const AssignedItemsSection = ({
   data,
   withSummaryLine,
   onViewAllItems,
+  itemEditing,
   className,
 }: {
   data: AttendeeDetailData;
@@ -156,6 +158,8 @@ const AssignedItemsSection = ({
    * Items tab passes nothing and renders the full grouped list.
    */
   onViewAllItems?: (() => void) | undefined;
+  /** Quick-edit context (absent in Storybook → rows stay read-only). */
+  itemEditing?: AttendeeDetailItemEditing | undefined;
   className?: string;
 }) => {
   const groups = data.assignedItems;
@@ -190,7 +194,11 @@ const AssignedItemsSection = ({
           ) : null}
           <Surface>
             {visible.map((item) => (
-              <AssignedItemRow key={item.id} item={item} />
+              <AssignedItemRow
+                key={item.id}
+                item={item}
+                editing={itemEditing}
+              />
             ))}
             {capped ? (
               <SecLink onClick={onViewAllItems}>View all items</SecLink>
@@ -354,6 +362,7 @@ export const AttendeeDetailOverviewPanel = ({
   onAddNote,
   onViewAllItems,
   editing,
+  itemEditing,
 }: {
   data: AttendeeDetailData;
   expanded: boolean;
@@ -362,6 +371,7 @@ export const AttendeeDetailOverviewPanel = ({
   /** Jump to the Items tab from the overview's capped "View all items" link. */
   onViewAllItems: () => void;
   editing?: AttendeeDetailEditing | undefined;
+  itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => (
   <div
     data-component="AttendeeDetailOverviewPanel"
@@ -378,6 +388,7 @@ export const AttendeeDetailOverviewPanel = ({
       <AssignedItemsSection
         data={data}
         onViewAllItems={onViewAllItems}
+        itemEditing={itemEditing}
         className="max-lg:order-2"
       />
       <LatestNoteSection
@@ -396,11 +407,17 @@ export const AttendeeDetailOverviewPanel = ({
 
 export const AttendeeDetailItemsPanel = ({
   data,
+  itemEditing,
 }: {
   data: AttendeeDetailData;
+  itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => (
   <div className="mt-6 max-w-230">
-    <AssignedItemsSection data={data} withSummaryLine />
+    <AssignedItemsSection
+      data={data}
+      withSummaryLine
+      itemEditing={itemEditing}
+    />
   </div>
 );
 
