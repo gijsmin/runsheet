@@ -2,7 +2,6 @@ import { translate } from "@runsheet/i18n";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
-  type AssignedItemAllocation,
   type AssignedItemGroup,
   type AssignedItemsSummary,
   groupAttendeeDetailItems,
@@ -139,11 +138,10 @@ export type AttendeeDetailItemEditing = {
   canApprove: boolean;
   /** Group key of the in-flight mutation, or null when idle. */
   busyGroupKey: string | null;
-  /** Set ONE allocation's active copy count to `nextCount` (chip quick-edit). */
-  onSetAllocationQuantity: (
+  /** Persist an expanded row's staged per-allocation quantities (one batched save). */
+  onSaveAllocations: (
     group: AssignedItemGroup,
-    allocation: AssignedItemAllocation,
-    nextCount: number,
+    desiredByKey: ReadonlyMap<string, number>,
   ) => Promise<boolean>;
   onRemoveGroup: (group: AssignedItemGroup) => Promise<boolean>;
   onApprove: (group: AssignedItemGroup) => Promise<boolean>;

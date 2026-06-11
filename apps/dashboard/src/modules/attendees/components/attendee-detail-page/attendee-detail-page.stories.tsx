@@ -337,7 +337,7 @@ const MOCK_ITEM_EDITING = {
   canManage: true,
   canApprove: true,
   busyGroupKey: null,
-  onSetAllocationQuantity: async () => true,
+  onSaveAllocations: async () => true,
   onRemoveGroup: async () => true,
   onApprove: async () => true,
   onDecline: async () => true,
@@ -628,9 +628,10 @@ export const ManyItemsMobile: Story = {
 };
 
 /**
- * Editable grouped rows (mock no-op handlers — no live API): allocation chips are
- * clickable and open the inline quantity editor for that date directly; the More
- * menu carries only secondary/destructive actions and never "Edit quantity".
+ * Editable grouped rows (mock no-op handlers — no live API): clicking a row
+ * expands an in-row editor with one quantity stepper per date; the More menu
+ * carries only secondary/destructive actions and never "Edit quantity". Editing
+ * a stepper stages a draft and reveals Save; Save calls the mock and collapses.
  */
 export const EditableItems: Story = {
   args: {
@@ -640,38 +641,72 @@ export const EditableItems: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // Clicking an allocation chip opens the inline quantity editor for that date.
-    const [firstChip] = canvas.getAllByRole("button", {
-      name: /edit quantity for/i,
-    });
-    await expect(firstChip).toBeTruthy();
-    if (!firstChip) return;
-    await userEvent.click(firstChip);
-    await expect(
-      await canvas.findByRole("button", { name: /save quantity/i }),
-    ).toBeVisible();
+    // Clicking the row expands an in-row editor with per-date steppers + a footer.
     await userEvent.click(
-      canvas.getByRole("button", { name: /cancel quantity edit/i }),
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
     );
-    await waitFor(async () => {
-      await expect(
-        canvas.queryByRole("button", { name: /save quantity/i }),
-      ).toBeNull();
+    const increaseButtons = await canvas.findAllByRole("button", {
+      name: "Increase quantity",
     });
+    await expect(increaseButtons.length).toBeGreaterThan(0);
+    await canvas.findByRole("button", { name: "Done" });
 
-    // The More menu holds only secondary actions — never "Edit quantity".
-    const [firstMore] = canvas.getAllByRole("button", {
-      name: /more actions for/i,
-    });
-    if (!firstMore) return;
-    // Menu content portals to the body — query via screen, not the canvas.
-    await userEvent.click(firstMore);
-    await expect(
-      await screen.findByRole("menuitem", { name: "Remove" }),
-    ).toBeVisible();
+    // The More menu (portaled) holds only secondary actions — never "Edit quantity".
+    await userEvent.click(
+      canvas.getByRole("button", { name: "More actions for Drink Tokens" }),
+    );
+    await screen.findByRole("menuitem", { name: "Remove" });
     await expect(
       screen.queryByRole("menuitem", { name: "Edit quantity" }),
     ).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    // Editing a stepper stages a draft → Save; Save calls the mock and collapses.
+    const firstIncrease = increaseButtons[0];
+    if (!firstIncrease) return;
+    await userEvent.click(firstIncrease);
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await waitFor(async () => {
+      await expect(
+        canvas.queryByRole("button", { name: "Increase quantity" }),
+      ).toBeNull();
+    });
+  },
+};
+
+/** Expanded grouped row: the multi-date in-row editor (Drink Tokens, two dates). */
+export const ManyItemsExpanded: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+    );
+    // Two date allocations → two steppers; leave expanded for the preview.
+    const steppers = await canvas.findAllByRole("button", {
+      name: "Increase quantity",
+    });
+    await expect(steppers.length).toBeGreaterThanOrEqual(2);
+  },
+};
+
+/** Expanded grouped row on mobile: the in-row editor stays full-width + readable. */
+export const ManyItemsExpandedMobile: Story = {
+  args: { data: MANY_ITEMS_SAMPLE, itemEditing: MOCK_ITEM_EDITING },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvas, canvasElement }) => {
+    await expectMobileOverviewSectionsToFill(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+    );
+    await expect(
+      (await canvas.findAllByRole("button", { name: "Increase quantity" }))
+        .length,
+    ).toBeGreaterThan(0);
   },
 };
 
@@ -685,7 +720,7 @@ export const HoverStates: Story = {
   play: async ({ canvas }) => {
     const assignedItemRow = closestMatching(
       canvas.getByText("VIP credential"),
-      (candidate) => candidate.className.includes("grid-cols-[30px_1fr"),
+      (candidate) => candidate.className.includes("hover:bg-gray-50"),
     );
     const customFieldRow = closestMatching(
       canvas.getByRole("button", { name: /edit company/i }),

@@ -143,7 +143,7 @@ export const AttendeeDetailRoutePage = ({
         canManage: edit.canAssignItems,
         canApprove: edit.canApproveItems,
         busyGroupKey: itemActions.busyGroupKey,
-        onSetAllocationQuantity: itemActions.setAllocationQuantity,
+        onSaveAllocations: itemActions.saveAllocations,
         onRemoveGroup: itemActions.removeGroup,
         onApprove: itemActions.approveGroup,
         onDecline: itemActions.declineGroup,

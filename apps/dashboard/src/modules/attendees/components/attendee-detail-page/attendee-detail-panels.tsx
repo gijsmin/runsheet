@@ -6,6 +6,7 @@ import {
   PlusIcon,
   UserPlusIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { AssignedItemRow } from "./attendee-assigned-item-row";
 import {
   AuditTimeline,
@@ -168,6 +169,8 @@ const AssignedItemsSection = ({
   const capped =
     onViewAllItems !== undefined && groups.length > OVERVIEW_ITEM_GROUP_CAP;
   const visible = capped ? groups.slice(0, OVERVIEW_ITEM_GROUP_CAP) : groups;
+  // One expanded row at a time within this section.
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
@@ -199,6 +202,12 @@ const AssignedItemsSection = ({
                 group={group}
                 editing={itemEditing}
                 showAllAllocations={withSummaryLine ?? false}
+                expanded={expandedKey === group.groupKey}
+                onToggleExpand={() =>
+                  setExpandedKey((key) =>
+                    key === group.groupKey ? null : group.groupKey,
+                  )
+                }
               />
             ))}
             {capped ? (

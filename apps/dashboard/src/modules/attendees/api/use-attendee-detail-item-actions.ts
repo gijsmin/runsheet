@@ -6,12 +6,9 @@ import { mapAssignedItemMutationErrorKey } from "@/modules/attendees/lib/assigne
 import { approvalIntentForStatus } from "@/modules/attendees/lib/assigned-items-orchestration";
 import {
   eligibleIdsForGroupAction,
-  planAllocationQuantityChange,
+  planAllocationsSave,
 } from "@/modules/attendees/lib/attendee-detail-item-edit";
-import type {
-  AssignedItemAllocation,
-  AssignedItemGroup,
-} from "@/modules/attendees/lib/attendee-detail-items";
+import type { AssignedItemGroup } from "@/modules/attendees/lib/attendee-detail-items";
 
 type SuccessKey =
   | "updateSuccess"
@@ -73,25 +70,19 @@ export const useAttendeeDetailItemActions = ({
     [refetch, t],
   );
 
-  const setAllocationQuantity = useCallback(
+  const saveAllocations = useCallback(
     (
       group: AssignedItemGroup,
-      allocation: AssignedItemAllocation,
-      nextCount: number,
+      desiredByKey: ReadonlyMap<string, number>,
     ): Promise<boolean> =>
       run(
         group.groupKey,
         async () => {
-          const delta = planAllocationQuantityChange(
-            group.itemId,
-            allocation,
-            nextCount,
-            { canApprove },
-          );
-          for (const removal of delta.toRemove) {
+          const plan = planAllocationsSave(group, desiredByKey, { canApprove });
+          for (const removal of plan.toRemove) {
             await mutations.removeAssignedItem(removal.id);
           }
-          for (const spec of delta.toAssign) {
+          for (const spec of plan.toAssign) {
             await mutations.assignItem(attendeeId, {
               itemId: spec.itemId,
               quantity: spec.quantity,
@@ -176,7 +167,7 @@ export const useAttendeeDetailItemActions = ({
 
   return {
     busyGroupKey,
-    setAllocationQuantity,
+    saveAllocations,
     removeGroup,
     approveGroup,
     declineGroup,

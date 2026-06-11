@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type {
-  AssignedItemAllocation,
-  AssignedItemGroup,
-} from "./attendee-detail-items";
 import {
   eligibleIdsForGroupAction,
   getGroupActionAvailability,
   planAllocationQuantityChange,
   planAllocationsSave,
 } from "./attendee-detail-item-edit";
+import type {
+  AssignedItemAllocation,
+  AssignedItemGroup,
+} from "./attendee-detail-items";
 
 type Status = "PENDING" | "APPROVED";
 
