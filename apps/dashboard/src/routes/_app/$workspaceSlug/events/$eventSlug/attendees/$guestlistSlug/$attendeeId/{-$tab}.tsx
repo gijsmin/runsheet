@@ -6,13 +6,10 @@ import {
   DEFAULT_ATTENDEE_LIST_SEARCH,
   parseAttendeeListSearch,
 } from "@/modules/attendees/lib/attendee-list-search";
-import {
-  normalizeGuestlistSlug,
-  parseAttendeeDetailTab,
-} from "@/modules/attendees/lib/attendee-routes";
+import { parseAttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 
 export const Route = createFileRoute(
-  "/_app/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}/$attendeeId/{-$tab}",
+  "/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}",
 )({
   validateSearch: (search: Record<string, unknown>): AttendeeListSearch =>
     parseAttendeeListSearch(search),
@@ -42,7 +39,7 @@ function EventAttendeeDetailRoute() {
   return (
     <AttendeeDetailRoutePage
       attendeeId={attendeeId}
-      guestlistSlug={normalizeGuestlistSlug(guestlistSlug)}
+      guestlistSlug={guestlistSlug}
       tab={parseAttendeeDetailTab(tab)}
       search={search}
     />

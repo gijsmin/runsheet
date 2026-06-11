@@ -1,11 +1,39 @@
 import { describe, expect, it } from "vitest";
 import {
   ALL_GUESTLISTS_SLUG,
+  ATTENDEES_CREATE_TO,
+  ATTENDEES_DETAIL_TO,
+  ATTENDEES_LIST_TO,
   type AttendeeDetailTab,
   getAttendeeDetailTabSegment,
   normalizeGuestlistSlug,
   parseAttendeeDetailTab,
 } from "./attendee-routes";
+
+describe("attendee route targets", () => {
+  it("use a required $guestlistSlug segment, not the optional form", () => {
+    // Regression guard: an optional `{-$guestlistSlug}` let the detail route
+    // match a single-segment list URL (`/attendees/crew`).
+    for (const to of [
+      ATTENDEES_LIST_TO,
+      ATTENDEES_CREATE_TO,
+      ATTENDEES_DETAIL_TO,
+    ]) {
+      expect(to).toContain("/attendees/$guestlistSlug");
+      expect(to).not.toContain("{-$guestlistSlug}");
+    }
+  });
+
+  it("nests $attendeeId under the guestlist for the detail route", () => {
+    expect(ATTENDEES_DETAIL_TO).toContain(
+      "/attendees/$guestlistSlug/$attendeeId",
+    );
+  });
+
+  it("keeps create a static segment so it outranks $attendeeId", () => {
+    expect(ATTENDEES_CREATE_TO).toContain("/attendees/$guestlistSlug/new");
+  });
+});
 
 describe("normalizeGuestlistSlug", () => {
   it("normalizes a missing guestlist segment to the all scope", () => {

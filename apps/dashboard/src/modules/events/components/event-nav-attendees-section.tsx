@@ -17,7 +17,7 @@ import type { EventNavLinkParams } from "@/modules/events/components/event-nav-i
 
 /** The attendees list route; the guestlist scope is the optional path segment. */
 const ATTENDEES_TO =
-  "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}" as const;
+  "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug" as const;
 
 type EventNavAttendeesSectionProps = {
   params: EventNavLinkParams;

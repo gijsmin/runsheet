@@ -18,7 +18,7 @@ import { Icon } from "./attendee-detail-page-icons";
 import type {
   AttendeeDetailData,
   LifecycleTone,
-} from "./attendee-detail-page-sample-data";
+} from "./attendee-detail-view-model";
 import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
 
 /** Full-page detail tab id (canonical type lives in `attendee-routes`). */
@@ -219,21 +219,23 @@ const DetailsSection = ({
             <PropRow key={field.key} field={field} />
           ))
         : null}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        className="flex w-full items-center gap-2 border-border-1 border-t px-3.5 py-2 font-medium text-brand text-xxs"
-      >
-        <Icon
-          name="ic-chev-down"
-          size={13}
-          className={cn("text-brand", expanded && "rotate-180")}
-        />
-        {expanded
-          ? "Show fewer fields"
-          : `Show ${data.detailsOverflow.length} more fields`}
-      </button>
+      {data.detailsOverflow.length > 0 ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className="flex w-full items-center gap-2 border-border-1 border-t px-3.5 py-2 font-medium text-brand text-xxs"
+        >
+          <Icon
+            name="ic-chev-down"
+            size={13}
+            className={cn("text-brand", expanded && "rotate-180")}
+          />
+          {expanded
+            ? "Show fewer fields"
+            : `Show ${data.detailsOverflow.length} more fields`}
+        </button>
+      ) : null}
     </Surface>
   </section>
 );
@@ -246,29 +248,36 @@ const AssignedItemsSection = ({
   data: AttendeeDetailData;
   withSummaryLine?: boolean;
   className?: string;
-}) => (
-  <section className={className}>
-    <BlockHeader
-      title="Assigned items"
-      count={data.assignedItems.length}
-      action={
-        <Btn size="sm" icon="ic-plus">
-          Assign item
-        </Btn>
-      }
-    />
-    {withSummaryLine ? (
-      <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-        4 assigned · 2 approved · 1 issued · 1 pending
-      </div>
-    ) : null}
-    <Surface>
-      {data.assignedItems.map((item) => (
-        <AssignedItemRow key={item.id} item={item} />
-      ))}
-    </Surface>
-  </section>
-);
+}) => {
+  const items = data.assignedItems;
+  const approved = items.filter((item) => item.status === "approved").length;
+  const issued = items.filter((item) => item.status === "issued").length;
+  const pending = items.filter((item) => item.status === "pending").length;
+  return (
+    <section className={className}>
+      <BlockHeader
+        title="Assigned items"
+        count={items.length}
+        action={
+          <Btn size="sm" icon="ic-plus">
+            Assign item
+          </Btn>
+        }
+      />
+      {withSummaryLine ? (
+        <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
+          {items.length} assigned · {approved} approved · {issued} issued ·{" "}
+          {pending} pending
+        </div>
+      ) : null}
+      <Surface>
+        {items.map((item) => (
+          <AssignedItemRow key={item.id} item={item} />
+        ))}
+      </Surface>
+    </section>
+  );
+};
 
 const LatestNoteSection = ({
   data,

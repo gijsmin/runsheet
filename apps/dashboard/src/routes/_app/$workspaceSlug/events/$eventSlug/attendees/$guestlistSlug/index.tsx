@@ -9,7 +9,7 @@ import {
 } from "@/modules/attendees/lib/attendee-list-search";
 
 export const Route = createFileRoute(
-  "/_app/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}/",
+  "/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/",
 )({
   validateSearch: (search: Record<string, unknown>): AttendeeListSearch =>
     parseAttendeeListSearch(search),

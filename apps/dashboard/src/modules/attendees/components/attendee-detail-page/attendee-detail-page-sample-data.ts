@@ -1,88 +1,13 @@
-import type { IconName } from "./attendee-detail-page-icons";
+import type { AttendeeDetailData } from "./attendee-detail-view-model";
 
 /**
  * Static sample data for the attendee-detail design page. Values mirror the
  * approved reference (docs/designs/attendees/detail/*) exactly. This is a
  * presentational design replica — no API, no i18n; copy is fixed sample
  * content (German agency / fixed dates) and lives here rather than as
- * translation keys on purpose.
+ * translation keys on purpose. Storybook-only — the live route uses the real
+ * adapter (`mapAttendeeDetailToViewModel`).
  */
-
-export type LifecycleTone = "pending" | "approved" | "declined" | "issued";
-
-export type DetailField = { key: string; value: string };
-
-export type ItemCategory = "credential" | "vehicle" | "fb";
-
-export type AssignedItem = {
-  id: string;
-  icon: IconName;
-  category: ItemCategory;
-  /** Optional leading quantity, e.g. "2×". */
-  quantity?: string;
-  name: string;
-  /** Dot-separated meta segments, e.g. ["Credential", "All-access", "Days 1–3"]. */
-  meta: string[];
-  /** Optional allocation detail, e.g. "1 of 2 issued". */
-  detail?: string;
-  status: Extract<LifecycleTone, "pending" | "approved" | "issued">;
-};
-
-export type SummaryRow = {
-  key: string;
-  value: string;
-  /** When set, the value renders as a status dot + label. */
-  status?: LifecycleTone;
-};
-
-export type RelatedAttendee = {
-  id: string;
-  name: string;
-  /** Relationship label (slightly stronger than the rest of the meta line). */
-  relation: string;
-  /** Remaining meta segments shown after the relation, dot-separated. */
-  meta: string[];
-};
-
-export type Note = {
-  id: string;
-  author: string;
-  initials: string;
-  when: string;
-  body: string;
-};
-
-export type HistorySegment = { text: string; strong?: boolean };
-
-export type HistoryEntry = {
-  id: string;
-  dot: "neutral" | "green" | "indigo";
-  segments: HistorySegment[];
-  when: string;
-};
-
-export type AttendeeDetailData = {
-  event: { name: string; mark: string };
-  user: { name: string; initials: string };
-  attendee: {
-    name: string;
-    displayId: string;
-    email: string;
-    status: LifecycleTone;
-    statusLabel: string;
-  };
-  /** Always-visible detail fields. */
-  details: DetailField[];
-  /** Fields revealed by "Show N more fields". */
-  detailsOverflow: DetailField[];
-  assignedItems: AssignedItem[];
-  summary: SummaryRow[];
-  related: RelatedAttendee[];
-  notes: Note[];
-  /** Full history log (History tab). The Overview "Latest history" shows the first 4. */
-  history: HistoryEntry[];
-};
-
 export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
   event: { name: "Mainstage Fest 2026", mark: "M" },
   user: { name: "Jonas Marik", initials: "JM" },

@@ -68,8 +68,8 @@ export const getAttendeeDetailTabSegment = (
  * `attendeeId` + optional `tab`.
  */
 export const ATTENDEES_LIST_TO =
-  "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}" as const;
+  "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug" as const;
 export const ATTENDEES_CREATE_TO =
-  "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}/new" as const;
+  "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new" as const;
 export const ATTENDEES_DETAIL_TO =
-  "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}/$attendeeId/{-$tab}" as const;
+  "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}" as const;

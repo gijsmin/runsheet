@@ -8,7 +8,7 @@ import type {
   ItemCategory,
   LifecycleTone,
   Note,
-} from "./attendee-detail-page-sample-data";
+} from "./attendee-detail-view-model";
 
 /**
  * Presentational atoms for the static attendee-detail design page. Colors use
