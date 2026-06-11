@@ -17,7 +17,14 @@ import {
   motion,
   useReducedMotion,
 } from "@runsheet/ui/motion/react";
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
+import {
+  BanIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  MoreHorizontalIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import {
@@ -137,6 +144,7 @@ const RowMenu = ({
             void editing.onApprove(group);
           }}
         >
+          <CheckIcon aria-hidden="true" />
           Approve
         </DropdownMenuItem>
       ) : null}
@@ -146,6 +154,7 @@ const RowMenu = ({
             void editing.onDecline(group);
           }}
         >
+          <XIcon aria-hidden="true" />
           Decline
         </DropdownMenuItem>
       ) : null}
@@ -155,6 +164,7 @@ const RowMenu = ({
             void editing.onRevoke(group);
           }}
         >
+          <BanIcon aria-hidden="true" />
           Revoke
         </DropdownMenuItem>
       ) : null}
@@ -162,6 +172,7 @@ const RowMenu = ({
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={onRequestRemove}>
+            <Trash2Icon aria-hidden="true" />
             Remove
           </DropdownMenuItem>
         </>
