@@ -251,7 +251,7 @@ describe("resolveSurface", () => {
     ).toBe("workspace");
   });
 
-  it("resolves a function surface from the match params (attendee detail → fullscreen)", () => {
+  it("resolves a function surface from the match params", () => {
     const surface = (context: {
       currentMatch: RouteShellMatch;
     }): "fullscreen" | "workspace" =>
@@ -262,7 +262,7 @@ describe("resolveSurface", () => {
     expect(
       resolveSurface([
         match({
-          id: "attendees",
+          id: "example",
           staticData: { routeShell: { surface } },
           params: { detail: "GST-21" },
         }),
@@ -271,7 +271,7 @@ describe("resolveSurface", () => {
     expect(
       resolveSurface([
         match({
-          id: "attendees",
+          id: "example",
           staticData: { routeShell: { surface } },
           params: {},
         }),

@@ -47,8 +47,7 @@ type SidebarVariant = "workspace" | "event";
  * `{children}` directly as a sibling of the sidebar (the children are then
  * responsible for their own surface — typically a `WorkspaceRoot` from
  * `@runsheet/ui`). `fullscreen` renders `{children}` with NO workspace
- * sidebar/inset at all — for self-contained pages that bring their own chrome
- * (e.g. the attendee detail page renders its own sidebar + panel).
+ * sidebar/inset at all — for self-contained pages that bring their own chrome.
  */
 export type SurfaceVariant = "default" | "workspace" | "fullscreen";
 
@@ -62,8 +61,7 @@ export type RouteShellConfig = {
   /**
    * Declares the surface treatment a route wraps its children in. Deepest
    * match wins; defaults to `"default"` when no match declares one. May be a
-   * resolver so a route can pick its surface from params (e.g. the attendees
-   * route is `fullscreen` for an open attendee detail, `workspace` otherwise).
+   * resolver so a route can pick its surface from its params at match time.
    */
   surface?: RouteShellResolver<SurfaceVariant> | undefined;
 };

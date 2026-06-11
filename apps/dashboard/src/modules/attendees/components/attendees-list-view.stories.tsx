@@ -1,21 +1,16 @@
 import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ComponentProps, useMemo, useState } from "react";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type {
   AttendeeGroupCount,
   AttendeeListRow,
 } from "@/modules/attendees/api/use-attendees-list";
-import type { AttendeeDetailDrawerProps } from "@/modules/attendees/components/attendee-detail-drawer";
-import { AttendeeDetailDrawer } from "@/modules/attendees/components/attendee-detail-drawer";
 import {
   AttendeesAccessLimited,
   AttendeesListView,
 } from "@/modules/attendees/components/attendees-list-view";
-import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
 import { ATTENDEE_STATUS_GROUP_ORDER } from "@/modules/attendees/lib/status-groups";
-import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
 const GUESTLISTS = [
   {
@@ -134,12 +129,6 @@ const guestlistOptions = GUESTLISTS.map((guestlist) => ({
 
 const baseRows = makeRows(1200);
 
-const firstBaseRow = (): AttendeeListRow => {
-  const row = baseRows[0];
-  if (!row) throw new Error("Attendee list story requires at least one row.");
-  return row;
-};
-
 const ALL_ATTENDEE_PERMISSIONS = [
   "attendee.view",
   "attendee.create",
@@ -157,189 +146,6 @@ const ALL_ATTENDEE_PERMISSIONS = [
   "event.activity.view",
   "item.assign",
 ];
-
-const COMPANY_FIELD: CustomFieldRecord = {
-  id: "field-company",
-  label: "Company",
-  type: "TEXT",
-  required: true,
-  sticky: true,
-  sortOrder: 0,
-  description: null,
-  options: null,
-  defaultValue: null,
-  status: "ACTIVE",
-  createdAt: NOW,
-  updatedAt: NOW,
-};
-
-const DETAIL_ATTENDEE: AttendeeDetailRecord = {
-  id: "att-0",
-  displayId: "CRW-1000",
-  displayNumber: 1000,
-  name: "Lina Brandt",
-  status: "PENDING",
-  email: "lina.brandt@mainstage.co",
-  source: "INTERNAL",
-  createdAt: NOW,
-  updatedAt: NOW,
-  event: { id: "event-ade" },
-  guestlist: {
-    id: "gl-crew",
-    name: "Stage Crew",
-    slug: "stage-crew",
-    color: "#5E6AD2",
-    codePrefix: "CRW",
-    status: "ACTIVE",
-  },
-  customFieldValues: [
-    {
-      id: "value-company",
-      value: "Mainstage GmbH",
-      customField: COMPANY_FIELD,
-    },
-  ],
-  remarks: [],
-  relatedAttendees: [],
-  assignedItems: makeAssignedItems(0),
-};
-
-const makeDetailAttendee = (row: AttendeeListRow): AttendeeDetailRecord => ({
-  ...DETAIL_ATTENDEE,
-  id: row.id,
-  displayId: row.displayId,
-  displayNumber: row.displayNumber,
-  name: row.name,
-  email: row.email,
-  status: row.status,
-  createdAt: row.createdAt,
-  updatedAt: row.createdAt,
-  guestlist: {
-    ...DETAIL_ATTENDEE.guestlist,
-    id: row.guestlist.id,
-    name: row.guestlist.name,
-    slug: row.guestlist.id,
-    color: row.guestlist.color,
-    codePrefix:
-      row.guestlist.codePrefix ?? DETAIL_ATTENDEE.guestlist.codePrefix,
-  },
-  customFieldValues: [
-    {
-      id: `value-company-${row.id}`,
-      value:
-        row.guestlist.id === "gl-press" ? "Mainstage Media" : "Mainstage GmbH",
-      customField: COMPANY_FIELD,
-    },
-  ],
-  assignedItems: (row.assignedItems ?? []).map((assigned) => ({
-    ...assigned,
-    updatedAt: NOW,
-    createdBy: null,
-    item: { ...assigned.item, description: null },
-  })),
-});
-
-const okMutation = () => Promise.resolve({});
-
-const DETAIL_MUTATIONS = {
-  createAttendee: okMutation,
-  updateAttendee: okMutation,
-  approveAttendee: okMutation,
-  declineAttendee: okMutation,
-  changeAttendeeGuestlist: okMutation,
-  deleteAttendee: okMutation,
-  restoreAttendee: okMutation,
-  setAttendeeCustomFieldValues: okMutation,
-} as unknown as AttendeeDetailDrawerProps["mutations"];
-
-const ASSIGNED_ITEM_MUTATIONS = {
-  assignItem: okMutation,
-  removeAssignedItem: okMutation,
-} as unknown as AttendeeDetailDrawerProps["assignedItemMutations"];
-
-const REMARK_MUTATIONS = {
-  createAttendeeRemark: okMutation,
-  updateAttendeeRemark: okMutation,
-  deleteAttendeeRemark: okMutation,
-} as unknown as AttendeeDetailDrawerProps["remarkMutations"];
-
-const RELATED_MUTATIONS = {
-  addRelatedAttendee: okMutation,
-  removeRelatedAttendee: okMutation,
-} as unknown as AttendeeDetailDrawerProps["relatedMutations"];
-
-const makeDetailPane = (attendee: AttendeeDetailRecord) => (
-  <AttendeeDetailDrawer
-    workspaceSlug="demo"
-    eventSlug="ade-showcase"
-    guestlistSlug={attendee.guestlist.slug}
-    attendee={attendee}
-    activeTab="overview"
-    activeFields={[COMPANY_FIELD]}
-    guestlists={guestlistOptions}
-    permissions={getAttendeePermissions(ALL_ATTENDEE_PERMISSIONS)}
-    isArchived={false}
-    timezone="Europe/Amsterdam"
-    eligibleItems={[
-      {
-        id: "item-vip",
-        name: "VIP credential",
-        supportsDates: false,
-        dates: [],
-      },
-      { id: "item-parking", name: "Parking", supportsDates: false, dates: [] },
-    ]}
-    eventDates={[{ id: "date-1", label: "Mon, Jan 12" }]}
-    relatedCandidates={[]}
-    activity={{
-      rows: [],
-      totalCount: 0,
-      fetching: false,
-      loadingMore: false,
-      error: null,
-      hasNextPage: false,
-      loadMore: fn(),
-      refetch: fn(),
-    }}
-    mutations={DETAIL_MUTATIONS}
-    assignedItemMutations={ASSIGNED_ITEM_MUTATIONS}
-    remarkMutations={REMARK_MUTATIONS}
-    relatedMutations={RELATED_MUTATIONS}
-    onClose={fn()}
-    onChanged={fn()}
-  />
-);
-
-type AttendeesListViewProps = ComponentProps<typeof AttendeesListView>;
-
-const SplitWithDetailRender = (args: AttendeesListViewProps) => {
-  const [selectedDisplayId, setSelectedDisplayId] = useState(
-    DETAIL_ATTENDEE.displayId,
-  );
-  const selectedRow = useMemo((): AttendeeListRow => {
-    const row =
-      args.rows.find(
-        (candidate) => candidate.displayId === selectedDisplayId,
-      ) ??
-      args.rows[0] ??
-      firstBaseRow();
-    return row;
-  }, [args.rows, selectedDisplayId]);
-  const detailAttendee = useMemo(
-    () => makeDetailAttendee(selectedRow),
-    [selectedRow],
-  );
-
-  return (
-    <AttendeesListView
-      {...args}
-      selectedDisplayId={selectedDisplayId}
-      detailActive
-      detailPane={makeDetailPane(detailAttendee)}
-      onRowActivate={(row) => setSelectedDisplayId(row.displayId)}
-    />
-  );
-};
 
 const meta = {
   title: "Dashboard/Attendees/AttendeesListView",
@@ -400,52 +206,6 @@ type Story = StoryObj<typeof meta>;
 
 /** 1,200 attendees: virtualized + status-grouped (only visible rows mount). */
 export const Virtualized: Story = {};
-
-/** Full operational split: selected row + attendee detail pane. */
-export const SplitWithDetail: Story = {
-  args: {
-    selectedDisplayId: DETAIL_ATTENDEE.displayId,
-    detailActive: true,
-  },
-  render: SplitWithDetailRender,
-  parameters: {
-    app: {
-      route: "/demo/events/ade-showcase/attendees/stage-crew/CRW-1000",
-      permissions: ALL_ATTENDEE_PERMISSIONS,
-    },
-  },
-  play: async ({ canvas }) => {
-    // The drawer exposes the Items tab (design `DetailTabs`); Overview still
-    // shows the assigned-items summary.
-    await expect(canvas.getByText("Items")).toBeInTheDocument();
-    await expect(await canvas.findByText("Assigned items")).toBeVisible();
-
-    const pendingToggle = await canvas.findByRole("button", {
-      name: "Toggle Pending review group, 400 attendees",
-    });
-    await expect(pendingToggle).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(pendingToggle);
-    await expect(pendingToggle).toHaveAttribute("aria-expanded", "false");
-    pendingToggle.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(pendingToggle).toHaveAttribute("aria-expanded", "true");
-    pendingToggle.focus();
-    await userEvent.keyboard(" ");
-    await expect(pendingToggle).toHaveAttribute("aria-expanded", "false");
-    pendingToggle.focus();
-    await userEvent.keyboard(" ");
-    await expect(pendingToggle).toHaveAttribute("aria-expanded", "true");
-
-    const selectedRow = await canvas.findByRole("button", {
-      name: "Open CRW-1003, Sebastián Quiroga",
-    });
-    await userEvent.click(selectedRow);
-    await expect(selectedRow).toHaveAttribute("aria-current", "true");
-    await expect(
-      canvas.getAllByText("Sebastián Quiroga").length,
-    ).toBeGreaterThan(1);
-  },
-};
 
 /** Active toolbar filter chips with a non-empty result set. */
 export const ActiveFilters: Story = {
@@ -526,8 +286,7 @@ export const AccessLimited: Story = {
 /**
  * Archived event ⇒ read-only list: the container passes `canCreate: false`, so
  * the "New attendee" topbar action and empty-state CTA are gone while the list
- * still reads (spec 0029 §UI Notes). The drawer affordances are gated the same
- * way (see the drawer's `Archived` story).
+ * still reads (spec 0029 §UI Notes).
  */
 export const ArchivedReadOnly: Story = {
   args: {
@@ -539,7 +298,7 @@ export const ArchivedReadOnly: Story = {
  * Narrow viewport (320px): the toolbar collapses the status + guestlist filters
  * into the mobile filter `Sheet` behind a "Filters" button (design
  * `mobile-filters.html`), so nothing overlaps the topbar. The master pane shows
- * the virtualized, status-grouped list; opening a row swaps to the detail pane.
+ * the virtualized, status-grouped list.
  */
 export const MobileNarrow: Story = {
   parameters: {

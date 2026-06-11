@@ -1,16 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { UserIcon } from "lucide-react";
-import { ATTENDEES_DRAWER_TO } from "@/modules/attendees/components/attendee-detail-tabs";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
+import { ATTENDEES_DETAIL_TO } from "@/modules/attendees/lib/attendee-routes";
 
 const badgeClassName =
   "inline-flex min-w-0 items-center gap-1.5 rounded border border-border-2 px-1.5 py-0.5 text-or text-text-2";
 
 /**
  * Identifies the attendee an attendee-targeted activity row is about, for feeds
- * that span attendees (workspace/member). Links to the attendee drawer (in the
- * all-guestlists scope) when the row's event slug is available; otherwise renders
- * a plain chip so the name is still shown.
+ * that span attendees (workspace/member). Links to the attendee detail page (in
+ * the all-guestlists scope) when the row's event slug is available; otherwise
+ * renders a plain chip so the name is still shown.
  */
 export const ActivityAttendeeBadge = ({
   attendee,
@@ -34,13 +34,13 @@ export const ActivityAttendeeBadge = ({
 
   return (
     <Link
-      to={ATTENDEES_DRAWER_TO}
+      to={ATTENDEES_DETAIL_TO}
       params={{
         workspaceSlug,
         eventSlug,
-        drawerSegment: "all",
-        drawerDetailSegment: attendee.displayId,
-        drawerTabSegment: undefined,
+        guestlistSlug: "all",
+        attendeeId: attendee.displayId,
+        tab: undefined,
       }}
       search={DEFAULT_ATTENDEE_LIST_SEARCH}
       className={`${badgeClassName} hover:bg-muted hover:text-foreground`}

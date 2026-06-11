@@ -24,7 +24,7 @@ import {
   ATTENDEE_STATUS_FILTER_VALUES,
   isAttendeeStatusFilter,
 } from "@/modules/attendees/lib/attendee-status-filter";
-import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/parse-attendee-route";
+import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 
 /** Renders desktop and mobile attendee filter controls. */
 export const FilterControl = (props: FilterControlProps) => (

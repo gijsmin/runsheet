@@ -47,8 +47,8 @@ const DashboardLayoutFrame = ({
   const { sidebar, surface } = routeShell;
 
   if (surface === "fullscreen") {
-    // Self-contained pages render their own chrome (e.g. the attendee detail
-    // page brings its own sidebar + panel). No workspace sidebar or inset.
+    // Self-contained pages render their own chrome — no workspace sidebar or
+    // inset at all.
     return <>{children}</>;
   }
 

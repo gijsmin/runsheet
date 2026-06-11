@@ -10,13 +10,13 @@ import {
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
 import { MoreHorizontalIcon } from "lucide-react";
-import { ATTENDEES_DRAWER_TO } from "@/modules/attendees/components/attendee-detail-tabs";
 import type { AttendeeRelated } from "@/modules/attendees/lib/attendee-detail-records";
 import {
   getAttendeeStatusLabelKey,
   getAttendeeStatusTone,
 } from "@/modules/attendees/lib/attendee-detail-status";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
+import { ATTENDEES_DETAIL_TO } from "@/modules/attendees/lib/attendee-routes";
 import { formatRelatedAttendeeMetadata } from "@/modules/attendees/lib/related-attendee-display";
 import {
   isRelationTypeKey,
@@ -68,13 +68,13 @@ export const RelatedAttendeesList = ({
             {/* Full-row overlay link to the related attendee's clean URL,
                 scoped to their guestlist; the overflow action sits above it. */}
             <Link
-              to={ATTENDEES_DRAWER_TO}
+              to={ATTENDEES_DETAIL_TO}
               params={{
                 workspaceSlug,
                 eventSlug,
-                drawerSegment: link.attendee.guestlist.slug,
-                drawerDetailSegment: link.attendee.displayId,
-                drawerTabSegment: undefined,
+                guestlistSlug: link.attendee.guestlist.slug,
+                attendeeId: link.attendee.displayId,
+                tab: undefined,
               }}
               search={DEFAULT_ATTENDEE_LIST_SEARCH}
               aria-label={t("attendees.related.openAria", {

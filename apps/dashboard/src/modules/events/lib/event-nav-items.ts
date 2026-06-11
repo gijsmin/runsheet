@@ -9,7 +9,7 @@ import {
 /** Typed `to` targets for event-scoped sidebar links (all share `{ workspaceSlug, eventSlug }` params). */
 export type EventNavTo =
   | "/$workspaceSlug/events/$eventSlug"
-  | "/$workspaceSlug/events/$eventSlug/attendees/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
+  | "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}"
   | "/$workspaceSlug/events/$eventSlug/templates"
   | "/$workspaceSlug/events/$eventSlug/briefings"
   | "/$workspaceSlug/events/$eventSlug/check-in"
@@ -139,7 +139,7 @@ export const buildEventNavGroups = (
         item(
           "attendees",
           "events.shell.nav.attendees",
-          "/$workspaceSlug/events/$eventSlug/attendees/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}",
+          "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}",
         ),
       ],
     },

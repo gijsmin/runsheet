@@ -1,5 +1,6 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import { useState } from "react";
+import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 import {
   AssignedItemRow,
   Block,
@@ -20,7 +21,8 @@ import type {
 } from "./attendee-detail-page-sample-data";
 import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
 
-export type TabId = "overview" | "items" | "notes" | "history";
+/** Full-page detail tab id (canonical type lives in `attendee-routes`). */
+export type TabId = AttendeeDetailTab;
 
 /**
  * Context-bar configuration: the back affordance and the optional "N of M"
@@ -65,7 +67,7 @@ const ContextBar = ({
   onMenu,
 }: {
   listContext: AttendeeDetailListContext;
-  onMenu: () => void;
+  onMenu?: (() => void) | undefined;
 }) => (
   <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-[900px]:sticky max-[900px]:top-0 max-[900px]:z-20 max-[900px]:border-border-2 max-[900px]:bg-card max-[900px]:px-3.5 max-[900px]:py-2.25">
     <button
@@ -482,6 +484,18 @@ export type AttendeeDetailPageProps = {
   /** Initial tab when uncontrolled. */
   defaultTab?: TabId | undefined;
   onTabChange?: ((tab: TabId) => void) | undefined;
+  /**
+   * Chrome treatment. `standalone` (default) renders the page's static replica
+   * sidebar — the approved Storybook/design reference. `embedded` renders the
+   * content column only, to sit beside the real event sidebar in the app shell
+   * (no duplicate sidebar).
+   */
+  chrome?: "standalone" | "embedded" | undefined;
+  /**
+   * Embedded only: open the real mobile sidebar from the context-bar menu
+   * button. Ignored in standalone, which toggles the replica sidebar instead.
+   */
+  onRequestMenu?: (() => void) | undefined;
 };
 
 /**
@@ -498,6 +512,8 @@ export const AttendeeDetailPage = ({
   activeTab,
   defaultTab = "overview",
   onTabChange,
+  chrome = "standalone",
+  onRequestMenu,
 }: AttendeeDetailPageProps) => {
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
   // Default to expanded so the page matches the reference screenshot (all
@@ -512,6 +528,10 @@ export const AttendeeDetailPage = ({
   };
 
   const resolvedListContext = listContext ?? DEFAULT_LIST_CONTEXT;
+  // Embedded sits beside the real event sidebar (app shell); standalone renders
+  // its own replica sidebar (Storybook/design reference). The menu button opens
+  // the real mobile sidebar when embedded, the replica when standalone.
+  const isEmbedded = chrome === "embedded";
 
   const tabs: TabDescriptor[] = [
     { id: "overview", label: "Overview" },
@@ -520,6 +540,52 @@ export const AttendeeDetailPage = ({
     { id: "history", label: "History" },
   ];
 
+  const content = (
+    <main
+      className={cn(
+        "flex min-h-0 min-w-0 flex-1 flex-col max-[900px]:p-0",
+        isEmbedded ? "p-3" : "py-3 pr-3 pl-0",
+      )}
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-[900px]:overflow-visible max-[900px]:rounded-none max-[900px]:border-0">
+        <ContextBar
+          listContext={resolvedListContext}
+          onMenu={isEmbedded ? onRequestMenu : () => setSidebarOpen(true)}
+        />
+        <div className="min-h-0 flex-1 bg-muted">
+          <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-[900px]:max-w-none max-[900px]:px-4 max-[900px]:pt-5 max-[900px]:pb-10">
+            <Header attendee={data.attendee} />
+            <Tabs tabs={tabs} active={tab} onSelect={selectTab} />
+            {tab === "overview" ? (
+              <OverviewPanel
+                data={data}
+                expanded={expanded}
+                onToggleFields={() => setExpanded((value) => !value)}
+                onAddNote={() => selectTab("notes")}
+              />
+            ) : null}
+            {tab === "items" ? <ItemsPanel data={data} /> : null}
+            {tab === "notes" ? <NotesPanel data={data} /> : null}
+            {tab === "history" ? <HistoryPanel data={data} /> : null}
+          </div>
+        </div>
+      </div>
+      <MobileActions />
+    </main>
+  );
+
+  // Embedded: the real event sidebar is a sibling rendered by the app shell, so
+  // render the content column only (no replica, no duplicate sidebar).
+  if (isEmbedded) {
+    return (
+      <div className="flex min-h-screen w-full min-w-0 flex-col bg-sb-bg text-foreground">
+        {content}
+      </div>
+    );
+  }
+
+  // Standalone: render the static replica sidebar so the page matches the
+  // approved reference screenshots without depending on app routing.
   return (
     <div className="grid min-h-screen grid-cols-[236px_1fr] bg-sb-bg text-foreground max-[900px]:grid-cols-1">
       <AttendeeDetailPageSidebar open={sidebarOpen} />
@@ -531,33 +597,7 @@ export const AttendeeDetailPage = ({
           className="fixed inset-0 z-[55] hidden bg-black/30 max-[900px]:block"
         />
       ) : null}
-
-      <main className="flex min-h-0 min-w-0 flex-col py-3 pr-3 pl-0 max-[900px]:p-0">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-2 bg-muted max-[900px]:overflow-visible max-[900px]:rounded-none max-[900px]:border-0">
-          <ContextBar
-            listContext={resolvedListContext}
-            onMenu={() => setSidebarOpen(true)}
-          />
-          <div className="min-h-0 flex-1 bg-muted">
-            <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-[900px]:max-w-none max-[900px]:px-4 max-[900px]:pt-5 max-[900px]:pb-10">
-              <Header attendee={data.attendee} />
-              <Tabs tabs={tabs} active={tab} onSelect={selectTab} />
-              {tab === "overview" ? (
-                <OverviewPanel
-                  data={data}
-                  expanded={expanded}
-                  onToggleFields={() => setExpanded((value) => !value)}
-                  onAddNote={() => selectTab("notes")}
-                />
-              ) : null}
-              {tab === "items" ? <ItemsPanel data={data} /> : null}
-              {tab === "notes" ? <NotesPanel data={data} /> : null}
-              {tab === "history" ? <HistoryPanel data={data} /> : null}
-            </div>
-          </div>
-        </div>
-        <MobileActions />
-      </main>
+      {content}
     </div>
   );
 };

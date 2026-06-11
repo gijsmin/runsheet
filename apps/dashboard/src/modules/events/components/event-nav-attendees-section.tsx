@@ -11,13 +11,13 @@ import { Link, useMatchRoute } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
 import { useMemo } from "react";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
-import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/parse-attendee-route";
+import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 import type { EventNavGuestlist } from "@/modules/events/api/use-event-nav-guestlists";
 import type { EventNavLinkParams } from "@/modules/events/components/event-nav-item";
 
-/** The optional-segment attendees route; all drawer segments default to undefined. */
+/** The attendees list route; the guestlist scope is the optional path segment. */
 const ATTENDEES_TO =
-  "/$workspaceSlug/events/$eventSlug/attendees/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}" as const;
+  "/$workspaceSlug/events/$eventSlug/attendees/{-$guestlistSlug}" as const;
 
 type EventNavAttendeesSectionProps = {
   params: EventNavLinkParams;
@@ -44,7 +44,7 @@ export const EventNavAttendeesSection = ({
   const onAttendees = Boolean(attendeesMatch);
   // A missing first segment normalizes to the `all` scope (matches the route).
   const activeSlug = attendeesMatch
-    ? (attendeesMatch.drawerSegment ?? ALL_GUESTLISTS_SLUG)
+    ? (attendeesMatch.guestlistSlug ?? ALL_GUESTLISTS_SLUG)
     : undefined;
   const parentActive = onAttendees && activeSlug === ALL_GUESTLISTS_SLUG;
 
@@ -69,9 +69,7 @@ export const EventNavAttendeesSection = ({
             to={ATTENDEES_TO}
             params={{
               ...params,
-              drawerSegment: ALL_GUESTLISTS_SLUG,
-              drawerDetailSegment: undefined,
-              drawerTabSegment: undefined,
+              guestlistSlug: ALL_GUESTLISTS_SLUG,
             }}
             search={DEFAULT_ATTENDEE_LIST_SEARCH}
             aria-current={parentActive ? "page" : undefined}
@@ -113,9 +111,7 @@ export const EventNavAttendeesSection = ({
                       to={ATTENDEES_TO}
                       params={{
                         ...params,
-                        drawerSegment: guestlist.slug,
-                        drawerDetailSegment: undefined,
-                        drawerTabSegment: undefined,
+                        guestlistSlug: guestlist.slug,
                       }}
                       search={DEFAULT_ATTENDEE_LIST_SEARCH}
                       aria-current={active ? "page" : undefined}

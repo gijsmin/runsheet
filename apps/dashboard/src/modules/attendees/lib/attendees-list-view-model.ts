@@ -3,7 +3,7 @@ import {
   getAttendeeStatusCircleStatus,
   getAttendeeStatusTone,
 } from "@/modules/attendees/lib/attendee-status-presentation";
-import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/parse-attendee-route";
+import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 import {
   type AttendeeStatusGroup,
   getAttendeeStatusGroupCount,

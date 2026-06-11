@@ -14,7 +14,6 @@ import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
 import type { AttendeeCreatePaneDraft } from "@/modules/attendees/components/attendee-create-pane/attendee-create-pane";
 import { AttendeeCreatePaneContainer } from "@/modules/attendees/components/attendee-create-pane-container";
-import { renderAttendeeDetailPane } from "@/modules/attendees/components/attendees-list-page/detail-pane-slot";
 import {
   buildAttendeesListFilter,
   createAttendeesResultSetKey,
@@ -29,11 +28,7 @@ import {
   DEFAULT_ATTENDEE_LIST_SEARCH,
   isAttendeeListFiltered,
 } from "@/modules/attendees/lib/attendee-list-search";
-import {
-  ALL_GUESTLISTS_SLUG,
-  type AttendeeDrawerRoute,
-  getAttendeeDrawerDisplayId,
-} from "@/modules/attendees/lib/parse-attendee-route";
+import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
@@ -42,12 +37,6 @@ import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
  *  current list scope by default; an explicit slug after create). */
 type OpenAttendeeArgs = { displayId: string; guestlistSlug?: string };
 
-type AttendeesDrawerProps = {
-  drawerRoute: AttendeeDrawerRoute;
-  onOpenAttendee: (args: OpenAttendeeArgs) => void;
-  onClose: () => void;
-};
-
 type AttendeesListPageProps = {
   /** Guestlist scope slug from the path: `all` or a guestlist slug. */
   guestlistSlug: string;
@@ -55,7 +44,12 @@ type AttendeesListPageProps = {
   onSearchChange: (search: AttendeeListSearch) => void;
   onSelectGuestlist: (slug: string) => void;
   onCreate: () => void;
-  drawer: AttendeesDrawerProps;
+  /** True on the create route (`/attendees/{scope}/new`): mounts the create pane. */
+  createActive: boolean;
+  /** Navigate to an attendee's full detail page. */
+  onOpenAttendee: (args: OpenAttendeeArgs) => void;
+  /** Close the create pane, returning to the list route for the current scope. */
+  onCloseCreate: () => void;
 };
 
 /**
@@ -73,7 +67,9 @@ export const AttendeesListPage = ({
   onSearchChange,
   onSelectGuestlist,
   onCreate,
-  drawer,
+  createActive,
+  onOpenAttendee,
+  onCloseCreate,
 }: AttendeesListPageProps) => {
   const t = useTranslation();
   const { event, isArchived } = useActiveEvent();
@@ -82,8 +78,7 @@ export const AttendeesListPage = ({
     () => getAttendeePermissions(event.permissions),
     [event.permissions],
   );
-  // Create is route-driven: the `new` detail segment opens the create pane.
-  const createActive = drawer.drawerRoute.kind === "create";
+  // `createActive` (the `new` sub-route) mounts the create pane in the side slot.
   // Live draft reported by the open create pane (drives the list draft row +
   // the unsaved-change guard on row activation).
   const [createDraft, setCreateDraft] =
@@ -174,10 +169,9 @@ export const AttendeesListPage = ({
     return <AttendeesAccessLimited />;
   }
 
-  const selectedDisplayId = getAttendeeDrawerDisplayId(drawer.drawerRoute);
-  // The create pane (`create`) and a detail drawer (`attendee`) share the side
-  // slot; both reveal it, so any non-list route is "detail active".
-  const detailActive = drawer.drawerRoute.kind !== "list";
+  // Only the create pane uses the side slot now — the attendee detail is its own
+  // page (separate route), so the slot reveals only while creating.
+  const detailActive = createActive;
   const displayIdRows = filterDisplayIdRows({
     attendee: displayIdLookup.attendee,
     scopedGuestlistId,
@@ -194,23 +188,16 @@ export const AttendeesListPage = ({
   const detailPane = createActive ? (
     <AttendeeCreatePaneContainer
       defaultGuestlistId={scopedGuestlistId ?? null}
-      onClose={drawer.onClose}
+      onClose={onCloseCreate}
       onCreated={(attendee) =>
-        drawer.onOpenAttendee({
+        onOpenAttendee({
           displayId: attendee.displayId,
           guestlistSlug: attendee.guestlist.slug,
         })
       }
       onDraftChange={setCreateDraft}
     />
-  ) : (
-    renderAttendeeDetailPane({
-      guestlistSlug,
-      drawerRoute: drawer.drawerRoute,
-      onClose: drawer.onClose,
-      onRefetchList: refetchRows,
-    })
-  );
+  ) : null;
 
   const draftRow =
     createActive && createDraft
@@ -229,7 +216,7 @@ export const AttendeesListPage = ({
       setPendingActivate(displayId);
       return;
     }
-    drawer.onOpenAttendee({ displayId });
+    onOpenAttendee({ displayId });
   };
 
   return (
@@ -251,7 +238,7 @@ export const AttendeesListPage = ({
         guestlistSlug={guestlistSlug}
         guestlists={guestlists}
         eventName={event.name}
-        selectedDisplayId={selectedDisplayId}
+        selectedDisplayId={null}
         resultSetKey={resultSetKey}
         canCreate={canCreate}
         detailPane={detailPane}
@@ -291,7 +278,7 @@ export const AttendeesListPage = ({
               onClick={() => {
                 const target = pendingActivate;
                 setPendingActivate(null);
-                if (target) drawer.onOpenAttendee({ displayId: target });
+                if (target) onOpenAttendee({ displayId: target });
               }}
             >
               {t("attendees.create.unsavedConfirm")}
