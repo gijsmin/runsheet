@@ -72,9 +72,9 @@ export const HeaderEmail = ({
 
   if (presentation.kind === "static") {
     return (
-      <p className="min-w-0 truncate text-xs text-text-2 leading-5">
+      <span className="min-w-0 break-all text-xs text-text-2 leading-5">
         {presentation.label}
-      </p>
+      </span>
     );
   }
 
@@ -85,6 +85,7 @@ export const HeaderEmail = ({
       placeholder={presentation.label}
       ariaLabel={editLabel}
       type="email"
+      autoComplete="off"
       validate={validateInlineEmail}
       equals={inlineTextValueEquals}
       commit={onSave}
@@ -92,11 +93,14 @@ export const HeaderEmail = ({
       onCommitError={(_, errorKey) =>
         toast.error(t(errorKey as TranslationKey))
       }
+      previewTruncate={false}
+      className="-ml-1.5 min-w-0 flex-1"
       previewClassName={cn(
-        "-mx-1 w-full px-1 py-0.5 text-xs leading-5 hover:bg-hover",
+        "px-1.5 py-0.5 text-xs leading-5 hover:bg-hover",
         presentation.muted ? "text-text-3" : "text-text-2",
       )}
-      inputClassName="-ml-1 h-6 w-full border-0 bg-surface-2 px-1 py-0.5 text-xs leading-5 shadow-none"
+      editControlClassName="w-full max-w-xl"
+      inputClassName="h-7 w-full rounded-md bg-surface-2 px-1.5 text-xs leading-5 shadow-none focus-visible:ring-2 aria-invalid:ring-2"
     />
   );
 };

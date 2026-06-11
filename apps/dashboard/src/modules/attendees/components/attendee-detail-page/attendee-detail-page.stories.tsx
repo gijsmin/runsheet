@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import {
   AttendeeDetailPage,
   type AttendeeDetailPageProps,
@@ -15,6 +15,31 @@ const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   notes: [],
   related: [],
 };
+
+const EDITABLE_HEADER_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    name: "Arie Kanarie",
+    displayId: "GST-91",
+    email: "ariekanarie@gmail.com",
+    status: "approved",
+    statusLabel: "Approved",
+  },
+};
+
+const EDITING_STUB = {
+  canEditFields: true,
+  activeFields: [],
+  storedById: new Map(),
+  onSaveName: async () => undefined,
+  onSaveEmail: async () => undefined,
+  onSaveCustomFields: async () => undefined,
+  canApprove: false,
+  canDecline: false,
+  onApprove: async () => undefined,
+  onDecline: async () => undefined,
+} satisfies NonNullable<AttendeeDetailPageProps["editing"]>;
 
 const STORY_LIST_CONTEXT = {
   backLabel: "Back to Guests",
@@ -133,6 +158,74 @@ export const HistoryTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Attendee record created")).toBeVisible();
+  },
+};
+
+/** Regression coverage for the editable title/email header geometry. */
+export const EditableHeaderResting: Story = {
+  args: {
+    data: EDITABLE_HEADER_SAMPLE,
+    editing: EDITING_STUB,
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+};
+
+/** Regression coverage for the editable title/email header geometry. */
+export const EditableHeader: Story = {
+  ...EditableHeaderResting,
+  play: async ({ canvas, canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    const email = canvas.getByText("ariekanarie@gmail.com");
+    const displayId = canvas.getByText("GST-91");
+    const nameTrigger = canvas.getByRole("button", { name: /arie kanarie/i });
+    const emailTrigger = canvas.getByRole("button", { name: /edit email/i });
+    await expect(email).toBeVisible();
+    await waitFor(async () => {
+      await expect(nameTrigger.getBoundingClientRect().width).toBeGreaterThan(
+        120,
+      );
+    });
+    await expect(email.scrollWidth <= email.clientWidth + 1).toBe(true);
+
+    const emailTextLeft = email.getBoundingClientRect().left;
+    const emailTextWidth = email.getBoundingClientRect().width;
+    await userEvent.click(emailTrigger);
+    const emailInput = canvas.getByDisplayValue(
+      "ariekanarie@gmail.com",
+    ) as HTMLInputElement;
+    await waitFor(async () => {
+      await expect(emailInput.scrollLeft).toBeLessThan(1);
+    });
+    const emailInputStyle =
+      canvasElement.ownerDocument.defaultView?.getComputedStyle(emailInput);
+    const emailInputContentLeft =
+      emailInput.getBoundingClientRect().left +
+      Number.parseFloat(emailInputStyle?.paddingLeft ?? "0");
+    await expect(Math.abs(emailInputContentLeft - emailTextLeft)).toBeLessThan(
+      2,
+    );
+    await expect(emailInput.getBoundingClientRect().width).toBeGreaterThan(
+      emailTextWidth + 16,
+    );
+    await expect(emailInputStyle?.borderTopWidth).toBe("1px");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(async () => {
+      await expect(
+        canvas.getByRole("button", { name: /edit email/i }),
+      ).toBeVisible();
+    });
+
+    const displayIdLeft = displayId.getBoundingClientRect().left;
+    await userEvent.click(nameTrigger);
+    await waitFor(async () => {
+      await expect(canvas.getByDisplayValue("Arie Kanarie")).toBeVisible();
+    });
+
+    const shiftedBy = Math.abs(
+      displayId.getBoundingClientRect().left - displayIdLeft,
+    );
+    await expect(shiftedBy).toBeLessThan(4);
+    await expect(email.scrollWidth <= email.clientWidth + 1).toBe(true);
   },
 };
 

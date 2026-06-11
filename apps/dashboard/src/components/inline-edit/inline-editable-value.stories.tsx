@@ -58,7 +58,8 @@ const StatefulText = ({
         setValue(next);
       }}
       previewClassName="px-2 py-1 text-sm hover:bg-hover"
-      inputClassName="w-72"
+      editControlClassName="w-72 max-w-full"
+      inputClassName="w-full"
     />
   );
 };
@@ -137,7 +138,12 @@ export const AsyncSave: Story = {
     const input = canvas.getByLabelText("Edit display name");
     await userEvent.clear(input);
     await userEvent.type(input, "Katherine Johnson{enter}");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Saving...");
+    const status = canvas.getByRole("status", { name: "Saving..." });
+    await expect(status).toBeVisible();
+    const inputBox = input.getBoundingClientRect();
+    const statusBox = status.getBoundingClientRect();
+    await expect(statusBox.right <= inputBox.right + 1).toBe(true);
+    await expect(statusBox.left >= inputBox.right - 32).toBe(true);
     await waitFor(async () => {
       await expect(canvas.getByText("Katherine Johnson")).toBeVisible();
     });

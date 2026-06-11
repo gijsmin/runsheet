@@ -132,8 +132,11 @@ const EditableName = ({
         onCommitError={(_, errorKey) =>
           toast.error(t(errorKey as TranslationKey))
         }
-        previewClassName="-mx-1.5 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal hover:bg-hover"
-        inputClassName="-ml-1.5 h-8 w-full max-w-sm border-0 bg-surface-2 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal shadow-none"
+        matchPreviewWidth
+        previewTruncate={false}
+        className="inline-flex max-w-full"
+        previewClassName="px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal whitespace-nowrap hover:bg-hover"
+        inputClassName="h-8 border-0 bg-surface-2 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal shadow-none"
       />
     </h1>
   );
@@ -231,7 +234,7 @@ export const AttendeeDetailHeader = ({
           />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-text-2 text-xs">
+          <span className="flex w-full min-w-0 items-center gap-1.5 text-text-2 text-xs">
             <MailIcon className="size-3.5 shrink-0 text-text-4" aria-hidden />
             {canEdit && editing ? (
               <HeaderEmail
@@ -240,7 +243,7 @@ export const AttendeeDetailHeader = ({
                 onSave={editing.onSaveEmail}
               />
             ) : (
-              <span className="whitespace-nowrap">{attendee.email}</span>
+              <span className="break-all">{attendee.email}</span>
             )}
           </span>
         </div>

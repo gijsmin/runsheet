@@ -17,6 +17,7 @@ export const InlineEditTrigger = ({
   children,
   pencil = false,
   disabled = false,
+  truncate = true,
 }: {
   ref?: Ref<HTMLButtonElement>;
   ariaLabel: string;
@@ -26,6 +27,7 @@ export const InlineEditTrigger = ({
   /** Reveal a pencil icon on hover/focus (omit when the row carries the cue). */
   pencil?: boolean;
   disabled?: boolean | undefined;
+  truncate?: boolean | undefined;
 }) => (
   <button
     ref={ref}
@@ -38,7 +40,9 @@ export const InlineEditTrigger = ({
       className,
     )}
   >
-    <span className="min-w-0 truncate">{children}</span>
+    <span className={cn("min-w-0", truncate ? "truncate" : "break-words")}>
+      {children}
+    </span>
     {pencil ? (
       <PencilIcon
         className="size-3 shrink-0 text-text-3 opacity-0 transition-opacity group-hover/inline-edit:opacity-100 group-focus-visible/inline-edit:opacity-100"

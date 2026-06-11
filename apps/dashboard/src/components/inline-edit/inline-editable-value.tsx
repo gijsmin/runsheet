@@ -1,9 +1,15 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
+import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { Textarea } from "@runsheet/ui/components/ui/textarea";
 import { cn } from "@runsheet/ui/lib/utils";
-import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
-import { useId, useRef } from "react";
+import type {
+  CSSProperties,
+  InputHTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+} from "react";
+import { useId, useRef, useState } from "react";
 import {
   getInlineEditBlurAction,
   getInlineEditKeyAction,
@@ -27,19 +33,63 @@ export type InlineEditableValueProps<TValue = string | null> = {
   readOnly?: boolean | undefined;
   disabled?: boolean | undefined;
   type?: string | undefined;
-  inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
+  autoComplete?:
+    | InputHTMLAttributes<HTMLInputElement>["autoComplete"]
+    | undefined;
   maxLength?: number | undefined;
   multiline?: boolean | undefined;
   blurBehavior?: InlineEditBlurBehavior | undefined;
   className?: string | undefined;
   previewClassName?: string | undefined;
   inputClassName?: string | undefined;
+  editControlClassName?: string | undefined;
   errorClassName?: string | undefined;
+  /**
+   * Use the read preview's layout footprint for the edit control. Useful for
+   * title/header edits where surrounding badges should not move when editing.
+   */
+  matchPreviewWidth?: boolean | undefined;
+  /** Defaults to truncating read text; header values can opt out and wrap. */
+  previewTruncate?: boolean | undefined;
   pendingLabel?: ReactNode | undefined;
   validate: InlineValidator<string, TValue>;
   commit: (value: TValue) => Promise<unknown>;
   onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
 };
+
+type PreviewMetrics = {
+  layoutWidth: number;
+  visualWidth: number;
+};
+
+const measuredPreviewMetrics = (element: HTMLElement): PreviewMetrics => {
+  const rect = element.getBoundingClientRect();
+  const style = window.getComputedStyle(element);
+  const marginLeft = Number.parseFloat(style.marginLeft) || 0;
+  const marginRight = Number.parseFloat(style.marginRight) || 0;
+  const layoutWidth = Math.max(1, rect.width + marginLeft + marginRight);
+  return {
+    layoutWidth,
+    visualWidth: layoutWidth,
+  };
+};
+
+const InlineSavingSpinner = ({
+  label,
+  multiline,
+}: {
+  label: string;
+  multiline: boolean;
+}) => (
+  <Spinner
+    aria-label={label}
+    className={cn(
+      "pointer-events-none absolute right-2 size-3.5 text-text-3",
+      multiline ? "top-2.5" : "top-1/2 -translate-y-1/2",
+    )}
+  />
+);
 
 /**
  * Compact inline-edit primitive for titles and property values. It owns only the
@@ -56,13 +106,17 @@ export const InlineEditableValue = <TValue = string | null>({
   disabled,
   type = "text",
   inputMode,
+  autoComplete,
   maxLength,
   multiline,
   blurBehavior = "save",
   className,
   previewClassName,
   inputClassName,
+  editControlClassName,
   errorClassName,
+  matchPreviewWidth = false,
+  previewTruncate = true,
   pendingLabel,
   validate,
   commit,
@@ -72,6 +126,9 @@ export const InlineEditableValue = <TValue = string | null>({
   const controlId = useId();
   const errorId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [previewMetrics, setPreviewMetrics] = useState<PreviewMetrics | null>(
+    null,
+  );
   const baseline = (storedValue ?? value ?? "") as TValue;
   const {
     state,
@@ -121,6 +178,29 @@ export const InlineEditableValue = <TValue = string | null>({
 
   const onBlur = () => settle(getInlineEditBlurAction(blurBehavior));
   const readContent = value ? (display ?? value) : placeholder;
+  const beginMeasuredEdit = () => {
+    if (matchPreviewWidth && triggerRef.current) {
+      setPreviewMetrics(measuredPreviewMetrics(triggerRef.current));
+    }
+    beginEdit();
+  };
+  const editControlStyle: CSSProperties | undefined =
+    matchPreviewWidth && previewMetrics !== null
+      ? { width: `${Math.ceil(previewMetrics.layoutWidth)}px` }
+      : undefined;
+  const editInputStyle: CSSProperties | undefined =
+    matchPreviewWidth && previewMetrics !== null
+      ? { width: `${Math.ceil(previewMetrics.visualWidth)}px` }
+      : undefined;
+  const pendingAriaLabel =
+    typeof pendingLabel === "string"
+      ? pendingLabel
+      : t("common.inlineEdit.saving");
+  const editControlClass = cn(
+    "relative flex min-w-0",
+    matchPreviewWidth ? "inline-flex max-w-full" : "w-full",
+    editControlClassName,
+  );
 
   if (readOnly) {
     return (
@@ -143,44 +223,58 @@ export const InlineEditableValue = <TValue = string | null>({
           ref={triggerRef}
           ariaLabel={ariaLabel}
           disabled={disabled}
-          onClick={beginEdit}
+          onClick={beginMeasuredEdit}
           className={cn(!value && "text-text-3", previewClassName)}
+          truncate={previewTruncate}
         >
           {readContent}
         </InlineEditTrigger>
       ) : multiline ? (
-        <Textarea
-          id={controlId}
-          rows={3}
-          autoFocus
-          aria-label={ariaLabel}
-          aria-invalid={state.errorKey !== null}
-          aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending || disabled}
-          value={state.draft}
-          className={inputClassName}
-          onChange={(event) => change(event.currentTarget.value)}
-          onBlur={onBlur}
-          onKeyDown={onKeyDown}
-        />
+        <span className={editControlClass} style={editControlStyle}>
+          <Textarea
+            id={controlId}
+            rows={3}
+            autoFocus
+            aria-label={ariaLabel}
+            aria-invalid={state.errorKey !== null}
+            aria-describedby={state.errorKey !== null ? errorId : undefined}
+            disabled={pending || disabled}
+            value={state.draft}
+            className={cn(inputClassName, pending && "pr-7")}
+            style={editInputStyle}
+            onChange={(event) => change(event.currentTarget.value)}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+          />
+          {pending ? (
+            <InlineSavingSpinner label={pendingAriaLabel} multiline />
+          ) : null}
+        </span>
       ) : (
-        <Input
-          id={controlId}
-          size="sm"
-          autoFocus
-          type={type}
-          inputMode={inputMode}
-          maxLength={maxLength}
-          aria-label={ariaLabel}
-          aria-invalid={state.errorKey !== null}
-          aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending || disabled}
-          value={state.draft}
-          className={inputClassName}
-          onChange={(event) => change(event.currentTarget.value)}
-          onBlur={onBlur}
-          onKeyDown={onKeyDown}
-        />
+        <span className={editControlClass} style={editControlStyle}>
+          <Input
+            id={controlId}
+            size="sm"
+            autoFocus
+            type={type}
+            inputMode={inputMode}
+            autoComplete={autoComplete}
+            maxLength={maxLength}
+            aria-label={ariaLabel}
+            aria-invalid={state.errorKey !== null}
+            aria-describedby={state.errorKey !== null ? errorId : undefined}
+            disabled={pending || disabled}
+            value={state.draft}
+            className={cn(inputClassName, pending && "pr-7")}
+            style={editInputStyle}
+            onChange={(event) => change(event.currentTarget.value)}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+          />
+          {pending ? (
+            <InlineSavingSpinner label={pendingAriaLabel} multiline={false} />
+          ) : null}
+        </span>
       )}
       {state.errorKey ? (
         <InlineError
@@ -188,11 +282,6 @@ export const InlineEditableValue = <TValue = string | null>({
           message={t(state.errorKey as TranslationKey)}
           className={errorClassName}
         />
-      ) : null}
-      {pending && pendingLabel ? (
-        <span role="status" className="mt-1 text-text-3 text-xxs">
-          {pendingLabel}
-        </span>
       ) : null}
     </span>
   );
