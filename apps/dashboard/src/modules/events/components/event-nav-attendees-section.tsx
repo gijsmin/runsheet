@@ -15,7 +15,7 @@ import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
 import type { EventNavGuestlist } from "@/modules/events/api/use-event-nav-guestlists";
 import type { EventNavLinkParams } from "@/modules/events/components/event-nav-item";
 
-/** The attendees list route; the guestlist scope is the optional path segment. */
+/** The attendees list route; the guestlist scope is a required path segment. */
 const ATTENDEES_TO =
   "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug" as const;
 
@@ -42,7 +42,7 @@ export const EventNavAttendeesSection = ({
   const matchRoute = useMatchRoute();
   const attendeesMatch = matchRoute({ to: ATTENDEES_TO, params, fuzzy: true });
   const onAttendees = Boolean(attendeesMatch);
-  // A missing first segment normalizes to the `all` scope (matches the route).
+  // A missing match means the sidebar is outside attendee routes.
   const activeSlug = attendeesMatch
     ? (attendeesMatch.guestlistSlug ?? ALL_GUESTLISTS_SLUG)
     : undefined;

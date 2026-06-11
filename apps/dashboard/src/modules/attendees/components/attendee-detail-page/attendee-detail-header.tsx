@@ -1,0 +1,311 @@
+import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import {
+  StatusBadge,
+  type StatusBadgeTone,
+} from "@runsheet/ui/components/data-display/status-badge";
+import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  MailIcon,
+  MenuIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  XIcon,
+} from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { InlineEditableValue } from "@/components/inline-edit";
+import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { HeaderEmail } from "@/modules/attendees/components/attendee-detail-header-inline-fields";
+import { validateInlineName } from "@/modules/attendees/lib/inline-edit";
+import type {
+  AttendeeDetailData,
+  AttendeeDetailEditing,
+  LifecycleTone,
+} from "./attendee-detail-view-model";
+
+export type AttendeeDetailListContext = {
+  backLabel: string;
+  onBack?: (() => void) | undefined;
+  position?:
+    | { index: number; total: number; suffix?: string | undefined }
+    | undefined;
+  onPrevious?: (() => void) | undefined;
+  onNext?: (() => void) | undefined;
+};
+
+const STATUS_BADGE_TONE: Record<LifecycleTone, StatusBadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  declined: "danger",
+  issued: "neutral",
+};
+
+export const AttendeeDetailContextBar = ({
+  listContext,
+  onMenu,
+}: {
+  listContext: AttendeeDetailListContext;
+  onMenu?: (() => void) | undefined;
+}) => (
+  <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:border-border-2 max-lg:bg-card max-lg:px-3.5 max-lg:py-2">
+    <Button
+      type="button"
+      onClick={onMenu}
+      aria-label="Open menu"
+      variant="ghost"
+      size="icon-sm"
+      className="hidden text-text-2 max-lg:inline-flex"
+    >
+      <MenuIcon className="size-4" aria-hidden="true" />
+    </Button>
+    <Button
+      type="button"
+      onClick={listContext.onBack}
+      variant="outline"
+      size="xs"
+      className="h-7 rounded-full bg-card pr-3 pl-2 font-medium text-foreground text-xxs"
+    >
+      <ArrowLeftIcon className="size-3.5 text-text-3" aria-hidden="true" />
+      {listContext.backLabel}
+    </Button>
+    <div className="flex-1" />
+    {listContext.position ? (
+      <div className="inline-flex items-center gap-1.5">
+        <span className="px-1 text-text-3 text-xxs tabular-nums whitespace-nowrap">
+          <b className="font-medium text-foreground">
+            {listContext.position.index}
+          </b>{" "}
+          of {listContext.position.total}
+          {listContext.position.suffix ? (
+            <span className="max-lg:hidden">
+              {" "}
+              {listContext.position.suffix}
+            </span>
+          ) : null}
+        </span>
+        <Button
+          type="button"
+          onClick={listContext.onPrevious}
+          aria-label="Previous attendee"
+          variant="outline"
+          size="icon-xs"
+          className="bg-card text-text-2"
+        >
+          <ChevronRightIcon className="size-3.5 rotate-180" aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          onClick={listContext.onNext}
+          aria-label="Next attendee"
+          variant="outline"
+          size="icon-xs"
+          className="bg-card text-text-2"
+        >
+          <ChevronRightIcon className="size-3.5" aria-hidden />
+        </Button>
+      </div>
+    ) : null}
+  </div>
+);
+
+const EditableName = ({
+  name,
+  onSave,
+}: {
+  name: string;
+  onSave: (value: string) => Promise<unknown>;
+}) => {
+  const t = useTranslation();
+  return (
+    <h1 className="min-w-0">
+      <InlineEditableValue<string>
+        value={name}
+        placeholder={name}
+        ariaLabel={t("common.inlineEdit.editField", { field: name })}
+        validate={validateInlineName}
+        equals={(next, base) => next.trim() === base.trim()}
+        commit={onSave}
+        pendingLabel={t("common.inlineEdit.saving")}
+        onCommitError={(_, errorKey) =>
+          toast.error(t(errorKey as TranslationKey))
+        }
+        previewClassName="-mx-1.5 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal hover:bg-hover"
+        inputClassName="-ml-1.5 h-8 w-full max-w-sm border-0 bg-surface-2 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal shadow-none"
+      />
+    </h1>
+  );
+};
+
+const DecisionButtons = ({
+  editing,
+  status,
+  variant,
+}: {
+  editing: AttendeeDetailEditing;
+  status: LifecycleTone;
+  variant: "header" | "mobile";
+}) => {
+  const t = useTranslation();
+  const [pending, setPending] = useState<"approve" | "decline" | null>(null);
+
+  if (status !== "pending") return null;
+  if (!editing.canApprove && !editing.canDecline) return null;
+
+  const run = (
+    kind: "approve" | "decline",
+    action: () => Promise<unknown>,
+    successMessage: string,
+  ) => {
+    setPending(kind);
+    void action()
+      .then(() => toast.success(successMessage))
+      .catch((error) =>
+        toast.error(t(getSafeAppErrorMessageKey(coerceAppError(error)))),
+      )
+      .finally(() => setPending(null));
+  };
+
+  const fill = variant === "mobile" ? "flex-1" : undefined;
+  const busy = pending !== null;
+
+  return (
+    <>
+      {editing.canApprove ? (
+        <Button
+          variant="default"
+          size="sm"
+          className={fill}
+          disabled={busy}
+          onClick={() => run("approve", editing.onApprove, "Attendee approved")}
+        >
+          <CheckIcon className="size-3.5" aria-hidden="true" />
+          Approve
+        </Button>
+      ) : null}
+      {editing.canDecline ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className={fill}
+          disabled={busy}
+          onClick={() => run("decline", editing.onDecline, "Attendee declined")}
+        >
+          <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
+          Decline
+        </Button>
+      ) : null}
+    </>
+  );
+};
+
+export const AttendeeDetailHeader = ({
+  attendee,
+  editing,
+}: {
+  attendee: AttendeeDetailData["attendee"];
+  editing?: AttendeeDetailEditing | undefined;
+}) => {
+  const canEdit = editing?.canEditFields ?? false;
+  return (
+    <header className="flex items-start gap-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && editing ? (
+            <EditableName name={attendee.name} onSave={editing.onSaveName} />
+          ) : (
+            <h1 className="font-semibold text-foreground text-xl leading-tight tracking-tight">
+              {attendee.name}
+            </h1>
+          )}
+          <span className="rounded-md border border-border-3 bg-card px-2 py-0.5 font-mono text-or text-text-2">
+            {attendee.displayId}
+          </span>
+          <StatusBadge
+            label={attendee.statusLabel}
+            tone={STATUS_BADGE_TONE[attendee.status]}
+            variant="outline"
+            className="h-5.5 pr-2.5 pl-2 text-xxs"
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-text-2 text-xs">
+            <MailIcon className="size-3.5 shrink-0 text-text-4" aria-hidden />
+            {canEdit && editing ? (
+              <HeaderEmail
+                email={attendee.email || null}
+                canEdit
+                onSave={editing.onSaveEmail}
+              />
+            ) : (
+              <span className="whitespace-nowrap">{attendee.email}</span>
+            )}
+          </span>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5 max-lg:hidden">
+        {editing ? (
+          <DecisionButtons
+            editing={editing}
+            status={attendee.status}
+            variant="header"
+          />
+        ) : (
+          <>
+            <Button variant="default" size="sm">
+              <CheckIcon className="size-3.5" aria-hidden="true" />
+              Approve
+            </Button>
+            <Button variant="outline" size="sm">
+              <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
+              Decline
+            </Button>
+          </>
+        )}
+        <Button variant="outline" size="sm">
+          <PlusIcon className="size-3.5 text-text-3" aria-hidden="true" />
+          Assign item
+        </Button>
+        <Button variant="outline" size="icon-sm" aria-label="More">
+          <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
+        </Button>
+      </div>
+    </header>
+  );
+};
+
+export const AttendeeDetailMobileActions = ({
+  editing,
+  status,
+}: {
+  editing?: AttendeeDetailEditing | undefined;
+  status: LifecycleTone;
+}) => (
+  <div
+    className="hidden items-center gap-2 border-border-2 border-t bg-card px-3.5 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-30 max-lg:flex"
+    style={{
+      // Keep the sticky mobile actions clear of the iOS home indicator.
+      paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))",
+    }}
+  >
+    {editing ? (
+      <DecisionButtons editing={editing} status={status} variant="mobile" />
+    ) : (
+      <>
+        <Button variant="default" size="sm" className="flex-1">
+          <CheckIcon className="size-3.5" aria-hidden="true" />
+          Approve
+        </Button>
+        <Button variant="outline" size="sm" className="flex-1">
+          <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
+          Decline
+        </Button>
+      </>
+    )}
+    <Button variant="outline" size="icon-sm" aria-label="More">
+      <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
+    </Button>
+  </div>
+);

@@ -39,9 +39,9 @@ const SHOTS = [
     fullPage: true,
   },
   // Extra tab states (desktop) for review of the non-overview panels.
-  { label: "items", story: "itemstab", width: 1542, height: 1259, dpr: 2 },
-  { label: "notes", story: "notestab", width: 1542, height: 1259, dpr: 2 },
-  { label: "history", story: "historytab", width: 1542, height: 1259, dpr: 2 },
+  { label: "items", story: "items-tab", width: 1542, height: 1259, dpr: 2 },
+  { label: "notes", story: "notes-tab", width: 1542, height: 1259, dpr: 2 },
+  { label: "history", story: "history-tab", width: 1542, height: 1259, dpr: 2 },
 ];
 
 const iframeUrl = (story) =>

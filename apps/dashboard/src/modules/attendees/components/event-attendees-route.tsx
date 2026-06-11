@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { AttendeesListPage } from "@/modules/attendees/components/attendees-list-page";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
@@ -9,6 +9,9 @@ import {
 } from "@/modules/attendees/lib/attendee-routes";
 
 type EventAttendeesRouteProps = {
+  workspaceSlug: string;
+  eventSlug: string;
+  guestlistSlug: string;
   /** Validated list search (filters) from the current route. */
   search: AttendeeListSearch;
   /** Update the current route's search in place (owned by the route file). */
@@ -26,19 +29,15 @@ type EventAttendeesRouteProps = {
  * `onSearchChange` (stays on the current route).
  */
 export const EventAttendeesRoute = ({
+  workspaceSlug,
+  eventSlug,
+  guestlistSlug,
   search,
   onSearchChange,
   createActive,
 }: EventAttendeesRouteProps) => {
-  const { workspaceSlug, eventSlug, guestlistSlug } = useParams({
-    strict: false,
-  }) as {
-    workspaceSlug: string;
-    eventSlug: string;
-    guestlistSlug?: string;
-  };
   const navigate = useNavigate();
-  // A missing `{-$guestlistSlug}` segment is the `all` scope.
+  // Defensive normalization keeps callers stable if a future route omits scope.
   const scope = normalizeGuestlistSlug(guestlistSlug);
 
   return (

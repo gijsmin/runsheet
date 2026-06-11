@@ -52,7 +52,7 @@ export const RelatedAttendeesList = ({
   if (relatedAttendees.length === 0) return null;
 
   return (
-    <ul className="overflow-hidden rounded-[10px] border border-border-2">
+    <ul className="overflow-hidden rounded-lg border border-border-2">
       {relatedAttendees.map((link) => {
         const status = link.attendee.status;
         const showStatus =
@@ -86,7 +86,7 @@ export const RelatedAttendeesList = ({
               name={link.attendee.name}
               seed={link.attendee.id}
               size="xs"
-              className="size-[26px] text-or"
+              className="size-7 text-or"
             />
             <span className="min-w-0">
               <span className="block truncate font-medium text-foreground text-sm">

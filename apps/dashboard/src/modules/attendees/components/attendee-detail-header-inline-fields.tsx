@@ -1,17 +1,13 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
-import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
-import { type KeyboardEvent, useId, useRef } from "react";
-import {
-  InlineEditTrigger,
-  useInlineEdit,
-} from "@/modules/attendees/components/inline-editable-field";
+import { InlineEditableValue } from "@/components/inline-edit";
 import { buildHeaderEmailPresentation } from "@/modules/attendees/lib/attendee-detail-header-model";
 import {
   inlineTextValueEquals,
   validateInlineEmail,
   validateInlineName,
 } from "@/modules/attendees/lib/inline-edit";
+import { toast } from "sonner";
 
 export const HeaderName = ({
   name,
@@ -23,41 +19,9 @@ export const HeaderName = ({
   onSave: (value: string) => Promise<unknown>;
 }) => {
   const t = useTranslation();
-  const errorId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const editLabel = t("attendees.overview.editFieldAria", {
     field: t("attendees.fields.name"),
   });
-  const {
-    state,
-    beginEdit,
-    cancel,
-    change,
-    commitNow,
-    pending,
-    requestRefocus,
-  } = useInlineEdit<string, string>({
-    value: name,
-    triggerRef,
-    toDraft: () => name,
-    validate: validateInlineName,
-    equals: (next, base) => next.trim() === base.trim(),
-    commit: onSave,
-  });
-
-  // Enter/Escape return focus to the read trigger (a11y); blur leaves it alone.
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      requestRefocus();
-      commitNow(state.draft);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      requestRefocus();
-      cancel();
-    }
-  };
-
   const headingClass =
     "min-w-0 truncate font-semibold text-base text-foreground leading-6 tracking-[-0.01em]";
 
@@ -65,45 +29,22 @@ export const HeaderName = ({
     return <h2 className={headingClass}>{name}</h2>;
   }
 
-  if (state.mode === "edit") {
-    return (
-      <>
-        <Input
-          size="sm"
-          autoFocus
-          aria-label={t("attendees.fields.name")}
-          aria-invalid={state.errorKey !== null}
-          aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending}
-          value={state.draft}
-          // Borderless input matching the read button's box (`-ml-1 px-1`, no
-          // border) so click→edit never shifts the text; the subtle fill + focus
-          // ring carry the edit affordance.
-          className="-ml-1 h-7 w-full border-0 bg-surface-2 px-1 py-0.5 font-semibold text-base leading-6 tracking-[-0.01em] shadow-none"
-          onChange={(event) => change(event.currentTarget.value)}
-          onBlur={() => commitNow(state.draft)}
-          onKeyDown={onKeyDown}
-        />
-        {state.errorKey ? (
-          <p id={errorId} role="alert" className="text-destructive text-xs">
-            {t(state.errorKey as TranslationKey)}
-          </p>
-        ) : null}
-      </>
-    );
-  }
-
   return (
     <h2 className={headingClass}>
-      <InlineEditTrigger
-        ref={triggerRef}
+      <InlineEditableValue<string>
+        value={name}
+        placeholder={name}
         ariaLabel={editLabel}
-        onClick={beginEdit}
-        className="-mx-1 w-full px-1 py-0.5 hover:bg-hover"
-        pencil
-      >
-        {name}
-      </InlineEditTrigger>
+        validate={validateInlineName}
+        equals={(next, base) => next.trim() === base.trim()}
+        commit={onSave}
+        pendingLabel={t("common.inlineEdit.saving")}
+        onCommitError={(_, errorKey) =>
+          toast.error(t(errorKey as TranslationKey))
+        }
+        previewClassName="-mx-1 w-full px-1 py-0.5 hover:bg-hover"
+        inputClassName="-ml-1 h-7 w-full border-0 bg-surface-2 px-1 py-0.5 font-semibold text-base leading-6 tracking-normal shadow-none"
+      />
     </h2>
   );
 };
@@ -118,8 +59,6 @@ export const HeaderEmail = ({
   onSave: (value: string | null) => Promise<unknown>;
 }) => {
   const t = useTranslation();
-  const errorId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const editLabel = t("attendees.overview.editFieldAria", {
     field: t("attendees.fields.email"),
   });
@@ -128,86 +67,36 @@ export const HeaderEmail = ({
     canEdit,
     placeholder: t("attendees.detail.addEmail"),
   });
-  const {
-    state,
-    beginEdit,
-    cancel,
-    change,
-    commitNow,
-    pending,
-    requestRefocus,
-  } = useInlineEdit<string, string | null>({
-    value: email,
-    triggerRef,
-    toDraft: () => email ?? "",
-    validate: validateInlineEmail,
-    equals: inlineTextValueEquals,
-    commit: onSave,
-  });
-
-  // Enter/Escape return focus to the read trigger (a11y); blur leaves it alone.
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      requestRefocus();
-      commitNow(state.draft);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      requestRefocus();
-      cancel();
-    }
-  };
 
   if (presentation.kind === "hidden") return null;
 
   if (presentation.kind === "static") {
     return (
-      <p className="min-w-0 truncate text-[12.5px] text-text-2 leading-5">
+      <p className="min-w-0 truncate text-xs text-text-2 leading-5">
         {presentation.label}
       </p>
     );
   }
 
-  if (state.mode === "edit") {
-    return (
-      <>
-        <Input
-          size="sm"
-          autoFocus
-          type="email"
-          aria-label={t("attendees.fields.email")}
-          aria-invalid={state.errorKey !== null}
-          aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending}
-          value={state.draft}
-          // Borderless input matching the read button's box (`-ml-1 px-1`) so
-          // click→edit never shifts the email line.
-          className="-ml-1 h-6 w-full border-0 bg-surface-2 px-1 py-0.5 text-[12.5px] leading-5 shadow-none"
-          onChange={(event) => change(event.currentTarget.value)}
-          onBlur={() => commitNow(state.draft)}
-          onKeyDown={onKeyDown}
-        />
-        {state.errorKey ? (
-          <p id={errorId} role="alert" className="text-destructive text-xs">
-            {t(state.errorKey as TranslationKey)}
-          </p>
-        ) : null}
-      </>
-    );
-  }
-
   return (
-    <InlineEditTrigger
-      ref={triggerRef}
+    <InlineEditableValue<string | null>
+      value={email}
+      display={presentation.label}
+      placeholder={presentation.label}
       ariaLabel={editLabel}
-      onClick={beginEdit}
-      className={cn(
-        "-mx-1 w-full px-1 py-0.5 text-[12.5px] leading-5 hover:bg-hover",
+      type="email"
+      validate={validateInlineEmail}
+      equals={inlineTextValueEquals}
+      commit={onSave}
+      pendingLabel={t("common.inlineEdit.saving")}
+      onCommitError={(_, errorKey) =>
+        toast.error(t(errorKey as TranslationKey))
+      }
+      previewClassName={cn(
+        "-mx-1 w-full px-1 py-0.5 text-xs leading-5 hover:bg-hover",
         presentation.muted ? "text-text-3" : "text-text-2",
       )}
-      pencil
-    >
-      {presentation.label}
-    </InlineEditTrigger>
+      inputClassName="-ml-1 h-6 w-full border-0 bg-surface-2 px-1 py-0.5 text-xs leading-5 shadow-none"
+    />
   );
 };

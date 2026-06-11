@@ -22,12 +22,14 @@ type InlineEditableSelectProps = {
   placeholder: string;
   required?: boolean | undefined;
   readOnly?: boolean | undefined;
+  disabled?: boolean | undefined;
   options: readonly InlineSelectOption[];
   /** Sentinel item shown for optional fields to clear the selection. */
   clearLabel?: string | undefined;
   className?: string | undefined;
   validate: InlineValidator<string | null, string | null>;
   commit: (value: string | null) => Promise<unknown>;
+  onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
 };
 
 const SELECT_CLEAR = "__inline_clear__";
@@ -43,11 +45,13 @@ export const InlineEditableSelect = ({
   placeholder,
   required,
   readOnly,
+  disabled,
   options,
   clearLabel,
   className,
   validate,
   commit,
+  onCommitError,
 }: InlineEditableSelectProps) => {
   const t = useTranslation();
   const controlId = useId();
@@ -61,6 +65,7 @@ export const InlineEditableSelect = ({
       validate,
       equals: (next, base) => next === base,
       commit,
+      onCommitError,
     });
 
   const selectedLabel =
@@ -84,6 +89,7 @@ export const InlineEditableSelect = ({
           controlId={controlId}
           errorId={errorId}
           hasError={state.errorKey !== null}
+          disabled={disabled}
           onActivate={beginEdit}
           buttonRef={triggerRef}
         />
@@ -91,7 +97,7 @@ export const InlineEditableSelect = ({
         <Select
           open
           value={value ?? SELECT_CLEAR}
-          disabled={pending}
+          disabled={pending || disabled}
           onOpenChange={(open) => {
             // Closing (Escape / click-away) returns to read and refocuses the value.
             if (!open) {

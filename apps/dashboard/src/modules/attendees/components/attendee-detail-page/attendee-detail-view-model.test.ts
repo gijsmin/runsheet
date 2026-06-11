@@ -122,9 +122,9 @@ const RECORD = {
         id: "it1",
         name: "Parking pass",
         description: null,
-        category: "LOGISTICS",
-        color: null,
-        icon: null,
+        category: "PARKING",
+        color: "#2563eb",
+        icon: "parking",
         status: "ACTIVE",
       },
       eventDate: {
@@ -216,12 +216,13 @@ describe("mapAttendeeDetailToViewModel", () => {
     });
   });
 
-  it("keeps only active assigned items and maps the category", () => {
+  it("keeps only active assigned items and maps real item visuals", () => {
     expect(vm.assignedItems).toHaveLength(1);
     expect(vm.assignedItems[0]).toMatchObject({
       name: "Parking pass",
-      category: "vehicle",
-      icon: "ic-car",
+      categoryLabel: "PARKING",
+      icon: "parking",
+      color: "#2563eb",
       status: "approved",
     });
     expect(vm.assignedItems[0]?.meta).toContain("Day 1");

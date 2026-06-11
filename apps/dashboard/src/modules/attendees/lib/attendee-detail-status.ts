@@ -4,7 +4,7 @@ import type { AttendeeStatusGroup } from "@/modules/attendees/lib/status-groups"
 /**
  * Detail-surface mapping for the three rendered attendee statuses
  * (`PENDING`/`APPROVED`/`DECLINED` only; never `issued`/`checked-in`, spec 0029
- * §UI Notes). Mirrors the list-table maps so the drawer header + action bar use
+ * §UI Notes). Mirrors the list-table maps so detail surfaces use
  * the same badge tone and i18n label key as the list rows.
  */
 
@@ -23,7 +23,7 @@ const STATUS_LABEL_KEY = {
 export type AttendeeStatusLabelKey =
   (typeof STATUS_LABEL_KEY)[AttendeeStatusGroup];
 
-/** Maps an attendee status group to the drawer badge tone. */
+/** Maps an attendee status group to the detail badge tone. */
 export const getAttendeeStatusTone = (
   status: AttendeeStatusGroup,
 ): StatusBadgeTone => STATUS_TONE[status];

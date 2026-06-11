@@ -131,7 +131,7 @@ export const AttendeesListPage = ({
   );
 
   // The result-set key is stable across load-more (the filter is unchanged) and
-  // drawer open/close (drawer state is not in this key), so virtualization keeps
+  // create-pane open/close (side-slot state is not in this key), so virtualization keeps
   // scroll, collapsed groups, and measurement; it changes only when the filter
   // or search actually changes.
   const resultSetKey = useMemo(
@@ -258,7 +258,7 @@ export const AttendeesListPage = ({
           if (!next) setPendingActivate(null);
         }}
       >
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("attendees.create.unsavedTitle")}</DialogTitle>
             <DialogDescription>

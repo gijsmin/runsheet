@@ -62,6 +62,7 @@ export const AddingCopy: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: /increase quantity/i }),
     );
+    await userEvent.click(canvas.getByRole("button", { name: "Weekend" }));
     // Adding a copy makes the form dirty (Save enabled) and, with approval
     // permission, offers the secondary "Save & approve".
     await expect(

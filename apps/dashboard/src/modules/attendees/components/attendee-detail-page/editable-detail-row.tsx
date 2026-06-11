@@ -1,6 +1,5 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Checkbox } from "@runsheet/ui/components/ui/checkbox";
-import { Input } from "@runsheet/ui/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -9,13 +8,10 @@ import {
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
 import { cn } from "@runsheet/ui/lib/utils";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
+import { InlineEditableValue } from "@/components/inline-edit";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
-import {
-  InlineEditTrigger,
-  useInlineEdit,
-} from "@/modules/attendees/components/inline-editable-field";
 import {
   buildCustomFieldValueSet,
   customFieldInputString,
@@ -38,7 +34,7 @@ const SELECT_CLEAR = "__inline_clear__";
 
 /** Two-column row (label + full-width value); dividers/height match `PropRow`. */
 const ROW_CLASS =
-  "grid min-h-8.5 grid-cols-[140px_1fr] items-center gap-2.5 py-0.5 pr-2 pl-3.5 [&+&]:border-border-1 [&+&]:border-t max-[900px]:grid-cols-[108px_1fr] max-[900px]:gap-2";
+  "grid min-h-9 grid-cols-[140px_1fr] items-center gap-2.5 py-0.5 pr-1 pl-3.5 [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[108px_1fr] max-lg:gap-2";
 
 // Read affordance: a transparent box that reveals a gray hairline border when
 // the row is hovered (the field "outlines" itself), and fills full-width.
@@ -89,77 +85,36 @@ const TextValueCell = ({
   commitValue: (next: FieldValue) => Promise<unknown>;
 }) => {
   const t = useTranslation();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const {
-    state,
-    beginEdit,
-    cancel,
-    change,
-    commitNow,
-    pending,
-    requestRefocus,
-  } = useInlineEdit<string, FieldValue>({
-    value,
-    triggerRef,
-    toDraft: () => customFieldInputString(value),
-    validate: (draft) => validateCustomFieldValue(field, draft),
-    equals: customFieldValueEquals,
-    commit: commitValue,
-  });
-
   const display =
     formatCustomFieldDisplay(field, value, DISPLAY_LABELS) || EMPTY_PLACEHOLDER;
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      requestRefocus();
-      commitNow(state.draft);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      requestRefocus();
-      cancel();
-    }
-  };
-
-  if (state.mode === "read") {
-    return (
-      <InlineEditTrigger
-        ref={triggerRef}
-        ariaLabel={t("common.inlineEdit.editField", { field: field.label })}
-        onClick={beginEdit}
-        className={cn(
-          READ_CLASS,
-          display === EMPTY_PLACEHOLDER ? "text-text-3" : "text-foreground",
-        )}
-      >
-        {display}
-      </InlineEditTrigger>
-    );
-  }
-
   return (
-    <span className="flex w-full min-w-0 flex-col gap-0.5">
-      <Input
-        size="sm"
-        autoFocus
-        type={customFieldInputType(field.type)}
-        inputMode={field.type === "NUMBER" ? "decimal" : undefined}
-        aria-label={field.label}
-        aria-invalid={state.errorKey !== null}
-        disabled={pending}
-        value={state.draft}
-        className={EDIT_INPUT_CLASS}
-        onChange={(event) => change(event.currentTarget.value)}
-        onBlur={() => commitNow(state.draft)}
-        onKeyDown={onKeyDown}
-      />
-      {state.errorKey ? (
-        <span role="alert" className="text-destructive text-xxs">
-          {t(state.errorKey as TranslationKey)}
-        </span>
-      ) : null}
-    </span>
+    <InlineEditableValue<FieldValue>
+      value={customFieldInputString(value)}
+      storedValue={value}
+      display={display}
+      placeholder={EMPTY_PLACEHOLDER}
+      ariaLabel={t("common.inlineEdit.editField", { field: field.label })}
+      type={customFieldInputType(field.type)}
+      multiline={field.type === "LONG_TEXT"}
+      inputMode={field.type === "NUMBER" ? "decimal" : undefined}
+      validate={(draft) => validateCustomFieldValue(field, draft)}
+      equals={customFieldValueEquals}
+      commit={commitValue}
+      pendingLabel={t("common.inlineEdit.saving")}
+      onCommitError={(_, errorKey) =>
+        toast.error(t(errorKey as TranslationKey))
+      }
+      previewClassName={cn(
+        READ_CLASS,
+        display === EMPTY_PLACEHOLDER ? "text-text-3" : "text-foreground",
+      )}
+      inputClassName={cn(
+        EDIT_INPUT_CLASS,
+        field.type === "LONG_TEXT" && "min-h-20 py-1.5",
+      )}
+      errorClassName="text-xxs"
+    />
   );
 };
 
@@ -272,8 +227,8 @@ const CheckboxValueCell = ({
 /**
  * One attendee-detail row whose value is inline-editable per its custom-field
  * type, rendered in the same grid as the static `PropRow` (so dividers + row
- * height match). Text-like/select/checkbox are editable; long-text + multi-select
- * stay read-only (they would break the single-row cell).
+ * height match). Text-like/long-text/select/checkbox are editable; multi-select
+ * stays read-only in this cleanup pass.
  */
 export const EditableDetailRow = ({
   label,
@@ -292,13 +247,15 @@ export const EditableDetailRow = ({
   const editable =
     !readOnly &&
     (isTextLikeField(field.type) ||
+      field.type === "LONG_TEXT" ||
       field.type === "SELECT" ||
       field.type === "CHECKBOX");
 
   return (
     <div className={cn(ROW_CLASS, editable && "group/row")}>
       <Label label={label} />
-      {editable && isTextLikeField(field.type) ? (
+      {editable &&
+      (isTextLikeField(field.type) || field.type === "LONG_TEXT") ? (
         <TextValueCell field={field} value={value} commitValue={commitValue} />
       ) : editable && field.type === "SELECT" ? (
         <SelectValueCell

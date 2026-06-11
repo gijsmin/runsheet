@@ -184,7 +184,7 @@ const meta = {
             mirrors the shell's `WorkspaceRoot`/`SidebarInset` width clamp so the
             mobile story is a faithful repro (the list must fit, not over-grant
             width). */}
-        <div className="flex h-[640px] min-h-0 min-w-0 flex-col">
+        <div className="flex h-160 min-h-0 min-w-0 flex-col">
           <Story />
         </div>
       </SidebarProvider>

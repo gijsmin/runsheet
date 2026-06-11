@@ -1,5 +1,5 @@
 import { useSidebar } from "@runsheet/ui/components/ui/sidebar";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
@@ -25,6 +25,8 @@ import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
 const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 
 export type AttendeeDetailRoutePageProps = {
+  workspaceSlug: string;
+  eventSlug: string;
   /** Rendered display id of the open attendee (e.g. "CRW-12"). */
   attendeeId: string;
   /** Guestlist scope slug the detail was opened from ("all" or a slug). */
@@ -40,20 +42,17 @@ export type AttendeeDetailRoutePageProps = {
  * via `useAttendeeDetailPageModel` (display id → UUID → detail), drives the
  * route-addressable tabs, and wires "Back to <list>" navigation carrying the
  * list filters. Renders inside the normal event shell (`workspace` surface) so
- * the real event sidebar stays visible; the page uses `chrome="embedded"` and
- * never draws the static replica sidebar. The prev/next position indicator is
+ * the real event sidebar stays visible. The prev/next position indicator is
  * omitted until preserved list state exists; history is not yet mapped.
  */
 export const AttendeeDetailRoutePage = ({
+  workspaceSlug,
+  eventSlug,
   attendeeId,
   guestlistSlug,
   tab,
   search,
 }: AttendeeDetailRoutePageProps) => {
-  const { workspaceSlug, eventSlug } = useParams({ strict: false }) as {
-    workspaceSlug: string;
-    eventSlug: string;
-  };
   const navigate = useNavigate();
   const { setOpenMobile } = useSidebar();
   const { event } = useActiveEvent();
@@ -131,7 +130,6 @@ export const AttendeeDetailRoutePage = ({
     <AttendeeDetailPage
       data={data}
       listContext={listContext}
-      chrome="embedded"
       activeTab={tab}
       onTabChange={(next) => {
         void navigate({

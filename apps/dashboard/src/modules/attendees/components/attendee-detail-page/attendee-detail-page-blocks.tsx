@@ -1,11 +1,16 @@
+import {
+  StatusBadge,
+  type StatusBadgeTone,
+} from "@runsheet/ui/components/data-display/status-badge";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
+import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Icon, type IconName } from "./attendee-detail-page-icons";
+import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import type {
   AssignedItem,
   DetailField,
   HistoryEntry,
-  ItemCategory,
   LifecycleTone,
   Note,
 } from "./attendee-detail-view-model";
@@ -19,49 +24,6 @@ import type {
 
 const capitalize = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
-
-/* ------------------------------------------------------------------ Buttons */
-
-export type BtnProps = ComponentProps<"button"> & {
-  variant?: "default" | "primary";
-  size?: "default" | "sm" | "icon";
-  icon?: IconName;
-};
-
-export const Btn = ({
-  variant = "default",
-  size = "default",
-  icon,
-  className,
-  children,
-  ...props
-}: BtnProps) => (
-  <button
-    type="button"
-    className={cn(
-      "inline-flex items-center justify-center gap-1.5 rounded-md border font-medium whitespace-nowrap",
-      variant === "primary"
-        ? "border-primary bg-primary text-primary-foreground"
-        : "border-border-2 bg-card text-foreground",
-      size === "default" && "px-3 py-1.5 text-xs",
-      size === "sm" && "px-2 py-1 text-xxs",
-      size === "icon" && "size-7.5",
-      className,
-    )}
-    {...props}
-  >
-    {icon ? (
-      <Icon
-        name={icon}
-        size={13}
-        className={
-          variant === "primary" ? "text-primary-foreground/85" : "text-text-3"
-        }
-      />
-    ) : null}
-    {children}
-  </button>
-);
 
 /* ------------------------------------------------------------- Block + Surface */
 
@@ -132,69 +94,33 @@ export const Block = ({
 
 /** Footer link inside a surface ("View all notes", "View full history"). */
 export const SecLink = ({ children }: { children: ReactNode }) => (
-  <button
+  <Button
     type="button"
-    className="flex w-full items-center gap-1.5 border-border-1 border-t px-3.5 py-2.5 font-medium text-brand-soft-fg text-xxs"
+    variant="ghost"
+    className="flex h-auto w-full justify-start rounded-none border-border-1 border-t px-3.5 py-2.5 font-medium text-brand-soft-fg text-xxs hover:bg-hover"
   >
     {children}
-    <Icon name="ic-chev" size={12} className="text-text-4" />
-  </button>
+    <ChevronRightIcon className="size-3 text-text-4" aria-hidden="true" />
+  </Button>
 );
 
 /* ----------------------------------------------------------------- Status pills */
 
-const TONE_SOFT: Record<LifecycleTone, string> = {
-  pending:
-    "bg-status-yellow-soft text-status-yellow-fg border-status-yellow/40",
-  approved: "bg-status-green-soft text-status-green-fg border-status-green/30",
-  declined: "bg-status-red-soft text-status-red-fg border-status-red/30",
-  issued: "bg-surface-3 text-foreground border-border-2",
+const STATUS_BADGE_TONE: Record<LifecycleTone, StatusBadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  declined: "danger",
+  issued: "neutral",
 };
 
-const TONE_DOT: Record<LifecycleTone, string> = {
-  pending: "bg-status-yellow",
-  approved: "bg-status-green",
-  declined: "bg-status-red",
-  issued: "bg-foreground",
-};
-
-/** Header / summary status pill (22px tall, bordered soft chip). */
-export const StatusPill = ({
-  tone,
-  label,
-}: {
-  tone: LifecycleTone;
-  label: string;
-}) => (
-  <span
-    className={cn(
-      "inline-flex h-5.5 items-center gap-1.5 rounded-full border pr-2.5 pl-2 font-medium text-xxs whitespace-nowrap",
-      TONE_SOFT[tone],
-    )}
-  >
-    <span className={cn("size-1.75 rounded-full", TONE_DOT[tone])} />
-    {label}
-  </span>
-);
-
-const BADGE_TONE: Record<LifecycleTone, string> = {
-  pending: "bg-status-yellow-soft text-status-yellow-fg border-transparent",
-  approved: "bg-status-green-soft text-status-green-fg border-transparent",
-  declined: "bg-status-red-soft text-status-red-fg border-transparent",
-  issued: "bg-surface-3 text-foreground border-border-2",
-};
-
-/** Smaller item-row status badge (11px). */
-export const ItemBadge = ({ tone }: { tone: LifecycleTone }) => (
-  <span
-    className={cn(
-      "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium text-or whitespace-nowrap",
-      BADGE_TONE[tone],
-    )}
-  >
-    <span className={cn("size-1.5 rounded-full", TONE_DOT[tone])} />
-    {capitalize(tone)}
-  </span>
+/** Smaller item-row status badge. */
+const ItemStatusBadge = ({ tone }: { tone: LifecycleTone }) => (
+  <StatusBadge
+    label={capitalize(tone)}
+    tone={STATUS_BADGE_TONE[tone]}
+    dot
+    className="px-2 py-0.5 text-or"
+  />
 );
 
 /* ------------------------------------------------------------------ Meta line */
@@ -204,7 +130,7 @@ export const DotMeta = ({ segments }: { segments: string[] }) => (
   <>
     {segments.map((segment, index) => (
       <span key={segment}>
-        {index > 0 ? <span className="px-1.25 text-text-4">·</span> : null}
+        {index > 0 ? <span className="px-1 text-text-4">·</span> : null}
         {segment}
       </span>
     ))}
@@ -213,23 +139,15 @@ export const DotMeta = ({ segments }: { segments: string[] }) => (
 
 /* ------------------------------------------------------------- Assigned item row */
 
-const CATEGORY_CHIP: Record<ItemCategory, string> = {
-  credential: "bg-brand-soft text-brand",
-  vehicle: "bg-status-blue-soft text-status-blue-fg",
-  fb: "bg-status-orange-soft text-status-orange-fg",
-};
-
 export const AssignedItemRow = ({ item }: { item: AssignedItem }) => (
-  <div className="grid grid-cols-[30px_1fr_auto_28px] items-center gap-3 px-3.5 py-2.5 [&+&]:border-border-1 [&+&]:border-t max-[900px]:grid-cols-[30px_1fr_28px] max-[900px]:items-start max-[900px]:[grid-template-areas:'ic_main_more'_'ic_end_end']">
-    <span
-      className={cn(
-        "grid size-7.5 place-items-center rounded-lg max-[900px]:[grid-area:ic]",
-        CATEGORY_CHIP[item.category],
-      )}
-    >
-      <Icon name={item.icon} size={16} />
-    </span>
-    <div className="min-w-0 max-[900px]:[grid-area:main]">
+  <div className="grid grid-cols-[30px_1fr_auto_28px] items-center gap-3 px-3.5 py-2.5 [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[30px_1fr_28px] max-lg:items-start max-lg:[grid-template-areas:'ic_main_more'_'ic_end_end']">
+    <AssignedItemGlyph
+      icon={item.icon}
+      color={item.color}
+      size={30}
+      className="max-lg:[grid-area:ic]"
+    />
+    <div className="min-w-0 max-lg:[grid-area:main]">
       <div className="font-medium text-foreground">
         {item.quantity ? (
           <span className="text-text-2 tabular-nums">{item.quantity} </span>
@@ -240,19 +158,21 @@ export const AssignedItemRow = ({ item }: { item: AssignedItem }) => (
         <DotMeta segments={item.meta} />
       </div>
     </div>
-    <div className="flex items-center gap-2.5 max-[900px]:[grid-area:end] max-[900px]:pt-1.5">
+    <div className="flex items-center gap-2.5 max-lg:[grid-area:end] max-lg:pt-1.5">
       {item.detail ? (
         <span className="text-or text-text-3 tabular-nums">{item.detail}</span>
       ) : null}
-      <ItemBadge tone={item.status} />
+      <ItemStatusBadge tone={item.status} />
     </div>
-    <button
+    <Button
       type="button"
       aria-label="More"
-      className="grid size-7 place-items-center rounded-md text-text-2 max-[900px]:[grid-area:more]"
+      variant="ghost"
+      size="icon-xs"
+      className="text-text-2 max-lg:[grid-area:more]"
     >
-      <Icon name="ic-dots" size={17} />
-    </button>
+      <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+    </Button>
   </div>
 );
 
@@ -288,7 +208,7 @@ export const NoteItem = ({
       topBorder && "border-border-1 border-t",
     )}
   >
-    <NoteAvatar initials={note.initials} className="size-5.5" />
+    <NoteAvatar initials={note.initials} className="size-6" />
     <div className="min-w-0">
       <div className="flex items-baseline gap-2">
         <span className="font-medium text-foreground text-xxs">
@@ -314,11 +234,11 @@ export const AuditTimeline = ({ entries }: { entries: HistoryEntry[] }) => (
     {entries.map((entry) => (
       <div
         key={entry.id}
-        className="relative grid grid-cols-[13px_1fr] items-start gap-2.75 py-1.75"
+        className="relative grid grid-cols-[13px_1fr] items-start gap-3 py-2"
       >
         <span
           className={cn(
-            "mt-1 ml-0.75 size-1.75 rounded-full ring-2 ring-card",
+            "mt-1 ml-1 size-2 rounded-full ring-2 ring-card",
             AUDIT_DOT[entry.dot],
           )}
         />
@@ -349,7 +269,7 @@ export const AuditTimeline = ({ entries }: { entries: HistoryEntry[] }) => (
 /* ------------------------------------------------------------- Property rows */
 
 export const PropRow = ({ field }: { field: DetailField }) => (
-  <div className="grid min-h-8.5 grid-cols-[140px_1fr_20px] items-center gap-2.5 px-3.5 py-0.5 [&+&]:border-border-1 [&+&]:border-t max-[900px]:grid-cols-[108px_1fr_20px] max-[900px]:gap-2">
+  <div className="grid min-h-9 grid-cols-[140px_1fr_20px] items-center gap-2.5 px-3.5 py-0.5 [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[108px_1fr_20px] max-lg:gap-2">
     <span className="text-text-3 text-xs">{field.key}</span>
     <span className="min-w-0 text-foreground">{field.value}</span>
     <span aria-hidden="true" />

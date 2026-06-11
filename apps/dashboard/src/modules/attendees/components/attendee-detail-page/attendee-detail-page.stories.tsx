@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect } from "storybook/test";
-import { AttendeeDetailPage } from "./attendee-detail-page";
+import {
+  AttendeeDetailPage,
+  type AttendeeDetailPageProps,
+} from "./attendee-detail-page";
 import { ATTENDEE_DETAIL_SAMPLE } from "./attendee-detail-page-sample-data";
+import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
 
 /** Sample with no items / notes / related — exercises the empty-state cards. */
 const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
@@ -9,6 +14,33 @@ const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   assignedItems: [],
   notes: [],
   related: [],
+};
+
+const STORY_LIST_CONTEXT = {
+  backLabel: "Back to Guests",
+  position: { index: 2, total: 5, suffix: "matching filters" },
+};
+
+const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  return (
+    <div className="grid min-h-screen grid-cols-[236px_1fr] bg-sb-bg text-foreground max-lg:grid-cols-1">
+      <AttendeeDetailPageSidebar open={sidebarOpen} />
+      {sidebarOpen ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-[55] hidden bg-black/30 max-lg:block"
+        />
+      ) : null}
+      <AttendeeDetailPage
+        {...args}
+        listContext={args.listContext ?? STORY_LIST_CONTEXT}
+        onRequestMenu={() => setSidebarOpen(true)}
+      />
+    </div>
+  );
 };
 
 /**
@@ -22,7 +54,8 @@ const meta = {
   title: "Dashboard/Attendees/AttendeeDetailPage",
   component: AttendeeDetailPage,
   // Stories render the approved static fixture directly (no app routing/data).
-  args: { data: ATTENDEE_DETAIL_SAMPLE },
+  args: { data: ATTENDEE_DETAIL_SAMPLE, listContext: STORY_LIST_CONTEXT },
+  render: (args) => <AttendeeDetailStoryFrame {...args} />,
   parameters: {
     layout: "fullscreen",
   },
@@ -45,10 +78,10 @@ export const Desktop: Story = {
     await expect(canvas.getByText("Mainstage Crew")).toBeVisible();
     // Tab bar with counts.
     await expect(
-      canvas.getByRole("button", { name: "Overview" }),
+      canvas.getByRole("tab", { name: "Overview" }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: /Items\s*4/ }),
+      canvas.getByRole("tab", { name: /Items\s*4/ }),
     ).toBeVisible();
   },
 };

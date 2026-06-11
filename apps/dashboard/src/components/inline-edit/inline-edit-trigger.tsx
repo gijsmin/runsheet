@@ -16,6 +16,7 @@ export const InlineEditTrigger = ({
   className,
   children,
   pencil = false,
+  disabled = false,
 }: {
   ref?: Ref<HTMLButtonElement>;
   ariaLabel: string;
@@ -24,14 +25,16 @@ export const InlineEditTrigger = ({
   children: ReactNode;
   /** Reveal a pencil icon on hover/focus (omit when the row carries the cue). */
   pencil?: boolean;
+  disabled?: boolean | undefined;
 }) => (
   <button
     ref={ref}
     type="button"
     aria-label={ariaLabel}
+    disabled={disabled}
     onClick={onClick}
     className={cn(
-      "group/inline-edit flex min-w-0 items-center gap-1.5 rounded-md text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-soft",
+      "group/inline-edit flex min-w-0 items-center gap-1.5 rounded-md text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-soft disabled:pointer-events-none disabled:opacity-60",
       className,
     )}
   >

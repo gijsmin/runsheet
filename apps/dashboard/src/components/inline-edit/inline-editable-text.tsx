@@ -1,9 +1,15 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Textarea } from "@runsheet/ui/components/ui/textarea";
+import { cn } from "@runsheet/ui/lib/utils";
 import type { HTMLAttributes, KeyboardEvent } from "react";
 import { useId, useRef } from "react";
-import { inlineTextValueEquals } from "@/lib/inline-edit";
+import {
+  getInlineEditBlurAction,
+  getInlineEditKeyAction,
+  type InlineEditBlurBehavior,
+  inlineTextValueEquals,
+} from "@/lib/inline-edit";
 import type { InlineValidator } from "./inline-edit-types";
 import {
   InlineEditableField,
@@ -38,16 +44,21 @@ type InlineEditableTextProps<TValue = string | null> = {
   placeholder: string;
   required?: boolean | undefined;
   readOnly?: boolean | undefined;
+  disabled?: boolean | undefined;
   /** HTML input type (text/tel/number/date/email/url). */
   type?: string | undefined;
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
   maxLength?: number | undefined;
   multiline?: boolean | undefined;
   className?: string | undefined;
+  previewClassName?: string | undefined;
+  inputClassName?: string | undefined;
+  blurBehavior?: InlineEditBlurBehavior | undefined;
   /** Normalize a raw input string into the value to persist, or return an error key. */
   validate: InlineValidator<string, TValue>;
   /** Persists the committed value. */
   commit: (value: TValue) => Promise<unknown>;
+  onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
 };
 
 /**
@@ -65,13 +76,18 @@ export const InlineEditableText = <TValue = string | null>({
   placeholder,
   required,
   readOnly,
+  disabled,
   type = "text",
   inputMode,
   maxLength,
   multiline,
   className,
+  previewClassName,
+  inputClassName,
+  blurBehavior = "save",
   validate,
   commit,
+  onCommitError,
 }: InlineEditableTextProps<TValue>) => {
   const t = useTranslation();
   const controlId = useId();
@@ -103,24 +119,38 @@ export const InlineEditableText = <TValue = string | null>({
       ((next, base) =>
         inlineTextValueEquals(next as string | null, base as string | null)),
     commit,
+    onCommitError,
   });
 
   const readDisplay = display ?? stored;
   const editLabel = t("common.inlineEdit.editField", { field: label });
   // In a multiline field Enter inserts a newline; only blur/Escape settle it.
-  const onKeyDown = (
-    event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    if (event.key === "Enter" && !multiline) {
-      event.preventDefault();
+  const settle = (action: "save" | "cancel" | "none") => {
+    if (action === "save") {
       requestRefocus();
       commitNow(state.draft);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
+    } else if (action === "cancel") {
       requestRefocus();
       cancel();
     }
   };
+
+  const onKeyDown = (
+    event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const action = getInlineEditKeyAction({
+      key: event.key,
+      multiline: multiline === true,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+    });
+    if (action !== "none") {
+      event.preventDefault();
+      settle(action);
+    }
+  };
+
+  const onBlur = () => settle(getInlineEditBlurAction(blurBehavior));
 
   return (
     <InlineEditableField
@@ -144,22 +174,24 @@ export const InlineEditableText = <TValue = string | null>({
           errorId={errorId}
           hasError={false}
           multiline={multiline}
+          disabled={disabled}
           onActivate={beginEdit}
           buttonRef={triggerRef}
+          className={previewClassName}
         />
       ) : multiline ? (
         <Textarea
           id={controlId}
           rows={3}
           autoFocus
-          className="-mx-2 w-full px-2 text-left text-xs"
+          className={cn("-mx-2 w-full px-2 text-left text-xs", inputClassName)}
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending}
+          disabled={pending || disabled}
           value={state.draft}
           onChange={(event) => change(event.currentTarget.value)}
-          onBlur={() => commitNow(state.draft)}
+          onBlur={onBlur}
           onKeyDown={onKeyDown}
         />
       ) : (
@@ -170,14 +202,14 @@ export const InlineEditableText = <TValue = string | null>({
           type={type}
           inputMode={inputMode}
           maxLength={maxLength}
-          className="-mx-2 w-full px-2 text-left"
+          className={cn("-mx-2 w-full px-2 text-left", inputClassName)}
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
-          disabled={pending}
+          disabled={pending || disabled}
           value={state.draft}
           onChange={(event) => change(event.currentTarget.value)}
-          onBlur={() => commitNow(state.draft)}
+          onBlur={onBlur}
           onKeyDown={onKeyDown}
         />
       )}

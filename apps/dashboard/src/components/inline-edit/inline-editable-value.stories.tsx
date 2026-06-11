@@ -1,0 +1,173 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { useState } from "react";
+import { InlineEditableValue } from "./inline-editable-value";
+
+const validateText = (draft: string) => {
+  const value = draft.trim();
+  return value
+    ? ({ ok: true, value } as const)
+    : ({ ok: false, errorKey: "errors.invalidRequest" } as const);
+};
+
+const validateEmail = (draft: string) => {
+  const value = draft.trim();
+  if (!value) return { ok: true, value: null } as const;
+  return value.includes("@")
+    ? ({ ok: true, value } as const)
+    : ({ ok: false, errorKey: "errors.invalidRequest" } as const);
+};
+
+const wait = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const StatefulText = ({
+  initialValue = "Ada Lovelace",
+  multiline = false,
+  type = "text",
+  disabled = false,
+  commit = async () => undefined,
+}: {
+  initialValue?: string | null | undefined;
+  multiline?: boolean | undefined;
+  type?: string | undefined;
+  disabled?: boolean | undefined;
+  commit?: (value: string | null) => Promise<unknown>;
+}) => {
+  const [value, setValue] = useState<string | null>(initialValue ?? null);
+  return (
+    <InlineEditableValue
+      value={value}
+      ariaLabel={
+        type === "email"
+          ? "Edit contact email"
+          : multiline
+            ? "Edit internal note"
+            : "Edit display name"
+      }
+      placeholder={type === "email" ? "Add email" : "Add value"}
+      type={type}
+      multiline={multiline}
+      disabled={disabled}
+      pendingLabel="Saving..."
+      validate={type === "email" ? validateEmail : validateText}
+      commit={async (next) => {
+        await commit(next);
+        setValue(next);
+      }}
+      previewClassName="px-2 py-1 text-sm hover:bg-hover"
+      inputClassName="w-72"
+    />
+  );
+};
+
+const meta = {
+  title: "Components/InlineEdit/InlineEditableValue",
+  component: InlineEditableValue,
+  args: {
+    value: "Ada Lovelace",
+    placeholder: "Add value",
+    ariaLabel: "Edit value",
+    validate: validateText,
+    commit: async () => undefined,
+  },
+  parameters: {
+    layout: "centered",
+    app: {},
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-80 rounded-lg border border-border bg-surface p-5">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof InlineEditableValue>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Text: Story = {
+  render: () => <StatefulText />,
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit display name" }),
+    );
+    const input = canvas.getByLabelText("Edit display name");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Grace Hopper{enter}");
+    await waitFor(async () => {
+      await expect(canvas.getByText("Grace Hopper")).toBeVisible();
+    });
+  },
+};
+
+export const Email: Story = {
+  render: () => (
+    <StatefulText initialValue="ada@example.com" type="email" />
+  ),
+};
+
+export const Textarea: Story = {
+  render: () => (
+    <StatefulText
+      initialValue="Prefers email for schedule changes."
+      multiline
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit internal note" }),
+    );
+    const textarea = canvas.getByLabelText("Edit internal note");
+    await userEvent.type(textarea, "{Control>}{Enter}{/Control}");
+    await expect(canvas.getByText(/Prefers email/)).toBeVisible();
+  },
+};
+
+export const AsyncSave: Story = {
+  render: () => <StatefulText commit={async () => wait(80)} />,
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit display name" }),
+    );
+    const input = canvas.getByLabelText("Edit display name");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Katherine Johnson{enter}");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Saving...");
+    await waitFor(async () => {
+      await expect(canvas.getByText("Katherine Johnson")).toBeVisible();
+    });
+  },
+};
+
+export const FailedSave: Story = {
+  render: () => (
+    <StatefulText
+      commit={fn(async () => {
+        throw new globalThis.Error("Save failed");
+      })}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit display name" }),
+    );
+    const input = canvas.getByLabelText("Edit display name");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Broken Save{enter}");
+    await expect(await canvas.findByRole("alert")).toBeVisible();
+  },
+};
+
+export const Disabled: Story = {
+  render: () => <StatefulText disabled />,
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Edit display name" }),
+    ).toBeDisabled();
+  },
+};

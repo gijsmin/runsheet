@@ -35,7 +35,7 @@ export const InlineEditableField = ({
     className={cn("group/quick-field flex min-w-0 flex-col py-1", className)}
   >
     <div className="flex min-h-4 min-w-0 items-center gap-2">
-      <span className="font-medium text-[10.5px] text-text-3 uppercase leading-4 tracking-[0.03em]">
+      <span className="font-medium text-xxs text-text-3 uppercase leading-4 tracking-wide">
         {label}
         {required ? (
           <span className="ml-0.5 text-destructive" aria-hidden="true">
@@ -59,6 +59,8 @@ type ReadValueButtonProps = {
   errorId: string;
   hasError: boolean;
   multiline?: boolean | undefined;
+  disabled?: boolean | undefined;
+  className?: string | undefined;
   onActivate: () => void;
   buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
 };
@@ -106,6 +108,8 @@ export const ReadValueButton = ({
   errorId,
   hasError,
   multiline = false,
+  disabled = false,
+  className,
   onActivate,
   buttonRef,
 }: ReadValueButtonProps) => {
@@ -117,11 +121,14 @@ export const ReadValueButton = ({
       id={controlId}
       aria-label={ariaLabel}
       aria-describedby={hasError ? errorId : undefined}
+      disabled={disabled}
       onClick={onActivate}
       className={cn(
         READ_VALUE_CLASS,
         readValueSizing(multiline),
         readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
+        "disabled:pointer-events-none disabled:opacity-60",
+        className,
       )}
     >
       <span className="min-w-0 break-words">{readDisplay.text}</span>
@@ -158,11 +165,17 @@ export const StaticValue = ({
 export const InlineError = ({
   id,
   message,
+  className,
 }: {
   id: string;
   message: string;
+  className?: string | undefined;
 }) => (
-  <p id={id} role="alert" className="text-left text-destructive text-xs">
+  <p
+    id={id}
+    role="alert"
+    className={cn("text-left text-destructive text-xs", className)}
+  >
     {message}
   </p>
 );

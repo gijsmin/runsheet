@@ -6,29 +6,6 @@
   --animate-saved-pulse: savedPulse 1.8s ease-in-out both;
   --text-settings-subtitle: 13.5px;
   --text-settings-subtitle--line-height: 1.55;
-
-  /* status-blue: the operator status palette (gray/yellow/green/red/orange/
-     purple) has no blue; this dashboard-local extension supplies one for the
-     "vehicle / logistics" item category chip. Mirrors the status-* token shape
-     defined in @runsheet/ui so bg-status-blue-soft / text-status-blue-fg work. */
-  --color-status-blue: var(--s-blue);
-  --color-status-blue-soft: var(--s-blue-soft);
-  --color-status-blue-fg: var(--s-blue-fg);
-}
-
-/* Light (operator v2.5) — matches the design's #dbeafe chip / #2a6fdb glyph. */
-:root {
-  --s-blue: #2f80ed;
-  --s-blue-soft: #dbeafe;
-  --s-blue-fg: #2a6fdb;
-}
-
-/* Dark (Linear) — translucent soft + lightened foreground, like the other
-   status tokens' dark variants. */
-.dark {
-  --s-blue: #2f80ed;
-  --s-blue-soft: rgba(47, 128, 237, 0.16);
-  --s-blue-fg: #7fb2f7;
 }
 
 @keyframes savedPulse {

@@ -34,10 +34,13 @@ export const Route = createFileRoute(
 
 function EventAttendeeDetailRoute() {
   const search = Route.useSearch();
-  const { guestlistSlug, attendeeId, tab } = Route.useParams();
+  const { workspaceSlug, eventSlug, guestlistSlug, attendeeId, tab } =
+    Route.useParams();
 
   return (
     <AttendeeDetailRoutePage
+      workspaceSlug={workspaceSlug}
+      eventSlug={eventSlug}
       attendeeId={attendeeId}
       guestlistSlug={guestlistSlug}
       tab={parseAttendeeDetailTab(tab)}

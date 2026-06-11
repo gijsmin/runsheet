@@ -3,11 +3,10 @@ import { AttendeeListItemFragment } from "@/graphql/fragments/attendee-list-item
 import { graphql } from "@/lib/graphql";
 
 /**
- * Full attendee detail for the drawer (Overview/Items/Notes tabs). Composes the
- * list-item identity fields so a normalized cache update from any `Attendee!`
- * mutation also refreshes the matching list row. Sub-record collections back the
- * permission-gated drawer tab records are loaded by `AttendeeQuery`, while the
- * Activity tab is loaded separately via `AttendeeActivityQuery`.
+ * Full attendee detail for the dedicated detail page. Composes the list-item
+ * identity fields so a normalized cache update from any `Attendee!` mutation
+ * also refreshes the matching list row. Sub-record collections are loaded by
+ * `AttendeeQuery`; activity/history mapping is still a follow-up.
  */
 export const AttendeeDetailFragment = graphql(
   `

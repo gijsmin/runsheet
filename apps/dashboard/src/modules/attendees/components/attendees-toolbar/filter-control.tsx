@@ -60,7 +60,7 @@ const FilterDropdownMenu = ({
         <ListFilterIcon data-icon="inline-start" aria-hidden="true" />
         {t("attendees.filters.filterButton")}
         {activeCount > 0 ? (
-          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-soft px-1 font-semibold text-[11px] text-brand-soft-fg tabular-nums">
+          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-soft px-1 font-semibold text-xxs text-brand-soft-fg tabular-nums">
             {activeCount}
           </span>
         ) : null}
@@ -148,11 +148,12 @@ const FilterSheet = ({
         <ListFilterIcon data-icon="inline-start" aria-hidden="true" />
         {t("attendees.filters.filterButton")}
         {activeCount > 0 ? (
-          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-soft px-1 font-semibold text-[11px] text-brand-soft-fg tabular-nums">
+          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-soft px-1 font-semibold text-xxs text-brand-soft-fg tabular-nums">
             {activeCount}
           </span>
         ) : null}
       </SheetTrigger>
+      {/* Bound the mobile filter sheet to the small viewport height so it stays draggable. */}
       <SheetContent side="bottom" className="max-h-[85svh] rounded-t-2xl p-0">
         <SheetHeader className="border-border-1 border-b px-4 py-3">
           <SheetTitle className="font-semibold text-sm">

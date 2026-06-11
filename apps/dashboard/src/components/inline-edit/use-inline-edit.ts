@@ -1,4 +1,3 @@
-import { useTranslation } from "@runsheet/i18n";
 import {
   type RefObject,
   useCallback,
@@ -7,7 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { toast } from "sonner";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
 import {
   getInlineCommit,
@@ -23,8 +21,12 @@ type UseInlineEditArgs<TDraft, TValue> = {
   toDraft: (value: TValue) => TDraft;
   validate: InlineValidator<TDraft, TValue>;
   equals: (next: TValue, stored: TValue) => boolean;
-  /** Persists a committed value; rejects on failure (mapped to an inline error + toast). */
+  /** Persists a committed value; rejects on failure (mapped to an inline error). */
   commit: (value: TValue) => Promise<unknown>;
+  /** Maps a failed commit to an inline error key. Defaults to the safe app-error key. */
+  mapCommitError?: ((error: unknown) => string) | undefined;
+  /** Optional side effect for domain-specific feedback such as a toast. */
+  onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
   /** Read trigger refocused after a keyboard (Enter/Escape) exit — never on blur. */
   triggerRef?: RefObject<HTMLElement | null> | undefined;
 };
@@ -34,7 +36,7 @@ type UseInlineEditArgs<TDraft, TValue> = {
  * `inlineEditReducer` + `getInlineCommit`. Enter/blur commit; a no-op skips the
  * mutation, an invalid draft stays in edit with an inline error, a valid change
  * persists with a per-field pending state. A failed save stays in edit and shows
- * the mapped app-error key (also raised as a toast by the caller's `commit`).
+ * the mapped app-error key; optional caller callbacks can add domain feedback.
  */
 export const useInlineEdit = <TDraft, TValue>({
   value,
@@ -42,9 +44,10 @@ export const useInlineEdit = <TDraft, TValue>({
   validate,
   equals,
   commit,
+  mapCommitError,
+  onCommitError,
   triggerRef,
 }: UseInlineEditArgs<TDraft, TValue>) => {
-  const t = useTranslation();
   const [state, dispatch] = useReducer(
     inlineEditReducer<TDraft>,
     toDraft(value),
@@ -98,15 +101,16 @@ export const useInlineEdit = <TDraft, TValue>({
           dispatch({ type: "cancel", value: toDraft(valueRef.current) });
         })
         .catch((error) => {
-          // Stay in edit; surface the mapped error inline AND as a toast.
-          const appError = coerceAppError(error);
-          const key = getSafeAppErrorMessageKey(appError);
-          toast.error(t(key));
+          // Stay in edit; production domains decide whether to toast.
+          const key =
+            mapCommitError?.(error) ??
+            getSafeAppErrorMessageKey(coerceAppError(error));
+          onCommitError?.(error, key);
           dispatch({ type: "setError", errorKey: key });
         })
         .finally(() => setPending(false));
     },
-    [cancel, commit, equals, t, toDraft, validate],
+    [cancel, commit, equals, mapCommitError, onCommitError, toDraft, validate],
   );
 
   // Return focus to the read trigger after a keyboard-driven exit so keyboard

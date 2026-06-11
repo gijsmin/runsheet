@@ -33,10 +33,14 @@ export const Route = createFileRoute(
 
 function EventAttendeesCreateRoute() {
   const search = Route.useSearch();
+  const { workspaceSlug, eventSlug, guestlistSlug } = Route.useParams();
   const navigate = Route.useNavigate();
 
   return (
     <EventAttendeesRoute
+      workspaceSlug={workspaceSlug}
+      eventSlug={eventSlug}
+      guestlistSlug={guestlistSlug}
       search={search}
       createActive
       onSearchChange={(nextSearch) => {

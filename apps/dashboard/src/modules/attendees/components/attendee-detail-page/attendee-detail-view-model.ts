@@ -11,7 +11,6 @@ import type {
 } from "@/modules/attendees/lib/attendee-form-model";
 import { isRenderedStatus } from "@/modules/attendees/lib/status-groups";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
-import type { IconName } from "./attendee-detail-page-icons";
 
 /* ----------------------------------------------------------- View-model types */
 /**
@@ -29,12 +28,11 @@ export type DetailField = {
   fieldId?: string;
 };
 
-export type ItemCategory = "credential" | "vehicle" | "fb";
-
 export type AssignedItem = {
   id: string;
-  icon: IconName;
-  category: ItemCategory;
+  icon: string | null;
+  color: string | null;
+  categoryLabel: string | null;
   /** Optional leading quantity, e.g. "2×". */
   quantity?: string;
   name: string;
@@ -233,19 +231,6 @@ const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
 
 type AssignedItemRecord = AttendeeDetailRecord["assignedItems"][number];
 
-const ITEM_CATEGORY: Record<
-  string,
-  { icon: IconName; category: ItemCategory }
-> = {
-  ACCESS: { icon: "ic-items", category: "credential" },
-  CREDENTIAL: { icon: "ic-items", category: "credential" },
-  LOGISTICS: { icon: "ic-car", category: "vehicle" },
-  VEHICLE: { icon: "ic-car", category: "vehicle" },
-  PARKING: { icon: "ic-car", category: "vehicle" },
-  VOUCHER: { icon: "ic-meal", category: "fb" },
-  FB: { icon: "ic-meal", category: "fb" },
-};
-
 const eventDateLabel = (
   eventDate: AssignedItemRecord["eventDate"],
 ): string | null => eventDate?.name ?? null;
@@ -256,18 +241,14 @@ const mapAssignedItems = (record: AttendeeDetailRecord): AssignedItem[] =>
     // issuance/quantity source yet); declined/revoked are dropped.
     .filter((row) => row.status === "PENDING" || row.status === "APPROVED")
     .map((row) => {
-      const visual = (row.item.category &&
-        ITEM_CATEGORY[row.item.category]) ?? {
-        icon: "ic-items" as IconName,
-        category: "credential" as ItemCategory,
-      };
       const meta = [row.item.category, eventDateLabel(row.eventDate)].filter(
         (segment): segment is string => Boolean(segment),
       );
       return {
         id: row.id,
-        icon: visual.icon,
-        category: visual.category,
+        icon: row.item.icon ?? null,
+        color: row.item.color ?? null,
+        categoryLabel: row.item.category ?? null,
         name: row.item.name,
         meta,
         status: row.status === "APPROVED" ? "approved" : "pending",

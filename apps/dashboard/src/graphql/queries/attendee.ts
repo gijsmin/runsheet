@@ -4,7 +4,7 @@ import { AttendeeRemarkFragment } from "@/graphql/fragments/attendee-remark";
 import { RelatedAttendeeFragment } from "@/graphql/fragments/related-attendee";
 import { graphql } from "@/lib/graphql";
 
-/** Loads a single attendee's full detail for the drawer by canonical UUID. */
+/** Loads a single attendee's full detail by canonical UUID. */
 export const AttendeeQuery = graphql(
   `
     query Attendee(

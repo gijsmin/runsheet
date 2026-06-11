@@ -80,6 +80,12 @@ export type InlineCommit<TValue> =
   | { kind: "invalid"; errorKey: string }
   | { kind: "save"; value: TValue };
 
+/** Configurable policy for what an inline editor does when the edit control blurs. */
+export type InlineEditBlurBehavior = "save" | "cancel" | "none";
+
+/** Generic edit action emitted by keyboard/blur interaction helpers. */
+export type InlineEditExitAction = "save" | "cancel" | "none";
+
 /**
  * Decides what a commit (Enter / blur / selection) should do for one field.
  * `validate` returns either the normalized value to save or an inline error key;
@@ -100,6 +106,33 @@ export const getInlineCommit = <TDraft, TValue>(args: {
   if (args.equals(result.value, args.stored)) return { kind: "noop" };
   return { kind: "save", value: result.value };
 };
+
+/**
+ * Keyboard policy shared by inline-edit components. Single-line inputs save on
+ * Enter; textarea Enter inserts a newline unless Cmd/Ctrl is held; Escape
+ * cancels in both modes.
+ */
+export const getInlineEditKeyAction = ({
+  key,
+  multiline,
+  ctrlKey,
+  metaKey,
+}: {
+  key: string;
+  multiline: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+}): InlineEditExitAction => {
+  if (key === "Escape") return "cancel";
+  if (key !== "Enter") return "none";
+  if (!multiline || ctrlKey || metaKey) return "save";
+  return "none";
+};
+
+/** Normalizes a configured blur policy into the generic edit action shape. */
+export const getInlineEditBlurAction = (
+  behavior: InlineEditBlurBehavior,
+): InlineEditExitAction => behavior;
 
 /**
  * No-op equality for a clearable string inline field (name/email/domain). `null`

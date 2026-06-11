@@ -16,10 +16,7 @@ export type AttendeeDetailRecord = NonNullable<
   >;
 };
 
-/**
- * Loads a single attendee's drawer detail by canonical UUID. Pauses when no
- * attendee is selected or the viewer lacks `attendee.view` (wired in Task 10).
- */
+/** Loads a single attendee's full detail by canonical UUID. */
 export const useAttendeeDetail = ({
   attendeeId,
   includeRemarks,
