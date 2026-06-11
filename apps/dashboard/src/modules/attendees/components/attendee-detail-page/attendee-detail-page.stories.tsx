@@ -1,6 +1,4 @@
-import {
-  SidebarProvider,
-} from "@runsheet/ui/components/ui/sidebar";
+import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
@@ -17,6 +15,11 @@ const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   assignedItems: [],
   notes: [],
   related: [],
+};
+
+const EMPTY_HISTORY_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  history: [],
 };
 
 const buildLongAssignedItem = (index: number) => {
@@ -56,6 +59,18 @@ const EDITABLE_HEADER_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   },
 };
 
+const SHORT_EDITABLE_HEADER_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    name: "Gijs Min",
+    displayId: "GST-91",
+    email: "gijsmin@gmail.com",
+    status: "approved",
+    statusLabel: "Approved",
+  },
+};
+
 const EDITING_STUB = {
   canEditFields: true,
   activeFields: [],
@@ -72,6 +87,81 @@ const EDITING_STUB = {
 const STORY_LIST_CONTEXT = {
   backLabel: "Back to Guests",
   position: { index: 2, total: 5, suffix: "matching filters" },
+};
+
+const MOBILE_VIEWPORT_PARAMETERS = {
+  viewport: {
+    options: {
+      mobile390: {
+        name: "Mobile 390",
+        styles: { width: "390px", height: "100%" },
+        type: "mobile",
+      },
+    },
+    defaultViewport: "mobile390",
+  },
+};
+
+const expectMobileOverviewSectionsToFill = async (
+  canvasElement: HTMLElement,
+) => {
+  const overviewPanel = canvasElement.querySelector<HTMLElement>(
+    '[data-component="AttendeeDetailOverviewPanel"]',
+  );
+  await expect(overviewPanel).not.toBeNull();
+  if (!overviewPanel) return;
+
+  const panelWidth = overviewPanel.getBoundingClientRect().width;
+  const sections = Array.from(
+    overviewPanel.querySelectorAll<HTMLElement>("section"),
+  );
+  await expect(sections.length).toBeGreaterThan(0);
+  for (const section of sections) {
+    await expect(
+      Math.abs(section.getBoundingClientRect().width - panelWidth),
+    ).toBeLessThan(1);
+  }
+};
+
+const expectRecordSummaryValuesRightAligned = async (
+  canvasElement: HTMLElement,
+) => {
+  const summarySection = Array.from(
+    canvasElement.querySelectorAll<HTMLElement>("section"),
+  ).find((section) =>
+    section.querySelector("h2")?.textContent?.includes("Record summary"),
+  );
+  await expect(summarySection).not.toBeNull();
+  if (!summarySection) return;
+
+  const summarySurface = Array.from(summarySection.children).find((child) =>
+    child.className.includes("rounded-lg"),
+  );
+  await expect(summarySurface).not.toBeUndefined();
+  if (!(summarySurface instanceof HTMLElement)) return;
+
+  const rows = Array.from(summarySurface.children).filter(
+    (child): child is HTMLElement => child instanceof HTMLElement,
+  );
+  const valueElementFor = (label: string) =>
+    rows.find((row) => row.firstElementChild?.textContent?.trim() === label)
+      ?.lastElementChild;
+
+  const statusValue = valueElementFor("Status");
+  const listValue = valueElementFor("List");
+  await expect(statusValue).not.toBeUndefined();
+  await expect(listValue).not.toBeUndefined();
+  if (!(statusValue instanceof HTMLElement) || !listValue) return;
+
+  const statusStyle =
+    canvasElement.ownerDocument.defaultView?.getComputedStyle(statusValue);
+  await expect(statusStyle?.justifySelf).toBe("flex-end");
+  await expect(
+    Math.abs(
+      statusValue.getBoundingClientRect().right -
+        listValue.getBoundingClientRect().right,
+    ),
+  ).toBeLessThan(1);
 };
 
 const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
@@ -104,7 +194,9 @@ const AttendeeDetailDashboardShellFrame = (args: AttendeeDetailPageProps) => (
       className="relative isolate ml-0 flex min-h-0 min-w-0 flex-auto flex-col place-items-stretch overflow-hidden bg-canvas sm:m-2 sm:ml-0 sm:rounded-xl sm:border-[0.5px] sm:border-sidebar-inset-border sm:shadow-sidebar-inset"
     >
       <div className="flex h-11 shrink-0 items-center border-border-1 border-b bg-canvas px-5">
-        <span className="font-medium text-text-2 text-xs">Dashboard topbar</span>
+        <span className="font-medium text-text-2 text-xs">
+          Dashboard topbar
+        </span>
       </div>
       <div
         data-component="StoryDashboardContentCanvas"
@@ -148,19 +240,16 @@ export const Desktop: Story = {
   parameters: {
     viewport: { defaultViewport: "desktopLg" },
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(
       canvas.getByRole("heading", { name: "Lina Brandt", level: 1 }),
     ).toBeVisible();
     await expect(canvas.getByText("AT-1248")).toBeVisible();
     await expect(canvas.getByText("Mainstage Crew")).toBeVisible();
     // Tab bar with counts.
-    await expect(
-      canvas.getByRole("tab", { name: "Overview" }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("tab", { name: /Items\s*4/ }),
-    ).toBeVisible();
+    await expect(canvas.getByRole("tab", { name: "Overview" })).toBeVisible();
+    await expect(canvas.getByRole("tab", { name: /Items\s*4/ })).toBeVisible();
+    await expectRecordSummaryValuesRightAligned(canvasElement);
   },
 };
 
@@ -169,17 +258,27 @@ export const Desktop: Story = {
  * bar (matches attendee-detail.mobile.png). 390px CSS width.
  */
 export const Mobile: Story = {
-  parameters: {
-    viewport: {
-      options: {
-        mobile390: {
-          name: "Mobile 390",
-          styles: { width: "390px", height: "100%" },
-          type: "mobile",
-        },
-      },
-      defaultViewport: "mobile390",
-    },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvas, canvasElement }) => {
+    await expectMobileOverviewSectionsToFill(canvasElement);
+    const showMoreButton = canvas.getByRole("button", {
+      name: /show (fewer|\d+ more) fields/i,
+    });
+    const style =
+      canvasElement.ownerDocument.defaultView?.getComputedStyle(showMoreButton);
+    await expect(style?.borderTopWidth).toBe("1px");
+    await expect(style?.borderRightWidth).toBe("0px");
+    await expect(style?.borderBottomWidth).toBe("0px");
+    await expect(style?.borderLeftWidth).toBe("0px");
+  },
+};
+
+/** Mobile regression for long assigned-item lists: cards keep full content width. */
+export const MobileLongAssignedItems: Story = {
+  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvasElement }) => {
+    await expectMobileOverviewSectionsToFill(canvasElement);
   },
 };
 
@@ -235,9 +334,9 @@ export const LongAssignedItems: Story = {
     await waitFor(async () => {
       await expect(scrollBody.scrollTop).toBeGreaterThan(0);
     });
-    await expect(Math.abs(panel.getBoundingClientRect().top - panelTop)).toBeLessThan(
-      1,
-    );
+    await expect(
+      Math.abs(panel.getBoundingClientRect().top - panelTop),
+    ).toBeLessThan(1);
     await expect(heading.getBoundingClientRect().top).toBeLessThan(
       headingTop - 100,
     );
@@ -339,6 +438,7 @@ export const EditableHeader: Story = {
     const displayId = canvas.getByText("GST-91");
     const nameTrigger = canvas.getByRole("button", { name: /arie kanarie/i });
     const emailTrigger = canvas.getByRole("button", { name: /edit email/i });
+    const overviewTab = canvas.getByRole("tab", { name: "Overview" });
     await expect(email).toBeVisible();
     await waitFor(async () => {
       await expect(nameTrigger.getBoundingClientRect().width).toBeGreaterThan(
@@ -348,7 +448,9 @@ export const EditableHeader: Story = {
     await expect(email.scrollWidth <= email.clientWidth + 1).toBe(true);
 
     const emailTextLeft = email.getBoundingClientRect().left;
+    const emailTextTop = email.getBoundingClientRect().top;
     const emailTextWidth = email.getBoundingClientRect().width;
+    const overviewTop = overviewTab.getBoundingClientRect().top;
     await userEvent.click(emailTrigger);
     const emailInput = canvas.getByDisplayValue(
       "ariekanarie@gmail.com",
@@ -360,32 +462,103 @@ export const EditableHeader: Story = {
       canvasElement.ownerDocument.defaultView?.getComputedStyle(emailInput);
     const emailInputContentLeft =
       emailInput.getBoundingClientRect().left +
+      Number.parseFloat(emailInputStyle?.borderLeftWidth ?? "0") +
       Number.parseFloat(emailInputStyle?.paddingLeft ?? "0");
+    const emailInputContentTop =
+      emailInput.getBoundingClientRect().top +
+      Number.parseFloat(emailInputStyle?.borderTopWidth ?? "0") +
+      Number.parseFloat(emailInputStyle?.paddingTop ?? "0");
     await expect(Math.abs(emailInputContentLeft - emailTextLeft)).toBeLessThan(
       2,
     );
+    await expect(Math.abs(emailInputContentTop - emailTextTop)).toBeLessThan(
+      0.5,
+    );
     await expect(emailInput.getBoundingClientRect().width).toBeGreaterThan(
-      emailTextWidth + 16,
+      emailTextWidth + 8,
+    );
+    await expect(emailInput.getBoundingClientRect().width).toBeLessThan(
+      emailTextWidth + 40,
     );
     await expect(emailInputStyle?.borderTopWidth).toBe("1px");
+    await expect(
+      Math.abs(overviewTab.getBoundingClientRect().top - overviewTop),
+    ).toBeLessThan(1);
     await userEvent.keyboard("{Escape}");
     await waitFor(async () => {
       await expect(
         canvas.getByRole("button", { name: /edit email/i }),
       ).toBeVisible();
     });
+    const refreshedEmailTrigger = canvas.getByRole("button", {
+      name: /edit email/i,
+    });
+    await expect(canvasElement.ownerDocument.activeElement).not.toBe(
+      refreshedEmailTrigger,
+    );
 
+    const nameText = nameTrigger.querySelector("span");
     const displayIdLeft = displayId.getBoundingClientRect().left;
+    const nameTextLeft = nameText?.getBoundingClientRect().left ?? 0;
+    const nameTextTop = nameText?.getBoundingClientRect().top ?? 0;
+    const emailTop = refreshedEmailTrigger.getBoundingClientRect().top;
+    const overviewTopBeforeTitle = overviewTab.getBoundingClientRect().top;
     await userEvent.click(nameTrigger);
     await waitFor(async () => {
       await expect(canvas.getByDisplayValue("Arie Kanarie")).toBeVisible();
     });
+    const titleInput = canvas.getByDisplayValue("Arie Kanarie");
+    const titleInputStyle =
+      canvasElement.ownerDocument.defaultView?.getComputedStyle(titleInput);
+    const titleInputContentLeft =
+      titleInput.getBoundingClientRect().left +
+      Number.parseFloat(titleInputStyle?.borderLeftWidth ?? "0") +
+      Number.parseFloat(titleInputStyle?.paddingLeft ?? "0");
+    const titleInputContentTop =
+      titleInput.getBoundingClientRect().top +
+      Number.parseFloat(titleInputStyle?.borderTopWidth ?? "0") +
+      Number.parseFloat(titleInputStyle?.paddingTop ?? "0");
+    await expect(titleInputStyle?.fontSize).toBe("20px");
+    await expect(titleInputStyle?.borderTopWidth).toBe("1px");
+    await expect(Math.abs(titleInputContentLeft - nameTextLeft)).toBeLessThan(
+      0.5,
+    );
+    await expect(Math.abs(titleInputContentTop - nameTextTop)).toBeLessThan(
+      0.5,
+    );
+    await expect(
+      Math.abs(refreshedEmailTrigger.getBoundingClientRect().top - emailTop),
+    ).toBeLessThan(1);
+    await expect(
+      Math.abs(
+        overviewTab.getBoundingClientRect().top - overviewTopBeforeTitle,
+      ),
+    ).toBeLessThan(1);
 
     const shiftedBy = Math.abs(
       displayId.getBoundingClientRect().left - displayIdLeft,
     );
-    await expect(shiftedBy).toBeLessThan(4);
+    await expect(shiftedBy).toBeLessThan(0.5);
     await expect(email.scrollWidth <= email.clientWidth + 1).toBe(true);
+  },
+};
+
+/** Regression coverage for short editable header values retaining minimum width. */
+export const EditableHeaderShortValues: Story = {
+  args: {
+    data: SHORT_EDITABLE_HEADER_SAMPLE,
+    editing: EDITING_STUB,
+  },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  play: async ({ canvas }) => {
+    const nameTrigger = canvas.getByRole("button", { name: /gijs min/i });
+    const emailTrigger = canvas.getByRole("button", { name: /edit email/i });
+    await expect(nameTrigger.getBoundingClientRect().width).toBeGreaterThan(
+      110,
+    );
+    await expect(emailTrigger.getBoundingClientRect().width).toBeGreaterThan(
+      158,
+    );
   },
 };
 
@@ -407,6 +580,18 @@ export const EmptySections: Story = {
       canvas.getByRole("button", { name: "Add note" }),
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Add" })).toBeVisible();
+  },
+};
+
+/** Overview without activity logs: omit the latest-history card entirely. */
+export const EmptyHistory: Story = {
+  args: { data: EMPTY_HISTORY_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("Latest history")).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: /View full history/i }),
+    ).toBeNull();
   },
 };
 

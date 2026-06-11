@@ -79,7 +79,7 @@ const DetailsSection = ({
   editing?: AttendeeDetailEditing | undefined;
   className?: string;
 }) => (
-  <section className={className}>
+  <section className={cn("w-full min-w-0", className)}>
     <BlockHeader title="Attendee details" />
     <Surface>
       {data.details.map((field) => (
@@ -96,7 +96,7 @@ const DetailsSection = ({
           variant="ghost"
           onClick={onToggle}
           aria-expanded={expanded}
-          className="flex h-auto w-full justify-start rounded-none border-border-1 border-t px-3.5 py-2 font-medium text-brand text-xxs hover:bg-hover"
+          className="flex h-auto w-full justify-start rounded-none border-border-1 border-x-0 border-t border-b-0 px-3.5 py-2 font-medium text-brand text-xxs hover:bg-hover"
         >
           <ChevronDownIcon
             aria-hidden="true"
@@ -154,7 +154,7 @@ const AssignedItemsSection = ({
   const issued = items.filter((item) => item.status === "issued").length;
   const pending = items.filter((item) => item.status === "pending").length;
   return (
-    <section className={className}>
+    <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
         title="Assigned items"
         count={items.length || undefined}
@@ -197,7 +197,7 @@ const LatestNoteSection = ({
   onAddNote: () => void;
   className?: string;
 }) => (
-  <section className={className}>
+  <section className={cn("w-full min-w-0", className)}>
     <BlockHeader title="Latest note" />
     {data.notes.length === 0 ? (
       <EmptyState
@@ -230,7 +230,7 @@ const SummarySection = ({
   data: AttendeeDetailData;
   className?: string;
 }) => (
-  <section className={className}>
+  <section className={cn("w-full min-w-0", className)}>
     <BlockHeader title="Record summary" />
     <Surface className="py-1">
       {data.summary.map((row) => (
@@ -240,7 +240,7 @@ const SummarySection = ({
         >
           <span className="text-text-3">{row.key}</span>
           {row.status ? (
-            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <span className="inline-flex justify-self-end items-center gap-1.5 font-medium text-foreground">
               <span
                 className={cn("size-2 rounded-full", STATUS_DOT[row.status])}
               />
@@ -266,7 +266,7 @@ const RelatedSection = ({
 }) => {
   const isEmpty = data.related.length === 0;
   return (
-    <section className={className}>
+    <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
         title="Related attendees"
         count={data.related.length || undefined}
@@ -316,19 +316,22 @@ const LatestHistorySection = ({
 }: {
   data: AttendeeDetailData;
   className?: string;
-}) => (
-  <section className={className}>
-    <BlockHeader title="Latest history" />
-    <Surface>
-      <AuditTimeline
-        entries={data.history.filter((entry) =>
-          OVERVIEW_HISTORY_IDS.includes(entry.id),
-        )}
-      />
-      <SecLink>View full history</SecLink>
-    </Surface>
-  </section>
-);
+}) => {
+  const entries = data.history.filter((entry) =>
+    OVERVIEW_HISTORY_IDS.includes(entry.id),
+  );
+  if (entries.length === 0) return null;
+
+  return (
+    <section className={cn("w-full min-w-0", className)}>
+      <BlockHeader title="Latest history" />
+      <Surface>
+        <AuditTimeline entries={entries} />
+        <SecLink>View full history</SecLink>
+      </Surface>
+    </section>
+  );
+};
 
 export const AttendeeDetailOverviewPanel = ({
   data,
@@ -343,7 +346,10 @@ export const AttendeeDetailOverviewPanel = ({
   onAddNote: () => void;
   editing?: AttendeeDetailEditing | undefined;
 }) => (
-  <div className="mt-5 grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-xl:grid-cols-1 max-xl:gap-6.5 max-lg:flex max-lg:flex-col max-lg:gap-5">
+  <div
+    data-component="AttendeeDetailOverviewPanel"
+    className="mt-5 grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-xl:grid-cols-1 max-xl:gap-6.5 max-lg:flex max-lg:flex-col max-lg:items-stretch max-lg:gap-5"
+  >
     <div className="flex min-w-0 flex-col gap-7 max-lg:contents">
       <DetailsSection
         data={data}

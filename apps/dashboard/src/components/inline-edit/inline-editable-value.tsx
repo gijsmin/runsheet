@@ -16,8 +16,8 @@ import {
   type InlineEditBlurBehavior,
   inlineTextValueEquals,
 } from "@/lib/inline-edit";
-import type { InlineValidator } from "./inline-edit-types";
 import { InlineEditTrigger } from "./inline-edit-trigger";
+import type { InlineValidator } from "./inline-edit-types";
 import { InlineError } from "./inline-editable-shell";
 import { useInlineEdit } from "./use-inline-edit";
 
@@ -50,8 +50,12 @@ export type InlineEditableValueProps<TValue = string | null> = {
    * title/header edits where surrounding badges should not move when editing.
    */
   matchPreviewWidth?: boolean | undefined;
+  /** Minimum visual width shared by the read preview and edit control. */
+  minWidth?: CSSProperties["minWidth"] | undefined;
   /** Defaults to truncating read text; header values can opt out and wrap. */
   previewTruncate?: boolean | undefined;
+  /** Defaults to returning keyboard users to the read trigger after Enter/Escape. */
+  refocusOnKeyboardExit?: boolean | undefined;
   pendingLabel?: ReactNode | undefined;
   validate: InlineValidator<string, TValue>;
   commit: (value: TValue) => Promise<unknown>;
@@ -116,7 +120,9 @@ export const InlineEditableValue = <TValue = string | null>({
   editControlClassName,
   errorClassName,
   matchPreviewWidth = false,
+  minWidth,
   previewTruncate = true,
+  refocusOnKeyboardExit = true,
   pendingLabel,
   validate,
   commit,
@@ -153,10 +159,10 @@ export const InlineEditableValue = <TValue = string | null>({
 
   const settle = (action: "save" | "cancel" | "none") => {
     if (action === "save") {
-      requestRefocus();
+      if (refocusOnKeyboardExit) requestRefocus();
       commitNow(state.draft);
     } else if (action === "cancel") {
-      requestRefocus();
+      if (refocusOnKeyboardExit) requestRefocus();
       cancel();
     }
   };
@@ -186,12 +192,19 @@ export const InlineEditableValue = <TValue = string | null>({
   };
   const editControlStyle: CSSProperties | undefined =
     matchPreviewWidth && previewMetrics !== null
-      ? { width: `${Math.ceil(previewMetrics.layoutWidth)}px` }
-      : undefined;
+      ? { minWidth, width: `${previewMetrics.layoutWidth}px` }
+      : minWidth
+        ? { minWidth }
+        : undefined;
   const editInputStyle: CSSProperties | undefined =
     matchPreviewWidth && previewMetrics !== null
-      ? { width: `${Math.ceil(previewMetrics.visualWidth)}px` }
-      : undefined;
+      ? { minWidth, width: `${previewMetrics.visualWidth}px` }
+      : minWidth
+        ? { minWidth }
+        : undefined;
+  const previewStyle: CSSProperties | undefined = minWidth
+    ? { minWidth }
+    : undefined;
   const pendingAriaLabel =
     typeof pendingLabel === "string"
       ? pendingLabel
@@ -225,6 +238,7 @@ export const InlineEditableValue = <TValue = string | null>({
           disabled={disabled}
           onClick={beginMeasuredEdit}
           className={cn(!value && "text-text-3", previewClassName)}
+          style={previewStyle}
           truncate={previewTruncate}
         >
           {readContent}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type CSSProperties, useState } from "react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { useState } from "react";
 import { InlineEditableValue } from "./inline-editable-value";
 
 const validateText = (draft: string) => {
@@ -28,12 +28,18 @@ const StatefulText = ({
   multiline = false,
   type = "text",
   disabled = false,
+  matchPreviewWidth = false,
+  minWidth,
+  editControlClassName = "w-72 max-w-full",
   commit = async () => undefined,
 }: {
   initialValue?: string | null | undefined;
   multiline?: boolean | undefined;
   type?: string | undefined;
   disabled?: boolean | undefined;
+  matchPreviewWidth?: boolean | undefined;
+  minWidth?: CSSProperties["minWidth"] | undefined;
+  editControlClassName?: string | undefined;
   commit?: (value: string | null) => Promise<unknown>;
 }) => {
   const [value, setValue] = useState<string | null>(initialValue ?? null);
@@ -51,6 +57,8 @@ const StatefulText = ({
       type={type}
       multiline={multiline}
       disabled={disabled}
+      matchPreviewWidth={matchPreviewWidth}
+      minWidth={minWidth}
       pendingLabel="Saving..."
       validate={type === "email" ? validateEmail : validateText}
       commit={async (next) => {
@@ -58,7 +66,7 @@ const StatefulText = ({
         setValue(next);
       }}
       previewClassName="px-2 py-1 text-sm hover:bg-hover"
-      editControlClassName="w-72 max-w-full"
+      editControlClassName={editControlClassName}
       inputClassName="w-full"
     />
   );
@@ -107,9 +115,25 @@ export const Text: Story = {
 };
 
 export const Email: Story = {
+  render: () => <StatefulText initialValue="ada@example.com" type="email" />,
+};
+
+export const MinWidth: Story = {
   render: () => (
-    <StatefulText initialValue="ada@example.com" type="email" />
+    <StatefulText
+      initialValue="G"
+      matchPreviewWidth
+      minWidth="10rem"
+      editControlClassName="inline-flex max-w-full"
+    />
   ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Edit display name" });
+    await expect(trigger.getBoundingClientRect().width).toBeGreaterThan(150);
+    await userEvent.click(trigger);
+    const input = canvas.getByLabelText("Edit display name");
+    await expect(input.getBoundingClientRect().width).toBeGreaterThan(150);
+  },
 };
 
 export const Textarea: Story = {

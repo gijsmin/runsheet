@@ -13,8 +13,8 @@ import {
   AttendeeDetailOverviewPanel,
 } from "./attendee-detail-panels";
 import {
-  AttendeeDetailTabs,
   type AttendeeDetailTabDescriptor,
+  AttendeeDetailTabs,
 } from "./attendee-detail-tabs";
 import type {
   AttendeeDetailData,
@@ -95,16 +95,12 @@ export const AttendeeDetailPage = ({
           data-component="AttendeeDetailScrollBody"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted max-lg:overflow-visible max-lg:overscroll-auto"
         >
-          <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-lg:max-w-none max-lg:px-4 max-lg:pt-5 max-lg:pb-10">
-            <AttendeeDetailHeader
-              attendee={data.attendee}
-              editing={editing}
-            />
-            <AttendeeDetailTabs
-              tabs={tabs}
-              active={tab}
-              onSelect={selectTab}
-            />
+          <div
+            data-component="AttendeeDetailContent"
+            className="mx-auto max-w-280 px-8 pt-6.5 pb-10 max-lg:max-w-none max-lg:px-4 max-lg:pt-5"
+          >
+            <AttendeeDetailHeader attendee={data.attendee} editing={editing} />
+            <AttendeeDetailTabs tabs={tabs} active={tab} onSelect={selectTab} />
             {tab === "overview" ? (
               <AttendeeDetailOverviewPanel
                 data={data}

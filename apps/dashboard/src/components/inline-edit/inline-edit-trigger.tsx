@@ -1,6 +1,6 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import { PencilIcon } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 
 /**
  * Read-state affordance for an inline-editable field: a borderless button that
@@ -14,6 +14,7 @@ export const InlineEditTrigger = ({
   ariaLabel,
   onClick,
   className,
+  style,
   children,
   pencil = false,
   disabled = false,
@@ -23,6 +24,7 @@ export const InlineEditTrigger = ({
   ariaLabel: string;
   onClick: () => void;
   className?: string | undefined;
+  style?: CSSProperties | undefined;
   children: ReactNode;
   /** Reveal a pencil icon on hover/focus (omit when the row carries the cue). */
   pencil?: boolean;
@@ -35,6 +37,7 @@ export const InlineEditTrigger = ({
     aria-label={ariaLabel}
     disabled={disabled}
     onClick={onClick}
+    style={style}
     className={cn(
       "group/inline-edit flex min-w-0 items-center gap-1.5 rounded-md text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-soft disabled:pointer-events-none disabled:opacity-60",
       className,

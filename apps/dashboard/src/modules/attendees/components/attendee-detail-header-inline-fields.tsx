@@ -1,5 +1,6 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
+import { toast } from "sonner";
 import { InlineEditableValue } from "@/components/inline-edit";
 import { buildHeaderEmailPresentation } from "@/modules/attendees/lib/attendee-detail-header-model";
 import {
@@ -7,7 +8,6 @@ import {
   validateInlineEmail,
   validateInlineName,
 } from "@/modules/attendees/lib/inline-edit";
-import { toast } from "sonner";
 
 export const HeaderName = ({
   name,
@@ -93,14 +93,16 @@ export const HeaderEmail = ({
       onCommitError={(_, errorKey) =>
         toast.error(t(errorKey as TranslationKey))
       }
+      matchPreviewWidth
+      minWidth="10rem"
       previewTruncate={false}
-      className="-ml-1.5 min-w-0 flex-1"
+      refocusOnKeyboardExit={false}
+      className="-ml-1.5 inline-flex max-w-full"
       previewClassName={cn(
-        "px-1.5 py-0.5 text-xs leading-5 hover:bg-hover",
+        "h-7 items-start border border-transparent px-1.5 pt-1 pb-0 text-xs leading-5 hover:bg-hover",
         presentation.muted ? "text-text-3" : "text-text-2",
       )}
-      editControlClassName="w-full max-w-xl"
-      inputClassName="h-7 w-full rounded-md bg-surface-2 px-1.5 text-xs leading-5 shadow-none focus-visible:ring-2 aria-invalid:ring-2"
+      inputClassName="h-7 rounded-md bg-surface-2 px-1.5 text-xs leading-5 shadow-none focus-visible:ring-2 aria-invalid:ring-2 md:text-xs"
     />
   );
 };
