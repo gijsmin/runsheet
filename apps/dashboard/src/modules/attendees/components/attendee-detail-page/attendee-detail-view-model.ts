@@ -1,10 +1,16 @@
 import { translate } from "@runsheet/i18n";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
+import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
   getAttendeeStatusLabelKey,
   type AttendeeStatusLabelKey,
 } from "@/modules/attendees/lib/attendee-detail-status";
+import type {
+  CustomFieldValueEntry,
+  FieldValue,
+} from "@/modules/attendees/lib/attendee-form-model";
 import { isRenderedStatus } from "@/modules/attendees/lib/status-groups";
+import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 import type { IconName } from "./attendee-detail-page-icons";
 
 /* ----------------------------------------------------------- View-model types */
@@ -16,7 +22,12 @@ import type { IconName } from "./attendee-detail-page-icons";
 
 export type LifecycleTone = "pending" | "approved" | "declined" | "issued";
 
-export type DetailField = { key: string; value: string };
+export type DetailField = {
+  key: string;
+  value: string;
+  /** Custom field id — present for real, editable rows (omitted in the sample). */
+  fieldId?: string;
+};
 
 export type ItemCategory = "credential" | "vehicle" | "fb";
 
@@ -89,6 +100,25 @@ export type AttendeeDetailData = {
   history: HistoryEntry[];
 };
 
+/**
+ * Optional editing capability injected by the route container (absent in
+ * Storybook → the page renders read-only). Carries the full active-field set +
+ * stored values so a single inline commit can rebuild the value set, plus the
+ * save/approve/decline handlers.
+ */
+export type AttendeeDetailEditing = {
+  canEditFields: boolean;
+  activeFields: readonly CustomFieldRecord[];
+  storedById: ReadonlyMap<string, FieldValue>;
+  onSaveName: (value: string) => Promise<unknown>;
+  onSaveEmail: (value: string | null) => Promise<unknown>;
+  onSaveCustomFields: (entries: CustomFieldValueEntry[]) => Promise<unknown>;
+  canApprove: boolean;
+  canDecline: boolean;
+  onApprove: () => Promise<unknown>;
+  onDecline: () => Promise<unknown>;
+};
+
 /* ------------------------------------------------------------- Adapter inputs */
 
 type ViewerLike = {
@@ -101,6 +131,10 @@ export type AttendeeDetailViewModelInput = {
   record: AttendeeDetailRecord;
   event: { name: string; timezone: string };
   viewer: ViewerLike;
+  /** The attendee's guestlist active custom fields (sorted) — drives the detail rows. */
+  activeFields: readonly CustomFieldRecord[];
+  /** Stored value per active field id (filled or empty). */
+  storedById: ReadonlyMap<string, FieldValue>;
 };
 
 /* ----------------------------------------------------------------- Formatters */
@@ -153,72 +187,31 @@ const statusLabel = (status: string): string => {
   return status;
 };
 
-/* ----------------------------------------------------- Custom-field formatting */
-
-type CustomFieldValue = AttendeeDetailRecord["customFieldValues"][number];
-type CustomField = CustomFieldValue["customField"];
-
-const optionLabel = (
-  options: CustomField["options"],
-  value: string,
-): string => {
-  if (!Array.isArray(options)) return value;
-  for (const option of options) {
-    if (
-      option &&
-      typeof option === "object" &&
-      "value" in option &&
-      option.value === value &&
-      "label" in option &&
-      typeof option.label === "string"
-    ) {
-      return option.label;
-    }
-  }
-  return value;
-};
-
-/** Renders a stored custom-field value as display text for the details rows. */
-export const formatCustomFieldValue = (
-  value: unknown,
-  field: CustomField,
-  timeZone: string,
-): string => {
-  if (value === null || value === undefined || value === "") return "—";
-  if (field.type === "CHECKBOX") return value ? "Yes" : "No";
-  if (field.type === "MULTI_SELECT" && Array.isArray(value)) {
-    const labels = value
-      .filter((entry): entry is string => typeof entry === "string")
-      .map((entry) => optionLabel(field.options, entry));
-    return labels.length > 0 ? labels.join(", ") : "—";
-  }
-  if (field.type === "SELECT" && typeof value === "string") {
-    return optionLabel(field.options, value);
-  }
-  if (field.type === "DATE" && typeof value === "string") {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? value : shortDate(value, timeZone);
-  }
-  return String(value);
-};
-
 /* --------------------------------------------------------------- Sub-mappers */
 
-/** Active custom-field values for the attendee's guestlist, in sort order. */
-const orderedActiveFields = (
-  record: AttendeeDetailRecord,
-): CustomFieldValue[] =>
-  record.customFieldValues
-    .filter((entry) => entry.customField.status === "ACTIVE")
-    .slice()
-    .sort((a, b) => a.customField.sortOrder - b.customField.sortOrder);
+const CUSTOM_FIELD_DISPLAY_LABELS = {
+  checkboxYes: "Yes",
+  multiSelectSeparator: ", ",
+};
 
-const toDetailField = (
-  entry: CustomFieldValue,
-  timeZone: string,
+/**
+ * One detail row for an active guestlist field — filled or empty. The display
+ * value reuses the shared `formatCustomFieldDisplay`; an empty value shows "—"
+ * in read-only mode (the editable row shows its own placeholder). `fieldId`
+ * links the row to its inline editor.
+ */
+const toDetailRow = (
+  field: CustomFieldRecord,
+  storedById: ReadonlyMap<string, FieldValue>,
 ): DetailField => ({
-  key: entry.customField.label,
-  value: formatCustomFieldValue(entry.value, entry.customField, timeZone),
+  key: field.label,
+  value:
+    formatCustomFieldDisplay(
+      field,
+      storedById.get(field.id) ?? null,
+      CUSTOM_FIELD_DISPLAY_LABELS,
+    ) || "—",
+  fieldId: field.id,
 });
 
 const mapRelated = (record: AttendeeDetailRecord): RelatedAttendee[] =>
@@ -310,9 +303,10 @@ export const mapAttendeeDetailToViewModel = ({
   record,
   event,
   viewer,
+  activeFields,
+  storedById,
 }: AttendeeDetailViewModelInput): AttendeeDetailData => {
   const tz = event.timezone;
-  const activeFields = orderedActiveFields(record);
   const assignedItems = mapAssignedItems(record);
   const notes = mapNotes(record, tz);
 
@@ -330,11 +324,11 @@ export const mapAttendeeDetailToViewModel = ({
       statusLabel: statusLabel(record.status),
     },
     details: activeFields
-      .filter((entry) => entry.customField.sticky)
-      .map((entry) => toDetailField(entry, tz)),
+      .filter((field) => field.sticky)
+      .map((field) => toDetailRow(field, storedById)),
     detailsOverflow: activeFields
-      .filter((entry) => !entry.customField.sticky)
-      .map((entry) => toDetailField(entry, tz)),
+      .filter((field) => !field.sticky)
+      .map((field) => toDetailRow(field, storedById)),
     assignedItems,
     summary: mapSummary(record, tz, assignedItems.length, notes.length),
     related: mapRelated(record),

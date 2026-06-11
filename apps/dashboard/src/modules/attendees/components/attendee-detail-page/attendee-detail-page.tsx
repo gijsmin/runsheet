@@ -1,8 +1,19 @@
+import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
-import { useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
+import { toast } from "sonner";
+import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import {
+  InlineEditTrigger,
+  useInlineEdit,
+} from "@/modules/attendees/components/inline-editable-field";
+import { validateInlineName } from "@/modules/attendees/lib/inline-edit";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
+import { HeaderEmail } from "@/modules/attendees/components/attendee-detail-header-inline-fields";
 import {
   AssignedItemRow,
+  AuditTimeline,
   Block,
   BlockHeader,
   Btn,
@@ -12,14 +23,16 @@ import {
   SecLink,
   StatusPill,
   Surface,
-  AuditTimeline,
 } from "./attendee-detail-page-blocks";
-import { Icon } from "./attendee-detail-page-icons";
+import { Icon, type IconName } from "./attendee-detail-page-icons";
+import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
 import type {
   AttendeeDetailData,
+  AttendeeDetailEditing,
+  DetailField,
   LifecycleTone,
 } from "./attendee-detail-view-model";
-import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
+import { EditableDetailRow } from "./editable-detail-row";
 
 /** Full-page detail tab id (canonical type lives in `attendee-routes`). */
 export type TabId = AttendeeDetailTab;
@@ -124,37 +137,207 @@ const ContextBar = ({
 
 /* --------------------------------------------------------------------- Header */
 
-const Header = ({ attendee }: { attendee: AttendeeDetailData["attendee"] }) => (
-  <header className="flex items-start gap-3.5">
-    <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-semibold text-foreground text-xl leading-tight tracking-tight">
-          {attendee.name}
-        </h1>
-        <span className="rounded-md border border-border-3 bg-card px-1.75 py-0.5 font-mono text-or text-text-2">
-          {attendee.displayId}
-        </span>
-        <StatusPill tone={attendee.status} label={attendee.statusLabel} />
+/** Inline-editable H1 name (reuses the shared inline-edit hook + validator). */
+const EditableName = ({
+  name,
+  onSave,
+}: {
+  name: string;
+  onSave: (value: string) => Promise<unknown>;
+}) => {
+  const t = useTranslation();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const {
+    state,
+    beginEdit,
+    cancel,
+    change,
+    commitNow,
+    pending,
+    requestRefocus,
+  } = useInlineEdit<string, string>({
+    value: name,
+    triggerRef,
+    toDraft: () => name,
+    validate: validateInlineName,
+    equals: (next, base) => next.trim() === base.trim(),
+    commit: onSave,
+  });
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      requestRefocus();
+      commitNow(state.draft);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      requestRefocus();
+      cancel();
+    }
+  };
+
+  if (state.mode === "edit") {
+    return (
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <Input
+          autoFocus
+          aria-label={t("attendees.fields.name")}
+          aria-invalid={state.errorKey !== null}
+          disabled={pending}
+          value={state.draft}
+          className="-ml-1.5 h-8 w-full max-w-sm border-0 bg-surface-2 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-tight shadow-none"
+          onChange={(event) => change(event.currentTarget.value)}
+          onBlur={() => commitNow(state.draft)}
+          onKeyDown={onKeyDown}
+        />
+        {state.errorKey ? (
+          <span role="alert" className="text-destructive text-xs">
+            {t(state.errorKey as TranslationKey)}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+
+  // No pencil: the hover fill is the affordance. `-mx-1.5` offsets the padding
+  // both sides so the name aligns like the static H1 and the status badge keeps
+  // its natural gap (a reserved pencil slot was pushing the badge away).
+  return (
+    <h1 className="min-w-0">
+      <InlineEditTrigger
+        ref={triggerRef}
+        ariaLabel={t("common.inlineEdit.editField", { field: name })}
+        onClick={beginEdit}
+        className="-mx-1.5 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-tight hover:bg-hover"
+      >
+        {name}
+      </InlineEditTrigger>
+    </h1>
+  );
+};
+
+/** Approve/Decline — only while the attendee still needs a decision. */
+const DecisionButtons = ({
+  editing,
+  status,
+  variant,
+}: {
+  editing: AttendeeDetailEditing;
+  status: LifecycleTone;
+  variant: "header" | "mobile";
+}) => {
+  const t = useTranslation();
+  const [pending, setPending] = useState<"approve" | "decline" | null>(null);
+
+  if (status !== "pending") return null;
+  if (!editing.canApprove && !editing.canDecline) return null;
+
+  const run = (
+    kind: "approve" | "decline",
+    action: () => Promise<unknown>,
+    successMessage: string,
+  ) => {
+    setPending(kind);
+    void action()
+      .then(() => toast.success(successMessage))
+      .catch((error) =>
+        toast.error(t(getSafeAppErrorMessageKey(coerceAppError(error)))),
+      )
+      .finally(() => setPending(null));
+  };
+
+  const fill = variant === "mobile" ? "flex-1" : undefined;
+  const busy = pending !== null;
+
+  return (
+    <>
+      {editing.canApprove ? (
+        <Btn
+          variant="primary"
+          icon="ic-check"
+          className={fill}
+          disabled={busy}
+          onClick={() => run("approve", editing.onApprove, "Attendee approved")}
+        >
+          Approve
+        </Btn>
+      ) : null}
+      {editing.canDecline ? (
+        <Btn
+          icon="ic-x"
+          className={fill}
+          disabled={busy}
+          onClick={() => run("decline", editing.onDecline, "Attendee declined")}
+        >
+          Decline
+        </Btn>
+      ) : null}
+    </>
+  );
+};
+
+const Header = ({
+  attendee,
+  editing,
+}: {
+  attendee: AttendeeDetailData["attendee"];
+  editing?: AttendeeDetailEditing | undefined;
+}) => {
+  const canEdit = editing?.canEditFields ?? false;
+  return (
+    <header className="flex items-start gap-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && editing ? (
+            <EditableName name={attendee.name} onSave={editing.onSaveName} />
+          ) : (
+            <h1 className="font-semibold text-foreground text-xl leading-tight tracking-tight">
+              {attendee.name}
+            </h1>
+          )}
+          <span className="rounded-md border border-border-3 bg-card px-1.75 py-0.5 font-mono text-or text-text-2">
+            {attendee.displayId}
+          </span>
+          <StatusPill tone={attendee.status} label={attendee.statusLabel} />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-text-2 text-xs">
+            <Icon name="ic-mail" size={14} className="shrink-0 text-text-4" />
+            {canEdit && editing ? (
+              <HeaderEmail
+                email={attendee.email || null}
+                canEdit
+                onSave={editing.onSaveEmail}
+              />
+            ) : (
+              <span className="whitespace-nowrap">{attendee.email}</span>
+            )}
+          </span>
+        </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-text-2 text-xs whitespace-nowrap">
-          <Icon name="ic-mail" size={14} className="text-text-4" />
-          {attendee.email}
-        </span>
+      <div className="flex shrink-0 items-center gap-1.5 max-[900px]:hidden">
+        {editing ? (
+          <DecisionButtons
+            editing={editing}
+            status={attendee.status}
+            variant="header"
+          />
+        ) : (
+          <>
+            <Btn variant="primary" icon="ic-check">
+              Approve
+            </Btn>
+            <Btn icon="ic-x">Decline</Btn>
+          </>
+        )}
+        <Btn icon="ic-plus">Assign item</Btn>
+        <Btn size="icon" aria-label="More">
+          <Icon name="ic-dots" size={15} className="text-text-2" />
+        </Btn>
       </div>
-    </div>
-    <div className="flex shrink-0 items-center gap-1.5 max-[900px]:hidden">
-      <Btn variant="primary" icon="ic-check">
-        Approve
-      </Btn>
-      <Btn icon="ic-x">Decline</Btn>
-      <Btn icon="ic-plus">Assign item</Btn>
-      <Btn size="icon" aria-label="More">
-        <Icon name="ic-dots" size={15} className="text-text-2" />
-      </Btn>
-    </div>
-  </header>
-);
+    </header>
+  );
+};
 
 /* ----------------------------------------------------------------------- Tabs */
 
@@ -197,26 +380,56 @@ const Tabs = ({
 
 /* --------------------------------------------------------------- Overview parts */
 
+/** A detail row: inline-editable when the field resolves in the editing set. */
+const DetailRow = ({
+  field,
+  editing,
+}: {
+  field: DetailField;
+  editing?: AttendeeDetailEditing | undefined;
+}) => {
+  const customField =
+    editing && field.fieldId
+      ? editing.activeFields.find((entry) => entry.id === field.fieldId)
+      : undefined;
+  if (editing && customField) {
+    return (
+      <EditableDetailRow
+        label={field.key}
+        field={customField}
+        value={editing.storedById.get(customField.id) ?? null}
+        activeFields={editing.activeFields}
+        storedById={editing.storedById}
+        onCommit={editing.onSaveCustomFields}
+        readOnly={!editing.canEditFields}
+      />
+    );
+  }
+  return <PropRow field={field} />;
+};
+
 const DetailsSection = ({
   data,
   expanded,
   onToggle,
+  editing,
   className,
 }: {
   data: AttendeeDetailData;
   expanded: boolean;
   onToggle: () => void;
+  editing?: AttendeeDetailEditing | undefined;
   className?: string;
 }) => (
   <section className={className}>
     <BlockHeader title="Attendee details" />
     <Surface>
       {data.details.map((field) => (
-        <PropRow key={field.key} field={field} />
+        <DetailRow key={field.key} field={field} editing={editing} />
       ))}
       {expanded
         ? data.detailsOverflow.map((field) => (
-            <PropRow key={field.key} field={field} />
+            <DetailRow key={field.key} field={field} editing={editing} />
           ))
         : null}
       {data.detailsOverflow.length > 0 ? (
@@ -240,6 +453,31 @@ const DetailsSection = ({
   </section>
 );
 
+/**
+ * Empty-state card: a muted "No X" line with the section's add action on the
+ * right (the add button moves here from the header when the section is empty).
+ */
+const EmptyState = ({
+  label,
+  actionLabel,
+  icon = "ic-plus",
+  onAction,
+}: {
+  label: string;
+  actionLabel: string;
+  icon?: IconName;
+  onAction?: (() => void) | undefined;
+}) => (
+  <Surface>
+    <div className="flex items-center justify-between gap-3 px-3.5 py-3.5">
+      <span className="text-text-3 text-xs">{label}</span>
+      <Btn size="sm" icon={icon} onClick={onAction}>
+        {actionLabel}
+      </Btn>
+    </div>
+  </Surface>
+);
+
 const AssignedItemsSection = ({
   data,
   withSummaryLine,
@@ -250,6 +488,7 @@ const AssignedItemsSection = ({
   className?: string;
 }) => {
   const items = data.assignedItems;
+  const isEmpty = items.length === 0;
   const approved = items.filter((item) => item.status === "approved").length;
   const issued = items.filter((item) => item.status === "issued").length;
   const pending = items.filter((item) => item.status === "pending").length;
@@ -257,24 +496,32 @@ const AssignedItemsSection = ({
     <section className={className}>
       <BlockHeader
         title="Assigned items"
-        count={items.length}
+        count={items.length || undefined}
         action={
-          <Btn size="sm" icon="ic-plus">
-            Assign item
-          </Btn>
+          isEmpty ? undefined : (
+            <Btn size="sm" icon="ic-plus">
+              Assign item
+            </Btn>
+          )
         }
       />
-      {withSummaryLine ? (
-        <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-          {items.length} assigned · {approved} approved · {issued} issued ·{" "}
-          {pending} pending
-        </div>
-      ) : null}
-      <Surface>
-        {items.map((item) => (
-          <AssignedItemRow key={item.id} item={item} />
-        ))}
-      </Surface>
+      {isEmpty ? (
+        <EmptyState label="No assigned items" actionLabel="Assign item" />
+      ) : (
+        <>
+          {withSummaryLine ? (
+            <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
+              {items.length} assigned · {approved} approved · {issued} issued ·{" "}
+              {pending} pending
+            </div>
+          ) : null}
+          <Surface>
+            {items.map((item) => (
+              <AssignedItemRow key={item.id} item={item} />
+            ))}
+          </Surface>
+        </>
+      )}
     </section>
   );
 };
@@ -290,18 +537,26 @@ const LatestNoteSection = ({
 }) => (
   <section className={className}>
     <BlockHeader title="Latest note" />
-    <Surface>
-      <button
-        type="button"
-        onClick={onAddNote}
-        className="flex w-full items-center gap-2.5 px-3.5 py-3 text-left"
-      >
-        <NoteAvatar initials={data.user.initials} className="size-5.5" />
-        <span className="text-text-4 text-xs">Add internal note…</span>
-      </button>
-      {data.notes[0] ? <NoteItem note={data.notes[0]} /> : null}
-      <SecLink>View all notes</SecLink>
-    </Surface>
+    {data.notes.length === 0 ? (
+      <EmptyState
+        label="No notes"
+        actionLabel="Add note"
+        onAction={onAddNote}
+      />
+    ) : (
+      <Surface>
+        <button
+          type="button"
+          onClick={onAddNote}
+          className="flex w-full items-center gap-2.5 px-3.5 py-3 text-left"
+        >
+          <NoteAvatar initials={data.user.initials} className="size-5.5" />
+          <span className="text-text-4 text-xs">Add internal note…</span>
+        </button>
+        {data.notes[0] ? <NoteItem note={data.notes[0]} /> : null}
+        <SecLink>View all notes</SecLink>
+      </Surface>
+    )}
   </section>
 );
 
@@ -345,38 +600,51 @@ const RelatedSection = ({
 }: {
   data: AttendeeDetailData;
   className?: string;
-}) => (
-  <section className={className}>
-    <BlockHeader
-      title="Related attendees"
-      count={data.related.length}
-      action={
-        <Btn size="sm" icon="ic-user-plus">
-          Add
-        </Btn>
-      }
-    />
-    <Surface>
-      {data.related.map((related) => (
-        <div
-          key={related.id}
-          className="grid grid-cols-[1fr_14px] items-center gap-2.5 px-3.5 py-2.25 [&+&]:border-border-1 [&+&]:border-t"
-        >
-          <div className="min-w-0">
-            <div className="truncate font-medium text-foreground">
-              {related.name}
+}) => {
+  const isEmpty = data.related.length === 0;
+  return (
+    <section className={className}>
+      <BlockHeader
+        title="Related attendees"
+        count={data.related.length || undefined}
+        action={
+          isEmpty ? undefined : (
+            <Btn size="sm" icon="ic-user-plus">
+              Add
+            </Btn>
+          )
+        }
+      />
+      {isEmpty ? (
+        <EmptyState
+          label="No related attendees"
+          actionLabel="Add"
+          icon="ic-user-plus"
+        />
+      ) : (
+        <Surface>
+          {data.related.map((related) => (
+            <div
+              key={related.id}
+              className="grid grid-cols-[1fr_14px] items-center gap-2.5 px-3.5 py-2.25 [&+&]:border-border-1 [&+&]:border-t"
+            >
+              <div className="min-w-0">
+                <div className="truncate font-medium text-foreground">
+                  {related.name}
+                </div>
+                <div className="mt-0.5 truncate text-or text-text-3">
+                  <span className="text-text-2">{related.relation}</span> ·{" "}
+                  {related.meta.join(" · ")}
+                </div>
+              </div>
+              <Icon name="ic-chev" size={13} className="text-text-4" />
             </div>
-            <div className="mt-0.5 truncate text-or text-text-3">
-              <span className="text-text-2">{related.relation}</span> ·{" "}
-              {related.meta.join(" · ")}
-            </div>
-          </div>
-          <Icon name="ic-chev" size={13} className="text-text-4" />
-        </div>
-      ))}
-    </Surface>
-  </section>
-);
+          ))}
+        </Surface>
+      )}
+    </section>
+  );
+};
 
 const LatestHistorySection = ({
   data,
@@ -405,11 +673,13 @@ const OverviewPanel = ({
   expanded,
   onToggleFields,
   onAddNote,
+  editing,
 }: {
   data: AttendeeDetailData;
   expanded: boolean;
   onToggleFields: () => void;
   onAddNote: () => void;
+  editing?: AttendeeDetailEditing | undefined;
 }) => (
   <div className="mt-5 grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-[1080px]:grid-cols-1 max-[1080px]:gap-6.5 max-[900px]:flex max-[900px]:flex-col max-[900px]:gap-5">
     <div className="flex min-w-0 flex-col gap-7 max-[900px]:contents">
@@ -417,6 +687,7 @@ const OverviewPanel = ({
         data={data}
         expanded={expanded}
         onToggle={onToggleFields}
+        editing={editing}
         className="max-[900px]:order-1"
       />
       <AssignedItemsSection data={data} className="max-[900px]:order-2" />
@@ -442,17 +713,24 @@ const ItemsPanel = ({ data }: { data: AttendeeDetailData }) => (
 
 const NotesPanel = ({ data }: { data: AttendeeDetailData }) => (
   <div className="mt-6 max-w-230">
-    <Block title="Notes" count={data.notes.length}>
-      <div className="p-3.5">
-        <div className="grid grid-cols-[26px_1fr] items-start gap-2.5">
-          <NoteAvatar initials={data.user.initials} className="size-6.5" />
-          <div className="min-h-9.5 rounded-lg border border-border-2 bg-muted px-2.5 py-2 text-text-4">
-            Add internal note…
+    {data.notes.length === 0 ? (
+      <section>
+        <BlockHeader title="Notes" />
+        <EmptyState label="No notes" actionLabel="Add note" />
+      </section>
+    ) : (
+      <Block title="Notes" count={data.notes.length}>
+        <div className="p-3.5">
+          <div className="grid grid-cols-[26px_1fr] items-start gap-2.5">
+            <NoteAvatar initials={data.user.initials} className="size-6.5" />
+            <div className="min-h-9.5 rounded-lg border border-border-2 bg-muted px-2.5 py-2 text-text-4">
+              Add internal note…
+            </div>
           </div>
         </div>
-      </div>
-      {data.notes[0] ? <NoteItem note={data.notes[0]} /> : null}
-    </Block>
+        {data.notes[0] ? <NoteItem note={data.notes[0]} /> : null}
+      </Block>
+    )}
   </div>
 );
 
@@ -464,19 +742,31 @@ const HistoryPanel = ({ data }: { data: AttendeeDetailData }) => (
   </div>
 );
 
-const MobileActions = () => (
+const MobileActions = ({
+  editing,
+  status,
+}: {
+  editing?: AttendeeDetailEditing | undefined;
+  status: LifecycleTone;
+}) => (
   <div
     className="hidden items-center gap-2 border-border-2 border-t bg-card px-3.5 py-2.5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-30 max-[900px]:flex"
     style={{
       paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))",
     }}
   >
-    <Btn variant="primary" icon="ic-check" className="flex-1">
-      Approve
-    </Btn>
-    <Btn icon="ic-x" className="flex-1">
-      Decline
-    </Btn>
+    {editing ? (
+      <DecisionButtons editing={editing} status={status} variant="mobile" />
+    ) : (
+      <>
+        <Btn variant="primary" icon="ic-check" className="flex-1">
+          Approve
+        </Btn>
+        <Btn icon="ic-x" className="flex-1">
+          Decline
+        </Btn>
+      </>
+    )}
     <Btn size="icon" aria-label="More">
       <Icon name="ic-dots" size={15} className="text-text-2" />
     </Btn>
@@ -505,6 +795,19 @@ export type AttendeeDetailPageProps = {
    * button. Ignored in standalone, which toggles the replica sidebar instead.
    */
   onRequestMenu?: (() => void) | undefined;
+  /**
+   * Editing capability injected by the route container (absent in Storybook →
+   * the page is read-only). Enables inline name/email/field edits + the
+   * Approve/Decline actions.
+   */
+  editing?: AttendeeDetailEditing | undefined;
+  /**
+   * Initial state of the attendee-details "show more/fewer fields" toggle.
+   * Defaults to `true` (expanded) so Storybook matches the reference screenshot;
+   * the app passes `false` to show sticky fields with the rest behind "Show N
+   * more fields".
+   */
+  defaultFieldsExpanded?: boolean | undefined;
 };
 
 /**
@@ -523,11 +826,13 @@ export const AttendeeDetailPage = ({
   onTabChange,
   chrome = "standalone",
   onRequestMenu,
+  editing,
+  defaultFieldsExpanded = true,
 }: AttendeeDetailPageProps) => {
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
-  // Default to expanded so the page matches the reference screenshot (all
-  // attendee-detail fields visible). The toggle still collapses.
-  const [expanded, setExpanded] = useState(true);
+  // Storybook defaults to expanded (matches the reference screenshot); the app
+  // passes `false` so the overview shows sticky fields + "Show N more fields".
+  const [expanded, setExpanded] = useState(defaultFieldsExpanded);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const tab = activeTab ?? internalTab;
@@ -563,7 +868,7 @@ export const AttendeeDetailPage = ({
         />
         <div className="min-h-0 flex-1 bg-muted">
           <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-[900px]:max-w-none max-[900px]:px-4 max-[900px]:pt-5 max-[900px]:pb-10">
-            <Header attendee={data.attendee} />
+            <Header attendee={data.attendee} editing={editing} />
             <Tabs tabs={tabs} active={tab} onSelect={selectTab} />
             {tab === "overview" ? (
               <OverviewPanel
@@ -571,6 +876,7 @@ export const AttendeeDetailPage = ({
                 expanded={expanded}
                 onToggleFields={() => setExpanded((value) => !value)}
                 onAddNote={() => selectTab("notes")}
+                editing={editing}
               />
             ) : null}
             {tab === "items" ? <ItemsPanel data={data} /> : null}
@@ -579,7 +885,7 @@ export const AttendeeDetailPage = ({
           </div>
         </div>
       </div>
-      <MobileActions />
+      <MobileActions editing={editing} status={data.attendee.status} />
     </main>
   );
 

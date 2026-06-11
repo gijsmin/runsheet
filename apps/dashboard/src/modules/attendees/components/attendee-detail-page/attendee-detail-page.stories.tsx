@@ -3,6 +3,14 @@ import { expect } from "storybook/test";
 import { AttendeeDetailPage } from "./attendee-detail-page";
 import { ATTENDEE_DETAIL_SAMPLE } from "./attendee-detail-page-sample-data";
 
+/** Sample with no items / notes / related — exercises the empty-state cards. */
+const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  assignedItems: [],
+  notes: [],
+  related: [],
+};
+
 /**
  * Full-page, static design replica of the approved attendee-detail reference
  * (docs/designs/attendees/detail/attendee-detail.png / .mobile.png). Renders
@@ -92,5 +100,38 @@ export const HistoryTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Attendee record created")).toBeVisible();
+  },
+};
+
+/**
+ * Overview with empty items / notes / related: each section drops its header
+ * add button and renders the empty-state card (muted label + add button) in
+ * place of the list.
+ */
+export const EmptySections: Story = {
+  args: { data: EMPTY_SECTIONS_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No assigned items")).toBeVisible();
+    await expect(canvas.getByText("No notes")).toBeVisible();
+    await expect(canvas.getByText("No related attendees")).toBeVisible();
+    // The add action lives in the card (these labels are unique to the cards;
+    // the page header keeps its own "Assign item" quick action).
+    await expect(
+      canvas.getByRole("button", { name: "Add note" }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Add" })).toBeVisible();
+  },
+};
+
+/** Notes tab with no notes — empty-state card replaces the composer. */
+export const EmptyNotesTab: Story = {
+  args: { data: EMPTY_SECTIONS_SAMPLE, defaultTab: "notes" },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No notes")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Add note" }),
+    ).toBeVisible();
   },
 };

@@ -1,9 +1,11 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
-import { PencilIcon } from "lucide-react";
 import { type KeyboardEvent, useId, useRef } from "react";
-import { useInlineEdit } from "@/modules/attendees/components/inline-editable-field";
+import {
+  InlineEditTrigger,
+  useInlineEdit,
+} from "@/modules/attendees/components/inline-editable-field";
 import { buildHeaderEmailPresentation } from "@/modules/attendees/lib/attendee-detail-header-model";
 import {
   inlineTextValueEquals,
@@ -93,16 +95,15 @@ export const HeaderName = ({
 
   return (
     <h2 className={headingClass}>
-      <button
+      <InlineEditTrigger
         ref={triggerRef}
-        type="button"
-        aria-label={editLabel}
+        ariaLabel={editLabel}
         onClick={beginEdit}
-        className="group/header-edit -mx-1 flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-soft"
+        className="-mx-1 w-full px-1 py-0.5 hover:bg-hover"
+        pencil
       >
-        <span className="min-w-0 truncate">{name}</span>
-        <HeaderEditPencil />
-      </button>
+        {name}
+      </InlineEditTrigger>
     </h2>
   );
 };
@@ -196,25 +197,17 @@ export const HeaderEmail = ({
   }
 
   return (
-    <button
+    <InlineEditTrigger
       ref={triggerRef}
-      type="button"
-      aria-label={editLabel}
+      ariaLabel={editLabel}
       onClick={beginEdit}
       className={cn(
-        "group/header-edit -mx-1 flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[12.5px] leading-5 outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-soft",
+        "-mx-1 w-full px-1 py-0.5 text-[12.5px] leading-5 hover:bg-hover",
         presentation.muted ? "text-text-3" : "text-text-2",
       )}
+      pencil
     >
-      <span className="min-w-0 truncate">{presentation.label}</span>
-      <HeaderEditPencil />
-    </button>
+      {presentation.label}
+    </InlineEditTrigger>
   );
 };
-
-const HeaderEditPencil = () => (
-  <PencilIcon
-    className="size-3 shrink-0 text-text-3 opacity-0 transition-opacity group-hover/header-edit:opacity-100 group-focus-visible/header-edit:opacity-100"
-    aria-hidden="true"
-  />
-);

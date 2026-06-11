@@ -1,6 +1,7 @@
 import { useSidebar } from "@runsheet/ui/components/ui/sidebar";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
   ALL_GUESTLISTS_SLUG,
@@ -9,6 +10,7 @@ import {
   type AttendeeDetailTab,
   getAttendeeDetailTabSegment,
 } from "@/modules/attendees/lib/attendee-routes";
+import { useActiveEvent } from "@/modules/events/context/event-context";
 import {
   AttendeeDetailPage,
   type AttendeeDetailListContext,
@@ -17,6 +19,7 @@ import {
   AttendeeDetailMessage,
   AttendeeDetailSkeleton,
 } from "./attendee-detail-states";
+import type { AttendeeDetailEditing } from "./attendee-detail-view-model";
 import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
 
 const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
@@ -53,6 +56,8 @@ export const AttendeeDetailRoutePage = ({
   };
   const navigate = useNavigate();
   const { setOpenMobile } = useSidebar();
+  const { event } = useActiveEvent();
+  const mutations = useAttendeeMutations(event.id);
   const model = useAttendeeDetailPageModel({ attendeeId });
 
   const listContext = useMemo<AttendeeDetailListContext>(
@@ -101,6 +106,27 @@ export const AttendeeDetailRoutePage = ({
     );
   }
 
+  const edit = model.edit;
+  const editing: AttendeeDetailEditing | undefined = edit
+    ? {
+        canEditFields: edit.canEditFields,
+        activeFields: edit.activeFields,
+        storedById: edit.storedById,
+        onSaveName: (value) =>
+          mutations.updateAttendee(edit.attendeeId, { name: value }),
+        onSaveEmail: (value) =>
+          mutations.updateAttendee(edit.attendeeId, { email: value }),
+        onSaveCustomFields: (entries) =>
+          mutations.setAttendeeCustomFieldValues(edit.attendeeId, {
+            values: entries,
+          }),
+        canApprove: edit.canApprove,
+        canDecline: edit.canDecline,
+        onApprove: () => mutations.approveAttendee(edit.attendeeId),
+        onDecline: () => mutations.declineAttendee(edit.attendeeId),
+      }
+    : undefined;
+
   return (
     <AttendeeDetailPage
       data={data}
@@ -121,6 +147,8 @@ export const AttendeeDetailRoutePage = ({
         });
       }}
       onRequestMenu={() => setOpenMobile(true)}
+      editing={editing}
+      defaultFieldsExpanded={false}
     />
   );
 };

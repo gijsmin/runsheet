@@ -1,20 +1,58 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
+import type { FieldValue } from "@/modules/attendees/lib/attendee-form-model";
+import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 import { mapAttendeeDetailToViewModel } from "./attendee-detail-view-model";
 
 // Deterministic, init-free i18n: statusLabel returns the key.
 vi.mock("@runsheet/i18n", () => ({ translate: (key: string) => key }));
 
-const field = (over: Record<string, unknown>) => ({
-  id: `f-${String(over.label)}`,
-  label: "Field",
-  type: "TEXT",
-  sticky: false,
-  sortOrder: 0,
-  status: "ACTIVE",
-  options: null,
-  ...over,
-});
+const field = (over: Partial<CustomFieldRecord>): CustomFieldRecord =>
+  ({
+    id: `f-${String(over.label)}`,
+    label: "Field",
+    type: "TEXT",
+    required: false,
+    sticky: false,
+    sortOrder: 0,
+    status: "ACTIVE",
+    options: null,
+    description: null,
+    defaultValue: null,
+    ...over,
+  }) as unknown as CustomFieldRecord;
+
+// The attendee's guestlist active fields (sorted) — drive the detail rows.
+const ACTIVE_FIELDS: CustomFieldRecord[] = [
+  field({ label: "Company", type: "TEXT", sticky: true, sortOrder: 1 }),
+  field({
+    label: "Tier",
+    type: "SELECT",
+    sticky: true,
+    sortOrder: 2,
+    options: [{ value: "vip", label: "VIP" }],
+  }),
+  field({
+    label: "Zones",
+    type: "MULTI_SELECT",
+    sticky: false,
+    sortOrder: 3,
+    options: [
+      { value: "a", label: "Stage" },
+      { value: "b", label: "Backstage" },
+    ],
+  }),
+  field({ label: "VIP?", type: "CHECKBOX", sticky: false, sortOrder: 4 }),
+  field({ label: "Empty", type: "TEXT", sticky: false, sortOrder: 5 }),
+];
+
+const STORED_BY_ID = new Map<string, FieldValue>([
+  ["f-Company", "Harder Agency"],
+  ["f-Tier", "vip"],
+  ["f-Zones", ["a", "b"]],
+  ["f-VIP?", true],
+  ["f-Empty", null],
+]);
 
 const RECORD = {
   id: "uuid-1",
@@ -35,74 +73,7 @@ const RECORD = {
     codePrefix: "CRW",
     status: "ACTIVE",
   },
-  customFieldValues: [
-    {
-      id: "v1",
-      value: "Harder Agency",
-      customField: field({
-        label: "Company",
-        type: "TEXT",
-        sticky: true,
-        sortOrder: 1,
-      }),
-    },
-    {
-      id: "v2",
-      value: "vip",
-      customField: field({
-        label: "Tier",
-        type: "SELECT",
-        sticky: true,
-        sortOrder: 2,
-        options: [{ value: "vip", label: "VIP" }],
-      }),
-    },
-    {
-      id: "v3",
-      value: ["a", "b"],
-      customField: field({
-        label: "Zones",
-        type: "MULTI_SELECT",
-        sticky: false,
-        sortOrder: 3,
-        options: [
-          { value: "a", label: "Stage" },
-          { value: "b", label: "Backstage" },
-        ],
-      }),
-    },
-    {
-      id: "v4",
-      value: true,
-      customField: field({
-        label: "VIP?",
-        type: "CHECKBOX",
-        sticky: false,
-        sortOrder: 4,
-      }),
-    },
-    {
-      id: "v5",
-      value: null,
-      customField: field({
-        label: "Empty",
-        type: "TEXT",
-        sticky: false,
-        sortOrder: 5,
-      }),
-    },
-    {
-      id: "v6",
-      value: "hidden",
-      customField: field({
-        label: "Archived",
-        type: "TEXT",
-        sticky: true,
-        sortOrder: 0,
-        status: "ARCHIVED",
-      }),
-    },
-  ],
+  customFieldValues: [],
   relatedAttendees: [
     {
       id: "r1",
@@ -188,6 +159,8 @@ const vm = mapAttendeeDetailToViewModel({
   record: RECORD,
   event: { name: "Northside Summer Festival", timezone: "UTC" },
   viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
+  activeFields: ACTIVE_FIELDS,
+  storedById: STORED_BY_ID,
 });
 
 describe("mapAttendeeDetailToViewModel", () => {
@@ -201,15 +174,16 @@ describe("mapAttendeeDetailToViewModel", () => {
     expect(vm.event.mark).toBe("N");
   });
 
-  it("splits active custom fields into sticky details + overflow, in order", () => {
+  it("builds detail rows from all sticky/non-sticky active fields, incl. empty", () => {
     expect(vm.details).toEqual([
-      { key: "Company", value: "Harder Agency" },
-      { key: "Tier", value: "VIP" },
+      { key: "Company", value: "Harder Agency", fieldId: "f-Company" },
+      { key: "Tier", value: "VIP", fieldId: "f-Tier" },
     ]);
     expect(vm.detailsOverflow).toEqual([
-      { key: "Zones", value: "Stage, Backstage" },
-      { key: "VIP?", value: "Yes" },
-      { key: "Empty", value: "—" },
+      { key: "Zones", value: "Stage, Backstage", fieldId: "f-Zones" },
+      { key: "VIP?", value: "Yes", fieldId: "f-VIP?" },
+      // Empty fields are still shown (editable in the app) → "—" in read display.
+      { key: "Empty", value: "—", fieldId: "f-Empty" },
     ]);
   });
 
@@ -220,7 +194,6 @@ describe("mapAttendeeDetailToViewModel", () => {
     expect(byKey.List).toBe("Crew");
     expect(byKey.Submitted).toBe("Jun 10");
     expect(byKey["Last updated"]).toBe("Jun 12, 14:32");
-    // Counts match the displayed (active) assigned items + notes.
     expect(byKey["Assigned items"]).toBe("1");
     expect(byKey.Notes).toBe("1");
   });

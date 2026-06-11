@@ -5,5 +5,6 @@ export {
   InlineEditableField,
   InlineEditableSelect,
   InlineEditableText,
+  InlineEditTrigger,
   useInlineEdit,
 } from "@/components/inline-edit";
