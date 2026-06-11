@@ -6,9 +6,12 @@ import { mapAssignedItemMutationErrorKey } from "@/modules/attendees/lib/assigne
 import { approvalIntentForStatus } from "@/modules/attendees/lib/assigned-items-orchestration";
 import {
   eligibleIdsForGroupAction,
-  planGroupQuantityChange,
+  planAllocationQuantityChange,
 } from "@/modules/attendees/lib/attendee-detail-item-edit";
-import type { AssignedItem } from "@/modules/attendees/lib/attendee-detail-items";
+import type {
+  AssignedItemAllocation,
+  AssignedItemGroup,
+} from "@/modules/attendees/lib/attendee-detail-items";
 
 type SuccessKey =
   | "updateSuccess"
@@ -19,13 +22,14 @@ type SuccessKey =
 
 /**
  * Thin attendee-detail adapter that turns grouped-row quick edits into the real
- * `assignItem` / `removeAssignedItem` / batch-status mutations. Each user action
- * is one operation: the calls run sequentially, the attendee detail query is
- * refetched afterwards (success or failure — the mutations don't return the
- * assignedItems collection), and a single in-flight guard prevents duplicate or
- * concurrent submissions. No optimistic state: the row reflects server truth
- * only after the refetch. Quantity/eligibility planning lives in the pure
- * `attendee-detail-item-edit` helpers; this hook holds no UI.
+ * `assignItem` / `removeAssignedItem` / batch-status mutations. Quantity edits
+ * are per **allocation** (one item + date); approve/decline/revoke/remove act on
+ * the whole parent group. Each action is one operation: the calls run
+ * sequentially, the attendee detail query is refetched afterwards (success or
+ * failure — the mutations don't return the assignedItems collection), and a
+ * single in-flight guard prevents duplicate/concurrent submissions. No
+ * optimistic state. Planning lives in the pure `attendee-detail-item-edit`
+ * helpers; this hook holds no UI.
  */
 export const useAttendeeDetailItemActions = ({
   attendeeId,
@@ -34,7 +38,7 @@ export const useAttendeeDetailItemActions = ({
 }: {
   /** Canonical attendee UUID (assign target). */
   attendeeId: string;
-  /** `item.approve` — lets quantity increases on approved groups add approved copies. */
+  /** `item.approve` — lets quantity increases on approved allocations add approved copies. */
   canApprove: boolean;
   /** Refetch the attendee detail query (network-only) after a mutation batch. */
   refetch: () => void;
@@ -69,14 +73,21 @@ export const useAttendeeDetailItemActions = ({
     [refetch, t],
   );
 
-  const setQuantity = useCallback(
-    (group: AssignedItem, nextCount: number): Promise<boolean> =>
+  const setAllocationQuantity = useCallback(
+    (
+      group: AssignedItemGroup,
+      allocation: AssignedItemAllocation,
+      nextCount: number,
+    ): Promise<boolean> =>
       run(
-        group.id,
+        group.groupKey,
         async () => {
-          const delta = planGroupQuantityChange(group, nextCount, {
-            canApprove,
-          });
+          const delta = planAllocationQuantityChange(
+            group.itemId,
+            allocation,
+            nextCount,
+            { canApprove },
+          );
           for (const removal of delta.toRemove) {
             await mutations.removeAssignedItem(removal.id);
           }
@@ -95,12 +106,14 @@ export const useAttendeeDetailItemActions = ({
   );
 
   const removeGroup = useCallback(
-    (group: AssignedItem): Promise<boolean> =>
+    (group: AssignedItemGroup): Promise<boolean> =>
       run(
-        group.id,
+        group.groupKey,
         async () => {
-          for (const record of group.records) {
-            await mutations.removeAssignedItem(record.id);
+          for (const allocation of group.allocations) {
+            for (const record of allocation.records) {
+              await mutations.removeAssignedItem(record.id);
+            }
           }
         },
         "removeSuccess",
@@ -110,7 +123,7 @@ export const useAttendeeDetailItemActions = ({
 
   const statusAction = useCallback(
     (
-      group: AssignedItem,
+      group: AssignedItemGroup,
       action: "approve" | "decline" | "revoke",
       mutate: (ids: string[]) => Promise<unknown>,
       successKey: SuccessKey,
@@ -118,7 +131,7 @@ export const useAttendeeDetailItemActions = ({
       const ids = eligibleIdsForGroupAction(group, action);
       if (ids.length === 0) return Promise.resolve(false);
       return run(
-        group.id,
+        group.groupKey,
         async () => {
           await mutate(ids);
         },
@@ -129,7 +142,7 @@ export const useAttendeeDetailItemActions = ({
   );
 
   const approveGroup = useCallback(
-    (group: AssignedItem) =>
+    (group: AssignedItemGroup) =>
       statusAction(
         group,
         "approve",
@@ -140,7 +153,7 @@ export const useAttendeeDetailItemActions = ({
   );
 
   const declineGroup = useCallback(
-    (group: AssignedItem) =>
+    (group: AssignedItemGroup) =>
       statusAction(
         group,
         "decline",
@@ -151,7 +164,7 @@ export const useAttendeeDetailItemActions = ({
   );
 
   const revokeGroup = useCallback(
-    (group: AssignedItem) =>
+    (group: AssignedItemGroup) =>
       statusAction(
         group,
         "revoke",
@@ -163,7 +176,7 @@ export const useAttendeeDetailItemActions = ({
 
   return {
     busyGroupKey,
-    setQuantity,
+    setAllocationQuantity,
     removeGroup,
     approveGroup,
     declineGroup,

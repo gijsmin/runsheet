@@ -2,7 +2,8 @@ import { translate } from "@runsheet/i18n";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
-  type AssignedItem,
+  type AssignedItemAllocation,
+  type AssignedItemGroup,
   type AssignedItemsSummary,
   groupAttendeeDetailItems,
   summarizeAttendeeDetailItems,
@@ -35,13 +36,14 @@ export type DetailField = {
 };
 
 /**
- * The grouped assigned-item row + its summary live in `lib/attendee-detail-items`
- * (pure, unit-tested). Re-exported here so the page blocks/panels keep importing
- * the row contract from the view model.
+ * The two-level grouped item model (parent group → date allocations) + its
+ * summary live in `lib/attendee-detail-items` (pure, unit-tested). Re-exported
+ * here so the page row/panels import the row contract from the view model.
  */
 export type {
-  AssignedItem,
+  AssignedItemAllocation,
   AssignedItemCopyRef,
+  AssignedItemGroup,
 } from "@/modules/attendees/lib/attendee-detail-items";
 
 export type SummaryRow = {
@@ -91,8 +93,9 @@ export type AttendeeDetailData = {
   details: DetailField[];
   /** Fields revealed by "Show N more fields". */
   detailsOverflow: DetailField[];
-  assignedItems: AssignedItem[];
-  /** Total active assigned copies (PENDING+APPROVED) — the header/tab/summary count, NOT the row count. */
+  /** Parent item groups (each with its date allocations). */
+  assignedItems: AssignedItemGroup[];
+  /** Total active assigned copies (PENDING+APPROVED) — the header/tab/summary count, NOT the group count. */
   assignedItemsTotal: number;
   /** Active-assigned breakdown ({ total, approved, pending }) for the Items-tab summary line. */
   assignedItemsSummary: AssignedItemsSummary;
@@ -130,17 +133,22 @@ export type AttendeeDetailEditing = {
  * the row can leave edit mode only when the change persisted.
  */
 export type AttendeeDetailItemEditing = {
-  /** `item.assign`: edit quantity + remove group. */
+  /** `item.assign`: edit allocation quantities + remove group. */
   canManage: boolean;
   /** `item.approve`: approve / decline / revoke. */
   canApprove: boolean;
   /** Group key of the in-flight mutation, or null when idle. */
   busyGroupKey: string | null;
-  onSetQuantity: (group: AssignedItem, nextCount: number) => Promise<boolean>;
-  onRemoveGroup: (group: AssignedItem) => Promise<boolean>;
-  onApprove: (group: AssignedItem) => Promise<boolean>;
-  onDecline: (group: AssignedItem) => Promise<boolean>;
-  onRevoke: (group: AssignedItem) => Promise<boolean>;
+  /** Set ONE allocation's active copy count to `nextCount` (chip quick-edit). */
+  onSetAllocationQuantity: (
+    group: AssignedItemGroup,
+    allocation: AssignedItemAllocation,
+    nextCount: number,
+  ) => Promise<boolean>;
+  onRemoveGroup: (group: AssignedItemGroup) => Promise<boolean>;
+  onApprove: (group: AssignedItemGroup) => Promise<boolean>;
+  onDecline: (group: AssignedItemGroup) => Promise<boolean>;
+  onRevoke: (group: AssignedItemGroup) => Promise<boolean>;
 };
 
 /* ------------------------------------------------------------- Adapter inputs */
@@ -261,7 +269,7 @@ const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
  * counts, and status live in `lib/attendee-detail-items` (pure + unit-tested),
  * so the presentational components never compute grouping inline.
  */
-const mapAssignedItems = (record: AttendeeDetailRecord): AssignedItem[] =>
+const mapAssignedItems = (record: AttendeeDetailRecord): AssignedItemGroup[] =>
   groupAttendeeDetailItems(record.assignedItems);
 
 const mapSummary = (

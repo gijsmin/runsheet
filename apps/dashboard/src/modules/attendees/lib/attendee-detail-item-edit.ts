@@ -1,8 +1,9 @@
 /**
- * Pure quick-edit planning for the attendee detail page's grouped assigned
- * items. Maps a grouped row + the viewer's permissions to:
- *   - which More-menu actions are available (and whether any are), and
- *   - the assign/remove delta for a quantity change.
+ * Pure quick-edit planning for the attendee detail page's two-level assigned
+ * items. Maps a parent group / one of its date allocations + the viewer's
+ * permissions to:
+ *   - the assign/remove delta for a single allocation's quantity change, and
+ *   - which secondary More-menu actions are available for the parent group.
  *
  * No React, no GraphQL, no mutations: this reuses the existing, tested
  * orchestration (`computeAssignmentDelta`) and eligibility
@@ -15,28 +16,30 @@ import {
 } from "@/modules/attendees/lib/assigned-items-approval";
 import {
   type AssignmentDelta,
+  type AssignSpec,
   computeAssignmentDelta,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type { AssignedItemCopy } from "@/modules/attendees/lib/assigned-items-types";
 import type {
-  AssignedItem,
+  AssignedItemAllocation,
   AssignedItemCopyRef,
+  AssignedItemGroup,
 } from "./attendee-detail-items";
 
 /** Permissions that gate the grouped-row quick actions. */
 export type ItemEditPermissions = {
-  /** `item.assign`: edit quantity + remove group. */
+  /** `item.assign`: edit allocation quantities + remove group. */
   canManage: boolean;
   /** `item.approve`: approve / decline / revoke. */
   canApprove: boolean;
 };
 
 /**
- * Lifts the grouped row's active copy refs into the orchestration's
- * `AssignedItemCopy` shape. The copies in one group are interchangeable (same
- * item + date + active status), so the synthetic `createdAt` only needs to give
- * the removal selector a stable, insertion-ordered tiebreak — padded so the
- * helper's string compare matches array order.
+ * Lifts active copy refs into the orchestration's `AssignedItemCopy` shape. The
+ * copies in one allocation are interchangeable (same item + date + active
+ * status), so the synthetic `createdAt` only needs to give the removal selector
+ * a stable, insertion-ordered tiebreak — padded so the helper's string compare
+ * matches array order.
  */
 const toCopies = (
   records: readonly AssignedItemCopyRef[],
@@ -46,33 +49,38 @@ const toCopies = (
     createdAt: String(index).padStart(8, "0"),
   }));
 
-/** The assigned-item ids in a grouped row that `action` would change (may be empty). */
+/** The assigned-item ids across ALL of a group's allocations that `action` would change. */
 export const eligibleIdsForGroupAction = (
-  group: Pick<AssignedItem, "records">,
+  group: Pick<AssignedItemGroup, "allocations">,
   action: AssignedItemApprovalAction,
-): string[] => eligibleCopyIdsForAction(toCopies(group.records), action);
+): string[] =>
+  eligibleCopyIdsForAction(
+    toCopies(group.allocations.flatMap((allocation) => allocation.records)),
+    action,
+  );
 
 export type GroupActionAvailability = {
-  canEditQuantity: boolean;
-  canRemove: boolean;
   canApprove: boolean;
   canDecline: boolean;
   canRevoke: boolean;
-  /** True when at least one action is available — the More menu hides otherwise. */
+  canRemove: boolean;
+  /** True when at least one More-menu action is available — the menu hides otherwise. */
   hasAny: boolean;
 };
 
 /**
- * Which quick actions a grouped row exposes, from permissions + per-copy
- * eligibility. Approve/Decline/Revoke only count when there is an eligible copy,
- * so an action never shows when it would be a no-op.
+ * Which secondary/destructive More-menu actions a parent group exposes, from
+ * permissions + per-copy eligibility (flattened across allocations). Quantity is
+ * NOT here — it is edited directly via the allocation chips, gated by
+ * `canManage` in the row.
  */
 export const getGroupActionAvailability = (
-  group: Pick<AssignedItem, "records">,
+  group: Pick<AssignedItemGroup, "allocations">,
   perms: ItemEditPermissions,
 ): GroupActionAvailability => {
-  const hasCopies = group.records.length > 0;
-  const canEditQuantity = perms.canManage && hasCopies;
+  const hasCopies = group.allocations.some(
+    (allocation) => allocation.records.length > 0,
+  );
   const canRemove = perms.canManage && hasCopies;
   const canApprove =
     perms.canApprove && eligibleIdsForGroupAction(group, "approve").length > 0;
@@ -81,44 +89,78 @@ export const getGroupActionAvailability = (
   const canRevoke =
     perms.canApprove && eligibleIdsForGroupAction(group, "revoke").length > 0;
   return {
-    canEditQuantity,
-    canRemove,
     canApprove,
     canDecline,
     canRevoke,
-    hasAny:
-      canEditQuantity || canRemove || canApprove || canDecline || canRevoke,
+    canRemove,
+    hasAny: canApprove || canDecline || canRevoke || canRemove,
   };
 };
 
 /**
- * Plans the assign/remove delta to set a group's active copy count to
- * `nextCount`. Quantity is not a backend field — the delta adds or removes
- * individual copies. New copies start APPROVED only when the group is already
- * fully approved and the viewer can approve (so adding to an approved group does
- * not silently make it pending); otherwise they start PENDING.
+ * Plans the assign/remove delta to set ONE allocation's active copy count to
+ * `nextCount`. Only that allocation's copies are touched (the delta's
+ * item+date and removal ids come solely from this allocation). New copies start
+ * APPROVED only when this allocation is already fully approved and the viewer
+ * can approve; otherwise PENDING. `nextCount === 0` removes the allocation.
  */
-export const planGroupQuantityChange = (
-  group: Pick<
-    AssignedItem,
-    "itemId" | "eventDateId" | "records" | "pendingCount"
+export const planAllocationQuantityChange = (
+  itemId: string,
+  allocation: Pick<
+    AssignedItemAllocation,
+    "eventDateId" | "records" | "pendingCount"
   >,
   nextCount: number,
   perms: Pick<ItemEditPermissions, "canApprove">,
 ): AssignmentDelta => {
-  const approveNew = group.pendingCount === 0 && perms.canApprove;
+  const approveNew = allocation.pendingCount === 0 && perms.canApprove;
   return computeAssignmentDelta({
     current: {
-      itemId: group.itemId,
-      eventDateId: group.eventDateId,
-      copies: toCopies(group.records),
+      itemId,
+      eventDateId: allocation.eventDateId,
+      copies: toCopies(allocation.records),
     },
     desired: {
-      itemId: group.itemId,
-      eventDateId: group.eventDateId,
+      itemId,
+      eventDateId: allocation.eventDateId,
       quantity: nextCount,
     },
     intent: approveNew ? "saveAndApproveNew" : "save",
     approvalEnabled: true,
   });
+};
+
+/** Batched assign/remove plan for a whole expanded row's staged quantity edits. */
+export type AllocationsSavePlan = {
+  toAssign: AssignSpec[];
+  toRemove: { id: string }[];
+};
+
+/**
+ * Plans the assign/remove work to apply an expanded row's staged per-allocation
+ * quantities (`desiredByKey`) in one batch. Only allocations whose desired count
+ * differs from the current count contribute, and each contributes only its own
+ * copies — so saving Show Day 1 never touches Show Day 2. Allocations absent from
+ * the map (or unchanged) are left alone. A desired `0` removes that allocation.
+ */
+export const planAllocationsSave = (
+  group: Pick<AssignedItemGroup, "itemId" | "allocations">,
+  desiredByKey: ReadonlyMap<string, number>,
+  perms: Pick<ItemEditPermissions, "canApprove">,
+): AllocationsSavePlan => {
+  const toAssign: AssignSpec[] = [];
+  const toRemove: { id: string }[] = [];
+  for (const allocation of group.allocations) {
+    const desired = desiredByKey.get(allocation.allocationKey);
+    if (desired === undefined || desired === allocation.count) continue;
+    const delta = planAllocationQuantityChange(
+      group.itemId,
+      allocation,
+      desired,
+      perms,
+    );
+    toAssign.push(...delta.toAssign);
+    toRemove.push(...delta.toRemove);
+  }
+  return { toAssign, toRemove };
 };

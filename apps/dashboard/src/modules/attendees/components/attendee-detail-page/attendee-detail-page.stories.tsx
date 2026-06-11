@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import {
-  type AssignedItem,
+  type AssignedItemAllocation,
+  type AssignedItemGroup,
   summarizeAttendeeDetailItems,
 } from "@/modules/attendees/lib/attendee-detail-items";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
@@ -27,7 +28,7 @@ const EMPTY_HISTORY_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   history: [],
 };
 
-const buildLongAssignedItem = (index: number) => {
+const buildLongAssignedItem = (index: number): AssignedItemGroup => {
   const template =
     ATTENDEE_DETAIL_SAMPLE.assignedItems[
       index % ATTENDEE_DETAIL_SAMPLE.assignedItems.length
@@ -37,7 +38,8 @@ const buildLongAssignedItem = (index: number) => {
   }
   return {
     ...template,
-    id: `${template.id}-${index}`,
+    groupKey: `${template.groupKey}-${index}`,
+    itemId: `${template.itemId}-${index}`,
     name: `${template.name} ${index + 1}`,
   };
 };
@@ -59,139 +61,186 @@ const LONG_ASSIGNED_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ),
 };
 
-/**
- * Builds one grouped row the same way the real grouper would: quantity badge
- * only when count > 1, partial "{n} pending" detail only when both approved and
- * pending copies exist, status pending if anything is pending.
- */
-const manyItemsGroup = (over: {
-  id: string;
+/** Builds one date allocation with N approved + M pending synthetic copies. */
+const buildAllocation = (over: {
+  itemId: string;
+  eventDateId: string | null;
+  label: string | null;
+  approved: number;
+  pending?: number;
+}): AssignedItemAllocation => {
+  const pending = over.pending ?? 0;
+  const slug = over.eventDateId ?? "nd";
+  const records = [
+    ...Array.from({ length: over.approved }, (_, i) => ({
+      id: `${over.itemId}-${slug}-a${i}`,
+      status: "APPROVED" as const,
+    })),
+    ...Array.from({ length: pending }, (_, i) => ({
+      id: `${over.itemId}-${slug}-p${i}`,
+      status: "PENDING" as const,
+    })),
+  ];
+  return {
+    allocationKey: `${over.itemId}::${over.eventDateId ?? "no-date"}`,
+    eventDateId: over.eventDateId,
+    eventDateLabel: over.label,
+    count: records.length,
+    approvedCount: over.approved,
+    pendingCount: pending,
+    records,
+  };
+};
+
+/** Builds one parent group from its date allocations (summing the counts). */
+const buildGroup = (over: {
   itemId: string;
   name: string;
   category: string;
   icon: string;
   color: string;
-  eventDateId?: string | null;
-  dateLabel?: string;
-  approved: number;
-  pending?: number;
-}): AssignedItem => {
-  const pending = over.pending ?? 0;
-  const count = over.approved + pending;
-  const records = [
-    ...Array.from({ length: over.approved }, (_, i) => ({
-      id: `${over.id}-a${i}`,
-      status: "APPROVED" as const,
-    })),
-    ...Array.from({ length: pending }, (_, i) => ({
-      id: `${over.id}-p${i}`,
-      status: "PENDING" as const,
-    })),
-  ];
+  allocations: AssignedItemAllocation[];
+}): AssignedItemGroup => {
+  const approvedCount = over.allocations.reduce(
+    (s, a) => s + a.approvedCount,
+    0,
+  );
+  const pendingCount = over.allocations.reduce((s, a) => s + a.pendingCount, 0);
   return {
-    id: over.id,
+    groupKey: over.itemId,
     itemId: over.itemId,
-    eventDateId: over.eventDateId ?? null,
+    name: over.name,
+    category: over.category,
     icon: over.icon,
     color: over.color,
-    categoryLabel: over.category,
-    name: over.name,
-    meta: over.dateLabel ? [over.category, over.dateLabel] : [over.category],
-    status: pending > 0 ? "pending" : "approved",
-    count,
-    approvedCount: over.approved,
-    pendingCount: pending,
-    records,
-    ...(count > 1 ? { quantity: `${count}×` } : {}),
-    ...(pending > 0 && over.approved > 0
-      ? { detail: `${pending} pending` }
-      : {}),
+    totalCount: approvedCount + pendingCount,
+    approvedCount,
+    pendingCount,
+    status: pendingCount > 0 ? "pending" : "approved",
+    allocations: over.allocations,
   };
 };
 
-// GST-91: 25 Drink Tokens collapse to one 25× row; 8 groups exceed the overview
-// cap; the same item on different dates stays separate (Day 1 vs Day 2).
-const MANY_ITEMS: AssignedItem[] = [
-  manyItemsGroup({
-    id: "drink-d2",
+// GST-91: Drink Tokens collapses to ONE parent row with two date chips
+// ([11× Show Day 1] [10× Show Day 2]); 7 parent groups exceed the overview cap.
+const MANY_ITEMS: AssignedItemGroup[] = [
+  buildGroup({
     itemId: "drink",
     name: "Drink Tokens",
     category: "VOUCHER",
     icon: "ticket",
     color: "#F59E0B",
-    eventDateId: "d2",
-    dateLabel: "Show Day 2",
-    approved: 25,
+    allocations: [
+      buildAllocation({
+        itemId: "drink",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 11,
+      }),
+      buildAllocation({
+        itemId: "drink",
+        eventDateId: "d2",
+        label: "Show Day 2",
+        approved: 10,
+      }),
+    ],
   }),
-  manyItemsGroup({
-    id: "drink-d1",
-    itemId: "drink",
-    name: "Drink Tokens",
-    category: "VOUCHER",
-    icon: "ticket",
-    color: "#F59E0B",
-    eventDateId: "d1",
-    dateLabel: "Show Day 1",
-    approved: 12,
-  }),
-  manyItemsGroup({
-    id: "meal-d1",
+  buildGroup({
     itemId: "meal",
     name: "Meal Voucher",
     category: "VOUCHER",
     icon: "meal",
     color: "#D97706",
-    eventDateId: "d1",
-    dateLabel: "Show Day 1",
-    approved: 2,
-    pending: 1,
+    allocations: [
+      buildAllocation({
+        itemId: "meal",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 2,
+        pending: 1,
+      }),
+      buildAllocation({
+        itemId: "meal",
+        eventDateId: "d2",
+        label: "Show Day 2",
+        approved: 3,
+      }),
+    ],
   }),
-  manyItemsGroup({
-    id: "meal-d2",
-    itemId: "meal",
-    name: "Meal Voucher",
-    category: "VOUCHER",
-    icon: "meal",
-    color: "#D97706",
-    eventDateId: "d2",
-    dateLabel: "Show Day 2",
-    approved: 3,
-  }),
-  manyItemsGroup({
-    id: "vip",
+  buildGroup({
     itemId: "vip",
     name: "VIP Wristband",
     category: "ACCESS",
     icon: "wristband",
     color: "#7C3AED",
-    approved: 1,
+    allocations: [
+      buildAllocation({
+        itemId: "vip",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 1,
+      }),
+    ],
   }),
-  manyItemsGroup({
-    id: "parking",
+  buildGroup({
     itemId: "parking",
     name: "Parking pass",
     category: "LOGISTICS",
     icon: "parking",
     color: "#2F80ED",
-    approved: 2,
+    allocations: [
+      buildAllocation({
+        itemId: "parking",
+        eventDateId: null,
+        label: null,
+        approved: 2,
+      }),
+    ],
   }),
-  manyItemsGroup({
-    id: "shirt",
+  buildGroup({
     itemId: "shirt",
     name: "Crew Shirt",
     category: "MERCH",
     icon: "shirt",
     color: "#10B981",
-    approved: 1,
+    allocations: [
+      buildAllocation({
+        itemId: "shirt",
+        eventDateId: null,
+        label: null,
+        approved: 1,
+      }),
+    ],
   }),
-  manyItemsGroup({
-    id: "locker",
+  buildGroup({
     itemId: "locker",
     name: "Locker key",
     category: "EQUIPMENT",
     icon: "key",
     color: "#5E6AD2",
-    approved: 1,
+    allocations: [
+      buildAllocation({
+        itemId: "locker",
+        eventDateId: null,
+        label: null,
+        approved: 1,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "radio",
+    name: "Radio",
+    category: "EQUIPMENT",
+    icon: "radio",
+    color: "#0EA5E9",
+    allocations: [
+      buildAllocation({
+        itemId: "radio",
+        eventDateId: null,
+        label: null,
+        approved: 1,
+      }),
+    ],
   }),
 ];
 const MANY_ITEMS_SUMMARY = summarizeAttendeeDetailItems(MANY_ITEMS);
@@ -288,7 +337,7 @@ const MOCK_ITEM_EDITING = {
   canManage: true,
   canApprove: true,
   busyGroupKey: null,
-  onSetQuantity: async () => true,
+  onSetAllocationQuantity: async () => true,
   onRemoveGroup: async () => true,
   onApprove: async () => true,
   onDecline: async () => true,
@@ -478,8 +527,8 @@ export const Desktop: Story = {
     await expect(canvas.getByText("Mainstage Crew")).toBeVisible();
     // Tab bar with counts.
     await expect(canvas.getByRole("tab", { name: "Overview" })).toBeVisible();
-    // Items badge is the total ACTIVE copies (1 + 2 + 3 + 1), not the row count.
-    await expect(canvas.getByRole("tab", { name: /Items\s*7/ })).toBeVisible();
+    // Items badge is the total ACTIVE copies (1 + 2 + 4 + 1), not the group count.
+    await expect(canvas.getByRole("tab", { name: /Items\s*8/ })).toBeVisible();
     await expectRecordSummaryValuesRightAligned(canvasElement);
   },
 };
@@ -526,26 +575,27 @@ export const ItemsTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText(/7 assigned · 5 approved · 2 pending/),
+      canvas.getByText(/8 assigned · 6 approved · 2 pending/),
     ).toBeVisible();
   },
 };
 
 /**
- * Many assigned copies (GST-91): 25 Drink Tokens collapse into a single 25×
- * grouped row, and 8 logical groups exceed the overview cap, so the overview
- * shows the first 6 + "View all items". Static fixture — no API.
+ * Many assigned copies (GST-91): Drink Tokens is ONE parent row with two date
+ * chips ([11× Show Day 1] [10× Show Day 2]); 7 parent groups exceed the overview
+ * cap, so the overview shows the first 6 + "View all items". Static — no API.
  */
 export const ManyItems: Story = {
   args: { data: MANY_ITEMS_SAMPLE },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // 25 raw Drink Tokens render as one grouped 25× row.
-    await expect(canvas.getAllByText(/25×/).length).toBeGreaterThan(0);
-    await expect(canvas.getAllByText("Drink Tokens").length).toBeGreaterThan(0);
-    // Items badge = total active copies (48), not the 8 grouped rows.
-    await expect(canvas.getByRole("tab", { name: /Items\s*48/ })).toBeVisible();
-    // 8 groups > 6 → overview caps and links to the Items tab.
+    // The same item on two dates is one parent row with two allocation chips.
+    await expect(canvas.getByText("11× Show Day 1")).toBeVisible();
+    await expect(canvas.getByText("10× Show Day 2")).toBeVisible();
+    expect(canvas.getAllByText("Drink Tokens")).toHaveLength(1);
+    // Items badge = total active copies (33), not the 7 parent rows.
+    await expect(canvas.getByRole("tab", { name: /Items\s*33/ })).toBeVisible();
+    // 7 groups > 6 → overview caps and links to the Items tab.
     await expect(
       canvas.getByRole("button", { name: /View all items/i }),
     ).toBeVisible();
@@ -558,7 +608,7 @@ export const ManyItemsTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText(/48 assigned · 47 approved · 1 pending/),
+      canvas.getByText(/33 assigned · 32 approved · 1 pending/),
     ).toBeVisible();
     // The Items tab renders every group, so no "View all items" link.
     await expect(
@@ -578,10 +628,9 @@ export const ManyItemsMobile: Story = {
 };
 
 /**
- * Editable grouped rows (mock no-op handlers — no live API): each row gets a
- * permission-/eligibility-gated More menu, and "Edit quantity" swaps the row's
- * right cluster for the inline stepper. The fully-approved Drink Tokens group
- * hides "Approve" (nothing pending), proving eligibility-based hiding.
+ * Editable grouped rows (mock no-op handlers — no live API): allocation chips are
+ * clickable and open the inline quantity editor for that date directly; the More
+ * menu carries only secondary/destructive actions and never "Edit quantity".
  */
 export const EditableItems: Story = {
   args: {
@@ -591,38 +640,38 @@ export const EditableItems: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    // Clicking an allocation chip opens the inline quantity editor for that date.
+    const [firstChip] = canvas.getAllByRole("button", {
+      name: /edit quantity for/i,
+    });
+    await expect(firstChip).toBeTruthy();
+    if (!firstChip) return;
+    await userEvent.click(firstChip);
+    await expect(
+      await canvas.findByRole("button", { name: /save quantity/i }),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: /cancel quantity edit/i }),
+    );
+    await waitFor(async () => {
+      await expect(
+        canvas.queryByRole("button", { name: /save quantity/i }),
+      ).toBeNull();
+    });
+
+    // The More menu holds only secondary actions — never "Edit quantity".
     const [firstMore] = canvas.getAllByRole("button", {
       name: /more actions for/i,
     });
-    await expect(firstMore).toBeTruthy();
     if (!firstMore) return;
     // Menu content portals to the body — query via screen, not the canvas.
     await userEvent.click(firstMore);
     await expect(
-      await screen.findByRole("menuitem", { name: "Edit quantity" }),
+      await screen.findByRole("menuitem", { name: "Remove" }),
     ).toBeVisible();
     await expect(
-      screen.getByRole("menuitem", { name: "Remove" }),
-    ).toBeVisible();
-    await expect(
-      screen.queryByRole("menuitem", { name: "Approve" }),
+      screen.queryByRole("menuitem", { name: "Edit quantity" }),
     ).toBeNull();
-
-    // Enter inline quantity edit, then cancel back to the read view.
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: "Edit quantity" }),
-    );
-    await expect(
-      await screen.findByRole("button", { name: /save quantity/i }),
-    ).toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: /cancel quantity edit/i }),
-    );
-    await waitFor(async () => {
-      await expect(
-        screen.queryByRole("button", { name: /save quantity/i }),
-      ).toBeNull();
-    });
   },
 };
 

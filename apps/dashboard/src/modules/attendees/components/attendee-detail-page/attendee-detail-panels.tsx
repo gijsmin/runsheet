@@ -193,11 +193,12 @@ const AssignedItemsSection = ({
             </div>
           ) : null}
           <Surface>
-            {visible.map((item) => (
+            {visible.map((group) => (
               <AssignedItemRow
-                key={item.id}
-                item={item}
+                key={group.groupKey}
+                group={group}
                 editing={itemEditing}
+                showAllAllocations={withSummaryLine ?? false}
               />
             ))}
             {capped ? (

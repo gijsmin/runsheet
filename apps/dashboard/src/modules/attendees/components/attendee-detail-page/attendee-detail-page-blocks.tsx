@@ -101,20 +101,6 @@ export const SecLink = ({
   </Button>
 );
 
-/* ------------------------------------------------------------------ Meta line */
-
-/** Dot-separated meta segments ("Credential · All-access · Days 1–3"). */
-export const DotMeta = ({ segments }: { segments: string[] }) => (
-  <>
-    {segments.map((segment, index) => (
-      <span key={segment}>
-        {index > 0 ? <span className="px-1 text-text-4">·</span> : null}
-        {segment}
-      </span>
-    ))}
-  </>
-);
-
 /* ------------------------------------------------------------------- Notes */
 
 export const NoteAvatar = ({

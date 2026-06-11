@@ -332,41 +332,54 @@ describe("mapAttendeeDetailToViewModel", () => {
     });
   });
 
-  it("groups active assigned items by item + date, excluding declined/revoked", () => {
-    // 4 groups: VIP (no date), Parking pass (Day 1), Drink Tokens (Day 1),
-    // Drink Tokens (Day 2). The declined Meal voucher is excluded entirely.
-    expect(vm.assignedItems).toHaveLength(4);
-    expect(vm.assignedItems.map((item) => item.name)).not.toContain(
+  it("groups active items into item-first parents with date allocations, excluding declined/revoked", () => {
+    // 3 parent groups: VIP (no date), Parking pass (Day 1), Drink Tokens
+    // (Day 1 + Day 2). The declined Meal voucher is excluded entirely.
+    expect(vm.assignedItems).toHaveLength(3);
+    expect(vm.assignedItems.map((group) => group.name)).not.toContain(
       "Meal voucher",
     );
 
-    const parking = vm.assignedItems.find((item) => item.itemId === "it1");
+    const parking = vm.assignedItems.find((group) => group.itemId === "it1");
     expect(parking).toMatchObject({
       name: "Parking pass",
-      categoryLabel: "PARKING",
+      category: "PARKING",
       icon: "parking",
       color: "#2563eb",
       status: "approved",
+      totalCount: 1,
+    });
+    expect(parking?.allocations).toHaveLength(1);
+    expect(parking?.allocations[0]).toMatchObject({
+      eventDateId: "d1",
+      eventDateLabel: "Day 1",
       count: 1,
     });
-    expect(parking?.quantity).toBeUndefined();
-    expect(parking?.meta).toContain("Day 1");
 
-    // The Day-2 Drink Tokens group collapses 3 copies (2 approved + 1 pending).
-    const drinkDay2 = vm.assignedItems.find((item) => item.id === "drink::d2");
-    expect(drinkDay2).toMatchObject({
+    // Drink Tokens is ONE parent group with two date allocations.
+    const drink = vm.assignedItems.find((group) => group.itemId === "drink");
+    expect(drink).toMatchObject({
       name: "Drink Tokens",
+      totalCount: 4,
+      approvedCount: 3,
+      pendingCount: 1,
+      status: "pending",
+    });
+    expect(drink?.allocations).toHaveLength(2);
+    expect(
+      drink?.allocations.find((a) => a.eventDateId === "d1"),
+    ).toMatchObject({
+      count: 1,
+      approvedCount: 1,
+      pendingCount: 0,
+    });
+    expect(
+      drink?.allocations.find((a) => a.eventDateId === "d2"),
+    ).toMatchObject({
       count: 3,
       approvedCount: 2,
       pendingCount: 1,
-      status: "pending",
-      quantity: "3×",
-      detail: "1 pending",
     });
-
-    // Same item on Day 1 stays a separate single-copy group.
-    const drinkDay1 = vm.assignedItems.find((item) => item.id === "drink::d1");
-    expect(drinkDay1).toMatchObject({ count: 1, status: "approved" });
   });
 
   it("exposes the active assigned total + summary breakdown", () => {

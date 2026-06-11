@@ -1,10 +1,12 @@
 /**
- * Pure grouping/summary helpers for the attendee detail page's assigned items.
+ * Pure two-level grouping/summary helpers for the attendee detail page's
+ * assigned items.
  *
- * The detail page used to render one row per raw assigned-item record, so an
- * attendee with 25 identical copies showed 25 near-duplicate rows. These
- * helpers collapse the raw records into one row per logical item — keyed by
- * item **and** event date — and derive the counts/status the row renders.
+ * Raw assigned-item records (one row = one copy) are collapsed into one parent
+ * row per logical item, each carrying its **date allocations** — one allocation
+ * per event date (plus an optional not-date-specific allocation). So an
+ * attendee with "Drink Tokens" on two show days is one parent row with two
+ * allocation chips, not two rows.
  *
  * No React, no GraphQL: the view-model adapter feeds the real records in and
  * these are unit-tested directly. Foundation-only by design — the real API has
@@ -12,13 +14,13 @@
  * never compute issuance here.
  */
 
-/** Group bucket key for copies that are not scoped to a specific event date. */
+/** Allocation key suffix for copies that are not scoped to a specific event date. */
 const NO_DATE_KEY = "no-date";
 
 /** Active assigned-item statuses — the only ones grouped, displayed, or counted. */
 export type ActiveAssignedItemStatus = "PENDING" | "APPROVED";
 
-/** A single active copy kept on the group for quick editing (Checkpoint 2). */
+/** A single active copy kept on its allocation for quick editing. */
 export type AssignedItemCopyRef = {
   id: string;
   status: ActiveAssignedItemStatus;
@@ -47,34 +49,39 @@ export type DetailItemSource = {
 };
 
 /**
- * One grouped, presentational assigned-item row. The display fields (`quantity`,
- * `detail`, `meta`, `status`) are derived here so the components stay dumb; the
- * count fields + `records` back the summary line and the Checkpoint 2 quick
- * edits.
+ * One date allocation within a parent item group: the active copies of an item
+ * scoped to a single event date (or not-date-specific). Backs one allocation
+ * chip + its inline quantity editor.
  */
-export type AssignedItem = {
-  /** Stable group key (`itemId::eventDateId`) — also the React key. */
-  id: string;
-  itemId: string;
+export type AssignedItemAllocation = {
+  /** Stable key `itemId::eventDateId` (or `itemId::no-date`) — the React key + edit target. */
+  allocationKey: string;
   eventDateId: string | null;
-  icon: string | null;
-  color: string | null;
-  categoryLabel: string | null;
-  /** Leading quantity badge, e.g. "12×" — only present when count > 1. */
-  quantity?: string;
-  name: string;
-  /** Dot-separated meta segments, e.g. ["VOUCHER", "Show Day 2"]. */
-  meta: string[];
-  /** Right-aligned detail, e.g. "3 pending" — only for partially-approved groups. */
-  detail?: string;
-  /** Headline tone: `approved` when all active copies are approved, else `pending`. */
-  status: "pending" | "approved";
-  /** Active copy count (the displayed "assigned" total for this group). */
+  /** Chip label, e.g. "Show Day 1" — null for the not-date-specific allocation. */
+  eventDateLabel: string | null;
   count: number;
   approvedCount: number;
   pendingCount: number;
-  /** Active copies, newest-first preserved from input order — for quick editing. */
+  /** Active copies in this allocation — the source of count + the edit/remove targets. */
   records: AssignedItemCopyRef[];
+};
+
+/** One parent item group: a logical item with its per-date allocations. */
+export type AssignedItemGroup = {
+  /** Stable parent key = item id (also the React key + busy key). */
+  groupKey: string;
+  itemId: string;
+  name: string;
+  category: string | null;
+  icon: string | null;
+  color: string | null;
+  /** Total active copies across all allocations (the displayed "assigned" count). */
+  totalCount: number;
+  approvedCount: number;
+  pendingCount: number;
+  /** Headline tone: `approved` only when every allocation is fully approved. */
+  status: "pending" | "approved";
+  allocations: AssignedItemAllocation[];
 };
 
 const isActive = (
@@ -83,9 +90,9 @@ const isActive = (
   status === "PENDING" || status === "APPROVED";
 
 /**
- * Headline status for a group: `pending` if any active copy is pending (needs
- * attention), otherwise `approved`. There is no issued/redeemed tone — the real
- * API does not support it.
+ * Headline status for a group/allocation: `pending` if any active copy is
+ * pending (needs attention), otherwise `approved`. There is no issued/redeemed
+ * tone — the real API does not support it.
  */
 export const getAttendeeDetailItemStatus = (counts: {
   approvedCount: number;
@@ -93,16 +100,23 @@ export const getAttendeeDetailItemStatus = (counts: {
 }): "pending" | "approved" =>
   counts.pendingCount > 0 ? "pending" : "approved";
 
-type GroupAccumulator = {
-  itemId: string;
+type AllocationAccumulator = {
+  allocationKey: string;
   eventDateId: string | null;
   eventDateName: string | null;
   eventDateStartsAt: string | null;
+  records: AssignedItemCopyRef[];
+  approvedCount: number;
+  pendingCount: number;
+};
+
+type GroupAccumulator = {
+  itemId: string;
+  name: string;
   category: string | null;
   color: string | null;
   icon: string | null;
-  name: string;
-  records: AssignedItemCopyRef[];
+  allocations: Map<string, AllocationAccumulator>;
   approvedCount: number;
   pendingCount: number;
 };
@@ -119,94 +133,118 @@ const compareText = (
 };
 
 /**
- * Collapses raw assigned-item records into one row per `item + event date`.
+ * Collapses raw assigned-item records into one parent group per item, each with
+ * its date allocations.
  *
  * - Only PENDING/APPROVED copies are grouped; DECLINED/REVOKED are excluded from
- *   display and counts. A group whose copies are all declined/revoked disappears.
- * - Group key is `item.id` + `eventDate.id` (real API exposes no variant/location),
- *   so same-name items with different ids or dates never merge.
- * - Rows are sorted by category, then name, then event-date start.
+ *   display and counts. A group/allocation with no active copies disappears.
+ * - Parent key is `item.id`; allocation key is `item.id` + `eventDate.id` (real
+ *   API exposes no variant/location). Same-name/different-id items never merge;
+ *   the same item on different dates becomes separate allocations under one parent.
+ * - Groups sort by category, then name; allocations sort by event-date start
+ *   (the not-date-specific allocation sorts last).
  */
 export const groupAttendeeDetailItems = (
   records: readonly DetailItemSource[],
-): AssignedItem[] => {
+): AssignedItemGroup[] => {
   const groups = new Map<string, GroupAccumulator>();
 
   for (const record of records) {
     if (!isActive(record.status)) continue;
+    const itemId = record.item.id;
     const eventDateId = record.eventDate?.id ?? null;
-    const key = `${record.item.id}::${eventDateId ?? NO_DATE_KEY}`;
-    let group = groups.get(key);
+    const allocationKey = `${itemId}::${eventDateId ?? NO_DATE_KEY}`;
+
+    let group = groups.get(itemId);
     if (!group) {
       group = {
-        itemId: record.item.id,
-        eventDateId,
-        eventDateName: record.eventDate?.name ?? null,
-        eventDateStartsAt: record.eventDate?.startsAt ?? null,
+        itemId,
+        name: record.item.name,
         category: record.item.category ?? null,
         color: record.item.color ?? null,
         icon: record.item.icon ?? null,
-        name: record.item.name,
+        allocations: new Map(),
+        approvedCount: 0,
+        pendingCount: 0,
+      };
+      groups.set(itemId, group);
+    }
+
+    let allocation = group.allocations.get(allocationKey);
+    if (!allocation) {
+      allocation = {
+        allocationKey,
+        eventDateId,
+        eventDateName: record.eventDate?.name ?? null,
+        eventDateStartsAt: record.eventDate?.startsAt ?? null,
         records: [],
         approvedCount: 0,
         pendingCount: 0,
       };
-      groups.set(key, group);
+      group.allocations.set(allocationKey, allocation);
     }
-    group.records.push({ id: record.id, status: record.status });
-    if (record.status === "APPROVED") group.approvedCount += 1;
-    else group.pendingCount += 1;
+
+    allocation.records.push({ id: record.id, status: record.status });
+    if (record.status === "APPROVED") {
+      allocation.approvedCount += 1;
+      group.approvedCount += 1;
+    } else {
+      allocation.pendingCount += 1;
+      group.pendingCount += 1;
+    }
   }
 
   return [...groups.values()]
     .sort(
       (a, b) =>
-        compareText(a.category, b.category) ||
-        compareText(a.name, b.name) ||
-        compareText(a.eventDateStartsAt, b.eventDateStartsAt),
+        compareText(a.category, b.category) || compareText(a.name, b.name),
     )
-    .map((group): AssignedItem => {
-      const count = group.records.length;
-      const meta = [group.category, group.eventDateName].filter(
-        (segment): segment is string => Boolean(segment),
-      );
-      const partial = group.pendingCount > 0 && group.approvedCount > 0;
+    .map((group): AssignedItemGroup => {
+      const allocations = [...group.allocations.values()]
+        .sort((a, b) => compareText(a.eventDateStartsAt, b.eventDateStartsAt))
+        .map(
+          (allocation): AssignedItemAllocation => ({
+            allocationKey: allocation.allocationKey,
+            eventDateId: allocation.eventDateId,
+            eventDateLabel: allocation.eventDateName,
+            count: allocation.records.length,
+            approvedCount: allocation.approvedCount,
+            pendingCount: allocation.pendingCount,
+            records: allocation.records,
+          }),
+        );
       return {
-        id: `${group.itemId}::${group.eventDateId ?? NO_DATE_KEY}`,
+        groupKey: group.itemId,
         itemId: group.itemId,
-        eventDateId: group.eventDateId,
+        name: group.name,
+        category: group.category,
         icon: group.icon,
         color: group.color,
-        categoryLabel: group.category,
-        name: group.name,
-        meta,
-        status: getAttendeeDetailItemStatus(group),
-        count,
+        totalCount: group.approvedCount + group.pendingCount,
         approvedCount: group.approvedCount,
         pendingCount: group.pendingCount,
-        records: group.records,
-        ...(count > 1 ? { quantity: `${count}×` } : {}),
-        ...(partial ? { detail: `${group.pendingCount} pending` } : {}),
+        status: getAttendeeDetailItemStatus(group),
+        allocations,
       };
     });
 };
 
-/** Active-assigned totals across grouped rows — drives the Items-tab summary line. */
+/** Active-assigned totals across parent groups — drives the Items-tab summary line. */
 export type AssignedItemsSummary = {
-  /** Total active assigned copies (NOT the number of grouped rows). */
+  /** Total active assigned copies (NOT the number of parent groups). */
   total: number;
   approved: number;
   pending: number;
 };
 
 export const summarizeAttendeeDetailItems = (
-  items: readonly AssignedItem[],
+  groups: readonly AssignedItemGroup[],
 ): AssignedItemsSummary =>
-  items.reduce<AssignedItemsSummary>(
-    (acc, item) => ({
-      total: acc.total + item.count,
-      approved: acc.approved + item.approvedCount,
-      pending: acc.pending + item.pendingCount,
+  groups.reduce<AssignedItemsSummary>(
+    (acc, group) => ({
+      total: acc.total + group.totalCount,
+      approved: acc.approved + group.approvedCount,
+      pending: acc.pending + group.pendingCount,
     }),
     { total: 0, approved: 0, pending: 0 },
   );
