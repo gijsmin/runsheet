@@ -41,3 +41,6 @@ packages/i18n2/src/paraglide/
 
 # TanStack Router transient generator output
 .tanstack/
+
+# Local design-parity screenshots (apps/dashboard/scripts/capture-attendee-detail-screenshots.mjs)
+.screenshots/
