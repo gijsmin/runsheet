@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import {
+  buildDraftAllocation,
   eligibleIdsForGroupAction,
+  getAddableEventDates,
   getGroupActionAvailability,
   planAllocationQuantityChange,
   planAllocationsSave,
@@ -14,6 +17,7 @@ type Status = "PENDING" | "APPROVED";
 
 const a = (id: string) => ({ id, status: "APPROVED" as const });
 const p = (id: string) => ({ id, status: "PENDING" as const });
+const date = (id: string, label: string): EventDateOption => ({ id, label });
 
 const alloc = (
   records: ReadonlyArray<{ id: string; status: Status }>,
@@ -247,5 +251,77 @@ describe("planAllocationsSave", () => {
     expect(plan.toAssign).toHaveLength(1);
     expect(plan.toAssign[0]).toMatchObject({ eventDateId: "d1", quantity: 1 });
     expect(plan.toRemove).toHaveLength(2);
+  });
+
+  it("assigns a brand-new date allocation (zero-count draft) at qty 1", () => {
+    // The expanded editor appends a zero-count draft allocation for an added
+    // date; saving it should assign one copy on that date and touch nothing else.
+    const draft = buildDraftAllocation("item-1", date("d3", "Show Day 3"));
+    const plan = planAllocationsSave(
+      groupWithItem(alloc([a("d1a")], "d1"), draft),
+      new Map([
+        ["item-1::d1", 1], // unchanged
+        ["item-1::d3", 1], // new date, qty 1
+      ]),
+      perms,
+    );
+    expect(plan.toRemove).toEqual([]);
+    expect(plan.toAssign).toHaveLength(1);
+    expect(plan.toAssign[0]).toMatchObject({ eventDateId: "d3", quantity: 1 });
+  });
+
+  it("batches an added date with an existing quantity change", () => {
+    const draft = buildDraftAllocation("item-1", date("d3", "Show Day 3"));
+    const plan = planAllocationsSave(
+      groupWithItem(alloc([a("d1a"), a("d1b"), a("d1c")], "d1"), draft),
+      new Map([
+        ["item-1::d1", 1], // remove 2 from d1
+        ["item-1::d3", 2], // add 2 on the new date
+      ]),
+      perms,
+    );
+    expect(plan.toRemove).toHaveLength(2);
+    expect(plan.toAssign).toHaveLength(1);
+    expect(plan.toAssign[0]).toMatchObject({ eventDateId: "d3", quantity: 2 });
+  });
+});
+
+describe("getAddableEventDates", () => {
+  const d1: EventDateOption = date("d1", "Show Day 1");
+  const d2: EventDateOption = date("d2", "Show Day 2");
+  const d3: EventDateOption = date("d3", "Show Day 3");
+
+  it("excludes dates already used", () => {
+    const addable = getAddableEventDates([d1, d2, d3], new Set(["d1", "d3"]));
+    expect(addable).toEqual([d2]);
+  });
+
+  it("returns only dates present in the item's valid dates", () => {
+    // A date used elsewhere but not valid for this item is never offered.
+    const addable = getAddableEventDates([d1, d2], new Set(["d9"]));
+    expect(addable).toEqual([d1, d2]);
+  });
+
+  it("is empty for a non-date-specific item (no valid dates)", () => {
+    expect(getAddableEventDates([], new Set())).toEqual([]);
+  });
+
+  it("is empty when every valid date is already allocated", () => {
+    expect(getAddableEventDates([d1, d2], new Set(["d1", "d2"]))).toEqual([]);
+  });
+});
+
+describe("buildDraftAllocation", () => {
+  it("builds a zero-count allocation keyed like the grouper's", () => {
+    const draft = buildDraftAllocation("item-1", date("d2", "Show Day 2"));
+    expect(draft).toEqual({
+      allocationKey: "item-1::d2",
+      eventDateId: "d2",
+      eventDateLabel: "Show Day 2",
+      count: 0,
+      approvedCount: 0,
+      pendingCount: 0,
+      records: [],
+    });
   });
 });

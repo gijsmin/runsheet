@@ -2,6 +2,7 @@ import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import {
   type AssignedItemAllocation,
   type AssignedItemGroup,
@@ -331,12 +332,27 @@ const EDITING_WITH_CUSTOM_FIELD_STUB = {
   storedById: new Map([[EDITABLE_COMPANY_FIELD.id, "Harder Agency"]]),
 } satisfies NonNullable<AttendeeDetailPageProps["editing"]>;
 
+// Static event-date options per item (the catalog targeting the route container
+// loads from the live event). Drink Tokens / Meal Voucher are valid for three
+// show days but only allocated two → "Show Day 3" is addable; VIP Wristband is
+// valid for two but only allocated one → "Show Day 2" is addable.
+const SHOW_DAY_1: EventDateOption = { id: "d1", label: "Show Day 1" };
+const SHOW_DAY_2: EventDateOption = { id: "d2", label: "Show Day 2" };
+const SHOW_DAY_3: EventDateOption = { id: "d3", label: "Show Day 3" };
+const ITEM_DATE_OPTIONS: ReadonlyMap<string, readonly EventDateOption[]> =
+  new Map([
+    ["drink", [SHOW_DAY_1, SHOW_DAY_2, SHOW_DAY_3]],
+    ["meal", [SHOW_DAY_1, SHOW_DAY_2, SHOW_DAY_3]],
+    ["vip", [SHOW_DAY_1, SHOW_DAY_2]],
+  ]);
+
 // Full-permission quick-edit context with no-op async handlers — demonstrates the
 // grouped-row More menu + inline quantity editor without any live API.
 const MOCK_ITEM_EDITING = {
   canManage: true,
   canApprove: true,
   busyGroupKey: null,
+  itemDateOptionsByItemId: ITEM_DATE_OPTIONS,
   onSaveAllocations: async () => true,
   onRemoveGroup: async () => true,
   onApprove: async () => true,
@@ -665,7 +681,9 @@ export const EditableItems: Story = {
     const firstIncrease = increaseButtons[0];
     if (!firstIncrease) return;
     await userEvent.click(firstIncrease);
-    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Save changes" }),
+    );
     await waitFor(async () => {
       await expect(
         canvas.queryByRole("button", { name: "Increase quantity" }),
@@ -707,6 +725,126 @@ export const ManyItemsExpandedMobile: Story = {
       (await canvas.findAllByRole("button", { name: "Increase quantity" }))
         .length,
     ).toBeGreaterThan(0);
+  },
+};
+
+/**
+ * Expanded row, clean: the footer offers Done (no Save changes yet) and an Add
+ * date(s) control because the item still has an unallocated valid date.
+ */
+export const ExpandedClean: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+    );
+    await canvas.findByRole("button", { name: "Done" });
+    await canvas.findByRole("button", { name: /Add date/i });
+    await expect(
+      canvas.queryByRole("button", { name: "Save changes" }),
+    ).toBeNull();
+  },
+};
+
+/**
+ * Expanded row, dirty: bumping a quantity swaps the footer to Cancel +
+ * Save changes (Done is gone) and flags the row Unsaved.
+ */
+export const ExpandedDirty: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+    );
+    const increases = await canvas.findAllByRole("button", {
+      name: "Increase quantity",
+    });
+    const first = increases[0];
+    if (!first) return;
+    await userEvent.click(first);
+    await canvas.findByRole("button", { name: "Save changes" });
+    await canvas.findByRole("button", { name: "Cancel" });
+    await expect(canvas.queryByRole("button", { name: "Done" })).toBeNull();
+  },
+};
+
+/**
+ * Expanded row, "Will remove": dropping a single-copy allocation to 0 keeps the
+ * row visible, marked Will remove, until Save persists the removal.
+ */
+export const ExpandedWillRemove: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand VIP Wristband" }),
+    );
+    // VIP Wristband has a single copy on Show Day 1 → one decrement stages removal.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Decrease quantity" }),
+    );
+    await expect(canvas.getByText("Will remove")).toBeVisible();
+    await canvas.findByRole("button", { name: "Save changes" });
+  },
+};
+
+/**
+ * Expanded row, Add date(s): opening the combobox and picking the unallocated
+ * Show Day 3 stages a new draft row (marked New) and reveals Save changes.
+ */
+export const ExpandedAddDate: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /Add date/i }),
+    );
+    // The combobox popup portals to the document body → query via `screen`.
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Show Day 3/ }),
+    );
+    await expect(await canvas.findByText("New")).toBeVisible();
+    await canvas.findByRole("button", { name: "Save changes" });
+  },
+};
+
+/** Expanded row, dirty, on mobile: the editor + dirty footer stay full-width. */
+export const ExpandedDirtyMobile: Story = {
+  args: { data: MANY_ITEMS_SAMPLE, itemEditing: MOCK_ITEM_EDITING },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvas, canvasElement }) => {
+    await expectMobileOverviewSectionsToFill(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+    );
+    const increases = await canvas.findAllByRole("button", {
+      name: "Increase quantity",
+    });
+    const first = increases[0];
+    if (!first) return;
+    await userEvent.click(first);
+    await canvas.findByRole("button", { name: "Save changes" });
   },
 };
 

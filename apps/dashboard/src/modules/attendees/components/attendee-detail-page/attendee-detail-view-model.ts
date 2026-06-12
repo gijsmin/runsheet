@@ -15,6 +15,7 @@ import type {
   CustomFieldValueEntry,
   FieldValue,
 } from "@/modules/attendees/lib/attendee-form-model";
+import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import { isRenderedStatus } from "@/modules/attendees/lib/status-groups";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
@@ -138,6 +139,13 @@ export type AttendeeDetailItemEditing = {
   canApprove: boolean;
   /** Group key of the in-flight mutation, or null when idle. */
   busyGroupKey: string | null;
+  /**
+   * Per-item valid event dates (the item's `item.assign` targeting), keyed by
+   * item id — the source for the expanded editor's Add date(s) options. An item
+   * absent from the map (or mapping to `[]`, e.g. not date-specific) offers no
+   * Add date(s) affordance. Absent in Storybook read-only paths.
+   */
+  itemDateOptionsByItemId: ReadonlyMap<string, readonly EventDateOption[]>;
   /** Persist an expanded row's staged per-allocation quantities (one batched save). */
   onSaveAllocations: (
     group: AssignedItemGroup,

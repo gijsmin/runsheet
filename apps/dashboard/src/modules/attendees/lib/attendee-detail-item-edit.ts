@@ -19,7 +19,10 @@ import {
   type AssignSpec,
   computeAssignmentDelta,
 } from "@/modules/attendees/lib/assigned-items-orchestration";
-import type { AssignedItemCopy } from "@/modules/attendees/lib/assigned-items-types";
+import type {
+  AssignedItemCopy,
+  EventDateOption,
+} from "@/modules/attendees/lib/assigned-items-types";
 import type {
   AssignedItemAllocation,
   AssignedItemCopyRef,
@@ -164,3 +167,35 @@ export const planAllocationsSave = (
   }
   return { toAssign, toRemove };
 };
+
+/**
+ * The event dates still addable to a group: the item's valid dates minus the
+ * ones already used (existing allocations + any staged draft rows). Items that
+ * are not date-specific pass an empty `itemDates`, so nothing is addable and the
+ * editor shows no Add date(s) affordance.
+ */
+export const getAddableEventDates = (
+  itemDates: readonly EventDateOption[],
+  usedEventDateIds: ReadonlySet<string>,
+): EventDateOption[] =>
+  itemDates.filter((date) => !usedEventDateIds.has(date.id));
+
+/**
+ * A staged "add date" allocation: a zero-count allocation the expanded editor
+ * appends to a group so the existing batch planner (`planAllocationsSave`)
+ * assigns new copies on that date. Its `allocationKey` matches what the grouper
+ * produces after refetch (`itemId::eventDateId`), so the draft collapses into the
+ * real allocation once the save persists.
+ */
+export const buildDraftAllocation = (
+  itemId: string,
+  date: EventDateOption,
+): AssignedItemAllocation => ({
+  allocationKey: `${itemId}::${date.id}`,
+  eventDateId: date.id,
+  eventDateLabel: date.label,
+  count: 0,
+  approvedCount: 0,
+  pendingCount: 0,
+  records: [],
+});

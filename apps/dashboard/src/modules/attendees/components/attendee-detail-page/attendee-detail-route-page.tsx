@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attendee-detail-item-actions";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
+import { toAssignableItemOption } from "@/modules/attendees/lib/assigned-items-display";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
   ALL_GUESTLISTS_SLUG,
@@ -12,6 +13,7 @@ import {
   getAttendeeDetailTabSegment,
 } from "@/modules/attendees/lib/attendee-routes";
 import { useActiveEvent } from "@/modules/events/context/event-context";
+import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import {
   type AttendeeDetailListContext,
   AttendeeDetailPage,
@@ -69,6 +71,26 @@ export const AttendeeDetailRoutePage = ({
     canApprove: model.edit?.canApproveItems ?? false,
     refetch: model.refetch,
   });
+
+  // Per-item valid event dates power the expanded editor's Add date(s) options.
+  // The event item catalog already carries each item's targeting (`appliesToMode`
+  // + `dates`); only loaded when the viewer can assign items.
+  const [itemsResult] = useEventItemsQuery({
+    workspaceSlug,
+    eventSlug,
+    eventId: event.id,
+    pause: !(model.edit?.canAssignItems ?? false),
+  });
+  const itemDateOptionsByItemId = useMemo(
+    () =>
+      new Map(
+        (itemsResult.data?.eventBySlug?.items ?? []).map((item) => [
+          item.id,
+          toAssignableItemOption(item, event.timezone).dates,
+        ]),
+      ),
+    [itemsResult.data?.eventBySlug?.items, event.timezone],
+  );
 
   const listContext = useMemo<AttendeeDetailListContext>(
     () => ({
@@ -143,6 +165,7 @@ export const AttendeeDetailRoutePage = ({
         canManage: edit.canAssignItems,
         canApprove: edit.canApproveItems,
         busyGroupKey: itemActions.busyGroupKey,
+        itemDateOptionsByItemId,
         onSaveAllocations: itemActions.saveAllocations,
         onRemoveGroup: itemActions.removeGroup,
         onApprove: itemActions.approveGroup,
