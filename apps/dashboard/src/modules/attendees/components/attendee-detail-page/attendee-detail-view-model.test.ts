@@ -309,10 +309,42 @@ describe("mapAttendeeDetailToViewModel", () => {
     expect(byKey.List).toBe("Crew");
     expect(byKey.Submitted).toBe("Jun 10");
     expect(byKey["Last updated"]).toBe("Jun 12, 14:32");
-    // Total ACTIVE assigned copies (1 parking + 3 drink Day2 + 1 drink Day1 + 1 VIP),
-    // NOT the grouped row count and NOT the declined Meal voucher.
-    expect(byKey["Assigned items"]).toBe("6");
+    // "N items · M units": 3 distinct active types (parking, drink, VIP — the
+    // declined Meal voucher is excluded) across 6 active copies.
+    expect(byKey["Assigned items"]).toBe("3 items · 6 units");
     expect(byKey.Remarks).toBe("1");
+  });
+
+  it("advances 'Last updated' to a newer activity timestamp", () => {
+    // The record's own updatedAt is Jun 12, 14:32; a more recent item/remark
+    // change (recorded only in the feed) must move the displayed value.
+    const result = mapAttendeeDetailToViewModel({
+      record: RECORD,
+      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
+      activeFields: ACTIVE_FIELDS,
+      storedById: STORED_BY_ID,
+      latestActivityAt: "2026-06-12T17:26:00.000Z",
+    });
+    const byKey = Object.fromEntries(
+      result.summary.map((row) => [row.key, row.value]),
+    );
+    expect(byKey["Last updated"]).toBe("Jun 12, 17:26");
+  });
+
+  it("keeps the record's updatedAt when activity is older", () => {
+    const result = mapAttendeeDetailToViewModel({
+      record: RECORD,
+      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
+      activeFields: ACTIVE_FIELDS,
+      storedById: STORED_BY_ID,
+      latestActivityAt: "2026-06-10T08:00:00.000Z",
+    });
+    const byKey = Object.fromEntries(
+      result.summary.map((row) => [row.key, row.value]),
+    );
+    expect(byKey["Last updated"]).toBe("Jun 12, 14:32");
   });
 
   it("maps related attendees with mutation target + relation + meta", () => {
@@ -438,6 +470,7 @@ describe("mapAttendeeDetailToViewModel", () => {
   it("exposes the active assigned total + summary breakdown", () => {
     expect(vm.assignedItemsTotal).toBe(6);
     expect(vm.assignedItemsSummary).toEqual({
+      items: 3,
       total: 6,
       approved: 5,
       pending: 1,

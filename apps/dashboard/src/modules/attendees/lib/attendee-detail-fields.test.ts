@@ -143,4 +143,22 @@ describe("formatCustomFieldDisplay", () => {
     expect(formatCustomFieldDisplay(f, true, labels)).toBe("Yes");
     expect(formatCustomFieldDisplay(f, false, labels)).toBe("");
   });
+
+  it("formats a date value instead of leaking the raw ISO string", () => {
+    const f = field({ id: "arrival", type: "DATE" });
+    expect(formatCustomFieldDisplay(f, "2002-12-12", labels)).toBe(
+      "Dec 12, 2002",
+    );
+    expect(formatCustomFieldDisplay(f, "2026-06-20", labels)).toBe(
+      "Jun 20, 2026",
+    );
+  });
+
+  it("returns empty for a blank date and leaves an unparseable value as-is", () => {
+    const f = field({ id: "arrival", type: "DATE" });
+    expect(formatCustomFieldDisplay(f, "", labels)).toBe("");
+    expect(formatCustomFieldDisplay(f, "not-a-date", labels)).toBe(
+      "not-a-date",
+    );
+  });
 });

@@ -62,6 +62,10 @@ export const attendees = {
     actionsMenu: "Attendee actions",
     /** Muted placeholder for the inline-editable email line when no email is set. */
     addEmail: "Add email",
+    /** Header email quick action: copy the address to the clipboard. */
+    copyEmail: "Copy email address",
+    emailCopied: "Email address copied",
+    copyEmailFailed: "Couldn’t copy the email address",
     placeholder: "Attendee details arrive in a later task.",
     notFoundTitle: "Attendee not found",
     notFoundDescription:
@@ -118,8 +122,17 @@ export const attendees = {
       itemsEmpty: "No assigned items",
       viewAllItems: "View all items",
       itemsFilterEmpty: "No items match these filters.",
-      itemsSummary:
-        "{total} assigned · {approved} approved · {pending} pending",
+      clearFilters: "Clear filters",
+      /**
+       * Items-tab count line. `items` = distinct item types, `units` = total
+       * assigned copies — kept as separate plural-safe labels so "3 items · 32
+       * units" never reads as "32 items". `itemsSummary` is the approval tail.
+       */
+      itemsCount: "{count} item",
+      itemsCountPlural: "{count} items",
+      unitsCount: "{count} unit",
+      unitsCountPlural: "{count} units",
+      itemsSummary: "{approved} approved · {pending} pending",
       addRelated: "Add",
       /** Grouped item row: expand toggle + short status badge + remove confirm. */
       expandItem: "Expand {name}",

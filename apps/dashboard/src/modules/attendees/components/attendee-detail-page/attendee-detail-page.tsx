@@ -102,11 +102,12 @@ export const AttendeeDetailPage = ({
 
   const tabs: AttendeeDetailTabDescriptor[] = [
     { id: "overview", label: t("attendees.detail.tabs.overview") },
-    // Total ACTIVE assigned copies, not the grouped row count.
+    // Distinct item types (parent groups), not unit copies — a tab labelled
+    // "Items" reads as item types; the "N items · M units" split lives in-tab.
     {
       id: "items",
       label: t("attendees.detail.tabs.items"),
-      count: data.assignedItemsTotal,
+      count: data.assignedItemsSummary.items,
     },
     // Tab id + URL segment stay "notes" (backward-compat); the UI label is "Remarks".
     {

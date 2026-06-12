@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import {
   Select,
@@ -8,7 +9,7 @@ import {
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
 import { cn } from "@runsheet/ui/lib/utils";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import type {
   AttendeeItemFilter,
   AttendeeItemFilterOptions,
@@ -82,10 +83,13 @@ export const AttendeeItemsFilterBar = ({
   filter,
   options,
   onChange,
+  onClear,
 }: {
   filter: AttendeeItemFilter;
   options: AttendeeItemFilterOptions;
   onChange: (next: AttendeeItemFilter) => void;
+  /** Resets every filter dimension. Pass only when a filter is active. */
+  onClear?: (() => void) | undefined;
 }) => {
   const t = useTranslation();
   const statusItems: FilterOption[] = [
@@ -163,6 +167,19 @@ export const AttendeeItemsFilterBar = ({
               onChange({ ...filter, eventDateId: next === ALL ? null : next })
             }
           />
+        ) : null}
+
+        {onClear ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onClear}
+            className="shrink-0 text-text-3 hover:text-foreground"
+          >
+            <XIcon className="size-3.5" aria-hidden="true" />
+            {t("attendees.detail.page.clearFilters")}
+          </Button>
         ) : null}
       </div>
     </div>

@@ -150,6 +150,28 @@ export const formatCustomFieldDisplay = (
       )
       .join(labels.multiSelectSeparator);
   }
+  if (field.type === "DATE") {
+    return typeof value === "string" ? formatCustomFieldDate(value) : "";
+  }
   if (typeof value === "number") return String(value);
   return typeof value === "string" ? value.trim() : "";
+};
+
+/**
+ * Renders a stored date-only value ("YYYY-MM-DD") as "Mon DD, YYYY" so the
+ * detail surface never leaks raw ISO. Formatted in UTC so a date-only value
+ * keeps its calendar day regardless of the viewer's timezone; an empty value
+ * renders blank and an unparseable one is returned untouched (never crashes).
+ */
+const formatCustomFieldDate = (value: string): string => {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  const ms = Date.parse(trimmed);
+  if (Number.isNaN(ms)) return trimmed;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(ms));
 };

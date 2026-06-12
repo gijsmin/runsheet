@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { shortDate, shortDateTime } from "./attendee-detail-format";
+import {
+  pickLatestIso,
+  shortDate,
+  shortDateTime,
+} from "./attendee-detail-format";
 
 // Fixed-locale (en-US) formatters used across the attendee detail surface;
 // asserted in UTC so the output is timezone-stable.
@@ -19,5 +23,27 @@ describe("attendee detail formatters", () => {
     expect(shortDateTime("2026-03-12T00:30:00.000Z", "America/New_York")).toBe(
       "Mar 11, 20:30",
     );
+  });
+});
+
+describe("pickLatestIso", () => {
+  const EARLIER = "2026-06-11T19:27:00.000Z";
+  const LATER = "2026-06-12T17:26:00.000Z";
+
+  it("returns the candidate when it is later than the base", () => {
+    expect(pickLatestIso(EARLIER, LATER)).toBe(LATER);
+  });
+
+  it("returns the base when the candidate is earlier", () => {
+    expect(pickLatestIso(LATER, EARLIER)).toBe(LATER);
+  });
+
+  it("returns the base when the candidate is null/undefined", () => {
+    expect(pickLatestIso(LATER, null)).toBe(LATER);
+    expect(pickLatestIso(LATER, undefined)).toBe(LATER);
+  });
+
+  it("ignores an unparseable candidate", () => {
+    expect(pickLatestIso(LATER, "not-a-date")).toBe(LATER);
   });
 });

@@ -28,9 +28,16 @@ import { ActivityCompactList } from "@/modules/activity/components/activity-comp
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
 import {
+  itemsCountLabel,
+  unitsCountLabel,
+} from "@/modules/attendees/lib/attendee-detail-item-counts";
+import {
   type AttendeeItemFilter,
+  EMPTY_ATTENDEE_ITEM_FILTER,
   filterAssignedItemGroups,
   getAssignedItemFilterOptions,
+  hasActiveItemFilters,
+  ITEMS_FILTER_TYPE_THRESHOLD,
 } from "@/modules/attendees/lib/attendee-detail-item-filters";
 import { summarizeAttendeeDetailItems } from "@/modules/attendees/lib/attendee-detail-items";
 import {
@@ -71,13 +78,6 @@ const STATUS_DOT: Record<LifecycleTone, string> = {
   approved: "bg-status-green",
   declined: "bg-status-red",
   issued: "bg-foreground",
-};
-
-const DEFAULT_ITEM_FILTER: AttendeeItemFilter = {
-  search: "",
-  status: "all",
-  categoryId: null,
-  eventDateId: null,
 };
 
 /** Assigned-items "Assign item" button (header + empty state share this). */
@@ -251,7 +251,8 @@ const AssignedItemsSection = ({
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
         title={t("attendees.items.sectionTitle")}
-        count={data.assignedItemsTotal || undefined}
+        // Distinct item types, not unit copies — see itemsCountLabel.
+        count={data.assignedItemsSummary.items || undefined}
         action={
           isEmpty || !showAssign ? undefined : (
             <AssignItemButton onAssign={assigning?.onAssign} />
@@ -618,7 +619,9 @@ export const AttendeeDetailItemsPanel = ({
   itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => {
   const t = useTranslation();
-  const [filter, setFilter] = useState<AttendeeItemFilter>(DEFAULT_ITEM_FILTER);
+  const [filter, setFilter] = useState<AttendeeItemFilter>(
+    EMPTY_ATTENDEE_ITEM_FILTER,
+  );
   const options = useMemo(
     () => getAssignedItemFilterOptions(data.assignedItems),
     [data.assignedItems],
@@ -633,13 +636,19 @@ export const AttendeeDetailItemsPanel = ({
   );
   const noItems = data.assignedItems.length === 0;
   const showAssign = !assigning || assigning.canAssign;
+  // The search + selects are noise for short lists; only show them once the
+  // distinct item-type count crosses the threshold (the list scans fine below).
+  const showFilterBar = data.assignedItems.length > ITEMS_FILTER_TYPE_THRESHOLD;
+  const filtersActive = hasActiveItemFilters(filter);
+  const clearFilters = () => setFilter(EMPTY_ATTENDEE_ITEM_FILTER);
 
   return (
     <div className="mt-6">
       <section className="w-full min-w-0">
         <BlockHeader
           title={t("attendees.items.sectionTitle")}
-          count={data.assignedItemsTotal || undefined}
+          // Distinct item types, not unit copies — see itemsCountLabel.
+          count={data.assignedItemsSummary.items || undefined}
           action={
             noItems || !showAssign ? undefined : (
               <AssignItemButton onAssign={assigning?.onAssign} />
@@ -654,11 +663,14 @@ export const AttendeeDetailItemsPanel = ({
           />
         ) : (
           <>
-            <AttendeeItemsFilterBar
-              filter={filter}
-              options={options}
-              onChange={setFilter}
-            />
+            {showFilterBar ? (
+              <AttendeeItemsFilterBar
+                filter={filter}
+                options={options}
+                onChange={setFilter}
+                onClear={filtersActive ? clearFilters : undefined}
+              />
+            ) : null}
             {filtered.length === 0 ? (
               <Surface>
                 <div className="px-3.5 py-6 text-center text-text-3 text-xs">
@@ -668,11 +680,16 @@ export const AttendeeDetailItemsPanel = ({
             ) : (
               <>
                 <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-                  {t("attendees.detail.page.itemsSummary", {
-                    total: summary.total,
+                  {`${t(
+                    itemsCountLabel(summary.items).key,
+                    itemsCountLabel(summary.items).params,
+                  )} · ${t(
+                    unitsCountLabel(summary.total).key,
+                    unitsCountLabel(summary.total).params,
+                  )} · ${t("attendees.detail.page.itemsSummary", {
                     approved: summary.approved,
                     pending: summary.pending,
-                  })}
+                  })}`}
                 </div>
                 <AssignedItemRowList
                   groups={filtered}

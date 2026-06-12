@@ -171,14 +171,30 @@ describe("summarizeAttendeeDetailItems", () => {
       source({ id: "a4", status: "DECLINED", itemId: "meal", date: DAY1 }),
     ]);
     expect(summarizeAttendeeDetailItems(groups)).toEqual({
+      items: 2,
       total: 3,
       approved: 2,
       pending: 1,
     });
   });
 
+  it("counts distinct item types as `items`, independent of copies and dates", () => {
+    // One item type (drink) across two dates + three copies, plus one more type
+    // (meal). That is 2 item types but 4 unit copies.
+    const groups = groupAttendeeDetailItems([
+      source({ id: "a1", itemId: "drink", date: DAY1 }),
+      source({ id: "a2", itemId: "drink", date: DAY1 }),
+      source({ id: "a3", itemId: "drink", date: DAY2 }),
+      source({ id: "a4", itemId: "meal", date: DAY1 }),
+    ]);
+    const summary = summarizeAttendeeDetailItems(groups);
+    expect(summary.items).toBe(2);
+    expect(summary.total).toBe(4);
+  });
+
   it("is all-zero for an empty list", () => {
     expect(summarizeAttendeeDetailItems([])).toEqual({
+      items: 0,
       total: 0,
       approved: 0,
       pending: 0,

@@ -5,9 +5,14 @@ import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
+  pickLatestIso,
   shortDate,
   shortDateTime,
 } from "@/modules/attendees/lib/attendee-detail-format";
+import {
+  itemsCountLabel,
+  unitsCountLabel,
+} from "@/modules/attendees/lib/attendee-detail-item-counts";
 import {
   type AssignedItemGroup,
   type AssignedItemsSummary,
@@ -201,6 +206,13 @@ export type AttendeeDetailViewModelInput = {
   activeFields: readonly CustomFieldRecord[];
   /** Stored value per active field id (filled or empty). */
   storedById: ReadonlyMap<string, FieldValue>;
+  /**
+   * Most recent activity timestamp for this attendee (newest feed row), used to
+   * keep "Last updated" honest: the record's own `updatedAt` only moves on
+   * direct field edits, not on item/remark/related changes. Optional — the
+   * record's `updatedAt` is the floor when this is absent (e.g. Storybook).
+   */
+  latestActivityAt?: string | null;
 };
 
 /* ----------------------------------------------------------------- Formatters */
@@ -304,11 +316,19 @@ const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
 const mapAssignedItems = (record: AttendeeDetailRecord): AssignedItemGroup[] =>
   groupAttendeeDetailItems(record.assignedItems);
 
+/** "3 items · 32 units" — distinct types and total copies, both plural-safe. */
+const itemsUnitsText = (assigned: AssignedItemsSummary): string => {
+  const items = itemsCountLabel(assigned.items);
+  const units = unitsCountLabel(assigned.total);
+  return `${translate(items.key, items.params)} · ${translate(units.key, units.params)}`;
+};
+
 const mapSummary = (
   record: AttendeeDetailRecord,
   timeZone: string,
-  assignedCount: number,
+  assigned: AssignedItemsSummary,
   notesCount: number,
+  lastUpdatedAt: string,
 ): SummaryRow[] => [
   {
     key: translate("attendees.detail.page.summaryStatus"),
@@ -325,11 +345,11 @@ const mapSummary = (
   },
   {
     key: translate("attendees.detail.page.summaryLastUpdated"),
-    value: shortDateTime(record.updatedAt, timeZone),
+    value: shortDateTime(lastUpdatedAt, timeZone),
   },
   {
     key: translate("attendees.detail.page.summaryAssignedItems"),
-    value: String(assignedCount),
+    value: itemsUnitsText(assigned),
   },
   {
     key: translate("attendees.detail.page.summaryRemarks"),
@@ -351,11 +371,13 @@ export const mapAttendeeDetailToViewModel = ({
   viewer,
   activeFields,
   storedById,
+  latestActivityAt,
 }: AttendeeDetailViewModelInput): AttendeeDetailData => {
   const tz = event.timezone;
   const assignedItems = mapAssignedItems(record);
   const assignedItemsSummary = summarizeAttendeeDetailItems(assignedItems);
   const notes = mapNotes(record, tz);
+  const lastUpdatedAt = pickLatestIso(record.updatedAt, latestActivityAt);
 
   return {
     event: {
@@ -379,7 +401,13 @@ export const mapAttendeeDetailToViewModel = ({
     assignedItems,
     assignedItemsTotal: assignedItemsSummary.total,
     assignedItemsSummary,
-    summary: mapSummary(record, tz, assignedItemsSummary.total, notes.length),
+    summary: mapSummary(
+      record,
+      tz,
+      assignedItemsSummary,
+      notes.length,
+      lastUpdatedAt,
+    ),
     related: mapRelated(record),
     notes,
     history: [],

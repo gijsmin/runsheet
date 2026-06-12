@@ -21,3 +21,21 @@ export const shortDateTime = (iso: string, timeZone: string): string =>
     hour12: false,
     timeZone,
   }).format(new Date(iso));
+
+/**
+ * Returns the later of two ISO timestamps. The attendee record's `updatedAt`
+ * only moves on direct field edits, so "Last updated" goes stale when an item,
+ * remark, or related change (recorded in the activity feed) is more recent.
+ * `base` (the record's own `updatedAt`) is the floor; `candidate` (the latest
+ * activity timestamp) wins only when it is strictly later. A missing or
+ * unparseable candidate is ignored, so callers can pass `rows[0]?.createdAt`.
+ */
+export const pickLatestIso = (
+  base: string,
+  candidate?: string | null,
+): string => {
+  if (!candidate) return base;
+  const candidateMs = new Date(candidate).getTime();
+  if (Number.isNaN(candidateMs)) return base;
+  return candidateMs > new Date(base).getTime() ? candidate : base;
+};

@@ -91,10 +91,36 @@ describe("assigned-item activity formatting", () => {
     expect(formatted.icon).toBe("rotate");
   });
 
-  it("renders removed with a fallback label when the snapshot is missing", () => {
+  it("renders removed with a fallback label and neutral (not destructive) tone", () => {
     const formatted = formatActivityRow(row("assigned_item.removed", {}));
     expect(formatted.summary).toBe("removed an item");
-    expect(formatted.tone).toBe("red");
+    // Unassign ≠ delete: a neutral gray tone, not the destructive red.
+    expect(formatted.tone).toBe("gray");
+    expect(formatted.icon).toBe("unlink");
+  });
+});
+
+describe("attendee remark activity formatting", () => {
+  const remarkRow = (type: string): ActivityRowForDisplay => ({
+    type,
+    metadata: {},
+    createdAt: "2026-06-21T10:00:00.000Z",
+    // An event is present, but a remark belongs to the attendee in this pane —
+    // its name must never leak in as the remark's subject.
+    event: {
+      id: "evt-1",
+      name: "Northside Summer Festival",
+      slug: "northside",
+    },
+  });
+
+  it("names a remark as the action only, not the event", () => {
+    expect(formatActivityRow(remarkRow("attendee.remark_added")).summary).toBe(
+      "added a remark",
+    );
+    expect(
+      formatActivityRow(remarkRow("attendee.remark_updated")).summary,
+    ).toBe("edited a remark");
   });
 });
 

@@ -8,6 +8,7 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   ChevronRightIcon,
+  CopyIcon,
   MailIcon,
   MenuIcon,
   MoreHorizontalIcon,
@@ -111,6 +112,36 @@ export const AttendeeDetailContextBar = ({
         </div>
       ) : null}
     </div>
+  );
+};
+
+/**
+ * Copy-to-clipboard quick action for the header email. Operators (access /
+ * check-in staff) copy attendee emails constantly, so it sits inline next to the
+ * address in both the read-only and inline-edit layouts. Clipboard failures are
+ * surfaced rather than swallowed.
+ */
+const CopyEmailButton = ({ email }: { email: string }) => {
+  const t = useTranslation();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast.success(t("attendees.detail.emailCopied"));
+    } catch {
+      toast.error(t("attendees.detail.copyEmailFailed"));
+    }
+  };
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      onClick={() => void copy()}
+      aria-label={t("attendees.detail.copyEmail")}
+      className="shrink-0 text-text-4 hover:text-text-2"
+    >
+      <CopyIcon className="size-3" aria-hidden="true" />
+    </Button>
   );
 };
 
@@ -263,9 +294,17 @@ export const AttendeeDetailHeader = ({
                 canEdit
                 onSave={editing.onSaveEmail}
               />
+            ) : attendee.email ? (
+              <a
+                href={`mailto:${attendee.email}`}
+                className="min-w-0 break-all hover:underline"
+              >
+                {attendee.email}
+              </a>
             ) : (
               <span className="break-all">{attendee.email}</span>
             )}
+            {attendee.email ? <CopyEmailButton email={attendee.email} /> : null}
           </span>
         </div>
       </div>

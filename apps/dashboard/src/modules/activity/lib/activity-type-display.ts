@@ -192,7 +192,9 @@ export const activityTypeIcon = (type: string): ActivityTypeIcon => {
     case "assigned_item.created":
       return "tag";
     case "assigned_item.removed":
-      return "trash";
+      // Unassigning is a reversible soft-delete (Archive over Delete), so it
+      // reads as a disassociation, never the destructive trash can.
+      return "unlink";
     case "assigned_item.approved":
       return "check";
     case "assigned_item.declined":

@@ -30,7 +30,9 @@ describe("activity type display", () => {
     expect(activityTypeLabel("assigned_item.removed")).toBe(
       "Removed an assigned item",
     );
-    expect(activityTypeIcon("assigned_item.removed")).toBe("trash");
+    // Unassigning is a soft-delete (Archive over Delete), not destruction — a
+    // neutral "unlink" glyph, never the destructive trash can.
+    expect(activityTypeIcon("assigned_item.removed")).toBe("unlink");
   });
 
   it("labels and icons 0030 partner activity types", () => {

@@ -57,7 +57,10 @@ const LONG_ASSIGNED_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   assignedItemsSummary: LONG_ASSIGNED_ITEMS_SUMMARY,
   summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
     row.key === "Assigned items"
-      ? { ...row, value: String(LONG_ASSIGNED_ITEMS_SUMMARY.total) }
+      ? {
+          ...row,
+          value: `${LONG_ASSIGNED_ITEMS_SUMMARY.items} items · ${LONG_ASSIGNED_ITEMS_SUMMARY.total} units`,
+        }
       : row,
   ),
 };
@@ -260,7 +263,10 @@ const MANY_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   assignedItemsSummary: MANY_ITEMS_SUMMARY,
   summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
     row.key === "Assigned items"
-      ? { ...row, value: String(MANY_ITEMS_SUMMARY.total) }
+      ? {
+          ...row,
+          value: `${MANY_ITEMS_SUMMARY.items} items · ${MANY_ITEMS_SUMMARY.total} units`,
+        }
       : row,
   ),
 };
@@ -636,10 +642,22 @@ export const Desktop: Story = {
     ).toBeVisible();
     await expect(canvas.getByText("AT-1248")).toBeVisible();
     await expect(canvas.getByText("Mainstage Crew")).toBeVisible();
+    // Read-only email is an actionable mailto link with a copy quick action.
+    const emailLink = canvas.getByRole("link", {
+      name: "lina@harderagency.de",
+    });
+    await expect(emailLink).toHaveAttribute(
+      "href",
+      "mailto:lina@harderagency.de",
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Copy email address" }),
+    ).toBeVisible();
     // Tab bar with counts.
     await expect(canvas.getByRole("tab", { name: "Overview" })).toBeVisible();
-    // Items badge is the total ACTIVE copies (1 + 2 + 4 + 1), not the group count.
-    await expect(canvas.getByRole("tab", { name: /Items\s*8/ })).toBeVisible();
+    // Items badge is the distinct item-type count (4 parent groups), not the
+    // 8 unit copies — the "4 items · 8 units" split lives inside the tab.
+    await expect(canvas.getByRole("tab", { name: /Items\s*4/ })).toBeVisible();
     // Latest-history card uses the shared activity display (parsed labels) and
     // caps at 5 — the 7th entry's "to another attendee" is not shown here.
     await expect(canvas.getByText("Drink Tokens · Show Day 2")).toBeVisible();
@@ -659,7 +677,7 @@ export const Mobile: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Lina Brandt", level: 1 }),
     ).toBeVisible();
-    await expect(canvas.getByRole("tab", { name: /Items\s*8/ })).toBeVisible();
+    await expect(canvas.getByRole("tab", { name: /Items\s*4/ })).toBeVisible();
     await expectMobileOverviewSectionsToFill(canvasElement);
     const showMoreButton = canvas.getByRole("button", {
       name: /show (fewer|\d+ more) fields/i,
@@ -695,8 +713,10 @@ export const ItemsTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText(/8 assigned · 6 approved · 2 pending/),
+      canvas.getByText(/4 items · 8 units · 6 approved · 2 pending/),
     ).toBeVisible();
+    // Only 4 item types → the filter bar stays hidden (a short list scans fine).
+    await expect(canvas.queryByText("All statuses")).toBeNull();
   },
 };
 
@@ -713,8 +733,8 @@ export const ManyItems: Story = {
     await expect(canvas.getByText("11× Show Day 1")).toBeVisible();
     await expect(canvas.getByText("10× Show Day 2")).toBeVisible();
     expect(canvas.getAllByText("Drink Tokens")).toHaveLength(1);
-    // Items badge = total active copies (33), not the 7 parent rows.
-    await expect(canvas.getByRole("tab", { name: /Items\s*33/ })).toBeVisible();
+    // Items badge = the 7 distinct item types (parent rows), not the 33 copies.
+    await expect(canvas.getByRole("tab", { name: /Items\s*7/ })).toBeVisible();
     // 7 groups > 6 → overview caps and links to the Items tab.
     await expect(
       canvas.getByRole("button", { name: /View all items/i }),
@@ -728,7 +748,7 @@ export const ManyItemsTab: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText(/33 assigned · 32 approved · 1 pending/),
+      canvas.getByText(/7 items · 33 units · 32 approved · 1 pending/),
     ).toBeVisible();
     // The Items tab renders every group, so no "View all items" link.
     await expect(
@@ -1513,6 +1533,17 @@ export const ItemsTabFiltering: Story = {
     await expect(
       await canvas.findByText("No items match these filters."),
     ).toBeVisible();
+
+    // Clear filters (shown once a filter is active) restores the full list.
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Clear filters" }),
+    );
+    await waitFor(async () => {
+      await expect(canvas.getByText("Crew Shirt")).toBeVisible();
+      await expect(
+        canvas.queryByText("No items match these filters."),
+      ).toBeNull();
+    });
   },
 };
 

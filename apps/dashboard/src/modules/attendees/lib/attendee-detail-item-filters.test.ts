@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   type AttendeeItemFilter,
+  EMPTY_ATTENDEE_ITEM_FILTER,
   filterAssignedItemGroups,
   getAssignedItemFilterOptions,
+  hasActiveItemFilters,
 } from "./attendee-detail-item-filters";
 import type {
   AssignedItemAllocation,
@@ -160,6 +162,42 @@ describe("filterAssignedItemGroups", () => {
     expect(
       filterAssignedItemGroups(GROUPS, { ...NO_FILTER, search: "zzz" }),
     ).toEqual([]);
+  });
+});
+
+describe("hasActiveItemFilters", () => {
+  it("is false for the empty filter", () => {
+    expect(hasActiveItemFilters(EMPTY_ATTENDEE_ITEM_FILTER)).toBe(false);
+  });
+
+  it("is true once any dimension is set", () => {
+    expect(
+      hasActiveItemFilters({ ...EMPTY_ATTENDEE_ITEM_FILTER, search: "vip" }),
+    ).toBe(true);
+    expect(
+      hasActiveItemFilters({
+        ...EMPTY_ATTENDEE_ITEM_FILTER,
+        status: "pending",
+      }),
+    ).toBe(true);
+    expect(
+      hasActiveItemFilters({
+        ...EMPTY_ATTENDEE_ITEM_FILTER,
+        categoryId: "F&B",
+      }),
+    ).toBe(true);
+    expect(
+      hasActiveItemFilters({
+        ...EMPTY_ATTENDEE_ITEM_FILTER,
+        eventDateId: "d1",
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores whitespace-only search", () => {
+    expect(
+      hasActiveItemFilters({ ...EMPTY_ATTENDEE_ITEM_FILTER, search: "   " }),
+    ).toBe(false);
   });
 });
 

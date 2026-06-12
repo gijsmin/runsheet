@@ -151,6 +151,10 @@ export const useAttendeeDetailPageModel = ({
       viewer,
       activeFields,
       storedById,
+      // The feed is newest-first, so the first row is the most recent activity —
+      // it keeps "Last updated" honest when item/remark/related changes (which
+      // don't bump the attendee record's `updatedAt`) are more recent.
+      latestActivityAt: activity.rows[0]?.createdAt ?? null,
     });
     // History comes from the activity feed, not the detail record. The raw rows
     // render through the shared activity display (no attendee-specific parser).

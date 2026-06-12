@@ -27,6 +27,30 @@ export type AttendeeItemFilterOptions = {
   eventDates: { id: string; label: string }[];
 };
 
+/** The inactive filter — the Items panel's initial state and the "Clear" target. */
+export const EMPTY_ATTENDEE_ITEM_FILTER: AttendeeItemFilter = {
+  search: "",
+  status: "all",
+  categoryId: null,
+  eventDateId: null,
+};
+
+/**
+ * Distinct item-type count above which the Items-tab filter bar is worth showing.
+ * At or below this, the list is short enough to scan, so the search + three
+ * selects are noise. The design review suggested ~8; we show from 7 types up,
+ * which is where a festival attendee's item set (parking, drinks, meals,
+ * wristband, shirt, pass…) starts to benefit from search/status/date filtering.
+ */
+export const ITEMS_FILTER_TYPE_THRESHOLD = 6;
+
+/** True when any filter dimension narrows the list (whitespace-only search ignored). */
+export const hasActiveItemFilters = (filter: AttendeeItemFilter): boolean =>
+  filter.search.trim().length > 0 ||
+  filter.status !== "all" ||
+  filter.categoryId !== null ||
+  filter.eventDateId !== null;
+
 /** Distinct category + event-date options derived from the unfiltered groups. */
 export const getAssignedItemFilterOptions = (
   groups: readonly AssignedItemGroup[],

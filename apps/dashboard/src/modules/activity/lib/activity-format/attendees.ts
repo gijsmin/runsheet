@@ -60,10 +60,14 @@ export const formatAttendeeActivity = ({
         title: { prefix: "restored attendee", subject: baseSubject },
         tone: "green",
       };
+    // A remark belongs to the attendee in this pane; the body never enters
+    // activity metadata (privacy), and `baseSubject` falls back to the event
+    // name — which read misleadingly as "added a remark <Event>". So the action
+    // stands alone; the attendee chip (workspace feed) carries the context.
     case "attendee.remark_added":
-      return { title: { prefix: "added a remark", subject: baseSubject } };
+      return { title: { prefix: "added a remark" } };
     case "attendee.remark_updated":
-      return { title: { prefix: "edited a remark", subject: baseSubject } };
+      return { title: { prefix: "edited a remark" } };
     case "attendee.related_added":
       return {
         title: {
@@ -125,7 +129,9 @@ export const formatAttendeeActivity = ({
           prefix: "removed",
           subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
         },
-        tone: "red",
+        // Unassigning is a reversible soft-delete, not a destructive action —
+        // a neutral tone keeps it from reading like a deletion in the feed.
+        tone: "gray",
       };
     case "assigned_item.approved":
       return {

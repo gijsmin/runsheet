@@ -231,7 +231,9 @@ export const groupAttendeeDetailItems = (
 
 /** Active-assigned totals across parent groups — drives the Items-tab summary line. */
 export type AssignedItemsSummary = {
-  /** Total active assigned copies (NOT the number of parent groups). */
+  /** Distinct item types assigned (= number of parent groups). The "N items" count. */
+  items: number;
+  /** Total active assigned copies (NOT the number of parent groups). The "M units" count. */
   total: number;
   approved: number;
   pending: number;
@@ -242,9 +244,10 @@ export const summarizeAttendeeDetailItems = (
 ): AssignedItemsSummary =>
   groups.reduce<AssignedItemsSummary>(
     (acc, group) => ({
+      items: acc.items + 1,
       total: acc.total + group.totalCount,
       approved: acc.approved + group.approvedCount,
       pending: acc.pending + group.pendingCount,
     }),
-    { total: 0, approved: 0, pending: 0 },
+    { items: 0, total: 0, approved: 0, pending: 0 },
   );

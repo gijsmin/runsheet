@@ -150,13 +150,13 @@ export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
   ],
   // 8 active copies across 4 parent groups (1 + 2 + 4 + 1); 6 approved, 2 pending.
   assignedItemsTotal: 8,
-  assignedItemsSummary: { total: 8, approved: 6, pending: 2 },
+  assignedItemsSummary: { items: 4, total: 8, approved: 6, pending: 2 },
   summary: [
     { key: "Status", value: "Pending review", status: "pending" },
     { key: "List", value: "Guests" },
     { key: "Submitted", value: "Mar 12" },
     { key: "Last updated", value: "Mar 14, 14:32" },
-    { key: "Assigned items", value: "8" },
+    { key: "Assigned items", value: "4 items · 8 units" },
     { key: "Remarks", value: "1" },
   ],
   related: [
