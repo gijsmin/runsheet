@@ -409,7 +409,7 @@ const MOBILE_VIEWPORT_PARAMETERS = {
     options: {
       mobile390: {
         name: "Mobile 390",
-        styles: { width: "390px", height: "100%" },
+        styles: { width: "390px", height: "844px" },
         type: "mobile",
       },
     },
@@ -501,7 +501,7 @@ const expectHoverBackgroundClass = async (row: HTMLElement, label: string) => {
 const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
-    <div className="grid h-screen overflow-hidden grid-cols-[236px_1fr] bg-sb-bg text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:grid-cols-1 max-lg:overflow-visible">
+    <div className="grid h-svh overflow-hidden grid-cols-[236px_1fr] bg-sb-bg text-foreground max-lg:grid-cols-1">
       <AttendeeDetailPageSidebar open={sidebarOpen} />
       {sidebarOpen ? (
         <button

@@ -50,7 +50,7 @@ export const AttendeeDetailContextBar = ({
   listContext: AttendeeDetailListContext;
   onMenu?: (() => void) | undefined;
 }) => (
-  <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:border-border-2 max-lg:bg-card max-lg:px-3.5 max-lg:py-2">
+  <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-lg:border-border-2 max-lg:bg-card max-lg:px-3.5 max-lg:py-2">
     <Button
       type="button"
       onClick={onMenu}
@@ -292,7 +292,7 @@ export const AttendeeDetailMobileActions = ({
   status: LifecycleTone;
 }) => (
   <div
-    className="hidden items-center gap-2 border-border-2 border-t bg-card px-3.5 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-30 max-lg:flex"
+    className="hidden shrink-0 items-center gap-2 border-border-2 border-t bg-card px-3.5 py-2.5 max-lg:flex"
     style={{
       // Keep the sticky mobile actions clear of the iOS home indicator.
       paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))",

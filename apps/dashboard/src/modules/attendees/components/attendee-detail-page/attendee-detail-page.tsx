@@ -109,11 +109,11 @@ export const AttendeeDetailPage = ({
   return (
     <main
       data-component="AttendeeDetailPage"
-      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden overscroll-none bg-sb-bg p-3 text-foreground max-lg:h-auto max-lg:min-h-screen max-lg:overflow-visible max-lg:overscroll-auto max-lg:p-0"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden overscroll-none bg-sb-bg p-3 text-foreground max-lg:p-0"
     >
       <div
         data-component="AttendeeDetailPanel"
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-none rounded-xl border border-border-2 bg-muted max-lg:overflow-visible max-lg:overscroll-auto max-lg:rounded-none max-lg:border-0"
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-none rounded-xl border border-border-2 bg-muted max-lg:rounded-none max-lg:border-0"
       >
         <div className="shrink-0">
           <AttendeeDetailContextBar
@@ -123,7 +123,7 @@ export const AttendeeDetailPage = ({
         </div>
         <div
           data-component="AttendeeDetailScrollBody"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted max-lg:overflow-visible max-lg:overscroll-auto"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted"
         >
           <div
             data-component="AttendeeDetailContent"
