@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import type { ActorOption } from "@/modules/activity/components/activity-row";
 import { ActivityRow } from "@/modules/activity/components/activity-row";
 import type {
@@ -395,6 +396,78 @@ export const CustomFieldValueChangedWorkspaceFeed: Story = {
         },
       },
     ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The `default` density keeps the attendee + event context chips (links).
+    await expect(
+      canvas.getByRole("link", { name: "Yuki Aelbrecht" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Spring Gala" }),
+    ).toBeVisible();
+  },
+};
+
+// A row that carries event + attendee context, used to prove the `scoped` and
+// `compact` densities suppress those chips (the feed is already scoped).
+const scopedItemRow = (): ActivityRowForDisplay =>
+  assignedItemRow({
+    id: "act_scoped_parking",
+    type: "assigned_item.approved",
+    actorLabel: "Admin User",
+    actorUserId: null,
+    actorUser: null,
+    eventId: "evt_spring_gala",
+    event: { id: "evt_spring_gala", slug: "spring-gala", name: "Spring Gala" },
+    targetAttendee: {
+      id: "att_jules",
+      name: "Jules Rivera",
+      displayId: "GST-91",
+    },
+    metadata: {
+      item_name: "Parking Pass",
+      event_date_label: "Show Day 2",
+      quantity: 1,
+      group_id: "grp_scoped",
+    },
+    createdAt: "2026-06-04T11:13:00.000Z",
+  });
+
+// Attendee History tab density: smaller chrome, actor + parsed label, but the
+// redundant attendee/event chips are hidden by the density default.
+export const Scoped: Story = {
+  args: {
+    density: "scoped",
+    row: scopedItemRow(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Parking Pass · Show Day 2")).toBeVisible();
+    await expect(canvas.getByText("Admin User")).toBeVisible();
+    // The scoped density hides the redundant attendee + event chips (links).
+    expect(canvas.queryByRole("link", { name: "Jules Rivera" })).toBeNull();
+    expect(canvas.queryByRole("link", { name: "Spring Gala" })).toBeNull();
+  },
+};
+
+// Overview "Latest history" card density: card-sized row, primary label + an
+// actor-only second line, subtle inline time, no chips.
+export const Compact: Story = {
+  args: {
+    compactTimestamp: true,
+    density: "compact",
+    row: scopedItemRow(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Parking Pass · Show Day 2")).toBeVisible();
+    // Actor renders on its own secondary line.
+    await expect(canvas.getByText("Admin User")).toBeVisible();
+    // No large context chips (the time is rendered but locale/TZ-dependent, so
+    // it is verified visually rather than asserted here).
+    expect(canvas.queryByRole("link", { name: "Jules Rivera" })).toBeNull();
+    expect(canvas.queryByRole("link", { name: "Spring Gala" })).toBeNull();
   },
 };
 

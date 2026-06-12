@@ -8,23 +8,27 @@ import type {
   ActivityPeriodLabel,
   ActivityRowForDisplay,
 } from "@/modules/activity/lib/activity-feed";
+import type { ActivityDensity } from "@/modules/activity/lib/activity-model";
 
 export const ActivityTimeline = <
   TRow extends ActivityRowForDisplay & { id: string },
 >({
   actorOptionsById,
+  density = "default",
   formatContext,
   groups,
-  hideAttendeeBadge = false,
-  hideEventBadge = false,
+  hideAttendeeBadge,
+  hideEventBadge,
   workspaceSlug,
 }: {
   actorOptionsById: ReadonlyMap<string, ActorOption>;
+  /** Render density passed to every row. Defaults to the full workspace layout. */
+  density?: ActivityDensity;
   formatContext: ActivityFormatContext;
   groups: Array<{ label: ActivityPeriodLabel; rows: TRow[] }>;
-  /** Hides per-row attendee chips when the whole feed is scoped to one attendee. */
+  /** Hides per-row attendee chips. Defaults from `density` when omitted. */
   hideAttendeeBadge?: boolean;
-  /** Hides per-row event chips when the whole feed is scoped to one event. */
+  /** Hides per-row event chips. Defaults from `density` when omitted. */
   hideEventBadge?: boolean;
   workspaceSlug: string;
 }) => {
@@ -48,6 +52,7 @@ export const ActivityTimeline = <
               row={row}
               workspaceSlug={workspaceSlug}
               actorOptionsById={actorOptionsById}
+              density={density}
               formatContext={formatContext}
               hideAttendeeBadge={hideAttendeeBadge}
               hideEventBadge={hideEventBadge}

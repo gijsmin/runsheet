@@ -25,6 +25,16 @@ export type ActivityPeriodLabel =
   | "activity.period.yesterday"
   | "activity.period.earlier";
 
+/**
+ * Render density for the shared activity row + feeds.
+ * - `default`: the full workspace feed (largest rows, context chips shown).
+ * - `scoped`: a feed already scoped to one entity (e.g. an attendee's history);
+ *   medium density, redundant attendee/event chips hidden by default.
+ * - `compact`: the card-sized summary (e.g. an Overview "Latest history" card);
+ *   smallest rows, actor-only secondary line, no chips.
+ */
+export type ActivityDensity = "default" | "scoped" | "compact";
+
 export type WorkspaceActivityFilterChip = {
   id: string;
   kind: "actor" | "type" | "since" | "until" | "events";

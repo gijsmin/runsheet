@@ -438,13 +438,13 @@ const LatestHistorySection = ({
       <BlockHeader title="Latest history" />
       <Surface>
         {/* Same shared activity rows as the History tab / Workspace Activity,
-            compact. The feed is already scoped to one attendee/event, so the
-            per-row attendee + event chips are hidden. */}
+            at the `compact` density: card-sized rows with an actor-only second
+            line. The feed is already scoped to one attendee/event, so the
+            per-row attendee + event chips are hidden by the density default. */}
         <ActivityCompactList
           rows={entries}
           workspaceSlug={workspaceSlug}
-          hideAttendeeBadge
-          hideEventBadge
+          density="compact"
         />
         {hasMoreHistory(historyTotal) ? (
           <SecLink onClick={onViewAllHistory}>View full history</SecLink>
@@ -555,7 +555,7 @@ export const AttendeeDetailItemsPanel = ({
   const showAssign = !assigning || assigning.canAssign;
 
   return (
-    <div className="mt-6 max-w-230">
+    <div className="mt-6">
       <section className="w-full min-w-0">
         <BlockHeader
           title="Assigned items"
@@ -623,7 +623,7 @@ export const AttendeeDetailNotesPanel = ({
 
   if (data.notes.length === 0) {
     return (
-      <div className="mt-6 max-w-230">
+      <div className="mt-6">
         {composer ? (
           <Block title="Notes">{composer}</Block>
         ) : (
@@ -637,7 +637,7 @@ export const AttendeeDetailNotesPanel = ({
   }
 
   return (
-    <div className="mt-6 max-w-230">
+    <div className="mt-6">
       <Block title="Notes" count={data.notes.length}>
         {composer}
         {data.notes.map((note) => (
@@ -657,7 +657,7 @@ export const AttendeeDetailHistoryPanel = ({
   historyPaging?: AttendeeDetailHistoryPaging | undefined;
   workspaceSlug: string;
 }) => (
-  <div className="mt-6 max-w-230">
+  <div className="mt-6">
     {data.history.length === 0 ? (
       <section>
         <BlockHeader title="History" />
@@ -670,15 +670,16 @@ export const AttendeeDetailHistoryPanel = ({
     ) : (
       <section>
         <BlockHeader title="History" />
-        {/* Same date-grouped activity feed + styling as the Workspace Activity
-            page, scoped to this attendee/event (per-row chips hidden). */}
+        {/* Same date-grouped activity feed as the Workspace Activity page, at
+            the `scoped` density: smaller rows for a feed already scoped to this
+            attendee/event (the density default hides the redundant per-row
+            attendee + event chips). */}
         <ActivityTimeline
           groups={groupActivityByPeriod(data.history, new Date())}
           actorOptionsById={EMPTY_ACTOR_OPTIONS}
           formatContext={{}}
           workspaceSlug={workspaceSlug}
-          hideAttendeeBadge
-          hideEventBadge
+          density="scoped"
         />
         {historyPaging?.hasNextPage ? (
           <div className="mt-3">

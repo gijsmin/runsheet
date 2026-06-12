@@ -23,27 +23,38 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type {
+  ActivityDensity,
   ActivityTypeIcon,
   FormattedActivityRow,
 } from "@/modules/activity/lib/activity-model";
-import { activityIconToneClassName } from "@/modules/activity/lib/activity-row-display";
+import {
+  activityDensityClasses,
+  activityIconToneClassName,
+} from "@/modules/activity/lib/activity-row-display";
 
 export const ActivityIconBadge = ({
   icon,
   tone,
+  density = "default",
 }: {
   icon: ActivityTypeIcon;
   tone: FormattedActivityRow["tone"];
-}) => (
-  <span
-    className={cn(
-      "mt-0.5 grid size-7 place-items-center rounded-lg [&_svg]:size-4",
-      activityIconToneClassName(tone),
-    )}
-  >
-    {renderActivityIcon(icon)}
-  </span>
-);
+  density?: ActivityDensity;
+}) => {
+  const d = activityDensityClasses(density);
+  return (
+    <span
+      className={cn(
+        "mt-0.5 grid place-items-center",
+        d.iconBadge,
+        d.iconSvg,
+        activityIconToneClassName(tone),
+      )}
+    >
+      {renderActivityIcon(icon)}
+    </span>
+  );
+};
 
 const renderActivityIcon = (icon: ActivityTypeIcon): ReactNode => {
   switch (icon) {

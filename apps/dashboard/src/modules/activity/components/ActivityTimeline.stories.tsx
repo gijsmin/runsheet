@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import type { ActorOption } from "@/modules/activity/components/activity-row";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import type {
@@ -6,11 +7,13 @@ import type {
   ActivityPeriodLabel,
   ActivityRowForDisplay,
 } from "@/modules/activity/lib/activity-feed";
+import type { ActivityDensity } from "@/modules/activity/lib/activity-model";
 
 type TimelineRow = ActivityRowForDisplay & { id: string };
 
 type ActivityTimelineStoryArgs = {
   actorOptionsById: ReadonlyMap<string, ActorOption>;
+  density?: ActivityDensity;
   formatContext: ActivityFormatContext;
   groups: Array<{ label: ActivityPeriodLabel; rows: TimelineRow[] }>;
   workspaceSlug: string;
@@ -201,6 +204,22 @@ export const GroupedTimeline: Story = {};
 export const MultiplePeriods: Story = {
   args: {
     groups: extendedTimelineGroups,
+  },
+};
+
+// Attendee History tab density: the same grouped feed at the `scoped` density —
+// smaller rows, with the redundant per-row event/attendee chips hidden by the
+// density default. (Controlled chip-visibility assertions live in
+// `ActivityRow.stories` where the fixtures don't collide with row content.)
+export const Scoped: Story = {
+  args: {
+    density: "scoped",
+    groups: extendedTimelineGroups,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The scoped feed still renders its rows (actor resolves from each row).
+    await expect(canvas.getAllByText("Morgan Admin").length).toBeGreaterThan(0);
   },
 };
 

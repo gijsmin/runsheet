@@ -75,8 +75,9 @@ const meta = {
   args: {
     rows,
     workspaceSlug: "demo",
-    hideAttendeeBadge: true,
-    hideEventBadge: true,
+    // The Overview "Latest history" card uses the `compact` density; it already
+    // hides the per-row attendee/event chips, so no explicit hide flags needed.
+    density: "compact",
   },
   decorators: [
     (Story) => (
