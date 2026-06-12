@@ -38,8 +38,8 @@ import type {
   AttendeeDetailItemEditing,
   RelatedAttendee,
 } from "./attendee-detail-view-model";
-import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
 import { EditRelationDialog } from "./edit-relation-dialog";
+import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
 
 const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 

@@ -1,7 +1,8 @@
-import { translate, type TranslationKey } from "@runsheet/i18n";
+import { type TranslationKey, translate } from "@runsheet/i18n";
 import type { AttendeeRelationType } from "@runsheet/validation";
 import type { ActivityRowForDisplay } from "@/modules/activity/lib/activity-feed";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
+import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
   shortDate,
@@ -17,15 +18,14 @@ import {
   type AttendeeStatusLabelKey,
   getAttendeeStatusLabelKey,
 } from "@/modules/attendees/lib/attendee-detail-status";
-import {
-  isRelationTypeKey,
-  relationTypeLabelKey,
-} from "@/modules/attendees/lib/relation-type";
 import type {
   CustomFieldValueEntry,
   FieldValue,
 } from "@/modules/attendees/lib/attendee-form-model";
-import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+import {
+  isRelationTypeKey,
+  relationTypeLabelKey,
+} from "@/modules/attendees/lib/relation-type";
 import { isRenderedStatus } from "@/modules/attendees/lib/status-groups";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 

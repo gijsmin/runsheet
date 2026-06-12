@@ -38,7 +38,7 @@ export const ActivityTimeline = <
             <span className="font-semibold text-or text-text-3 uppercase tracking-wider">
               {t(group.label)}
             </span>
-            <span className="font-mono text-or text-text-4">
+            <span className="font-mono text-or text-text-3">
               {formatGroupDate(group.rows[0]?.createdAt)}
             </span>
           </div>

@@ -584,6 +584,10 @@ export const Desktop: Story = {
     await expect(canvas.getByRole("tab", { name: "Overview" })).toBeVisible();
     // Items badge is the total ACTIVE copies (1 + 2 + 4 + 1), not the group count.
     await expect(canvas.getByRole("tab", { name: /Items\s*8/ })).toBeVisible();
+    // Latest-history card uses the shared activity display (parsed labels) and
+    // caps at 5 — the 7th entry's "to another attendee" is not shown here.
+    await expect(canvas.getByText("Drink Tokens · Show Day 2")).toBeVisible();
+    await expect(canvas.queryByText(/to another attendee/i)).toBeNull();
     await expectRecordSummaryValuesRightAligned(canvasElement);
   },
 };
@@ -595,6 +599,11 @@ export const Desktop: Story = {
 export const Mobile: Story = {
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvas, canvasElement }) => {
+    // No-regression: core content still renders on the mobile reference layout.
+    await expect(
+      canvas.getByRole("heading", { name: "Lina Brandt", level: 1 }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("tab", { name: /Items\s*8/ })).toBeVisible();
     await expectMobileOverviewSectionsToFill(canvasElement);
     const showMoreButton = canvas.getByRole("button", {
       name: /show (fewer|\d+ more) fields/i,
@@ -1078,7 +1087,10 @@ export const HistoryTab: Story = {
   args: { defaultTab: "history", historyPaging: MOCK_HISTORY_PAGING },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Attendee record created")).toBeVisible();
+    // Meaningful parsed activity labels (not generic dot-only text), including
+    // the 7th entry the Overview caps out — the full feed shows every row.
+    await expect(canvas.getByText("Drink Tokens · Show Day 2")).toBeVisible();
+    await expect(canvas.getByText(/to another attendee/i)).toBeVisible();
     await expect(
       canvas.getByRole("button", { name: /Load more/i }),
     ).toBeVisible();
@@ -1296,7 +1308,7 @@ export const OverviewManyNotes: Story = {
 export const ItemsTabFiltering: Story = {
   args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     // Select triggers render their labels (Base UI `items` map), never the raw
     // value ("all") or the "__all__" sentinel.
     await expect(canvas.getByText("All statuses")).toBeVisible();
@@ -1306,6 +1318,22 @@ export const ItemsTabFiltering: Story = {
     const search = canvas.getByRole("textbox", {
       name: /search assigned items/i,
     });
+
+    // Toolbar alignment: the search input and the filter triggers share one
+    // height (both h-8). Loose tolerance to ignore sub-pixel rendering.
+    const trigger = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="select-trigger"]',
+    );
+    await expect(trigger).not.toBeNull();
+    if (trigger) {
+      await expect(
+        Math.abs(
+          search.getBoundingClientRect().height -
+            trigger.getBoundingClientRect().height,
+        ),
+      ).toBeLessThanOrEqual(2);
+    }
+
     await userEvent.type(search, "drink");
     await waitFor(async () => {
       await expect(canvas.getByText("Drink Tokens")).toBeVisible();
@@ -1321,9 +1349,10 @@ export const ItemsTabFiltering: Story = {
 };
 
 /**
- * Items filter bar on mobile: controls stack full-width (search above the
- * selects) instead of cramming/wrapping, and the selects still show their
- * labels. 390px CSS width.
+ * Items filter bar on mobile: the search input is full-width and the status /
+ * category / date filters drop to a compact, horizontally-scrollable chip row
+ * underneath (content-sized, not full-width stacked selects) so the list starts
+ * higher. 390px CSS width.
  */
 export const ItemsTabFilteringMobile: Story = {
   args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },

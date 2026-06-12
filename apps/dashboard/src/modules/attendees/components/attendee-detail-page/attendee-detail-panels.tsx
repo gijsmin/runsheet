@@ -32,14 +32,13 @@ import {
   latestNotes,
   OVERVIEW_ITEM_GROUP_CAP,
 } from "@/modules/attendees/lib/attendee-detail-overview";
+import { AssignedItemRowList } from "./assigned-item-row-list";
 import type {
   AttendeeDetailAssigning,
   AttendeeDetailHistoryPaging,
   AttendeeDetailNotesEditing,
   AttendeeDetailRelatedEditing,
 } from "./attendee-detail-actions";
-import { AssignedItemRowList } from "./assigned-item-row-list";
-import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
 import {
   Block,
   BlockHeader,
@@ -56,6 +55,7 @@ import type {
   DetailField,
   LifecycleTone,
 } from "./attendee-detail-view-model";
+import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
 import { AttendeeNoteComposer } from "./attendee-note-composer";
 import { EditableDetailRow } from "./editable-detail-row";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type {
-  HistoryEntry,
+  AttendeeHistoryRow,
   Note,
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-view-model";
 import {
@@ -21,16 +21,15 @@ const note = (id: string): Note => ({
   body: id,
 });
 
-const entry = (id: string): HistoryEntry => ({
+const entry = (id: string): AttendeeHistoryRow => ({
   id,
-  dot: "neutral",
-  segments: [{ text: id }],
-  when: "Mar 1",
+  type: "attendee.created",
+  createdAt: "2026-03-01T09:00:00.000Z",
 });
 
 const notes = (n: number): Note[] =>
   Array.from({ length: n }, (_, i) => note(`n${i}`));
-const history = (n: number): HistoryEntry[] =>
+const history = (n: number): AttendeeHistoryRow[] =>
   Array.from({ length: n }, (_, i) => entry(`h${i}`));
 
 describe("attendee detail overview caps", () => {
