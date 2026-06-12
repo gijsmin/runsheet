@@ -1,12 +1,14 @@
-import { useTranslation } from "@runsheet/i18n";
+import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAttendeeRemarkMutations } from "@/modules/attendees/api/use-attendee-remark-mutations";
 
 /**
- * Create-note (remark) action for the detail page Notes tab composer. One
- * toast + refetch per submission; a ref guard blocks concurrent submits.
- * Resolves `true` on success so the composer can clear its draft.
+ * Create / update / delete remark actions for the detail-page Remarks tab
+ * (composer + per-card edit/delete). Each runs one toast + refetch per call and
+ * shares a single busy flag; a ref guard blocks concurrent submits. Every action
+ * resolves `true` on success so the composer clears its draft and a card leaves
+ * edit mode only when the change persisted.
  */
 export const useAttendeeNoteAction = ({
   attendeeId,
@@ -20,17 +22,24 @@ export const useAttendeeNoteAction = ({
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
 
-  const createNote = useCallback(
-    async (body: string): Promise<boolean> => {
+  // One runner for all three mutations: guard concurrent submits, toast the
+  // matched success/error copy, and always refetch (the mutation returns the
+  // updated attendee, but the detail/activity queries refresh together).
+  const run = useCallback(
+    async (
+      action: () => Promise<unknown>,
+      successKey: TranslationKey,
+      errorKey: TranslationKey,
+    ): Promise<boolean> => {
       if (busyRef.current) return false;
       busyRef.current = true;
       setBusy(true);
       try {
-        await mutations.createAttendeeRemark(attendeeId, { body });
-        toast.success(t("attendees.remarks.addSuccess"));
+        await action();
+        toast.success(t(successKey));
         return true;
       } catch {
-        toast.error(t("attendees.remarks.addError"));
+        toast.error(t(errorKey));
         return false;
       } finally {
         busyRef.current = false;
@@ -38,8 +47,38 @@ export const useAttendeeNoteAction = ({
         refetch();
       }
     },
-    [attendeeId, mutations, refetch, t],
+    [refetch, t],
   );
 
-  return { busy, createNote };
+  const createNote = useCallback(
+    (body: string): Promise<boolean> =>
+      run(
+        () => mutations.createAttendeeRemark(attendeeId, { body }),
+        "attendees.remarks.addSuccess",
+        "attendees.remarks.addError",
+      ),
+    [attendeeId, mutations, run],
+  );
+
+  const updateNote = useCallback(
+    (remarkId: string, body: string): Promise<boolean> =>
+      run(
+        () => mutations.updateAttendeeRemark(remarkId, { body }),
+        "attendees.remarks.updateSuccess",
+        "attendees.remarks.updateError",
+      ),
+    [mutations, run],
+  );
+
+  const deleteNote = useCallback(
+    (remarkId: string): Promise<boolean> =>
+      run(
+        () => mutations.deleteAttendeeRemark(remarkId),
+        "attendees.remarks.deleteSuccess",
+        "attendees.remarks.deleteError",
+      ),
+    [mutations, run],
+  );
+
+  return { busy, createNote, updateNote, deleteNote };
 };

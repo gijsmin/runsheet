@@ -24,12 +24,20 @@ export type AttendeeDetailRelatedEditing = {
   onRemove: (related: RelatedAttendee) => void;
 };
 
-/** Notes-tab composer wiring (create only). */
+/**
+ * Remarks-tab wiring: create via the composer, plus per-card edit/delete for
+ * managers. Every handler resolves `true` on success so the composer/card can
+ * clear its draft or leave edit mode only when the change persisted. `busy` is
+ * the shared in-flight flag (create/update/delete share one runner).
+ */
 export type AttendeeDetailNotesEditing = {
   canCreate: boolean;
+  /** `attendee.remarks.manage` — reveals each card's edit/delete affordance. */
+  canManage: boolean;
   busy: boolean;
-  /** Resolves `true` on success so the composer clears its draft. */
   onCreate: (body: string) => Promise<boolean>;
+  onUpdate: (remarkId: string, body: string) => Promise<boolean>;
+  onDelete: (remarkId: string) => Promise<boolean>;
 };
 
 /** History-tab activity paging + the Overview "view full history" threshold. */

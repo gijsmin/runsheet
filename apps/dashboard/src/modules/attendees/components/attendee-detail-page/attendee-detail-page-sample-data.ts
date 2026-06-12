@@ -157,7 +157,7 @@ export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
     { key: "Submitted", value: "Mar 12" },
     { key: "Last updated", value: "Mar 14, 14:32" },
     { key: "Assigned items", value: "8" },
-    { key: "Notes", value: "1" },
+    { key: "Remarks", value: "1" },
   ],
   related: [
     {
@@ -183,6 +183,8 @@ export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
       author: "Jonas Marik",
       initials: "JM",
       when: "Mar 13, 10:58",
+      role: "Production",
+      seed: "jonas-marik",
       body: "Driving in with full lighting kit. Flag North gate so security expects the van on day 1.",
     },
   ],

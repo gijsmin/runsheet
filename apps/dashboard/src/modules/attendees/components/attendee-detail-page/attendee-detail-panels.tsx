@@ -1,3 +1,4 @@
+import { SeededAvatar } from "@runsheet/ui/components/data-display/seeded-avatar";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +15,7 @@ import {
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  LockIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
@@ -41,14 +43,10 @@ import { AssignedItemRowList } from "./assigned-item-row-list";
 import type {
   AttendeeDetailAssigning,
   AttendeeDetailHistoryPaging,
-  AttendeeDetailNotesEditing,
   AttendeeDetailRelatedEditing,
 } from "./attendee-detail-actions";
 import {
-  Block,
   BlockHeader,
-  NoteAvatar,
-  NoteItem,
   PropRow,
   SecLink,
   Surface,
@@ -59,9 +57,9 @@ import type {
   AttendeeDetailItemEditing,
   DetailField,
   LifecycleTone,
+  Note,
 } from "./attendee-detail-view-model";
 import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
-import { AttendeeNoteComposer } from "./attendee-note-composer";
 import { EditableDetailRow } from "./editable-detail-row";
 
 /** The attendee feed is already scoped, so actor→member links are unused. */
@@ -273,7 +271,32 @@ const AssignedItemsSection = ({
   );
 };
 
-const LatestNoteSection = ({
+/**
+ * Compact remark row for the Overview "Latest remarks" preview — lighter than the
+ * full Remarks-tab card (no role line, no edit affordance, 2-line body clamp).
+ */
+const RemarkRow = ({ remark }: { remark: Note }) => (
+  <div className="grid grid-cols-[24px_1fr] gap-2.5 px-3.5 py-3 [&+&]:border-border-1 [&+&]:border-t">
+    <SeededAvatar
+      name={remark.author || "—"}
+      seed={remark.seed ?? remark.id}
+      className="size-6 shrink-0 text-or"
+    />
+    <div className="min-w-0">
+      <div className="flex items-baseline gap-2">
+        <span className="truncate font-medium text-foreground text-xxs">
+          {remark.author}
+        </span>
+        <span className="shrink-0 text-or text-text-3">{remark.when}</span>
+      </div>
+      <p className="mt-0.5 line-clamp-2 text-foreground leading-relaxed">
+        {remark.body}
+      </p>
+    </div>
+  </div>
+);
+
+const LatestRemarksSection = ({
   data,
   onAddNote,
   onViewAllNotes,
@@ -284,14 +307,14 @@ const LatestNoteSection = ({
   onViewAllNotes: () => void;
   className?: string;
 }) => {
-  const notes = latestNotes(data.notes);
+  const remarks = latestNotes(data.notes);
   return (
     <section className={cn("w-full min-w-0", className)}>
-      <BlockHeader title="Latest note" />
+      <BlockHeader title="Latest remarks" />
       {data.notes.length === 0 ? (
         <EmptyState
-          label="No notes"
-          actionLabel="Add note"
+          label="No remarks"
+          actionLabel="Add remark"
           onAction={onAddNote}
         />
       ) : (
@@ -300,16 +323,16 @@ const LatestNoteSection = ({
             type="button"
             variant="ghost"
             onClick={onAddNote}
-            className="flex h-auto w-full justify-start rounded-none px-3.5 py-3 text-left hover:bg-hover"
+            className="flex h-auto w-full justify-start gap-2 rounded-none border-border-1 border-b px-3.5 py-3 text-left hover:bg-hover"
           >
-            <NoteAvatar initials={data.user.initials} className="size-6" />
-            <span className="text-text-4 text-xs">Add internal note…</span>
+            <LockIcon className="size-3.5 text-text-4" aria-hidden="true" />
+            <span className="text-text-4 text-xs">Add a remark…</span>
           </Button>
-          {notes.map((note) => (
-            <NoteItem key={note.id} note={note} />
+          {remarks.map((remark) => (
+            <RemarkRow key={remark.id} remark={remark} />
           ))}
           {hasMoreNotes(data.notes.length) ? (
-            <SecLink onClick={onViewAllNotes}>View all notes</SecLink>
+            <SecLink onClick={onViewAllNotes}>View all remarks</SecLink>
           ) : null}
         </Surface>
       )}
@@ -536,7 +559,7 @@ export const AttendeeDetailOverviewPanel = ({
         itemEditing={itemEditing}
         className="max-lg:order-2"
       />
-      <LatestNoteSection
+      <LatestRemarksSection
         data={data}
         onAddNote={onAddNote}
         onViewAllNotes={onViewAllNotes}
@@ -633,49 +656,6 @@ export const AttendeeDetailItemsPanel = ({
           </>
         )}
       </section>
-    </div>
-  );
-};
-
-export const AttendeeDetailNotesPanel = ({
-  data,
-  notesEditing,
-}: {
-  data: AttendeeDetailData;
-  notesEditing?: AttendeeDetailNotesEditing | undefined;
-}) => {
-  const composer =
-    notesEditing?.canCreate === true ? (
-      <AttendeeNoteComposer
-        initials={data.user.initials}
-        busy={notesEditing.busy}
-        onCreate={notesEditing.onCreate}
-      />
-    ) : null;
-
-  if (data.notes.length === 0) {
-    return (
-      <div className="mt-6">
-        {composer ? (
-          <Block title="Notes">{composer}</Block>
-        ) : (
-          <section>
-            <BlockHeader title="Notes" />
-            <EmptyState label="No notes" actionLabel="Add note" />
-          </section>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-6">
-      <Block title="Notes" count={data.notes.length}>
-        {composer}
-        {data.notes.map((note) => (
-          <NoteItem key={note.id} note={note} />
-        ))}
-      </Block>
     </div>
   );
 };

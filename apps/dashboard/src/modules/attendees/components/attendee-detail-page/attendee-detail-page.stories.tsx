@@ -1,7 +1,7 @@
 import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import {
   type AssignedItemAllocation,
@@ -360,7 +360,7 @@ const MOCK_ITEM_EDITING = {
   onRevoke: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
-// Six internal notes (> the overview cap of 5) → exercises "View all notes".
+// Six internal remarks (> the overview cap of 5) → exercises "View all remarks".
 const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
   notes: Array.from({ length: 6 }, (_, i) => ({
@@ -368,19 +368,75 @@ const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
     author: "Jonas Marik",
     initials: "JM",
     when: `Mar ${13 - i}, 1${i}:0${i}`,
-    body: `Internal note number ${i + 1} about load-in logistics.`,
+    role: "Production",
+    seed: "jonas-marik",
+    body: `Internal remark number ${i + 1} about load-in logistics.`,
   })),
   summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
-    row.key === "Notes" ? { ...row, value: "6" } : row,
+    row.key === "Remarks" ? { ...row, value: "6" } : row,
   ),
 };
 
-// No-op composer context (Notes tab) — shows the composer without a live API.
+// Three remarks with distinct author roles + one edited — the rich Remarks tab
+// (mirrors the expected-design reference).
+const REMARKS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  notes: [
+    {
+      id: "remark-ana",
+      author: "Ana Reyes",
+      initials: "AR",
+      when: "Today · 14:08",
+      role: "Production",
+      seed: "ana-reyes",
+      body: "Dietary confirmed: vegetarian, no nuts. Catering deck notified for all three days — voucher batch already reflects this.",
+    },
+    {
+      id: "remark-daniel",
+      author: "Daniel Park",
+      initials: "DP",
+      when: "Jun 13 · 16:47",
+      role: "Credentials",
+      seed: "daniel-park",
+      edited: true,
+      body: "Keep her parking together with her brother Marcus (AT-1247) in Lot A — they're arriving in one vehicle on Jun 18 at 09:00.",
+    },
+    {
+      id: "remark-jules",
+      author: "Jules Renner",
+      initials: "JR",
+      when: "Jun 14 · 10:32",
+      role: "Access Lead",
+      seed: "jules-renner",
+      body: "Tier-1 backstage is required — production confirmed she runs stage-left for the headline set. Do not issue a standard crew pass; she needs the VIP credential with riser access.",
+    },
+  ],
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
+    row.key === "Remarks" ? { ...row, value: "3" } : row,
+  ),
+};
+
+// No-op create+edit+delete context (Remarks tab) — exercises the composer and
+// per-card manage affordances without a live API.
 const MOCK_NOTES_EDITING = {
   canCreate: true,
+  canManage: true,
   busy: false,
   onCreate: async () => true,
+  onUpdate: async () => true,
+  onDelete: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
+
+/** Fresh create+edit+delete context with spies for interaction assertions. */
+const makeNotesEditing = () =>
+  ({
+    canCreate: true,
+    canManage: true,
+    busy: false,
+    onCreate: fn(async () => true),
+    onUpdate: fn(async () => true),
+    onDelete: fn(async () => true),
+  }) satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
 
 // Paginated history with more pages → Overview "View full history" + tab Load more.
 const MOCK_HISTORY_PAGING = {
@@ -1047,22 +1103,48 @@ export const DashboardShellLongAssignedItems: Story = {
   },
 };
 
-/** Notes tab — live composer (mock) plus the single internal note. */
-export const NotesTab: Story = {
-  args: { defaultTab: "notes", notesEditing: MOCK_NOTES_EDITING },
+const REMARK_PLACEHOLDER = "Add an internal remark for the access team...";
+
+/**
+ * Remarks tab — three remarks with distinct author roles, one edited, plus the
+ * internal-only header, composer, and brand/muted tab count badges.
+ */
+export const RemarksTab: Story = {
+  args: {
+    data: REMARKS_SAMPLE,
+    defaultTab: "notes",
+    notesEditing: MOCK_NOTES_EDITING,
+  },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    // Internal-only header + right-aligned count.
+    await expect(canvas.getByText("Internal only")).toBeVisible();
+    await expect(canvas.getByText("3 remarks")).toBeVisible();
+    // Composer with the internal placeholder + disabled-until-typed primary.
+    await expect(canvas.getByPlaceholderText(REMARK_PLACEHOLDER)).toBeVisible();
     await expect(
-      canvas.getByPlaceholderText("Add internal note…"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Add note" }),
-    ).toBeVisible();
+      canvas.getByRole("button", { name: "Add remark" }),
+    ).toBeDisabled();
+    // Author role lines + the edited pill.
+    await expect(canvas.getByText("Production")).toBeVisible();
+    await expect(canvas.getByText("Credentials")).toBeVisible();
+    await expect(canvas.getByText("Access Lead")).toBeVisible();
+    await expect(canvas.getByText("Edited")).toBeVisible();
+
+    // Tab count badge: the active tab uses the brand-soft fill; inactive stays muted.
+    const remarksTab = canvas.getByRole("tab", { name: /Remarks/ });
+    const itemsTab = canvas.getByRole("tab", { name: /Items/ });
+    const remarksBadge = remarksTab.querySelector(
+      'span[class*="rounded-full"]',
+    );
+    const itemsBadge = itemsTab.querySelector('span[class*="rounded-full"]');
+    await expect(remarksBadge?.className).toContain("bg-brand-soft");
+    await expect(itemsBadge?.className).toContain("bg-surface-3");
   },
 };
 
-/** Notes tab full list (> overview cap): composer + every note. */
-export const NotesTabMany: Story = {
+/** Remarks tab full list (> overview cap): composer + every remark. */
+export const RemarksTabMany: Story = {
   args: {
     data: MANY_NOTES_SAMPLE,
     defaultTab: "notes",
@@ -1070,15 +1152,103 @@ export const NotesTabMany: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText("6 remarks")).toBeVisible();
     await expect(
-      canvas.getByPlaceholderText("Add internal note…"),
+      canvas.getByText("Internal remark number 1 about load-in logistics."),
     ).toBeVisible();
     await expect(
-      canvas.getByText("Internal note number 1 about load-in logistics."),
+      canvas.getByText("Internal remark number 6 about load-in logistics."),
     ).toBeVisible();
-    await expect(
-      canvas.getByText("Internal note number 6 about load-in logistics."),
-    ).toBeVisible();
+  },
+};
+
+/**
+ * Composer interaction: `Add remark` stays disabled until the body is non-empty;
+ * submitting calls the create handler with the trimmed body and clears the draft.
+ */
+export const RemarksComposer: Story = {
+  args: { defaultTab: "notes", notesEditing: makeNotesEditing() },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas, args }) => {
+    const addButton = canvas.getByRole("button", { name: "Add remark" });
+    await expect(addButton).toBeDisabled();
+    const composer = canvas.getByPlaceholderText(
+      REMARK_PLACEHOLDER,
+    ) as HTMLTextAreaElement;
+    await userEvent.type(composer, "Gate code is 4471 for the North dock.");
+    await expect(addButton).toBeEnabled();
+    await userEvent.click(addButton);
+    await waitFor(async () => {
+      await expect(args.notesEditing?.onCreate).toHaveBeenCalledWith(
+        "Gate code is 4471 for the North dock.",
+      );
+    });
+    await waitFor(async () => {
+      await expect(composer.value).toBe("");
+    });
+  },
+};
+
+/** Manager edit flow: pencil → inline editor → Save calls the update handler. */
+export const RemarksEdit: Story = {
+  args: {
+    data: REMARKS_SAMPLE,
+    defaultTab: "notes",
+    notesEditing: makeNotesEditing(),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas, args }) => {
+    const editButtons = canvas.getAllByRole("button", { name: "Edit remark" });
+    await expect(editButtons.length).toBeGreaterThan(0);
+    const firstEdit = editButtons[0];
+    if (!firstEdit) return;
+    await userEvent.click(firstEdit);
+    const editor = await canvas.findByRole("textbox", { name: "Edit remark" });
+    await userEvent.clear(editor);
+    await userEvent.type(editor, "Updated: vegetarian, no nuts, no dairy.");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(async () => {
+      await expect(args.notesEditing?.onUpdate).toHaveBeenCalled();
+    });
+  },
+};
+
+/** Manager delete flow: pencil → Delete → confirm dialog calls the delete handler. */
+export const RemarksDelete: Story = {
+  args: {
+    data: REMARKS_SAMPLE,
+    defaultTab: "notes",
+    notesEditing: makeNotesEditing(),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas, args }) => {
+    const firstEdit = canvas.getAllByRole("button", { name: "Edit remark" })[0];
+    if (!firstEdit) return;
+    await userEvent.click(firstEdit);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Delete" }),
+    );
+    // The confirm dialog portals to the document body → query via `screen`.
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete remark" }),
+    );
+    await waitFor(async () => {
+      await expect(args.notesEditing?.onDelete).toHaveBeenCalled();
+    });
+  },
+};
+
+/** Remarks tab on mobile: header, composer, and cards stack full-width. */
+export const RemarksTabMobile: Story = {
+  args: {
+    data: REMARKS_SAMPLE,
+    defaultTab: "notes",
+    notesEditing: MOCK_NOTES_EDITING,
+  },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByPlaceholderText(REMARK_PLACEHOLDER)).toBeVisible();
+    await expect(canvas.getByText("Ana Reyes")).toBeVisible();
   },
 };
 
@@ -1240,7 +1410,7 @@ export const EditableHeaderShortValues: Story = {
 };
 
 /**
- * Overview with empty items / notes / related: each section drops its header
+ * Overview with empty items / remarks / related: each section drops its header
  * add button and renders the empty-state card (muted label + add button) in
  * place of the list.
  */
@@ -1249,12 +1419,12 @@ export const EmptySections: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No assigned items")).toBeVisible();
-    await expect(canvas.getByText("No notes")).toBeVisible();
+    await expect(canvas.getByText("No remarks")).toBeVisible();
     await expect(canvas.getByText("No related attendees")).toBeVisible();
     // The add action lives in the card (these labels are unique to the cards;
     // the page header keeps its own "Assign item" quick action).
     await expect(
-      canvas.getByRole("button", { name: "Add note" }),
+      canvas.getByRole("button", { name: "Add remark" }),
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Add" })).toBeVisible();
   },
@@ -1272,28 +1442,26 @@ export const EmptyHistory: Story = {
   },
 };
 
-/** Notes tab with no notes — empty-state card replaces the composer. */
-export const EmptyNotesTab: Story = {
+/** Remarks tab, read-only with no remarks — the muted "No remarks" card shows. */
+export const EmptyRemarksTab: Story = {
   args: { data: EMPTY_SECTIONS_SAMPLE, defaultTab: "notes" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No notes")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Add note" }),
-    ).toBeVisible();
+    await expect(canvas.getByText("No remarks")).toBeVisible();
   },
 };
 
 /**
- * Overview with > 5 notes and > 5 history: the latest-note and latest-history
- * cards cap their previews and surface "View all notes" / "View full history".
+ * Overview with > 5 remarks and > 5 history: the latest-remarks and
+ * latest-history cards cap their previews and surface "View all remarks" /
+ * "View full history".
  */
-export const OverviewManyNotes: Story = {
+export const OverviewManyRemarks: Story = {
   args: { data: MANY_NOTES_SAMPLE },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: /View all notes/i }),
+      canvas.getByRole("button", { name: /View all remarks/i }),
     ).toBeVisible();
     await expect(
       canvas.getByRole("button", { name: /View full history/i }),

@@ -77,12 +77,25 @@ export type RelatedAttendee = {
   meta: string[];
 };
 
+/**
+ * One internal remark, in view-model form. Named `Note` (and surfaced under
+ * `data.notes`) for backward-compat with the `/notes` route segment + existing
+ * fixtures/tests; the UI copy is "Remarks". The optional fields drive the richer
+ * remark card and are absent from the simplest fixtures.
+ */
 export type Note = {
+  /** The remark id — also the edit/delete mutation target. */
   id: string;
   author: string;
   initials: string;
   when: string;
   body: string;
+  /** Author's workspace title/team at read time (e.g. "Production"). */
+  role?: string | undefined;
+  /** True when the remark was edited after creation (updatedAt ≠ createdAt). */
+  edited?: boolean | undefined;
+  /** Stable seed for the author's colored avatar (createdBy id, else remark id). */
+  seed?: string | undefined;
 };
 
 /**
@@ -276,6 +289,9 @@ const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
     initials: personInitials(remark.createdBy),
     when: shortDateTime(remark.createdAt, timeZone),
     body: remark.body,
+    role: remark.createdByTitle ?? undefined,
+    edited: remark.updatedAt !== remark.createdAt,
+    seed: remark.createdBy?.id ?? remark.id,
   }));
 
 /**
@@ -302,7 +318,7 @@ const mapSummary = (
   { key: "Submitted", value: shortDate(record.createdAt, timeZone) },
   { key: "Last updated", value: shortDateTime(record.updatedAt, timeZone) },
   { key: "Assigned items", value: String(assignedCount) },
-  { key: "Notes", value: String(notesCount) },
+  { key: "Remarks", value: String(notesCount) },
 ];
 
 /* ------------------------------------------------------------- Top-level map */

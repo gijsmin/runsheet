@@ -227,9 +227,13 @@ export const AttendeeDetailRoutePage = ({
     : undefined;
   const notesEditing: AttendeeDetailNotesEditing | undefined = edit
     ? {
+        // Create + edit + delete share the `attendee.remarks.manage` permission.
         canCreate: edit.canManageRemarks,
+        canManage: edit.canManageRemarks,
         busy: noteAction.busy,
         onCreate: noteAction.createNote,
+        onUpdate: noteAction.updateNote,
+        onDelete: noteAction.deleteNote,
       }
     : undefined;
   const historyPaging: AttendeeDetailHistoryPaging = {

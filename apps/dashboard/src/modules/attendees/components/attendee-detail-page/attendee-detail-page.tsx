@@ -15,7 +15,6 @@ import {
 import {
   AttendeeDetailHistoryPanel,
   AttendeeDetailItemsPanel,
-  AttendeeDetailNotesPanel,
   AttendeeDetailOverviewPanel,
 } from "./attendee-detail-panels";
 import {
@@ -27,6 +26,7 @@ import type {
   AttendeeDetailEditing,
   AttendeeDetailItemEditing,
 } from "./attendee-detail-view-model";
+import { AttendeeRemarksTab } from "./attendee-remarks-tab";
 
 export type { AttendeeDetailListContext };
 
@@ -102,7 +102,8 @@ export const AttendeeDetailPage = ({
     { id: "overview", label: "Overview" },
     // Total ACTIVE assigned copies, not the grouped row count.
     { id: "items", label: "Items", count: data.assignedItemsTotal },
-    { id: "notes", label: "Notes", count: data.notes.length },
+    // Tab id + URL segment stay "notes" (backward-compat); the UI label is "Remarks".
+    { id: "notes", label: "Remarks", count: data.notes.length },
     { id: "history", label: "History" },
   ];
 
@@ -156,10 +157,7 @@ export const AttendeeDetailPage = ({
               />
             ) : null}
             {tab === "notes" ? (
-              <AttendeeDetailNotesPanel
-                data={data}
-                notesEditing={notesEditing}
-              />
+              <AttendeeRemarksTab data={data} notesEditing={notesEditing} />
             ) : null}
             {tab === "history" ? (
               <AttendeeDetailHistoryPanel

@@ -312,7 +312,7 @@ describe("mapAttendeeDetailToViewModel", () => {
     // Total ACTIVE assigned copies (1 parking + 3 drink Day2 + 1 drink Day1 + 1 VIP),
     // NOT the grouped row count and NOT the declined Meal voucher.
     expect(byKey["Assigned items"]).toBe("6");
-    expect(byKey.Notes).toBe("1");
+    expect(byKey.Remarks).toBe("1");
   });
 
   it("maps related attendees with mutation target + relation + meta", () => {
@@ -349,13 +349,40 @@ describe("mapAttendeeDetailToViewModel", () => {
     });
   });
 
-  it("maps notes (author, initials, body)", () => {
+  it("maps remarks (author, initials, body, avatar seed) — unedited, no role", () => {
     expect(vm.notes).toHaveLength(1);
     expect(vm.notes[0]).toMatchObject({
       author: "Grace Hopper",
       initials: "GH",
       body: "Bringing the full kit.",
+      // Avatar seed is the author's user id; unedited remark (updatedAt = createdAt).
+      seed: "u1",
+      edited: false,
     });
+    // No workspace title on this remark → role omitted.
+    expect(vm.notes[0]?.role).toBeUndefined();
+  });
+
+  it("maps a remark's role (createdByTitle) + edited flag (updatedAt ≠ createdAt)", () => {
+    const record = {
+      ...RECORD,
+      remarks: [
+        {
+          ...RECORD.remarks[0],
+          createdByTitle: "Production",
+          createdAt: "2026-06-11T10:58:00.000Z",
+          updatedAt: "2026-06-12T09:00:00.000Z",
+        },
+      ],
+    } as unknown as AttendeeDetailRecord;
+    const result = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
+      activeFields: ACTIVE_FIELDS,
+      storedById: STORED_BY_ID,
+    });
+    expect(result.notes[0]).toMatchObject({ role: "Production", edited: true });
   });
 
   it("groups active items into item-first parents with date allocations, excluding declined/revoked", () => {

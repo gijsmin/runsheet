@@ -13,77 +13,61 @@ import { Textarea } from "@runsheet/ui/components/ui/textarea";
 import { cn } from "@runsheet/ui/lib/utils";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import type { AttendeeRemark } from "@/modules/attendees/lib/attendee-detail-records";
 import { isValidRemarkBody } from "@/modules/attendees/lib/attendee-remark-form";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
+import type { Note } from "./attendee-detail-view-model";
 
 /**
- * One internal remark card (design `remarks-list.png` / `inline-edit.png`). Shows the
- * author avatar + name + workspace title, a right-aligned timestamp with an
- * optional "Edited" pill, and the body with a "Show more" clamp for long text.
- * Managers reveal an edit affordance on hover/focus; editing swaps in a textarea
- * with an inline Delete (confirmed) + Cancel + Save footer. Delete is a
- * server-side soft delete.
+ * Per-card edit/delete capability injected by the Remarks tab (absent in the
+ * read-only Storybook preview). `busy` is the shared mutation flag; `onUpdate` /
+ * `onDelete` resolve `true` on success so the card leaves edit mode only when the
+ * change persisted (toast + refetch live in the container action hook).
+ */
+export type RemarkCardEditing = {
+  canManage: boolean;
+  busy: boolean;
+  onUpdate: (remarkId: string, body: string) => Promise<boolean>;
+  onDelete: (remarkId: string) => Promise<boolean>;
+};
+
+/**
+ * One internal remark card: colored author avatar + name + workspace role, a
+ * right-aligned timestamp with an optional "Edited" pill, and the body with a
+ * 3-line "Show more" clamp. Managers reveal an edit affordance on hover/focus;
+ * editing swaps in a textarea with an inline Delete (confirmed) + Cancel + Save
+ * footer. Presentational — all data is the `Note` view model, all actions are
+ * injected.
  */
 export const AttendeeRemarkCard = ({
   remark,
-  canManage,
-  timestampLabel,
-  updateRemark,
-  deleteRemark,
-  onChanged,
+  editing,
 }: {
-  remark: AttendeeRemark;
-  canManage: boolean;
-  timestampLabel: string;
-  updateRemark: (remarkId: string, body: string) => Promise<unknown>;
-  deleteRemark: (remarkId: string) => Promise<unknown>;
-  onChanged: () => void;
+  remark: Note;
+  editing?: RemarkCardEditing | undefined;
 }) => {
   const t = useTranslation();
-  const [editing, setEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(remark.body);
-  const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const busy = editing?.busy ?? false;
 
-  const authorName = remark.createdBy
-    ? formatUserName(remark.createdBy)
-    : t("attendees.remarks.sectionTitle");
-  const authorSeed = remark.createdBy?.id ?? remark.id;
-  const wasEdited = remark.updatedAt !== remark.createdAt;
+  const authorName = remark.author || t("attendees.remarks.sectionTitle");
 
-  const saveEdit = () => {
-    if (!isValidRemarkBody(draft)) return;
-    setBusy(true);
-    void updateRemark(remark.id, draft.trim())
-      .then(() => {
-        toast.success(t("attendees.remarks.updateSuccess"));
-        setEditing(false);
-        onChanged();
-      })
-      .catch(() => {
-        toast.error(t("attendees.remarks.updateError"));
-      })
-      .finally(() => setBusy(false));
+  const saveEdit = async () => {
+    if (!editing || !isValidRemarkBody(draft) || busy) return;
+    const ok = await editing.onUpdate(remark.id, draft.trim());
+    if (ok) setIsEditing(false);
   };
 
-  const runDelete = () => {
-    setBusy(true);
-    void deleteRemark(remark.id)
-      .then(() => {
-        toast.success(t("attendees.remarks.deleteSuccess"));
-        setConfirmDelete(false);
-        setEditing(false);
-        onChanged();
-      })
-      .catch(() => {
-        toast.error(t("attendees.remarks.deleteError"));
-      })
-      .finally(() => setBusy(false));
+  const runDelete = async () => {
+    if (!editing || busy) return;
+    const ok = await editing.onDelete(remark.id);
+    if (ok) {
+      setConfirmDelete(false);
+      setIsEditing(false);
+    }
   };
 
-  if (editing) {
+  if (isEditing && editing) {
     return (
       <div className="rounded-[10px] border border-primary bg-surface px-3.5 py-3 ring-1 ring-primary/20">
         <Textarea
@@ -113,7 +97,7 @@ export const AttendeeRemarkCard = ({
               size="sm"
               disabled={busy}
               onClick={() => {
-                setEditing(false);
+                setIsEditing(false);
                 setDraft(remark.body);
               }}
             >
@@ -123,7 +107,7 @@ export const AttendeeRemarkCard = ({
               type="button"
               size="sm"
               disabled={busy || !isValidRemarkBody(draft)}
-              onClick={saveEdit}
+              onClick={() => void saveEdit()}
             >
               {t("attendees.remarks.saveEdit")}
             </Button>
@@ -134,7 +118,7 @@ export const AttendeeRemarkCard = ({
           open={confirmDelete}
           busy={busy}
           onOpenChange={setConfirmDelete}
-          onConfirm={runDelete}
+          onConfirm={() => void runDelete()}
         />
       </div>
     );
@@ -145,38 +129,36 @@ export const AttendeeRemarkCard = ({
       <div className="flex items-center gap-2.5">
         <SeededAvatar
           name={authorName}
-          seed={authorSeed}
+          seed={remark.seed ?? remark.id}
           className="size-7 shrink-0 text-or"
         />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-foreground text-sm leading-tight">
             {authorName}
           </p>
-          {remark.createdByTitle ? (
+          {remark.role ? (
             <p className="truncate text-text-3 text-xs leading-tight">
-              {remark.createdByTitle}
+              {remark.role}
             </p>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          {wasEdited ? (
-            <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[10.5px] text-text-3 leading-none">
+          {remark.edited ? (
+            <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-text-3 text-xxs leading-none">
               {t("attendees.remarks.edited")}
             </span>
           ) : null}
-          <time dateTime={remark.createdAt} className="text-text-3 text-xs">
-            {timestampLabel}
-          </time>
-          {canManage ? (
+          <span className="text-or text-text-3">{remark.when}</span>
+          {editing?.canManage ? (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-6 text-text-3 opacity-0 transition-opacity focus-visible:opacity-100 hover:text-foreground group-hover:opacity-100"
+              className="size-6 text-text-3 opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
               aria-label={t("attendees.remarks.editAria")}
               onClick={() => {
                 setDraft(remark.body);
-                setEditing(true);
+                setIsEditing(true);
               }}
             >
               <PencilIcon className="size-3" aria-hidden="true" />
@@ -203,10 +185,10 @@ const RemarkBody = ({ body }: { body: string }) => {
     const el = ref.current;
     if (!el) return;
     setClampable(el.scrollHeight > el.clientHeight + 1);
-  }, [body, expanded]);
+  }, [expanded]);
 
   return (
-    <div className="mt-2.5">
+    <div className="mt-2">
       <p
         ref={ref}
         className={cn(

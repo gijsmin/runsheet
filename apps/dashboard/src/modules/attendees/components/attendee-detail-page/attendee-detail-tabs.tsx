@@ -1,4 +1,5 @@
 import { Tabs, TabsList, TabsTrigger } from "@runsheet/ui/components/ui/tabs";
+import { cn } from "@runsheet/ui/lib/utils";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 
 export type AttendeeDetailTabDescriptor = {
@@ -6,6 +7,29 @@ export type AttendeeDetailTabDescriptor = {
   label: string;
   count?: number | undefined;
 };
+
+/**
+ * Compact count pill inside a tab label. The active tab's count uses the soft
+ * brand fill (same recipe as the toolbar filter chips) so the relevant count is
+ * easy to scan; inactive tabs stay muted. Kept small so the tab row never reads
+ * as noisy.
+ */
+const TabCountBadge = ({
+  count,
+  active,
+}: {
+  count: number;
+  active: boolean;
+}) => (
+  <span
+    className={cn(
+      "ml-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 font-medium text-xxs tabular-nums",
+      active ? "bg-brand-soft text-brand-soft-fg" : "bg-surface-3 text-text-3",
+    )}
+  >
+    {count}
+  </span>
+);
 
 export const AttendeeDetailTabs = ({
   tabs,
@@ -40,7 +64,7 @@ export const AttendeeDetailTabs = ({
         >
           {tab.label}
           {tab.count !== undefined ? (
-            <span className="ml-1.5 text-text-4 tabular-nums">{tab.count}</span>
+            <TabCountBadge count={tab.count} active={tab.id === active} />
           ) : null}
         </TabsTrigger>
       ))}

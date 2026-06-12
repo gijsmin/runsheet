@@ -2,7 +2,7 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import type { DetailField, Note } from "./attendee-detail-view-model";
+import type { DetailField } from "./attendee-detail-view-model";
 
 /**
  * Presentational atoms for the static attendee-detail design page. Colors use
@@ -78,7 +78,7 @@ export const Block = ({
   </section>
 );
 
-/** Footer link inside a surface ("View all items", "View all notes"). */
+/** Footer link inside a surface ("View all items", "View all remarks"). */
 export const SecLink = ({
   children,
   onClick,
@@ -95,51 +95,6 @@ export const SecLink = ({
     {children}
     <ChevronRightIcon className="size-3 text-text-4" aria-hidden="true" />
   </Button>
-);
-
-/* ------------------------------------------------------------------- Notes */
-
-export const NoteAvatar = ({
-  initials,
-  className,
-}: {
-  initials: string;
-  className?: string;
-}) => (
-  <span
-    className={cn(
-      "grid place-items-center rounded-full bg-surface-3 font-semibold text-or text-text-2",
-      className,
-    )}
-  >
-    {initials}
-  </span>
-);
-
-export const NoteItem = ({
-  note,
-  topBorder = true,
-}: {
-  note: Note;
-  topBorder?: boolean;
-}) => (
-  <div
-    className={cn(
-      "grid grid-cols-[22px_1fr] gap-2.5 px-3.5 py-3",
-      topBorder && "border-border-1 border-t",
-    )}
-  >
-    <NoteAvatar initials={note.initials} className="size-6" />
-    <div className="min-w-0">
-      <div className="flex items-baseline gap-2">
-        <span className="font-medium text-foreground text-xxs">
-          {note.author}
-        </span>
-        <span className="text-or text-text-3">{note.when}</span>
-      </div>
-      <p className="mt-0.5 text-foreground leading-relaxed">{note.body}</p>
-    </div>
-  </div>
 );
 
 /* ------------------------------------------------------------- Property rows */
