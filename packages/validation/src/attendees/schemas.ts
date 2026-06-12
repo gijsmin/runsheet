@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { attendeeCustomFieldValuesSchema } from "./custom-field-values";
-import { attendeeEmailSchema, attendeeNameSchema } from "./primitives";
+import {
+  attendeeEmailSchema,
+  attendeeEventDateIdsSchema,
+  attendeeNameSchema,
+} from "./primitives";
 
 /** Input for `createAttendee`. Source is always `internal` (never client-supplied). */
 export const createAttendeeInputSchema = z
@@ -8,6 +12,7 @@ export const createAttendeeInputSchema = z
     guestlistId: z.uuid(),
     name: attendeeNameSchema,
     email: attendeeEmailSchema.optional(),
+    eventDateIds: attendeeEventDateIdsSchema.optional(),
     customFieldValues: attendeeCustomFieldValuesSchema.default([]),
   })
   .strict();
@@ -18,6 +23,7 @@ const UPDATE_ATTENDEE_FIELD_KEYS = [
   "name",
   "email",
   "guestlistId",
+  "eventDateIds",
   "customFieldValues",
 ] as const;
 
@@ -25,13 +31,16 @@ const UPDATE_ATTENDEE_FIELD_KEYS = [
  * Patch-style input for `updateAttendee`: omitted fields are left unchanged, at
  * least one field is required, and `email` is cleared with an explicit `null`.
  * `changeAttendeeGuestlist` has its own mutation, but a guestlist change is also
- * accepted here for the combined edit path.
+ * accepted here for the combined edit path. `eventDateIds` replaces the
+ * attendee's selected dates when present (an explicit `[]` is an intentional
+ * clear, resolved by `resolveAttendeeEventDateIds`).
  */
 export const updateAttendeeInputSchema = z
   .object({
     name: attendeeNameSchema.optional(),
     email: attendeeEmailSchema.nullable().optional(),
     guestlistId: z.uuid().optional(),
+    eventDateIds: attendeeEventDateIdsSchema.optional(),
     customFieldValues: attendeeCustomFieldValuesSchema.optional(),
   })
   .strict()

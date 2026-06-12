@@ -6,8 +6,12 @@
       "Bash(git commit -m ' *)",
       "Bash(gh auth *)",
       "Bash(git commit *)",
-      "Bash(gh pr *)"
+      "Bash(gh pr *)",
+      "Bash(docker exec *)"
     ]
   },
-  "enabledMcpjsonServers": ["storybook", "playwright"]
+  "enabledMcpjsonServers": [
+    "storybook",
+    "playwright"
+  ]
 }

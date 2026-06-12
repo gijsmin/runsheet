@@ -72,10 +72,21 @@ export const seedAppAssignedItems = async (
   const showcaseAttendee = attendees[0];
   if (showcaseAttendee) {
     const eventDates = await repos.eventDates.listForEvent(args.eventId);
+    // Date-pinned assignments must stay within the attendee's selected dates,
+    // so the showcase only uses dates the showcase attendee actually attends.
+    const showcaseDateIds = new Set(
+      (
+        await repos.attendeeDates.listByAttendeeIds({
+          attendeeIds: [showcaseAttendee.id],
+        })
+      ).map((link) => link.eventDateId),
+    );
     const showDateIds = eventDates
-      .filter((date) => date.isShowDay)
+      .filter((date) => date.isShowDay && showcaseDateIds.has(date.id))
       .map((date) => date.id);
-    const allDateIds = eventDates.map((date) => date.id);
+    const allDateIds = eventDates
+      .filter((date) => showcaseDateIds.has(date.id))
+      .map((date) => date.id);
     const byName = (name: string) =>
       items.find((item) => item.name === name && item.status === "active");
     const meal = byName("Meal Voucher");

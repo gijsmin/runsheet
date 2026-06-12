@@ -740,6 +740,15 @@ A remark (formerly "internal note") is internal-only text on an attendee, visibl
 
 Remarks are not visible to partner contacts or attendees unless explicitly supported by a future feature.
 
+## Attendee Event Dates
+
+The set of event dates an attendee is expected or allowed to participate in
+(`attendee_dates`). Single-date events auto-assign their date; multi-date events
+require at least one selected date. Item availability for an attendee follows the
+selected dates: a non-date-specific item is always available; a date-specific item
+is available only when one of its dates is in the attendee's selection. An attendee
+is still one record — dates are a set, not duplicated attendee rows.
+
 ## Related Attendee
 
 A related attendee is a relationship between two attendees.

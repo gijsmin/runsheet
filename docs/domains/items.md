@@ -506,6 +506,7 @@ downloads, or reporting must preserve historical rows and activity.
 - UI grouping must not replace individual assigned item rows as the source of truth.
 - An assigned item belongs to exactly one attendee.
 - The assigned item attendee must belong to the same event as the item.
+- An assigned item's event date, when set, must be one of the attendee's selected event dates (see [Attendees domain](attendees.md)).
 - A downloadable assigned item can have one downloadable file.
 - For downloadable items, downloading counts as issuing.
 - Issued items must not be silently removed.
@@ -800,7 +801,11 @@ When assigning items internally:
 - Attendee must belong to an accessible event.
 - Item must belong to the same event as the attendee.
 - Requested quantity must be converted into individual assigned item rows.
-- Event date scope must be respected.
+- Event date scope must be respected: a non-date-specific item takes no date; a
+  date-specific item requires one of its dates. Independently, any event date on an
+  assigned item must be one of the **attendee's** selected dates (see [Attendees
+  domain](attendees.md) §"Attendee Event Dates") — effectively the intersection of
+  the item's dates and the attendee's dates.
 - Status should be Pending or Approved based on product rules.
 - Activity should be recorded.
 

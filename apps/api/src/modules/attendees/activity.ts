@@ -119,6 +119,27 @@ export const recordAttendeeMovedGuestlist = (
     },
   });
 
+export const recordAttendeeDatesUpdated = (
+  repos: Repositories,
+  args: AttendeeActivityBase & {
+    attendeeId: string;
+    fromEventDateIds: readonly string[];
+    toEventDateIds: readonly string[];
+  },
+): Promise<void> =>
+  recordAttendeeActivity(repos, {
+    ...args,
+    type: "attendee.dates_updated",
+    // Event date ids are non-secret per-event references (like guestlist ids),
+    // recorded as sorted before/after sets so the change is auditable.
+    metadata: {
+      event_dates: {
+        from: [...args.fromEventDateIds],
+        to: [...args.toEventDateIds],
+      },
+    },
+  });
+
 export const recordAttendeeDeleted = (
   repos: Repositories,
   args: AttendeeActivityBase & { attendeeId: string },

@@ -30,6 +30,11 @@ type Attendee {
   email: String
   status: AttendeeStatus!
   source: AttendeeSource!
+  """
+  Event dates this attendee is expected/allowed to participate in, ordered by
+  (startsAt, name, id). Empty only for events that have no dates.
+  """
+  eventDates: [EventDate!]!
   customFieldValues: [AttendeeCustomFieldValue!]!
   remarks: [AttendeeRemark!]!
   relatedAttendees: [RelatedAttendee!]!
@@ -107,6 +112,11 @@ input CreateAttendeeInput {
   guestlistId: ID!
   name: String!
   email: String
+  """
+  Event dates the attendee attends. Required (at least one) when the event has
+  2+ dates; auto-assigned for single-date events; omit/empty for date-less events.
+  """
+  eventDateIds: [ID!]
   customFieldValues: [AttendeeCustomFieldValueInput!]
 }
 
@@ -114,6 +124,11 @@ input UpdateAttendeeInput {
   name: String
   email: String
   guestlistId: ID
+  """
+  Replaces the attendee's selected event dates. Omit to leave dates unchanged; an
+  explicit empty list re-resolves under the same rules as create.
+  """
+  eventDateIds: [ID!]
   customFieldValues: [AttendeeCustomFieldValueInput!]
 }
 

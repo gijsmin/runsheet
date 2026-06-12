@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterAttendeeAssignableItems,
   isAttendeeAssignableItem,
+  isItemAvailableForEventDates,
   isItemAvailableForGuestlist,
 } from "./eligible-items";
 
@@ -57,6 +58,28 @@ describe("isItemAvailableForGuestlist", () => {
   });
 });
 
+describe("isItemAvailableForEventDates", () => {
+  const global = { appliesToMode: "NOT_DATE_SPECIFIC", dates: [] };
+  const friSat = {
+    appliesToMode: "SPECIFIC_DATES",
+    dates: [{ id: "fri" }, { id: "sat" }],
+  };
+
+  it("keeps non-date-specific items for any selection (incl. empty)", () => {
+    expect(isItemAvailableForEventDates(global, [])).toBe(true);
+    expect(isItemAvailableForEventDates(global, ["fri"])).toBe(true);
+  });
+
+  it("keeps a date-specific item only when its dates overlap the selection", () => {
+    expect(isItemAvailableForEventDates(friSat, ["fri"])).toBe(true);
+    expect(isItemAvailableForEventDates(friSat, ["sun"])).toBe(false);
+  });
+
+  it("hides date-specific items when no dates are selected", () => {
+    expect(isItemAvailableForEventDates(friSat, [])).toBe(false);
+  });
+});
+
 describe("filterAttendeeAssignableItems", () => {
   const open = {
     id: "open",
@@ -77,5 +100,34 @@ describe("filterAttendeeAssignableItems", () => {
         (item) => item.id,
       ),
     ).toEqual(["open"]);
+  });
+
+  it("applies date filtering only when a selection is provided", () => {
+    const global = {
+      id: "global",
+      status: "ACTIVE",
+      assignmentScope: "ATTENDEES",
+      targetGuestlists: [],
+      appliesToMode: "NOT_DATE_SPECIFIC",
+      dates: [],
+    };
+    const dated = {
+      id: "dated",
+      status: "ACTIVE",
+      assignmentScope: "ATTENDEES",
+      targetGuestlists: [],
+      appliesToMode: "SPECIFIC_DATES",
+      dates: [{ id: "sat" }],
+    };
+    // No selection arg → date filtering skipped (both kept).
+    expect(
+      filterAttendeeAssignableItems([global, dated], "crew").map((i) => i.id),
+    ).toEqual(["global", "dated"]);
+    // Selection that misses the dated item → only the global item survives.
+    expect(
+      filterAttendeeAssignableItems([global, dated], "crew", ["fri"]).map(
+        (i) => i.id,
+      ),
+    ).toEqual(["global"]);
   });
 });

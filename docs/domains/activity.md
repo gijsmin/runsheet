@@ -855,6 +855,7 @@ Reserved for future attendee specs. None recorded in MVP.
 - attendee.submitted
 - attendee.updated
 - attendee.moved_guestlist
+- attendee.dates_updated
 - attendee.approved
 - attendee.declined
 - attendee.deleted
@@ -887,6 +888,9 @@ recorded" guidance for attendee fields):
   display values (leaving the field identity + `values_redacted: true`) unless the
   viewer has `guestlist.custom_fields.view` on the row's event. Note `body` is
   never audited; the metadata denylist remains the secret-key backstop.
+- `attendee.dates_updated` (0036) records the attendee's event-date set change as
+  `{ event_dates: { from: [...ids], to: [...ids] } }` with sorted, deduped id lists.
+  Event-date ids are non-secret per-event references (like guestlist ids), not redacted.
 
 ## Item Activity
 

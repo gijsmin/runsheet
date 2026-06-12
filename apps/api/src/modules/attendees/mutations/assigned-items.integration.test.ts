@@ -67,13 +67,26 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
   let testApp: TestApp;
   let fixture: AttendeeFixture;
   let crewAttendeeId: string;
+  // A second event date the `dated` item is NOT scoped to (the fixture event is
+  // single-date by default), used for the out-of-scope assignment check.
+  let outOfScopeDateId: string;
 
   beforeEach(async () => {
     testApp = getTestApp();
     await truncateAll(testApp.getDb());
     await seedSystemData(testApp.getDb());
     fixture = await seedAttendeeFixture(testApp);
+    // Create the attendee while the event is still single-date (auto-assigns
+    // Day 1), then add a second date the attendee does NOT attend.
     crewAttendeeId = await createCrewAttendee();
+    const secondDate = await testApp.repos.eventDates.create({
+      workspaceId: fixture.workspaceId,
+      eventId: fixture.eventId,
+      startsAt: new Date(Date.now() + 72 * 60 * 60_000),
+      endsAt: new Date(Date.now() + 76 * 60 * 60_000),
+      name: "Day 2",
+    });
+    outOfScopeDateId = secondDate.id;
   });
 
   const createCrewAttendee = async (): Promise<string> => {
@@ -346,10 +359,11 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
   });
 
   it("rejects an event date outside a dated item's scope", async () => {
-    // `dated` is scoped to eventDates[0]; eventDates[1] is out of scope.
+    // `dated` is scoped to Day 1; the attendee does not attend Day 2 either, so
+    // the assignment is rejected as date-unavailable.
     const body = await assign({
       itemId: fixture.items.dated.id,
-      eventDateId: fixture.eventDates[1]?.id,
+      eventDateId: outOfScopeDateId,
     });
     expectGraphQLErrorCode(body, "ASSIGNED_ITEM_DATE_UNAVAILABLE");
   });

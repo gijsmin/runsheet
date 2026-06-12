@@ -17,6 +17,7 @@ import type { AssignItemInput } from "@/modules/attendees/api/use-assigned-item-
 import type { CreateAttendeeInput } from "@/modules/attendees/api/use-attendee-mutations";
 import type { CreateAttendeeRemarkInput } from "@/modules/attendees/api/use-attendee-remark-mutations";
 import type { AddRelatedAttendeeInput } from "@/modules/attendees/api/use-related-attendee-mutations";
+import { CreatePaneDatesSection } from "@/modules/attendees/components/attendee-create-pane/create-pane-dates-section";
 import { CreatePaneFieldsSection } from "@/modules/attendees/components/attendee-create-pane/create-pane-fields-section";
 import { CreatePaneFooter } from "@/modules/attendees/components/attendee-create-pane/create-pane-footer";
 import { CreatePaneHeader } from "@/modules/attendees/components/attendee-create-pane/create-pane-header";
@@ -35,7 +36,11 @@ import type {
   StagedRelation,
 } from "@/modules/attendees/components/attendee-create-pane/types";
 import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section";
-import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
+import { DrawerSection } from "@/components/drawer/drawer-section";
+import type {
+  AssignableItemOption,
+  EventDateOption,
+} from "@/modules/attendees/lib/assigned-items-types";
 import {
   buildCreateInput,
   buildFieldValueState,
@@ -70,6 +75,11 @@ export type AttendeeCreatePaneProps = {
   guestlistName: string;
   /** ACTIVE custom fields of the selected guestlist. */
   activeFields: readonly CustomFieldRecord[];
+  /** The event's dates as selector options (empty for date-less events). */
+  eventDateOptions: readonly EventDateOption[];
+  /** Currently selected attendee dates (owned by the container for item filtering). */
+  selectedEventDateIds: readonly string[];
+  onSelectEventDates: (next: string[]) => void;
   eligibleItems: readonly AssignableItemOption[];
   relatedCandidates: readonly RelatedCandidate[];
   permissions: AttendeePermissions;
@@ -110,6 +120,9 @@ export const AttendeeCreatePane = ({
   selectedGuestlistId,
   guestlistName,
   activeFields,
+  eventDateOptions,
+  selectedEventDateIds,
+  onSelectEventDates,
   eligibleItems,
   relatedCandidates,
   permissions,
@@ -142,8 +155,13 @@ export const AttendeeCreatePane = ({
   const [submitting, setSubmitting] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [emailError, setEmailError] = useState<string | undefined>(undefined);
+  const [dateError, setDateError] = useState<string | undefined>(undefined);
   const [fieldErrors, setFieldErrors] = useState<FieldValueErrors>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  // Multi-date events require an explicit selection; single/zero-date events do not.
+  const datesMissing =
+    eventDateOptions.length >= 2 && selectedEventDateIds.length === 0;
 
   const [fieldValues, dispatch] = useReducer(
     fieldValueReducer,
@@ -179,7 +197,8 @@ export const AttendeeCreatePane = ({
   }, [name, selectedGuestlistId, meaningful, onDraftChange]);
 
   const trimmedName = name.trim();
-  const canSubmit = trimmedName.length > 0 && trimmedName.length <= 120;
+  const canSubmit =
+    trimmedName.length > 0 && trimmedName.length <= 120 && !datesMissing;
 
   const resetForm = useCallback(() => {
     setName("");
@@ -204,6 +223,12 @@ export const AttendeeCreatePane = ({
     setEmailError(identityErrors.email ? t(identityErrors.email) : undefined);
     if (Object.keys(identityErrors).length > 0) return;
 
+    if (datesMissing) {
+      setDateError(t("attendees.create.datesRequired"));
+      return;
+    }
+    setDateError(undefined);
+
     const normalized = normalizeFieldValues(activeFields, fieldValues, t);
     if (!normalized.ok) {
       setFieldErrors(normalized.errors);
@@ -211,7 +236,10 @@ export const AttendeeCreatePane = ({
     }
     setFieldErrors({});
 
-    const input = buildCreateInput(draft, normalized.entries);
+    const input = {
+      ...buildCreateInput(draft, normalized.entries),
+      eventDateIds: [...selectedEventDateIds],
+    };
     setSubmitting(true);
     try {
       const created = await createAttendee(input);
@@ -270,6 +298,7 @@ export const AttendeeCreatePane = ({
     createAnother,
     createAttendee,
     createAttendeeRemark,
+    datesMissing,
     email,
     fieldValues,
     items,
@@ -279,6 +308,7 @@ export const AttendeeCreatePane = ({
     onCreated,
     relations,
     resetForm,
+    selectedEventDateIds,
     selectedGuestlistId,
     submitting,
     t,
@@ -338,6 +368,17 @@ export const AttendeeCreatePane = ({
             }}
           />
 
+          <CreatePaneDatesSection
+            dates={eventDateOptions}
+            value={selectedEventDateIds}
+            error={dateError}
+            disabled={submitting}
+            onChange={(next) => {
+              onSelectEventDates(next);
+              if (next.length > 0) setDateError(undefined);
+            }}
+          />
+
           <CreatePaneFieldsSection
             guestlistName={guestlistName}
             activeFields={activeFields}
@@ -347,21 +388,29 @@ export const AttendeeCreatePane = ({
             dispatch={dispatch}
           />
 
-          <CreatePaneItemsSection
-            items={items}
-            eligibleItems={eligibleItems}
-            attendeeName={attendeeName}
-            canAdd={permissions.canAssignItems}
-            disabled={submitting}
-            onAddItems={(staged) =>
-              setItems((current) => [...current, ...staged])
-            }
-            onRemoveItem={(tempId) =>
-              setItems((current) =>
-                current.filter((item) => item.tempId !== tempId),
-              )
-            }
-          />
+          {datesMissing && permissions.canAssignItems ? (
+            <DrawerSection title={t("attendees.create.itemsTitle")}>
+              <p className="text-sm text-text-3">
+                {t("attendees.create.itemsNeedDates")}
+              </p>
+            </DrawerSection>
+          ) : (
+            <CreatePaneItemsSection
+              items={items}
+              eligibleItems={eligibleItems}
+              attendeeName={attendeeName}
+              canAdd={permissions.canAssignItems}
+              disabled={submitting}
+              onAddItems={(staged) =>
+                setItems((current) => [...current, ...staged])
+              }
+              onRemoveItem={(tempId) =>
+                setItems((current) =>
+                  current.filter((item) => item.tempId !== tempId),
+                )
+              }
+            />
+          )}
 
           <CreatePaneRelatedSection
             relations={relations}

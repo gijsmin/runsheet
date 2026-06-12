@@ -115,6 +115,24 @@ const RELATED_CANDIDATES: AttendeeCreatePaneProps["relatedCandidates"] = [
   { id: "att_priya", name: "Priya Nair", displayId: "PRS-204" },
 ];
 
+const EVENT_DATES: AttendeeCreatePaneProps["eventDateOptions"] = [
+  { id: "ed_fri", label: "Fri Jun 19", weekday: "FRI", dayLabel: "19 Jun" },
+  {
+    id: "ed_sat",
+    label: "Sat Jun 20",
+    weekday: "SAT",
+    dayLabel: "20 Jun",
+    isShowDay: true,
+  },
+  {
+    id: "ed_sun",
+    label: "Sun Jun 21",
+    weekday: "SUN",
+    dayLabel: "21 Jun",
+    isShowDay: true,
+  },
+];
+
 const CREATED: CreatedAttendee = {
   id: "att_new",
   displayId: "GUE-1",
@@ -130,6 +148,9 @@ const meta = {
     selectedGuestlistId: "gl_guests",
     guestlistName: "Guests",
     activeFields: ACTIVE_FIELDS,
+    eventDateOptions: EVENT_DATES,
+    selectedEventDateIds: ["ed_sat"],
+    onSelectEventDates: fn(),
     eligibleItems: ELIGIBLE_ITEMS,
     relatedCandidates: RELATED_CANDIDATES,
     permissions: getAttendeePermissions(ALL_ATTENDEE_PERMISSIONS),

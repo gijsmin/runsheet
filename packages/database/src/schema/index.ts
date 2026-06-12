@@ -16,6 +16,11 @@ export {
   type NewAttendeeCustomFieldValue,
 } from "./attendee-custom-field-values";
 export {
+  type AttendeeDate,
+  attendeeDates,
+  type NewAttendeeDate,
+} from "./attendee-dates";
+export {
   type AttendeeRemark,
   attendeeRemarks,
   type NewAttendeeRemark,

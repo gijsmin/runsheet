@@ -1,15 +1,22 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import type { Repositories } from "@runsheet/database";
+import type { Attendee, Repositories } from "@runsheet/database";
 import { updateAttendeeInputSchema } from "@runsheet/validation";
+import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import {
   type AttendeeUpdateActivityMetadata,
+  recordAttendeeDatesUpdated,
   recordAttendeeUpdated,
 } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import {
+  removedEventDateIds,
+  resolveAttendeeEventDateIds,
+  sameEventDateIdSet,
+} from "../helpers/attendee-dates";
 import { applyGuestlistMove } from "../helpers/move-guestlist";
 import { applySetCustomFieldValues } from "../helpers/set-values";
 import { toAttendeeParent } from "../mapper";
@@ -77,8 +84,11 @@ export const updateAttendeeResolver: NonNullable<
     parsed.guestlistId !== undefined &&
     parsed.guestlistId !== attendee.guestlistId;
   const wantsValues = parsed.customFieldValues !== undefined;
+  // Omitted eventDateIds leaves dates unchanged; an explicit value (incl. []) is
+  // a set request resolved + diffed inside the transaction.
+  const wantsDates = parsed.eventDateIds !== undefined;
 
-  if (!hasCorePatch && !wantsMove && !wantsValues) {
+  if (!hasCorePatch && !wantsMove && !wantsValues && !wantsDates) {
     return toAttendeeParent(attendee);
   }
 
@@ -120,8 +130,104 @@ export const updateAttendeeResolver: NonNullable<
       });
     }
 
+    if (wantsDates) {
+      await applyAttendeeDateChange({
+        repos,
+        attendee: current,
+        workspaceId,
+        eventId: event.id,
+        inputEventDateIds: parsed.eventDateIds,
+        actorUserId,
+      });
+    }
+
     return current;
   });
 
   return toAttendeeParent(updated);
 };
+
+/**
+ * Replaces the attendee's selected event dates inside the edit transaction.
+ * Resolves the target set (count rule + same-event validation), short-circuits a
+ * set-equal no-op, blocks removing a date that still has active assigned items,
+ * then persists and records `attendee.dates_updated`.
+ */
+async function applyAttendeeDateChange(args: {
+  repos: Repositories;
+  attendee: Attendee;
+  workspaceId: string;
+  eventId: string;
+  inputEventDateIds: readonly string[] | undefined;
+  actorUserId: string;
+}): Promise<void> {
+  const { repos, attendee } = args;
+  const eventDates = await repos.eventDates.listForEvent(args.eventId);
+  const target = resolveAttendeeEventDateIds({
+    eventDates,
+    inputEventDateIds: args.inputEventDateIds,
+  });
+  const currentIds = (
+    await repos.attendeeDates.listByAttendeeIds({ attendeeIds: [attendee.id] })
+  ).map((link) => link.eventDateId);
+  if (sameEventDateIdSet(currentIds, target)) return;
+
+  const removed = removedEventDateIds(currentIds, target);
+  if (removed.length > 0) {
+    await assertNoAssignedItemsOnRemovedDates(repos, attendee.id, removed);
+  }
+
+  await repos.attendeeDates.replaceForAttendee({
+    workspaceId: args.workspaceId,
+    attendeeId: attendee.id,
+    eventDateIds: target,
+  });
+  await recordAttendeeDatesUpdated(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorUserId: args.actorUserId,
+    attendeeId: attendee.id,
+    fromEventDateIds: currentIds,
+    toEventDateIds: target,
+  });
+}
+
+/**
+ * Blocks a date removal that would orphan active assigned items pinned to that
+ * date. Surfaces the conflicting item/date pairs (with item names) so the
+ * operator removes those items first — assignments are never silently revoked.
+ */
+async function assertNoAssignedItemsOnRemovedDates(
+  repos: Repositories,
+  attendeeId: string,
+  removed: readonly string[],
+): Promise<void> {
+  const removedSet = new Set(removed);
+  const assigned = await repos.assignedItems.listByAttendeeIds({
+    attendeeIds: [attendeeId],
+  });
+  const conflicts = assigned.filter(
+    (row) => row.eventDateId !== null && removedSet.has(row.eventDateId),
+  );
+  if (conflicts.length === 0) return;
+
+  const itemIds = [...new Set(conflicts.map((row) => row.itemId))];
+  const items = await repos.items.findByIds({ ids: itemIds });
+  const itemNameById = new Map(items.map((item) => [item.id, item.name]));
+  throw new ApiError(
+    "ATTENDEE_DATE_HAS_ASSIGNED_ITEMS",
+    "Remove the assigned items for these dates before removing the dates",
+    {
+      path: ["eventDateIds"],
+      exposeDetails: true,
+      details: {
+        conflicts: conflicts.map((row) => ({
+          eventDateId: row.eventDateId,
+          assignedItemId: row.id,
+          itemId: row.itemId,
+          itemName: itemNameById.get(row.itemId) ?? null,
+        })),
+      },
+    },
+  );
+}

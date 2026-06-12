@@ -32,17 +32,28 @@ export const removeEventDateResolver: NonNullable<
         );
       }
     }
-    const itemReferences = await repos.itemDates.listReferencesForEventDateIds({
-      eventDateIds: [current.id],
-    });
-    if (itemReferences.length > 0) {
+    const [itemReferences, attendeeReferences] = await Promise.all([
+      repos.itemDates.listReferencesForEventDateIds({
+        eventDateIds: [current.id],
+      }),
+      repos.attendeeDates.listReferencesForEventDateIds({
+        eventDateIds: [current.id],
+      }),
+    ]);
+    if (itemReferences.length > 0 || attendeeReferences.length > 0) {
+      // Report both categories at once so the operator does not fix item
+      // references only to immediately hit an attendee reference error.
       throw new ApiError(
         "INVALID_INPUT",
-        "Event date is referenced by item definitions",
+        "Event date is referenced by items and/or attendees",
         {
           path: ["eventDateId"],
+          exposeDetails: true,
           details: {
             itemIds: itemReferences.map((reference) => reference.itemId),
+            attendeeIds: attendeeReferences.map(
+              (reference) => reference.attendeeId,
+            ),
           },
         },
       );

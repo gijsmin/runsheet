@@ -1,5 +1,6 @@
 import type { Repositories } from "@runsheet/database";
 import { seedAppAssignedItems } from "./app/assigned-items";
+import { seedAppAttendeeDates } from "./app/attendee-dates";
 import { seedAppAttendees } from "./app/attendees";
 import { seedAppBilling } from "./app/billing";
 import { seedAppCustomFields } from "./app/custom-fields";
@@ -68,6 +69,10 @@ export const seedAppData = async (
       eventId,
       guestlists,
       createdBy: users.admin.id,
+    });
+    await seedAppAttendeeDates(repos, {
+      workspaceId: workspace.workspace.id,
+      eventId,
     });
     await seedAppAssignedItems(repos, {
       workspaceId: workspace.workspace.id,

@@ -124,6 +124,11 @@ export type Attendee = {
   displayNumber: Scalars['Int']['output'];
   email?: Maybe<Scalars['String']['output']>;
   event: Event;
+  /**
+   * Event dates this attendee is expected/allowed to participate in, ordered by
+   * (startsAt, name, id). Empty only for events that have no dates.
+   */
+  eventDates: Array<EventDate>;
   guestlist: Guestlist;
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
@@ -250,6 +255,11 @@ export type ConfirmEmailChangePayload = {
 export type CreateAttendeeInput = {
   customFieldValues?: InputMaybe<Array<AttendeeCustomFieldValueInput>>;
   email?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Event dates the attendee attends. Required (at least one) when the event has
+   * 2+ dates; auto-assigned for single-date events; omit/empty for date-less events.
+   */
+  eventDateIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   guestlistId: Scalars['ID']['input'];
   name: Scalars['String']['input'];
 };
@@ -1958,6 +1968,11 @@ export type TransferWorkspaceOwnershipPayload = {
 export type UpdateAttendeeInput = {
   customFieldValues?: InputMaybe<Array<AttendeeCustomFieldValueInput>>;
   email?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Replaces the attendee's selected event dates. Omit to leave dates unchanged; an
+   * explicit empty list re-resolves under the same rules as create.
+   */
+  eventDateIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   guestlistId?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
 };
@@ -2717,6 +2732,7 @@ export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends R
   displayNumber?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   event?: Resolver<ResolversTypes['Event'], ParentType, ContextType>;
+  eventDates?: Resolver<Array<ResolversTypes['EventDate']>, ParentType, ContextType>;
   guestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;

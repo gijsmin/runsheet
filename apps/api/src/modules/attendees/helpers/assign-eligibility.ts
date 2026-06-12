@@ -141,10 +141,30 @@ export const assertItemTargetsGuestlist = async (
   );
 };
 
+/** Asserts a pinned event date is one of the attendee's selected dates. */
+const assertEventDateBelongsToAttendee = async (
+  repos: Repositories,
+  attendee: Attendee,
+  eventDateId: string,
+): Promise<void> => {
+  const attendeeDateIds = (
+    await repos.attendeeDates.listByAttendeeIds({ attendeeIds: [attendee.id] })
+  ).map((link) => link.eventDateId);
+  if (!attendeeDateIds.includes(eventDateId)) {
+    throw new ApiError(
+      "ASSIGNED_ITEM_DATE_UNAVAILABLE",
+      "Event date is not one of the attendee's dates",
+      { path: ["eventDateId"] },
+    );
+  }
+};
+
 /**
  * Date-scoping gate. A `not_date_specific` item accepts no `event_date_id`; a
  * `specific_dates` item accepts only an event date of the same event that is one
- * of its targeted dates.
+ * of its targeted dates. Independently of item mode, any non-null `event_date_id`
+ * must be one of the attendee's selected dates — an attendee can never receive an
+ * item pinned to a date they do not attend.
  */
 export const assertEventDateAllowed = async (
   repos: Repositories,
@@ -152,6 +172,13 @@ export const assertEventDateAllowed = async (
   attendee: Attendee,
   eventDateId: string | null,
 ): Promise<void> => {
+  // Universal guard: a pinned date must be one the attendee actually attends.
+  // Runs before the mode-specific checks and is future-proof if a date is ever
+  // pinned on a global item.
+  if (eventDateId !== null) {
+    await assertEventDateBelongsToAttendee(repos, attendee, eventDateId);
+  }
+
   if (item.appliesToMode === "not_date_specific") {
     assertAssignedEventDateAllowedByScope({
       appliesToMode: item.appliesToMode,

@@ -44,6 +44,9 @@ import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
 
 const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 
+/** Stable empty fallback so the assign hook's memo isn't invalidated each render. */
+const EMPTY_EVENT_DATE_IDS: readonly string[] = [];
+
 export type AttendeeDetailRoutePageProps = {
   workspaceSlug: string;
   eventSlug: string;
@@ -114,6 +117,7 @@ export const AttendeeDetailRoutePage = ({
   const assignAction = useAttendeeAssignItemAction({
     attendeeId: model.edit?.attendeeId ?? "",
     guestlistId: model.edit?.guestlistId ?? "",
+    attendeeEventDateIds: model.edit?.eventDateIds ?? EMPTY_EVENT_DATE_IDS,
     canAssign: model.edit?.canAssignItems ?? false,
     refetch: model.refetch,
   });

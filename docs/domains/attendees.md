@@ -90,6 +90,29 @@ The guestlist determines:
 
 Moving an attendee to another guestlist preserves existing custom field values, but values for fields that do not belong to the new guestlist are hidden in normal views.
 
+## Attendee Event Dates
+
+An attendee can be linked to one or more of the event's dates. `attendee_dates`
+defines when an attendee is expected or allowed to participate. It is independent
+from item assignment, but item assignment may not reference a date outside the
+attendee's selected dates.
+
+An attendee is still a single person/record — dates are a set on the attendee, not
+duplicated attendee rows per date.
+
+Selection rules (enforced server-side at create and edit):
+
+- An event with **no dates** → the attendee has no event dates.
+- An event with **exactly one date** → that date is auto-assigned (the UI hides the
+  picker).
+- An event with **two or more dates** → at least one date must be selected.
+
+Selected dates must belong to the attendee's event. Existing attendees (created
+before this model) are backfilled to the event's show days, falling back to all
+event dates when the event has no show day. See [Items domain](items.md) for how
+item availability follows the attendee's selected dates, and the [Events
+domain](events.md) for the event-date model and show days.
+
 ## Attendee Field Requirement
 
 Field requirements are controlled by the guestlist.
@@ -470,6 +493,9 @@ Internal users with `attendee.update` may edit attendees after the attendee has 
 - Remarks are not visible to portal users by default.
 - A briefing code is issued at attendee creation. Implementations store `briefing_token_hash`, not the raw code.
 - Issued items must not be silently removed.
+- An attendee in an event with two or more dates must have at least one event date (single-date events auto-assign; zero-date events have none).
+- Item assignment may not reference an event date outside the attendee's selected dates.
+- Removing an attendee's event date is blocked while an active assigned item is pinned to that date (the user removes the item first; assigned items are never silently revoked).
 - Attendee data must not leak across workspaces.
 - Delete is allowed only for attendees with no meaningful history (the row is preserved). Attendees with activity, issued items, order history, or check-in history should be Declined instead.
 - Important attendee changes should be auditable.
@@ -610,6 +636,23 @@ Future sources (not part of MVP):
 - Import
 - API
 
+## Attendee Event Date Record
+
+The `attendee_dates` join links an attendee to an event date.
+
+Fields:
+
+- `id`
+- `workspace_id`
+- `attendee_id`
+- `event_date_id`
+- `created_at`
+
+Unique on `(attendee_id, event_date_id)`. Cascades on attendee delete; an event
+date cannot be deleted while attendees reference it (preflight-blocked, like item
+date scope). No rows means the attendee has no date scope yet, which is only valid
+for events that have no dates.
+
 ## Attendee Custom Field Value Record
 
 Suggested fields:
@@ -716,6 +759,7 @@ When creating an attendee internally:
 - Guestlist must belong to the event.
 - Name must be provided.
 - Email must be provided if required by guestlist settings.
+- Event dates must follow the selection rules (single-date events auto-assign; multi-date events require at least one; selected dates must belong to the event).
 - Required custom fields should be validated where product rules require it.
 - Assigned items should be validated if provided.
 - Status should be set to Pending or Approved according to product rules.
@@ -749,6 +793,7 @@ When updating an attendee internally:
 - Email must be present if required by guestlist settings.
 - Custom field values must match field configuration.
 - Field requirement behavior must be enforced according to product rules.
+- Event-date changes follow the selection rules; removing a date is blocked while an active assigned item is pinned to it.
 - Item changes must respect item permissions and issued item rules.
 - Activity should be recorded for important changes.
 
@@ -984,6 +1029,7 @@ Suggested activity log entries (canonical strings in [activity.md](activity.md))
 - `attendee.submitted` (submitted through portal)
 - `attendee.updated`
 - `attendee.moved_guestlist`
+- `attendee.dates_updated`
 - `attendee.approved`
 - `attendee.declined`
 - `attendee.deleted`

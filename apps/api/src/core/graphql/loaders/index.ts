@@ -1,3 +1,4 @@
+import { createEventDatesByAttendeeIdLoader } from "./attendee-dates";
 import {
   createAssignedItemsByAttendeeIdLoader,
   createAttendeeByIdLoader,
@@ -57,6 +58,7 @@ export const createDataLoaders = (
   attendeeRemarksByAttendeeId: createAttendeeRemarksByAttendeeIdLoader(deps),
   relatedAttendeesByAttendeeId: createRelatedAttendeesByAttendeeIdLoader(deps),
   assignedItemsByAttendeeId: createAssignedItemsByAttendeeIdLoader(deps),
+  eventDatesByAttendeeId: createEventDatesByAttendeeIdLoader(deps),
   attendeeCountByGuestlistId: createAttendeeCountByGuestlistIdLoader(deps),
   itemsByEventId: createItemsByEventIdLoader(deps),
   itemById: createItemByIdLoader(deps),

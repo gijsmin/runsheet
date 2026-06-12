@@ -8,6 +8,7 @@ import {
 } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAttendeeCreated } from "../activity";
+import { resolveAttendeeEventDateIds } from "../helpers/attendee-dates";
 import { resolveAttendeeCustomFieldValues } from "../helpers/custom-field-values";
 import { requireTargetGuestlist } from "../helpers/guestlist";
 import { toAttendeeParent } from "../mapper";
@@ -51,6 +52,14 @@ export const createAttendeeResolver: NonNullable<
       inputValues: parsed.customFieldValues,
     });
 
+    // Resolve selected event dates before allocating a display number so an
+    // invalid selection (e.g. a multi-date event with no dates picked) aborts early.
+    const eventDates = await repos.eventDates.listForEvent(eventId);
+    const eventDateIds = resolveAttendeeEventDateIds({
+      eventDates,
+      inputEventDateIds: parsed.eventDateIds,
+    });
+
     const displayNumber =
       await repos.attendees.nextDisplayNumberForEvent(eventId);
 
@@ -64,6 +73,12 @@ export const createAttendeeResolver: NonNullable<
       source: "internal",
       createdByUserId: actorUserId,
       updatedByUserId: actorUserId,
+    });
+
+    await repos.attendeeDates.replaceForAttendee({
+      workspaceId: event.workspaceId,
+      attendeeId: attendee.id,
+      eventDateIds,
     });
 
     for (const value of values) {

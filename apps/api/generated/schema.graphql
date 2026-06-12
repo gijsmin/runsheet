@@ -87,6 +87,12 @@ type Attendee {
   displayNumber: Int!
   email: String
   event: Event!
+
+  """
+  Event dates this attendee is expected/allowed to participate in, ordered by
+  (startsAt, name, id). Empty only for events that have no dates.
+  """
+  eventDates: [EventDate!]!
   guestlist: Guestlist!
   id: ID!
   name: String!
@@ -206,6 +212,12 @@ type ConfirmEmailChangePayload {
 input CreateAttendeeInput {
   customFieldValues: [AttendeeCustomFieldValueInput!]
   email: String
+
+  """
+  Event dates the attendee attends. Required (at least one) when the event has
+  2+ dates; auto-assigned for single-date events; omit/empty for date-less events.
+  """
+  eventDateIds: [ID!]
   guestlistId: ID!
   name: String!
 }
@@ -1169,6 +1181,12 @@ type TransferWorkspaceOwnershipPayload {
 input UpdateAttendeeInput {
   customFieldValues: [AttendeeCustomFieldValueInput!]
   email: String
+
+  """
+  Replaces the attendee's selected event dates. Omit to leave dates unchanged; an
+  explicit empty list re-resolves under the same rules as create.
+  """
+  eventDateIds: [ID!]
   guestlistId: ID
   name: String
 }

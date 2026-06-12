@@ -84,6 +84,21 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
   },
   guestlist: async (parent, _args, ctx) =>
     toGuestlistParent(await loadOwnedGuestlist(ctx, parent)),
+  eventDates: async (parent, _args, ctx) => {
+    const dates = await ctx.loaders.eventDatesByAttendeeId.load(parent.id);
+    for (const date of dates) {
+      if (
+        date.workspaceId !== parent.workspaceId ||
+        date.eventId !== parent.eventId
+      ) {
+        throw new ApiError(
+          "INTERNAL_SERVER_ERROR",
+          "Attendee date ownership mismatch",
+        );
+      }
+    }
+    return dates.map(toGraphQLEventDate);
+  },
   displayId: async (parent, _args, ctx) => {
     const guestlist = await loadOwnedGuestlist(ctx, parent);
     return formatAttendeeDisplayId(guestlist.codePrefix, parent.displayNumber);

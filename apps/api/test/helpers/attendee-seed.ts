@@ -99,6 +99,10 @@ export const seedAttendeeFixture = async (
     updatedBy: owner.id,
   });
 
+  // Single-date by default: a date-less `createAttendee` auto-assigns this date,
+  // so the broad attendee suites don't each have to pass `eventDateIds`. Tests
+  // that need a multi-date event add a second date locally (see
+  // `assigned-items.integration.test.ts`, `attendee-dates.integration.test.ts`).
   const eventDates = [
     await repos.eventDates.create({
       workspaceId,
@@ -106,13 +110,6 @@ export const seedAttendeeFixture = async (
       startsAt: futureDate(24),
       endsAt: futureDate(28),
       name: "Day 1",
-    }),
-    await repos.eventDates.create({
-      workspaceId,
-      eventId: event.id,
-      startsAt: futureDate(48),
-      endsAt: futureDate(52),
-      name: "Day 2",
     }),
   ];
 

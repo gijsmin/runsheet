@@ -66,6 +66,12 @@ Examples:
 
 The check-in interface should support selecting an event date so counts, item issuing, and operational context can be scoped to the correct day.
 
+Forward direction (not yet implemented): attendees now carry selected event dates
+(`attendee_dates`; see [Attendees domain](attendees.md) §"Attendee Event Dates").
+When check-in ships, "expected on a date" and per-date rosters/counts should derive
+from `attendee_dates`, and item issuing for a selected date should respect both the
+item's dates and the attendee's dates.
+
 ## Check-in Details
 
 Check-in details are the attendee fields shown prominently during check-in.

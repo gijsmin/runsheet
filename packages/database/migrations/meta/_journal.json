@@ -36,6 +36,20 @@
       "when": 1780650837562,
       "tag": "0004_rename_attendee_notes_to_remarks",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1781297097895,
+      "tag": "0005_gray_guardsmen",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1781297117631,
+      "tag": "0006_backfill_attendee_dates",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,7 @@ import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 export const useAttendeeAssignItemAction = ({
   attendeeId,
   guestlistId,
+  attendeeEventDateIds,
   canAssign,
   refetch,
 }: {
@@ -30,6 +31,8 @@ export const useAttendeeAssignItemAction = ({
   attendeeId: string;
   /** The attendee's guestlist id — scopes the eligible item list. */
   guestlistId: string;
+  /** The attendee's selected event date ids — scopes assignable items + offered dates. */
+  attendeeEventDateIds: readonly string[];
   /** `item.assign` — gates the item query (paused when false). */
   canAssign: boolean;
   /** Refetch the detail + activity queries after a submission. */
@@ -50,11 +53,28 @@ export const useAttendeeAssignItemAction = ({
 
   const eligibleItems = useMemo(() => {
     if (!guestlistId) return [];
+    const attendeeDateSet = new Set(attendeeEventDateIds);
     return filterAttendeeAssignableItems(
       itemsResult.data?.eventBySlug?.items ?? [],
       guestlistId,
-    ).map((item) => toAssignableItemOption(item, event.timezone));
-  }, [itemsResult.data?.eventBySlug?.items, guestlistId, event.timezone]);
+      attendeeEventDateIds,
+    ).map((item) => {
+      const option = toAssignableItemOption(item, event.timezone);
+      // Offer only dates the attendee actually attends, so the dialog can't pick
+      // a date the server would reject.
+      return option.supportsDates
+        ? {
+            ...option,
+            dates: option.dates.filter((date) => attendeeDateSet.has(date.id)),
+          }
+        : option;
+    });
+  }, [
+    itemsResult.data?.eventBySlug?.items,
+    guestlistId,
+    attendeeEventDateIds,
+    event.timezone,
+  ]);
 
   const assign = useCallback(
     async (specs: AssignSpec[]): Promise<boolean> => {

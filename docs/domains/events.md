@@ -441,6 +441,7 @@ Rules:
 - Name is optional.
 - Is show day defaults to false.
 - Every event date belongs to exactly one event.
+- An event date cannot be removed while items (`item_dates`) or attendees (`attendee_dates`) reference it; the removal is blocked with the referencing item/attendee ids until those links are cleared. See [Items domain](items.md) and [Attendees domain](attendees.md).
 - Event dates are sorted by `(starts_at, name)`.
 - Workspace id is denormalized through the event for query efficiency and access checks; it must always match the event's workspace.
 - Past, upcoming, and current display states are derived from the event schedule using absolute timestamps when the event `status` is `active`.

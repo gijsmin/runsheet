@@ -25,6 +25,8 @@ export type AttendeeDetailEditContext = {
   attendeeId: string;
   /** The attendee's guestlist id — scopes the assign-item eligible list. */
   guestlistId: string;
+  /** The attendee's selected event date ids — scopes assignable items + dates. */
+  eventDateIds: readonly string[];
   activeFields: readonly CustomFieldRecord[];
   storedById: ReadonlyMap<string, FieldValue>;
   canEditFields: boolean;
@@ -175,6 +177,7 @@ export const useAttendeeDetailPageModel = ({
         ? {
             attendeeId: record.id,
             guestlistId: record.guestlist.id,
+            eventDateIds: record.eventDates.map((date) => date.id),
             activeFields,
             storedById,
             canEditFields: permissions.canUpdate && !isArchived,

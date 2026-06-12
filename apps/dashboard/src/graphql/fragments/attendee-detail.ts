@@ -1,5 +1,6 @@
 import { AttendeeCustomFieldValueFragment } from "@/graphql/fragments/attendee-custom-field-value";
 import { AttendeeListItemFragment } from "@/graphql/fragments/attendee-list-item";
+import { EventDateFieldsFragment } from "@/graphql/fragments/event-date";
 import { graphql } from "@/lib/graphql";
 
 /**
@@ -28,10 +29,17 @@ export const AttendeeDetailFragment = graphql(
         codePrefix
         status
       }
+      eventDates {
+        ...EventDateFields
+      }
       customFieldValues {
         ...AttendeeCustomFieldValue
       }
     }
   `,
-  [AttendeeListItemFragment, AttendeeCustomFieldValueFragment],
+  [
+    AttendeeListItemFragment,
+    AttendeeCustomFieldValueFragment,
+    EventDateFieldsFragment,
+  ],
 );

@@ -452,13 +452,14 @@ Allow internal users to manage attendees directly.
 2. User searches, filters, sorts, or groups attendees.
 3. User creates a new attendee or opens an existing attendee.
 4. User enters or edits identity fields.
-5. User fills guestlist custom fields.
-6. User views sticky fields.
-7. User assigns or edits items.
-8. User adds internal notes.
-9. User adds related attendees where needed.
-10. User saves changes.
-11. System records important changes in activity history.
+5. User selects which event dates the attendee attends. Single-date events auto-assign their date; multi-date events require at least one. The item picker then shows only items available for the selected dates plus non-date-specific items.
+6. User fills guestlist custom fields.
+7. User views sticky fields.
+8. User assigns or edits items.
+9. User adds internal notes.
+10. User adds related attendees where needed.
+11. User saves changes.
+12. System records important changes in activity history.
 
 ## Result
 

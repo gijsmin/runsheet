@@ -52,6 +52,7 @@ export const activityTypeValues = [
   "attendee.approved",
   "attendee.declined",
   "attendee.moved_guestlist",
+  "attendee.dates_updated",
   "attendee.deleted",
   "attendee.restored",
   "attendee.remark_added",
