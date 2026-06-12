@@ -335,7 +335,10 @@ const LatestRemarksSection = ({
             type="button"
             variant="ghost"
             onClick={onAddNote}
-            className="flex h-auto w-full justify-start gap-2 rounded-none border-border-1 border-b px-3.5 py-3 text-left hover:bg-hover"
+            // Button base is `border border-transparent`, so `border-border-1`
+            // colours all four sides — zero the other three to keep only the
+            // bottom divider (matches the DetailsSection toggle pattern).
+            className="flex h-auto w-full justify-start gap-2 rounded-none border-border-1 border-x-0 border-t-0 border-b px-3.5 py-3 text-left hover:bg-hover"
           >
             <LockIcon className="size-3.5 text-text-4" aria-hidden="true" />
             <span className="text-text-4 text-xs">

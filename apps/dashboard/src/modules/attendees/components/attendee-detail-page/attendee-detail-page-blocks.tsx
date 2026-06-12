@@ -90,7 +90,9 @@ export const SecLink = ({
     type="button"
     variant="ghost"
     onClick={onClick}
-    className="flex h-auto w-full justify-start rounded-none border-border-1 border-t px-3.5 py-2.5 font-medium text-brand-soft-fg text-xxs hover:bg-hover"
+    // Button base is `border border-transparent`, so `border-border-1` colours
+    // all four sides — zero the other three to keep only the top divider.
+    className="flex h-auto w-full justify-start rounded-none border-border-1 border-x-0 border-b-0 border-t px-3.5 py-2.5 font-medium text-brand-soft-fg text-xxs hover:bg-hover"
   >
     {children}
     <ChevronRightIcon className="size-3 text-text-4" aria-hidden="true" />
