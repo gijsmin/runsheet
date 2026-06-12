@@ -3,7 +3,6 @@ import { useViewer } from "@/modules/account/api/use-viewer";
 import { useAttendeeActivity } from "@/modules/attendees/api/use-attendee-activity";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
-import { mapAttendeeActivityToHistory } from "@/modules/attendees/lib/attendee-detail-history";
 import {
   emptyValueForType,
   type FieldValue,
@@ -143,10 +142,6 @@ export const useAttendeeDetailPageModel = ({
     attendeeId: resolvedId,
     pause: !canView || !permissions.canViewActivity || resolvedId === null,
   });
-  const historyEntries = useMemo(
-    () => mapAttendeeActivityToHistory(activity.rows, event.timezone),
-    [activity.rows, event.timezone],
-  );
 
   const data = useMemo<AttendeeDetailData | null>(() => {
     if (!record) return null;
@@ -157,8 +152,9 @@ export const useAttendeeDetailPageModel = ({
       activeFields,
       storedById,
     });
-    // History comes from the activity feed, not the detail record.
-    return { ...base, history: historyEntries };
+    // History comes from the activity feed, not the detail record. The raw rows
+    // render through the shared activity display (no attendee-specific parser).
+    return { ...base, history: activity.rows };
   }, [
     record,
     event.name,
@@ -166,7 +162,7 @@ export const useAttendeeDetailPageModel = ({
     viewer,
     activeFields,
     storedById,
-    historyEntries,
+    activity.rows,
   ]);
 
   const edit = useMemo<AttendeeDetailEditContext | null>(
@@ -211,17 +207,17 @@ export const useAttendeeDetailPageModel = ({
 
   const history = useMemo<AttendeeDetailHistory>(
     () => ({
-      total: activity.totalCount ?? historyEntries.length,
+      total: activity.totalCount ?? activity.rows.length,
       hasNextPage: activity.hasNextPage,
       loadingMore: activity.loadingMore,
       loadMore: activity.loadMore,
     }),
     [
       activity.totalCount,
+      activity.rows.length,
       activity.hasNextPage,
       activity.loadingMore,
       activity.loadMore,
-      historyEntries.length,
     ],
   );
 

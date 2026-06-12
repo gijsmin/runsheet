@@ -5,10 +5,10 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { Skeleton } from "@runsheet/ui/components/ui/skeleton";
 import { ActivityIcon } from "lucide-react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
+import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
+import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import { AttendeeTabEmptyState } from "@/modules/attendees/components/attendee-tab-empty-state";
-import { ActivityTimeline } from "@/modules/workspaces/activity/components/activity-timeline";
-import { groupActivityByPeriod } from "@/modules/workspaces/activity/lib/activity-grouping";
 
 export type AttendeeActivityTabProps = {
   workspaceSlug: string;

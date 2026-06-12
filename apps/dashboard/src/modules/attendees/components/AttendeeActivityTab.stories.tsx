@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ActivityRowForDisplay } from "@/modules/activity/lib/activity-feed";
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
 import { AttendeeActivityTab } from "@/modules/attendees/components/attendee-activity-tab";
 import { groupAssignedItemActivity } from "@/modules/attendees/lib/group-assigned-item-activity";
-import type { ActivityRowForDisplay } from "@/modules/workspaces/activity/lib/activity-feed";
 
 type RawRow = ActivityRowForDisplay & { id: string; metadata: unknown };
 

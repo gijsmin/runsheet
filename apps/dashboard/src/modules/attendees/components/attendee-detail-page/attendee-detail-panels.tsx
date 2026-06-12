@@ -16,6 +16,9 @@ import {
   UserPlusIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { ActivityCompactList } from "@/modules/activity/components/activity-compact-list";
+import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
+import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
 import {
   type AttendeeItemFilter,
   filterAssignedItemGroups,
@@ -38,7 +41,6 @@ import type {
 import { AssignedItemRowList } from "./assigned-item-row-list";
 import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
 import {
-  AuditTimeline,
   Block,
   BlockHeader,
   NoteAvatar,
@@ -56,6 +58,9 @@ import type {
 } from "./attendee-detail-view-model";
 import { AttendeeNoteComposer } from "./attendee-note-composer";
 import { EditableDetailRow } from "./editable-detail-row";
+
+/** The attendee feed is already scoped, so actor→member links are unused. */
+const EMPTY_ACTOR_OPTIONS = new Map();
 
 const STATUS_DOT: Record<LifecycleTone, string> = {
   pending: "bg-status-yellow",
@@ -415,12 +420,14 @@ const LatestHistorySection = ({
   data,
   historyTotal,
   onViewAllHistory,
+  workspaceSlug,
   className,
 }: {
   data: AttendeeDetailData;
   /** Server total (drives the "view full history" threshold). */
   historyTotal: number;
   onViewAllHistory: () => void;
+  workspaceSlug: string;
   className?: string;
 }) => {
   const entries = latestHistory(data.history);
@@ -430,7 +437,15 @@ const LatestHistorySection = ({
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader title="Latest history" />
       <Surface>
-        <AuditTimeline entries={entries} />
+        {/* Same shared activity rows as the History tab / Workspace Activity,
+            compact. The feed is already scoped to one attendee/event, so the
+            per-row attendee + event chips are hidden. */}
+        <ActivityCompactList
+          rows={entries}
+          workspaceSlug={workspaceSlug}
+          hideAttendeeBadge
+          hideEventBadge
+        />
         {hasMoreHistory(historyTotal) ? (
           <SecLink onClick={onViewAllHistory}>View full history</SecLink>
         ) : null}
@@ -448,6 +463,7 @@ export const AttendeeDetailOverviewPanel = ({
   onViewAllNotes,
   onViewAllHistory,
   historyTotal,
+  workspaceSlug,
   assigning,
   relatedEditing,
   editing,
@@ -462,6 +478,8 @@ export const AttendeeDetailOverviewPanel = ({
   onViewAllNotes: () => void;
   onViewAllHistory: () => void;
   historyTotal: number;
+  /** Workspace slug for the shared activity rows (links; unused while scoped). */
+  workspaceSlug: string;
   assigning?: AttendeeDetailAssigning | undefined;
   relatedEditing?: AttendeeDetailRelatedEditing | undefined;
   editing?: AttendeeDetailEditing | undefined;
@@ -504,6 +522,7 @@ export const AttendeeDetailOverviewPanel = ({
         data={data}
         historyTotal={historyTotal}
         onViewAllHistory={onViewAllHistory}
+        workspaceSlug={workspaceSlug}
         className="max-lg:order-6"
       />
     </div>
@@ -632,9 +651,11 @@ export const AttendeeDetailNotesPanel = ({
 export const AttendeeDetailHistoryPanel = ({
   data,
   historyPaging,
+  workspaceSlug,
 }: {
   data: AttendeeDetailData;
   historyPaging?: AttendeeDetailHistoryPaging | undefined;
+  workspaceSlug: string;
 }) => (
   <div className="mt-6 max-w-230">
     {data.history.length === 0 ? (
@@ -647,23 +668,32 @@ export const AttendeeDetailHistoryPanel = ({
         </Surface>
       </section>
     ) : (
-      <Block title="History">
-        <AuditTimeline entries={data.history} />
+      <section>
+        <BlockHeader title="History" />
+        {/* Same date-grouped activity feed + styling as the Workspace Activity
+            page, scoped to this attendee/event (per-row chips hidden). */}
+        <ActivityTimeline
+          groups={groupActivityByPeriod(data.history, new Date())}
+          actorOptionsById={EMPTY_ACTOR_OPTIONS}
+          formatContext={{}}
+          workspaceSlug={workspaceSlug}
+          hideAttendeeBadge
+          hideEventBadge
+        />
         {historyPaging?.hasNextPage ? (
-          <div className="border-border-1 border-t px-3.5 py-2.5">
+          <div className="mt-3">
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="outline"
+              size="sm"
               disabled={historyPaging.loadingMore}
               onClick={historyPaging.onLoadMore}
-              className="font-medium text-brand-soft-fg text-xxs hover:bg-hover"
             >
               {historyPaging.loadingMore ? "Loading…" : "Load more"}
             </Button>
           </div>
         ) : null}
-      </Block>
+      </section>
     )}
   </div>
 );

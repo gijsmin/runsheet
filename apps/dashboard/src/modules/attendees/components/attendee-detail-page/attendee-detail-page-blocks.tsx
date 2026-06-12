@@ -2,11 +2,7 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import type {
-  DetailField,
-  HistoryEntry,
-  Note,
-} from "./attendee-detail-view-model";
+import type { DetailField, Note } from "./attendee-detail-view-model";
 
 /**
  * Presentational atoms for the static attendee-detail design page. Colors use
@@ -143,51 +139,6 @@ export const NoteItem = ({
       </div>
       <p className="mt-0.5 text-foreground leading-relaxed">{note.body}</p>
     </div>
-  </div>
-);
-
-/* ----------------------------------------------------------------- Activity */
-
-const AUDIT_DOT: Record<HistoryEntry["dot"], string> = {
-  neutral: "bg-text-4",
-  green: "bg-status-green",
-  indigo: "bg-primary",
-};
-
-export const AuditTimeline = ({ entries }: { entries: HistoryEntry[] }) => (
-  <div className="relative px-3.5 pt-2 pb-2.5 before:absolute before:top-4 before:bottom-4 before:left-5 before:w-px before:bg-border-2 before:content-['']">
-    {entries.map((entry) => (
-      <div
-        key={entry.id}
-        className="relative grid grid-cols-[13px_1fr] items-start gap-3 py-2"
-      >
-        <span
-          className={cn(
-            "mt-1 ml-1 size-2 rounded-full ring-2 ring-card",
-            AUDIT_DOT[entry.dot],
-          )}
-        />
-        <div>
-          <div className="text-text-2 text-xxs leading-snug">
-            {entry.segments.map((segment, index) =>
-              segment.strong ? (
-                <b
-                  key={`${entry.id}-${index}`}
-                  className="font-medium text-foreground"
-                >
-                  {segment.text}
-                </b>
-              ) : (
-                <span key={`${entry.id}-${index}`}>{segment.text}</span>
-              ),
-            )}
-          </div>
-          <div className="mt-0.5 text-or text-text-4 tabular-nums">
-            {entry.when}
-          </div>
-        </div>
-      </div>
-    ))}
   </div>
 );
 

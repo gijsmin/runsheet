@@ -1,7 +1,7 @@
 import {
   type ActivityPeriodLabel,
   groupActivityByPeriod,
-} from "@/modules/workspaces/activity/lib/activity-feed";
+} from "@/modules/activity/lib/activity-feed";
 
 export type MemberActivityRowForDisplay = {
   type: string;

@@ -2,13 +2,13 @@ import { useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useMemo } from "react";
-import { usePartnerActivity } from "@/modules/partners/api/use-partner-activity";
-import { buildPartnerActivityActorOptions } from "@/modules/partners/lib/partner-drawer-display";
-import { ActivityTimeline } from "@/modules/workspaces/activity/components/activity-timeline";
+import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import {
   type ActivityFormatContext,
   groupActivityByPeriod,
-} from "@/modules/workspaces/activity/lib/activity-feed";
+} from "@/modules/activity/lib/activity-feed";
+import { usePartnerActivity } from "@/modules/partners/api/use-partner-activity";
+import { buildPartnerActivityActorOptions } from "@/modules/partners/lib/partner-drawer-display";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
 export const PartnerActivityTab = ({

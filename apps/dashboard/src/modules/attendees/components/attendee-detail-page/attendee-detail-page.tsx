@@ -56,6 +56,12 @@ export type AttendeeDetailPageProps = {
   /** History activity paging; absent in Storybook → no "Load more". */
   historyPaging?: AttendeeDetailHistoryPaging | undefined;
   /**
+   * Workspace slug for the shared activity rows (History tab + Overview
+   * latest-history). Defaults to "" in Storybook; the rows are scoped to one
+   * attendee/event so the actor/event links it would build are unused.
+   */
+  workspaceSlug?: string | undefined;
+  /**
    * Initial state of the attendee-details "show more/fewer fields" toggle.
    * Storybook defaults to expanded; the app passes `false`.
    */
@@ -80,6 +86,7 @@ export const AttendeeDetailPage = ({
   relatedEditing,
   notesEditing,
   historyPaging,
+  workspaceSlug = "",
   defaultFieldsExpanded = true,
 }: AttendeeDetailPageProps) => {
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
@@ -134,6 +141,7 @@ export const AttendeeDetailPage = ({
                 onViewAllNotes={() => selectTab("notes")}
                 onViewAllHistory={() => selectTab("history")}
                 historyTotal={historyPaging?.total ?? data.history.length}
+                workspaceSlug={workspaceSlug}
                 assigning={assigning}
                 relatedEditing={relatedEditing}
                 editing={editing}
@@ -157,6 +165,7 @@ export const AttendeeDetailPage = ({
               <AttendeeDetailHistoryPanel
                 data={data}
                 historyPaging={historyPaging}
+                workspaceSlug={workspaceSlug}
               />
             ) : null}
           </div>

@@ -62,7 +62,8 @@ export type AttendeeDetailRoutePageProps = {
  * route-addressable tabs, and wires "Back to <list>" navigation carrying the
  * list filters. Renders inside the normal event shell (`workspace` surface) so
  * the real event sidebar stays visible. The prev/next position indicator is
- * omitted until preserved list state exists; history is not yet mapped.
+ * omitted until preserved list state exists. History renders the attendee
+ * activity feed through the shared activity display components.
  */
 export const AttendeeDetailRoutePage = ({
   workspaceSlug,
@@ -242,6 +243,7 @@ export const AttendeeDetailRoutePage = ({
     <>
       <AttendeeDetailPage
         data={data}
+        workspaceSlug={workspaceSlug}
         listContext={listContext}
         activeTab={tab}
         onTabChange={(next) => {

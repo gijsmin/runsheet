@@ -5,7 +5,7 @@
  * the panels never inline the slice/threshold logic.
  */
 import type {
-  HistoryEntry,
+  AttendeeHistoryRow,
   Note,
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-view-model";
 
@@ -22,8 +22,8 @@ export const latestNotes = (notes: readonly Note[]): Note[] =>
 
 /** The newest {@link OVERVIEW_HISTORY_CAP} history entries (input is newest-first). */
 export const latestHistory = (
-  history: readonly HistoryEntry[],
-): HistoryEntry[] => history.slice(0, OVERVIEW_HISTORY_CAP);
+  history: readonly AttendeeHistoryRow[],
+): AttendeeHistoryRow[] => history.slice(0, OVERVIEW_HISTORY_CAP);
 
 /** Whether the Overview should link to the full Notes tab (`total` = note count). */
 export const hasMoreNotes = (total: number): boolean =>

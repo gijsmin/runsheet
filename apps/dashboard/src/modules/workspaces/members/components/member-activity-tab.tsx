@@ -2,11 +2,11 @@ import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { canViewWorkspaceRoles } from "@/lib/permissions";
-import { ActivityTimeline } from "@/modules/workspaces/activity/components/activity-timeline";
+import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import {
   buildActivityActorOptions,
   buildActivityFormatContext,
-} from "@/modules/workspaces/activity/lib/activity-context";
+} from "@/modules/activity/lib/activity-context";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import {
   useWorkspaceMemberActivity,

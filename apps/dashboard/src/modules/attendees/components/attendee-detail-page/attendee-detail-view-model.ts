@@ -1,5 +1,6 @@
 import { translate, type TranslationKey } from "@runsheet/i18n";
 import type { AttendeeRelationType } from "@runsheet/validation";
+import type { ActivityRowForDisplay } from "@/modules/activity/lib/activity-feed";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
@@ -84,14 +85,14 @@ export type Note = {
   body: string;
 };
 
-export type HistorySegment = { text: string; strong?: boolean };
-
-export type HistoryEntry = {
-  id: string;
-  dot: "neutral" | "green" | "indigo";
-  segments: HistorySegment[];
-  when: string;
-};
+/**
+ * One parsed activity row for the History tab + Overview "Latest history" card.
+ * Reuses the shared activity display model (`ActivityRowForDisplay`) so the
+ * attendee feed renders through the same `ActivityRow` / `ActivityTimeline` /
+ * `ActivityCompactList` primitives as the Workspace Activity page. The required
+ * `id` satisfies the keyed list + `ActivityTimeline` row constraint.
+ */
+export type AttendeeHistoryRow = ActivityRowForDisplay & { id: string };
 
 export type AttendeeDetailData = {
   event: { name: string; mark: string };
@@ -116,8 +117,8 @@ export type AttendeeDetailData = {
   summary: SummaryRow[];
   related: RelatedAttendee[];
   notes: Note[];
-  /** Full history log (History tab). The Overview "Latest history" shows the first 4. */
-  history: HistoryEntry[];
+  /** Full activity feed (History tab). The Overview "Latest history" shows the first 5. */
+  history: readonly AttendeeHistoryRow[];
 };
 
 /**

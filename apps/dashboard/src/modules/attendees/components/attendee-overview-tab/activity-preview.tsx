@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { DrawerSection } from "@/components/drawer/drawer-section";
+import { ActivityRow } from "@/modules/activity/components/activity-row";
 import type { AttendeeActivityNode } from "@/modules/attendees/api/use-attendee-activity";
-import { ActivityRow } from "@/modules/workspaces/activity/components/activity-row";
 
 /** Read-only actor lookup for the compact Overview activity preview. */
 const EMPTY_ACTOR_OPTIONS = new Map();

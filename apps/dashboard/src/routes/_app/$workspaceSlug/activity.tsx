@@ -3,14 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { startTransition, useEffect } from "react";
 import { toast } from "sonner";
 import { canViewWorkspaceActivity } from "@/lib/permissions";
-import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
-import { WorkspaceActivityPage } from "@/modules/workspaces/activity/components/workspace-activity-page";
+import { WorkspaceActivityPage } from "@/modules/activity/components/workspace-activity-page";
 import {
   normalizeWorkspaceActivityRouteSearch,
   parseWorkspaceActivitySearch,
   serializeWorkspaceActivitySearch,
   type WorkspaceActivityRouteSearch,
-} from "@/modules/workspaces/activity/lib/activity-search";
+} from "@/modules/activity/lib/activity-search";
+import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
 export const Route = createFileRoute("/_app/$workspaceSlug/activity")({

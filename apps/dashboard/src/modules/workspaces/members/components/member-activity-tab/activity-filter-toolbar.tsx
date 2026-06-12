@@ -12,7 +12,7 @@ import {
 } from "@runsheet/ui/components/ui/select";
 import { CalendarIcon, FilterIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { activityTypeLabel } from "@/modules/workspaces/activity/lib/activity-feed";
+import { activityTypeLabel } from "@/modules/activity/lib/activity-feed";
 
 const MEMBER_ACTIVITY_TYPES = [
   "workspace.member_invited",
