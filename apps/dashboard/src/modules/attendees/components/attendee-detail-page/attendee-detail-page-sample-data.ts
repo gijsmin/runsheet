@@ -161,14 +161,18 @@ export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
   ],
   related: [
     {
-      id: "marcus-brandt",
+      id: "rel-marcus-brandt",
+      attendeeId: "marcus-brandt",
       name: "Marcus Brandt",
+      relationType: "plus_one",
       relation: "Plus-one",
       meta: ["Guest", "Pending review"],
     },
     {
-      id: "sven-aalto",
+      id: "rel-sven-aalto",
+      attendeeId: "sven-aalto",
       name: "Sven Aalto",
+      relationType: null,
       relation: "Reports to",
       meta: ["Mainstage Crew", "Production"],
     },

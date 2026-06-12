@@ -1,5 +1,11 @@
 import { useState } from "react";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
+import type {
+  AttendeeDetailAssigning,
+  AttendeeDetailHistoryPaging,
+  AttendeeDetailNotesEditing,
+  AttendeeDetailRelatedEditing,
+} from "./attendee-detail-actions";
 import {
   AttendeeDetailContextBar,
   AttendeeDetailHeader,
@@ -41,6 +47,14 @@ export type AttendeeDetailPageProps = {
   editing?: AttendeeDetailEditing | undefined;
   /** Grouped assigned-item quick-edit context; absent in Storybook → read-only rows. */
   itemEditing?: AttendeeDetailItemEditing | undefined;
+  /** Assign-item dialog affordance; absent in Storybook → inert button. */
+  assigning?: AttendeeDetailAssigning | undefined;
+  /** Related-attendee add/edit/remove context; absent in Storybook → read-only. */
+  relatedEditing?: AttendeeDetailRelatedEditing | undefined;
+  /** Notes composer context; absent in Storybook → read-only Notes tab. */
+  notesEditing?: AttendeeDetailNotesEditing | undefined;
+  /** History activity paging; absent in Storybook → no "Load more". */
+  historyPaging?: AttendeeDetailHistoryPaging | undefined;
   /**
    * Initial state of the attendee-details "show more/fewer fields" toggle.
    * Storybook defaults to expanded; the app passes `false`.
@@ -62,6 +76,10 @@ export const AttendeeDetailPage = ({
   onRequestMenu,
   editing,
   itemEditing,
+  assigning,
+  relatedEditing,
+  notesEditing,
+  historyPaging,
   defaultFieldsExpanded = true,
 }: AttendeeDetailPageProps) => {
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
@@ -113,16 +131,33 @@ export const AttendeeDetailPage = ({
                 onToggleFields={() => setExpanded((value) => !value)}
                 onAddNote={() => selectTab("notes")}
                 onViewAllItems={() => selectTab("items")}
+                onViewAllNotes={() => selectTab("notes")}
+                onViewAllHistory={() => selectTab("history")}
+                historyTotal={historyPaging?.total ?? data.history.length}
+                assigning={assigning}
+                relatedEditing={relatedEditing}
                 editing={editing}
                 itemEditing={itemEditing}
               />
             ) : null}
             {tab === "items" ? (
-              <AttendeeDetailItemsPanel data={data} itemEditing={itemEditing} />
+              <AttendeeDetailItemsPanel
+                data={data}
+                assigning={assigning}
+                itemEditing={itemEditing}
+              />
             ) : null}
-            {tab === "notes" ? <AttendeeDetailNotesPanel data={data} /> : null}
+            {tab === "notes" ? (
+              <AttendeeDetailNotesPanel
+                data={data}
+                notesEditing={notesEditing}
+              />
+            ) : null}
             {tab === "history" ? (
-              <AttendeeDetailHistoryPanel data={data} />
+              <AttendeeDetailHistoryPanel
+                data={data}
+                historyPaging={historyPaging}
+              />
             ) : null}
           </div>
         </div>

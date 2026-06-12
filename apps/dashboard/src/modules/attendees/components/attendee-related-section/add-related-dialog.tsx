@@ -36,15 +36,29 @@ export const AddRelatedDialog = ({
   relatedIds,
   addRelatedAttendee,
   onAdded,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }: {
   selfId: string;
   candidates: readonly RelatedCandidate[];
   relatedIds: ReadonlySet<string>;
   addRelatedAttendee: (input: AddRelatedAttendeeInput) => Promise<unknown>;
   onAdded: () => void;
+  /** Controlled open state. When omitted the dialog owns its own open state. */
+  open?: boolean | undefined;
+  onOpenChange?: ((next: boolean) => void) | undefined;
+  /** Hide the built-in trigger button (for controlled / external triggers). */
+  hideTrigger?: boolean | undefined;
 }) => {
   const t = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (next: boolean) => {
+    if (isControlled) onOpenChange?.(next);
+    else setInternalOpen(next);
+  };
   const [selected, setSelected] = useState<RelatedCandidate | null>(null);
   const [relationType, setRelationType] = useState<AttendeeRelationType | null>(
     null,
@@ -101,16 +115,18 @@ export const AddRelatedDialog = ({
         if (next) reset();
       }}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-6 gap-1 px-2 text-brand text-xs hover:text-brand-hover"
-        onClick={() => setOpen(true)}
-      >
-        <PlusIcon className="size-3" aria-hidden="true" />
-        {t("attendees.related.add")}
-      </Button>
+      {hideTrigger ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-6 gap-1 px-2 text-brand text-xs hover:text-brand-hover"
+          onClick={() => setOpen(true)}
+        >
+          <PlusIcon className="size-3" aria-hidden="true" />
+          {t("attendees.related.add")}
+        </Button>
+      )}
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle>{t("attendees.related.addTitle")}</DialogTitle>

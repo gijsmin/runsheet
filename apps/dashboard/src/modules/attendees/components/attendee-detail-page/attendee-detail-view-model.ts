@@ -1,6 +1,11 @@
-import { translate } from "@runsheet/i18n";
+import { translate, type TranslationKey } from "@runsheet/i18n";
+import type { AttendeeRelationType } from "@runsheet/validation";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
+import {
+  shortDate,
+  shortDateTime,
+} from "@/modules/attendees/lib/attendee-detail-format";
 import {
   type AssignedItemGroup,
   type AssignedItemsSummary,
@@ -11,6 +16,10 @@ import {
   type AttendeeStatusLabelKey,
   getAttendeeStatusLabelKey,
 } from "@/modules/attendees/lib/attendee-detail-status";
+import {
+  isRelationTypeKey,
+  relationTypeLabelKey,
+} from "@/modules/attendees/lib/relation-type";
 import type {
   CustomFieldValueEntry,
   FieldValue,
@@ -54,8 +63,13 @@ export type SummaryRow = {
 };
 
 export type RelatedAttendee = {
+  /** Relationship link id (React key). */
   id: string;
+  /** The related attendee's UUID — the add/remove/edit mutation target. */
+  attendeeId: string;
   name: string;
+  /** Editable relation key when known (drives the edit dialog), else null. */
+  relationType: AttendeeRelationType | null;
   /** Relationship label (slightly stronger than the rest of the meta line). */
   relation: string;
   /** Remaining meta segments shown after the relation, dot-separated. */
@@ -176,25 +190,8 @@ export type AttendeeDetailViewModelInput = {
 };
 
 /* ----------------------------------------------------------------- Formatters */
-// The detail page is English-only design copy, so dates/labels use a fixed
-// en-US locale (matching the approved reference) formatted in the event timezone.
-
-const shortDate = (iso: string, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone,
-  }).format(new Date(iso));
-
-const shortDateTime = (iso: string, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone,
-  }).format(new Date(iso));
+// `shortDate` / `shortDateTime` live in `lib/attendee-detail-format` (shared with
+// the activity → history mapper). English-only, fixed en-US locale, event timezone.
 
 const personName = (person: ViewerLike): string => {
   if (!person) return "";
@@ -253,12 +250,23 @@ const toDetailRow = (
 });
 
 const mapRelated = (record: AttendeeDetailRecord): RelatedAttendee[] =>
-  record.relatedAttendees.map((link) => ({
-    id: link.id,
-    name: link.attendee.name,
-    relation: link.relationType ?? "Related",
-    meta: [link.attendee.guestlist.name, statusLabel(link.attendee.status)],
-  }));
+  record.relatedAttendees.map((link) => {
+    // Only a known relation key is editable; humanize it via i18n. Unknown
+    // strings (or null) fall back verbatim with no editable key.
+    const relationType = isRelationTypeKey(link.relationType)
+      ? link.relationType
+      : null;
+    return {
+      id: link.id,
+      attendeeId: link.attendee.id,
+      name: link.attendee.name,
+      relationType,
+      relation: relationType
+        ? translate(relationTypeLabelKey(relationType) as TranslationKey)
+        : (link.relationType ?? "Related"),
+      meta: [link.attendee.guestlist.name, statusLabel(link.attendee.status)],
+    };
+  });
 
 const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
   record.remarks.map((remark) => ({

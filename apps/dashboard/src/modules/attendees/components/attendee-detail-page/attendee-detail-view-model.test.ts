@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { FieldValue } from "@/modules/attendees/lib/attendee-form-model";
+import { relationTypeLabelKey } from "@/modules/attendees/lib/relation-type";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 import { mapAttendeeDetailToViewModel } from "./attendee-detail-view-model";
 
@@ -314,13 +315,38 @@ describe("mapAttendeeDetailToViewModel", () => {
     expect(byKey.Notes).toBe("1");
   });
 
-  it("maps related attendees with relation + meta", () => {
+  it("maps related attendees with mutation target + relation + meta", () => {
     expect(vm.related).toHaveLength(1);
     expect(vm.related[0]).toMatchObject({
+      // The related attendee UUID is the add/remove mutation target.
+      attendeeId: "uuid-2",
       name: "Charles Babbage",
+      // Unknown relation strings fall back verbatim with no editable key.
       relation: "Plus-one",
+      relationType: null,
     });
     expect(vm.related[0]?.meta[0]).toBe("Guests");
+  });
+
+  it("humanizes a known relation type key and keeps it for editing", () => {
+    const record = {
+      ...RECORD,
+      relatedAttendees: [
+        { ...RECORD.relatedAttendees[0], relationType: "plus_one" },
+      ],
+    } as unknown as AttendeeDetailRecord;
+    const result = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
+      activeFields: ACTIVE_FIELDS,
+      storedById: STORED_BY_ID,
+    });
+    expect(result.related[0]).toMatchObject({
+      relationType: "plus_one",
+      // translate is mocked to echo its key, so the label is the i18n key.
+      relation: relationTypeLabelKey("plus_one"),
+    });
   });
 
   it("maps notes (author, initials, body)", () => {

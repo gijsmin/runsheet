@@ -1,8 +1,13 @@
 import { useSidebar } from "@runsheet/ui/components/ui/sidebar";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useAttendeeAssignItemAction } from "@/modules/attendees/api/use-attendee-assign-item-action";
 import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attendee-detail-item-actions";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
+import { useAttendeeNoteAction } from "@/modules/attendees/api/use-attendee-note-action";
+import { useAttendeeRelatedActions } from "@/modules/attendees/api/use-attendee-related-actions";
+import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
+import { AddRelatedDialog } from "@/modules/attendees/components/attendee-related-section/add-related-dialog";
 import { toAssignableItemOption } from "@/modules/attendees/lib/assigned-items-display";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
@@ -14,6 +19,12 @@ import {
 } from "@/modules/attendees/lib/attendee-routes";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
+import type {
+  AttendeeDetailAssigning,
+  AttendeeDetailHistoryPaging,
+  AttendeeDetailNotesEditing,
+  AttendeeDetailRelatedEditing,
+} from "./attendee-detail-actions";
 import {
   type AttendeeDetailListContext,
   AttendeeDetailPage,
@@ -25,8 +36,10 @@ import {
 import type {
   AttendeeDetailEditing,
   AttendeeDetailItemEditing,
+  RelatedAttendee,
 } from "./attendee-detail-view-model";
 import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
+import { EditRelationDialog } from "./edit-relation-dialog";
 
 const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 
@@ -91,6 +104,28 @@ export const AttendeeDetailRoutePage = ({
       ),
     [itemsResult.data?.eventBySlug?.items, event.timezone],
   );
+
+  // Detail-surface actions (assign item, related add/edit/remove, create note).
+  // Hooks stay unconditional; the real attendee UUID + permission flags arrive
+  // once `model.edit` resolves. A combined refetch refreshes record + activity.
+  const assignAction = useAttendeeAssignItemAction({
+    attendeeId: model.edit?.attendeeId ?? "",
+    guestlistId: model.edit?.guestlistId ?? "",
+    canAssign: model.edit?.canAssignItems ?? false,
+    refetch: model.refetch,
+  });
+  const relatedActions = useAttendeeRelatedActions({
+    attendeeId: model.edit?.attendeeId ?? "",
+    canManage: model.edit?.canManageRelated ?? false,
+    refetch: model.refetch,
+  });
+  const noteAction = useAttendeeNoteAction({
+    attendeeId: model.edit?.attendeeId ?? "",
+    refetch: model.refetch,
+  });
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [relatedAddOpen, setRelatedAddOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<RelatedAttendee | null>(null);
 
   const listContext = useMemo<AttendeeDetailListContext>(
     () => ({
@@ -174,28 +209,109 @@ export const AttendeeDetailRoutePage = ({
       }
     : undefined;
 
+  const relatedIds = new Set(data.related.map((related) => related.attendeeId));
+  const assigning: AttendeeDetailAssigning | undefined = edit
+    ? { canAssign: edit.canAssignItems, onAssign: () => setAssignOpen(true) }
+    : undefined;
+  const relatedEditing: AttendeeDetailRelatedEditing | undefined = edit
+    ? {
+        canManage: edit.canManageRelated,
+        busyId: relatedActions.busyId,
+        onAdd: () => setRelatedAddOpen(true),
+        onEdit: (related) => setEditTarget(related),
+        onRemove: (related) => {
+          void relatedActions.removeRelated(related.id, related.attendeeId);
+        },
+      }
+    : undefined;
+  const notesEditing: AttendeeDetailNotesEditing | undefined = edit
+    ? {
+        canCreate: edit.canManageRemarks,
+        busy: noteAction.busy,
+        onCreate: noteAction.createNote,
+      }
+    : undefined;
+  const historyPaging: AttendeeDetailHistoryPaging = {
+    total: model.history.total,
+    hasNextPage: model.history.hasNextPage,
+    loadingMore: model.history.loadingMore,
+    onLoadMore: model.history.loadMore,
+  };
+
   return (
-    <AttendeeDetailPage
-      data={data}
-      listContext={listContext}
-      activeTab={tab}
-      onTabChange={(next) => {
-        void navigate({
-          to: ATTENDEES_DETAIL_TO,
-          params: {
-            workspaceSlug,
-            eventSlug,
-            guestlistSlug,
-            attendeeId,
-            tab: getAttendeeDetailTabSegment(next),
-          },
-          search,
-        });
-      }}
-      onRequestMenu={() => setOpenMobile(true)}
-      editing={editing}
-      itemEditing={itemEditing}
-      defaultFieldsExpanded={false}
-    />
+    <>
+      <AttendeeDetailPage
+        data={data}
+        listContext={listContext}
+        activeTab={tab}
+        onTabChange={(next) => {
+          void navigate({
+            to: ATTENDEES_DETAIL_TO,
+            params: {
+              workspaceSlug,
+              eventSlug,
+              guestlistSlug,
+              attendeeId,
+              tab: getAttendeeDetailTabSegment(next),
+            },
+            search,
+          });
+        }}
+        onRequestMenu={() => setOpenMobile(true)}
+        editing={editing}
+        itemEditing={itemEditing}
+        assigning={assigning}
+        relatedEditing={relatedEditing}
+        notesEditing={notesEditing}
+        historyPaging={historyPaging}
+        defaultFieldsExpanded={false}
+      />
+      {edit ? (
+        <>
+          <AssignItemDialog
+            open={assignOpen}
+            onOpenChange={setAssignOpen}
+            attendeeName={data.attendee.name}
+            attendeeDisplayId={data.attendee.displayId}
+            eligibleItems={assignAction.eligibleItems}
+            approvalEnabled={false}
+            busy={assignAction.busy}
+            onAssign={(specs) => {
+              void assignAction.assign(specs).then((ok) => {
+                if (ok) setAssignOpen(false);
+              });
+            }}
+          />
+          <AddRelatedDialog
+            open={relatedAddOpen}
+            onOpenChange={setRelatedAddOpen}
+            hideTrigger
+            selfId={edit.attendeeId}
+            candidates={relatedActions.candidates}
+            relatedIds={relatedIds}
+            addRelatedAttendee={relatedActions.addRelated}
+            onAdded={model.refetch}
+          />
+          <EditRelationDialog
+            open={editTarget !== null}
+            onOpenChange={(next) => {
+              if (!next) setEditTarget(null);
+            }}
+            attendeeName={editTarget?.name ?? ""}
+            initialRelationType={editTarget?.relationType ?? null}
+            busy={relatedActions.busyId !== null}
+            onSubmit={(relationType) =>
+              editTarget
+                ? relatedActions.editRelation(
+                    editTarget.id,
+                    editTarget.attendeeId,
+                    relationType,
+                  )
+                : Promise.resolve(false)
+            }
+          />
+        </>
+      ) : null}
+    </>
   );
 };

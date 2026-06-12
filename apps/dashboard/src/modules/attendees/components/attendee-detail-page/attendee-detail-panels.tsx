@@ -1,13 +1,42 @@
 import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
 import { cn } from "@runsheet/ui/lib/utils";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
   PlusIcon,
+  Trash2Icon,
   UserPlusIcon,
 } from "lucide-react";
-import { useState } from "react";
-import { AssignedItemRow } from "./attendee-assigned-item-row";
+import { useMemo, useState } from "react";
+import {
+  type AttendeeItemFilter,
+  filterAssignedItemGroups,
+  getAssignedItemFilterOptions,
+} from "@/modules/attendees/lib/attendee-detail-item-filters";
+import { summarizeAttendeeDetailItems } from "@/modules/attendees/lib/attendee-detail-items";
+import {
+  hasMoreHistory,
+  hasMoreNotes,
+  latestHistory,
+  latestNotes,
+  OVERVIEW_ITEM_GROUP_CAP,
+} from "@/modules/attendees/lib/attendee-detail-overview";
+import type {
+  AttendeeDetailAssigning,
+  AttendeeDetailHistoryPaging,
+  AttendeeDetailNotesEditing,
+  AttendeeDetailRelatedEditing,
+} from "./attendee-detail-actions";
+import { AssignedItemRowList } from "./assigned-item-row-list";
+import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
 import {
   AuditTimeline,
   Block,
@@ -25,6 +54,7 @@ import type {
   DetailField,
   LifecycleTone,
 } from "./attendee-detail-view-model";
+import { AttendeeNoteComposer } from "./attendee-note-composer";
 import { EditableDetailRow } from "./editable-detail-row";
 
 const STATUS_DOT: Record<LifecycleTone, string> = {
@@ -34,15 +64,24 @@ const STATUS_DOT: Record<LifecycleTone, string> = {
   issued: "bg-foreground",
 };
 
-const OVERVIEW_HISTORY_IDS = [
-  "h-wristband",
-  "h-email",
-  "h-parking",
-  "h-plus-one",
-];
+const DEFAULT_ITEM_FILTER: AttendeeItemFilter = {
+  search: "",
+  status: "all",
+  categoryId: null,
+  eventDateId: null,
+};
 
-/** Overview shows at most this many grouped item rows before linking to the Items tab. */
-const OVERVIEW_ITEM_GROUP_CAP = 6;
+/** Assigned-items "Assign item" button (header + empty state share this). */
+const AssignItemButton = ({
+  onAssign,
+}: {
+  onAssign?: (() => void) | undefined;
+}) => (
+  <Button size="xs" variant="outline" onClick={onAssign}>
+    <PlusIcon className="size-3" aria-hidden="true" />
+    Assign item
+  </Button>
+);
 
 const DetailRow = ({
   field,
@@ -144,77 +183,54 @@ const EmptyState = ({
   </Surface>
 );
 
+/** Overview assigned-items preview: capped rows + "View all items" link. */
 const AssignedItemsSection = ({
   data,
-  withSummaryLine,
+  assigning,
   onViewAllItems,
   itemEditing,
   className,
 }: {
   data: AttendeeDetailData;
-  withSummaryLine?: boolean;
-  /**
-   * Overview-only: when set and there are more groups than the cap, render the
-   * first {@link OVERVIEW_ITEM_GROUP_CAP} rows + a "View all items" link. The
-   * Items tab passes nothing and renders the full grouped list.
-   */
-  onViewAllItems?: (() => void) | undefined;
-  /** Quick-edit context (absent in Storybook → rows stay read-only). */
+  assigning?: AttendeeDetailAssigning | undefined;
+  /** Jump to the Items tab from the capped "View all items" link. */
+  onViewAllItems: () => void;
   itemEditing?: AttendeeDetailItemEditing | undefined;
   className?: string;
 }) => {
   const groups = data.assignedItems;
   const isEmpty = groups.length === 0;
-  const summary = data.assignedItemsSummary;
-  const capped =
-    onViewAllItems !== undefined && groups.length > OVERVIEW_ITEM_GROUP_CAP;
+  // Show the button in Storybook (no context) and when permitted.
+  const showAssign = !assigning || assigning.canAssign;
+  const capped = groups.length > OVERVIEW_ITEM_GROUP_CAP;
   const visible = capped ? groups.slice(0, OVERVIEW_ITEM_GROUP_CAP) : groups;
-  // One expanded row at a time within this section.
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
         title="Assigned items"
         count={data.assignedItemsTotal || undefined}
         action={
-          isEmpty ? undefined : (
-            <Button size="xs" variant="outline">
-              <PlusIcon className="size-3" aria-hidden="true" />
-              Assign item
-            </Button>
+          isEmpty || !showAssign ? undefined : (
+            <AssignItemButton onAssign={assigning?.onAssign} />
           )
         }
       />
       {isEmpty ? (
-        <EmptyState label="No assigned items" actionLabel="Assign item" />
+        <EmptyState
+          label="No assigned items"
+          actionLabel="Assign item"
+          onAction={showAssign ? assigning?.onAssign : undefined}
+        />
       ) : (
-        <>
-          {withSummaryLine ? (
-            <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-              {summary.total} assigned · {summary.approved} approved ·{" "}
-              {summary.pending} pending
-            </div>
-          ) : null}
-          <Surface>
-            {visible.map((group) => (
-              <AssignedItemRow
-                key={group.groupKey}
-                group={group}
-                editing={itemEditing}
-                showAllAllocations={withSummaryLine ?? false}
-                expanded={expandedKey === group.groupKey}
-                onToggleExpand={() =>
-                  setExpandedKey((key) =>
-                    key === group.groupKey ? null : group.groupKey,
-                  )
-                }
-              />
-            ))}
-            {capped ? (
+        <AssignedItemRowList
+          groups={visible}
+          itemEditing={itemEditing}
+          footer={
+            capped ? (
               <SecLink onClick={onViewAllItems}>View all items</SecLink>
-            ) : null}
-          </Surface>
-        </>
+            ) : null
+          }
+        />
       )}
     </section>
   );
@@ -223,37 +239,46 @@ const AssignedItemsSection = ({
 const LatestNoteSection = ({
   data,
   onAddNote,
+  onViewAllNotes,
   className,
 }: {
   data: AttendeeDetailData;
   onAddNote: () => void;
+  onViewAllNotes: () => void;
   className?: string;
-}) => (
-  <section className={cn("w-full min-w-0", className)}>
-    <BlockHeader title="Latest note" />
-    {data.notes.length === 0 ? (
-      <EmptyState
-        label="No notes"
-        actionLabel="Add note"
-        onAction={onAddNote}
-      />
-    ) : (
-      <Surface>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onAddNote}
-          className="flex h-auto w-full justify-start rounded-none px-3.5 py-3 text-left hover:bg-hover"
-        >
-          <NoteAvatar initials={data.user.initials} className="size-6" />
-          <span className="text-text-4 text-xs">Add internal note…</span>
-        </Button>
-        {data.notes[0] ? <NoteItem note={data.notes[0]} /> : null}
-        <SecLink>View all notes</SecLink>
-      </Surface>
-    )}
-  </section>
-);
+}) => {
+  const notes = latestNotes(data.notes);
+  return (
+    <section className={cn("w-full min-w-0", className)}>
+      <BlockHeader title="Latest note" />
+      {data.notes.length === 0 ? (
+        <EmptyState
+          label="No notes"
+          actionLabel="Add note"
+          onAction={onAddNote}
+        />
+      ) : (
+        <Surface>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onAddNote}
+            className="flex h-auto w-full justify-start rounded-none px-3.5 py-3 text-left hover:bg-hover"
+          >
+            <NoteAvatar initials={data.user.initials} className="size-6" />
+            <span className="text-text-4 text-xs">Add internal note…</span>
+          </Button>
+          {notes.map((note) => (
+            <NoteItem key={note.id} note={note} />
+          ))}
+          {hasMoreNotes(data.notes.length) ? (
+            <SecLink onClick={onViewAllNotes}>View all notes</SecLink>
+          ) : null}
+        </Surface>
+      )}
+    </section>
+  );
+};
 
 const SummarySection = ({
   data,
@@ -291,38 +316,42 @@ const SummarySection = ({
 
 const RelatedSection = ({
   data,
+  relatedEditing,
   className,
 }: {
   data: AttendeeDetailData;
+  relatedEditing?: AttendeeDetailRelatedEditing | undefined;
   className?: string;
 }) => {
   const isEmpty = data.related.length === 0;
+  // Show the Add button in Storybook (no context) and when permitted.
+  const showAdd = !relatedEditing || relatedEditing.canManage;
+  const addButton = (
+    <Button size="xs" variant="outline" onClick={relatedEditing?.onAdd}>
+      <UserPlusIcon className="size-3" aria-hidden="true" />
+      Add
+    </Button>
+  );
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
         title="Related attendees"
         count={data.related.length || undefined}
-        action={
-          isEmpty ? undefined : (
-            <Button size="xs" variant="outline">
-              <UserPlusIcon className="size-3" aria-hidden="true" />
-              Add
-            </Button>
-          )
-        }
+        action={isEmpty || !showAdd ? undefined : addButton}
       />
       {isEmpty ? (
         <EmptyState
           label="No related attendees"
           actionLabel="Add"
           icon="user-plus"
+          onAction={showAdd ? relatedEditing?.onAdd : undefined}
         />
       ) : (
         <Surface>
           {data.related.map((related) => (
             <div
               key={related.id}
-              className="grid grid-cols-[1fr_14px] items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-gray-50 dark:hover:bg-hover [&+&]:border-border-1 [&+&]:border-t"
+              className="grid grid-cols-[1fr_auto] items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-gray-50 dark:hover:bg-hover [&+&]:border-border-1 [&+&]:border-t"
             >
               <div className="min-w-0">
                 <div className="truncate font-medium text-foreground">
@@ -333,7 +362,47 @@ const RelatedSection = ({
                   {related.meta.join(" · ")}
                 </div>
               </div>
-              <ChevronRightIcon className="size-3.5 text-text-4" aria-hidden />
+              {relatedEditing?.canManage ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 text-text-3 hover:text-foreground"
+                        disabled={relatedEditing.busyId === related.id}
+                        aria-label={`Manage ${related.name}`}
+                      />
+                    }
+                  >
+                    <MoreHorizontalIcon
+                      className="size-3.5"
+                      aria-hidden="true"
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={() => relatedEditing.onEdit(related)}
+                    >
+                      <PencilIcon className="size-3.5" aria-hidden="true" />
+                      Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => relatedEditing.onRemove(related)}
+                    >
+                      <Trash2Icon className="size-3.5" aria-hidden="true" />
+                      Remove
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <ChevronRightIcon
+                  className="size-3.5 text-text-4"
+                  aria-hidden
+                />
+              )}
             </div>
           ))}
         </Surface>
@@ -344,14 +413,17 @@ const RelatedSection = ({
 
 const LatestHistorySection = ({
   data,
+  historyTotal,
+  onViewAllHistory,
   className,
 }: {
   data: AttendeeDetailData;
+  /** Server total (drives the "view full history" threshold). */
+  historyTotal: number;
+  onViewAllHistory: () => void;
   className?: string;
 }) => {
-  const entries = data.history.filter((entry) =>
-    OVERVIEW_HISTORY_IDS.includes(entry.id),
-  );
+  const entries = latestHistory(data.history);
   if (entries.length === 0) return null;
 
   return (
@@ -359,7 +431,9 @@ const LatestHistorySection = ({
       <BlockHeader title="Latest history" />
       <Surface>
         <AuditTimeline entries={entries} />
-        <SecLink>View full history</SecLink>
+        {hasMoreHistory(historyTotal) ? (
+          <SecLink onClick={onViewAllHistory}>View full history</SecLink>
+        ) : null}
       </Surface>
     </section>
   );
@@ -371,6 +445,11 @@ export const AttendeeDetailOverviewPanel = ({
   onToggleFields,
   onAddNote,
   onViewAllItems,
+  onViewAllNotes,
+  onViewAllHistory,
+  historyTotal,
+  assigning,
+  relatedEditing,
   editing,
   itemEditing,
 }: {
@@ -380,6 +459,11 @@ export const AttendeeDetailOverviewPanel = ({
   onAddNote: () => void;
   /** Jump to the Items tab from the overview's capped "View all items" link. */
   onViewAllItems: () => void;
+  onViewAllNotes: () => void;
+  onViewAllHistory: () => void;
+  historyTotal: number;
+  assigning?: AttendeeDetailAssigning | undefined;
+  relatedEditing?: AttendeeDetailRelatedEditing | undefined;
   editing?: AttendeeDetailEditing | undefined;
   itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => (
@@ -397,6 +481,7 @@ export const AttendeeDetailOverviewPanel = ({
       />
       <AssignedItemsSection
         data={data}
+        assigning={assigning}
         onViewAllItems={onViewAllItems}
         itemEditing={itemEditing}
         className="max-lg:order-2"
@@ -404,68 +489,181 @@ export const AttendeeDetailOverviewPanel = ({
       <LatestNoteSection
         data={data}
         onAddNote={onAddNote}
+        onViewAllNotes={onViewAllNotes}
         className="max-lg:order-5"
       />
     </div>
     <div className="sticky top-0 flex min-w-0 flex-col gap-6 max-xl:static max-lg:contents">
       <SummarySection data={data} className="max-lg:order-3" />
-      <RelatedSection data={data} className="max-lg:order-4" />
-      <LatestHistorySection data={data} className="max-lg:order-6" />
+      <RelatedSection
+        data={data}
+        relatedEditing={relatedEditing}
+        className="max-lg:order-4"
+      />
+      <LatestHistorySection
+        data={data}
+        historyTotal={historyTotal}
+        onViewAllHistory={onViewAllHistory}
+        className="max-lg:order-6"
+      />
     </div>
   </div>
 );
 
 export const AttendeeDetailItemsPanel = ({
   data,
+  assigning,
   itemEditing,
 }: {
   data: AttendeeDetailData;
+  assigning?: AttendeeDetailAssigning | undefined;
   itemEditing?: AttendeeDetailItemEditing | undefined;
-}) => (
-  <div className="mt-6 max-w-230">
-    <AssignedItemsSection
-      data={data}
-      withSummaryLine
-      itemEditing={itemEditing}
-    />
-  </div>
-);
+}) => {
+  const [filter, setFilter] = useState<AttendeeItemFilter>(DEFAULT_ITEM_FILTER);
+  const options = useMemo(
+    () => getAssignedItemFilterOptions(data.assignedItems),
+    [data.assignedItems],
+  );
+  const filtered = useMemo(
+    () => filterAssignedItemGroups(data.assignedItems, filter),
+    [data.assignedItems, filter],
+  );
+  const summary = useMemo(
+    () => summarizeAttendeeDetailItems(filtered),
+    [filtered],
+  );
+  const noItems = data.assignedItems.length === 0;
+  const showAssign = !assigning || assigning.canAssign;
+
+  return (
+    <div className="mt-6 max-w-230">
+      <section className="w-full min-w-0">
+        <BlockHeader
+          title="Assigned items"
+          count={data.assignedItemsTotal || undefined}
+          action={
+            noItems || !showAssign ? undefined : (
+              <AssignItemButton onAssign={assigning?.onAssign} />
+            )
+          }
+        />
+        {noItems ? (
+          <EmptyState
+            label="No assigned items"
+            actionLabel="Assign item"
+            onAction={showAssign ? assigning?.onAssign : undefined}
+          />
+        ) : (
+          <>
+            <AttendeeItemsFilterBar
+              filter={filter}
+              options={options}
+              onChange={setFilter}
+            />
+            {filtered.length === 0 ? (
+              <Surface>
+                <div className="px-3.5 py-6 text-center text-text-3 text-xs">
+                  No items match these filters.
+                </div>
+              </Surface>
+            ) : (
+              <>
+                <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
+                  {summary.total} assigned · {summary.approved} approved ·{" "}
+                  {summary.pending} pending
+                </div>
+                <AssignedItemRowList
+                  groups={filtered}
+                  itemEditing={itemEditing}
+                  showAllAllocations
+                />
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+};
 
 export const AttendeeDetailNotesPanel = ({
   data,
+  notesEditing,
 }: {
   data: AttendeeDetailData;
-}) => (
-  <div className="mt-6 max-w-230">
-    {data.notes.length === 0 ? (
-      <section>
-        <BlockHeader title="Notes" />
-        <EmptyState label="No notes" actionLabel="Add note" />
-      </section>
-    ) : (
+  notesEditing?: AttendeeDetailNotesEditing | undefined;
+}) => {
+  const composer =
+    notesEditing?.canCreate === true ? (
+      <AttendeeNoteComposer
+        initials={data.user.initials}
+        busy={notesEditing.busy}
+        onCreate={notesEditing.onCreate}
+      />
+    ) : null;
+
+  if (data.notes.length === 0) {
+    return (
+      <div className="mt-6 max-w-230">
+        {composer ? (
+          <Block title="Notes">{composer}</Block>
+        ) : (
+          <section>
+            <BlockHeader title="Notes" />
+            <EmptyState label="No notes" actionLabel="Add note" />
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-6 max-w-230">
       <Block title="Notes" count={data.notes.length}>
-        <div className="p-3.5">
-          <div className="grid grid-cols-[26px_1fr] items-start gap-2.5">
-            <NoteAvatar initials={data.user.initials} className="size-7" />
-            <div className="min-h-10 rounded-lg border border-border-2 bg-muted px-2.5 py-2 text-text-4">
-              Add internal note…
-            </div>
-          </div>
-        </div>
-        {data.notes[0] ? <NoteItem note={data.notes[0]} /> : null}
+        {composer}
+        {data.notes.map((note) => (
+          <NoteItem key={note.id} note={note} />
+        ))}
       </Block>
-    )}
-  </div>
-);
+    </div>
+  );
+};
 
 export const AttendeeDetailHistoryPanel = ({
   data,
+  historyPaging,
 }: {
   data: AttendeeDetailData;
+  historyPaging?: AttendeeDetailHistoryPaging | undefined;
 }) => (
   <div className="mt-6 max-w-230">
-    <Block title="History">
-      <AuditTimeline entries={data.history} />
-    </Block>
+    {data.history.length === 0 ? (
+      <section>
+        <BlockHeader title="History" />
+        <Surface>
+          <div className="px-3.5 py-6 text-center text-text-3 text-xs">
+            No history yet.
+          </div>
+        </Surface>
+      </section>
+    ) : (
+      <Block title="History">
+        <AuditTimeline entries={data.history} />
+        {historyPaging?.hasNextPage ? (
+          <div className="border-border-1 border-t px-3.5 py-2.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              disabled={historyPaging.loadingMore}
+              onClick={historyPaging.onLoadMore}
+              className="font-medium text-brand-soft-fg text-xxs hover:bg-hover"
+            >
+              {historyPaging.loadingMore ? "Loading…" : "Load more"}
+            </Button>
+          </div>
+        ) : null}
+      </Block>
+    )}
   </div>
 );

@@ -360,6 +360,45 @@ const MOCK_ITEM_EDITING = {
   onRevoke: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
+// Six internal notes (> the overview cap of 5) → exercises "View all notes".
+const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  notes: Array.from({ length: 6 }, (_, i) => ({
+    id: `note-${i + 1}`,
+    author: "Jonas Marik",
+    initials: "JM",
+    when: `Mar ${13 - i}, 1${i}:0${i}`,
+    body: `Internal note number ${i + 1} about load-in logistics.`,
+  })),
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
+    row.key === "Notes" ? { ...row, value: "6" } : row,
+  ),
+};
+
+// No-op composer context (Notes tab) — shows the composer without a live API.
+const MOCK_NOTES_EDITING = {
+  canCreate: true,
+  busy: false,
+  onCreate: async () => true,
+} satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
+
+// Paginated history with more pages → Overview "View full history" + tab Load more.
+const MOCK_HISTORY_PAGING = {
+  total: 12,
+  hasNextPage: true,
+  loadingMore: false,
+  onLoadMore: () => {},
+} satisfies NonNullable<AttendeeDetailPageProps["historyPaging"]>;
+
+// Full-permission related context with no-op handlers → per-row ellipsis menu.
+const MOCK_RELATED_EDITING = {
+  canManage: true,
+  busyId: null,
+  onAdd: () => {},
+  onEdit: () => {},
+  onRemove: () => {},
+} satisfies NonNullable<AttendeeDetailPageProps["relatedEditing"]>;
+
 const STORY_LIST_CONTEXT = {
   backLabel: "Back to Guests",
   position: { index: 2, total: 5, suffix: "matching filters" },
@@ -856,8 +895,10 @@ export const HoverStates: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    // "Meal voucher" is unique to the assigned-items list (the latest-history
+    // preview mentions other items like "VIP credential" / "Parking pass").
     const assignedItemRow = closestMatching(
-      canvas.getByText("VIP credential"),
+      canvas.getByText("Meal voucher"),
       (candidate) => candidate.className.includes("hover:bg-gray-50"),
     );
     const customFieldRow = closestMatching(
@@ -868,7 +909,7 @@ export const HoverStates: Story = {
     await expect(relatedName).not.toBeUndefined();
     if (!relatedName) return;
     const relatedRow = closestMatching(relatedName, (candidate) =>
-      candidate.className.includes("grid-cols-[1fr_14px]"),
+      candidate.className.includes("grid-cols-[1fr_auto]"),
     );
 
     await expect(assignedItemRow).not.toBeNull();
@@ -997,18 +1038,50 @@ export const DashboardShellLongAssignedItems: Story = {
   },
 };
 
-/** Notes tab — composer rest-state plus the single internal note. */
+/** Notes tab — live composer (mock) plus the single internal note. */
 export const NotesTab: Story = {
-  args: { defaultTab: "notes" },
+  args: { defaultTab: "notes", notesEditing: MOCK_NOTES_EDITING },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByPlaceholderText("Add internal note…"),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Add note" }),
+    ).toBeVisible();
+  },
 };
 
-/** History tab — full activity timeline. */
+/** Notes tab full list (> overview cap): composer + every note. */
+export const NotesTabMany: Story = {
+  args: {
+    data: MANY_NOTES_SAMPLE,
+    defaultTab: "notes",
+    notesEditing: MOCK_NOTES_EDITING,
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByPlaceholderText("Add internal note…"),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText("Internal note number 1 about load-in logistics."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText("Internal note number 6 about load-in logistics."),
+    ).toBeVisible();
+  },
+};
+
+/** History tab — full activity timeline + "Load more" (mock paging). */
 export const HistoryTab: Story = {
-  args: { defaultTab: "history" },
+  args: { defaultTab: "history", historyPaging: MOCK_HISTORY_PAGING },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Attendee record created")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Load more/i }),
+    ).toBeVisible();
   },
 };
 
@@ -1196,5 +1269,60 @@ export const EmptyNotesTab: Story = {
     await expect(
       canvas.getByRole("button", { name: "Add note" }),
     ).toBeVisible();
+  },
+};
+
+/**
+ * Overview with > 5 notes and > 5 history: the latest-note and latest-history
+ * cards cap their previews and surface "View all notes" / "View full history".
+ */
+export const OverviewManyNotes: Story = {
+  args: { data: MANY_NOTES_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /View all notes/i }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /View full history/i }),
+    ).toBeVisible();
+  },
+};
+
+/**
+ * Items tab filtering: searching narrows the grouped rows; a no-match search
+ * shows the empty filtered state. The Overview is never filtered.
+ */
+export const ItemsTabFiltering: Story = {
+  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole("textbox", {
+      name: /search assigned items/i,
+    });
+    await userEvent.type(search, "drink");
+    await waitFor(async () => {
+      await expect(canvas.getByText("Drink Tokens")).toBeVisible();
+      await expect(canvas.queryByText("Crew Shirt")).toBeNull();
+    });
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "zzzzz");
+    await expect(
+      await canvas.findByText("No items match these filters."),
+    ).toBeVisible();
+  },
+};
+
+/** Related attendees with manage permission: per-row ellipsis Edit/Remove menu. */
+export const RelatedManage: Story = {
+  args: { relatedEditing: MOCK_RELATED_EDITING },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /manage marcus brandt/i }),
+    );
+    await screen.findByRole("menuitem", { name: "Edit" });
+    await screen.findByRole("menuitem", { name: "Remove" });
   },
 };

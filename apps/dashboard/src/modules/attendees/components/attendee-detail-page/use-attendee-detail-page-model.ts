@@ -1,7 +1,9 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useViewer } from "@/modules/account/api/use-viewer";
+import { useAttendeeActivity } from "@/modules/attendees/api/use-attendee-activity";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
+import { mapAttendeeActivityToHistory } from "@/modules/attendees/lib/attendee-detail-history";
 import {
   emptyValueForType,
   type FieldValue,
@@ -22,6 +24,8 @@ import {
 /** Editing context the route container turns into save/approve/decline handlers. */
 export type AttendeeDetailEditContext = {
   attendeeId: string;
+  /** The attendee's guestlist id — scopes the assign-item eligible list. */
+  guestlistId: string;
   activeFields: readonly CustomFieldRecord[];
   storedById: ReadonlyMap<string, FieldValue>;
   canEditFields: boolean;
@@ -31,6 +35,19 @@ export type AttendeeDetailEditContext = {
   canAssignItems: boolean;
   /** `item.approve`: approve / decline / revoke grouped assigned items. */
   canApproveItems: boolean;
+  /** Add / edit / remove related attendees. */
+  canManageRelated: boolean;
+  /** Create attendee notes (remarks). */
+  canManageRemarks: boolean;
+};
+
+/** History (activity feed) paging exposed to the History tab + Overview link. */
+export type AttendeeDetailHistory = {
+  /** Total activity entries on the server (drives the Overview "view all" link). */
+  total: number;
+  hasNextPage: boolean;
+  loadingMore: boolean;
+  loadMore: () => void;
 };
 
 export type AttendeeDetailPageModel = {
@@ -44,7 +61,9 @@ export type AttendeeDetailPageModel = {
   error: boolean;
   /** Editing context once the record + guestlist fields resolve (else `null`). */
   edit: AttendeeDetailEditContext | null;
-  /** Refetches the attendee detail query (network-only) — drives quick-edit refresh. */
+  /** Activity-feed paging for the History tab (entries live in `data.history`). */
+  history: AttendeeDetailHistory;
+  /** Refetches the attendee detail + activity queries (network-only). */
   refetch: () => void;
 };
 
@@ -59,8 +78,9 @@ export type AttendeeDetailPageModelArgs = {
  * full record (`useAttendeeDetail`) + the guestlist's active custom fields
  * (`useGuestlists`), and maps them to the page view model. Also exposes the
  * `edit` context (active fields, stored values, permission flags) the route
- * container uses to wire inline-edit + approve/decline. History is not yet wired
- * (the mapper returns an empty timeline).
+ * container uses to wire inline-edit + approve/decline. The History timeline is
+ * loaded separately from the paginated activity feed and injected into
+ * `data.history`.
  */
 export const useAttendeeDetailPageModel = ({
   attendeeId,
@@ -117,25 +137,44 @@ export const useAttendeeDetailPageModel = ({
     return map;
   }, [activeFields, record]);
 
-  const data = useMemo<AttendeeDetailData | null>(
-    () =>
-      record
-        ? mapAttendeeDetailToViewModel({
-            record,
-            event: { name: event.name, timezone: event.timezone },
-            viewer,
-            activeFields,
-            storedById,
-          })
-        : null,
-    [record, event.name, event.timezone, viewer, activeFields, storedById],
+  // Activity feed (History tab + Overview preview) — loaded separately from the
+  // detail query, paginated, and gated by `attendee.activity.view`.
+  const activity = useAttendeeActivity({
+    attendeeId: resolvedId,
+    pause: !canView || !permissions.canViewActivity || resolvedId === null,
+  });
+  const historyEntries = useMemo(
+    () => mapAttendeeActivityToHistory(activity.rows, event.timezone),
+    [activity.rows, event.timezone],
   );
+
+  const data = useMemo<AttendeeDetailData | null>(() => {
+    if (!record) return null;
+    const base = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: event.name, timezone: event.timezone },
+      viewer,
+      activeFields,
+      storedById,
+    });
+    // History comes from the activity feed, not the detail record.
+    return { ...base, history: historyEntries };
+  }, [
+    record,
+    event.name,
+    event.timezone,
+    viewer,
+    activeFields,
+    storedById,
+    historyEntries,
+  ]);
 
   const edit = useMemo<AttendeeDetailEditContext | null>(
     () =>
       record && canView
         ? {
             attendeeId: record.id,
+            guestlistId: record.guestlist.id,
             activeFields,
             storedById,
             canEditFields: permissions.canUpdate && !isArchived,
@@ -143,6 +182,9 @@ export const useAttendeeDetailPageModel = ({
             canDecline: permissions.canDecline && !isArchived,
             canAssignItems: permissions.canAssignItems && !isArchived,
             canApproveItems: permissions.canApproveItems && !isArchived,
+            canManageRelated: permissions.canManageRelated && !isArchived,
+            canManageRemarks:
+              permissions.canManageAttendeeRemarks && !isArchived,
           }
         : null,
     [record, canView, activeFields, storedById, permissions, isArchived],
@@ -160,6 +202,29 @@ export const useAttendeeDetailPageModel = ({
   const notFound = canView && !resolved.fetching && resolved.attendee === null;
   const error = Boolean(resolved.error || detail.error);
 
+  // Mutations on the detail surface (assign item, related, notes) also produce
+  // activity, so a single refetch refreshes both the record and the feed.
+  const refetch = useCallback(() => {
+    detail.refetch();
+    activity.refetch();
+  }, [detail.refetch, activity.refetch]);
+
+  const history = useMemo<AttendeeDetailHistory>(
+    () => ({
+      total: activity.totalCount ?? historyEntries.length,
+      hasNextPage: activity.hasNextPage,
+      loadingMore: activity.loadingMore,
+      loadMore: activity.loadMore,
+    }),
+    [
+      activity.totalCount,
+      activity.hasNextPage,
+      activity.loadingMore,
+      activity.loadMore,
+      historyEntries.length,
+    ],
+  );
+
   return {
     data,
     loading,
@@ -167,6 +232,7 @@ export const useAttendeeDetailPageModel = ({
     accessDenied: !canView,
     error,
     edit,
-    refetch: detail.refetch,
+    history,
+    refetch,
   };
 };
