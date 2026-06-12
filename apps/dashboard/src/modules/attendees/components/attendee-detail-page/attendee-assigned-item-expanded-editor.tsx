@@ -13,9 +13,11 @@ import type {
 } from "./attendee-detail-view-model";
 
 /**
- * The expanded area below a grouped row — visually part of the same list item
- * (a recessed muted inset). One editable line per date allocation, plus
- * an Add date(s) control in the footer for the item's still-unallocated valid
+ * The expanded area below a grouped row — a recessed band tinted to the page
+ * surface (`bg-sb-bg`) that frames a white, bordered inset list so it reads as a
+ * deliberate inline editor attached to the row (the page showing through the
+ * card, not a loose gray panel). One editable line per date allocation,
+ * plus an Add date(s) control in the footer for the item's still-unallocated valid
  * dates. Edits stage as drafts (quantity changes + newly-added dates); the footer
  * shows Done when clean and Cancel/Save changes when dirty. Save persists every
  * change in one batch via `onSaveAllocations` (passing an augmented group whose
@@ -127,47 +129,53 @@ export const AssignedItemExpandedEditor = ({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: keydown only adds an Escape shortcut for the focusable editor controls within.
     <div
-      className="border-border-1 border-t bg-muted"
+      className="border-border-1 border-t bg-sb-bg px-3.5 py-2.5"
       onKeyDown={(event) => {
         if (event.key === "Escape") cancel();
       }}
     >
-      {group.allocations.map((allocation) => {
-        const value = drafts.get(allocation.allocationKey) ?? allocation.count;
-        return (
-          <AssignedItemAllocationEditor
-            key={allocation.allocationKey}
-            allocation={allocation}
-            value={value}
-            dirty={
-              drafts.has(allocation.allocationKey) && value !== allocation.count
-            }
-            removing={editing.canManage && value === 0 && allocation.count > 0}
-            canManage={editing.canManage}
-            disabled={busy}
-            onChange={(next) =>
-              setExistingValue(allocation.allocationKey, next)
-            }
-          />
-        );
-      })}
-      {addedDates.map((date) => {
-        const allocation = buildDraftAllocation(group.itemId, date);
-        return (
-          <AssignedItemAllocationEditor
-            key={allocation.allocationKey}
-            allocation={allocation}
-            value={drafts.get(allocation.allocationKey) ?? 1}
-            dirty
-            isNew
-            canManage={editing.canManage}
-            disabled={busy}
-            onChange={(next) => setDraftValue(date, next)}
-          />
-        );
-      })}
+      <div className="overflow-hidden rounded-md border border-border-2 bg-card">
+        {group.allocations.map((allocation) => {
+          const value =
+            drafts.get(allocation.allocationKey) ?? allocation.count;
+          return (
+            <AssignedItemAllocationEditor
+              key={allocation.allocationKey}
+              allocation={allocation}
+              value={value}
+              dirty={
+                drafts.has(allocation.allocationKey) &&
+                value !== allocation.count
+              }
+              removing={
+                editing.canManage && value === 0 && allocation.count > 0
+              }
+              canManage={editing.canManage}
+              disabled={busy}
+              onChange={(next) =>
+                setExistingValue(allocation.allocationKey, next)
+              }
+            />
+          );
+        })}
+        {addedDates.map((date) => {
+          const allocation = buildDraftAllocation(group.itemId, date);
+          return (
+            <AssignedItemAllocationEditor
+              key={allocation.allocationKey}
+              allocation={allocation}
+              value={drafts.get(allocation.allocationKey) ?? 1}
+              dirty
+              isNew
+              canManage={editing.canManage}
+              disabled={busy}
+              onChange={(next) => setDraftValue(date, next)}
+            />
+          );
+        })}
+      </div>
       {editing.canManage ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-border-1 border-t px-3.5 py-1.5">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             {showAddDate ? (
               <AssignedItemAddDateDropdown

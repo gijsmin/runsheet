@@ -55,42 +55,50 @@ export const AssignedItemAllocationEditor = ({
   const label = allocation.eventDateLabel ?? "Quantity";
   const pending = allocation.pendingCount > 0;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-border-1 border-t px-3.5 py-1.5 first:border-t-0">
-      <div className="flex min-w-0 flex-1 items-center gap-x-2">
-        <span
-          className={cn(
-            "truncate font-medium text-xs",
-            removing ? "text-text-3 line-through" : "text-text-2",
-          )}
-        >
-          {label}
-        </span>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-border-1 border-t px-3 py-1.5 first:border-t-0">
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate font-medium text-xs",
+          removing ? "text-text-3 line-through" : "text-text-2",
+        )}
+      >
+        {label}
+      </span>
+      {/* Status + staged-edit badge sit on the right, next to the quantity. */}
+      <div className="flex shrink-0 items-center gap-x-2">
         {isNew ? null : (
           <span
             className={cn(
-              "shrink-0 text-or",
-              pending ? "text-status-yellow-fg" : "text-text-3",
+              "flex shrink-0 items-center gap-1 text-or",
+              pending ? "text-status-yellow-fg" : "text-status-green-fg",
             )}
           >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                pending ? "bg-status-yellow" : "bg-status-green",
+              )}
+              aria-hidden="true"
+            />
             {pending ? "Pending" : "Approved"}
           </span>
         )}
         <AllocationStateBadge removing={removing} isNew={isNew} dirty={dirty} />
+        {canManage ? (
+          <QuantityStepper
+            value={value}
+            onChange={onChange}
+            min={0}
+            disabled={disabled}
+            size="sm"
+            className="w-26 shrink-0"
+          />
+        ) : (
+          <span className="shrink-0 font-medium text-foreground text-xs tabular-nums">
+            {allocation.count}
+          </span>
+        )}
       </div>
-      {canManage ? (
-        <QuantityStepper
-          value={value}
-          onChange={onChange}
-          min={0}
-          disabled={disabled}
-          size="sm"
-          className="w-[6.5rem] shrink-0"
-        />
-      ) : (
-        <span className="shrink-0 font-medium text-foreground text-xs tabular-nums">
-          {allocation.count}
-        </span>
-      )}
     </div>
   );
 };

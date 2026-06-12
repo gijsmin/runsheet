@@ -1361,8 +1361,6 @@ export const ItemsTabFilteringMobile: Story = {
     await expect(canvas.getByText("All statuses")).toBeVisible();
     await expect(canvas.getByText("All categories")).toBeVisible();
 
-    // The search box spans (near) the full content width → the bar is stacked,
-    // not sharing a row with the selects.
     const search = canvas.getByRole("textbox", {
       name: /search assigned items/i,
     });
@@ -1371,9 +1369,52 @@ export const ItemsTabFilteringMobile: Story = {
     );
     await expect(content).not.toBeNull();
     if (!content) return;
+    const contentWidth = content.getBoundingClientRect().width;
+
+    // The search owns its own row at (near) full content width…
     await expect(search.getBoundingClientRect().width).toBeGreaterThan(
-      content.getBoundingClientRect().width * 0.8,
+      contentWidth * 0.8,
     );
+    // …while each filter is a compact, content-sized chip (not a full-width
+    // select), so the row stays short and the list starts higher.
+    const trigger = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="select-trigger"]',
+    );
+    await expect(trigger).not.toBeNull();
+    if (!trigger) return;
+    await expect(trigger.getBoundingClientRect().width).toBeLessThan(
+      contentWidth * 0.6,
+    );
+  },
+};
+
+/**
+ * Items tab, active filter: choosing a status (Approved) reflects the selection
+ * in its trigger and tints it with the shared brand-soft active-filter treatment
+ * (the same convention as the workspace multi-select filters).
+ */
+export const ItemsTabFilterActive: Story = {
+  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvasElement }) => {
+    const statusTrigger = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="select-trigger"][aria-label="Filter by status"]',
+    );
+    await expect(statusTrigger).not.toBeNull();
+    if (!statusTrigger) return;
+    await expect(statusTrigger.textContent).toContain("All statuses");
+
+    await userEvent.click(statusTrigger);
+    // The Select popup portals to the document body → query via `screen`.
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Approved" }),
+    );
+
+    // The trigger now reflects the active selection (no longer "All statuses").
+    await waitFor(async () => {
+      await expect(statusTrigger.textContent).toContain("Approved");
+    });
+    await expect(statusTrigger.textContent).not.toContain("All statuses");
   },
 };
 
