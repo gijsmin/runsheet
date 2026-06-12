@@ -7,6 +7,11 @@ import {
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import { cn } from "@runsheet/ui/lib/utils";
 import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "@runsheet/ui/motion/react";
+import {
   ChevronDownIcon,
   ChevronRightIcon,
   MoreHorizontalIcon,
@@ -127,40 +132,67 @@ const DetailsSection = ({
   onToggle: () => void;
   editing?: AttendeeDetailEditing | undefined;
   className?: string;
-}) => (
-  <section className={cn("w-full min-w-0", className)}>
-    <BlockHeader title="Attendee details" />
-    <Surface>
-      {data.details.map((field) => (
-        <DetailRow key={field.key} field={field} editing={editing} />
-      ))}
-      {expanded
-        ? data.detailsOverflow.map((field) => (
-            <DetailRow key={field.key} field={field} editing={editing} />
-          ))
-        : null}
-      {data.detailsOverflow.length > 0 ? (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          className="flex h-auto w-full justify-start rounded-none border-border-1 border-x-0 border-t border-b-0 px-3.5 py-2 font-medium text-brand text-xxs hover:bg-hover"
-        >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={cn("size-3.5 text-brand", expanded && "rotate-180")}
-          />
-          <span>
-            {expanded
-              ? "Show fewer fields"
-              : `Show ${data.detailsOverflow.length} more fields`}
-          </span>
-        </Button>
-      ) : null}
-    </Surface>
-  </section>
-);
+}) => {
+  const reduceMotion = useReducedMotion();
+  return (
+    <section className={cn("w-full min-w-0", className)}>
+      <BlockHeader title="Attendee details" />
+      <Surface>
+        {data.details.map((field) => (
+          <DetailRow key={field.key} field={field} editing={editing} />
+        ))}
+        <AnimatePresence initial={false}>
+          {expanded ? (
+            <motion.div
+              key="overflow"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.16, ease: [0.4, 0, 0.2, 1] }
+              }
+              className="overflow-hidden"
+            >
+              {/* The first overflow row loses its [&+&] divider once it is no
+                  longer an adjacent sibling of the visible rows, so the wrapper
+                  draws that top divider. Border lives here (not on the animating
+                  motion.div) to avoid a 1px residual line at height 0. */}
+              <div className="border-border-1 border-t">
+                {data.detailsOverflow.map((field) => (
+                  <DetailRow key={field.key} field={field} editing={editing} />
+                ))}
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+        {data.detailsOverflow.length > 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onToggle}
+            aria-expanded={expanded}
+            className="flex h-auto w-full justify-start rounded-none border-border-1 border-x-0 border-t border-b-0 px-3.5 py-2 font-medium text-brand text-xxs hover:bg-hover"
+          >
+            <ChevronDownIcon
+              aria-hidden="true"
+              className={cn(
+                "size-3.5 text-brand transition-transform motion-reduce:transition-none",
+                expanded && "rotate-180",
+              )}
+            />
+            <span>
+              {expanded
+                ? "Show fewer fields"
+                : `Show ${data.detailsOverflow.length} more fields`}
+            </span>
+          </Button>
+        ) : null}
+      </Surface>
+    </section>
+  );
+};
 
 const EmptyState = ({
   label,
