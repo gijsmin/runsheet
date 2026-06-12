@@ -88,12 +88,24 @@ describe("Google Tag Manager helpers", () => {
     expect(runtime.window.dataLayer).toEqual([{ event: "early_access_click" }]);
   });
 
-  it("builds a bootstrap script that only honors raw accepted consent", () => {
-    const script = createGoogleTagManagerBootstrapScript("GTM-K5TTBCWB");
+  it("builds a bootstrap script that only honors raw accepted consent when enabled", () => {
+    const script = createGoogleTagManagerBootstrapScript("GTM-K5TTBCWB", {
+      cookieConsentEnabled: true,
+    });
 
     expect(script).toContain(COOKIE_CONSENT_STORAGE_KEY);
     expect(script).toContain('raw!=="accepted"');
     expect(script).not.toContain("JSON.parse");
     expect(script).not.toContain("version");
+  });
+
+  it("builds a bootstrap script that skips localStorage when consent is disabled", () => {
+    const script = createGoogleTagManagerBootstrapScript("GTM-K5TTBCWB", {
+      cookieConsentEnabled: false,
+    });
+
+    expect(script).not.toContain(COOKIE_CONSENT_STORAGE_KEY);
+    expect(script).not.toContain("localStorage");
+    expect(script).toContain("googletagmanager.com/gtm.js");
   });
 });

@@ -2,6 +2,10 @@ export const COOKIE_CONSENT_STORAGE_KEY = "runsheet_cookie_consent_v1";
 
 export type CookieConsent = "accepted" | "declined";
 
+export type CookieConsentOptions = {
+  cookieConsentEnabled: boolean;
+};
+
 const isCookieConsent = (value: unknown): value is CookieConsent =>
   value === "accepted" || value === "declined";
 
@@ -51,8 +55,19 @@ export function clearCookieConsent(
   }
 }
 
+/** Resolve the effective consent decision for the current consent mode. */
+export function readEffectiveCookieConsent(
+  options: CookieConsentOptions,
+  storage: Pick<Storage, "getItem"> | undefined = getBrowserStorage(),
+): CookieConsent | null {
+  if (!options.cookieConsentEnabled) return "accepted";
+  return readCookieConsent(storage);
+}
+
+/** Returns whether analytics may run for the current consent mode. */
 export function hasAnalyticsConsent(
   storage: Pick<Storage, "getItem"> | undefined = getBrowserStorage(),
+  options: CookieConsentOptions = { cookieConsentEnabled: true },
 ): boolean {
-  return readCookieConsent(storage) === "accepted";
+  return readEffectiveCookieConsent(options, storage) === "accepted";
 }

@@ -4,7 +4,7 @@ import { Button, buttonVariants } from "@runsheet/ui/components/ui/button";
 import { useEffect, useState } from "react";
 import {
   type CookieConsent,
-  readCookieConsent,
+  readEffectiveCookieConsent,
   writeCookieConsent,
 } from "@/lib/cookie-consent";
 import { loadGoogleTagManager, pushMarketingEvent } from "@/lib/gtm";
@@ -13,6 +13,7 @@ import type { Locale } from "@/lib/i18n";
 type ConsentState = CookieConsent | null | "loading";
 
 type CookieConsentBarProps = {
+  cookieConsentEnabled: boolean;
   gtmId: string | null;
   locale: Locale;
 };
@@ -20,14 +21,18 @@ type CookieConsentBarProps = {
 const privacyHref = (locale: Locale): string =>
   locale === "nl" ? "/nl/privacy" : "/privacy";
 
-export function CookieConsentBar({ gtmId, locale }: CookieConsentBarProps) {
+export function CookieConsentBar({
+  cookieConsentEnabled,
+  gtmId,
+  locale,
+}: CookieConsentBarProps) {
   const [decision, setDecision] = useState<ConsentState>("loading");
 
   useEffect(() => {
-    const stored = readCookieConsent();
+    const stored = readEffectiveCookieConsent({ cookieConsentEnabled });
     setDecision(stored);
     if (stored === "accepted") loadGoogleTagManager(gtmId);
-  }, [gtmId]);
+  }, [cookieConsentEnabled, gtmId]);
 
   useEffect(() => {
     if (decision !== "accepted") return undefined;

@@ -4,6 +4,7 @@ import {
   clearCookieConsent,
   hasAnalyticsConsent,
   readCookieConsent,
+  readEffectiveCookieConsent,
   writeCookieConsent,
 } from "./cookie-consent";
 
@@ -62,6 +63,41 @@ describe("cookie consent storage", () => {
     expect(readCookieConsent(storage)).toBe("declined");
     expect(storage.getItem(COOKIE_CONSENT_STORAGE_KEY)).toBe("declined");
     expect(hasAnalyticsConsent(storage)).toBe(false);
+  });
+
+  it("treats consent as accepted when the consent gate is disabled", () => {
+    const storage = new MemoryStorage();
+
+    expect(
+      readEffectiveCookieConsent({ cookieConsentEnabled: false }, storage),
+    ).toBe("accepted");
+    expect(hasAnalyticsConsent(storage, { cookieConsentEnabled: false })).toBe(
+      true,
+    );
+
+    writeCookieConsent("declined", storage);
+    expect(
+      readEffectiveCookieConsent({ cookieConsentEnabled: false }, storage),
+    ).toBe("accepted");
+    expect(hasAnalyticsConsent(storage, { cookieConsentEnabled: false })).toBe(
+      true,
+    );
+  });
+
+  it("keeps stored-choice behavior when the consent gate is enabled", () => {
+    const storage = new MemoryStorage();
+
+    expect(
+      readEffectiveCookieConsent({ cookieConsentEnabled: true }, storage),
+    ).toBeNull();
+
+    writeCookieConsent("declined", storage);
+    expect(
+      readEffectiveCookieConsent({ cookieConsentEnabled: true }, storage),
+    ).toBe("declined");
+    expect(hasAnalyticsConsent(storage, { cookieConsentEnabled: true })).toBe(
+      false,
+    );
   });
 
   it("clears the stored choice", () => {

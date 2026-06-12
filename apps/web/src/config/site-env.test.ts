@@ -34,6 +34,22 @@ describe("resolveSiteConfig", () => {
     expect(resolveSiteConfig({ PUBLIC_GTM_ID: "G-123456" }).gtmId).toBeNull();
     expect(resolveSiteConfig({}).gtmId).toBeNull();
   });
+
+  it("keeps cookie consent disabled unless explicitly enabled", () => {
+    expect(resolveSiteConfig({}).cookieConsentEnabled).toBe(false);
+    expect(
+      resolveSiteConfig({ PUBLIC_COOKIE_CONSENT_ENABLED: "false" })
+        .cookieConsentEnabled,
+    ).toBe(false);
+    expect(
+      resolveSiteConfig({ PUBLIC_COOKIE_CONSENT_ENABLED: "TRUE" })
+        .cookieConsentEnabled,
+    ).toBe(false);
+    expect(
+      resolveSiteConfig({ PUBLIC_COOKIE_CONSENT_ENABLED: "true" })
+        .cookieConsentEnabled,
+    ).toBe(true);
+  });
 });
 
 describe("emit-pages-assets", () => {

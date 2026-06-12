@@ -19,6 +19,10 @@ export type GoogleTagManagerRuntime = {
   };
 };
 
+export type GoogleTagManagerConsentOptions = {
+  cookieConsentEnabled: boolean;
+};
+
 const getRuntime = (): GoogleTagManagerRuntime | null => {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return null;
@@ -72,12 +76,16 @@ export function pushMarketingEvent(
 
 export function createGoogleTagManagerBootstrapScript(
   gtmId: string | null,
+  options: GoogleTagManagerConsentOptions = { cookieConsentEnabled: true },
 ): string | null {
   const src = buildGoogleTagManagerSrc(gtmId);
   if (!src) return null;
-  return `(function(){try{var raw=window.localStorage&&window.localStorage.getItem(${JSON.stringify(
-    COOKIE_CONSENT_STORAGE_KEY,
-  )});if(raw!=="accepted")return;if(document.getElementById(${JSON.stringify(
+  const consentGuard = options.cookieConsentEnabled
+    ? `var raw=window.localStorage&&window.localStorage.getItem(${JSON.stringify(
+        COOKIE_CONSENT_STORAGE_KEY,
+      )});if(raw!=="accepted")return;`
+    : "";
+  return `(function(){try{${consentGuard}if(document.getElementById(${JSON.stringify(
     GTM_SCRIPT_ID,
   )}))return;window.dataLayer=window.dataLayer||[];window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});var script=document.createElement("script");script.async=true;script.id=${JSON.stringify(
     GTM_SCRIPT_ID,

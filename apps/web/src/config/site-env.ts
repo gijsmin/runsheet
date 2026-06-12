@@ -20,6 +20,8 @@ export type SiteConfig = {
   ogImage: string;
   /** Optional public Google Tag Manager container id. */
   gtmId: string | null;
+  /** Enables the cookie consent banner and localStorage consent gate. */
+  cookieConsentEnabled: boolean;
 };
 
 type RawEnv = Record<string, string | undefined>;
@@ -31,6 +33,9 @@ const stripTrailingSlash = (value: string): string => value.replace(/\/+$/, "");
 
 const resolveGtmId = (value: string | undefined): string | null =>
   value && /^GTM-[A-Z0-9]+$/.test(value) ? value : null;
+
+const resolveBooleanFlag = (value: string | undefined): boolean =>
+  value === "true";
 
 /** Build the site config from a raw env map (PUBLIC_* keys). */
 export function resolveSiteConfig(env: RawEnv): SiteConfig {
@@ -44,5 +49,8 @@ export function resolveSiteConfig(env: RawEnv): SiteConfig {
       "Runsheet brings guestlists, attendees, partner orders, item allocation, approvals, briefings, and check-in into one workspace for event teams.",
     ogImage: "/og/runsheet-og.png",
     gtmId: resolveGtmId(env.PUBLIC_GTM_ID),
+    cookieConsentEnabled: resolveBooleanFlag(
+      env.PUBLIC_COOKIE_CONSENT_ENABLED,
+    ),
   };
 }
