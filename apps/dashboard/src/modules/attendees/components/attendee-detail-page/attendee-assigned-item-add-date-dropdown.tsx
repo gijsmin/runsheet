@@ -44,13 +44,19 @@ export const AssignedItemAddDateDropdown = ({
   >
     <ComboboxTrigger
       render={
-        <Button type="button" variant="ghost" size="sm" disabled={disabled} />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={disabled}
+          aria-label="Add date(s)"
+        />
       }
     >
       <CalendarPlus aria-hidden="true" />
       Add date(s)
     </ComboboxTrigger>
-    <ComboboxContent>
+    <ComboboxContent aria-label="Add date(s)">
       <ComboboxInput showTrigger={false} placeholder="Search dates" />
       <ComboboxEmpty>No dates</ComboboxEmpty>
       <ComboboxList>

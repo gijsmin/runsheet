@@ -744,7 +744,7 @@ export const ExpandedClean: Story = {
       canvas.getByRole("button", { name: "Expand Drink Tokens" }),
     );
     await canvas.findByRole("button", { name: "Done" });
-    await canvas.findByRole("button", { name: /Add date/i });
+    await canvas.findByRole("combobox", { name: /Add date/i });
     await expect(
       canvas.queryByRole("button", { name: "Save changes" }),
     ).toBeNull();
@@ -818,7 +818,7 @@ export const ExpandedAddDate: Story = {
       canvas.getByRole("button", { name: "Expand Drink Tokens" }),
     );
     await userEvent.click(
-      await canvas.findByRole("button", { name: /Add date/i }),
+      await canvas.findByRole("combobox", { name: /Add date/i }),
     );
     // The combobox popup portals to the document body → query via `screen`.
     await userEvent.click(
