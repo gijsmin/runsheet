@@ -6,8 +6,9 @@ draft
 
 The canonical status vocabulary is `draft`, `in review`, `approved`, `in progress`,
 `shipped`, `deferred`, `archived` (per `docs/ai/SPEC_TEMPLATE.md`). This spec is
-`draft` pending human review; an `## Approval Record` block is added on approval,
-matching `0026`/`0027`/`0029`/`0032`.
+`draft`; the four intake Open Questions are now resolved (decisions recorded inline), so
+it is ready for human approval before task planning. An `## Approval Record` block is added
+on approval, matching `0026`/`0027`/`0029`/`0032`.
 
 ## Context
 
@@ -75,8 +76,8 @@ Attendee `status` remains `pending`/`approved`/`declined` (`docs/domains/attende
   here; no attendee-page affordance invokes them.
 - **`issue_source = check_in` writes from the dashboard.** The attendee-detail issuing
   path always writes `issue_source = internal`. The `check_in` value is stored in the
-  enum (forward-compat, mirroring `0029`) and written only by the check-in path; whether
-  any issuing-during-check-in UI ships here is an Open Question (current answer: no).
+  enum (forward-compat, mirroring `0029`) and is written only by the future check-in page;
+  no issuing-during-check-in UI ships here (resolved, Open Questions Q1).
 - **Downloadable item files / downloads-as-issuing** (`download_file_id`,
   `issue_source = portal_download` / `briefing_page_download`, `assigned_item.downloaded`).
   `download_file_id` is **not** added in this spec (deferred to the Briefing/downloads
@@ -355,7 +356,6 @@ reserved list. Each is added **exactly once**:
 
 - `checkin.performed`
 - `checkin.undone`
-- `checkin.date_selected`
 - `assigned_item.issued`
 - `assigned_item.issue_undone`
 
@@ -364,6 +364,9 @@ Do **not** re-add the existing `assigned_item.approved` / `declined` / `revoked`
 from** `assigned_item.restored` (soft-delete restore) — undo-issue clears issuing state and
 never touches `deleted_at`.
 
+- `checkin.performed` metadata records the selected `event_date_id` when one is supplied to
+  `checkInAttendee` (the date is captured as part of performing check-in, not as a separate
+  selection event — see Open Questions Q3).
 - `assigned_item.issued` metadata reuses the assigned-item snapshot shape +
   `issue_source` + (check-in path only) the selected event date under a **distinct key**
   (e.g. `issued_for_event_date_id`), per `docs/domains/check-in.md` §"Assigned Item Issuing
@@ -374,9 +377,11 @@ never touches `deleted_at`.
   `apps/api/src/modules/attendees/activity.ts`. Target type `attendee` (target id =
   attendee id).
 
-**Deferred** to the future check-in-page spec (page-lifecycle events with no surface here):
-`checkin.opened`, `checkin.access_denied`, `checkin.search_performed`
-(`docs/domains/activity.md` §"Check-in Activity"; the last is already future-only).
+**Deferred** to the future check-in-page spec (events with no surface here):
+`checkin.opened`, `checkin.access_denied`, `checkin.search_performed`, and
+`checkin.date_selected` — the last because date *selection/change* is an interactive
+check-in-page action; at MVP check-in the date is recorded in `checkin.performed` metadata
+(see Open Questions Q3). (`docs/domains/activity.md` §"Check-in Activity".)
 
 ## File Handling, If Relevant
 
@@ -441,7 +446,10 @@ never rely on client validation.
 - **Issuing (per assigned-item row):** Approved + unissued → issued (`issueAssignedItem(s)`).
   Issued → unissued (`undoIssueAssignedItem(s)`), which never deletes the row and never
   touches `check_ins`. Issued state is independent of `check_ins` state in both directions.
-- **Mutations under an archived event** are rejected by `assertEventEditable`.
+- **Archived events:** all four mutations are rejected by `assertEventEditable`, but
+  check-in and issued state stay **readable** (archived = read-only, not hidden) — the
+  `activeCheckIn` / `lifecycleStage` / `issuedAt` read fields resolve normally (resolved,
+  Open Questions Q2).
 
 **Derived lifecycle precedence** (computed in the `lifecycleStage` field resolver; check-in
 and issuing are independent so a checked-in attendee may have nothing issued and vice
@@ -538,20 +546,27 @@ partial-issued / all-issued / checked-in; verify read-only when the viewer lacks
 
 ## Open Questions
 
-1. **Issuing-during-check-in UI (`issue_source = check_in`).** Confirm no
-   issuing-during-check-in UI ships in `0035` (current answer: no — it belongs to the
-   future check-in page; the attendee-detail mutation always records `internal`). The
-   `check_in` enum value and the check-in backend exist to support that future page.
-2. **Archived-event check-in READ behavior.** Confirm whether an archived event should
-   allow read-only check-in history (recommended) or block it entirely. Writes are already
-   blocked by `assertEventEditable`.
-3. **`checkin.date_selected` trigger.** Confirm the recommended approach: emit
-   `checkin.date_selected` as a sibling row inside `checkInAttendee` when a date is supplied
-   (recommended), versus a separate explicit action (which has no surface in this spec).
-4. **`item.issue`-gates-undo-issue deviation.** Confirm with product that gating both issue
-   and undo-issue under a single `item.issue` key is acceptable, or split out the
-   doc-suggested `checkin.items.revoke_issued` later. Recorded as a deliberate deviation
-   from `docs/domains/check-in.md` per `docs/ai/CONVENTIONS.md` §"Source-of-Truth
+All four intake questions are **RESOLVED** (decisions below); none remain blocking task
+planning. They are kept here as a decision record.
+
+1. **Issuing-during-check-in UI (`issue_source = check_in`) — RESOLVED: no.** No
+   issuing-during-check-in UI ships in `0035`; the attendee-detail mutation always records
+   `issue_source = internal`. The `check_in` enum value and the check-in backend exist to
+   support the future dedicated check-in page, which owns the `check_in` issue path.
+2. **Archived-event check-in READ behavior — RESOLVED: read-only allowed.** Check-in and
+   issued state remain **readable** on an archived event (archived = read-only, not hidden,
+   consistent with the rest of the app), gated by the normal view permissions. Only the
+   mutations reject, via `assertEventEditable`.
+3. **`checkin.date_selected` trigger — RESOLVED: not emitted here.** `0035` does **not**
+   emit `checkin.date_selected`; the selected `event_date_id` is recorded in
+   `checkin.performed` metadata. `checkin.date_selected` is an interactive
+   selection/change event and is deferred to the future check-in-page spec (so `0035` adds
+   four activity strings, not five — see Activity Log).
+4. **`item.issue`-gates-undo-issue deviation — RESOLVED: accepted for MVP.** A single
+   `item.issue` key gates both issue and undo-issue (issue + correct-your-own-mistake is one
+   operator capability). The doc-suggested `checkin.items.revoke_issued` is retained as a
+   documented future seam if finer-grained control is needed. Recorded as a deliberate
+   deviation from `docs/domains/check-in.md` per `docs/ai/CONVENTIONS.md` §"Source-of-Truth
    Precedence".
 
 ## Rollout/Migration Notes
@@ -565,7 +580,7 @@ partial-issued / all-issued / checked-in; verify read-only when the viewer lacks
   `OPERATIONAL_EVENT_PERMISSION_KEYS`; assign to seeded roles; update
   `permissions.constants.test.ts` counts (+4); add to the dashboard role-permission-editor
   allowlist; sync `docs/domains/users-roles-and-permissions.md` (doc follow-up).
-- New activity types: extend `activityTypeValues` with the five strings (each once); verify
+- New activity types: extend `activityTypeValues` with the four strings (each once); verify
   the `core/activity/metadata.ts` denylist still passes; mirror in the dashboard
   `activity-type-display.ts` switch and `activity-format/attendees.ts`.
 - Run `pnpm codegen` (SDL), `pnpm typecheck`, `pnpm test` + `pnpm test:integration`
