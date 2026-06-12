@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
 import type { AssignedItemAllocation } from "./attendee-detail-view-model";
 
@@ -11,7 +12,7 @@ import type { AssignedItemAllocation } from "./attendee-detail-view-model";
 const OVERVIEW_ALLOCATION_CHIP_CAP = 4;
 
 const CHIP_CLASS =
-  "inline-flex h-[22px] items-center rounded-md border px-1.5 font-medium text-[11px] leading-none tabular-nums";
+  "inline-flex h-5.5 items-center rounded-md border px-1.5 font-medium text-or leading-none tabular-nums";
 
 export const AssignedItemAllocationChips = ({
   allocations,
@@ -23,6 +24,7 @@ export const AssignedItemAllocationChips = ({
   showAll?: boolean;
   className?: string;
 }) => {
+  const t = useTranslation();
   if (allocations.length === 0) return null;
   const visible = showAll
     ? allocations
@@ -51,8 +53,8 @@ export const AssignedItemAllocationChips = ({
         );
       })}
       {moreCount > 0 ? (
-        <span className="px-0.5 text-[11px] text-text-3">
-          +{moreCount} more
+        <span className="px-0.5 text-or text-text-3">
+          {t("attendees.items.chipMore", { count: moreCount })}
         </span>
       ) : null}
     </span>

@@ -1,3 +1,4 @@
+import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import {
   StatusBadge,
   type StatusBadgeTone,
@@ -57,17 +58,22 @@ const STATUS_BADGE_TONE: Record<LifecycleTone, StatusBadgeTone> = {
   issued: "neutral",
 };
 
-const capitalize = (value: string) =>
-  value.charAt(0).toUpperCase() + value.slice(1);
+const STATUS_LABEL_KEY: Record<"pending" | "approved", TranslationKey> = {
+  pending: "attendees.detail.page.itemStatusPending",
+  approved: "attendees.detail.page.itemStatusApproved",
+};
 
-const ItemStatusBadge = ({ tone }: { tone: LifecycleTone }) => (
-  <StatusBadge
-    label={capitalize(tone)}
-    tone={STATUS_BADGE_TONE[tone]}
-    dot
-    className="px-2 py-0.5 text-or"
-  />
-);
+const ItemStatusBadge = ({ tone }: { tone: "pending" | "approved" }) => {
+  const t = useTranslation();
+  return (
+    <StatusBadge
+      label={t(STATUS_LABEL_KEY[tone])}
+      tone={STATUS_BADGE_TONE[tone]}
+      dot
+      className="px-2 py-0.5 text-or"
+    />
+  );
+};
 
 const RowBody = ({
   group,
@@ -97,17 +103,20 @@ const RowBody = ({
 );
 
 /** The inert rest-state "⋯" affordance shown when the row is read-only. */
-const RowMoreRest = () => (
-  <Button
-    type="button"
-    aria-label="More"
-    variant="ghost"
-    size="icon-xs"
-    className="text-text-2"
-  >
-    <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-  </Button>
-);
+const RowMoreRest = () => {
+  const t = useTranslation();
+  return (
+    <Button
+      type="button"
+      aria-label={t("attendees.items.more")}
+      variant="ghost"
+      size="icon-xs"
+      className="text-text-2"
+    >
+      <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+    </Button>
+  );
+};
 
 const RowMenu = ({
   group,
@@ -121,65 +130,68 @@ const RowMenu = ({
   availability: GroupActionAvailability;
   busy: boolean;
   onRequestRemove: () => void;
-}) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger
-      render={
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={`More actions for ${group.name}`}
-          disabled={busy}
-          className="text-text-2"
-        />
-      }
-    >
-      <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
-      {availability.canApprove ? (
-        <DropdownMenuItem
-          onClick={() => {
-            void editing.onApprove(group);
-          }}
-        >
-          <CheckIcon aria-hidden="true" />
-          Approve
-        </DropdownMenuItem>
-      ) : null}
-      {availability.canDecline ? (
-        <DropdownMenuItem
-          onClick={() => {
-            void editing.onDecline(group);
-          }}
-        >
-          <XIcon aria-hidden="true" />
-          Decline
-        </DropdownMenuItem>
-      ) : null}
-      {availability.canRevoke ? (
-        <DropdownMenuItem
-          onClick={() => {
-            void editing.onRevoke(group);
-          }}
-        >
-          <BanIcon aria-hidden="true" />
-          Revoke
-        </DropdownMenuItem>
-      ) : null}
-      {availability.canRemove ? (
-        <>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={onRequestRemove}>
-            <Trash2Icon aria-hidden="true" />
-            Remove
+}) => {
+  const t = useTranslation();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t("attendees.items.moreAria", { name: group.name })}
+            disabled={busy}
+            className="text-text-2"
+          />
+        }
+      >
+        <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {availability.canApprove ? (
+          <DropdownMenuItem
+            onClick={() => {
+              void editing.onApprove(group);
+            }}
+          >
+            <CheckIcon aria-hidden="true" />
+            {t("attendees.items.approve")}
           </DropdownMenuItem>
-        </>
-      ) : null}
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
+        ) : null}
+        {availability.canDecline ? (
+          <DropdownMenuItem
+            onClick={() => {
+              void editing.onDecline(group);
+            }}
+          >
+            <XIcon aria-hidden="true" />
+            {t("attendees.items.decline")}
+          </DropdownMenuItem>
+        ) : null}
+        {availability.canRevoke ? (
+          <DropdownMenuItem
+            onClick={() => {
+              void editing.onRevoke(group);
+            }}
+          >
+            <BanIcon aria-hidden="true" />
+            {t("attendees.items.revoke")}
+          </DropdownMenuItem>
+        ) : null}
+        {availability.canRemove ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={onRequestRemove}>
+              <Trash2Icon aria-hidden="true" />
+              {t("attendees.items.remove")}
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 export const AssignedItemRow = ({
   group,
@@ -195,6 +207,7 @@ export const AssignedItemRow = ({
   expanded?: boolean;
   onToggleExpand?: (() => void) | undefined;
 }) => {
+  const t = useTranslation();
   const reduceMotion = useReducedMotion();
   const [removeOpen, setRemoveOpen] = useState(false);
 
@@ -215,7 +228,12 @@ export const AssignedItemRow = ({
             type="button"
             onClick={onToggleExpand}
             aria-expanded={expanded}
-            aria-label={`${expanded ? "Collapse" : "Expand"} ${group.name}`}
+            aria-label={t(
+              expanded
+                ? "attendees.detail.page.collapseItem"
+                : "attendees.detail.page.expandItem",
+              { name: group.name },
+            )}
             className="flex min-w-0 flex-1 items-start gap-2.5 rounded text-left"
           >
             <ChevronRightIcon
@@ -279,11 +297,16 @@ export const AssignedItemRow = ({
           open={removeOpen}
           onOpenChange={setRemoveOpen}
           tone="destructive"
-          title={`Remove ${group.name}?`}
-          description={`This removes all ${group.totalCount} active ${
-            group.totalCount === 1 ? "copy" : "copies"
-          } of ${group.name} from this attendee.`}
-          confirmLabel="Remove"
+          title={t("attendees.detail.page.removeItemTitle", {
+            name: group.name,
+          })}
+          description={t(
+            group.totalCount === 1
+              ? "attendees.detail.page.removeItemDescriptionOne"
+              : "attendees.detail.page.removeItemDescriptionOther",
+            { count: group.totalCount, name: group.name },
+          )}
+          confirmLabel={t("attendees.items.remove")}
           confirming={busy}
           onConfirm={() => {
             void editing.onRemoveGroup(group);

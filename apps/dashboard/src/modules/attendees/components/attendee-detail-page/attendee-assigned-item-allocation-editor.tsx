@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
 import { QuantityStepper } from "@/modules/attendees/components/assigned-items/quantity-stepper";
 import type { AssignedItemAllocation } from "./attendee-detail-view-model";
@@ -12,14 +13,24 @@ const AllocationStateBadge = ({
   isNew: boolean;
   dirty: boolean;
 }) => {
+  const t = useTranslation();
   if (removing)
     return (
-      <span className="shrink-0 text-or text-status-red-fg">Will remove</span>
+      <span className="shrink-0 text-or text-status-red-fg">
+        {t("attendees.detail.page.allocationWillRemove")}
+      </span>
     );
-  if (isNew) return <span className="shrink-0 text-or text-brand">New</span>;
+  if (isNew)
+    return (
+      <span className="shrink-0 text-or text-brand">
+        {t("attendees.detail.page.allocationNew")}
+      </span>
+    );
   if (dirty)
     return (
-      <span className="shrink-0 text-or text-status-yellow-fg">Unsaved</span>
+      <span className="shrink-0 text-or text-status-yellow-fg">
+        {t("attendees.items.unsavedRow")}
+      </span>
     );
   return null;
 };
@@ -52,7 +63,8 @@ export const AssignedItemAllocationEditor = ({
   disabled: boolean;
   onChange: (next: number) => void;
 }) => {
-  const label = allocation.eventDateLabel ?? "Quantity";
+  const t = useTranslation();
+  const label = allocation.eventDateLabel ?? t("attendees.items.quantityLabel");
   const pending = allocation.pendingCount > 0;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-border-1 border-t px-3 py-1.5 first:border-t-0">
@@ -80,7 +92,11 @@ export const AssignedItemAllocationEditor = ({
               )}
               aria-hidden="true"
             />
-            {pending ? "Pending" : "Approved"}
+            {t(
+              pending
+                ? "attendees.detail.page.itemStatusPending"
+                : "attendees.detail.page.itemStatusApproved",
+            )}
           </span>
         )}
         <AllocationStateBadge removing={removing} isNew={isNew} dirty={dirty} />

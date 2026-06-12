@@ -75,8 +75,78 @@ export const attendees = {
       items: "Items",
       remarks: "Remarks",
       activity: "Activity",
+      /** Full-page detail labels the activity feed as "History". */
+      history: "History",
     },
     placeholderTab: "This section arrives in a later task.",
+    // --- Full-page attendee detail (dedicated route). Section titles, states,
+    // and controls for the page that replaced the detail drawer. ---
+    page: {
+      openMenu: "Open menu",
+      previousAttendee: "Previous attendee",
+      nextAttendee: "Next attendee",
+      /** Back-to-list chip: the unscoped list vs. a named guestlist scope. */
+      backToAttendees: "Back to attendees",
+      backToList: "Back to {name}",
+      accessDeniedTitle: "No access",
+      accessDeniedDescription:
+        "You do not have permission to view this attendee.",
+      errorDescription:
+        "Something went wrong loading this attendee. Please try again.",
+      /** Attendee details block + its "show more/fewer" overflow toggle. */
+      detailsTitle: "Attendee details",
+      showFewerFields: "Show fewer fields",
+      showMoreFields: "Show {count} more fields",
+      /** Record-summary block + its left-column row labels. */
+      summaryTitle: "Record summary",
+      summaryStatus: "Status",
+      summaryList: "List",
+      summarySubmitted: "Submitted",
+      summaryLastUpdated: "Last updated",
+      summaryAssignedItems: "Assigned items",
+      summaryRemarks: "Remarks",
+      /** Fallback shown when a related attendee's relation type is unknown. */
+      relationFallback: "Related",
+      latestRemarksTitle: "Latest remarks",
+      addRemarkInline: "Add a remark…",
+      viewAllRemarks: "View all remarks",
+      latestHistoryTitle: "Latest history",
+      viewFullHistory: "View full history",
+      historyTitle: "History",
+      historyEmpty: "No history yet.",
+      loadingMore: "Loading…",
+      itemsEmpty: "No assigned items",
+      viewAllItems: "View all items",
+      itemsFilterEmpty: "No items match these filters.",
+      itemsSummary:
+        "{total} assigned · {approved} approved · {pending} pending",
+      addRelated: "Add",
+      /** Grouped item row: expand toggle + short status badge + remove confirm. */
+      expandItem: "Expand {name}",
+      collapseItem: "Collapse {name}",
+      itemStatusPending: "Pending",
+      itemStatusApproved: "Approved",
+      removeItemTitle: "Remove {name}?",
+      removeItemDescriptionOne:
+        "This removes all {count} active copy of {name} from this attendee.",
+      removeItemDescriptionOther:
+        "This removes all {count} active copies of {name} from this attendee.",
+      /** Expanded allocation editor staged-edit badges. */
+      allocationWillRemove: "Will remove",
+      allocationNew: "New",
+      addDates: "Add date(s)",
+      searchDates: "Search dates",
+      noDates: "No dates",
+      /** Items-tab filter bar: option labels + select aria-labels. */
+      filterAllStatuses: "All statuses",
+      filterAllCategories: "All categories",
+      filterAllDates: "All dates",
+      searchItemsPlaceholder: "Search items…",
+      searchItemsAria: "Search assigned items",
+      filterByStatus: "Filter by status",
+      filterByCategory: "Filter by category",
+      filterByDate: "Filter by event date",
+    },
   },
   overview: {
     quickFieldsTitle: "Details",
@@ -403,6 +473,9 @@ export const attendees = {
     cancel: "Cancel",
     emptyTitle: "No related attendees",
     openAria: "View {name}",
+    /** Full-page detail: row overflow-menu trigger + its Edit action. */
+    manageAria: "Manage {name}",
+    edit: "Edit",
     removeAria: "Remove link to {name}",
     remove: "Remove",
     noMatches: "No matching attendees.",

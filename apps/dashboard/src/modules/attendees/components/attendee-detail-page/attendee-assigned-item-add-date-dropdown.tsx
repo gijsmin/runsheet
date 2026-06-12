@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   Combobox,
@@ -31,42 +32,48 @@ export const AssignedItemAddDateDropdown = ({
   value: readonly EventDateOption[];
   onChange: (next: readonly EventDateOption[]) => void;
   disabled?: boolean;
-}) => (
-  <Combobox
-    items={dates as EventDateOption[]}
-    value={value as EventDateOption[]}
-    multiple
-    disabled={disabled}
-    itemToStringLabel={(date) => date.label}
-    itemToStringValue={(date) => date.id}
-    isItemEqualToValue={(date, current) => date.id === current.id}
-    onValueChange={(next: EventDateOption[]) => onChange(next)}
-  >
-    <ComboboxTrigger
-      render={
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-text-2"
-          disabled={disabled}
-          aria-label="Add date(s)"
-        />
-      }
+}) => {
+  const t = useTranslation();
+  return (
+    <Combobox
+      items={dates as EventDateOption[]}
+      value={value as EventDateOption[]}
+      multiple
+      disabled={disabled}
+      itemToStringLabel={(date) => date.label}
+      itemToStringValue={(date) => date.id}
+      isItemEqualToValue={(date, current) => date.id === current.id}
+      onValueChange={(next: EventDateOption[]) => onChange(next)}
     >
-      <CalendarPlus className="size-3.5" aria-hidden="true" />
-      Add date(s)
-    </ComboboxTrigger>
-    <ComboboxContent aria-label="Add date(s)">
-      <ComboboxInput showTrigger={false} placeholder="Search dates" />
-      <ComboboxEmpty>No dates</ComboboxEmpty>
-      <ComboboxList>
-        {(date: EventDateOption) => (
-          <ComboboxItem key={date.id} value={date}>
-            {date.label}
-          </ComboboxItem>
-        )}
-      </ComboboxList>
-    </ComboboxContent>
-  </Combobox>
-);
+      <ComboboxTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-text-2"
+            disabled={disabled}
+            aria-label={t("attendees.detail.page.addDates")}
+          />
+        }
+      >
+        <CalendarPlus className="size-3.5" aria-hidden="true" />
+        {t("attendees.detail.page.addDates")}
+      </ComboboxTrigger>
+      <ComboboxContent aria-label={t("attendees.detail.page.addDates")}>
+        <ComboboxInput
+          showTrigger={false}
+          placeholder={t("attendees.detail.page.searchDates")}
+        />
+        <ComboboxEmpty>{t("attendees.detail.page.noDates")}</ComboboxEmpty>
+        <ComboboxList>
+          {(date: EventDateOption) => (
+            <ComboboxItem key={date.id} value={date}>
+              {date.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+};

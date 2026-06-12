@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import {
   Select,
@@ -18,12 +19,6 @@ import type {
 const ALL = "__all__";
 
 type FilterOption = { value: string; label: string };
-
-const STATUS_ITEMS: readonly FilterOption[] = [
-  { value: "all", label: "All statuses" },
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-];
 
 /**
  * One filter select, sized to match the search input (`size="sm"` → h-8). Base
@@ -92,15 +87,24 @@ export const AttendeeItemsFilterBar = ({
   options: AttendeeItemFilterOptions;
   onChange: (next: AttendeeItemFilter) => void;
 }) => {
+  const t = useTranslation();
+  const statusItems: FilterOption[] = [
+    { value: "all", label: t("attendees.detail.page.filterAllStatuses") },
+    { value: "pending", label: t("attendees.detail.page.itemStatusPending") },
+    {
+      value: "approved",
+      label: t("attendees.detail.page.itemStatusApproved"),
+    },
+  ];
   const categoryItems: FilterOption[] = [
-    { value: ALL, label: "All categories" },
+    { value: ALL, label: t("attendees.detail.page.filterAllCategories") },
     ...options.categories.map((category) => ({
       value: category,
       label: category,
     })),
   ];
   const dateItems: FilterOption[] = [
-    { value: ALL, label: "All dates" },
+    { value: ALL, label: t("attendees.detail.page.filterAllDates") },
     ...options.eventDates.map((date) => ({
       value: date.id,
       label: date.label,
@@ -120,17 +124,17 @@ export const AttendeeItemsFilterBar = ({
           onChange={(event) =>
             onChange({ ...filter, search: event.target.value })
           }
-          placeholder="Search items…"
+          placeholder={t("attendees.detail.page.searchItemsPlaceholder")}
           className="pl-8"
-          aria-label="Search assigned items"
+          aria-label={t("attendees.detail.page.searchItemsAria")}
         />
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
         <FilterSelect
-          ariaLabel="Filter by status"
+          ariaLabel={t("attendees.detail.page.filterByStatus")}
           value={filter.status}
-          items={STATUS_ITEMS}
+          items={statusItems}
           active={filter.status !== "all"}
           onValueChange={(next) =>
             onChange({ ...filter, status: next as AttendeeItemStatusFilter })
@@ -139,7 +143,7 @@ export const AttendeeItemsFilterBar = ({
 
         {options.categories.length > 0 ? (
           <FilterSelect
-            ariaLabel="Filter by category"
+            ariaLabel={t("attendees.detail.page.filterByCategory")}
             value={filter.categoryId ?? ALL}
             items={categoryItems}
             active={filter.categoryId !== null}
@@ -151,7 +155,7 @@ export const AttendeeItemsFilterBar = ({
 
         {options.eventDates.length > 0 ? (
           <FilterSelect
-            ariaLabel="Filter by event date"
+            ariaLabel={t("attendees.detail.page.filterByDate")}
             value={filter.eventDateId ?? ALL}
             items={dateItems}
             active={filter.eventDateId !== null}

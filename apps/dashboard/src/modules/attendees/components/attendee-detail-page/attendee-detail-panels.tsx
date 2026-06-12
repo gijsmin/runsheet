@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { SeededAvatar } from "@runsheet/ui/components/data-display/seeded-avatar";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
@@ -84,12 +85,15 @@ const AssignItemButton = ({
   onAssign,
 }: {
   onAssign?: (() => void) | undefined;
-}) => (
-  <Button size="xs" variant="outline" onClick={onAssign}>
-    <PlusIcon className="size-3" aria-hidden="true" />
-    Assign item
-  </Button>
-);
+}) => {
+  const t = useTranslation();
+  return (
+    <Button size="xs" variant="outline" onClick={onAssign}>
+      <PlusIcon className="size-3" aria-hidden="true" />
+      {t("attendees.items.assignItem")}
+    </Button>
+  );
+};
 
 const DetailRow = ({
   field,
@@ -131,10 +135,11 @@ const DetailsSection = ({
   editing?: AttendeeDetailEditing | undefined;
   className?: string;
 }) => {
+  const t = useTranslation();
   const reduceMotion = useReducedMotion();
   return (
     <section className={cn("w-full min-w-0", className)}>
-      <BlockHeader title="Attendee details" />
+      <BlockHeader title={t("attendees.detail.page.detailsTitle")} />
       <Surface>
         {data.details.map((field) => (
           <DetailRow key={field.key} field={field} editing={editing} />
@@ -182,8 +187,10 @@ const DetailsSection = ({
             />
             <span>
               {expanded
-                ? "Show fewer fields"
-                : `Show ${data.detailsOverflow.length} more fields`}
+                ? t("attendees.detail.page.showFewerFields")
+                : t("attendees.detail.page.showMoreFields", {
+                    count: data.detailsOverflow.length,
+                  })}
             </span>
           </Button>
         ) : null}
@@ -233,6 +240,7 @@ const AssignedItemsSection = ({
   itemEditing?: AttendeeDetailItemEditing | undefined;
   className?: string;
 }) => {
+  const t = useTranslation();
   const groups = data.assignedItems;
   const isEmpty = groups.length === 0;
   // Show the button in Storybook (no context) and when permitted.
@@ -242,7 +250,7 @@ const AssignedItemsSection = ({
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
-        title="Assigned items"
+        title={t("attendees.items.sectionTitle")}
         count={data.assignedItemsTotal || undefined}
         action={
           isEmpty || !showAssign ? undefined : (
@@ -252,8 +260,8 @@ const AssignedItemsSection = ({
       />
       {isEmpty ? (
         <EmptyState
-          label="No assigned items"
-          actionLabel="Assign item"
+          label={t("attendees.detail.page.itemsEmpty")}
+          actionLabel={t("attendees.items.assignItem")}
           onAction={showAssign ? assigning?.onAssign : undefined}
         />
       ) : (
@@ -262,7 +270,9 @@ const AssignedItemsSection = ({
           itemEditing={itemEditing}
           footer={
             capped ? (
-              <SecLink onClick={onViewAllItems}>View all items</SecLink>
+              <SecLink onClick={onViewAllItems}>
+                {t("attendees.detail.page.viewAllItems")}
+              </SecLink>
             ) : null
           }
         />
@@ -307,14 +317,15 @@ const LatestRemarksSection = ({
   onViewAllNotes: () => void;
   className?: string;
 }) => {
+  const t = useTranslation();
   const remarks = latestNotes(data.notes);
   return (
     <section className={cn("w-full min-w-0", className)}>
-      <BlockHeader title="Latest remarks" />
+      <BlockHeader title={t("attendees.detail.page.latestRemarksTitle")} />
       {data.notes.length === 0 ? (
         <EmptyState
-          label="No remarks"
-          actionLabel="Add remark"
+          label={t("attendees.remarks.countNone")}
+          actionLabel={t("attendees.remarks.add")}
           onAction={onAddNote}
         />
       ) : (
@@ -326,13 +337,17 @@ const LatestRemarksSection = ({
             className="flex h-auto w-full justify-start gap-2 rounded-none border-border-1 border-b px-3.5 py-3 text-left hover:bg-hover"
           >
             <LockIcon className="size-3.5 text-text-4" aria-hidden="true" />
-            <span className="text-text-4 text-xs">Add a remark…</span>
+            <span className="text-text-4 text-xs">
+              {t("attendees.detail.page.addRemarkInline")}
+            </span>
           </Button>
           {remarks.map((remark) => (
             <RemarkRow key={remark.id} remark={remark} />
           ))}
           {hasMoreNotes(data.notes.length) ? (
-            <SecLink onClick={onViewAllNotes}>View all remarks</SecLink>
+            <SecLink onClick={onViewAllNotes}>
+              {t("attendees.detail.page.viewAllRemarks")}
+            </SecLink>
           ) : null}
         </Surface>
       )}
@@ -346,33 +361,36 @@ const SummarySection = ({
 }: {
   data: AttendeeDetailData;
   className?: string;
-}) => (
-  <section className={cn("w-full min-w-0", className)}>
-    <BlockHeader title="Record summary" />
-    <Surface className="py-1">
-      {data.summary.map((row) => (
-        <div
-          key={row.key}
-          className="grid grid-cols-[auto_1fr] items-center gap-2.5 px-3.5 py-2 text-xxs [&+&]:border-border-1 [&+&]:border-t"
-        >
-          <span className="text-text-3">{row.key}</span>
-          {row.status ? (
-            <span className="inline-flex justify-self-end items-center gap-1.5 font-medium text-foreground">
-              <span
-                className={cn("size-2 rounded-full", STATUS_DOT[row.status])}
-              />
-              {row.value}
-            </span>
-          ) : (
-            <span className="truncate text-right font-medium text-foreground tabular-nums">
-              {row.value}
-            </span>
-          )}
-        </div>
-      ))}
-    </Surface>
-  </section>
-);
+}) => {
+  const t = useTranslation();
+  return (
+    <section className={cn("w-full min-w-0", className)}>
+      <BlockHeader title={t("attendees.detail.page.summaryTitle")} />
+      <Surface className="py-1">
+        {data.summary.map((row) => (
+          <div
+            key={row.key}
+            className="grid grid-cols-[auto_1fr] items-center gap-2.5 px-3.5 py-2 text-xxs [&+&]:border-border-1 [&+&]:border-t"
+          >
+            <span className="text-text-3">{row.key}</span>
+            {row.status ? (
+              <span className="inline-flex justify-self-end items-center gap-1.5 font-medium text-foreground">
+                <span
+                  className={cn("size-2 rounded-full", STATUS_DOT[row.status])}
+                />
+                {row.value}
+              </span>
+            ) : (
+              <span className="truncate text-right font-medium text-foreground tabular-nums">
+                {row.value}
+              </span>
+            )}
+          </div>
+        ))}
+      </Surface>
+    </section>
+  );
+};
 
 const RelatedSection = ({
   data,
@@ -383,26 +401,27 @@ const RelatedSection = ({
   relatedEditing?: AttendeeDetailRelatedEditing | undefined;
   className?: string;
 }) => {
+  const t = useTranslation();
   const isEmpty = data.related.length === 0;
   // Show the Add button in Storybook (no context) and when permitted.
   const showAdd = !relatedEditing || relatedEditing.canManage;
   const addButton = (
     <Button size="xs" variant="outline" onClick={relatedEditing?.onAdd}>
       <UserPlusIcon className="size-3" aria-hidden="true" />
-      Add
+      {t("attendees.detail.page.addRelated")}
     </Button>
   );
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
-        title="Related attendees"
+        title={t("attendees.overview.relatedTitle")}
         count={data.related.length || undefined}
         action={isEmpty || !showAdd ? undefined : addButton}
       />
       {isEmpty ? (
         <EmptyState
-          label="No related attendees"
-          actionLabel="Add"
+          label={t("attendees.related.emptyTitle")}
+          actionLabel={t("attendees.detail.page.addRelated")}
           icon="user-plus"
           onAction={showAdd ? relatedEditing?.onAdd : undefined}
         />
@@ -432,7 +451,9 @@ const RelatedSection = ({
                         size="icon"
                         className="size-6 text-text-3 hover:text-foreground"
                         disabled={relatedEditing.busyId === related.id}
-                        aria-label={`Manage ${related.name}`}
+                        aria-label={t("attendees.related.manageAria", {
+                          name: related.name,
+                        })}
                       />
                     }
                   >
@@ -446,14 +467,14 @@ const RelatedSection = ({
                       onClick={() => relatedEditing.onEdit(related)}
                     >
                       <PencilIcon className="size-3.5" aria-hidden="true" />
-                      Edit
+                      {t("attendees.related.edit")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       variant="destructive"
                       onClick={() => relatedEditing.onRemove(related)}
                     >
                       <Trash2Icon className="size-3.5" aria-hidden="true" />
-                      Remove
+                      {t("attendees.related.remove")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -485,12 +506,13 @@ const LatestHistorySection = ({
   workspaceSlug: string;
   className?: string;
 }) => {
+  const t = useTranslation();
   const entries = latestHistory(data.history);
   if (entries.length === 0) return null;
 
   return (
     <section className={cn("w-full min-w-0", className)}>
-      <BlockHeader title="Latest history" />
+      <BlockHeader title={t("attendees.detail.page.latestHistoryTitle")} />
       <Surface>
         {/* Same shared activity rows as the History tab / Workspace Activity,
             at the `compact` density: card-sized rows with an actor-only second
@@ -502,7 +524,9 @@ const LatestHistorySection = ({
           density="compact"
         />
         {hasMoreHistory(historyTotal) ? (
-          <SecLink onClick={onViewAllHistory}>View full history</SecLink>
+          <SecLink onClick={onViewAllHistory}>
+            {t("attendees.detail.page.viewFullHistory")}
+          </SecLink>
         ) : null}
       </Surface>
     </section>
@@ -593,6 +617,7 @@ export const AttendeeDetailItemsPanel = ({
   assigning?: AttendeeDetailAssigning | undefined;
   itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => {
+  const t = useTranslation();
   const [filter, setFilter] = useState<AttendeeItemFilter>(DEFAULT_ITEM_FILTER);
   const options = useMemo(
     () => getAssignedItemFilterOptions(data.assignedItems),
@@ -613,7 +638,7 @@ export const AttendeeDetailItemsPanel = ({
     <div className="mt-6">
       <section className="w-full min-w-0">
         <BlockHeader
-          title="Assigned items"
+          title={t("attendees.items.sectionTitle")}
           count={data.assignedItemsTotal || undefined}
           action={
             noItems || !showAssign ? undefined : (
@@ -623,8 +648,8 @@ export const AttendeeDetailItemsPanel = ({
         />
         {noItems ? (
           <EmptyState
-            label="No assigned items"
-            actionLabel="Assign item"
+            label={t("attendees.detail.page.itemsEmpty")}
+            actionLabel={t("attendees.items.assignItem")}
             onAction={showAssign ? assigning?.onAssign : undefined}
           />
         ) : (
@@ -637,14 +662,17 @@ export const AttendeeDetailItemsPanel = ({
             {filtered.length === 0 ? (
               <Surface>
                 <div className="px-3.5 py-6 text-center text-text-3 text-xs">
-                  No items match these filters.
+                  {t("attendees.detail.page.itemsFilterEmpty")}
                 </div>
               </Surface>
             ) : (
               <>
                 <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-                  {summary.total} assigned · {summary.approved} approved ·{" "}
-                  {summary.pending} pending
+                  {t("attendees.detail.page.itemsSummary", {
+                    total: summary.total,
+                    approved: summary.approved,
+                    pending: summary.pending,
+                  })}
                 </div>
                 <AssignedItemRowList
                   groups={filtered}
@@ -668,45 +696,50 @@ export const AttendeeDetailHistoryPanel = ({
   data: AttendeeDetailData;
   historyPaging?: AttendeeDetailHistoryPaging | undefined;
   workspaceSlug: string;
-}) => (
-  <div className="mt-6">
-    {data.history.length === 0 ? (
-      <section>
-        <BlockHeader title="History" />
-        <Surface>
-          <div className="px-3.5 py-6 text-center text-text-3 text-xs">
-            No history yet.
-          </div>
-        </Surface>
-      </section>
-    ) : (
-      <section>
-        <BlockHeader title="History" />
-        {/* Same date-grouped activity feed as the Workspace Activity page, at
+}) => {
+  const t = useTranslation();
+  return (
+    <div className="mt-6">
+      {data.history.length === 0 ? (
+        <section>
+          <BlockHeader title={t("attendees.detail.page.historyTitle")} />
+          <Surface>
+            <div className="px-3.5 py-6 text-center text-text-3 text-xs">
+              {t("attendees.detail.page.historyEmpty")}
+            </div>
+          </Surface>
+        </section>
+      ) : (
+        <section>
+          <BlockHeader title={t("attendees.detail.page.historyTitle")} />
+          {/* Same date-grouped activity feed as the Workspace Activity page, at
             the `scoped` density: smaller rows for a feed already scoped to this
             attendee/event (the density default hides the redundant per-row
             attendee + event chips). */}
-        <ActivityTimeline
-          groups={groupActivityByPeriod(data.history, new Date())}
-          actorOptionsById={EMPTY_ACTOR_OPTIONS}
-          formatContext={{}}
-          workspaceSlug={workspaceSlug}
-          density="scoped"
-        />
-        {historyPaging?.hasNextPage ? (
-          <div className="mt-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={historyPaging.loadingMore}
-              onClick={historyPaging.onLoadMore}
-            >
-              {historyPaging.loadingMore ? "Loading…" : "Load more"}
-            </Button>
-          </div>
-        ) : null}
-      </section>
-    )}
-  </div>
-);
+          <ActivityTimeline
+            groups={groupActivityByPeriod(data.history, new Date())}
+            actorOptionsById={EMPTY_ACTOR_OPTIONS}
+            formatContext={{}}
+            workspaceSlug={workspaceSlug}
+            density="scoped"
+          />
+          {historyPaging?.hasNextPage ? (
+            <div className="mt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={historyPaging.loadingMore}
+                onClick={historyPaging.onLoadMore}
+              >
+                {historyPaging.loadingMore
+                  ? t("attendees.detail.page.loadingMore")
+                  : t("attendees.activity.loadMore")}
+              </Button>
+            </div>
+          ) : null}
+        </section>
+      )}
+    </div>
+  );
+};

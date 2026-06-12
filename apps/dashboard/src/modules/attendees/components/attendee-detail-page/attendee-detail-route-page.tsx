@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { useSidebar } from "@runsheet/ui/components/ui/sidebar";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -73,6 +74,7 @@ export const AttendeeDetailRoutePage = ({
   tab,
   search,
 }: AttendeeDetailRoutePageProps) => {
+  const t = useTranslation();
   const navigate = useNavigate();
   const { setOpenMobile } = useSidebar();
   const { event } = useActiveEvent();
@@ -132,8 +134,10 @@ export const AttendeeDetailRoutePage = ({
     () => ({
       backLabel:
         guestlistSlug === ALL_GUESTLISTS_SLUG
-          ? "Back to attendees"
-          : `Back to ${toTitle(guestlistSlug)}`,
+          ? t("attendees.detail.page.backToAttendees")
+          : t("attendees.detail.page.backToList", {
+              name: toTitle(guestlistSlug),
+            }),
       onBack: () => {
         void navigate({
           to: ATTENDEES_LIST_TO,
@@ -142,31 +146,35 @@ export const AttendeeDetailRoutePage = ({
         });
       },
     }),
-    [navigate, workspaceSlug, eventSlug, guestlistSlug, search],
+    [t, navigate, workspaceSlug, eventSlug, guestlistSlug, search],
   );
 
   if (model.accessDenied) {
     return (
       <AttendeeDetailMessage
-        title="No access"
-        description="You do not have permission to view this attendee."
+        title={t("attendees.detail.page.accessDeniedTitle")}
+        description={t("attendees.detail.page.accessDeniedDescription")}
         backLabel={listContext.backLabel}
         onBack={listContext.onBack}
       />
     );
   }
   if (model.loading) {
-    return <AttendeeDetailSkeleton backLabel={listContext.backLabel} />;
+    return <AttendeeDetailSkeleton />;
   }
   const data = model.data;
   if (!data || model.notFound || model.error) {
     return (
       <AttendeeDetailMessage
-        title={model.error ? "Could not load attendee" : "Attendee not found"}
+        title={
+          model.error
+            ? t("attendees.detail.errorTitle")
+            : t("attendees.detail.notFoundTitle")
+        }
         description={
           model.error
-            ? "Something went wrong loading this attendee. Please try again."
-            : "This attendee may have been removed, or the link is invalid."
+            ? t("attendees.detail.page.errorDescription")
+            : t("attendees.detail.notFoundDescription")
         }
         backLabel={listContext.backLabel}
         onBack={listContext.onBack}

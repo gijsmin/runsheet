@@ -39,9 +39,9 @@ export const ActivityRow = ({
    * attendee. Defaults from `density` (scoped/compact hide it); pass `false` to
    * force the chip on.
    */
-  hideAttendeeBadge?: boolean;
+  hideAttendeeBadge?: boolean | undefined;
   /** Hides the per-row event chip when the feed is already scoped to one event. */
-  hideEventBadge?: boolean;
+  hideEventBadge?: boolean | undefined;
   row: ActivityRowForDisplay;
   workspaceSlug: string;
 }) => {

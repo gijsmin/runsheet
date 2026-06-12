@@ -49,67 +49,70 @@ export const AttendeeDetailContextBar = ({
 }: {
   listContext: AttendeeDetailListContext;
   onMenu?: (() => void) | undefined;
-}) => (
-  <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-lg:border-border-2 max-lg:bg-card max-lg:px-3.5 max-lg:py-2">
-    <Button
-      type="button"
-      onClick={onMenu}
-      aria-label="Open menu"
-      variant="ghost"
-      size="icon-sm"
-      className="hidden text-text-2 max-lg:inline-flex"
-    >
-      <MenuIcon className="size-4" aria-hidden="true" />
-    </Button>
-    <Button
-      type="button"
-      onClick={listContext.onBack}
-      variant="outline"
-      size="xs"
-      className="h-7 rounded-full bg-card pr-3 pl-2 font-medium text-foreground text-xxs"
-    >
-      <ArrowLeftIcon className="size-3.5 text-text-3" aria-hidden="true" />
-      {listContext.backLabel}
-    </Button>
-    <div className="flex-1" />
-    {listContext.position ? (
-      <div className="inline-flex items-center gap-1.5">
-        <span className="px-1 text-text-3 text-xxs tabular-nums whitespace-nowrap">
-          <b className="font-medium text-foreground">
-            {listContext.position.index}
-          </b>{" "}
-          of {listContext.position.total}
-          {listContext.position.suffix ? (
-            <span className="max-lg:hidden">
-              {" "}
-              {listContext.position.suffix}
-            </span>
-          ) : null}
-        </span>
-        <Button
-          type="button"
-          onClick={listContext.onPrevious}
-          aria-label="Previous attendee"
-          variant="outline"
-          size="icon-xs"
-          className="bg-card text-text-2"
-        >
-          <ChevronRightIcon className="size-3.5 rotate-180" aria-hidden />
-        </Button>
-        <Button
-          type="button"
-          onClick={listContext.onNext}
-          aria-label="Next attendee"
-          variant="outline"
-          size="icon-xs"
-          className="bg-card text-text-2"
-        >
-          <ChevronRightIcon className="size-3.5" aria-hidden />
-        </Button>
-      </div>
-    ) : null}
-  </div>
-);
+}) => {
+  const t = useTranslation();
+  return (
+    <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2 max-lg:border-border-2 max-lg:bg-card max-lg:px-3.5 max-lg:py-2">
+      <Button
+        type="button"
+        onClick={onMenu}
+        aria-label={t("attendees.detail.page.openMenu")}
+        variant="ghost"
+        size="icon-sm"
+        className="hidden text-text-2 max-lg:inline-flex"
+      >
+        <MenuIcon className="size-4" aria-hidden="true" />
+      </Button>
+      <Button
+        type="button"
+        onClick={listContext.onBack}
+        variant="outline"
+        size="xs"
+        className="h-7 rounded-full bg-card pr-3 pl-2 font-medium text-foreground text-xxs"
+      >
+        <ArrowLeftIcon className="size-3.5 text-text-3" aria-hidden="true" />
+        {listContext.backLabel}
+      </Button>
+      <div className="flex-1" />
+      {listContext.position ? (
+        <div className="inline-flex items-center gap-1.5">
+          <span className="px-1 text-text-3 text-xxs tabular-nums whitespace-nowrap">
+            <b className="font-medium text-foreground">
+              {listContext.position.index}
+            </b>{" "}
+            of {listContext.position.total}
+            {listContext.position.suffix ? (
+              <span className="max-lg:hidden">
+                {" "}
+                {listContext.position.suffix}
+              </span>
+            ) : null}
+          </span>
+          <Button
+            type="button"
+            onClick={listContext.onPrevious}
+            aria-label={t("attendees.detail.page.previousAttendee")}
+            variant="outline"
+            size="icon-xs"
+            className="bg-card text-text-2"
+          >
+            <ChevronRightIcon className="size-3.5 rotate-180" aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            onClick={listContext.onNext}
+            aria-label={t("attendees.detail.page.nextAttendee")}
+            variant="outline"
+            size="icon-xs"
+            className="bg-card text-text-2"
+          >
+            <ChevronRightIcon className="size-3.5" aria-hidden />
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 const EditableName = ({
   name,
@@ -184,10 +187,16 @@ const DecisionButtons = ({
           size="sm"
           className={fill}
           disabled={busy}
-          onClick={() => run("approve", editing.onApprove, "Attendee approved")}
+          onClick={() =>
+            run(
+              "approve",
+              editing.onApprove,
+              t("attendees.actionBar.approveSuccess"),
+            )
+          }
         >
           <CheckIcon className="size-3.5" aria-hidden="true" />
-          Approve
+          {t("attendees.actionBar.approve")}
         </Button>
       ) : null}
       {editing.canDecline ? (
@@ -196,10 +205,16 @@ const DecisionButtons = ({
           size="sm"
           className={fill}
           disabled={busy}
-          onClick={() => run("decline", editing.onDecline, "Attendee declined")}
+          onClick={() =>
+            run(
+              "decline",
+              editing.onDecline,
+              t("attendees.actionBar.declineSuccess"),
+            )
+          }
         >
           <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
-          Decline
+          {t("attendees.actionBar.decline")}
         </Button>
       ) : null}
     </>
@@ -213,6 +228,7 @@ export const AttendeeDetailHeader = ({
   attendee: AttendeeDetailData["attendee"];
   editing?: AttendeeDetailEditing | undefined;
 }) => {
+  const t = useTranslation();
   const canEdit = editing?.canEditFields ?? false;
   return (
     <header className="flex items-start gap-3.5">
@@ -264,19 +280,23 @@ export const AttendeeDetailHeader = ({
           <>
             <Button variant="default" size="sm">
               <CheckIcon className="size-3.5" aria-hidden="true" />
-              Approve
+              {t("attendees.actionBar.approve")}
             </Button>
             <Button variant="outline" size="sm">
               <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
-              Decline
+              {t("attendees.actionBar.decline")}
             </Button>
           </>
         )}
         <Button variant="outline" size="sm">
           <PlusIcon className="size-3.5 text-text-3" aria-hidden="true" />
-          Assign item
+          {t("attendees.items.assignItem")}
         </Button>
-        <Button variant="outline" size="icon-sm" aria-label="More">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label={t("attendees.detail.actionsMenu")}
+        >
           <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
         </Button>
       </div>
@@ -290,30 +310,37 @@ export const AttendeeDetailMobileActions = ({
 }: {
   editing?: AttendeeDetailEditing | undefined;
   status: LifecycleTone;
-}) => (
-  <div
-    className="hidden shrink-0 items-center gap-2 border-border-2 border-t bg-card px-3.5 py-2.5 max-lg:flex"
-    style={{
-      // Keep the sticky mobile actions clear of the iOS home indicator.
-      paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))",
-    }}
-  >
-    {editing ? (
-      <DecisionButtons editing={editing} status={status} variant="mobile" />
-    ) : (
-      <>
-        <Button variant="default" size="sm" className="flex-1">
-          <CheckIcon className="size-3.5" aria-hidden="true" />
-          Approve
-        </Button>
-        <Button variant="outline" size="sm" className="flex-1">
-          <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
-          Decline
-        </Button>
-      </>
-    )}
-    <Button variant="outline" size="icon-sm" aria-label="More">
-      <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
-    </Button>
-  </div>
-);
+}) => {
+  const t = useTranslation();
+  return (
+    <div
+      className="hidden shrink-0 items-center gap-2 border-border-2 border-t bg-card px-3.5 py-2.5 max-lg:flex"
+      style={{
+        // Keep the sticky mobile actions clear of the iOS home indicator.
+        paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      {editing ? (
+        <DecisionButtons editing={editing} status={status} variant="mobile" />
+      ) : (
+        <>
+          <Button variant="default" size="sm" className="flex-1">
+            <CheckIcon className="size-3.5" aria-hidden="true" />
+            {t("attendees.actionBar.approve")}
+          </Button>
+          <Button variant="outline" size="sm" className="flex-1">
+            <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
+            {t("attendees.actionBar.decline")}
+          </Button>
+        </>
+      )}
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={t("attendees.detail.actionsMenu")}
+      >
+        <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
+      </Button>
+    </div>
+  );
+};

@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -41,38 +42,37 @@ const Pulse = ({ className }: { className: string }) => (
 );
 
 /** Muted skeleton shown while the attendee record resolves. */
-export const AttendeeDetailSkeleton = ({
-  backLabel,
-}: {
-  backLabel: string;
-}) => (
-  <Frame>
-    <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2">
-      <Pulse className="h-7 w-28 rounded-full" />
-      <div className="flex-1" />
-      <Pulse className="h-6 w-28" />
-    </div>
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted">
-      <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-lg:px-4 max-lg:pt-5">
-        <span className="sr-only">Loading {backLabel}</span>
-        <Pulse className="h-7 w-56" />
-        <Pulse className="mt-3 h-4 w-40" />
-        <div className="mt-7 grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-xl:grid-cols-1">
-          <div className="flex flex-col gap-3">
-            {[0, 1, 2, 3, 4, 5].map((row) => (
-              <Pulse key={row} className="h-9 w-full" />
-            ))}
-          </div>
-          <div className="flex flex-col gap-3">
-            {[0, 1, 2].map((row) => (
-              <Pulse key={row} className="h-16 w-full" />
-            ))}
+export const AttendeeDetailSkeleton = () => {
+  const t = useTranslation();
+  return (
+    <Frame>
+      <div className="flex items-center gap-2 border-border-1 border-b bg-muted px-4 py-2">
+        <Pulse className="h-7 w-28 rounded-full" />
+        <div className="flex-1" />
+        <Pulse className="h-6 w-28" />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted">
+        <div className="mx-auto max-w-280 px-8 pt-6.5 pb-22.5 max-lg:px-4 max-lg:pt-5">
+          <span className="sr-only">{t("attendees.detail.loading")}</span>
+          <Pulse className="h-7 w-56" />
+          <Pulse className="mt-3 h-4 w-40" />
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-xl:grid-cols-1">
+            <div className="flex flex-col gap-3">
+              {[0, 1, 2, 3, 4, 5].map((row) => (
+                <Pulse key={row} className="h-9 w-full" />
+              ))}
+            </div>
+            <div className="flex flex-col gap-3">
+              {[0, 1, 2].map((row) => (
+                <Pulse key={row} className="h-16 w-full" />
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </Frame>
-);
+    </Frame>
+  );
+};
 
 /** Small centered message for not-found / error / access-limited states. */
 export const AttendeeDetailMessage = ({

@@ -15,7 +15,7 @@ export type UpdateAttendeeRemarkInput = VariablesOf<
 
 /**
  * Attendee Remarks-tab mutations. Each returns the updated `Attendee` (so the
- * drawer's remarks collection patches in place) and throws an `AppError` on
+ * detail page's remarks collection patches in place) and throws an `AppError` on
  * failure; the consuming surface maps it to `toast.error`.
  */
 export const useAttendeeRemarkMutations = () => {

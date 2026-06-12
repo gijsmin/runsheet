@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { FieldValue } from "@/modules/attendees/lib/attendee-form-model";
-import { relationTypeLabelKey } from "@/modules/attendees/lib/relation-type";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 import { mapAttendeeDetailToViewModel } from "./attendee-detail-view-model";
 
-// Deterministic, init-free i18n: statusLabel returns the key.
-vi.mock("@runsheet/i18n", () => ({ translate: (key: string) => key }));
+// Uses the real `@runsheet/i18n` dictionary (en) so the mapper's translated
+// labels (summary rows, custom-field display, relation labels) resolve to their
+// user-facing English, matching what the page renders.
 
 const field = (over: Partial<CustomFieldRecord>): CustomFieldRecord =>
   ({
@@ -344,8 +344,8 @@ describe("mapAttendeeDetailToViewModel", () => {
     });
     expect(result.related[0]).toMatchObject({
       relationType: "plus_one",
-      // translate is mocked to echo its key, so the label is the i18n key.
-      relation: relationTypeLabelKey("plus_one"),
+      // Known relation key → humanized to its i18n label, kept editable.
+      relation: "Plus-one",
     });
   });
 
@@ -444,7 +444,7 @@ describe("mapAttendeeDetailToViewModel", () => {
     });
   });
 
-  it("leaves history empty (activity mapping is a follow-up)", () => {
+  it("leaves history empty (injected by the page-model hook)", () => {
     expect(vm.history).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useState } from "react";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
@@ -34,6 +35,7 @@ export const AssignedItemExpandedEditor = ({
   editing: AttendeeDetailItemEditing;
   onClose: () => void;
 }) => {
+  const t = useTranslation();
   const busy = editing.busyGroupKey === group.groupKey;
   // Staged quantity per allocation key (existing + new), and the staged new dates.
   const [drafts, setDrafts] = useState<ReadonlyMap<string, number>>(
@@ -196,7 +198,7 @@ export const AssignedItemExpandedEditor = ({
                   disabled={busy}
                   onClick={cancel}
                 >
-                  Cancel
+                  {t("attendees.items.cancel")}
                 </Button>
                 <Button
                   type="button"
@@ -206,7 +208,7 @@ export const AssignedItemExpandedEditor = ({
                     void save();
                   }}
                 >
-                  Save changes
+                  {t("attendees.items.saveChanges")}
                 </Button>
               </>
             ) : (
@@ -216,7 +218,7 @@ export const AssignedItemExpandedEditor = ({
                 size="sm"
                 onClick={onClose}
               >
-                Done
+                {t("attendees.items.done")}
               </Button>
             )}
           </div>

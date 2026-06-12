@@ -239,8 +239,8 @@ const statusLabel = (status: string): string => {
 /* --------------------------------------------------------------- Sub-mappers */
 
 const CUSTOM_FIELD_DISPLAY_LABELS = {
-  checkboxYes: "Yes",
-  multiSelectSeparator: ", ",
+  checkboxYes: translate("attendees.fields.checkboxYes"),
+  multiSelectSeparator: translate("attendees.overview.multiSelectSeparator"),
 };
 
 /**
@@ -277,7 +277,8 @@ const mapRelated = (record: AttendeeDetailRecord): RelatedAttendee[] =>
       relationType,
       relation: relationType
         ? translate(relationTypeLabelKey(relationType) as TranslationKey)
-        : (link.relationType ?? "Related"),
+        : (link.relationType ??
+          translate("attendees.detail.page.relationFallback")),
       meta: [link.attendee.guestlist.name, statusLabel(link.attendee.status)],
     };
   });
@@ -310,23 +311,39 @@ const mapSummary = (
   notesCount: number,
 ): SummaryRow[] => [
   {
-    key: "Status",
+    key: translate("attendees.detail.page.summaryStatus"),
     value: statusLabel(record.status),
     status: lifecycleFromStatus(record.status),
   },
-  { key: "List", value: record.guestlist.name },
-  { key: "Submitted", value: shortDate(record.createdAt, timeZone) },
-  { key: "Last updated", value: shortDateTime(record.updatedAt, timeZone) },
-  { key: "Assigned items", value: String(assignedCount) },
-  { key: "Remarks", value: String(notesCount) },
+  {
+    key: translate("attendees.detail.page.summaryList"),
+    value: record.guestlist.name,
+  },
+  {
+    key: translate("attendees.detail.page.summarySubmitted"),
+    value: shortDate(record.createdAt, timeZone),
+  },
+  {
+    key: translate("attendees.detail.page.summaryLastUpdated"),
+    value: shortDateTime(record.updatedAt, timeZone),
+  },
+  {
+    key: translate("attendees.detail.page.summaryAssignedItems"),
+    value: String(assignedCount),
+  },
+  {
+    key: translate("attendees.detail.page.summaryRemarks"),
+    value: String(notesCount),
+  },
 ];
 
 /* ------------------------------------------------------------- Top-level map */
 
 /**
  * Maps a real `AttendeeDetailRecord` to the page view model. Pure — no hooks —
- * so it is unit-tested directly. History is intentionally empty (the activity
- * feed → timeline mapping is a follow-up); every other section is real.
+ * so it is unit-tested directly. `history` is left empty here and injected by
+ * the page-model hook from the real activity feed (the record itself carries no
+ * activity); every other section is real.
  */
 export const mapAttendeeDetailToViewModel = ({
   record,

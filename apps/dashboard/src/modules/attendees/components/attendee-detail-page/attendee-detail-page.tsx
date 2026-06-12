@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { useState } from "react";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 import type {
@@ -89,6 +90,7 @@ export const AttendeeDetailPage = ({
   workspaceSlug = "",
   defaultFieldsExpanded = true,
 }: AttendeeDetailPageProps) => {
+  const t = useTranslation();
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
   const [expanded, setExpanded] = useState(defaultFieldsExpanded);
 
@@ -99,12 +101,20 @@ export const AttendeeDetailPage = ({
   };
 
   const tabs: AttendeeDetailTabDescriptor[] = [
-    { id: "overview", label: "Overview" },
+    { id: "overview", label: t("attendees.detail.tabs.overview") },
     // Total ACTIVE assigned copies, not the grouped row count.
-    { id: "items", label: "Items", count: data.assignedItemsTotal },
+    {
+      id: "items",
+      label: t("attendees.detail.tabs.items"),
+      count: data.assignedItemsTotal,
+    },
     // Tab id + URL segment stay "notes" (backward-compat); the UI label is "Remarks".
-    { id: "notes", label: "Remarks", count: data.notes.length },
-    { id: "history", label: "History" },
+    {
+      id: "notes",
+      label: t("attendees.detail.tabs.remarks"),
+      count: data.notes.length,
+    },
+    { id: "history", label: t("attendees.detail.tabs.history") },
   ];
 
   return (

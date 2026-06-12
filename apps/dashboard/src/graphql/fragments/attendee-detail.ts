@@ -6,7 +6,8 @@ import { graphql } from "@/lib/graphql";
  * Full attendee detail for the dedicated detail page. Composes the list-item
  * identity fields so a normalized cache update from any `Attendee!` mutation
  * also refreshes the matching list row. Sub-record collections are loaded by
- * `AttendeeQuery`; activity/history mapping is still a follow-up.
+ * `AttendeeQuery`; the History tab is loaded separately via
+ * `AttendeeActivityQuery`.
  */
 export const AttendeeDetailFragment = graphql(
   `
