@@ -48,12 +48,13 @@ export const AssignedItemAddDateDropdown = ({
           type="button"
           variant="ghost"
           size="sm"
+          className="text-text-2"
           disabled={disabled}
           aria-label="Add date(s)"
         />
       }
     >
-      <CalendarPlus aria-hidden="true" />
+      <CalendarPlus className="size-3.5" aria-hidden="true" />
       Add date(s)
     </ComboboxTrigger>
     <ComboboxContent aria-label="Add date(s)">

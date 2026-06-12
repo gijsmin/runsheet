@@ -14,12 +14,12 @@ const AllocationStateBadge = ({
 }) => {
   if (removing)
     return (
-      <span className="ml-2 text-[11px] text-status-red-fg">Will remove</span>
+      <span className="shrink-0 text-or text-status-red-fg">Will remove</span>
     );
-  if (isNew) return <span className="ml-2 text-[11px] text-brand">New</span>;
+  if (isNew) return <span className="shrink-0 text-or text-brand">New</span>;
   if (dirty)
     return (
-      <span className="ml-2 text-[11px] text-status-yellow-fg">Unsaved</span>
+      <span className="shrink-0 text-or text-status-yellow-fg">Unsaved</span>
     );
   return null;
 };
@@ -55,28 +55,28 @@ export const AssignedItemAllocationEditor = ({
   const label = allocation.eventDateLabel ?? "Quantity";
   const pending = allocation.pendingCount > 0;
   return (
-    <div className="flex items-center gap-3 border-border-1 border-t px-3 py-2 first:border-t-0">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-border-1 border-t px-3.5 py-1.5 first:border-t-0">
+      <div className="flex min-w-0 flex-1 items-center gap-x-2">
         <span
           className={cn(
-            "font-medium text-[13px]",
+            "truncate font-medium text-xs",
             removing ? "text-text-3 line-through" : "text-text-2",
           )}
         >
           {label}
         </span>
+        {isNew ? null : (
+          <span
+            className={cn(
+              "shrink-0 text-or",
+              pending ? "text-status-yellow-fg" : "text-text-3",
+            )}
+          >
+            {pending ? "Pending" : "Approved"}
+          </span>
+        )}
         <AllocationStateBadge removing={removing} isNew={isNew} dirty={dirty} />
       </div>
-      {isNew ? null : (
-        <span
-          className={cn(
-            "text-[11px]",
-            pending ? "text-status-yellow-fg" : "text-text-3",
-          )}
-        >
-          {pending ? "Pending" : "Approved"}
-        </span>
-      )}
       {canManage ? (
         <QuantityStepper
           value={value}
@@ -84,10 +84,10 @@ export const AssignedItemAllocationEditor = ({
           min={0}
           disabled={disabled}
           size="sm"
-          className="w-[6.5rem]"
+          className="w-[6.5rem] shrink-0"
         />
       ) : (
-        <span className="font-medium text-foreground text-sm tabular-nums">
+        <span className="shrink-0 font-medium text-foreground text-xs tabular-nums">
           {allocation.count}
         </span>
       )}

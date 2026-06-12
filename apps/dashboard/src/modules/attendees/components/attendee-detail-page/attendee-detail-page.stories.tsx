@@ -1297,6 +1297,12 @@ export const ItemsTabFiltering: Story = {
   args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    // Select triggers render their labels (Base UI `items` map), never the raw
+    // value ("all") or the "__all__" sentinel.
+    await expect(canvas.getByText("All statuses")).toBeVisible();
+    await expect(canvas.getByText("All categories")).toBeVisible();
+    await expect(canvas.getByText("All dates")).toBeVisible();
+
     const search = canvas.getByRole("textbox", {
       name: /search assigned items/i,
     });
@@ -1311,6 +1317,34 @@ export const ItemsTabFiltering: Story = {
     await expect(
       await canvas.findByText("No items match these filters."),
     ).toBeVisible();
+  },
+};
+
+/**
+ * Items filter bar on mobile: controls stack full-width (search above the
+ * selects) instead of cramming/wrapping, and the selects still show their
+ * labels. 390px CSS width.
+ */
+export const ItemsTabFilteringMobile: Story = {
+  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText("All statuses")).toBeVisible();
+    await expect(canvas.getByText("All categories")).toBeVisible();
+
+    // The search box spans (near) the full content width → the bar is stacked,
+    // not sharing a row with the selects.
+    const search = canvas.getByRole("textbox", {
+      name: /search assigned items/i,
+    });
+    const content = canvasElement.querySelector<HTMLElement>(
+      '[data-component="AttendeeDetailContent"]',
+    );
+    await expect(content).not.toBeNull();
+    if (!content) return;
+    await expect(search.getBoundingClientRect().width).toBeGreaterThan(
+      content.getBoundingClientRect().width * 0.8,
+    );
   },
 };
 

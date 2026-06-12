@@ -14,7 +14,7 @@ import type {
 
 /**
  * The expanded area below a grouped row — visually part of the same list item
- * (left brand accent + surface bg). One editable line per date allocation, plus
+ * (a recessed muted inset). One editable line per date allocation, plus
  * an Add date(s) control in the footer for the item's still-unallocated valid
  * dates. Edits stage as drafts (quantity changes + newly-added dates); the footer
  * shows Done when clean and Cancel/Save changes when dirty. Save persists every
@@ -127,7 +127,7 @@ export const AssignedItemExpandedEditor = ({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: keydown only adds an Escape shortcut for the focusable editor controls within.
     <div
-      className="border-border-1 border-t border-l-2 border-l-brand bg-surface"
+      className="border-border-1 border-t bg-muted"
       onKeyDown={(event) => {
         if (event.key === "Escape") cancel();
       }}
@@ -167,7 +167,7 @@ export const AssignedItemExpandedEditor = ({
         );
       })}
       {editing.canManage ? (
-        <div className="flex items-center justify-between gap-2 border-border-1 border-t px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-border-1 border-t px-3.5 py-1.5">
           <div className="min-w-0">
             {showAddDate ? (
               <AssignedItemAddDateDropdown
@@ -202,7 +202,12 @@ export const AssignedItemExpandedEditor = ({
                 </Button>
               </>
             ) : (
-              <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onClose}
+              >
                 Done
               </Button>
             )}
