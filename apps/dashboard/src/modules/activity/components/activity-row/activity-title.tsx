@@ -13,14 +13,11 @@ export const ActivityTitle = ({
   density?: ActivityDensity;
 }) => (
   <p
-    className={cn(
-      "min-w-0 truncate text-text-1",
-      activityDensityClasses(density).title,
-    )}
+    className={cn("min-w-0 text-text-1", activityDensityClasses(density).title)}
   >
     {title.prefix ? <span>{title.prefix} </span> : null}
     {title.subject ? (
-      <span className="font-semibold text-foreground underline decoration-border-3 decoration-dotted underline-offset-4">
+      <span className="font-semibold text-foreground underline-offset-4">
         {title.subject}
       </span>
     ) : null}
