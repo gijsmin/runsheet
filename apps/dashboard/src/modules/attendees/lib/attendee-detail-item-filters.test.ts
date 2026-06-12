@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type {
-  AssignedItemAllocation,
-  AssignedItemGroup,
-} from "./attendee-detail-items";
 import {
   type AttendeeItemFilter,
   filterAssignedItemGroups,
   getAssignedItemFilterOptions,
 } from "./attendee-detail-item-filters";
+import type {
+  AssignedItemAllocation,
+  AssignedItemGroup,
+} from "./attendee-detail-items";
 
 const alloc = (
   over: Partial<AssignedItemAllocation> & { allocationKey: string },
