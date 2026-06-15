@@ -21,8 +21,8 @@
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
-    "@inlang/paraglide-js": "^2.18.2",
+    "@inlang/paraglide-js": "^2.19.0",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.9"
   }
 }

@@ -46,7 +46,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
-    "lucide-react": "^1.17.0",
+    "lucide-react": "^1.18.0",
     "motion": "^12.40.0",
     "react-day-picker": "^10.0.1",
     "tailwind-merge": "^3.6.0",
@@ -58,14 +58,14 @@
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
-    "@storybook/react-vite": "10.4.2",
-    "@tailwindcss/vite": "^4.3.0",
+    "@storybook/react-vite": "10.4.5",
+    "@tailwindcss/vite": "^4.3.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "shadcn": "^4.10.0",
-    "storybook": "10.4.2",
-    "tailwindcss": "^4.3.0",
+    "shadcn": "^4.11.0",
+    "storybook": "10.4.5",
+    "tailwindcss": "^4.3.1",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.9"
   }
 }
