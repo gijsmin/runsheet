@@ -45,7 +45,6 @@ import {
   hasMoreNotes,
   latestHistory,
   latestNotes,
-  OVERVIEW_ITEM_GROUP_CAP,
 } from "@/modules/attendees/lib/attendee-detail-overview";
 import { AssignedItemRowList } from "./assigned-item-row-list";
 import type {
@@ -68,6 +67,7 @@ import type {
   Note,
 } from "./attendee-detail-view-model";
 import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
+import { AttendeeOverviewAssignedGroups } from "./attendee-overview-assigned-groups";
 import { EditableDetailRow } from "./editable-detail-row";
 
 /** The attendee feed is already scoped, so actor→member links are unused. */
@@ -225,7 +225,11 @@ const EmptyState = ({
   </Surface>
 );
 
-/** Overview assigned-items preview: capped rows + "View all items" link. */
+/**
+ * Overview assigned-items: a read view grouped by the date each item applies to
+ * (date groups + a trailing General group). Item-first management lives on the
+ * Items tab — a row's "Edit item" jumps there via `onViewAllItems`.
+ */
 const AssignedItemsSection = ({
   data,
   assigning,
@@ -235,7 +239,7 @@ const AssignedItemsSection = ({
 }: {
   data: AttendeeDetailData;
   assigning?: AttendeeDetailAssigning | undefined;
-  /** Jump to the Items tab from the capped "View all items" link. */
+  /** Opens the Items tab (management surface) from a row's "Edit item". */
   onViewAllItems: () => void;
   itemEditing?: AttendeeDetailItemEditing | undefined;
   className?: string;
@@ -245,8 +249,6 @@ const AssignedItemsSection = ({
   const isEmpty = groups.length === 0;
   // Show the button in Storybook (no context) and when permitted.
   const showAssign = !assigning || assigning.canAssign;
-  const capped = groups.length > OVERVIEW_ITEM_GROUP_CAP;
-  const visible = capped ? groups.slice(0, OVERVIEW_ITEM_GROUP_CAP) : groups;
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader
@@ -266,17 +268,16 @@ const AssignedItemsSection = ({
           onAction={showAssign ? assigning?.onAssign : undefined}
         />
       ) : (
-        <AssignedItemRowList
-          groups={visible}
-          itemEditing={itemEditing}
-          footer={
-            capped ? (
-              <SecLink onClick={onViewAllItems}>
-                {t("attendees.detail.page.viewAllItems")}
-              </SecLink>
-            ) : null
-          }
-        />
+        <>
+          <p className="px-0.5 pb-2.5 text-text-3 text-xxs">
+            {t("attendees.items.overviewGroupedHint")}
+          </p>
+          <AttendeeOverviewAssignedGroups
+            groups={groups}
+            itemEditing={itemEditing}
+            onManageItem={onViewAllItems}
+          />
+        </>
       )}
     </section>
   );

@@ -109,6 +109,18 @@ export const attendees = {
       summaryLastUpdated: "Last updated",
       summaryAssignedItems: "Assigned items",
       summaryRemarks: "Remarks",
+      /**
+       * Attendee-date summary: shown only for multi-date events. The header meta
+       * line composes the plural-safe `datesCount`/`showDaysCount` labels; the
+       * Record-summary rows use `summaryOfTotal` ("6 of 17").
+       */
+      summaryAttendingDates: "Attending dates",
+      summaryShowDays: "Show days",
+      summaryOfTotal: "{count} of {total}",
+      datesCount: "{count} date",
+      datesCountPlural: "{count} dates",
+      showDaysCount: "{count} show day",
+      showDaysCountPlural: "{count} show days",
       /** Fallback shown when a related attendee's relation type is unknown. */
       relationFallback: "Related",
       latestRemarksTitle: "Latest remarks",
@@ -420,6 +432,17 @@ export const attendees = {
     declineSuccess: "Items declined.",
     revokeSuccess: "Items revoked.",
     restoreSuccess: "Items restored to pending review.",
+    // --- Overview grouped-by-date read view ---
+    /** Helper line under the Overview "Assigned items" header. */
+    overviewGroupedHint: "Grouped by when each item applies.",
+    /** Group label + right-aligned helper for non-date-specific items. */
+    generalGroup: "General",
+    generalGroupHint: "Not tied to a specific date",
+    /** Muted row line listing the other dates the same item applies to. */
+    alsoOn: "Also on {dates}",
+    /** Overview row overflow — item-whole actions (never per-date). */
+    editItem: "Edit item",
+    removeItem: "Remove item",
     accessLimitedTitle: "You can't view assigned items",
     accessLimitedDescription: "You need item access for this event.",
   },

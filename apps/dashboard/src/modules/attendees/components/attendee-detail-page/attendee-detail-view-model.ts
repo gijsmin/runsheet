@@ -3,6 +3,11 @@ import type { AttendeeRelationType } from "@runsheet/validation";
 import type { ActivityRowForDisplay } from "@/modules/activity/lib/activity-feed";
 import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+import {
+  type AttendeeDateSummary,
+  formatAttendeeDatesMeta,
+  summarizeAttendeeDates,
+} from "@/modules/attendees/lib/attendee-date-summary";
 import { formatCustomFieldDisplay } from "@/modules/attendees/lib/attendee-detail-fields";
 import {
   pickLatestIso,
@@ -121,6 +126,8 @@ export type AttendeeDetailData = {
     email: string;
     status: LifecycleTone;
     statusLabel: string;
+    /** Header meta line, e.g. "6 dates · 2 show days" — absent for single-date events. */
+    datesSummaryLabel?: string | undefined;
   };
   /** Always-visible detail fields. */
   details: DetailField[];
@@ -200,7 +207,12 @@ type ViewerLike = {
 
 export type AttendeeDetailViewModelInput = {
   record: AttendeeDetailRecord;
-  event: { name: string; timezone: string };
+  event: {
+    name: string;
+    timezone: string;
+    /** Every date on the event — the denominator for "attending dates / show days". */
+    dates: readonly { isShowDay: boolean }[];
+  };
   viewer: ViewerLike;
   /** The attendee's guestlist active custom fields (sorted) — drives the detail rows. */
   activeFields: readonly CustomFieldRecord[];
@@ -323,12 +335,17 @@ const itemsUnitsText = (assigned: AssignedItemsSummary): string => {
   return `${translate(items.key, items.params)} · ${translate(units.key, units.params)}`;
 };
 
+/** "6 of 17" — attending count over the event total. */
+const ofTotalText = (count: number, total: number): string =>
+  translate("attendees.detail.page.summaryOfTotal", { count, total });
+
 const mapSummary = (
   record: AttendeeDetailRecord,
   timeZone: string,
   assigned: AssignedItemsSummary,
   notesCount: number,
   lastUpdatedAt: string,
+  dateSummary: AttendeeDateSummary,
 ): SummaryRow[] => [
   {
     key: translate("attendees.detail.page.summaryStatus"),
@@ -339,6 +356,30 @@ const mapSummary = (
     key: translate("attendees.detail.page.summaryList"),
     value: record.guestlist.name,
   },
+  // Attendee-date rows — only meaningful for multi-date events (and show days
+  // only when the event actually has any).
+  ...(dateSummary.totalDates > 1
+    ? [
+        {
+          key: translate("attendees.detail.page.summaryAttendingDates"),
+          value: ofTotalText(
+            dateSummary.attendingDates,
+            dateSummary.totalDates,
+          ),
+        },
+      ]
+    : []),
+  ...(dateSummary.totalShowDays > 0
+    ? [
+        {
+          key: translate("attendees.detail.page.summaryShowDays"),
+          value: ofTotalText(
+            dateSummary.attendingShowDays,
+            dateSummary.totalShowDays,
+          ),
+        },
+      ]
+    : []),
   {
     key: translate("attendees.detail.page.summarySubmitted"),
     value: shortDate(record.createdAt, timeZone),
@@ -378,6 +419,7 @@ export const mapAttendeeDetailToViewModel = ({
   const assignedItemsSummary = summarizeAttendeeDetailItems(assignedItems);
   const notes = mapNotes(record, tz);
   const lastUpdatedAt = pickLatestIso(record.updatedAt, latestActivityAt);
+  const dateSummary = summarizeAttendeeDates(record.eventDates, event.dates);
 
   return {
     event: {
@@ -391,6 +433,7 @@ export const mapAttendeeDetailToViewModel = ({
       email: record.email ?? "",
       status: lifecycleFromStatus(record.status),
       statusLabel: statusLabel(record.status),
+      datesSummaryLabel: formatAttendeeDatesMeta(dateSummary) ?? undefined,
     },
     details: activeFields
       .filter((field) => field.sticky)
@@ -407,6 +450,7 @@ export const mapAttendeeDetailToViewModel = ({
       assignedItemsSummary,
       notes.length,
       lastUpdatedAt,
+      dateSummary,
     ),
     related: mapRelated(record),
     notes,

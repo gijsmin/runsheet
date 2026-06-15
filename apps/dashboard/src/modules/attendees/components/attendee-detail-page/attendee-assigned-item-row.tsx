@@ -63,7 +63,7 @@ const STATUS_LABEL_KEY: Record<"pending" | "approved", TranslationKey> = {
   approved: "attendees.detail.page.itemStatusApproved",
 };
 
-const ItemStatusBadge = ({ tone }: { tone: "pending" | "approved" }) => {
+export const ItemStatusBadge = ({ tone }: { tone: "pending" | "approved" }) => {
   const t = useTranslation();
   return (
     <StatusBadge
@@ -103,7 +103,7 @@ const RowBody = ({
 );
 
 /** The inert rest-state "⋯" affordance shown when the row is read-only. */
-const RowMoreRest = () => {
+export const RowMoreRest = () => {
   const t = useTranslation();
   return (
     <Button

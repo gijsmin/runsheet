@@ -9,7 +9,6 @@ import {
   latestHistory,
   latestNotes,
   OVERVIEW_HISTORY_CAP,
-  OVERVIEW_ITEM_GROUP_CAP,
   OVERVIEW_NOTES_CAP,
 } from "./attendee-detail-overview";
 
@@ -33,10 +32,9 @@ const history = (n: number): AttendeeHistoryRow[] =>
   Array.from({ length: n }, (_, i) => entry(`h${i}`));
 
 describe("attendee detail overview caps", () => {
-  it("caps are 5 notes, 5 history, 6 item groups", () => {
+  it("caps are 5 notes, 5 history", () => {
     expect(OVERVIEW_NOTES_CAP).toBe(5);
     expect(OVERVIEW_HISTORY_CAP).toBe(5);
-    expect(OVERVIEW_ITEM_GROUP_CAP).toBe(6);
   });
 
   it("latestNotes keeps the first 5 in order", () => {

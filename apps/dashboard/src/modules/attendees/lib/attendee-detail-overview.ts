@@ -13,8 +13,6 @@ import type {
 export const OVERVIEW_NOTES_CAP = 5;
 /** Overview shows at most this many latest history entries before the History tab. */
 export const OVERVIEW_HISTORY_CAP = 5;
-/** Overview shows at most this many grouped item rows before the Items tab. */
-export const OVERVIEW_ITEM_GROUP_CAP = 6;
 
 /** The newest {@link OVERVIEW_NOTES_CAP} notes (input is newest-first). */
 export const latestNotes = (notes: readonly Note[]): Note[] =>

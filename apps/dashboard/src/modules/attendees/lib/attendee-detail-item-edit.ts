@@ -194,6 +194,9 @@ export const buildDraftAllocation = (
   allocationKey: `${itemId}::${date.id}`,
   eventDateId: date.id,
   eventDateLabel: date.label,
+  // Draft placeholder (Items-tab editor) — date metadata fills in after refetch.
+  eventDateStartsAt: null,
+  eventDateIsShowDay: false,
   count: 0,
   approvedCount: 0,
   pendingCount: 0,

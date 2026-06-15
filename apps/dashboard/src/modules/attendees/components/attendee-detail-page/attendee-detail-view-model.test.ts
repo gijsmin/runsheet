@@ -66,6 +66,21 @@ const RECORD = {
   createdAt: "2026-06-10T09:00:00.000Z",
   updatedAt: "2026-06-12T14:32:00.000Z",
   event: { id: "ev-1" },
+  // The attendee attends 2 of the event's 3 dates; both are show days.
+  eventDates: [
+    {
+      id: "d1",
+      name: "Day 1",
+      startsAt: "2026-06-20T08:00:00.000Z",
+      isShowDay: true,
+    },
+    {
+      id: "d2",
+      name: "Day 2",
+      startsAt: "2026-06-21T08:00:00.000Z",
+      isShowDay: true,
+    },
+  ],
   guestlist: {
     id: "gl-1",
     name: "Crew",
@@ -270,9 +285,21 @@ const RECORD = {
   ],
 } as unknown as AttendeeDetailRecord;
 
+// The event has 3 dates (2 show days, 1 build-up) — the denominator for the
+// "attending dates / show days" summary rows.
+const EVENT_DATES = [
+  { isShowDay: true },
+  { isShowDay: true },
+  { isShowDay: false },
+];
+
 const vm = mapAttendeeDetailToViewModel({
   record: RECORD,
-  event: { name: "Northside Summer Festival", timezone: "UTC" },
+  event: {
+    name: "Northside Summer Festival",
+    timezone: "UTC",
+    dates: EVENT_DATES,
+  },
   viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
   activeFields: ACTIVE_FIELDS,
   storedById: STORED_BY_ID,
@@ -313,6 +340,31 @@ describe("mapAttendeeDetailToViewModel", () => {
     // declined Meal voucher is excluded) across 6 active copies.
     expect(byKey["Assigned items"]).toBe("3 items · 6 units");
     expect(byKey.Remarks).toBe("1");
+    // Attendee-date rows: attends 2 of 3 dates, 2 of 2 show days.
+    expect(byKey["Attending dates"]).toBe("2 of 3");
+    expect(byKey["Show days"]).toBe("2 of 2");
+  });
+
+  it("derives the header dates meta from attending vs event dates", () => {
+    expect(vm.attendee.datesSummaryLabel).toBe("2 dates · 2 show days");
+  });
+
+  it("omits attendee-date summary rows + header meta for single-date events", () => {
+    const result = mapAttendeeDetailToViewModel({
+      record: RECORD,
+      event: {
+        name: "Northside Summer Festival",
+        timezone: "UTC",
+        dates: [{ isShowDay: false }],
+      },
+      viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
+      activeFields: ACTIVE_FIELDS,
+      storedById: STORED_BY_ID,
+    });
+    const keys = result.summary.map((row) => row.key);
+    expect(keys).not.toContain("Attending dates");
+    expect(keys).not.toContain("Show days");
+    expect(result.attendee.datesSummaryLabel).toBeUndefined();
   });
 
   it("advances 'Last updated' to a newer activity timestamp", () => {
@@ -320,7 +372,11 @@ describe("mapAttendeeDetailToViewModel", () => {
     // change (recorded only in the feed) must move the displayed value.
     const result = mapAttendeeDetailToViewModel({
       record: RECORD,
-      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      event: {
+        name: "Northside Summer Festival",
+        timezone: "UTC",
+        dates: EVENT_DATES,
+      },
       viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
       activeFields: ACTIVE_FIELDS,
       storedById: STORED_BY_ID,
@@ -335,7 +391,11 @@ describe("mapAttendeeDetailToViewModel", () => {
   it("keeps the record's updatedAt when activity is older", () => {
     const result = mapAttendeeDetailToViewModel({
       record: RECORD,
-      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      event: {
+        name: "Northside Summer Festival",
+        timezone: "UTC",
+        dates: EVENT_DATES,
+      },
       viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
       activeFields: ACTIVE_FIELDS,
       storedById: STORED_BY_ID,
@@ -369,7 +429,11 @@ describe("mapAttendeeDetailToViewModel", () => {
     } as unknown as AttendeeDetailRecord;
     const result = mapAttendeeDetailToViewModel({
       record,
-      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      event: {
+        name: "Northside Summer Festival",
+        timezone: "UTC",
+        dates: EVENT_DATES,
+      },
       viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
       activeFields: ACTIVE_FIELDS,
       storedById: STORED_BY_ID,
@@ -409,7 +473,11 @@ describe("mapAttendeeDetailToViewModel", () => {
     } as unknown as AttendeeDetailRecord;
     const result = mapAttendeeDetailToViewModel({
       record,
-      event: { name: "Northside Summer Festival", timezone: "UTC" },
+      event: {
+        name: "Northside Summer Festival",
+        timezone: "UTC",
+        dates: EVENT_DATES,
+      },
       viewer: { firstName: "Gijs", lastName: "M", email: "gijs@example.com" },
       activeFields: ACTIVE_FIELDS,
       storedById: STORED_BY_ID,

@@ -45,6 +45,7 @@ export type DetailItemSource = {
     id: string;
     name?: string | null;
     startsAt?: string | null;
+    isShowDay?: boolean | null;
   } | null;
 };
 
@@ -59,6 +60,10 @@ export type AssignedItemAllocation = {
   eventDateId: string | null;
   /** Chip label, e.g. "Show Day 1" — null for the not-date-specific allocation. */
   eventDateLabel: string | null;
+  /** Raw start (ISO) for date-first grouping/sorting — null for the not-date-specific allocation. */
+  eventDateStartsAt: string | null;
+  /** Whether this allocation's date is a show day (false for not-date-specific). Drives the date-group accent. */
+  eventDateIsShowDay: boolean;
   count: number;
   approvedCount: number;
   pendingCount: number;
@@ -105,6 +110,7 @@ type AllocationAccumulator = {
   eventDateId: string | null;
   eventDateName: string | null;
   eventDateStartsAt: string | null;
+  eventDateIsShowDay: boolean;
   records: AssignedItemCopyRef[];
   approvedCount: number;
   pendingCount: number;
@@ -177,6 +183,7 @@ export const groupAttendeeDetailItems = (
         eventDateId,
         eventDateName: record.eventDate?.name ?? null,
         eventDateStartsAt: record.eventDate?.startsAt ?? null,
+        eventDateIsShowDay: record.eventDate?.isShowDay ?? false,
         records: [],
         approvedCount: 0,
         pendingCount: 0,
@@ -207,6 +214,8 @@ export const groupAttendeeDetailItems = (
             allocationKey: allocation.allocationKey,
             eventDateId: allocation.eventDateId,
             eventDateLabel: allocation.eventDateName,
+            eventDateStartsAt: allocation.eventDateStartsAt,
+            eventDateIsShowDay: allocation.eventDateIsShowDay,
             count: allocation.records.length,
             approvedCount: allocation.approvedCount,
             pendingCount: allocation.pendingCount,

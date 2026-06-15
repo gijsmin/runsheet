@@ -84,8 +84,9 @@ export const APP_SEED_EVENTS = {
 /** Relative event-date plans expanded by the app seed dataset. */
 export const APP_SEED_EVENT_DATE_PLANS = {
   activeFestival: {
+    // One ranged "Build-up" window spanning all build-up days (not one per day).
     buildUp: {
-      prefix: "Build-up Day",
+      prefix: "Build-up",
       startDayOffset: -10,
       count: 10,
       startHour: 8,
@@ -93,6 +94,7 @@ export const APP_SEED_EVENT_DATE_PLANS = {
       endHour: 18,
       endMinute: 0,
       isShowDay: false,
+      merge: true,
     },
     show: {
       prefix: "Show Day",
@@ -104,8 +106,9 @@ export const APP_SEED_EVENT_DATE_PLANS = {
       endMinute: 30,
       isShowDay: true,
     },
+    // One ranged "Build-off" window spanning all build-off days.
     buildOff: {
-      prefix: "Build-off Day",
+      prefix: "Build-off",
       startDayOffset: 2,
       count: 5,
       startHour: 8,
@@ -113,6 +116,7 @@ export const APP_SEED_EVENT_DATE_PLANS = {
       endHour: 17,
       endMinute: 0,
       isShowDay: false,
+      merge: true,
     },
   },
   singleDayShow: {

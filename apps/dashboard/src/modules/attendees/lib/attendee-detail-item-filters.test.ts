@@ -17,6 +17,8 @@ const alloc = (
   allocationKey: over.allocationKey,
   eventDateId: over.eventDateId ?? null,
   eventDateLabel: over.eventDateLabel ?? null,
+  eventDateStartsAt: over.eventDateStartsAt ?? null,
+  eventDateIsShowDay: over.eventDateIsShowDay ?? false,
   count: over.count ?? (over.approvedCount ?? 0) + (over.pendingCount ?? 0),
   approvedCount: over.approvedCount ?? 0,
   pendingCount: over.pendingCount ?? 0,

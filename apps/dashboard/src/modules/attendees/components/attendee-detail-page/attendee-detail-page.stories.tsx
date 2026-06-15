@@ -72,6 +72,8 @@ const buildAllocation = (over: {
   label: string | null;
   approved: number;
   pending?: number;
+  startsAt?: string | null;
+  isShowDay?: boolean;
 }): AssignedItemAllocation => {
   const pending = over.pending ?? 0;
   const slug = over.eventDateId ?? "nd";
@@ -89,6 +91,8 @@ const buildAllocation = (over: {
     allocationKey: `${over.itemId}::${over.eventDateId ?? "no-date"}`,
     eventDateId: over.eventDateId,
     eventDateLabel: over.label,
+    eventDateStartsAt: over.startsAt ?? null,
+    eventDateIsShowDay: over.isShowDay ?? false,
     count: records.length,
     approvedCount: over.approved,
     pendingCount: pending,
@@ -269,6 +273,150 @@ const MANY_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
         }
       : row,
   ),
+};
+
+// Mirrors the target design: show-day groups (brand dot) + non-show build-up
+// groups (neutral dot) + a trailing General group, and one item (Day Crew Pass)
+// spread across four build-up days so its "Also on …" caps with "+N more".
+const buildUpPassAllocation = (day: number): AssignedItemAllocation =>
+  buildAllocation({
+    itemId: "crew-pass",
+    eventDateId: `bu${day}`,
+    label: `Build-up Day ${day}`,
+    startsAt: `2026-06-${14 + day}T08:00:00.000Z`,
+    isShowDay: false,
+    approved: 0,
+    pending: 1,
+  });
+
+const OVERVIEW_GROUPED_ITEMS: AssignedItemGroup[] = [
+  buildGroup({
+    itemId: "crew-pass",
+    name: "Day Crew Pass",
+    category: "ACCESS",
+    icon: "key",
+    color: "#5E6AD2",
+    allocations: [
+      buildUpPassAllocation(1),
+      buildUpPassAllocation(2),
+      buildUpPassAllocation(4),
+      buildUpPassAllocation(5),
+    ],
+  }),
+  buildGroup({
+    itemId: "press",
+    name: "Press Accreditation",
+    category: "ACCESS",
+    icon: "lock",
+    color: "#5E6AD2",
+    allocations: [
+      buildAllocation({
+        itemId: "press",
+        eventDateId: null,
+        label: null,
+        approved: 1,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "vip",
+    name: "VIP Wristband",
+    category: "ACCESS",
+    icon: "wristband",
+    color: "#7C3AED",
+    allocations: [
+      buildAllocation({
+        itemId: "vip",
+        eventDateId: null,
+        label: null,
+        approved: 1,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "merch",
+    name: "Artist Merch Pack",
+    category: "MERCH",
+    icon: "shirt",
+    color: "#10B981",
+    allocations: [
+      buildAllocation({
+        itemId: "merch",
+        eventDateId: null,
+        label: null,
+        approved: 1,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "drink",
+    name: "Drink Tokens",
+    category: "VOUCHER",
+    icon: "ticket",
+    color: "#F59E0B",
+    allocations: [
+      buildAllocation({
+        itemId: "drink",
+        eventDateId: "sd1",
+        label: "Show Day 1",
+        startsAt: "2026-06-20T18:00:00.000Z",
+        isShowDay: true,
+        approved: 10,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "meal",
+    name: "Meal Voucher",
+    category: "VOUCHER",
+    icon: "meal",
+    color: "#D97706",
+    allocations: [
+      buildAllocation({
+        itemId: "meal",
+        eventDateId: "sd1",
+        label: "Show Day 1",
+        startsAt: "2026-06-20T18:00:00.000Z",
+        isShowDay: true,
+        approved: 2,
+      }),
+      buildAllocation({
+        itemId: "meal",
+        eventDateId: "sd2",
+        label: "Show Day 2",
+        startsAt: "2026-06-21T18:00:00.000Z",
+        isShowDay: true,
+        approved: 2,
+      }),
+    ],
+  }),
+];
+const OVERVIEW_GROUPED_SUMMARY = summarizeAttendeeDetailItems(
+  OVERVIEW_GROUPED_ITEMS,
+);
+const OVERVIEW_GROUPED_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    name: "Yuki Aelbrecht",
+    displayId: "CRW-8",
+    email: "yuki.aelbrecht.7@example.com",
+    datesSummaryLabel: "6 dates · 2 show days",
+  },
+  assignedItems: OVERVIEW_GROUPED_ITEMS,
+  assignedItemsTotal: OVERVIEW_GROUPED_SUMMARY.total,
+  assignedItemsSummary: OVERVIEW_GROUPED_SUMMARY,
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) => {
+    if (row.key === "Assigned items") {
+      return {
+        ...row,
+        value: `${OVERVIEW_GROUPED_SUMMARY.items} items · ${OVERVIEW_GROUPED_SUMMARY.total} units`,
+      };
+    }
+    // Keep the header meta ("6 dates · 2 show days") and these rows consistent.
+    if (row.key === "Attending dates") return { ...row, value: "6 of 17" };
+    return row;
+  }),
 };
 
 const EDITABLE_HEADER_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
@@ -729,16 +877,22 @@ export const ManyItems: Story = {
   args: { data: MANY_ITEMS_SAMPLE },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // The same item on two dates is one parent row with two allocation chips.
-    await expect(canvas.getByText("11× Show Day 1")).toBeVisible();
-    await expect(canvas.getByText("10× Show Day 2")).toBeVisible();
-    expect(canvas.getAllByText("Drink Tokens")).toHaveLength(1);
+    // The same item on two dates renders once per date group, with the per-date
+    // quantity prefixed onto the name (not a date chip).
+    await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
+    await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
+    // Other dates surface as muted "Also on …" metadata.
+    await expect(
+      canvas.getAllByText(/Also on Show Day/).length,
+    ).toBeGreaterThan(0);
+    // Non-date-specific items fall into the trailing General group.
+    await expect(canvas.getByText("General")).toBeVisible();
     // Items badge = the 7 distinct item types (parent rows), not the 33 copies.
     await expect(canvas.getByRole("tab", { name: /Items\s*7/ })).toBeVisible();
-    // 7 groups > 6 → overview caps and links to the Items tab.
+    // The grouped Overview lists every group — no "View all items" cap.
     await expect(
-      canvas.getByRole("button", { name: /View all items/i }),
-    ).toBeVisible();
+      canvas.queryByRole("button", { name: /View all items/i }),
+    ).toBeNull();
   },
 };
 
@@ -761,6 +915,44 @@ export const ManyItemsTab: Story = {
 /** ManyItems on mobile: grouped rows stay full-width and readable. */
 export const ManyItemsMobile: Story = {
   args: { data: MANY_ITEMS_SAMPLE },
+  parameters: MOBILE_VIEWPORT_PARAMETERS,
+  play: async ({ canvasElement }) => {
+    await expectMobileOverviewSectionsToFill(canvasElement);
+  },
+};
+
+/**
+ * Overview grouped by date (the target design): build-up groups (neutral dot)
+ * first by start date, then show-day groups (brand dot), then a trailing General
+ * group. Day Crew Pass spans four build-up days, so each of its rows caps its
+ * "Also on …" with a "+N more" tail. Quantity is prefixed onto the name only
+ * when > 1; read-only rows have no expand chevron, chips, or steppers.
+ */
+export const OverviewGrouped: Story = {
+  args: { data: OVERVIEW_GROUPED_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    // Date groups + a trailing General group with its right-aligned helper.
+    await expect(canvas.getByText("Build-up Day 1")).toBeVisible();
+    await expect(canvas.getByText("General")).toBeVisible();
+    await expect(canvas.getByText("Not tied to a specific date")).toBeVisible();
+    // Quantity prefix only when > 1 (Day Crew Pass count 1 → bare name).
+    await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
+    await expect(canvas.getAllByText("Day Crew Pass").length).toBeGreaterThan(
+      1,
+    );
+    // The many-dates item caps its "Also on" list with a "+N more" tail.
+    await expect(canvas.getAllByText(/\+1 more/).length).toBeGreaterThan(0);
+    // No flat-list / cap affordances in the grouped Overview.
+    await expect(
+      canvas.queryByRole("button", { name: /View all items/i }),
+    ).toBeNull();
+  },
+};
+
+/** Grouped Overview on mobile: headers, badges and "Also on …" stay readable. */
+export const OverviewGroupedMobile: Story = {
+  args: { data: OVERVIEW_GROUPED_SAMPLE },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvasElement }) => {
     await expectMobileOverviewSectionsToFill(canvasElement);
@@ -836,12 +1028,19 @@ export const ManyItemsExpanded: Story = {
   },
 };
 
-/** Expanded grouped row on mobile: the in-row editor stays full-width + readable. */
+/**
+ * Expanded grouped row on mobile (Items tab): the in-row editor stays full-width
+ * + readable. The Overview is now a read-only grouped view, so the expandable
+ * editor lives on the Items tab.
+ */
 export const ManyItemsExpandedMobile: Story = {
-  args: { data: MANY_ITEMS_SAMPLE, itemEditing: MOCK_ITEM_EDITING },
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
-  play: async ({ canvas, canvasElement }) => {
-    await expectMobileOverviewSectionsToFill(canvasElement);
+  play: async ({ canvas }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: "Expand Drink Tokens" }),
     );
@@ -953,12 +1152,15 @@ export const ExpandedAddDate: Story = {
   },
 };
 
-/** Expanded row, dirty, on mobile: the editor + dirty footer stay full-width. */
+/** Expanded row, dirty, on mobile (Items tab): the editor + dirty footer stay full-width. */
 export const ExpandedDirtyMobile: Story = {
-  args: { data: MANY_ITEMS_SAMPLE, itemEditing: MOCK_ITEM_EDITING },
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
-  play: async ({ canvas, canvasElement }) => {
-    await expectMobileOverviewSectionsToFill(canvasElement);
+  play: async ({ canvas }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: "Expand Drink Tokens" }),
     );
@@ -980,11 +1182,13 @@ export const HoverStates: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // "Meal voucher" is unique to the assigned-items list (the latest-history
-    // preview mentions other items like "VIP credential" / "Parking pass").
-    const assignedItemRow = closestMatching(
-      canvas.getByText("Meal voucher"),
-      (candidate) => candidate.className.includes("hover:bg-gray-50"),
+    // Meal voucher applies to two show days, so it renders once per date group
+    // with the per-date quantity prefixed ("2× Meal voucher"); take the first.
+    const mealVoucher = canvas.getAllByText("2× Meal voucher")[0];
+    await expect(mealVoucher).not.toBeUndefined();
+    if (!mealVoucher) return;
+    const assignedItemRow = closestMatching(mealVoucher, (candidate) =>
+      candidate.className.includes("hover:bg-gray-50"),
     );
     const customFieldRow = closestMatching(
       canvas.getByRole("button", { name: /edit company/i }),

@@ -149,7 +149,7 @@ export const useAttendeeDetailPageModel = ({
     if (!record) return null;
     const base = mapAttendeeDetailToViewModel({
       record,
-      event: { name: event.name, timezone: event.timezone },
+      event: { name: event.name, timezone: event.timezone, dates: event.dates },
       viewer,
       activeFields,
       storedById,
@@ -165,6 +165,7 @@ export const useAttendeeDetailPageModel = ({
     record,
     event.name,
     event.timezone,
+    event.dates,
     viewer,
     activeFields,
     storedById,
