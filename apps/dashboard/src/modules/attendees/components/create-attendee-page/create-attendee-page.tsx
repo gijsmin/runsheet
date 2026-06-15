@@ -427,7 +427,6 @@ export const CreateAttendeePage = ({
                 {permissions.canAssignItems ? (
                   <CreateAttendeeInitialItemsSection
                     table={table}
-                    showDateHint={datesMissing}
                     disabled={submitting}
                     onChangeQuantity={setQuantity}
                   />

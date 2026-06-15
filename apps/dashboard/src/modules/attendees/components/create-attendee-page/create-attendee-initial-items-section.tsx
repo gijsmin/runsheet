@@ -12,19 +12,15 @@ import type { InitialItemsTable } from "@/modules/attendees/lib/create-attendee-
 
 /**
  * Assigned items section: the quantity matrix with the staged total in the
- * header. Shows the date-specific hint when a multi-date event has no selected
- * dates yet (so the table is intentionally Item + Event only). No large search
- * input by default.
+ * header. When a multi-date event has no selected dates yet the table is
+ * intentionally Item + Event only. No large search input by default.
  */
 export const CreateAttendeeInitialItemsSection = ({
   table,
-  showDateHint,
   disabled,
   onChangeQuantity,
 }: {
   table: InitialItemsTable;
-  /** Multi-date event with no selected dates → date-specific items are hidden. */
-  showDateHint: boolean;
   disabled: boolean;
   onChangeQuantity: (
     itemId: string,
@@ -52,12 +48,6 @@ export const CreateAttendeeInitialItemsSection = ({
             disabled={disabled}
             onChangeQuantity={onChangeQuantity}
           />
-        ) : null}
-
-        {showDateHint ? (
-          <p className="px-3.5 py-3 text-text-3 text-xs">
-            {t("attendees.create.dateItemsHint")}
-          </p>
         ) : null}
       </Surface>
     </section>

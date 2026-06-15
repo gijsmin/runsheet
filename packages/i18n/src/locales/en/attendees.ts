@@ -630,7 +630,6 @@ export const attendees = {
     teamOnly: "Team only",
     eventColumnLabel: "Event",
     defaultColumnSub: "No date",
-    dateItemsHint: "Select attending dates to show date-specific items.",
     quantityCellLabel: "{item}, {column}",
     cellUnavailable: "Not available",
     draftSummaryTitle: "Draft summary",
