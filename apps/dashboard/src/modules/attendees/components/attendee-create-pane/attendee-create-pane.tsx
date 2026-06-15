@@ -12,6 +12,7 @@ import {
 } from "@runsheet/ui/components/ui/dialog";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
+import { DrawerSection } from "@/components/drawer/drawer-section";
 import { coerceAppError } from "@/lib/app-error";
 import type { AssignItemInput } from "@/modules/attendees/api/use-assigned-item-mutations";
 import type { CreateAttendeeInput } from "@/modules/attendees/api/use-attendee-mutations";
@@ -36,7 +37,6 @@ import type {
   StagedRelation,
 } from "@/modules/attendees/components/attendee-create-pane/types";
 import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section";
-import { DrawerSection } from "@/components/drawer/drawer-section";
 import type {
   AssignableItemOption,
   EventDateOption,

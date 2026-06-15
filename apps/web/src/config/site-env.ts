@@ -49,8 +49,6 @@ export function resolveSiteConfig(env: RawEnv): SiteConfig {
       "Runsheet brings guestlists, attendees, partner orders, item allocation, approvals, briefings, and check-in into one workspace for event teams.",
     ogImage: "/og/runsheet-og.png",
     gtmId: resolveGtmId(env.PUBLIC_GTM_ID),
-    cookieConsentEnabled: resolveBooleanFlag(
-      env.PUBLIC_COOKIE_CONSENT_ENABLED,
-    ),
+    cookieConsentEnabled: resolveBooleanFlag(env.PUBLIC_COOKIE_CONSENT_ENABLED),
   };
 }

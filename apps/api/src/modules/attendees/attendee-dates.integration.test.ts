@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -10,7 +11,6 @@ import {
   expectNoGraphQLErrors,
   postGraphQL,
 } from "@test/helpers/graphql";
-import { randomUUID } from "node:crypto";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 

@@ -10,8 +10,5 @@
       "Bash(docker exec *)"
     ]
   },
-  "enabledMcpjsonServers": [
-    "storybook",
-    "playwright"
-  ]
+  "enabledMcpjsonServers": ["storybook", "playwright"]
 }
