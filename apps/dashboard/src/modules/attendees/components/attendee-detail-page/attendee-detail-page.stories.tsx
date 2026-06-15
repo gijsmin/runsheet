@@ -277,7 +277,7 @@ const MANY_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
 
 // Mirrors the target design: show-day groups (brand dot) + non-show build-up
 // groups (neutral dot) + a trailing General group, and one item (Day Crew Pass)
-// spread across four build-up days so its "Also on …" caps with "+N more".
+// spread across four build-up days to exercise dense date grouping.
 const buildUpPassAllocation = (day: number): AssignedItemAllocation =>
   buildAllocation({
     itemId: "crew-pass",
@@ -855,7 +855,7 @@ export const Tablet: Story = {
   },
 };
 
-/** Items tab — full assigned-items list with the grouped summary line. */
+/** Items tab — grouped by date (date groups + General) with the summary line. */
 export const ItemsTab: Story = {
   args: { defaultTab: "items" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
@@ -863,6 +863,11 @@ export const ItemsTab: Story = {
     await expect(
       canvas.getByText(/4 items · 8 units · 6 approved · 2 pending/),
     ).toBeVisible();
+    // Grouped by the date each item applies to + a trailing General group.
+    await expect(canvas.getByText("Show Day 1")).toBeVisible();
+    await expect(canvas.getByText("General")).toBeVisible();
+    // Meal voucher applies to both show days → one row per date (quantity prefixed).
+    await expect(canvas.getAllByText("2× Meal voucher").length).toBe(2);
     // Only 4 item types → the filter bar stays hidden (a short list scans fine).
     await expect(canvas.queryByText("All statuses")).toBeNull();
   },
@@ -881,10 +886,6 @@ export const ManyItems: Story = {
     // quantity prefixed onto the name (not a date chip).
     await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
     await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
-    // Other dates surface as muted "Also on …" metadata.
-    await expect(
-      canvas.getAllByText(/Also on Show Day/).length,
-    ).toBeGreaterThan(0);
     // Non-date-specific items fall into the trailing General group.
     await expect(canvas.getByText("General")).toBeVisible();
     // Items badge = the 7 distinct item types (parent rows), not the 33 copies.
@@ -896,7 +897,7 @@ export const ManyItems: Story = {
   },
 };
 
-/** ManyItems on the Items tab: full grouped list + summary line, no overview cap. */
+/** ManyItems on the Items tab: grouped by date + summary line + filter bar. */
 export const ManyItemsTab: Story = {
   args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
@@ -904,10 +905,11 @@ export const ManyItemsTab: Story = {
     await expect(
       canvas.getByText(/7 items · 33 units · 32 approved · 1 pending/),
     ).toBeVisible();
-    // The Items tab renders every group, so no "View all items" link.
-    await expect(
-      canvas.queryByRole("button", { name: /View all items/i }),
-    ).toBeNull();
+    // Drink Tokens spans two show days → one row per date, quantity prefixed.
+    await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
+    await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
+    // Non-date-specific items land in the trailing General group.
+    await expect(canvas.getByText("General")).toBeVisible();
     await expect(canvas.getByText("Crew Shirt")).toBeVisible();
   },
 };
@@ -924,9 +926,9 @@ export const ManyItemsMobile: Story = {
 /**
  * Overview grouped by date (the target design): build-up groups (neutral dot)
  * first by start date, then show-day groups (brand dot), then a trailing General
- * group. Day Crew Pass spans four build-up days, so each of its rows caps its
- * "Also on …" with a "+N more" tail. Quantity is prefixed onto the name only
- * when > 1; read-only rows have no expand chevron, chips, or steppers.
+ * group. Day Crew Pass spans four build-up days → one row under each. Quantity is
+ * prefixed onto the name only when > 1; read-only rows have no expand chevron,
+ * chips, or steppers.
  */
 export const OverviewGrouped: Story = {
   args: { data: OVERVIEW_GROUPED_SAMPLE },
@@ -938,11 +940,10 @@ export const OverviewGrouped: Story = {
     await expect(canvas.getByText("Not tied to a specific date")).toBeVisible();
     // Quantity prefix only when > 1 (Day Crew Pass count 1 → bare name).
     await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
+    // The same item renders once under each of its build-up days.
     await expect(canvas.getAllByText("Day Crew Pass").length).toBeGreaterThan(
       1,
     );
-    // The many-dates item caps its "Also on" list with a "+N more" tail.
-    await expect(canvas.getAllByText(/\+1 more/).length).toBeGreaterThan(0);
     // No flat-list / cap affordances in the grouped Overview.
     await expect(
       canvas.queryByRole("button", { name: /View all items/i }),
@@ -950,7 +951,7 @@ export const OverviewGrouped: Story = {
   },
 };
 
-/** Grouped Overview on mobile: headers, badges and "Also on …" stay readable. */
+/** Grouped Overview on mobile: headers + badges stay readable. */
 export const OverviewGroupedMobile: Story = {
   args: { data: OVERVIEW_GROUPED_SAMPLE },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
@@ -960,10 +961,10 @@ export const OverviewGroupedMobile: Story = {
 };
 
 /**
- * Editable grouped rows (mock no-op handlers — no live API): clicking a row
- * expands an in-row editor with one quantity stepper per date; the More menu
- * carries only secondary/destructive actions and never "Edit quantity". Editing
- * a stepper stages a draft and reveals Save; Save calls the mock and collapses.
+ * Editable per-date rows (mock no-op handlers — no live API): each item appears
+ * once per date, and expanding a per-date row reveals a single quantity stepper
+ * for that date. The More menu carries the per-date lifecycle + both remove
+ * scopes (never "Edit quantity"). Editing the stepper stages a draft → Save.
  */
 export const EditableItems: Story = {
   args: {
@@ -973,27 +974,33 @@ export const EditableItems: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // Clicking the row expands an in-row editor with per-date steppers + a footer.
+    // Expanding Drink Tokens on Show Day 1 reveals exactly one stepper (that date).
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "Expand Drink Tokens on Show Day 1",
+      }),
     );
     const increaseButtons = await canvas.findAllByRole("button", {
       name: "Increase quantity",
     });
-    await expect(increaseButtons.length).toBeGreaterThan(0);
+    await expect(increaseButtons).toHaveLength(1);
     await canvas.findByRole("button", { name: "Done" });
 
-    // The More menu (portaled) holds only secondary actions — never "Edit quantity".
+    // The per-date More menu offers both remove scopes (Drink spans two dates),
+    // never "Edit quantity".
     await userEvent.click(
-      canvas.getByRole("button", { name: "More actions for Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "More actions for Drink Tokens on Show Day 1",
+      }),
     );
-    await screen.findByRole("menuitem", { name: "Remove" });
+    await screen.findByRole("menuitem", { name: "Remove from this date" });
+    await screen.findByRole("menuitem", { name: "Remove from all dates" });
     await expect(
       screen.queryByRole("menuitem", { name: "Edit quantity" }),
     ).toBeNull();
     await userEvent.keyboard("{Escape}");
 
-    // Editing a stepper stages a draft → Save; Save calls the mock and collapses.
+    // Editing the stepper stages a draft → Save; Save calls the mock and collapses.
     const firstIncrease = increaseButtons[0];
     if (!firstIncrease) return;
     await userEvent.click(firstIncrease);
@@ -1008,7 +1015,29 @@ export const EditableItems: Story = {
   },
 };
 
-/** Expanded grouped row: the multi-date in-row editor (Drink Tokens, two dates). */
+/** A single-date item's row offers one plain "Remove" — no "Remove from all dates". */
+export const ItemsSingleDateRemove: Story = {
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    defaultTab: "items",
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    // VIP Wristband applies to a single date → one "Remove", no all-dates scope.
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: "More actions for VIP Wristband on Show Day 1",
+      }),
+    );
+    await screen.findByRole("menuitem", { name: "Remove" });
+    await expect(
+      screen.queryByRole("menuitem", { name: "Remove from all dates" }),
+    ).toBeNull();
+  },
+};
+
+/** Expanded per-date row: one stepper for that date (Drink Tokens on Show Day 1). */
 export const ManyItemsExpanded: Story = {
   args: {
     data: MANY_ITEMS_SAMPLE,
@@ -1018,20 +1047,21 @@ export const ManyItemsExpanded: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "Expand Drink Tokens on Show Day 1",
+      }),
     );
-    // Two date allocations → two steppers; leave expanded for the preview.
+    // Per-date row → a single stepper, scoped to that date.
     const steppers = await canvas.findAllByRole("button", {
       name: "Increase quantity",
     });
-    await expect(steppers.length).toBeGreaterThanOrEqual(2);
+    await expect(steppers).toHaveLength(1);
   },
 };
 
 /**
- * Expanded grouped row on mobile (Items tab): the in-row editor stays full-width
- * + readable. The Overview is now a read-only grouped view, so the expandable
- * editor lives on the Items tab.
+ * Expanded per-date row on mobile (Items tab): the in-row editor stays full-width
+ * + readable. The expandable editor lives on the Items tab.
  */
 export const ManyItemsExpandedMobile: Story = {
   args: {
@@ -1042,7 +1072,9 @@ export const ManyItemsExpandedMobile: Story = {
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "Expand Drink Tokens on Show Day 1",
+      }),
     );
     await expect(
       (await canvas.findAllByRole("button", { name: "Increase quantity" }))
@@ -1052,8 +1084,8 @@ export const ManyItemsExpandedMobile: Story = {
 };
 
 /**
- * Expanded row, clean: the footer offers Done (no Save changes yet) and an Add
- * date(s) control because the item still has an unallocated valid date.
+ * Expanded row, clean: the footer offers Done (no Save changes yet) and there is
+ * no in-row Add date(s) control — adding an item to a date lives in Assign item.
  */
 export const ExpandedClean: Story = {
   args: {
@@ -1064,10 +1096,14 @@ export const ExpandedClean: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "Expand Drink Tokens on Show Day 1",
+      }),
     );
     await canvas.findByRole("button", { name: "Done" });
-    await canvas.findByRole("combobox", { name: /Add date/i });
+    await expect(
+      canvas.queryByRole("combobox", { name: /Add date/i }),
+    ).toBeNull();
     await expect(
       canvas.queryByRole("button", { name: "Save changes" }),
     ).toBeNull();
@@ -1075,8 +1111,8 @@ export const ExpandedClean: Story = {
 };
 
 /**
- * Expanded row, dirty: bumping a quantity swaps the footer to Cancel +
- * Save changes (Done is gone) and flags the row Unsaved.
+ * Expanded row, dirty: bumping the date's quantity swaps the footer to Cancel +
+ * Save changes (Done is gone).
  */
 export const ExpandedDirty: Story = {
   args: {
@@ -1087,7 +1123,9 @@ export const ExpandedDirty: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "Expand Drink Tokens on Show Day 1",
+      }),
     );
     const increases = await canvas.findAllByRole("button", {
       name: "Increase quantity",
@@ -1102,8 +1140,8 @@ export const ExpandedDirty: Story = {
 };
 
 /**
- * Expanded row, "Will remove": dropping a single-copy allocation to 0 keeps the
- * row visible, marked Will remove, until Save persists the removal.
+ * Expanded row, "Will remove": dropping the single copy on this date to 0 keeps
+ * the row visible, marked Will remove, until Save persists the removal.
  */
 export const ExpandedWillRemove: Story = {
   args: {
@@ -1114,40 +1152,15 @@ export const ExpandedWillRemove: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand VIP Wristband" }),
+      canvas.getByRole("button", {
+        name: "Expand VIP Wristband on Show Day 1",
+      }),
     );
     // VIP Wristband has a single copy on Show Day 1 → one decrement stages removal.
     await userEvent.click(
       await canvas.findByRole("button", { name: "Decrease quantity" }),
     );
     await expect(canvas.getByText("Will remove")).toBeVisible();
-    await canvas.findByRole("button", { name: "Save changes" });
-  },
-};
-
-/**
- * Expanded row, Add date(s): opening the combobox and picking the unallocated
- * Show Day 3 stages a new draft row (marked New) and reveals Save changes.
- */
-export const ExpandedAddDate: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
-    );
-    await userEvent.click(
-      await canvas.findByRole("combobox", { name: /Add date/i }),
-    );
-    // The combobox popup portals to the document body → query via `screen`.
-    await userEvent.click(
-      await screen.findByRole("option", { name: /Show Day 3/ }),
-    );
-    await expect(await canvas.findByText("New")).toBeVisible();
     await canvas.findByRole("button", { name: "Save changes" });
   },
 };
@@ -1162,7 +1175,9 @@ export const ExpandedDirtyMobile: Story = {
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvas }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Expand Drink Tokens" }),
+      canvas.getByRole("button", {
+        name: "Expand Drink Tokens on Show Day 1",
+      }),
     );
     const increases = await canvas.findAllByRole("button", {
       name: "Increase quantity",
@@ -1728,7 +1743,8 @@ export const ItemsTabFiltering: Story = {
 
     await userEvent.type(search, "drink");
     await waitFor(async () => {
-      await expect(canvas.getByText("Drink Tokens")).toBeVisible();
+      // Drink Tokens spans two show days → quantity-prefixed per-date rows.
+      await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
       await expect(canvas.queryByText("Crew Shirt")).toBeNull();
     });
 

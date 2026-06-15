@@ -149,6 +149,9 @@ export const attendees = {
       /** Grouped item row: expand toggle + short status badge + remove confirm. */
       expandItem: "Expand {name}",
       collapseItem: "Collapse {name}",
+      /** Per-date row variants (Items tab grouped by date) — disambiguate same item across dates. */
+      expandItemOnDate: "Expand {name} on {date}",
+      collapseItemOnDate: "Collapse {name} on {date}",
       itemStatusPending: "Pending",
       itemStatusApproved: "Approved",
       removeItemTitle: "Remove {name}?",
@@ -156,6 +159,12 @@ export const attendees = {
         "This removes all {count} active copy of {name} from this attendee.",
       removeItemDescriptionOther:
         "This removes all {count} active copies of {name} from this attendee.",
+      /** Per-date remove confirm (Items tab grouped by date). */
+      removeDateTitle: "Remove {name} on {date}?",
+      removeDateDescriptionOne:
+        "This removes the {count} copy of {name} on {date}.",
+      removeDateDescriptionOther:
+        "This removes the {count} copies of {name} on {date}.",
       /** Expanded allocation editor staged-edit badges. */
       allocationWillRemove: "Will remove",
       allocationNew: "New",
@@ -230,6 +239,9 @@ export const attendees = {
     assignItem: "Assign item",
     emptyTitle: "No items assigned",
     remove: "Remove",
+    /** Per-date row remove menu (Items tab grouped by date). */
+    removeFromDate: "Remove from this date",
+    removeFromAllDates: "Remove from all dates",
     searchPlaceholder: "Search assigned items…",
     more: "More",
     dateFilter: "Date",
@@ -341,6 +353,7 @@ export const attendees = {
     downloadAria: "Download {name}",
     inspectAria: "View {name} details",
     moreAria: "More actions for {name}",
+    moreAriaOnDate: "More actions for {name} on {date}",
     editAria: "Edit {name}",
     itemPlaceholder: "Select an item",
     itemLabel: "Item",
@@ -432,14 +445,10 @@ export const attendees = {
     declineSuccess: "Items declined.",
     revokeSuccess: "Items revoked.",
     restoreSuccess: "Items restored to pending review.",
-    // --- Overview grouped-by-date read view ---
-    /** Helper line under the Overview "Assigned items" header. */
-    overviewGroupedHint: "Grouped by when each item applies.",
+    // --- Grouped-by-date read view (Overview) + per-date Items tab ---
     /** Group label + right-aligned helper for non-date-specific items. */
     generalGroup: "General",
     generalGroupHint: "Not tied to a specific date",
-    /** Muted row line listing the other dates the same item applies to. */
-    alsoOn: "Also on {dates}",
     /** Overview row overflow — item-whole actions (never per-date). */
     editItem: "Edit item",
     removeItem: "Remove item",

@@ -78,29 +78,41 @@ export const ItemStatusBadge = ({ tone }: { tone: "pending" | "approved" }) => {
 const RowBody = ({
   group,
   showAllAllocations,
+  dateScoped = false,
 }: {
   group: AssignedItemGroup;
   showAllAllocations: boolean;
-}) => (
-  <>
-    <AssignedItemGlyph icon={group.icon} color={group.color} size={30} />
-    <span className="min-w-0 flex-1">
-      <span className="block truncate font-medium text-foreground">
-        {group.name}
-      </span>
-      {group.category ? (
-        <span className="mt-0.5 block truncate text-text-3 text-xxs">
-          {group.category}
+  /** Items tab grouped by date: the date is the group header, so prefix the
+      quantity onto the name and drop the redundant single date chip. */
+  dateScoped?: boolean;
+}) => {
+  const name =
+    dateScoped && group.totalCount > 1
+      ? `${group.totalCount}× ${group.name}`
+      : group.name;
+  return (
+    <>
+      <AssignedItemGlyph icon={group.icon} color={group.color} size={30} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-foreground">
+          {name}
         </span>
-      ) : null}
-      <AssignedItemAllocationChips
-        allocations={group.allocations}
-        showAll={showAllAllocations}
-        className="mt-1.5"
-      />
-    </span>
-  </>
-);
+        {group.category ? (
+          <span className="mt-0.5 block truncate text-text-3 text-xxs">
+            {group.category}
+          </span>
+        ) : null}
+        {dateScoped ? null : (
+          <AssignedItemAllocationChips
+            allocations={group.allocations}
+            showAll={showAllAllocations}
+            className="mt-1.5"
+          />
+        )}
+      </span>
+    </>
+  );
+};
 
 /** The inert rest-state "⋯" affordance shown when the row is read-only. */
 export const RowMoreRest = () => {
@@ -123,13 +135,23 @@ const RowMenu = ({
   editing,
   availability,
   busy,
+  dateLabel,
+  spansMultipleDates,
   onRequestRemove,
+  onRequestRemoveAll,
 }: {
   group: AssignedItemGroup;
   editing: AttendeeDetailItemEditing;
   availability: GroupActionAvailability;
   busy: boolean;
+  /** Date label of this row when grouped by date (null = General); drives the remove wording. */
+  dateLabel?: string | null | undefined;
+  /** True when the item spans more than one allocation → offer "Remove from all dates". */
+  spansMultipleDates: boolean;
+  /** Remove this row's allocation (the date, or the item when single-allocation). */
   onRequestRemove: () => void;
+  /** Remove the item from every date (only used when `spansMultipleDates`). */
+  onRequestRemoveAll: () => void;
 }) => {
   const t = useTranslation();
   return (
@@ -140,7 +162,14 @@ const RowMenu = ({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label={t("attendees.items.moreAria", { name: group.name })}
+            aria-label={
+              dateLabel
+                ? t("attendees.items.moreAriaOnDate", {
+                    name: group.name,
+                    date: dateLabel,
+                  })
+                : t("attendees.items.moreAria", { name: group.name })
+            }
             disabled={busy}
             className="text-text-2"
           />
@@ -184,8 +213,19 @@ const RowMenu = ({
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onRequestRemove}>
               <Trash2Icon aria-hidden="true" />
-              {t("attendees.items.remove")}
+              {spansMultipleDates && dateLabel
+                ? t("attendees.items.removeFromDate")
+                : t("attendees.items.remove")}
             </DropdownMenuItem>
+            {spansMultipleDates ? (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={onRequestRemoveAll}
+              >
+                <Trash2Icon aria-hidden="true" />
+                {t("attendees.items.removeFromAllDates")}
+              </DropdownMenuItem>
+            ) : null}
           </>
         ) : null}
       </DropdownMenuContent>
@@ -199,6 +239,8 @@ export const AssignedItemRow = ({
   showAllAllocations = false,
   expanded = false,
   onToggleExpand,
+  fullGroup,
+  dateLabel,
 }: {
   group: AssignedItemGroup;
   editing?: AttendeeDetailItemEditing | undefined;
@@ -206,12 +248,25 @@ export const AssignedItemRow = ({
   showAllAllocations?: boolean;
   expanded?: boolean;
   onToggleExpand?: (() => void) | undefined;
+  /** When set, the row is date-scoped (Items tab grouped by date): `group` is a
+      single-allocation projection and `fullGroup` is the all-dates remove target. */
+  fullGroup?: AssignedItemGroup | undefined;
+  /** This row's date label (null = General), for the per-date remove confirm. */
+  dateLabel?: string | null | undefined;
 }) => {
   const t = useTranslation();
   const reduceMotion = useReducedMotion();
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeAllOpen, setRemoveAllOpen] = useState(false);
 
+  const dateScoped = Boolean(fullGroup);
+  const spansMultipleDates = fullGroup
+    ? fullGroup.allocations.length > 1
+    : false;
   const busy = editing?.busyGroupKey === group.groupKey;
+  const busyAll = Boolean(
+    editing && fullGroup && editing.busyGroupKey === fullGroup.groupKey,
+  );
   const availability = editing
     ? getGroupActionAvailability(group, {
         canManage: editing.canManage,
@@ -219,6 +274,8 @@ export const AssignedItemRow = ({
       })
     : null;
   const expandable = Boolean(editing && onToggleExpand);
+  // Per-date primary remove copy applies only when the item actually spans dates.
+  const perDateRemove = dateScoped && spansMultipleDates && Boolean(dateLabel);
 
   return (
     <div className="[&+&]:border-border-1 [&+&]:border-t">
@@ -228,12 +285,21 @@ export const AssignedItemRow = ({
             type="button"
             onClick={onToggleExpand}
             aria-expanded={expanded}
-            aria-label={t(
-              expanded
-                ? "attendees.detail.page.collapseItem"
-                : "attendees.detail.page.expandItem",
-              { name: group.name },
-            )}
+            aria-label={
+              dateScoped && dateLabel
+                ? t(
+                    expanded
+                      ? "attendees.detail.page.collapseItemOnDate"
+                      : "attendees.detail.page.expandItemOnDate",
+                    { name: group.name, date: dateLabel },
+                  )
+                : t(
+                    expanded
+                      ? "attendees.detail.page.collapseItem"
+                      : "attendees.detail.page.expandItem",
+                    { name: group.name },
+                  )
+            }
             className="flex min-w-0 flex-1 items-start gap-2.5 rounded text-left"
           >
             <ChevronRightIcon
@@ -243,11 +309,19 @@ export const AssignedItemRow = ({
               )}
               aria-hidden="true"
             />
-            <RowBody group={group} showAllAllocations={showAllAllocations} />
+            <RowBody
+              group={group}
+              showAllAllocations={showAllAllocations}
+              dateScoped={dateScoped}
+            />
           </button>
         ) : (
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
-            <RowBody group={group} showAllAllocations={showAllAllocations} />
+            <RowBody
+              group={group}
+              showAllAllocations={showAllAllocations}
+              dateScoped={dateScoped}
+            />
           </div>
         )}
 
@@ -260,7 +334,10 @@ export const AssignedItemRow = ({
                 editing={editing}
                 availability={availability}
                 busy={busy}
+                dateLabel={dateLabel}
+                spansMultipleDates={spansMultipleDates}
                 onRequestRemove={() => setRemoveOpen(true)}
+                onRequestRemoveAll={() => setRemoveAllOpen(true)}
               />
             ) : null
           ) : (
@@ -297,20 +374,63 @@ export const AssignedItemRow = ({
           open={removeOpen}
           onOpenChange={setRemoveOpen}
           tone="destructive"
-          title={t("attendees.detail.page.removeItemTitle", {
-            name: group.name,
-          })}
-          description={t(
-            group.totalCount === 1
-              ? "attendees.detail.page.removeItemDescriptionOne"
-              : "attendees.detail.page.removeItemDescriptionOther",
-            { count: group.totalCount, name: group.name },
+          title={t(
+            perDateRemove
+              ? "attendees.detail.page.removeDateTitle"
+              : "attendees.detail.page.removeItemTitle",
+            { name: group.name, date: dateLabel ?? "" },
           )}
-          confirmLabel={t("attendees.items.remove")}
+          description={
+            perDateRemove
+              ? t(
+                  group.totalCount === 1
+                    ? "attendees.detail.page.removeDateDescriptionOne"
+                    : "attendees.detail.page.removeDateDescriptionOther",
+                  {
+                    count: group.totalCount,
+                    name: group.name,
+                    date: dateLabel ?? "",
+                  },
+                )
+              : t(
+                  group.totalCount === 1
+                    ? "attendees.detail.page.removeItemDescriptionOne"
+                    : "attendees.detail.page.removeItemDescriptionOther",
+                  { count: group.totalCount, name: group.name },
+                )
+          }
+          confirmLabel={t(
+            perDateRemove
+              ? "attendees.items.removeFromDate"
+              : "attendees.items.remove",
+          )}
           confirming={busy}
           onConfirm={() => {
             void editing.onRemoveGroup(group);
             setRemoveOpen(false);
+          }}
+        />
+      ) : null}
+
+      {editing && fullGroup && spansMultipleDates ? (
+        <ConfirmDialog
+          open={removeAllOpen}
+          onOpenChange={setRemoveAllOpen}
+          tone="destructive"
+          title={t("attendees.detail.page.removeItemTitle", {
+            name: fullGroup.name,
+          })}
+          description={t(
+            fullGroup.totalCount === 1
+              ? "attendees.detail.page.removeItemDescriptionOne"
+              : "attendees.detail.page.removeItemDescriptionOther",
+            { count: fullGroup.totalCount, name: fullGroup.name },
+          )}
+          confirmLabel={t("attendees.items.removeFromAllDates")}
+          confirming={busyAll}
+          onConfirm={() => {
+            void editing.onRemoveGroup(fullGroup);
+            setRemoveAllOpen(false);
           }}
         />
       ) : null}

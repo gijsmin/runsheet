@@ -27,6 +27,7 @@ import { useMemo, useState } from "react";
 import { ActivityCompactList } from "@/modules/activity/components/activity-compact-list";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
+import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import {
   itemsCountLabel,
   unitsCountLabel,
@@ -46,7 +47,6 @@ import {
   latestHistory,
   latestNotes,
 } from "@/modules/attendees/lib/attendee-detail-overview";
-import { AssignedItemRowList } from "./assigned-item-row-list";
 import type {
   AttendeeDetailAssigning,
   AttendeeDetailHistoryPaging,
@@ -67,11 +67,20 @@ import type {
   Note,
 } from "./attendee-detail-view-model";
 import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
+import { AttendeeItemsGroupedList } from "./attendee-items-grouped-list";
 import { AttendeeOverviewAssignedGroups } from "./attendee-overview-assigned-groups";
 import { EditableDetailRow } from "./editable-detail-row";
 
 /** The attendee feed is already scoped, so actor→member links are unused. */
 const EMPTY_ACTOR_OPTIONS = new Map();
+
+/**
+ * The grouped Items tab edits one date per row, so the in-row "Add date(s)"
+ * affordance is suppressed (adding an item to a date lives in the Assign item
+ * dialog) by handing rows an empty per-item date-options map.
+ */
+const EMPTY_ITEM_DATE_OPTIONS: ReadonlyMap<string, readonly EventDateOption[]> =
+  new Map();
 
 const STATUS_DOT: Record<LifecycleTone, string> = {
   pending: "bg-status-yellow",
@@ -268,16 +277,11 @@ const AssignedItemsSection = ({
           onAction={showAssign ? assigning?.onAssign : undefined}
         />
       ) : (
-        <>
-          <p className="px-0.5 pb-2.5 text-text-3 text-xxs">
-            {t("attendees.items.overviewGroupedHint")}
-          </p>
-          <AttendeeOverviewAssignedGroups
-            groups={groups}
-            itemEditing={itemEditing}
-            onManageItem={onViewAllItems}
-          />
-        </>
+        <AttendeeOverviewAssignedGroups
+          groups={groups}
+          itemEditing={itemEditing}
+          onManageItem={onViewAllItems}
+        />
       )}
     </section>
   );
@@ -638,6 +642,14 @@ export const AttendeeDetailItemsPanel = ({
     () => summarizeAttendeeDetailItems(filtered),
     [filtered],
   );
+  // Grouped rows edit one date each, so drop the in-row Add-date options.
+  const groupedItemEditing = useMemo<AttendeeDetailItemEditing | undefined>(
+    () =>
+      itemEditing
+        ? { ...itemEditing, itemDateOptionsByItemId: EMPTY_ITEM_DATE_OPTIONS }
+        : undefined,
+    [itemEditing],
+  );
   const noItems = data.assignedItems.length === 0;
   const showAssign = !assigning || assigning.canAssign;
   // The search + selects are noise for short lists; only show them once the
@@ -695,10 +707,9 @@ export const AttendeeDetailItemsPanel = ({
                     pending: summary.pending,
                   })}`}
                 </div>
-                <AssignedItemRowList
+                <AttendeeItemsGroupedList
                   groups={filtered}
-                  itemEditing={itemEditing}
-                  showAllAllocations
+                  itemEditing={groupedItemEditing}
                 />
               </>
             )}

@@ -7,23 +7,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import { cn } from "@runsheet/ui/lib/utils";
-import {
-  CalendarIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
-import { itemsCountLabel } from "@/modules/attendees/lib/attendee-detail-item-counts";
 import {
-  type AttendeeOverviewGroup,
   type AttendeeOverviewItemRow,
-  capAlsoOnLabels,
   groupAssignedItemsForOverview,
 } from "@/modules/attendees/lib/attendee-detail-overview-groups";
 import { ItemStatusBadge, RowMoreRest } from "./attendee-assigned-item-row";
+import { AssignedItemsDateGroupHeader } from "./attendee-assigned-items-group-header";
 import { Surface } from "./attendee-detail-page-blocks";
 import type {
   AssignedItemGroup,
@@ -37,46 +29,6 @@ import type {
  * the overflow menu acts on the **whole item** (Edit item → Items tab, Remove
  * item → group remove). The item-first management surface lives on the Items tab.
  */
-
-/** Compact group header — a colored dot per date (brand for show days), or a calendar for General. */
-const OverviewGroupHeader = ({ group }: { group: AttendeeOverviewGroup }) => {
-  const t = useTranslation();
-  const count = itemsCountLabel(group.rows.length);
-  const countText = t(count.key, count.params);
-
-  if (group.kind === "general") {
-    return (
-      <div className="flex items-center gap-2 px-0.5 pb-1.5 text-xxs">
-        <CalendarIcon
-          className="size-3 shrink-0 text-text-4"
-          aria-hidden="true"
-        />
-        <span className="font-medium text-text-2">
-          {t("attendees.items.generalGroup")}
-        </span>
-        <span className="text-text-4 tabular-nums">{countText}</span>
-        <span className="flex-1" />
-        <span className="truncate font-medium text-text-4 uppercase tracking-wide max-sm:hidden">
-          {t("attendees.items.generalGroupHint")}
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-2 px-0.5 pb-1.5 text-xxs">
-      <span
-        className={cn(
-          "size-1.5 shrink-0 rounded-full",
-          group.isShowDay ? "bg-brand" : "bg-text-4",
-        )}
-        aria-hidden="true"
-      />
-      <span className="truncate font-medium text-text-2">{group.label}</span>
-      <span className="shrink-0 text-text-4 tabular-nums">{countText}</span>
-    </div>
-  );
-};
 
 /**
  * Item-whole overflow for an Overview row. Read-only contexts (Storybook) show the
@@ -156,7 +108,7 @@ const OverviewItemRowActions = ({
   );
 };
 
-/** One read-only row: glyph · quantity-prefixed name · category · "Also on …" · per-date status · item menu. */
+/** One read-only row: glyph · quantity-prefixed name · category · per-date status · item menu. */
 const OverviewItemRow = ({
   row,
   itemEditing,
@@ -166,18 +118,8 @@ const OverviewItemRow = ({
   itemEditing?: AttendeeDetailItemEditing | undefined;
   onManageItem?: (() => void) | undefined;
 }) => {
-  const t = useTranslation();
   const { group } = row;
   const name = row.count > 1 ? `${row.count}× ${group.name}` : group.name;
-  const { shown, moreCount } = capAlsoOnLabels(row.alsoOnLabels);
-  const alsoOnText =
-    shown.length > 0
-      ? `${t("attendees.items.alsoOn", { dates: shown.join(", ") })}${
-          moreCount > 0
-            ? ` ${t("attendees.items.chipMore", { count: moreCount })}`
-            : ""
-        }`
-      : null;
 
   return (
     <div className="[&+&]:border-border-1 [&+&]:border-t">
@@ -191,11 +133,6 @@ const OverviewItemRow = ({
             {group.category ? (
               <span className="mt-0.5 block truncate text-text-3 text-xxs">
                 {group.category}
-              </span>
-            ) : null}
-            {alsoOnText ? (
-              <span className="mt-0.5 block truncate text-text-4 text-xxs">
-                {alsoOnText}
               </span>
             ) : null}
           </span>
@@ -237,7 +174,12 @@ export const AttendeeOverviewAssignedGroups = ({
     <div className="flex flex-col gap-3.5">
       {overviewGroups.map((group) => (
         <div key={group.id} className="w-full min-w-0">
-          <OverviewGroupHeader group={group} />
+          <AssignedItemsDateGroupHeader
+            kind={group.kind}
+            label={group.kind === "date" ? group.label : undefined}
+            isShowDay={group.kind === "date" ? group.isShowDay : undefined}
+            count={group.rows.length}
+          />
           <Surface>
             {group.rows.map((row) => (
               <OverviewItemRow

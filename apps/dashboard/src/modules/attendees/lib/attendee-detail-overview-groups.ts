@@ -6,10 +6,10 @@
  * `groupAttendeeDetailItems` (counts + per-date allocations + status). We re-pivot
  * those allocations into one group per event date (plus a trailing `General`
  * group for the not-date-specific allocation). The same item appearing on several
- * dates renders once under each date; its other dates surface as `alsoOnLabels`.
+ * dates renders once under each date.
  *
  * No React, no GraphQL, no i18n — grouping/sorting use raw ids + `startsAt`, never
- * display labels, and the General label / "+N more" copy live in the component.
+ * display labels, and the General label lives in the component.
  */
 import {
   type AssignedItemGroup,
@@ -28,8 +28,6 @@ export type AttendeeOverviewItemRow = {
   count: number;
   /** Per-date headline status (the date allocation's own pending/approved). */
   status: "pending" | "approved";
-  /** Other date labels the same item also applies to (chronological; date groups only). */
-  alsoOnLabels: string[];
 };
 
 /** A date group (one event date) or the trailing not-date-specific `General` group. */
@@ -87,11 +85,6 @@ export const groupAssignedItemsForOverview = (
   const generalRows: AttendeeOverviewItemRow[] = [];
 
   for (const group of groups) {
-    // Labels for "Also on" come only from this item's *date* allocations.
-    const dateAllocations = group.allocations.filter(
-      (allocation) => allocation.eventDateId !== null,
-    );
-
     for (const allocation of group.allocations) {
       const status = getAttendeeDetailItemStatus(allocation);
 
@@ -101,22 +94,15 @@ export const groupAssignedItemsForOverview = (
           group,
           count: allocation.count,
           status,
-          alsoOnLabels: [],
         });
         continue;
       }
-
-      const alsoOnLabels = dateAllocations
-        .filter((other) => other.eventDateId !== allocation.eventDateId)
-        .map((other) => other.eventDateLabel)
-        .filter((label): label is string => label !== null && label !== "");
 
       const row: AttendeeOverviewItemRow = {
         rowKey: `${group.groupKey}::${allocation.eventDateId}`,
         group,
         count: allocation.count,
         status,
-        alsoOnLabels,
       };
 
       const bucket = dateBuckets.get(allocation.eventDateId);
@@ -151,13 +137,85 @@ export const groupAssignedItemsForOverview = (
 };
 
 /**
- * Caps the "Also on" date list so the row line stays short. Returns the visible
- * labels plus a remainder count (the component appends a "+N more" tail).
+ * A single-allocation projection of a group, scoped to one of its allocations (a
+ * date, or the not-date-specific one). Feeding this to the existing
+ * `onSaveAllocations`/`onApprove`/`onRemoveGroup` handlers scopes every action to
+ * that allocation; passing the full group scopes to all dates. `groupKey` is made
+ * unique per allocation so the Items tab's expand/busy state keys per row.
  */
-export const capAlsoOnLabels = (
-  labels: readonly string[],
-  cap = 2,
-): { shown: string[]; moreCount: number } => {
-  const shown = labels.slice(0, cap);
-  return { shown, moreCount: Math.max(0, labels.length - shown.length) };
+export const projectGroupToAllocation = (
+  group: AssignedItemGroup,
+  allocation: AssignedItemGroup["allocations"][number],
+): AssignedItemGroup => ({
+  ...group,
+  groupKey: `${group.groupKey}::${allocation.eventDateId ?? GENERAL_ID}`,
+  totalCount: allocation.count,
+  approvedCount: allocation.approvedCount,
+  pendingCount: allocation.pendingCount,
+  status: getAttendeeDetailItemStatus(allocation),
+  allocations: [allocation],
+});
+
+/** One editable per-date Items-tab row: the date-scoped projection + its full group. */
+export type AttendeeItemsDateRow = {
+  rowKey: string;
+  /** Single-allocation projection — the per-date edit/approve/remove target. */
+  dateGroup: AssignedItemGroup;
+  /** The full parent group — the "remove from all dates" target. */
+  fullGroup: AssignedItemGroup;
+  /** The row's date label (null for the General group), for per-date confirm copy. */
+  dateLabel: string | null;
+  /** True when the item applies to more than one allocation (drives "remove all"). */
+  spansMultipleDates: boolean;
 };
+
+/** A date group / General group of editable per-date Items-tab rows. */
+export type AttendeeItemsDateGroup =
+  | {
+      kind: "date";
+      id: string;
+      label: string;
+      isShowDay: boolean;
+      startsAt: string | null;
+      rows: AttendeeItemsDateRow[];
+    }
+  | { kind: "general"; id: typeof GENERAL_ID; rows: AttendeeItemsDateRow[] };
+
+/**
+ * Items-tab grouping: the same date grouping/sort as the Overview, but each row
+ * carries an editable single-allocation projection + its full group. Reuses
+ * `groupAssignedItemsForOverview` so the two surfaces never diverge.
+ */
+export const groupAssignedItemsForItems = (
+  groups: readonly AssignedItemGroup[],
+): AttendeeItemsDateGroup[] =>
+  groupAssignedItemsForOverview(groups).map((group) => {
+    const dateId = group.kind === "date" ? group.id : null;
+    const rows = group.rows.flatMap((row): AttendeeItemsDateRow[] => {
+      const allocation = row.group.allocations.find((entry) =>
+        group.kind === "general"
+          ? entry.eventDateId === null
+          : entry.eventDateId === dateId,
+      );
+      if (!allocation) return [];
+      return [
+        {
+          rowKey: row.rowKey,
+          dateGroup: projectGroupToAllocation(row.group, allocation),
+          fullGroup: row.group,
+          dateLabel: allocation.eventDateLabel,
+          spansMultipleDates: row.group.allocations.length > 1,
+        },
+      ];
+    });
+    return group.kind === "general"
+      ? { kind: "general", id: GENERAL_ID, rows }
+      : {
+          kind: "date",
+          id: group.id,
+          label: group.label,
+          isShowDay: group.isShowDay,
+          startsAt: group.startsAt,
+          rows,
+        };
+  });
