@@ -16,17 +16,13 @@ type EventAttendeesRouteProps = {
   search: AttendeeListSearch;
   /** Update the current route's search in place (owned by the route file). */
   onSearchChange: (search: AttendeeListSearch) => void;
-  /** True on the create route (`/attendees/{scope}/new`). */
-  createActive: boolean;
 };
 
 /**
- * Shared container for the attendee list and create routes — both render the
- * list (`AttendeesListPage`); the create route just mounts the create pane in
- * the side slot (`createActive`). Owns the cross-route navigation: selecting a
- * guestlist, opening create, opening an attendee's detail page, and closing
- * create. The owning route file supplies the typed `search` + in-place
- * `onSearchChange` (stays on the current route).
+ * Container for the attendee list route: renders `AttendeesListPage` and owns
+ * cross-route navigation — selecting a guestlist, opening the dedicated create
+ * page (`/attendees/{scope}/new`), and opening an attendee's detail page. The
+ * owning route file supplies the typed `search` + in-place `onSearchChange`.
  */
 export const EventAttendeesRoute = ({
   workspaceSlug,
@@ -34,7 +30,6 @@ export const EventAttendeesRoute = ({
   guestlistSlug,
   search,
   onSearchChange,
-  createActive,
 }: EventAttendeesRouteProps) => {
   const navigate = useNavigate();
   // Defensive normalization keeps callers stable if a future route omits scope.
@@ -44,7 +39,6 @@ export const EventAttendeesRoute = ({
     <AttendeesListPage
       guestlistSlug={scope}
       search={search}
-      createActive={createActive}
       onSearchChange={onSearchChange}
       onSelectGuestlist={(slug) => {
         void navigate({
@@ -72,14 +66,6 @@ export const EventAttendeesRoute = ({
             tab: undefined,
           },
           search,
-        });
-      }}
-      onCloseCreate={() => {
-        void navigate({
-          to: ATTENDEES_LIST_TO,
-          params: { workspaceSlug, eventSlug, guestlistSlug: scope },
-          search,
-          replace: true,
         });
       }}
     />

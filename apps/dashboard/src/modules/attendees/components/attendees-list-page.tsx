@@ -1,19 +1,6 @@
-import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@runsheet/ui/components/ui/dialog";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
-import type { AttendeeCreatePaneDraft } from "@/modules/attendees/components/attendee-create-pane/attendee-create-pane";
-import { AttendeeCreatePaneContainer } from "@/modules/attendees/components/attendee-create-pane-container";
 import {
   buildAttendeesListFilter,
   createAttendeesResultSetKey,
@@ -43,13 +30,10 @@ type AttendeesListPageProps = {
   search: AttendeeListSearch;
   onSearchChange: (search: AttendeeListSearch) => void;
   onSelectGuestlist: (slug: string) => void;
+  /** Navigate to the dedicated create page (`/attendees/{scope}/new`). */
   onCreate: () => void;
-  /** True on the create route (`/attendees/{scope}/new`): mounts the create pane. */
-  createActive: boolean;
   /** Navigate to an attendee's full detail page. */
   onOpenAttendee: (args: OpenAttendeeArgs) => void;
-  /** Close the create pane, returning to the list route for the current scope. */
-  onCloseCreate: () => void;
 };
 
 /**
@@ -57,9 +41,10 @@ type AttendeesListPageProps = {
  * permissions, and route/search → filter mapping; delegates rendering to the
  * prop-driven `AttendeesListView`. The guestlist scope is the `{guestlistSlug}`
  * path segment (resolved to a guestlist id here), not a search param. The
- * canonical event UUID comes from `EventProvider` (never the slug). Queries
- * pause when the viewer lacks `attendee.view`; the backend stays authoritative
- * (spec 0029 §Permissions).
+ * canonical event UUID comes from `EventProvider` (never the slug). Creating an
+ * attendee is its own dedicated page now, so the list never opens a side slot.
+ * Queries pause when the viewer lacks `attendee.view`; the backend stays
+ * authoritative (spec 0029 §Permissions).
  */
 export const AttendeesListPage = ({
   guestlistSlug,
@@ -67,29 +52,14 @@ export const AttendeesListPage = ({
   onSearchChange,
   onSelectGuestlist,
   onCreate,
-  createActive,
   onOpenAttendee,
-  onCloseCreate,
 }: AttendeesListPageProps) => {
-  const t = useTranslation();
   const { event, isArchived } = useActiveEvent();
   const eventId = event.id;
   const permissions = useMemo(
     () => getAttendeePermissions(event.permissions),
     [event.permissions],
   );
-  // `createActive` (the `new` sub-route) mounts the create pane in the side slot.
-  // Live draft reported by the open create pane (drives the list draft row +
-  // the unsaved-change guard on row activation).
-  const [createDraft, setCreateDraft] =
-    useState<AttendeeCreatePaneDraft | null>(null);
-  // Display id the viewer tried to open while an unsaved create draft is open;
-  // confirming discards the draft and navigates.
-  const [pendingActivate, setPendingActivate] = useState<string | null>(null);
-  // Drop the stale draft once the create route closes.
-  useEffect(() => {
-    if (!createActive) setCreateDraft(null);
-  }, [createActive]);
   // Create is read-only on an archived event (spec 0029 §UI Notes); the backend
   // stays authoritative via `assertEventEditable`.
   const canCreate = permissions.canCreate && !isArchived;
@@ -97,8 +67,7 @@ export const AttendeesListPage = ({
   const guestlistsQuery = useGuestlists(eventId, undefined, {
     paused: !permissions.canView,
   });
-  // Full active guestlist records (with custom fields) back the create form's
-  // guestlist select + per-guestlist field editor, and resolve the scope slug.
+  // Full active guestlist records resolve the scope slug + back the list header.
   const activeGuestlists = useMemo(
     () =>
       guestlistsQuery.guestlists
@@ -130,10 +99,8 @@ export const AttendeesListPage = ({
     [scopedGuestlistId, search],
   );
 
-  // The result-set key is stable across load-more (the filter is unchanged) and
-  // create-pane open/close (side-slot state is not in this key), so virtualization keeps
-  // scroll, collapsed groups, and measurement; it changes only when the filter
-  // or search actually changes.
+  // Stable across load-more (filter unchanged), so virtualization keeps scroll,
+  // collapsed groups, and measurement; it changes only when filter/search change.
   const resultSetKey = useMemo(
     () => createAttendeesResultSetKey({ eventId, filter }),
     [eventId, filter],
@@ -169,9 +136,6 @@ export const AttendeesListPage = ({
     return <AttendeesAccessLimited />;
   }
 
-  // Only the create pane uses the side slot now — the attendee detail is its own
-  // page (separate route), so the slot reveals only while creating.
-  const detailActive = createActive;
   const displayIdRows = filterDisplayIdRows({
     attendee: displayIdLookup.attendee,
     scopedGuestlistId,
@@ -185,107 +149,36 @@ export const AttendeesListPage = ({
     ? displayIdLookup.refetch
     : list.refetch;
 
-  const detailPane = createActive ? (
-    <AttendeeCreatePaneContainer
-      defaultGuestlistId={scopedGuestlistId ?? null}
-      onClose={onCloseCreate}
-      onCreated={(attendee) =>
-        onOpenAttendee({
-          displayId: attendee.displayId,
-          guestlistSlug: attendee.guestlist.slug,
-        })
-      }
-      onDraftChange={setCreateDraft}
-    />
-  ) : null;
-
-  const draftRow =
-    createActive && createDraft
-      ? {
-          name: createDraft.name,
-          guestlistName:
-            guestlists.find((entry) => entry.id === createDraft.guestlistId)
-              ?.name ?? "",
-        }
-      : null;
-
-  // Activating a row while an unsaved create draft is open confirms first;
-  // otherwise it navigates straight to the attendee (leaving the create route).
-  const activateRow = (displayId: string) => {
-    if (createActive && createDraft?.hasMeaningfulInput) {
-      setPendingActivate(displayId);
-      return;
-    }
-    onOpenAttendee({ displayId });
-  };
-
   return (
-    <>
-      <AttendeesListView
-        rows={rows}
-        groupCounts={groupCounts}
-        totalCount={displayIdSearchActive ? rows.length : list.totalCount}
-        isInitialLoading={
-          displayIdSearchActive
-            ? displayIdLookup.fetching
-            : (list.fetching && list.rows.length === 0) ||
-              awaitingGuestlistScope
-        }
-        hasMore={displayIdSearchActive ? false : list.hasNextPage}
-        error={displayIdSearchActive ? displayIdLookup.error : list.error}
-        search={search}
-        isFiltered={isAttendeeListFiltered(search)}
-        guestlistSlug={guestlistSlug}
-        guestlists={guestlists}
-        eventName={event.name}
-        selectedDisplayId={null}
-        resultSetKey={resultSetKey}
-        canCreate={canCreate}
-        detailPane={detailPane}
-        detailActive={detailActive}
-        draft={draftRow}
-        onSearchChange={onSearchChange}
-        onSelectGuestlist={onSelectGuestlist}
-        onResetFilters={() => onSearchChange(DEFAULT_ATTENDEE_LIST_SEARCH)}
-        onRefetch={refetchRows}
-        onLoadMore={list.loadMore}
-        onCreate={onCreate}
-        onRowActivate={(row) => activateRow(row.displayId)}
-      />
-      <Dialog
-        open={pendingActivate !== null}
-        onOpenChange={(next) => {
-          if (!next) setPendingActivate(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("attendees.create.unsavedTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("attendees.create.unsavedDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose
-              render={<Button type="button" variant="outline" size="sm" />}
-            >
-              {t("attendees.create.unsavedCancel")}
-            </DialogClose>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                const target = pendingActivate;
-                setPendingActivate(null);
-                if (target) onOpenAttendee({ displayId: target });
-              }}
-            >
-              {t("attendees.create.unsavedConfirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    <AttendeesListView
+      rows={rows}
+      groupCounts={groupCounts}
+      totalCount={displayIdSearchActive ? rows.length : list.totalCount}
+      isInitialLoading={
+        displayIdSearchActive
+          ? displayIdLookup.fetching
+          : (list.fetching && list.rows.length === 0) || awaitingGuestlistScope
+      }
+      hasMore={displayIdSearchActive ? false : list.hasNextPage}
+      error={displayIdSearchActive ? displayIdLookup.error : list.error}
+      search={search}
+      isFiltered={isAttendeeListFiltered(search)}
+      guestlistSlug={guestlistSlug}
+      guestlists={guestlists}
+      eventName={event.name}
+      selectedDisplayId={null}
+      resultSetKey={resultSetKey}
+      canCreate={canCreate}
+      // Create is its own page now — the list never reveals a side slot.
+      detailPane={null}
+      detailActive={false}
+      onSearchChange={onSearchChange}
+      onSelectGuestlist={onSelectGuestlist}
+      onResetFilters={() => onSearchChange(DEFAULT_ATTENDEE_LIST_SEARCH)}
+      onRefetch={refetchRows}
+      onLoadMore={list.loadMore}
+      onCreate={onCreate}
+      onRowActivate={(row) => onOpenAttendee({ displayId: row.displayId })}
+    />
   );
 };

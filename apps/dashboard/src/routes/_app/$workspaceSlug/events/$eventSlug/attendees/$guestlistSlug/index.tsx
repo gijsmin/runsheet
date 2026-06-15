@@ -43,7 +43,6 @@ function EventAttendeesListRoute() {
       eventSlug={eventSlug}
       guestlistSlug={guestlistSlug}
       search={search}
-      createActive={false}
       onSearchChange={(nextSearch) => {
         startTransition(() => {
           navigate({ search: nextSearch, replace: true });

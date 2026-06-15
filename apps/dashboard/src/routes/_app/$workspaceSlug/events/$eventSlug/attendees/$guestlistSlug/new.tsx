@@ -1,7 +1,6 @@
 import { translate } from "@runsheet/i18n";
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { startTransition } from "react";
-import { EventAttendeesRoute } from "@/modules/attendees/components/event-attendees-route";
+import { CreateAttendeeRoutePage } from "@/modules/attendees/components/create-attendee-page/create-attendee-route-page";
 import {
   type AttendeeListSearch,
   DEFAULT_ATTENDEE_LIST_SEARCH,
@@ -23,8 +22,9 @@ export const Route = createFileRoute(
   staticData: {
     workspaceSection: "events",
     routeShell: {
-      title: translate("attendees.list.title"),
-      // Create renders the list + create pane (side slot) in the event shell.
+      title: translate("attendees.create.title"),
+      // Dedicated full-page create renders inside the event shell (real sidebar
+      // visible); it brings its own content chrome, no app inset/topbar.
       surface: "workspace",
     },
   },
@@ -34,20 +34,13 @@ export const Route = createFileRoute(
 function EventAttendeesCreateRoute() {
   const search = Route.useSearch();
   const { workspaceSlug, eventSlug, guestlistSlug } = Route.useParams();
-  const navigate = Route.useNavigate();
 
   return (
-    <EventAttendeesRoute
+    <CreateAttendeeRoutePage
       workspaceSlug={workspaceSlug}
       eventSlug={eventSlug}
       guestlistSlug={guestlistSlug}
       search={search}
-      createActive
-      onSearchChange={(nextSearch) => {
-        startTransition(() => {
-          navigate({ search: nextSearch, replace: true });
-        });
-      }}
     />
   );
 }
