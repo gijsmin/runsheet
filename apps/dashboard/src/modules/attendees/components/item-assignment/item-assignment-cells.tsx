@@ -1,7 +1,9 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
+import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { cn } from "@runsheet/ui/lib/utils";
-import type { CellAllocationStatus } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
+import type { AllocationStatusBreakdown } from "@/modules/attendees/lib/item-assignment/allocation-status";
+import { AllocationStatusBar } from "./allocation-status-bar";
 
 /** Parse a raw input value into a non-negative integer (empty/invalid → 0). */
 export const parseQuantity = (raw: string): number => {
@@ -48,106 +50,54 @@ export const QuantityInputCell = ({
   );
 };
 
-/** Resolved status words for a cell's screen-reader label + dot tooltip. */
-export type AllocationStatusLabels = {
-  pending: string;
-  approved: string;
-  mixed: string;
-};
-
 /**
- * Subtle, calm status adornment for a detail cell. Approved/empty stay quiet (no
- * dot); only attention-worthy states are flagged — a solid yellow dot for
- * all-pending, and a green dot ringed yellow for a mixed cell (so it never
- * pretends to be one status). Decorative; the status word rides on the input's
- * aria-label so it is not color-only.
+ * Detail Items-tab allocation cell (read-mostly): the total quantity centered,
+ * with a compact proportional status underline (green approved / amber pending /
+ * blue requested) below it. An available zero cell shows a muted `0` and no
+ * underline. While this exact cell's approved-quantity save is in flight, a small
+ * spinner overlays the underline slot (fixed height → no layout shift) so it is
+ * clear which item/date allocation is saving. Purely presentational — the table
+ * wraps this in the popover trigger (which owns the selected-cell focus ring);
+ * unavailable cells never reach here (the shell renders the dash).
  */
-const StatusDot = ({
-  status,
-  labels,
+export const AllocationStatusCell = ({
+  total,
+  breakdown,
+  saving = false,
 }: {
-  status: CellAllocationStatus;
-  labels: AllocationStatusLabels;
-}) => {
-  if (status === "all-pending") {
-    return (
-      <span
-        title={labels.pending}
-        aria-hidden="true"
-        className="absolute -top-1 -right-1 size-2 rounded-full bg-status-yellow"
-      />
-    );
-  }
-  if (status === "mixed") {
-    return (
-      <span
-        title={labels.mixed}
-        aria-hidden="true"
-        className="absolute -top-1 -right-1 size-2 rounded-full border border-status-yellow bg-status-green"
-      />
-    );
-  }
-  return null;
-};
-
-const statusWord = (
-  status: CellAllocationStatus,
-  labels: AllocationStatusLabels,
-): string | null => {
-  if (status === "all-pending") return labels.pending;
-  if (status === "all-approved") return labels.approved;
-  if (status === "mixed") return labels.mixed;
-  return null;
-};
-
-/**
- * Detail Items-tab cell: the quantity input (the shell owns the `<TableCell>` and
- * unavailable-dash) plus a subtle live-status dot. A dirty (staged) cell gets a
- * brand-outlined input; the dot reflects the live baseline status, not the staged
- * value (status only changes after save + refetch).
- */
-export const AllocationCell = ({
-  value,
-  status,
-  dirty,
-  disabled,
-  itemName,
-  columnLabel,
-  statusLabels,
-  onChange,
-}: {
-  value: number;
-  status: CellAllocationStatus;
-  dirty: boolean;
-  disabled: boolean;
-  itemName: string;
-  columnLabel: string;
-  statusLabels: AllocationStatusLabels;
-  onChange: (quantity: number) => void;
+  total: number;
+  breakdown: AllocationStatusBreakdown;
+  /** This cell's approved-quantity mutation is in flight. */
+  saving?: boolean;
 }) => {
   const t = useTranslation();
-  const base = t("attendees.create.quantityCellLabel", {
-    item: itemName,
-    column: columnLabel,
-  });
-  const word = value > 0 ? statusWord(status, statusLabels) : null;
+  // Idle empty cell → muted 0, no underline slot. (While saving, keep the slot
+  // so the spinner has a stable place to render.)
+  if (total === 0 && !saving) {
+    return <span className="text-sm text-text-4 tabular-nums">0</span>;
+  }
   return (
-    <div className="relative mx-auto w-14">
-      <Input
-        size="sm"
-        inputMode="numeric"
-        value={String(value)}
-        disabled={disabled}
-        aria-label={word ? `${base}, ${word}` : base}
-        onChange={(event) => onChange(parseQuantity(event.target.value))}
-        onFocus={(event) => event.currentTarget.select()}
+    <span className="flex flex-col items-center gap-1">
+      <span
         className={cn(
-          "w-14 px-1 text-center tabular-nums shadow-none",
-          value > 0 ? "font-medium text-foreground" : "text-text-4",
-          dirty && "border-brand/70",
+          "text-sm tabular-nums",
+          total > 0 ? "font-medium text-foreground" : "text-text-4",
         )}
-      />
-      <StatusDot status={status} labels={statusLabels} />
-    </div>
+      >
+        {total}
+      </span>
+      {/* Fixed 3px slot: the underline at rest, or a spinner overlaid (absolute,
+          so its larger size never shifts the number) while this cell saves. */}
+      <span className="relative flex h-[3px] w-6 items-center justify-center">
+        {saving ? (
+          <Spinner
+            className="absolute size-3 text-muted-foreground"
+            aria-label={t("attendees.items.saving")}
+          />
+        ) : (
+          <AllocationStatusBar breakdown={breakdown} variant="underline" />
+        )}
+      </span>
+    </span>
   );
 };

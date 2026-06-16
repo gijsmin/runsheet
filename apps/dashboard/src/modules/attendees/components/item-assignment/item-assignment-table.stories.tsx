@@ -2,26 +2,22 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type {
   AssignableItemOption,
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
 import type { AssignedItemGroup } from "@/modules/attendees/lib/attendee-detail-items";
 import { stagedQuantitySource } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
-import {
-  buildDetailBaseline,
-  detailCellSource,
-} from "@/modules/attendees/lib/item-assignment/detail-item-assignment";
+import { buildAssignedItemsAllocationMatrix } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import {
   buildItemAssignmentTable,
   cellKey,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
-import { AllocationCell, QuantityInputCell } from "./item-assignment-cells";
-import {
-  ItemAssignmentQuantityTable,
-  type ItemAssignmentTableLabels,
-} from "./item-assignment-table";
+import { AllocationCellPopover } from "./allocation-cell-popover";
+import { AllocationCellSheet } from "./allocation-cell-sheet";
+import { AssignedItemsAllocationTable } from "./item-assignment-table";
+import type { ItemAssignmentTableLabels } from "./item-assignment-table";
 
 const LABELS: ItemAssignmentTableLabels = {
   itemColumn: "Item",
@@ -31,11 +27,6 @@ const LABELS: ItemAssignmentTableLabels = {
   showDayTooltip: "Show day",
   eventDateTooltip: "Event date",
   cellUnavailable: "Not available",
-};
-const STATUS_LABELS = {
-  pending: "Pending review",
-  approved: "Approved",
-  mixed: "Mixed status",
 };
 
 const dateOption = (
@@ -51,11 +42,9 @@ const dateOption = (
   isShowDay,
 });
 
-const FRI = dateOption("ed_fri", "FRI", "19 Jun");
 const SAT = dateOption("ed_sat", "SAT", "20 Jun", true);
 const SUN = dateOption("ed_sun", "SUN", "21 Jun", true);
-const DATES = [FRI, SAT, SUN];
-const DATE_IDS = DATES.map((d) => d.id);
+const DATES = [SAT, SUN];
 
 const eventItem = (
   id: string,
@@ -93,75 +82,73 @@ const dateItem = (
 const ITEMS: AssignableItemOption[] = [
   eventItem("vip", "VIP credential", "Credential", 1),
   dateItem("band", "Backstage wristband", "Access", [SAT, SUN], 2),
+  // No allocations → its date cells render an available muted "0".
   dateItem("meal", "Meal voucher", "Voucher", [SAT, SUN], 3),
 ];
 
 const ref = (id: string, status: "PENDING" | "APPROVED") => ({ id, status });
 
-// Live allocations: vip = all approved; band/Sat = mixed, band/Sun = all pending;
-// meal = nothing assigned yet (empty cells).
+const mkAlloc = (
+  itemId: string,
+  eventDateId: string | null,
+  label: string | null,
+  records: Array<["PENDING" | "APPROVED", string]>,
+) => {
+  const recs = records.map(([status, id]) => ref(id, status));
+  const approvedCount = recs.filter((r) => r.status === "APPROVED").length;
+  return {
+    allocationKey: `${itemId}::${eventDateId ?? "no-date"}`,
+    eventDateId,
+    eventDateLabel: label,
+    eventDateStartsAt: eventDateId ? "2026-06-20T00:00:00.000Z" : null,
+    eventDateIsShowDay: eventDateId !== null,
+    count: recs.length,
+    approvedCount,
+    pendingCount: recs.length - approvedCount,
+    records: recs,
+    lastUpdatedAt: "2026-06-11T16:20:00.000Z",
+    lastUpdatedBy: "Jonas Marik",
+  };
+};
+
+const mkGroup = (
+  itemId: string,
+  name: string,
+  category: string,
+  allocations: ReturnType<typeof mkAlloc>[],
+): AssignedItemGroup => {
+  const approvedCount = allocations.reduce((s, a) => s + a.approvedCount, 0);
+  const pendingCount = allocations.reduce((s, a) => s + a.pendingCount, 0);
+  return {
+    groupKey: itemId,
+    itemId,
+    name,
+    category,
+    icon: null,
+    color: null,
+    totalCount: approvedCount + pendingCount,
+    approvedCount,
+    pendingCount,
+    status: pendingCount > 0 ? "pending" : "approved",
+    allocations,
+  };
+};
+
+// vip = all approved (EVENT); band/Sat = mixed, band/Sun = all pending; meal = none.
 const GROUPS: AssignedItemGroup[] = [
-  {
-    groupKey: "vip",
-    itemId: "vip",
-    name: "VIP credential",
-    category: "Credential",
-    icon: null,
-    color: null,
-    totalCount: 2,
-    approvedCount: 2,
-    pendingCount: 0,
-    status: "approved",
-    allocations: [
-      {
-        allocationKey: "vip::no-date",
-        eventDateId: null,
-        eventDateLabel: null,
-        eventDateStartsAt: null,
-        eventDateIsShowDay: false,
-        count: 2,
-        approvedCount: 2,
-        pendingCount: 0,
-        records: [ref("v1", "APPROVED"), ref("v2", "APPROVED")],
-      },
-    ],
-  },
-  {
-    groupKey: "band",
-    itemId: "band",
-    name: "Backstage wristband",
-    category: "Access",
-    icon: null,
-    color: null,
-    totalCount: 3,
-    approvedCount: 1,
-    pendingCount: 2,
-    status: "pending",
-    allocations: [
-      {
-        allocationKey: "band::ed_sat",
-        eventDateId: "ed_sat",
-        eventDateLabel: "SAT 20 Jun",
-        eventDateStartsAt: "2026-06-20T00:00:00.000Z",
-        eventDateIsShowDay: true,
-        count: 2,
-        approvedCount: 1,
-        pendingCount: 1,
-        records: [ref("b1", "APPROVED"), ref("b2", "PENDING")],
-      },
-      {
-        allocationKey: "band::ed_sun",
-        eventDateId: "ed_sun",
-        eventDateLabel: "SUN 21 Jun",
-        eventDateStartsAt: "2026-06-21T00:00:00.000Z",
-        eventDateIsShowDay: true,
-        count: 1,
-        approvedCount: 0,
-        pendingCount: 1,
-        records: [ref("b3", "PENDING")],
-      },
-    ],
-  },
+  mkGroup("vip", "VIP credential", "Credential", [
+    mkAlloc("vip", null, null, [
+      ["APPROVED", "v1"],
+      ["APPROVED", "v2"],
+    ]),
+  ]),
+  mkGroup("band", "Backstage wristband", "Access", [
+    mkAlloc("band", "ed_sat", "SAT 20 Jun", [
+      ["APPROVED", "b1"],
+      ["PENDING", "b2"],
+    ]),
+    mkAlloc("band", "ed_sun", "SUN 21 Jun", [["PENDING", "b3"]]),
+  ]),
 ];
 
 const InertAccessory = () => (
@@ -193,68 +180,82 @@ const CreateHarness = ({
     eventDateOptions: dates,
     source: stagedQuantitySource(staged),
   });
-  const onChange = (itemId: string, columnKey: string, quantity: number) =>
-    setStaged((prev) => {
-      const next = new Map(prev);
-      if (quantity <= 0) next.delete(cellKey(itemId, columnKey));
-      else next.set(cellKey(itemId, columnKey), quantity);
-      return next;
-    });
   return (
-    <ItemAssignmentQuantityTable
+    <AssignedItemsAllocationTable
+      mode="input"
       table={table}
       labels={LABELS}
-      renderCell={({ cell, row, columnLabel }) => (
-        <QuantityInputCell
-          value={cell.value}
-          itemName={row.name}
-          columnLabel={columnLabel}
-          disabled={disabled}
-          onChange={(quantity) =>
-            onChange(row.itemId, cell.columnKey, quantity)
-          }
-        />
-      )}
+      disabled={disabled}
+      onChangeQuantity={(itemId, columnKey, quantity) =>
+        setStaged((prev) => {
+          const next = new Map(prev);
+          if (quantity <= 0) next.delete(cellKey(itemId, columnKey));
+          else next.set(cellKey(itemId, columnKey), quantity);
+          return next;
+        })
+      }
     />
   );
 };
 
-/** Detail surface: live baseline + status, staged overlay, status dots, row accessory. */
-const DetailHarness = ({ disabled = false }: { disabled?: boolean }) => {
-  const baseline = buildDetailBaseline(GROUPS);
-  const [staged, setStaged] = useState<ReadonlyMap<string, number>>(new Map());
-  const table = buildItemAssignmentTable({
-    items: ITEMS,
-    selectedDateIds: DATE_IDS,
-    eventDateOptions: DATES,
-    source: detailCellSource(baseline, staged),
+/** Detail surface: totals + status underlines; clicking a cell opens the popover. */
+const DetailHarness = ({
+  groups = GROUPS,
+  items = ITEMS,
+  dates = DATES,
+  requestedByCell,
+  canApprove = true,
+  onSetApprovedQuantity = async () => true,
+}: {
+  groups?: AssignedItemGroup[];
+  items?: AssignableItemOption[];
+  dates?: EventDateOption[];
+  requestedByCell?: ReadonlyMap<string, number>;
+  canApprove?: boolean;
+  onSetApprovedQuantity?: (target: number) => Promise<boolean>;
+}) => {
+  const [openCellKey, setOpenCellKey] = useState<string | null>(null);
+  // Mirrors the route: a cell is "saving" from when its mutation starts until it
+  // resolves. The wrapped handler sets/clears this around the (story) save.
+  const [savingCellKey, setSavingCellKey] = useState<string | null>(null);
+  const matrix = buildAssignedItemsAllocationMatrix({
+    groups,
+    items,
+    eventDateOptions: dates,
+    selectedDateIds: dates.map((d) => d.id),
+    requestedByCell,
   });
-  const stageCell = (itemId: string, columnKey: string, quantity: number) =>
-    setStaged((prev) => {
-      const next = new Map(prev);
-      const key = cellKey(itemId, columnKey);
-      const base = baseline.baselineByCell.get(key) ?? 0;
-      if (quantity === base) next.delete(key);
-      else next.set(key, quantity);
-      return next;
-    });
   return (
-    <ItemAssignmentQuantityTable
-      table={table}
+    <AssignedItemsAllocationTable
+      mode="detail"
+      table={matrix.table}
       labels={LABELS}
+      cells={matrix.cells}
+      openCellKey={openCellKey}
+      onOpenCellChange={setOpenCellKey}
+      savingCellKey={savingCellKey}
+      cellAriaLabel={({ row, columnLabel }) => `${row.name}, ${columnLabel}`}
       renderRowAccessory={() => <InertAccessory />}
-      renderCell={({ cell, row, columnLabel }) => (
-        <AllocationCell
-          value={cell.value}
-          status={cell.status ?? "none"}
-          dirty={staged.has(cellKey(row.itemId, cell.columnKey))}
-          disabled={disabled}
-          itemName={row.name}
-          columnLabel={columnLabel}
-          statusLabels={STATUS_LABELS}
-          onChange={(quantity) =>
-            stageCell(row.itemId, cell.columnKey, quantity)
-          }
+      renderCellPopover={({ cell, row, column, variant }) => (
+        <AllocationCellPopover
+          cell={cell}
+          row={row}
+          column={column}
+          variant={variant}
+          canApprove={canApprove}
+          busy={savingCellKey === cell.key}
+          onApprove={() => {}}
+          onDecline={() => {}}
+          onRevoke={() => {}}
+          onSetApprovedQuantity={async (target) => {
+            setSavingCellKey(cell.key);
+            try {
+              return await onSetApprovedQuantity(target);
+            } finally {
+              setSavingCellKey(null);
+            }
+          }}
+          onClose={() => setOpenCellKey(null)}
         />
       )}
     />
@@ -278,33 +279,78 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Create page styling: EVENT/No date column + selected dates, plain inputs. */
-export const CreateStyle: Story = {
+/** Input mode (create / new order): EVENT column + dates, plain numeric inputs. */
+export const InputMode: Story = {
   render: () => <CreateHarness />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Event")).toBeVisible();
     await expect(canvas.getByText("No date")).toBeVisible();
-    await expect(canvas.getByText("VIP credential")).toBeVisible();
-    // Date-specific item: its EVENT cell is an unavailable dash, not an input.
     await expect(canvas.getByText("Access · Date-specific")).toBeVisible();
   },
 };
 
-/** Detail tab styling: live status dots (mixed / pending), calm approved cells. */
-export const DetailStyle: Story = {
+/** Detail mode: totals + status underlines, calm grid, no per-status columns. */
+export const Default: Story = {
   render: () => <DetailHarness />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Backstage wristband")).toBeVisible();
-    // Mixed + pending allocations surface their status tooltip dots.
-    await expect(canvas.getByTitle("Mixed status")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Pending review")).toBeInTheDocument();
+    await expect(canvas.getByText("VIP credential")).toBeVisible();
+    // Never a status column — only EVENT + dates.
+    await expect(
+      canvas.queryByRole("columnheader", { name: /^Approved$/ }),
+    ).toBeNull();
+  },
+};
+
+export const PendingOnly: Story = {
+  render: () => (
+    <DetailHarness
+      groups={[
+        mkGroup("meal", "Meal voucher", "Voucher", [
+          mkAlloc("meal", "ed_sat", "SAT 20 Jun", [
+            ["PENDING", "m1"],
+            ["PENDING", "m2"],
+          ]),
+        ]),
+      ]}
+    />
+  ),
+};
+
+export const ApprovedOnly: Story = {
+  render: () => (
+    <DetailHarness
+      groups={[
+        mkGroup("vip", "VIP credential", "Credential", [
+          mkAlloc("vip", null, null, [["APPROVED", "v1"]]),
+        ]),
+      ]}
+    />
+  ),
+};
+
+/** Mixed approved/pending plus an injected (story-only) requested portion. */
+export const MixedStatuses: Story = {
+  render: () => (
+    <DetailHarness
+      requestedByCell={new Map([[cellKey("band", "ed_sat"), 2]])}
+    />
+  ),
+};
+
+/** An available but unassigned cell renders a muted "0" with no underline. */
+export const EmptyAvailableCell: Story = {
+  render: () => <DetailHarness groups={[]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Meal voucher has no allocations → its available date cells show "0".
+    await expect(canvas.getAllByText("0").length).toBeGreaterThan(0);
   },
 };
 
 /** Many date columns: the sticky item column pins while the dates scroll. */
-export const ManyDatesScroll: Story = {
+export const ManyDates: Story = {
   render: () => {
     const dates = Array.from({ length: 9 }, (_, index) =>
       dateOption(
@@ -318,11 +364,216 @@ export const ManyDatesScroll: Story = {
       eventItem("vip", "VIP credential", "Credential", 1),
       dateItem("band", "Backstage wristband", "Access", dates, 2),
     ];
-    return <CreateHarness items={items} dates={dates} />;
+    return <DetailHarness groups={[]} items={items} dates={dates} />;
   },
 };
 
-/** Read-only viewer: cells disabled, no editing. */
+/** Clicking a cell opens the allocation popover with breakdown + stepper. */
+export const PopoverOpen: Story = {
+  render: () => (
+    <DetailHarness
+      requestedByCell={new Map([[cellKey("band", "ed_sat"), 2]])}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: /Backstage wristband, SAT 20 Jun/,
+      }),
+    );
+    // Popover portals to the body.
+    await expect(await screen.findByText("Approved quantity")).toBeVisible();
+    await expect(screen.getByText("Requested")).toBeVisible();
+    await expect(
+      screen.getByRole("button", { name: /Approve 1 pending/ }),
+    ).toBeVisible();
+  },
+};
+
+/**
+ * The Approved-quantity stepper: each click updates the local value immediately
+ * (clamped at 0); rapid clicks coalesce into ONE debounced, cell-scoped save with
+ * the final target (VIP credential on the EVENT column, starting at 1 approved).
+ */
+const quantityChangerSpy = fn(async () => true);
+export const QuantityChanger: Story = {
+  beforeEach: () => {
+    quantityChangerSpy.mockClear();
+  },
+  render: () => (
+    <DetailHarness
+      groups={[
+        mkGroup("vip", "VIP credential", "Credential", [
+          mkAlloc("vip", null, null, [["APPROVED", "v1"]]),
+        ]),
+      ]}
+      onSetApprovedQuantity={quantityChangerSpy}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /VIP credential, Event/ }),
+    );
+    const increase = await screen.findByRole("button", {
+      name: "Increase quantity",
+    });
+    await userEvent.click(increase);
+    await userEvent.click(increase);
+    await userEvent.click(increase);
+    // Local value reflects every click immediately (1 approved + 3).
+    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("4");
+    // Rapid clicks coalesce into one debounced save with the final target.
+    await waitFor(() => expect(quantityChangerSpy).toHaveBeenCalledTimes(1), {
+      timeout: 1500,
+    });
+    expect(quantityChangerSpy).toHaveBeenLastCalledWith(4);
+    // Decrementing clamps at 0 — extra clicks never go negative.
+    const decrease = screen.getByRole("button", { name: "Decrease quantity" });
+    for (let i = 0; i < 6; i += 1) await userEvent.click(decrease);
+    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("0");
+    await waitFor(
+      () => expect(quantityChangerSpy).toHaveBeenLastCalledWith(0),
+      {
+        timeout: 1500,
+      },
+    );
+  },
+};
+
+/**
+ * Per-cell saving state: once the debounced mutation starts, a spinner appears in
+ * the exact matrix cell (scoped to that item/date) and clears when it resolves.
+ */
+const cellSavingSpy = fn(
+  () =>
+    new Promise<boolean>((resolve) => {
+      setTimeout(() => resolve(true), 400);
+    }),
+);
+export const CellSaving: Story = {
+  beforeEach: () => {
+    cellSavingSpy.mockClear();
+  },
+  render: () => (
+    <DetailHarness
+      groups={[
+        mkGroup("vip", "VIP credential", "Credential", [
+          mkAlloc("vip", null, null, [["APPROVED", "v1"]]),
+        ]),
+      ]}
+      onSetApprovedQuantity={cellSavingSpy}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /VIP credential, Event/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Increase quantity" }),
+    );
+    const cell = canvas.getByRole("button", { name: /VIP credential, Event/ });
+    // After the debounce, the mutation is in flight → a spinner shows in THIS cell.
+    await waitFor(
+      () => expect(within(cell).getByRole("status")).toBeInTheDocument(),
+      { timeout: 1500 },
+    );
+    // Scoped: no other matrix cell shows a spinner (the popover's spinner portals
+    // out of the canvas, so the canvas sees exactly one).
+    expect(canvas.getAllByRole("status")).toHaveLength(1);
+    // It clears once the save resolves.
+    await waitFor(() => expect(within(cell).queryByRole("status")).toBeNull(), {
+      timeout: 1500,
+    });
+  },
+};
+
+/** Read-only viewer: the popover shows the breakdown but no stepper/actions. */
 export const ReadOnly: Story = {
-  render: () => <DetailHarness disabled />,
+  render: () => <DetailHarness canApprove={false} />,
+};
+
+/**
+ * The mobile bottom sheet: the SAME cell-details content the desktop popover
+ * renders, anchored to the bottom with a drag handle, backdrop, touch-sized
+ * controls, and safe-area padding. (Rendered directly — on the live page the
+ * table swaps popover→sheet via `useIsMobile` below the 768px breakpoint.)
+ */
+const MobileSheetHarness = () => {
+  const [open, setOpen] = useState(true);
+  const showDay2: EventDateOption = {
+    id: "d2",
+    label: "Show Day 2",
+    weekday: "TUE",
+    dayLabel: "Show Day 2",
+    isShowDay: true,
+  };
+  const matrix = buildAssignedItemsAllocationMatrix({
+    groups: [
+      mkGroup("meal", "Meal Voucher", "Voucher", [
+        mkAlloc("meal", "d2", "Show Day 2", [
+          ["APPROVED", "a1"],
+          ["APPROVED", "a2"],
+          ["APPROVED", "a3"],
+          ["APPROVED", "a4"],
+          ["PENDING", "p1"],
+          ["PENDING", "p2"],
+          ["PENDING", "p3"],
+          ["PENDING", "p4"],
+        ]),
+      ]),
+    ],
+    items: [dateItem("meal", "Meal Voucher", "Voucher", [showDay2], 1)],
+    eventDateOptions: [showDay2],
+    selectedDateIds: ["d2"],
+    requestedByCell: new Map([[cellKey("meal", "d2"), 2]]),
+  });
+  const cell = matrix.cells.get(cellKey("meal", "d2"));
+  const row = matrix.table.rows.find((r) => r.itemId === "meal");
+  const column = matrix.table.columns.find((c) => c.key === "d2");
+  if (!cell || !row || !column) return null;
+  return (
+    <AllocationCellSheet open={open} onOpenChange={setOpen} title={row.name}>
+      <AllocationCellPopover
+        cell={cell}
+        row={row}
+        column={column}
+        variant="sheet"
+        canApprove
+        busy={false}
+        requestedBySource="Partner order #1024"
+        onApprove={() => {}}
+        onDecline={() => {}}
+        onRevoke={() => {}}
+        onSetApprovedQuantity={async () => true}
+        onClose={() => setOpen(false)}
+      />
+    </AllocationCellSheet>
+  );
+};
+
+export const MobileCellSheet: Story = {
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  render: () => <MobileSheetHarness />,
+  play: async () => {
+    // The sheet (portaled to the body) shows the shared content.
+    await expect(await screen.findByText("Show Day 2")).toBeVisible();
+    await expect(screen.getByText("Requested")).toBeVisible();
+    await expect(screen.getByText(/Partner order #1024/)).toBeVisible();
+    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("4");
+    await expect(
+      screen.getByRole("button", { name: /Approve 4 pending/ }),
+    ).toBeVisible();
+    await expect(screen.getByRole("button", { name: "Revoke" })).toBeVisible();
+    // The stepper works inside the sheet.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Increase quantity" }),
+    );
+    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("5");
+    // The close button dismisses the sheet.
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByText("Show Day 2")).toBeNull());
+  },
 };

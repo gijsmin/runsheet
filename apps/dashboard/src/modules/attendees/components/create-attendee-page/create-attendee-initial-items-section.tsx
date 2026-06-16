@@ -3,9 +3,8 @@ import {
   BlockHeader,
   Surface,
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
-import { QuantityInputCell } from "@/modules/attendees/components/item-assignment/item-assignment-cells";
 import {
-  ItemAssignmentQuantityTable,
+  AssignedItemsAllocationTable,
   type ItemAssignmentTableLabels,
 } from "@/modules/attendees/components/item-assignment/item-assignment-table";
 import {
@@ -67,20 +66,12 @@ export const CreateAttendeeInitialItemsSection = ({
       ) : null}
       <Surface>
         {hasRows ? (
-          <ItemAssignmentQuantityTable
+          <AssignedItemsAllocationTable
+            mode="input"
             table={table}
             labels={labels}
-            renderCell={({ cell, row, columnLabel }) => (
-              <QuantityInputCell
-                value={cell.value}
-                itemName={row.name}
-                columnLabel={columnLabel}
-                disabled={disabled}
-                onChange={(quantity) =>
-                  onChangeQuantity(row.itemId, cell.columnKey, quantity)
-                }
-              />
-            )}
+            disabled={disabled}
+            onChangeQuantity={onChangeQuantity}
           />
         ) : null}
       </Surface>

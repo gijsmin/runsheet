@@ -151,6 +151,58 @@ describe("groupAttendeeDetailItems", () => {
   });
 });
 
+describe("groupAttendeeDetailItems — last updated", () => {
+  it("captures the most-recently-updated copy's timestamp + author per allocation", () => {
+    const groups = groupAttendeeDetailItems([
+      {
+        id: "a1",
+        status: "APPROVED",
+        item: { id: "meal", name: "Meal", category: "VOUCHER" },
+        eventDate: { id: "d1", name: "Show Day 1", startsAt: DAY1.startsAt },
+        createdAt: "2026-06-10T09:00:00.000Z",
+        updatedAt: "2026-06-11T10:00:00.000Z",
+        createdBy: { firstName: "Lena", lastName: "Roth" },
+      },
+      {
+        id: "a2",
+        status: "PENDING",
+        item: { id: "meal", name: "Meal", category: "VOUCHER" },
+        eventDate: { id: "d1", name: "Show Day 1", startsAt: DAY1.startsAt },
+        createdAt: "2026-06-12T09:00:00.000Z",
+        updatedAt: "2026-06-12T16:20:00.000Z",
+        createdBy: { firstName: "Jonas", lastName: "Marik" },
+      },
+    ]);
+    const alloc = groups[0]?.allocations[0];
+    expect(alloc?.lastUpdatedAt).toBe("2026-06-12T16:20:00.000Z");
+    expect(alloc?.lastUpdatedBy).toBe("Jonas Marik");
+  });
+
+  it("falls back to createdAt and yields a null author when none is present", () => {
+    const groups = groupAttendeeDetailItems([
+      {
+        id: "a1",
+        status: "APPROVED",
+        item: { id: "park", name: "Parking", category: "LOGISTICS" },
+        eventDate: null,
+        createdAt: "2026-06-10T09:00:00.000Z",
+      },
+    ]);
+    const alloc = groups[0]?.allocations[0];
+    expect(alloc?.lastUpdatedAt).toBe("2026-06-10T09:00:00.000Z");
+    expect(alloc?.lastUpdatedBy).toBeNull();
+  });
+
+  it("leaves lastUpdated null when no timestamps are present", () => {
+    const groups = groupAttendeeDetailItems([
+      source({ id: "a1", itemId: "drink", date: DAY1 }),
+    ]);
+    const alloc = groups[0]?.allocations[0];
+    expect(alloc?.lastUpdatedAt).toBeNull();
+    expect(alloc?.lastUpdatedBy).toBeNull();
+  });
+});
+
 describe("getAttendeeDetailItemStatus", () => {
   it("is approved only when nothing is pending", () => {
     expect(

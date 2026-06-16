@@ -228,6 +228,11 @@ export const AttendeeDetailRoutePage = ({
         onApprove: itemActions.approveGroup,
         onDecline: itemActions.declineGroup,
         onRevoke: itemActions.revokeGroup,
+        onApproveRecords: itemActions.approveRecords,
+        onDeclineRecords: itemActions.declineRecords,
+        onRevokeRecords: itemActions.revokeRecords,
+        onSetApprovedQuantity: itemActions.setApprovedQuantity,
+        onAssignItem: () => setAssignOpen(true),
       }
     : undefined;
 

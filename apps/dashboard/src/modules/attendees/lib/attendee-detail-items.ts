@@ -47,6 +47,14 @@ export type DetailItemSource = {
     startsAt?: string | null;
     isShowDay?: boolean | null;
   } | null;
+  /**
+   * Audit fields (optional — the live `AssignedItem` fragment carries them).
+   * Feed the cell popover's "Last updated by {name} · {date}". The API has no
+   * `updatedBy`, so the author is the most-recently-touched copy's `createdBy`.
+   */
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  createdBy?: { firstName?: string | null; lastName?: string | null } | null;
 };
 
 /**
@@ -69,6 +77,14 @@ export type AssignedItemAllocation = {
   pendingCount: number;
   /** Active copies in this allocation — the source of count + the edit/remove targets. */
   records: AssignedItemCopyRef[];
+  /**
+   * Most-recent `updatedAt` (fallback `createdAt`) across this allocation's
+   * copies; null when unknown. Optional so draft/fixture allocations may omit
+   * it (the grouper always populates it from real records).
+   */
+  lastUpdatedAt?: string | null;
+  /** Display name of that copy's author; null when unknown. */
+  lastUpdatedBy?: string | null;
 };
 
 /** One parent item group: a logical item with its per-date allocations. */
@@ -114,6 +130,8 @@ type AllocationAccumulator = {
   records: AssignedItemCopyRef[];
   approvedCount: number;
   pendingCount: number;
+  lastUpdatedAt: string | null;
+  lastUpdatedBy: string | null;
 };
 
 type GroupAccumulator = {
@@ -136,6 +154,18 @@ const compareText = (
   if (!a) return 1;
   if (!b) return -1;
   return a < b ? -1 : 1;
+};
+
+/** "First Last" from an author, or null when no usable name is present. */
+const formatAuthor = (
+  createdBy: DetailItemSource["createdBy"],
+): string | null => {
+  if (!createdBy) return null;
+  const name = [createdBy.firstName, createdBy.lastName]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .join(" ")
+    .trim();
+  return name || null;
 };
 
 /**
@@ -187,6 +217,8 @@ export const groupAttendeeDetailItems = (
         records: [],
         approvedCount: 0,
         pendingCount: 0,
+        lastUpdatedAt: null,
+        lastUpdatedBy: null,
       };
       group.allocations.set(allocationKey, allocation);
     }
@@ -198,6 +230,17 @@ export const groupAttendeeDetailItems = (
     } else {
       allocation.pendingCount += 1;
       group.pendingCount += 1;
+    }
+
+    // Track the most-recently-touched copy (ISO strings compare lexicographically).
+    const recordUpdatedAt = record.updatedAt ?? record.createdAt ?? null;
+    if (
+      recordUpdatedAt &&
+      (allocation.lastUpdatedAt === null ||
+        recordUpdatedAt > allocation.lastUpdatedAt)
+    ) {
+      allocation.lastUpdatedAt = recordUpdatedAt;
+      allocation.lastUpdatedBy = formatAuthor(record.createdBy);
     }
   }
 
@@ -220,6 +263,8 @@ export const groupAttendeeDetailItems = (
             approvedCount: allocation.approvedCount,
             pendingCount: allocation.pendingCount,
             records: allocation.records,
+            lastUpdatedAt: allocation.lastUpdatedAt,
+            lastUpdatedBy: allocation.lastUpdatedBy,
           }),
         );
       return {

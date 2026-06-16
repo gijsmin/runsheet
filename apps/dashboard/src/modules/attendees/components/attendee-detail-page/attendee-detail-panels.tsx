@@ -23,7 +23,7 @@ import {
   Trash2Icon,
   UserPlusIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ActivityCompactList } from "@/modules/activity/components/activity-compact-list";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
@@ -35,20 +35,16 @@ import {
   itemsCountLabel,
   unitsCountLabel,
 } from "@/modules/attendees/lib/attendee-detail-item-counts";
+import { mergeAssignableItemRows } from "@/modules/attendees/lib/item-assignment/detail-item-assignment";
+import { AllocationCellPopover } from "@/modules/attendees/components/item-assignment/allocation-cell-popover";
 import {
-  buildDetailBaseline,
-  detailCellSource,
-  mergeAssignableItemRows,
-  planMatrixSave,
-} from "@/modules/attendees/lib/item-assignment/detail-item-assignment";
-import { AllocationCell } from "@/modules/attendees/components/item-assignment/item-assignment-cells";
-import {
-  ItemAssignmentQuantityTable,
+  AssignedItemsAllocationTable,
   type ItemAssignmentTableLabels,
 } from "@/modules/attendees/components/item-assignment/item-assignment-table";
+import { buildAssignedItemsAllocationMatrix } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import {
-  buildItemAssignmentTable,
   cellKey,
+  type ItemAssignmentRow,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import {
   hasMoreHistory,
@@ -618,14 +614,16 @@ export const AttendeeDetailOverviewPanel = ({
 );
 
 /**
- * Items tab: the shared item × date quantity matrix. Rows are every item the
- * attendee can be assigned (plus any already-assigned item missing from the
- * eligible catalog, e.g. for a read-only viewer); columns are the EVENT (no-date)
- * column + the attendee's event dates. Editing a cell stages a quantity locally;
- * one Save persists every diff through the existing allocation orchestration, and
- * Cancel discards. Cells carry a subtle live-status dot; the per-row menu
- * approves/declines/revokes/removes the whole item. Read-only viewers (no
- * `item.assign`) get the same grid with disabled inputs and no Save bar.
+ * Items tab: the allocation matrix. Rows are every item the attendee can be
+ * assigned (plus any already-assigned item missing from the eligible catalog);
+ * columns are the EVENT (no-date) column + the attendee's event dates. Each cell
+ * shows its total quantity with a compact status underline (green approved /
+ * amber pending / blue requested); clicking an available cell opens a popover
+ * with the breakdown, a live per-unit "Approved quantity" stepper, and
+ * status-scoped actions. A quiet per-row menu handles whole-item actions; the
+ * footer assigns a new item. `requested` is modelled but always 0 for live data
+ * (no backend source yet) — non-zero only in stories. Read-only viewers (no
+ * `item.approve`) get the same matrix + popover breakdown without actions.
  */
 export const AttendeeDetailItemsPanel = ({
   data,
@@ -644,96 +642,70 @@ export const AttendeeDetailItemsPanel = ({
   itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => {
   const t = useTranslation();
-  const [staged, setStaged] = useState<ReadonlyMap<string, number>>(new Map());
-  const [saving, setSaving] = useState(false);
+  const [openCellKey, setOpenCellKey] = useState<string | null>(null);
+  const [onlyPending, setOnlyPending] = useState(false);
 
   const groups = data.assignedItems;
-  const baseline = useMemo(() => buildDetailBaseline(groups), [groups]);
   const rows = useMemo(
     () => mergeAssignableItemRows(items, groups),
     [items, groups],
   );
-
-  // Reset staged edits whenever server truth changes (a save refetch, or an
-  // external change), so stale local values never mask the new baseline.
-  const baselineSignature = useMemo(
+  // Live builder passes no `requestedByCell`, so requested is 0 everywhere.
+  const matrix = useMemo(
     () =>
-      groups
-        .map((group) =>
-          group.allocations
-            .map((alloc) => `${alloc.allocationKey}:${alloc.count}`)
-            .join("|"),
-        )
-        .join(";"),
-    [groups],
-  );
-  const lastSignature = useRef(baselineSignature);
-  useEffect(() => {
-    if (lastSignature.current !== baselineSignature) {
-      lastSignature.current = baselineSignature;
-      setStaged(new Map());
-    }
-  }, [baselineSignature]);
-
-  const table = useMemo(
-    () =>
-      buildItemAssignmentTable({
+      buildAssignedItemsAllocationMatrix({
+        groups,
         items: rows,
-        selectedDateIds: eventDateIds,
         eventDateOptions,
-        source: detailCellSource(baseline, staged),
+        selectedDateIds: eventDateIds,
       }),
-    [rows, eventDateIds, eventDateOptions, baseline, staged],
+    [groups, rows, eventDateOptions, eventDateIds],
   );
-
-  const canManage = itemEditing?.canManage ?? false;
-  const dirty = staged.size > 0;
-  const cellsDisabled = saving || !canManage;
-
-  const stageCell = useCallback(
-    (itemId: string, columnKey: string, quantity: number) =>
-      setStaged((prev) => {
-        const next = new Map(prev);
-        const key = cellKey(itemId, columnKey);
-        // Keep only true diffs: a value back at its baseline stops being dirty
-        // (an explicit 0 over a positive baseline stays — that's a removal).
-        if (quantity === (baseline.baselineByCell.get(key) ?? 0))
-          next.delete(key);
-        else next.set(key, quantity);
-        return next;
-      }),
-    [baseline],
-  );
-
-  const cancel = useCallback(() => setStaged(new Map()), []);
-
-  const save = useCallback(async () => {
-    if (!itemEditing || staged.size === 0 || saving) return;
-    const plans = planMatrixSave({
-      staged,
-      groups,
-      itemsById: new Map(rows.map((item) => [item.id, item])),
-      eventDateOptionsById: new Map(
-        eventDateOptions.map((date) => [date.id, date]),
-      ),
-    });
-    setSaving(true);
-    let ok = true;
-    for (const plan of plans) {
-      ok =
-        (await itemEditing.onSaveAllocations(plan.group, plan.desiredByKey)) &&
-        ok;
-    }
-    setSaving(false);
-    // Clear only on full success; a failed item keeps its staged edits (the
-    // succeeded items' cells are no longer dirty once the refetch updates the baseline).
-    if (ok) setStaged(new Map());
-  }, [itemEditing, staged, saving, groups, rows, eventDateOptions]);
 
   const groupByItemId = useMemo(
     () => new Map(groups.map((group) => [group.itemId, group])),
     [groups],
   );
+
+  const canManage = itemEditing?.canManage ?? false;
+  const canApprove = itemEditing?.canApprove ?? false;
+  // One mutation runs at a time; `busyGroupKey` holds whichever control (group,
+  // cell, or bulk sentinel) is in flight.
+  const busyKey = itemEditing?.busyGroupKey ?? null;
+
+  const rowHasPending = useCallback(
+    (row: ItemAssignmentRow) =>
+      row.cells.some(
+        (cell) =>
+          (matrix.cells.get(cellKey(row.itemId, cell.columnKey))?.breakdown
+            .pending ?? 0) > 0,
+      ),
+    [matrix],
+  );
+
+  // "Only pending" filters the rows shown by the shell; the full cells map stays.
+  const visibleTable = useMemo(
+    () =>
+      onlyPending
+        ? { ...matrix.table, rows: matrix.table.rows.filter(rowHasPending) }
+        : matrix.table,
+    [matrix.table, onlyPending, rowHasPending],
+  );
+
+  const visiblePendingIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const row of visibleTable.rows) {
+      for (const cell of row.cells) {
+        const allocationCell = matrix.cells.get(
+          cellKey(row.itemId, cell.columnKey),
+        );
+        if (!allocationCell) continue;
+        for (const record of allocationCell.records)
+          if (record.status === "PENDING") ids.push(record.id);
+      }
+    }
+    return ids;
+  }, [visibleTable, matrix.cells]);
 
   const labels: ItemAssignmentTableLabels = {
     itemColumn: t("attendees.create.itemColumnLabel"),
@@ -744,23 +716,15 @@ export const AttendeeDetailItemsPanel = ({
     eventDateTooltip: t("attendees.create.eventDateTooltip"),
     cellUnavailable: t("attendees.create.cellUnavailable"),
   };
-  const statusLabels = {
-    pending: t("attendees.items.status.pending"),
-    approved: t("attendees.items.status.approved"),
-    mixed: t("attendees.items.status.mixed"),
-  };
 
-  const summary = data.assignedItemsSummary;
-  const itemsLabel = itemsCountLabel(summary.items);
-  const unitsLabel = unitsCountLabel(summary.total);
-  const summaryLine = `${t(itemsLabel.key, itemsLabel.params)} · ${t(
-    unitsLabel.key,
-    unitsLabel.params,
-  )} · ${t("attendees.detail.page.itemsSummary", {
-    approved: summary.approved,
-    pending: summary.pending,
-  })}`;
+  const { itemCount, unitCount } = matrix.table;
+  const { approved, pending, requested } = matrix.statusTotals;
+  const itemsLbl = itemsCountLabel(itemCount);
+  const unitsLbl = unitsCountLabel(unitCount);
+  const itemsText = t(itemsLbl.key, itemsLbl.params);
+  const unitsText = t(unitsLbl.key, unitsLbl.params);
 
+  const hasRows = matrix.table.rows.length > 0;
   const emptyLabel =
     canManage && items.length === 0
       ? t("attendees.items.noEligibleItems")
@@ -771,81 +735,155 @@ export const AttendeeDetailItemsPanel = ({
       <section className="w-full min-w-0">
         <BlockHeader
           title={t("attendees.items.sectionTitle")}
-          // Distinct item types, not unit copies — see itemsCountLabel.
-          count={summary.items || undefined}
-          // Assigning is now in-cell, so the header carries Save/Cancel instead of
-          // an "Assign item" button (the Overview tab keeps its quick dialog).
+          count={matrix.table.rows.length || undefined}
           action={
-            canManage && dirty ? (
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={saving}
-                  onClick={cancel}
-                >
-                  {t("attendees.items.cancel")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={saving}
-                  onClick={() => void save()}
-                >
-                  {t("attendees.items.saveChanges")}
-                </Button>
+            hasRows && unitCount > 0 ? (
+              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-text-3 text-xxs tabular-nums">
+                <span>{`${itemsText} · ${unitsText}`}</span>
+                <span>
+                  {t("attendees.detail.page.itemsStatusSummary", {
+                    approved,
+                    pending,
+                    requested,
+                  })}
+                </span>
               </div>
             ) : undefined
           }
         />
-        {table.rows.length === 0 ? (
+        {hasRows ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={onlyPending ? "ghost" : "secondary"}
+                  onClick={() => setOnlyPending(false)}
+                >
+                  {t("attendees.items.allStatuses")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={onlyPending ? "secondary" : "ghost"}
+                  onClick={() => setOnlyPending(true)}
+                >
+                  {t("attendees.items.onlyPending")}
+                  <span className="ml-1.5 text-text-3 tabular-nums">
+                    {pending}
+                  </span>
+                </Button>
+              </div>
+              {canApprove && visiblePendingIds.length > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busyKey !== null}
+                  onClick={() => {
+                    void itemEditing?.onApproveRecords(
+                      "__visible_pending__",
+                      visiblePendingIds,
+                    );
+                  }}
+                >
+                  {t("attendees.items.approveVisiblePending")}
+                </Button>
+              ) : null}
+            </div>
+            <Surface>
+              <div className="overflow-x-auto">
+                <AssignedItemsAllocationTable
+                  mode="detail"
+                  table={visibleTable}
+                  labels={labels}
+                  cells={matrix.cells}
+                  openCellKey={openCellKey}
+                  onOpenCellChange={setOpenCellKey}
+                  savingCellKey={busyKey}
+                  cellAriaLabel={({ row, columnLabel }) =>
+                    t("attendees.items.cellAria", {
+                      item: row.name,
+                      column: columnLabel,
+                    })
+                  }
+                  renderRowAccessory={
+                    itemEditing
+                      ? (row) => {
+                          const group = groupByItemId.get(row.itemId);
+                          return group ? (
+                            <AttendeeItemsMatrixRowMenu
+                              group={group}
+                              editing={itemEditing}
+                            />
+                          ) : null;
+                        }
+                      : undefined
+                  }
+                  renderCellPopover={({ cell, row, column, variant }) => (
+                    <AllocationCellPopover
+                      cell={cell}
+                      row={row}
+                      column={column}
+                      variant={variant}
+                      canApprove={canApprove}
+                      busy={busyKey === cell.key}
+                      onApprove={(ids) => {
+                        void itemEditing?.onApproveRecords(cell.key, ids);
+                      }}
+                      onDecline={(ids) => {
+                        void itemEditing?.onDeclineRecords(cell.key, ids);
+                      }}
+                      onRevoke={(ids) => {
+                        void itemEditing?.onRevokeRecords(cell.key, ids);
+                      }}
+                      onSetApprovedQuantity={(target) =>
+                        itemEditing
+                          ? itemEditing.onSetApprovedQuantity(cell.key, {
+                              itemId: cell.itemId,
+                              eventDateId: cell.eventDateId,
+                              approvedIds: cell.records
+                                .filter(
+                                  (record) => record.status === "APPROVED",
+                                )
+                                .map((record) => record.id),
+                              target,
+                            })
+                          : Promise.resolve(true)
+                      }
+                      onClose={() => setOpenCellKey(null)}
+                    />
+                  )}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 border-border-1 border-t px-3.5 py-2.5">
+                <span className="text-text-3 text-xs tabular-nums">
+                  {t("attendees.items.allocatedAcrossItems", {
+                    units: unitsText,
+                    items: itemsText,
+                  })}
+                </span>
+                {canManage ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => itemEditing?.onAssignItem()}
+                  >
+                    <PlusIcon className="size-4" aria-hidden="true" />
+                    {t("attendees.items.addItem")}
+                  </Button>
+                ) : null}
+              </div>
+            </Surface>
+          </>
+        ) : (
           <Surface>
             <div className="px-3.5 py-6 text-center text-text-3 text-xs">
               {emptyLabel}
             </div>
           </Surface>
-        ) : (
-          <>
-            {summary.total > 0 ? (
-              <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-                {summaryLine}
-              </div>
-            ) : null}
-            <Surface>
-              <ItemAssignmentQuantityTable
-                table={table}
-                labels={labels}
-                renderRowAccessory={
-                  itemEditing
-                    ? (row) => {
-                        const group = groupByItemId.get(row.itemId);
-                        return group ? (
-                          <AttendeeItemsMatrixRowMenu
-                            group={group}
-                            editing={itemEditing}
-                          />
-                        ) : null;
-                      }
-                    : undefined
-                }
-                renderCell={({ cell, row, columnLabel }) => (
-                  <AllocationCell
-                    value={cell.value}
-                    status={cell.status ?? "none"}
-                    dirty={staged.has(cellKey(row.itemId, cell.columnKey))}
-                    disabled={cellsDisabled}
-                    itemName={row.name}
-                    columnLabel={columnLabel}
-                    statusLabels={statusLabels}
-                    onChange={(quantity) =>
-                      stageCell(row.itemId, cell.columnKey, quantity)
-                    }
-                  />
-                )}
-              />
-            </Surface>
-          </>
         )}
       </section>
     </div>

@@ -1,4 +1,9 @@
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@runsheet/ui/components/ui/popover";
+import {
   Table,
   TableBody,
   TableCell,
@@ -6,14 +11,22 @@ import {
   TableHeader,
   TableRow,
 } from "@runsheet/ui/components/ui/table";
+import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import type { ReactNode } from "react";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
-import type {
-  ItemAssignmentColumn,
-  ItemAssignmentRow,
-  ItemAssignmentTable,
+import type { AllocationCell } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
+import {
+  cellKey,
+  type ItemAssignmentColumn,
+  type ItemAssignmentRow,
+  type ItemAssignmentTable,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
+import { AllocationCellSheet } from "./allocation-cell-sheet";
+import {
+  AllocationStatusCell,
+  QuantityInputCell,
+} from "./item-assignment-cells";
 
 /**
  * Sticky, flexible item column. Pins on the left so item names stay visible when
@@ -44,12 +57,61 @@ export type ItemAssignmentTableLabels = {
   cellUnavailable: string;
 };
 
-/** Renders the inner content of one available quantity cell (the shell owns the `<TableCell>`). */
-export type ItemAssignmentCellRenderer = (args: {
+type SharedProps = {
+  table: ItemAssignmentTable;
+  labels: ItemAssignmentTableLabels;
+  /** Optional per-row trailing control (the detail row menu); none on create. */
+  renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
+};
+
+/** Create-attendee / new-order surface: a bare numeric quantity input per cell. */
+type InputModeProps = SharedProps & {
+  mode: "input";
+  disabled: boolean;
+  onChangeQuantity: (
+    itemId: string,
+    columnKey: string,
+    quantity: number,
+  ) => void;
+};
+
+/** Attendee-detail surface: total + status underline, click opens a cell popover. */
+type DetailModeProps = SharedProps & {
+  mode: "detail";
+  /** Per-cell allocation breakdown + records, keyed by `cellKey`. */
+  cells: ReadonlyMap<string, AllocationCell>;
+  /** The open cell's key (drives the selected-cell focus ring), or null. */
+  openCellKey: string | null;
+  onOpenCellChange: (key: string | null) => void;
+  /** The cell whose approved-quantity save is in flight (shows a spinner), or null. */
+  savingCellKey: string | null;
+  /** Aria label for a cell trigger button. */
+  cellAriaLabel: (args: {
+    row: ItemAssignmentRow;
+    columnLabel: string;
+  }) => string;
+  /**
+   * The cell-details body for an open cell — shared by the desktop popover
+   * (`variant: "popover"`) and the mobile bottom sheet (`variant: "sheet"`).
+   */
+  renderCellPopover: (args: {
+    cell: AllocationCell;
+    row: ItemAssignmentRow;
+    column: ItemAssignmentColumn;
+    columnLabel: string;
+    variant: "popover" | "sheet";
+  }) => ReactNode;
+};
+
+export type AssignedItemsAllocationTableProps =
+  | InputModeProps
+  | DetailModeProps;
+
+/** Renders the inner content of one available cell (the shell owns the `<TableCell>`). */
+type AvailableCellRenderer = (args: {
   cell: ItemAssignmentRow["cells"][number];
   column: ItemAssignmentColumn;
   row: ItemAssignmentRow;
-  /** Full date/event label for the cell's column (for aria). */
   columnLabel: string;
 }) => ReactNode;
 
@@ -110,7 +172,7 @@ const ItemRow = ({
   row: ItemAssignmentRow;
   columns: readonly ItemAssignmentColumn[];
   labels: ItemAssignmentTableLabels;
-  renderCell: ItemAssignmentCellRenderer;
+  renderCell: AvailableCellRenderer;
   renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
 }) => {
   // Muted secondary line: category + whether the item is date-specific or sits
@@ -171,23 +233,105 @@ const ItemRow = ({
  * The item column is sticky-left (opaque bg + right divider) so item names stay
  * visible while many date columns scroll horizontally inside the container.
  *
- * Status-agnostic and copy-agnostic: consumers pass resolved `labels`, a
- * `renderCell` for the available-cell content (a numeric input on create; an
- * input + status adornment on the detail tab), and an optional
- * `renderRowAccessory` (the detail row menu).
+ * One component, two modes:
+ * - `input` — a numeric quantity input per cell (create-attendee / new order).
+ * - `detail` — total + compact status underline; clicking a cell opens the
+ *   allocation popover (the Attendee Detail Items tab).
  */
-export const ItemAssignmentQuantityTable = ({
-  table,
-  labels,
-  renderCell,
-  renderRowAccessory,
-}: {
-  table: ItemAssignmentTable;
-  labels: ItemAssignmentTableLabels;
-  renderCell: ItemAssignmentCellRenderer;
-  renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
-}) => {
-  return (
+export const AssignedItemsAllocationTable = (
+  props: AssignedItemsAllocationTableProps,
+) => {
+  const { table, labels, renderRowAccessory } = props;
+  // < 768px → tap opens a bottom sheet instead of the floating popover.
+  const isMobile = useIsMobile();
+
+  const renderCell: AvailableCellRenderer =
+    props.mode === "input"
+      ? ({ cell, row, columnLabel }) => (
+          <QuantityInputCell
+            value={cell.value}
+            itemName={row.name}
+            columnLabel={columnLabel}
+            disabled={props.disabled}
+            onChange={(quantity) =>
+              props.onChangeQuantity(row.itemId, cell.columnKey, quantity)
+            }
+          />
+        )
+      : ({ cell, row, column, columnLabel }) => {
+          const key = cellKey(row.itemId, cell.columnKey);
+          const allocationCell = props.cells.get(key);
+          if (!allocationCell) return null;
+          const open = props.openCellKey === key;
+          const triggerClassName = cn(
+            "mx-auto flex h-10 w-14 items-center justify-center rounded-md outline-none transition",
+            "hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand",
+            open && "ring-2 ring-brand",
+          );
+          const triggerContent = (
+            <AllocationStatusCell
+              total={allocationCell.total}
+              breakdown={allocationCell.breakdown}
+              saving={props.savingCellKey === key}
+            />
+          );
+          const ariaLabel = props.cellAriaLabel({ row, columnLabel });
+
+          // Mobile: a plain trigger; the single bottom sheet (rendered once
+          // below) shows the open cell. Desktop: the floating popover anchored
+          // to the cell.
+          if (isMobile) {
+            return (
+              <button
+                type="button"
+                className={triggerClassName}
+                aria-label={ariaLabel}
+                onClick={() => props.onOpenCellChange(key)}
+              >
+                {triggerContent}
+              </button>
+            );
+          }
+          return (
+            <Popover
+              open={open}
+              onOpenChange={(next) => props.onOpenCellChange(next ? key : null)}
+            >
+              <PopoverTrigger
+                className={triggerClassName}
+                aria-label={ariaLabel}
+              >
+                {triggerContent}
+              </PopoverTrigger>
+              <PopoverContent className="w-72 p-3">
+                {props.renderCellPopover({
+                  cell: allocationCell,
+                  row,
+                  column,
+                  columnLabel,
+                  variant: "popover",
+                })}
+              </PopoverContent>
+            </Popover>
+          );
+        };
+
+  // The mobile bottom sheet reuses the desktop content; resolve the open cell.
+  const detail = props.mode === "detail" ? props : null;
+  const openKey = detail?.openCellKey ?? null;
+  const openCell = detail && openKey ? detail.cells.get(openKey) : undefined;
+  const openRow = openCell
+    ? table.rows.find((candidate) => candidate.itemId === openCell.itemId)
+    : undefined;
+  const openColumn = openCell
+    ? table.columns.find((candidate) => candidate.key === openCell.columnKey)
+    : undefined;
+  const openColumnLabel =
+    openColumn?.kind === "date"
+      ? (openColumn.date?.label ?? "")
+      : labels.eventColumn;
+
+  const matrix = (
     // Min width = sticky item column (13rem) + one fixed 5.5rem column each, so
     // the table overflows its container (horizontal scroll) once many dates are
     // selected, while the item column stays pinned on the left.
@@ -234,5 +378,32 @@ export const ItemAssignmentQuantityTable = ({
         ))}
       </TableBody>
     </Table>
+  );
+
+  // Desktop (and input mode): the floating popover lives inside each cell.
+  if (!detail || !isMobile) return matrix;
+
+  // Mobile detail: one bottom sheet for the open cell, reusing the same content.
+  return (
+    <>
+      {matrix}
+      <AllocationCellSheet
+        open={openKey !== null}
+        onOpenChange={(next) => {
+          if (!next) detail.onOpenCellChange(null);
+        }}
+        title={openRow?.name ?? ""}
+      >
+        {openCell && openRow && openColumn
+          ? detail.renderCellPopover({
+              cell: openCell,
+              row: openRow,
+              column: openColumn,
+              columnLabel: openColumnLabel,
+              variant: "sheet",
+            })
+          : null}
+      </AllocationCellSheet>
+    </>
   );
 };

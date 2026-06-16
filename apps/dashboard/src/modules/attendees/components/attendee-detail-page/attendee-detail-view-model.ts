@@ -195,6 +195,32 @@ export type AttendeeDetailItemEditing = {
   onApprove: (group: AssignedItemGroup) => Promise<boolean>;
   onDecline: (group: AssignedItemGroup) => Promise<boolean>;
   onRevoke: (group: AssignedItemGroup) => Promise<boolean>;
+  /**
+   * Cell- and bulk-scoped status changes on explicit copy ids (the allocation
+   * popover's own copies, or every visible pending copy). `busyKey` is the
+   * triggering control's key (a `cellKey` or a bulk sentinel) — it flows into
+   * `busyGroupKey` so that control can show its in-flight state. Gated by
+   * `canApprove`.
+   */
+  onApproveRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  onDeclineRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  onRevokeRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  /**
+   * Set one cell's approved quantity to `target` (the popover stepper, called
+   * debounced). Increasing assigns new approved copies; decreasing revokes the
+   * oldest approved copies. Approved-only — pending/requested untouched.
+   */
+  onSetApprovedQuantity: (
+    busyKey: string,
+    params: {
+      itemId: string;
+      eventDateId: string | null;
+      approvedIds: readonly string[];
+      target: number;
+    },
+  ) => Promise<boolean>;
+  /** Open the Assign-item dialog (the footer "Assign item" entry point). */
+  onAssignItem: () => void;
 };
 
 /* ------------------------------------------------------------- Adapter inputs */

@@ -130,6 +130,7 @@
   --color-status-red: var(--s-red);
   --color-status-orange: var(--s-orange);
   --color-status-purple: var(--s-purple);
+  --color-status-blue: var(--s-blue);
 
   --color-status-gray-soft: var(--s-gray-soft);
   --color-status-gray-fg: var(--s-gray-fg);
@@ -143,6 +144,8 @@
   --color-status-orange-fg: var(--s-orange-fg);
   --color-status-purple-soft: var(--s-purple-soft);
   --color-status-purple-fg: var(--s-purple-fg);
+  --color-status-blue-soft: var(--s-blue-soft);
+  --color-status-blue-fg: var(--s-blue-fg);
 
   /* Radii — v2.5 §4 spec: 4 / 6 / 8 px. xl+ extend the scale for larger
      cards/panels when dark canvas needs them. */
@@ -220,6 +223,7 @@
   --s-red: #eb5757;
   --s-orange: #f2994a;
   --s-purple: #bb6bd9;
+  --s-blue: #2d9cdb;
 
   /* v2.5 status — soft (chips, tinted bg). */
   --s-gray-soft: #eef0f3;
@@ -234,6 +238,8 @@
   --s-orange-fg: #8b4d10;
   --s-purple-soft: #f5e6fb;
   --s-purple-fg: #6d2a8b;
+  --s-blue-soft: #e3f2fb;
+  --s-blue-fg: #0b5f93;
 
   /* Shadcn aliases — driven from v2.5 sources above. */
   --background: #ffffff;
@@ -336,6 +342,7 @@
   --s-red: #eb5757;
   --s-orange: #f2994a;
   --s-purple: #bb6bd9;
+  --s-blue: #2d9cdb;
 
   /* Status — soft variants re-derived for dark canvas (low-alpha tints +
      brighter fg so chips stay legible on near-black). */
@@ -351,6 +358,8 @@
   --s-orange-fg: #ffb270;
   --s-purple-soft: rgba(187, 107, 217, 0.14);
   --s-purple-fg: #d69bec;
+  --s-blue-soft: rgba(45, 156, 219, 0.16);
+  --s-blue-fg: #6fc3ef;
 
   /* Dark-mode auth surface — top highlight + soft bottom shadow; stronger gradients. */
   --shadow-card-auth:

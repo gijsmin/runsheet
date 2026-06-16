@@ -536,6 +536,11 @@ const MOCK_ITEM_EDITING = {
   onApprove: async () => true,
   onDecline: async () => true,
   onRevoke: async () => true,
+  onApproveRecords: async () => true,
+  onDeclineRecords: async () => true,
+  onRevokeRecords: async () => true,
+  onSetApprovedQuantity: async () => true,
+  onAssignItem: () => {},
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
 // Six internal remarks (> the overview cap of 5) → exercises "View all remarks".
@@ -887,8 +892,11 @@ export const ItemsTab: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    // Header summary is split into an items/units span + a status span (now with
+    // the requested total, 0 for live data).
+    await expect(canvas.getByText("4 items · 8 units")).toBeVisible();
     await expect(
-      canvas.getByText(/4 items · 8 units · 6 approved · 2 pending/),
+      canvas.getByText("6 approved · 2 pending · 0 requested"),
     ).toBeVisible();
     // EVENT (No date) column + a date column header; each item is one row.
     await expect(canvas.getByText("No date")).toBeVisible();
@@ -930,8 +938,9 @@ export const ManyItemsTab: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText("7 items · 33 units")).toBeVisible();
     await expect(
-      canvas.getByText(/7 items · 33 units · 32 approved · 1 pending/),
+      canvas.getByText("32 approved · 1 pending · 0 requested"),
     ).toBeVisible();
     // Each item is a single row (Drink Tokens once, not per date); non-date items
     // sit on the EVENT (No date) column.
@@ -988,9 +997,10 @@ export const OverviewGroupedMobile: Story = {
 };
 
 /**
- * Editable matrix (mock no-op handlers — no live API): typing a quantity into a
- * cell stages a change and reveals Cancel + Save changes; Save calls the mock and
- * clears the dirty state.
+ * Allocation matrix (mock no-op handlers — no live API): the Items tab shows
+ * totals with status underlines and no separate status columns; clicking a cell
+ * opens its popover with the approved/pending/requested breakdown + the approved-
+ * quantity stepper.
  */
 export const EditableItems: Story = {
   args: {
@@ -1001,24 +1011,18 @@ export const EditableItems: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // No Save bar until a cell changes.
+    // The matrix never grows a per-status column.
     await expect(
-      canvas.queryByRole("button", { name: "Save changes" }),
+      canvas.queryByRole("columnheader", { name: /^Requested$/ }),
     ).toBeNull();
-    // Editing a cell stages a change → Cancel + Save changes appear.
-    const cell = canvas.getByRole("textbox", {
+    // Clicking a cell opens its allocation popover (portalled to the body).
+    const cell = await canvas.findByRole("button", {
       name: /Drink Tokens, Show Day 1/,
     });
-    await userEvent.type(cell, "9");
-    await canvas.findByRole("button", { name: "Cancel" });
-    const save = await canvas.findByRole("button", { name: "Save changes" });
-    // Save persists via the mock → staged clears → the bar disappears.
-    await userEvent.click(save);
-    await waitFor(async () => {
-      await expect(
-        canvas.queryByRole("button", { name: "Save changes" }),
-      ).toBeNull();
-    });
+    await userEvent.click(cell);
+    await expect(await screen.findByText("Approved quantity")).toBeVisible();
+    // The breakdown surfaces all three statuses, including the new Requested row.
+    await expect(screen.getByText("Requested")).toBeVisible();
   },
 };
 

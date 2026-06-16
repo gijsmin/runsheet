@@ -9,6 +9,7 @@ import {
   planAllocationsSave,
 } from "@/modules/attendees/lib/attendee-detail-item-edit";
 import type { AssignedItemGroup } from "@/modules/attendees/lib/attendee-detail-items";
+import { planApprovedQuantityChange } from "@/modules/attendees/lib/item-assignment/approved-quantity";
 
 type SuccessKey =
   | "updateSuccess"
@@ -165,6 +166,109 @@ export const useAttendeeDetailItemActions = ({
     [mutations, statusAction],
   );
 
+  /**
+   * Cell/bulk-scoped status change: approve/decline/revoke an explicit set of
+   * copy ids (the allocation popover's own pending/approved copies, or every
+   * visible pending copy). The backend accepts any subset and applies the
+   * transition only to eligible copies; `busyKey` (a cell key or a bulk
+   * sentinel) gates the triggering control. No-op for an empty id set.
+   */
+  const recordsAction = useCallback(
+    (
+      busyKey: string,
+      assignedItemIds: string[],
+      mutate: (ids: string[]) => Promise<unknown>,
+      successKey: SuccessKey,
+    ): Promise<boolean> => {
+      if (assignedItemIds.length === 0) return Promise.resolve(false);
+      return run(
+        busyKey,
+        async () => {
+          await mutate(assignedItemIds);
+        },
+        successKey,
+      );
+    },
+    [run],
+  );
+
+  const approveRecords = useCallback(
+    (busyKey: string, ids: string[]) =>
+      recordsAction(
+        busyKey,
+        ids,
+        mutations.approveAssignedItems,
+        "approveSuccess",
+      ),
+    [mutations, recordsAction],
+  );
+
+  const declineRecords = useCallback(
+    (busyKey: string, ids: string[]) =>
+      recordsAction(
+        busyKey,
+        ids,
+        mutations.declineAssignedItems,
+        "declineSuccess",
+      ),
+    [mutations, recordsAction],
+  );
+
+  const revokeRecords = useCallback(
+    (busyKey: string, ids: string[]) =>
+      recordsAction(
+        busyKey,
+        ids,
+        mutations.revokeAssignedItems,
+        "revokeSuccess",
+      ),
+    [mutations, recordsAction],
+  );
+
+  /**
+   * Set one cell's APPROVED quantity to `target`. Increasing assigns new
+   * `APPROVED` copies for that item/date; decreasing revokes the oldest approved
+   * copies. Approved-only — pending/requested are untouched. Backs the popover
+   * stepper's debounced save (the debounce coalesces rapid clicks; `run`'s
+   * in-flight guard prevents concurrent mutations for the same attendee).
+   */
+  const setApprovedQuantity = useCallback(
+    (
+      busyKey: string,
+      params: {
+        itemId: string;
+        eventDateId: string | null;
+        approvedIds: readonly string[];
+        target: number;
+      },
+    ): Promise<boolean> => {
+      const plan = planApprovedQuantityChange(
+        params.approvedIds,
+        params.target,
+      );
+      if (plan.kind === "noop") return Promise.resolve(true);
+      return run(
+        busyKey,
+        async () => {
+          if (plan.kind === "assign") {
+            await mutations.assignItem(attendeeId, {
+              itemId: params.itemId,
+              quantity: plan.quantity,
+              approvalIntent: "APPROVED",
+              ...(params.eventDateId
+                ? { eventDateId: params.eventDateId }
+                : {}),
+            });
+          } else {
+            await mutations.revokeAssignedItems(plan.ids);
+          }
+        },
+        "updateSuccess",
+      );
+    },
+    [attendeeId, mutations, run],
+  );
+
   return {
     busyGroupKey,
     saveAllocations,
@@ -172,5 +276,9 @@ export const useAttendeeDetailItemActions = ({
     approveGroup,
     declineGroup,
     revokeGroup,
+    approveRecords,
+    declineRecords,
+    revokeRecords,
+    setApprovedQuantity,
   };
 };

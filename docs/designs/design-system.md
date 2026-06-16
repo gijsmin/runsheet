@@ -121,6 +121,7 @@ Drop these directly into a stylesheet as CSS custom properties.
   --s-red:     #EB5757;   /* errors, urgent */
   --s-orange:  #F2994A;   /* +1, parking, secondary highlights */
   --s-purple:  #BB6BD9;   /* sponsors, secondary categories */
+  --s-blue:    #2D9CDB;   /* requested (allocation request, awaiting approval) */
 
   /* status soft variants (chips, tinted bg) */
   --s-yellow-soft: #FEF6DC;   --s-yellow-fg: #946800;
@@ -128,6 +129,7 @@ Drop these directly into a stylesheet as CSS custom properties.
   --s-red-soft:    #FCEAEA;   --s-red-fg:    #A82A2A;
   --s-orange-soft: #FCEDD9;   --s-orange-fg: #8B4D10;
   --s-purple-soft: #F5E6FB;   --s-purple-fg: #6D2A8B;
+  --s-blue-soft:   #E3F2FB;   --s-blue-fg:   #0B5F93;
 
   /* TYPE */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;

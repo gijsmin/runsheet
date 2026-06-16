@@ -145,6 +145,8 @@ export const attendees = {
       unitsCount: "{count} unit",
       unitsCountPlural: "{count} units",
       itemsSummary: "{approved} approved · {pending} pending",
+      itemsStatusSummary:
+        "{approved} approved · {pending} pending · {requested} requested",
       addRelated: "Add",
       /** Grouped item row: expand toggle + short status badge + remove confirm. */
       expandItem: "Expand {name}",
@@ -250,6 +252,7 @@ export const attendees = {
       approved: "Approved",
       declined: "Declined",
       revoked: "Revoked",
+      requested: "Requested",
       mixed: "Mixed status",
     },
     filter: {
@@ -445,6 +448,23 @@ export const attendees = {
     declineSuccess: "Items declined.",
     revokeSuccess: "Items revoked.",
     restoreSuccess: "Items restored to pending review.",
+    // --- Allocation matrix (Items tab) ---
+    /** Toolbar status filter. */
+    allStatuses: "All statuses",
+    onlyPending: "Only pending",
+    /** Bulk action: approve every pending copy in the visible rows. */
+    approveVisiblePending: "Approve visible pending",
+    /** Cell popover. */
+    approvedQuantity: "Approved quantity",
+    approvePending: "Approve {count} pending",
+    sourceLabel: "Source",
+    sourceManual: "Manual",
+    requestedBy: "Requested by {source}",
+    lastUpdatedBy: "Last updated by {name}",
+    /** Cell aria + popover scope. */
+    cellAria: "{item}, {column}",
+    /** Footer: "35 units allocated across 5 items" (units/items pre-formatted). */
+    allocatedAcrossItems: "{units} allocated across {items}",
     // --- Grouped-by-date read view (Overview) + per-date Items tab ---
     /** Group label + right-aligned helper for non-date-specific items. */
     generalGroup: "General",
