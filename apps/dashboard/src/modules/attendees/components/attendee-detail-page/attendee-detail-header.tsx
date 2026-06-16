@@ -168,11 +168,11 @@ const EditableName = ({
           toast.error(t(errorKey as TranslationKey))
         }
         matchPreviewWidth
-        minWidth="7rem"
+        minWidth="3rem"
         previewTruncate={false}
         refocusOnKeyboardExit={false}
         className="inline-flex max-w-full"
-        previewClassName="h-8 items-start border border-transparent px-1.5 pt-1 pb-0 font-semibold text-foreground text-xl leading-tight tracking-normal whitespace-nowrap hover:bg-hover"
+        previewClassName="h-8 items-start p-1 font-semibold text-foreground text-xl leading-tight tracking-normal whitespace-nowrap hover:bg-hover"
         inputClassName="h-8 rounded-md bg-surface-2 px-1.5 font-semibold text-foreground text-xl leading-tight tracking-normal shadow-none focus-visible:ring-2 aria-invalid:ring-2 md:text-xl"
       />
     </h1>
