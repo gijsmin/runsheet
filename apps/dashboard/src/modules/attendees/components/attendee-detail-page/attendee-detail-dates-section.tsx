@@ -1,25 +1,26 @@
 import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import type { AttendeeDetailDatesEditing } from "./attendee-detail-actions";
 import { BlockHeader } from "./attendee-detail-page-blocks";
 
-/** True when two id collections hold the same ids, ignoring order/dupes. */
-const sameDateSet = (a: readonly string[], b: readonly string[]): boolean => {
-  if (a.length !== b.length) return false;
-  const setB = new Set(b);
-  return a.every((id) => setB.has(id));
-};
+/** Debounce window so a quick deselect→reselect swap saves once, as the final set. */
+const DATES_SAVE_DELAY_MS = 500;
 
 /**
  * Attending dates on the main detail page. The selected dates define the
- * Assigned-items matrix's date columns, so this sits directly above it. Editable
- * in place when the viewer has `attendee.update`: a chip change saves immediately
- * via `editing.onSave`, and the selector stays controlled by the server `value`,
- * so a backend rejection (e.g. a removed date still has assigned items) reverts
- * the UI. Hidden for zero-date events; single-date events render the read-only
- * auto-selected chip (no picker).
+ * Assigned-items matrix's date columns, so this sits directly above it.
+ *
+ * Editable in place when the viewer has `attendee.update`: chips toggle freely
+ * (optimistic local state — you can clear and re-pick, including transiently
+ * selecting none), and a **debounced** save persists the settled set. The server
+ * value re-syncs on success; a rejected save (a removed date still has assigned
+ * items, or an empty set on a multi-date event) reverts the selection and the
+ * runner toasts why. Hidden for zero-date events; single-date events render the
+ * read-only auto-selected chip (no picker).
  */
 export const AttendeeDetailDatesSection = ({
   dates,
@@ -28,25 +29,38 @@ export const AttendeeDetailDatesSection = ({
   className,
 }: {
   dates: readonly EventDateOption[];
-  /** The attendee's selected event date ids (server truth — controls the chips). */
+  /** The attendee's selected event date ids (server truth). */
   value: readonly string[];
   editing?: AttendeeDetailDatesEditing | undefined;
   className?: string | undefined;
 }) => {
   const t = useTranslation();
-  if (dates.length === 0) return null;
-
   const canEdit = editing?.canEdit ?? false;
   const saving = editing?.saving ?? false;
-  const isMultiDate = dates.length >= 2;
+
+  // Optimistic selection: toggles apply instantly; the server value is the truth
+  // we re-sync to (after a save's refetch, or revert a rejected change).
+  const [local, setLocal] = useState<readonly string[]>(value);
+  const serverRef = useRef(value);
+  serverRef.current = value;
+  useEffect(() => {
+    setLocal(value);
+  }, [value]);
+
+  const onSave = editing?.onSave;
+  const debouncedSave = useDebouncedCallback((next: string[]) => {
+    if (!onSave) return;
+    void onSave(next).then((ok) => {
+      if (!ok) setLocal(serverRef.current);
+    });
+  }, DATES_SAVE_DELAY_MS);
+
+  if (dates.length === 0) return null;
 
   const handleChange = (next: string[]) => {
-    if (!editing || !canEdit || saving) return;
-    // Multi-date events require at least one date — block clearing the last one
-    // client-side rather than sending an empty set the server would reject.
-    if (isMultiDate && next.length === 0) return;
-    if (sameDateSet(next, value)) return;
-    editing.onSave(next);
+    if (!canEdit) return;
+    setLocal(next);
+    debouncedSave.call(next);
   };
 
   return (
@@ -66,7 +80,7 @@ export const AttendeeDetailDatesSection = ({
       <div className="px-0.5">
         <EventDateSelectorMulti
           dates={dates}
-          value={value}
+          value={local}
           disabled={!canEdit || saving}
           onChange={handleChange}
         />

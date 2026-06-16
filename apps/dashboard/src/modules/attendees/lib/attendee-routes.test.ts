@@ -60,7 +60,7 @@ describe("parseAttendeeDetailTab", () => {
     expect(parseAttendeeDetailTab("related")).toBe("overview");
     expect(parseAttendeeDetailTab("history")).toBe("overview");
     // The Items tab folded into Overview; the stale `items` segment now parses
-    // as overview (the route's beforeLoad also redirects it to the bare URL).
+    // as overview (no redirect — active development, backward-compat not needed).
     expect(parseAttendeeDetailTab("items")).toBe("overview");
   });
 });

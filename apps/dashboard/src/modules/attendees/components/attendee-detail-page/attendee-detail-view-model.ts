@@ -219,8 +219,6 @@ export type AttendeeDetailItemEditing = {
       target: number;
     },
   ) => Promise<boolean>;
-  /** Open the Assign-item dialog (the footer "Assign item" entry point). */
-  onAssignItem: () => void;
 };
 
 /* ------------------------------------------------------------- Adapter inputs */

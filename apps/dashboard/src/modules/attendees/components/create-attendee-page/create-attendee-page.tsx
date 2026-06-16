@@ -51,14 +51,6 @@ import {
   validateAttendeeIdentity,
 } from "@/modules/attendees/lib/attendee-form-model";
 import {
-  quantitiesToAssignInputs,
-  stagedQuantitySource,
-} from "@/modules/attendees/lib/item-assignment/create-item-assignment";
-import {
-  buildItemAssignmentTable,
-  cellKey,
-} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
-import {
   hasMeaningfulCreateInput,
   isFieldValueEmpty,
   noteToRemarkInput,
@@ -69,6 +61,14 @@ import {
   getCreateAttendeeIssues,
   summarizeSelectedDates,
 } from "@/modules/attendees/lib/create-attendee-summary";
+import {
+  quantitiesToAssignInputs,
+  stagedQuantitySource,
+} from "@/modules/attendees/lib/item-assignment/create-item-assignment";
+import {
+  buildItemAssignmentTable,
+  cellKey,
+} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import type { AttendeePermissions } from "@/modules/attendees/lib/permissions";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 

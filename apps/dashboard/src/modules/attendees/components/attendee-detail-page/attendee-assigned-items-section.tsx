@@ -1,7 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
-import { PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AllocationCellPopover } from "@/modules/attendees/components/item-assignment/allocation-cell-popover";
 import {
@@ -197,24 +195,13 @@ export const AttendeeAssignedItemsSection = ({
                 )}
               />
             </div>
-            <div className="flex items-center justify-between gap-3 border-border-1 border-t px-3.5 py-2.5">
+            <div className="flex items-center gap-3 border-border-1 border-t px-3.5 py-2.5">
               <span className="text-text-3 text-xs tabular-nums">
                 {t("attendees.items.allocatedAcrossItems", {
                   units: unitsText,
                   items: itemsText,
                 })}
               </span>
-              {canManage ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => itemEditing?.onAssignItem()}
-                >
-                  <PlusIcon className="size-4" aria-hidden="true" />
-                  {t("attendees.items.addItem")}
-                </Button>
-              ) : null}
             </div>
           </Surface>
         ) : (

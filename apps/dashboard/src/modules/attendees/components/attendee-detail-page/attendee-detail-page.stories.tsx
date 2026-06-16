@@ -540,7 +540,6 @@ const MOCK_ITEM_EDITING = {
   onDeclineRecords: async () => true,
   onRevokeRecords: async () => true,
   onSetApprovedQuantity: async () => true,
-  onAssignItem: () => {},
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
 // Six internal remarks (> the overview cap of 5) → exercises "View all remarks".

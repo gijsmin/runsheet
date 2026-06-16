@@ -16,17 +16,17 @@ export type AttendeeDetailAssigning = {
 
 /**
  * Inline attending-dates editing on the main detail page. `onSave` replaces the
- * attendee's selected event date ids via `updateAttendee`; the runner toasts +
- * refetches, so the controlled selector snaps back to the server value if the
- * backend rejects the change (e.g. a removed date still has assigned items).
+ * attendee's selected event date ids via `updateAttendee` and resolves `false`
+ * when the backend rejects the change (removed date still has assigned items, or
+ * an empty set on a multi-date event) so the optimistic selector can revert.
  */
 export type AttendeeDetailDatesEditing = {
   /** `attendee.update` — when false the selector renders read-only chips. */
   canEdit: boolean;
-  /** A date change is in flight (disables the selector, shows a saving hint). */
+  /** A date change is in flight (briefly disables the selector + shows a hint). */
   saving: boolean;
-  /** Persist the new selected event date ids. */
-  onSave: (eventDateIds: string[]) => void;
+  /** Persist the selected event date ids; resolves false on a rejected save. */
+  onSave: (eventDateIds: string[]) => Promise<boolean>;
 };
 
 /** Related-attendee add/edit/remove affordances (per-row ellipsis menu). */

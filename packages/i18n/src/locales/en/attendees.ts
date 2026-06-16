@@ -189,6 +189,7 @@ export const attendees = {
       help: "Items can only use selected dates.",
       saving: "Saving…",
       updated: "Attending dates updated",
+      atLeastOne: "Select at least one date for this attendee.",
       conflict: "This date still has assigned items. Remove those items first.",
       conflictWithItems:
         "This date still has assigned items. Remove those items first: {items}.",

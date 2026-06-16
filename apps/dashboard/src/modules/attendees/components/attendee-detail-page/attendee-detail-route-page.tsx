@@ -8,7 +8,6 @@ import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attend
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import { useAttendeeNoteAction } from "@/modules/attendees/api/use-attendee-note-action";
 import { useAttendeeRelatedActions } from "@/modules/attendees/api/use-attendee-related-actions";
-import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
 import { AddRelatedDialog } from "@/modules/attendees/components/attendee-related-section/add-related-dialog";
 import {
   toAssignableItemOption,
@@ -144,7 +143,6 @@ export const AttendeeDetailRoutePage = ({
     attendeeId: model.edit?.attendeeId ?? "",
     refetch: model.refetch,
   });
-  const [assignOpen, setAssignOpen] = useState(false);
   const [relatedAddOpen, setRelatedAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<RelatedAttendee | null>(null);
 
@@ -237,7 +235,6 @@ export const AttendeeDetailRoutePage = ({
         onDeclineRecords: itemActions.declineRecords,
         onRevokeRecords: itemActions.revokeRecords,
         onSetApprovedQuantity: itemActions.setApprovedQuantity,
-        onAssignItem: () => setAssignOpen(true),
       }
     : undefined;
 
@@ -249,9 +246,7 @@ export const AttendeeDetailRoutePage = ({
     ? {
         canEdit: edit.canEditFields,
         saving: datesAction.saving,
-        onSave: (eventDateIds) => {
-          void datesAction.save(eventDateIds);
-        },
+        onSave: datesAction.save,
       }
     : undefined;
   const relatedEditing: AttendeeDetailRelatedEditing | undefined = edit
@@ -317,20 +312,6 @@ export const AttendeeDetailRoutePage = ({
       />
       {edit ? (
         <>
-          <AssignItemDialog
-            open={assignOpen}
-            onOpenChange={setAssignOpen}
-            attendeeName={data.attendee.name}
-            attendeeDisplayId={data.attendee.displayId}
-            eligibleItems={assignAction.eligibleItems}
-            approvalEnabled={false}
-            busy={assignAction.busy}
-            onAssign={(specs) => {
-              void assignAction.assign(specs).then((ok) => {
-                if (ok) setAssignOpen(false);
-              });
-            }}
-          />
           <AddRelatedDialog
             open={relatedAddOpen}
             onOpenChange={setRelatedAddOpen}

@@ -48,5 +48,13 @@ export const buildAttendeeDatesErrorMessage = (
         })
       : t("attendees.detail.dates.conflict");
   }
+  // Multi-date events require ≥1 date; the backend rejects an empty set with
+  // INVALID_INPUT on the `eventDateIds` path.
+  if (
+    appError?.code === "INVALID_INPUT" &&
+    (appError.path?.includes("eventDateIds") ?? false)
+  ) {
+    return t("attendees.detail.dates.atLeastOne");
+  }
   return t(getSafeAppErrorMessageKey(appError));
 };
