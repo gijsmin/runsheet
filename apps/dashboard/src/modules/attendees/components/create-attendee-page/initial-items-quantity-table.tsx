@@ -65,17 +65,13 @@ const ColumnHeader = ({ column }: { column: InitialItemsColumn }) => {
     >
       <span
         className={cn(
-          "flex items-center gap-1 font-mono text-or uppercase tracking-wide",
-          isShowDay ? "font-semibold text-brand" : "font-normal text-text-3",
+          "flex items-center gap-1 font-mono text-or uppercase tracking-wide font-semibold",
+          isShowDay && "text-brand",
         )}
       >
-        <span
-          className={cn(
-            "size-1.5 rounded-full",
-            isShowDay ? "bg-brand" : "border border-text-4",
-          )}
-          aria-hidden
-        />
+        {isShowDay && (
+          <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+        )}
         {column.date?.weekday}
       </span>
       <span className="font-normal text-or text-text-4">
