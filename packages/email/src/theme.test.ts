@@ -5,7 +5,7 @@ describe("theme tokens", () => {
   it("encodes the design-system surface palette", () => {
     expect(colors.appBg).toBe("#F4F4F5");
     expect(colors.cardBg).toBe("#FFFFFF");
-    expect(colors.subtleBg).toBe("#FAFAFB");
+    expect(colors.subtleBg).toBe("#fcfcfd");
   });
 
   it("encodes the design-system text palette", () => {

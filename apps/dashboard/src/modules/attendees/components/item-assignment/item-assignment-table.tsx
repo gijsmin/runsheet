@@ -1,5 +1,3 @@
-import { useTranslation } from "@runsheet/i18n";
-import { Input } from "@runsheet/ui/components/ui/input";
 import {
   Table,
   TableBody,
@@ -9,13 +7,13 @@ import {
   TableRow,
 } from "@runsheet/ui/components/ui/table";
 import { cn } from "@runsheet/ui/lib/utils";
+import type { ReactNode } from "react";
 import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import type {
-  InitialItemsCell,
-  InitialItemsColumn,
-  InitialItemsRow,
-  InitialItemsTable,
-} from "@/modules/attendees/lib/create-attendee-items-table";
+  ItemAssignmentColumn,
+  ItemAssignmentRow,
+  ItemAssignmentTable,
+} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 
 /**
  * Sticky, flexible item column. Pins on the left so item names stay visible when
@@ -28,25 +26,50 @@ const QUANTITY_COLUMN = "w-[5.5rem] text-center align-middle";
 /** Vertical divider between quantity columns (omitted before the first). */
 const QUANTITY_DIVIDER = "border-border-1 border-l";
 
-/** Parse a raw input value into a non-negative integer (empty/invalid → 0). */
-const parseQuantity = (raw: string): number => {
-  const digits = raw.replace(/\D/g, "");
-  return digits === "" ? 0 : Number.parseInt(digits, 10);
+/** Surface-specific copy for the shared shell (keeps it attendee-key-agnostic). */
+export type ItemAssignmentTableLabels = {
+  /** Item column header, e.g. "Item". */
+  itemColumn: string;
+  /** EVENT column header + non-date row scope, e.g. "Event". */
+  eventColumn: string;
+  /** EVENT column subtitle, e.g. "No date". */
+  eventColumnSub: string;
+  /** Date-specific row scope, e.g. "Date-specific". */
+  itemDateSpecific: string;
+  /** Tooltip for a show-day column header. */
+  showDayTooltip: string;
+  /** Tooltip for a non-show date column header. */
+  eventDateTooltip: string;
+  /** Screen-reader text for an unavailable (dashed) cell. */
+  cellUnavailable: string;
 };
 
-const ColumnHeader = ({ column }: { column: InitialItemsColumn }) => {
-  const t = useTranslation();
-  if (column.kind === "default") {
-    // The non-date "Event" column is just another quantity column header: same
-    // size/weight/font as the date weekdays (MON/TUE), only neutral in color —
-    // never styled like a show day.
+/** Renders the inner content of one available quantity cell (the shell owns the `<TableCell>`). */
+export type ItemAssignmentCellRenderer = (args: {
+  cell: ItemAssignmentRow["cells"][number];
+  column: ItemAssignmentColumn;
+  row: ItemAssignmentRow;
+  /** Full date/event label for the cell's column (for aria). */
+  columnLabel: string;
+}) => ReactNode;
+
+const ColumnHeader = ({
+  column,
+  labels,
+}: {
+  column: ItemAssignmentColumn;
+  labels: ItemAssignmentTableLabels;
+}) => {
+  if (column.kind === "event") {
+    // The non-date EVENT column is just another quantity column header: same
+    // size/weight/font as the date weekdays, only neutral in color.
     return (
       <span className="flex flex-col items-center leading-tight">
         <span className="font-mono font-semibold text-or uppercase tracking-wide">
-          {t("attendees.create.eventColumnLabel")}
+          {labels.eventColumn}
         </span>
         <span className="font-normal text-or text-text-4">
-          {t("attendees.create.defaultColumnSub")}
+          {labels.eventColumnSub}
         </span>
       </span>
     );
@@ -57,11 +80,7 @@ const ColumnHeader = ({ column }: { column: InitialItemsColumn }) => {
   return (
     <span
       className="flex flex-col items-center leading-tight"
-      title={t(
-        isShowDay
-          ? "attendees.create.showDayTooltip"
-          : "attendees.create.eventDateTooltip",
-      )}
+      title={isShowDay ? labels.showDayTooltip : labels.eventDateTooltip}
     >
       <span
         className={cn(
@@ -81,110 +100,62 @@ const ColumnHeader = ({ column }: { column: InitialItemsColumn }) => {
   );
 };
 
-const QuantityCell = ({
-  cell,
-  itemName,
-  columnLabel,
-  withDivider,
-  disabled,
-  onChange,
-}: {
-  cell: InitialItemsCell;
-  itemName: string;
-  columnLabel: string;
-  /** Draw a left divider (every column except the first after the item column). */
-  withDivider: boolean;
-  disabled: boolean;
-  onChange: (quantity: number) => void;
-}) => {
-  const t = useTranslation();
-  const cellClass = cn(QUANTITY_COLUMN, withDivider && QUANTITY_DIVIDER);
-  if (!cell.available) {
-    return (
-      <TableCell className={cellClass}>
-        <span className="text-text-4" aria-hidden="true">
-          –
-        </span>
-        <span className="sr-only">{t("attendees.create.cellUnavailable")}</span>
-      </TableCell>
-    );
-  }
-  return (
-    <TableCell className={cellClass}>
-      <Input
-        size="sm"
-        inputMode="numeric"
-        value={String(cell.quantity)}
-        disabled={disabled}
-        aria-label={t("attendees.create.quantityCellLabel", {
-          item: itemName,
-          column: columnLabel,
-        })}
-        onChange={(event) => onChange(parseQuantity(event.target.value))}
-        onFocus={(event) => event.currentTarget.select()}
-        className={cn(
-          "mx-auto w-14 px-1 text-center tabular-nums shadow-none",
-          cell.quantity > 0 ? "font-medium text-foreground" : "text-text-4",
-        )}
-      />
-    </TableCell>
-  );
-};
-
 const ItemRow = ({
   row,
   columns,
-  disabled,
-  onChangeQuantity,
+  labels,
+  renderCell,
+  renderRowAccessory,
 }: {
-  row: InitialItemsRow;
-  columns: readonly InitialItemsColumn[];
-  disabled: boolean;
-  onChangeQuantity: (
-    itemId: string,
-    columnKey: string,
-    quantity: number,
-  ) => void;
+  row: ItemAssignmentRow;
+  columns: readonly ItemAssignmentColumn[];
+  labels: ItemAssignmentTableLabels;
+  renderCell: ItemAssignmentCellRenderer;
+  renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
 }) => {
-  const t = useTranslation();
   // Muted secondary line: category + whether the item is date-specific or sits
-  // on the Event (no-date) column. Helps explain why some cells are editable
-  // and others are dashed.
+  // on the EVENT (no-date) column. Explains why some cells are editable and
+  // others dashed.
   const scope = row.supportsDates
-    ? t("attendees.create.itemDateSpecific")
-    : t("attendees.create.eventColumnLabel");
+    ? labels.itemDateSpecific
+    : labels.eventColumn;
   const meta = [row.category, scope].filter(Boolean).join(" · ");
+  const accessory = renderRowAccessory?.(row);
   return (
     <TableRow className="border-border-1 hover:bg-transparent">
       <TableCell className={cn(ITEM_COLUMN, "bg-card py-2 align-middle")}>
         <div className="flex min-w-0 items-center gap-2.5">
           <AssignedItemGlyph icon={row.icon} color={row.color} size={26} />
-          <div className="min-w-0 leading-tight">
+          <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-medium text-foreground text-sm">
               {row.name}
             </div>
             <div className="truncate text-or text-text-3">{meta}</div>
           </div>
+          {accessory ? <div className="shrink-0">{accessory}</div> : null}
         </div>
       </TableCell>
       {row.cells.map((cell, index) => {
         const column = columns[index];
+        const cellClass = cn(QUANTITY_COLUMN, index > 0 && QUANTITY_DIVIDER);
+        if (!cell.available) {
+          return (
+            <TableCell key={cell.columnKey} className={cellClass}>
+              <span className="text-text-4" aria-hidden="true">
+                –
+              </span>
+              <span className="sr-only">{labels.cellUnavailable}</span>
+            </TableCell>
+          );
+        }
         const columnLabel =
           column?.kind === "date"
             ? (column.date?.label ?? "")
-            : t("attendees.create.eventColumnLabel");
+            : labels.eventColumn;
         return (
-          <QuantityCell
-            key={cell.columnKey}
-            cell={cell}
-            itemName={row.name}
-            columnLabel={columnLabel}
-            withDivider={index > 0}
-            disabled={disabled}
-            onChange={(quantity) =>
-              onChangeQuantity(row.itemId, cell.columnKey, quantity)
-            }
-          />
+          <TableCell key={cell.columnKey} className={cellClass}>
+            {column ? renderCell({ cell, column, row, columnLabel }) : null}
+          </TableCell>
         );
       })}
     </TableRow>
@@ -192,30 +163,30 @@ const ItemRow = ({
 };
 
 /**
- * The Assigned items matrix: assignable item rows in their configured sort
+ * The shared Assigned-items table: assignable item rows in their configured sort
  * order — flat, with no category group rows; each row carries a category/scope
- * metadata line instead. An `Event` column (not date-specific) precedes one
- * column per selected attendee date. Built on the shared `Table` primitive; the
- * column header sits on a tinted band, quantity columns are divided by soft
- * vertical borders, and unavailable cells show a muted dash. The item column is
- * sticky-left (opaque bg + right divider) so item names stay visible while many
- * date columns scroll horizontally inside the container.
+ * metadata line. An `EVENT` column (not date-specific) precedes one column per
+ * selected event date. The column header sits on a tinted band, quantity columns
+ * are divided by soft vertical borders, and unavailable cells show a muted dash.
+ * The item column is sticky-left (opaque bg + right divider) so item names stay
+ * visible while many date columns scroll horizontally inside the container.
+ *
+ * Status-agnostic and copy-agnostic: consumers pass resolved `labels`, a
+ * `renderCell` for the available-cell content (a numeric input on create; an
+ * input + status adornment on the detail tab), and an optional
+ * `renderRowAccessory` (the detail row menu).
  */
-export const InitialItemsQuantityTable = ({
+export const ItemAssignmentQuantityTable = ({
   table,
-  disabled,
-  onChangeQuantity,
+  labels,
+  renderCell,
+  renderRowAccessory,
 }: {
-  table: InitialItemsTable;
-  disabled: boolean;
-  onChangeQuantity: (
-    itemId: string,
-    columnKey: string,
-    quantity: number,
-  ) => void;
+  table: ItemAssignmentTable;
+  labels: ItemAssignmentTableLabels;
+  renderCell: ItemAssignmentCellRenderer;
+  renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
 }) => {
-  const t = useTranslation();
-
   return (
     // Min width = sticky item column (13rem) + one fixed 5.5rem column each, so
     // the table overflows its container (horizontal scroll) once many dates are
@@ -231,7 +202,7 @@ export const InitialItemsQuantityTable = ({
               "bg-[#f3f4f6] align-middle text-or uppercase tracking-wide dark:bg-surface-2",
             )}
           >
-            {t("attendees.create.itemColumnLabel")}
+            {labels.itemColumn}
           </TableHead>
           {table.columns.map((column, index) => (
             <TableHead
@@ -245,7 +216,7 @@ export const InitialItemsQuantityTable = ({
                   "bg-brand-soft/15",
               )}
             >
-              <ColumnHeader column={column} />
+              <ColumnHeader column={column} labels={labels} />
             </TableHead>
           ))}
         </TableRow>
@@ -256,8 +227,9 @@ export const InitialItemsQuantityTable = ({
             key={row.itemId}
             row={row}
             columns={table.columns}
-            disabled={disabled}
-            onChangeQuantity={onChangeQuantity}
+            labels={labels}
+            renderCell={renderCell}
+            renderRowAccessory={renderRowAccessory}
           />
         ))}
       </TableBody>

@@ -1,1139 +1,2511 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<title>Runsheet — Activity</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --sb-bg:      #F3F3F4;
-    --sb-hover:   #EBEBED;
-    --sb-active:  #E4E4E6;
-    --bg:         #FCFCFD;
-    --surface:    #FFFFFF;
-    --surface-2:  #FAFAFB;
-    --surface-3:  #F5F5F7;
-    --hover:      #F4F4F6;
-    --row-hover:  #F8F8FA;
-    --text-1:     #18181B;
-    --text-2:     #5A5A60;
-    --text-3:     #8A8A90;
-    --text-4:     #B2B2B7;
-    --border-1:   rgba(15,15,20,0.06);
-    --border-2:   rgba(15,15,20,0.09);
-    --border-3:   rgba(15,15,20,0.14);
-    --accent:         #5E6AD2;
-    --accent-soft:    #ECEDFB;
-    --accent-soft-fg: #4348A8;
-    --ok:        #15824B;
-    --ok-soft:   rgba(21,130,75,0.08);
-    --warn:      #B45309;
-    --warn-soft: rgba(180,83,9,0.09);
-    --danger:    #B42318;
-    --danger-soft: rgba(180,35,24,0.08);
-    --info:      #1F4D8F;
-    --info-soft: rgba(31,77,143,0.08);
-    --accent-soft-2: rgba(94,106,210,0.09);
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); }
-  body {
-    font-family: var(--font-sans);
-    font-size: 13px; line-height: 1.45; letter-spacing: -0.005em;
-    color: var(--text-1);
-    font-feature-settings: 'cv11','ss01','ss03';
-    -webkit-font-smoothing: antialiased;
-  }
-  button, input, select, textarea { font: inherit; color: inherit; }
-  button { background: none; border: 0; padding: 0; cursor: pointer; }
-  ::selection { background: var(--accent-soft); }
-  a { color: inherit; text-decoration: none; }
+  <meta charset="utf-8">
+  <title>Runsheet — Activity</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --sb-bg: #F3F3F4;
+      --sb-hover: #EBEBED;
+      --sb-active: #E4E4E6;
+      --bg: #FCFCFD;
+      --surface: #FFFFFF;
+      --surface-2: #fcfcfd;
+      --surface-3: #F5F5F7;
+      --hover: #F4F4F6;
+      --row-hover: #F8F8FA;
+      --text-1: #18181B;
+      --text-2: #5A5A60;
+      --text-3: #8A8A90;
+      --text-4: #B2B2B7;
+      --border-1: rgba(15, 15, 20, 0.06);
+      --border-2: rgba(15, 15, 20, 0.09);
+      --border-3: rgba(15, 15, 20, 0.14);
+      --accent: #5E6AD2;
+      --accent-soft: #ECEDFB;
+      --accent-soft-fg: #4348A8;
+      --ok: #15824B;
+      --ok-soft: rgba(21, 130, 75, 0.08);
+      --warn: #B45309;
+      --warn-soft: rgba(180, 83, 9, 0.09);
+      --danger: #B42318;
+      --danger-soft: rgba(180, 35, 24, 0.08);
+      --info: #1F4D8F;
+      --info-soft: rgba(31, 77, 143, 0.08);
+      --accent-soft-2: rgba(94, 106, 210, 0.09);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
 
-  .app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; }
+    * {
+      box-sizing: border-box;
+    }
 
-  /* ===== SIDEBAR ===== */
-  .sb { background: var(--sb-bg); border-right: 1px solid var(--border-1); display: flex; flex-direction: column; padding: 8px 8px 0; user-select: none; }
-  .sb-org { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
-  .sb-org:hover { background: var(--sb-hover); }
-  .sb-mark { width: 22px; height: 22px; border-radius: 5px; background: #18181B; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 11.5px; letter-spacing: -0.02em; }
-  .sb-org-name { flex: 1; font-weight: 500; font-size: 13px; }
-  .sb-org-chev { color: var(--text-3); }
-  .sb-section { margin-top: 10px; }
-  .sb-section-h { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 11.5px; font-weight: 500; padding: 4px 8px; }
-  .sb-section-h .caret { color: var(--text-4); font-size: 9px; line-height: 1; }
-  .sb-link { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 13px; color: var(--text-1); cursor: pointer; }
-  .sb-link:hover { background: var(--sb-hover); }
-  .sb-link.active { background: var(--sb-active); font-weight: 500; }
-  .sb-link .ic { width: 14px; height: 14px; color: var(--text-2); flex: 0 0 14px; }
-  .sb-link.active .ic { color: var(--text-1); }
-  .sb-link .label { flex: 1; }
-  .sb-link .badge { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .sb-recent { margin: 2px 0 4px 14px; padding-left: 12px; position: relative; }
-  .sb-recent::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--border-3); }
-  .sb-recent .sb-link { padding: 4px 8px; font-size: 12.5px; }
-  .sb-recent .sb-link .dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; background: var(--text-4); }
-  .sb-recent .sb-link .dot.active { background: var(--ok); }
-  .sb-recent .sb-link .dot.upcoming { background: var(--accent); }
-  .sb-recent .sb-link .dot.draft { background: var(--text-4); }
-  .sb-spacer { flex: 1; }
-  .sb-foot { border-top: 1px solid var(--border-1); padding: 8px 4px 8px 12px; margin: 0 -8px; display: flex; align-items: center; gap: 8px; }
-  .sb-foot .av { width: 22px; height: 22px; border-radius: 50%; background: #F4D9B0; color: #8A5A12; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
-  .sb-foot .nm { flex: 1; font-size: 13px; }
-  .sb-foot .more { color: var(--text-3); padding: 2px 6px; border-radius: 4px; }
-  .sb-foot .more:hover { background: var(--sb-hover); color: var(--text-1); }
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+    }
 
-  /* ===== MAIN ===== */
-  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
-  .topbar {
-    height: 42px; border-bottom: 1px solid var(--border-1);
-    padding: 6px 14px; display: flex; align-items: center; gap: 8px;
-    background: var(--bg); flex: 0 0 auto;
-  }
-  .crumbs { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 13px; min-width: 0; }
-  .crumb { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 5px; cursor: pointer; }
-  .crumb:hover { background: var(--hover); color: var(--text-1); }
-  .crumb.active { color: var(--text-1); font-weight: 500; }
-  .crumb-sep { color: var(--text-4); }
-  .topbar .grow { flex: 1; }
-  .icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 5px; color: var(--text-2); cursor: pointer; }
-  .icon-btn:hover { background: var(--hover); color: var(--text-1); }
-  .sb-toggle {
-    display: none;
-    width: 32px; height: 32px;
-    place-items: center; border-radius: 6px;
-    color: var(--text-2);
-    margin-right: 2px;
-  }
-  .sb-toggle:hover { background: var(--hover); color: var(--text-1); }
-  .sb-toggle svg { width: 16px; height: 16px; }
-  .sb-scrim {
-    display: none;
-    position: fixed; inset: 0; background: rgba(15,15,20,0.32);
-    z-index: 40; opacity: 0; transition: opacity .18s;
-  }
-  .sb-scrim.show { display: block; opacity: 1; }
+    body {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      letter-spacing: -0.005em;
+      color: var(--text-1);
+      font-feature-settings: 'cv11', 'ss01', 'ss03';
+      -webkit-font-smoothing: antialiased;
+    }
 
-  .kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; background: var(--surface-3); border-radius: 4px; color: var(--text-3); font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--border-2); }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
 
-  /* ===== Centered page ===== */
-  .scroll {
-    flex: 1; min-height: 0; overflow: auto;
-  }
-  .page {
-    width: 100%;
-    max-width: 820px;
-    margin: 0 auto;
-    padding: 40px 40px 80px;
-  }
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
 
-  .page-head { margin: 0 0 24px; }
-  .page-head h1 {
-    margin: 0 0 6px;
-    font-size: 24px; font-weight: 600;
-    letter-spacing: -0.02em; line-height: 1.2;
-  }
-  .page-head .sub {
-    color: var(--text-3); font-size: 13.5px; line-height: 1.55;
-    max-width: 580px; margin: 0;
-  }
+    ::selection {
+      background: var(--accent-soft);
+    }
 
-  /* Buttons */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 32px; padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border-2); background: var(--surface);
-    font-size: 12.5px; font-weight: 500; color: var(--text-1);
-    line-height: 1; cursor: pointer; white-space: nowrap;
-    transition: background .1s, border-color .1s;
-  }
-  .btn:hover { background: var(--hover); border-color: var(--border-3); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover { background: #4F5AC0; border-color: #4F5AC0; }
-  .btn.subtle { background: transparent; border-color: var(--border-2); color: var(--text-2); }
-  .btn.subtle:hover { background: var(--hover); color: var(--text-1); border-color: var(--border-3); }
-  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
-  .btn.ghost:hover { background: var(--hover); color: var(--text-1); }
-  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
-  .btn.xs { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 5px; }
-  .btn .ic { width: 14px; height: 14px; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-  /* ===== Filter row ===== */
-  .filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .fb-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 30px; padding: 0 10px; border-radius: 7px;
-    border: 1px solid var(--border-2); background: var(--surface);
-    color: var(--text-1); font-size: 12.5px; line-height: 1;
-    cursor: pointer; white-space: nowrap;
-  }
-  .fb-btn:hover { background: var(--hover); border-color: var(--border-3); }
-  .fb-btn.on { background: var(--accent-soft); border-color: rgba(94,106,210,0.25); color: var(--accent-soft-fg); }
-  .fb-btn .ic { color: var(--text-3); width: 13px; height: 13px; }
-  .fb-btn.on .ic { color: var(--accent-soft-fg); }
-  .fb-btn .ch { color: var(--text-4); margin-left: -2px; }
-  .fb-btn .val { color: var(--text-2); }
-  .fb-btn.on .val { color: var(--accent-soft-fg); font-weight: 500; }
-  .fb-btn .count {
-    display: inline-grid; place-items: center;
-    min-width: 16px; height: 16px; padding: 0 4px;
-    background: var(--accent); color: #fff; font-size: 10px; font-weight: 600;
-    border-radius: 4px; margin-left: -2px; font-variant-numeric: tabular-nums;
-  }
-  .filters-grow { flex: 1; min-width: 4px; }
-  .filters .sb-mobile-only { display: none; }
+    .app {
+      display: grid;
+      grid-template-columns: 236px 1fr;
+      height: 100vh;
+    }
 
-  /* Chips row (always under filters) */
-  .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 22px; padding: 0 3px 0 8px; border-radius: 5px;
-    background: var(--accent-soft); color: var(--accent-soft-fg);
-    font-size: 11.5px; font-weight: 500; line-height: 1;
-  }
-  .chip .k { color: var(--accent-soft-fg); opacity: 0.6; font-weight: 400; }
-  .chip .x {
-    width: 16px; height: 16px; display: grid; place-items: center;
-    border-radius: 4px; color: var(--accent-soft-fg);
-  }
-  .chip .x:hover { background: rgba(94,106,210,0.18); }
-  .chips .clear-btn {
-    color: var(--text-2); font-size: 11.5px;
-    padding: 0 8px; height: 22px; border-radius: 5px;
-  }
-  .chips .clear-btn:hover { background: var(--hover); color: var(--text-1); }
-
-  /* ===== Timeline ===== */
-  .timeline {
-    background: var(--surface);
-    border: 1px solid var(--border-1); border-radius: 10px;
-    overflow: hidden;
-  }
-  .group-h {
-    padding: 9px 16px;
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--border-1);
-    border-top: 1px solid var(--border-1);
-    font-size: 10.5px; font-weight: 500;
-    color: var(--text-3);
-    text-transform: uppercase; letter-spacing: 0.05em;
-    display: flex; align-items: baseline; gap: 10px;
-    position: sticky; top: 0; z-index: 1;
-  }
-  .group-h:first-child { border-top: 0; }
-  .group-h .grow { flex: 1; }
-  .group-h .date { color: var(--text-4); font-family: var(--font-mono); font-size: 10.5px; text-transform: none; letter-spacing: 0; }
-
-  .row {
-    display: grid;
-    grid-template-columns: 26px 1fr auto;
-    column-gap: 12px;
-    align-items: flex-start;
-    padding: 11px 16px;
-    border-bottom: 1px solid var(--border-1);
-    position: relative;
-  }
-  .row:last-child { border-bottom: 0; }
-
-  /* Inline links inside rows ARE actionable (actor / target / event badge). */
-  .row .action .target,
-  .row .meta .actor-link,
-  .row .event-badge {
-    cursor: pointer;
-  }
-  .row .meta .actor-link:focus-visible,
-  .row .action .target:focus-visible,
-  .row .event-badge:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 3px;
-  }
-
-  .row .ic-wrap {
-    width: 26px; height: 26px; border-radius: 6px;
-    background: var(--surface-3);
-    color: var(--text-2);
-    display: grid; place-items: center;
-    flex: 0 0 26px;
-    border: 1px solid var(--border-1);
-  }
-  .row .ic-wrap svg { width: 13px; height: 13px; }
-  /* Muted tinted backgrounds — color the icon, keep the chip soft */
-  .row .ic-wrap.ok     { background: var(--ok-soft);     color: var(--ok);     border-color: transparent; }
-  .row .ic-wrap.info   { background: var(--info-soft);   color: var(--info);   border-color: transparent; }
-  .row .ic-wrap.warn   { background: var(--warn-soft);   color: var(--warn);   border-color: transparent; }
-  .row .ic-wrap.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
-  .row .ic-wrap.accent { background: var(--accent-soft-2); color: var(--accent-soft-fg); border-color: transparent; }
-
-  .row .body { min-width: 0; }
-  .row .action {
-    font-size: 13px; color: var(--text-1); line-height: 1.45;
-    text-wrap: pretty;
-  }
-  .row .action .target {
-    color: var(--text-1); font-weight: 500;
-    border-bottom: 1px dashed var(--border-3);
-    padding-bottom: 0.5px;
-  }
-  .row .action .target:hover { color: var(--accent-soft-fg); border-color: var(--accent); }
-
-  .row .meta {
-    margin-top: 4px;
-    font-size: 12px; color: var(--text-3); line-height: 1.5;
-    display: flex; align-items: center; flex-wrap: wrap;
-    column-gap: 6px; row-gap: 4px;
-    min-width: 0;
-  }
-  .row .meta .sep { color: var(--text-4); }
-  .row .meta .actor-link {
-    color: var(--text-2); font-weight: 500;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    max-width: 16ch;
-  }
-  .row .meta .actor-link:hover { color: var(--text-1); }
-  .row .meta .diff {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-family: var(--font-mono); font-size: 11px;
-  }
-  .row .meta .diff .old { color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--text-4); }
-  .row .meta .diff .arr { color: var(--text-4); }
-  .row .meta .diff .new { color: var(--text-2); }
-  .row .meta code {
-    font-family: var(--font-mono); font-size: 11px;
-    background: var(--surface-3); border: 1px solid var(--border-1);
-    padding: 1px 5px; border-radius: 4px; color: var(--text-2);
-  }
-  .row .meta code.add { color: var(--ok); border-color: rgba(21,130,75,0.18); background: var(--ok-soft); }
-  .row .meta code.rem { color: var(--danger); border-color: rgba(180,35,24,0.18); background: var(--danger-soft); }
-  .row .event-badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 1px 7px 1px 6px; border-radius: 4px;
-    background: transparent; border: 1px solid var(--border-2);
-    font-size: 11px; color: var(--text-2);
-    max-width: 18ch;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .row .event-badge .pdot {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--accent); flex: 0 0 5px;
-  }
-
-  .row .ts {
-    color: var(--text-3); font-family: var(--font-mono); font-size: 11px;
-    white-space: nowrap; padding-top: 2px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Load more */
-  .loadmore-wrap { padding: 18px 0 0; display: flex; align-items: center; gap: 10px; }
-  .loadmore-wrap .meta-cap { color: var(--text-3); font-size: 11.5px; }
-  .loadmore-wrap .meta-cap b { color: var(--text-2); font-weight: 500; }
-
-  /* Empty / error */
-  .empty, .err {
-    background: var(--surface); border: 1px solid var(--border-1); border-radius: 10px;
-    padding: 56px 28px;
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-    color: var(--text-2);
-  }
-  .empty .glyph, .err .glyph {
-    width: 44px; height: 44px; border-radius: 10px;
-    background: var(--surface-3); border: 1px solid var(--border-1);
-    display: grid; place-items: center;
-    color: var(--text-2); margin-bottom: 14px;
-  }
-  .err .glyph { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
-  .empty h2, .err h2 { font-size: 15px; font-weight: 600; color: var(--text-1); margin: 0 0 6px; letter-spacing: -0.01em; }
-  .empty p, .err p { margin: 0; color: var(--text-3); font-size: 12.5px; max-width: 380px; line-height: 1.55; }
-  .empty .actions, .err .actions { margin-top: 16px; display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-
-  /* Error: page-level alert variant (above timeline) */
-  .alert-err {
-    display: flex; align-items: flex-start; gap: 12px;
-    background: var(--danger-soft); border: 1px solid rgba(180,35,24,0.16);
-    border-radius: 10px; padding: 12px 14px;
-    margin-bottom: 14px;
-  }
-  .alert-err .ic-wrap {
-    width: 28px; height: 28px; border-radius: 7px;
-    background: rgba(180,35,24,0.12); color: var(--danger);
-    display: grid; place-items: center; flex: 0 0 28px;
-  }
-  .alert-err .ic-wrap svg { width: 14px; height: 14px; }
-  .alert-err .body { flex: 1; min-width: 0; }
-  .alert-err h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--danger); }
-  .alert-err p { margin: 2px 0 8px; color: var(--text-2); font-size: 12.5px; }
-  .alert-err .actions { display: inline-flex; gap: 6px; }
-
-  /* Skeleton */
-  .sk-bar { height: 10px; border-radius: 4px; display: block;
-    background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 50%, var(--surface-3) 75%);
-    background-size: 400% 100%; animation: sk 1.4s ease infinite;
-  }
-  @keyframes sk { 0% { background-position: 100% 0 } 100% { background-position: -100% 0 } }
-  .sk-row {
-    display: grid; grid-template-columns: 26px 1fr auto; gap: 12px;
-    padding: 12px 16px; border-bottom: 1px solid var(--border-1); align-items: flex-start;
-  }
-  .sk-row:last-child { border-bottom: 0; }
-  .sk-icn { width: 26px; height: 26px; border-radius: 6px; }
-  .sk-stack { display: flex; flex-direction: column; gap: 7px; }
-  .sk-ts { width: 56px; height: 9px; align-self: center; }
-  .sk-filter {
-    display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
-  }
-  .sk-filter .sk-bar { height: 30px; border-radius: 7px; }
-
-  /* ===== Popovers ===== */
-  .pop {
-    position: absolute; z-index: 50;
-    background: var(--surface); border: 1px solid var(--border-2);
-    border-radius: 9px; box-shadow: 0 16px 32px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
-    min-width: 240px; padding: 6px;
-    display: none;
-  }
-  .pop.show { display: block; }
-  .pop .pop-search { position: relative; margin: 2px 4px 6px; }
-  .pop .pop-search input {
-    width: 100%; height: 28px; padding: 0 8px 0 26px;
-    border: 1px solid var(--border-2); border-radius: 6px; outline: none;
-    font-size: 12px; background: var(--surface);
-  }
-  .pop .pop-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .pop .pop-search .ic { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
-  .pop .pop-list { max-height: 260px; overflow: auto; }
-  .pop .pop-group { padding: 6px 8px 2px; font-size: 10.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
-  .pop .pi {
-    display: flex; align-items: center; gap: 8px;
-    padding: 6px 8px; border-radius: 5px;
-    font-size: 12.5px; cursor: pointer;
-  }
-  .pop .pi:hover { background: var(--hover); }
-  .pop .pi .check {
-    width: 14px; height: 14px; border-radius: 3.5px;
-    border: 1.5px solid var(--border-3);
-    display: grid; place-items: center;
-    color: #fff; flex: 0 0 14px;
-  }
-  .pop .pi.on .check { background: var(--accent); border-color: var(--accent); }
-  .pop .pi .swatch {
-    width: 18px; height: 18px; border-radius: 5px; flex: 0 0 18px;
-    background: var(--surface-3);
-    display: grid; place-items: center; color: var(--text-2);
-  }
-  .pop .pi .swatch.ok { background: var(--ok-soft); color: var(--ok); }
-  .pop .pi .swatch.info { background: var(--info-soft); color: var(--info); }
-  .pop .pi .swatch.warn { background: var(--warn-soft); color: var(--warn); }
-  .pop .pi .swatch.danger { background: var(--danger-soft); color: var(--danger); }
-  .pop .pi .swatch.accent { background: var(--accent-soft-2); color: var(--accent-soft-fg); }
-  .pop .pi .swatch svg { width: 10px; height: 10px; }
-  .pop .pi .label { flex: 1; }
-  .pop .pi .ct { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .pop .pop-foot {
-    border-top: 1px solid var(--border-1); margin-top: 6px;
-    padding: 6px 4px 2px; display: flex; gap: 6px;
-  }
-  .pop .pop-foot .btn { height: 26px; padding: 0 8px; font-size: 11.5px; flex: 1; }
-
-  /* Date popover */
-  .pop.dp { min-width: 320px; padding: 10px; }
-  .pop.dp .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
-  .pop.dp .quick .qi {
-    padding: 5px 8px; border-radius: 5px; font-size: 12px;
-    text-align: left; color: var(--text-2);
-  }
-  .pop.dp .quick .qi:hover { background: var(--hover); color: var(--text-1); }
-  .pop.dp .quick .qi.on { background: var(--accent-soft); color: var(--accent-soft-fg); }
-  .pop.dp .dp-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .pop.dp .dp-fields label { font-size: 11px; color: var(--text-3); display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .pop.dp .dp-fields input {
-    width: 100%; height: 30px; padding: 0 8px;
-    border: 1px solid var(--border-2); border-radius: 6px;
-    font-family: var(--font-mono); font-size: 11.5px;
-  }
-
-  /* ===== Mobile filter sheet (real, in-document) ===== */
-  .sheet-scrim {
-    position: fixed; inset: 0; background: rgba(15,15,20,0.32);
-    z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s;
-  }
-  .sheet-scrim.show { opacity: 1; pointer-events: auto; }
-  .sheet {
-    position: fixed; left: 0; right: 0; bottom: 0;
-    z-index: 61;
-    background: var(--surface);
-    border-radius: 16px 16px 0 0;
-    transform: translateY(100%);
-    transition: transform .25s cubic-bezier(.4,.2,.2,1);
-    box-shadow: 0 -12px 28px rgba(0,0,0,0.10);
-    max-height: 78vh;
-    display: flex; flex-direction: column;
-  }
-  .sheet.show { transform: translateY(0); }
-  .sheet .grab { width: 32px; height: 4px; border-radius: 2px; background: var(--border-3); margin: 8px auto 4px; }
-  .sheet .sh-h { padding: 8px 16px 4px; display: flex; align-items: center; gap: 8px; }
-  .sheet .sh-h h3 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; }
-  .sheet .sh-body { padding: 8px 16px 16px; overflow: auto; flex: 1; }
-  .sheet .sh-sec { padding: 14px 0; border-bottom: 1px solid var(--border-1); }
-  .sheet .sh-sec:last-child { border-bottom: 0; }
-  .sheet .sh-sec .h3 { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 10px; font-weight: 500; }
-  .sheet .sh-row {
-    display: flex; align-items: center; gap: 10px;
-    padding: 9px 0; border-top: 1px solid var(--border-1);
-    font-size: 14px;
-  }
-  .sheet .sh-row:first-child { border-top: 0; }
-  .sheet .sh-row .check {
-    width: 20px; height: 20px; border-radius: 5px;
-    border: 1.5px solid var(--border-3);
-    display: grid; place-items: center;
-    color: #fff; flex: 0 0 20px;
-  }
-  .sheet .sh-row.on .check { background: var(--accent); border-color: var(--accent); }
-  .sheet .sh-row .swatch {
-    width: 22px; height: 22px; border-radius: 6px; flex: 0 0 22px;
-    background: var(--surface-3);
-    display: grid; place-items: center; color: var(--text-2);
-  }
-  .sheet .sh-row .swatch.ok { background: var(--ok-soft); color: var(--ok); }
-  .sheet .sh-row .swatch.info { background: var(--info-soft); color: var(--info); }
-  .sheet .sh-row .swatch.warn { background: var(--warn-soft); color: var(--warn); }
-  .sheet .sh-row .swatch.danger { background: var(--danger-soft); color: var(--danger); }
-  .sheet .sh-row .swatch.accent { background: var(--accent-soft-2); color: var(--accent-soft-fg); }
-  .sheet .sh-row .swatch svg { width: 12px; height: 12px; }
-  .sheet .sh-row .label { flex: 1; }
-  .sheet .sh-row .ct { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .sheet .sh-foot {
-    border-top: 1px solid var(--border-1); padding: 10px 16px;
-    display: flex; gap: 8px;
-  }
-  .sheet .sh-foot .btn { flex: 1; height: 40px; font-size: 13px; }
-
-  /* Avatar mini for popovers */
-  .av-xs {
-    width: 18px; height: 18px; border-radius: 50%;
-    display: grid; place-items: center;
-    color: #fff; font-size: 9.5px; font-weight: 600;
-    letter-spacing: 0; flex: 0 0 18px;
-  }
-  .av-xs.c1 { background: linear-gradient(135deg, #6E5BD8 0%, #B26FE0 100%); }
-  .av-xs.c2 { background: linear-gradient(135deg, #2B7FBF 0%, #6BC1E4 100%); }
-  .av-xs.c3 { background: linear-gradient(135deg, #C75D9A 0%, #F2A65A 100%); }
-  .av-xs.c4 { background: linear-gradient(135deg, #15824B 0%, #5DBF95 100%); }
-  .av-xs.c5 { background: linear-gradient(135deg, #B45309 0%, #E2A661 100%); }
-  .av-xs.c6 { background: linear-gradient(135deg, #133E6E 0%, #4F77B0 100%); }
-  .av-xs.c7 { background: linear-gradient(135deg, #6B3A2E 0%, #C9904A 100%); }
-  .av-xs.c8 { background: linear-gradient(135deg, #4F4286 0%, #8A6FB0 100%); }
-  .av-xs.c0 { background: linear-gradient(135deg, #5A5A60 0%, #9A9AA0 100%); }
-  .av-xs.system { background: #18181B; }
-
-  /* Tweaks panel */
-  .tweaks {
-    position: fixed; bottom: 16px; right: 16px;
-    width: 240px;
-    background: var(--surface);
-    border: 1px solid var(--border-2);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.04);
-    z-index: 100; overflow: hidden;
-  }
-  .tweaks .h {
-    padding: 10px 12px; border-bottom: 1px solid var(--border-1);
-    display: flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 600;
-  }
-  .tweaks .h .grow { flex: 1; }
-  .tweaks .body { padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow: auto; }
-  .tweaks .lbl { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 500; }
-  .tweaks .opts { display: flex; flex-wrap: wrap; gap: 4px; }
-  .tweaks .opt {
-    padding: 5px 9px; border-radius: 5px;
-    border: 1px solid var(--border-2); background: var(--surface);
-    font-size: 11.5px; color: var(--text-2); cursor: pointer;
-  }
-  .tweaks .opt:hover { border-color: var(--border-3); color: var(--text-1); }
-  .tweaks .opt.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-  [hidden] { display: none !important; }
-
-  /* ===== Responsive ===== */
-  @media (max-width: 960px) {
-    .page { padding: 32px 28px 64px; }
-  }
-  @media (max-width: 760px) {
-    .app { grid-template-columns: 1fr; }
+    /* ===== SIDEBAR ===== */
     .sb {
-      position: fixed; left: 0; top: 0; bottom: 0;
-      width: 260px; z-index: 50;
-      transform: translateX(-100%);
-      transition: transform .22s cubic-bezier(0.32,0.72,0.34,1);
-      box-shadow: 0 0 0 1px var(--border-2);
+      background: var(--sb-bg);
+      border-right: 1px solid var(--border-1);
+      display: flex;
+      flex-direction: column;
+      padding: 8px 8px 0;
+      user-select: none;
     }
-    .sb.open { transform: translateX(0); }
-    .sb-toggle { display: inline-grid; }
 
-    .topbar { padding: 6px 10px; gap: 4px; }
-    .crumbs { font-size: 12.5px; gap: 2px; min-width: 0; flex: 1; overflow: hidden; }
-    .crumbs .crumb:not(.active) { display: none; }
-    .crumbs .crumb-sep { display: none; }
-    .crumbs .crumb.active { color: var(--text-1); font-weight: 500; }
+    .sb-org {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
 
-    .page { max-width: none; padding: 24px 16px 56px; }
-    .page-head { margin-bottom: 16px; }
-    .page-head h1 { font-size: 21px; }
-    .page-head .sub { font-size: 13px; }
+    .sb-org:hover {
+      background: var(--sb-hover);
+    }
 
-    /* Filter row collapses to a single "Filters" button */
-    .filters .fb-btn.desktop-only { display: none; }
-    .filters .sb-mobile-only { display: inline-flex; }
+    .sb-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: #18181B;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 11.5px;
+      letter-spacing: -0.02em;
+    }
 
-    /* Chips appear directly under the header (still in source order, above filters? -
+    .sb-org-name {
+      flex: 1;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .sb-org-chev {
+      color: var(--text-3);
+    }
+
+    .sb-section {
+      margin-top: 10px;
+    }
+
+    .sb-section-h {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-3);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 8px;
+    }
+
+    .sb-section-h .caret {
+      color: var(--text-4);
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    .sb-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-1);
+      cursor: pointer;
+    }
+
+    .sb-link:hover {
+      background: var(--sb-hover);
+    }
+
+    .sb-link.active {
+      background: var(--sb-active);
+      font-weight: 500;
+    }
+
+    .sb-link .ic {
+      width: 14px;
+      height: 14px;
+      color: var(--text-2);
+      flex: 0 0 14px;
+    }
+
+    .sb-link.active .ic {
+      color: var(--text-1);
+    }
+
+    .sb-link .label {
+      flex: 1;
+    }
+
+    .sb-link .badge {
+      color: var(--text-3);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sb-recent {
+      margin: 2px 0 4px 14px;
+      padding-left: 12px;
+      position: relative;
+    }
+
+    .sb-recent::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 1px;
+      background: var(--border-3);
+    }
+
+    .sb-recent .sb-link {
+      padding: 4px 8px;
+      font-size: 12.5px;
+    }
+
+    .sb-recent .sb-link .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 6px;
+      background: var(--text-4);
+    }
+
+    .sb-recent .sb-link .dot.active {
+      background: var(--ok);
+    }
+
+    .sb-recent .sb-link .dot.upcoming {
+      background: var(--accent);
+    }
+
+    .sb-recent .sb-link .dot.draft {
+      background: var(--text-4);
+    }
+
+    .sb-spacer {
+      flex: 1;
+    }
+
+    .sb-foot {
+      border-top: 1px solid var(--border-1);
+      padding: 8px 4px 8px 12px;
+      margin: 0 -8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sb-foot .av {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #F4D9B0;
+      color: #8A5A12;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .sb-foot .nm {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .sb-foot .more {
+      color: var(--text-3);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .sb-foot .more:hover {
+      background: var(--sb-hover);
+      color: var(--text-1);
+    }
+
+    /* ===== MAIN ===== */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 42px;
+      border-bottom: 1px solid var(--border-1);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      flex: 0 0 auto;
+    }
+
+    .crumbs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-2);
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .crumb:hover {
+      background: var(--hover);
+      color: var(--text-1);
+    }
+
+    .crumb.active {
+      color: var(--text-1);
+      font-weight: 500;
+    }
+
+    .crumb-sep {
+      color: var(--text-4);
+    }
+
+    .topbar .grow {
+      flex: 1;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 5px;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: var(--hover);
+      color: var(--text-1);
+    }
+
+    .sb-toggle {
+      display: none;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border-radius: 6px;
+      color: var(--text-2);
+      margin-right: 2px;
+    }
+
+    .sb-toggle:hover {
+      background: var(--hover);
+      color: var(--text-1);
+    }
+
+    .sb-toggle svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .sb-scrim {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 15, 20, 0.32);
+      z-index: 40;
+      opacity: 0;
+      transition: opacity .18s;
+    }
+
+    .sb-scrim.show {
+      display: block;
+      opacity: 1;
+    }
+
+    .kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      background: var(--surface-3);
+      border-radius: 4px;
+      color: var(--text-3);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      border: 1px solid var(--border-2);
+    }
+
+    /* ===== Centered page ===== */
+    .scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 40px 80px;
+    }
+
+    .page-head {
+      margin: 0 0 24px;
+    }
+
+    .page-head h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .page-head .sub {
+      color: var(--text-3);
+      font-size: 13.5px;
+      line-height: 1.55;
+      max-width: 580px;
+      margin: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-2);
+      background: var(--surface);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-1);
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .1s, border-color .1s;
+    }
+
+    .btn:hover {
+      background: var(--hover);
+      border-color: var(--border-3);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: #4F5AC0;
+      border-color: #4F5AC0;
+    }
+
+    .btn.subtle {
+      background: transparent;
+      border-color: var(--border-2);
+      color: var(--text-2);
+    }
+
+    .btn.subtle:hover {
+      background: var(--hover);
+      color: var(--text-1);
+      border-color: var(--border-3);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-2);
+    }
+
+    .btn.ghost:hover {
+      background: var(--hover);
+      color: var(--text-1);
+    }
+
+    .btn.sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .btn.xs {
+      height: 24px;
+      padding: 0 8px;
+      font-size: 11.5px;
+      border-radius: 5px;
+    }
+
+    .btn .ic {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* ===== Filter row ===== */
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .fb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-2);
+      background: var(--surface);
+      color: var(--text-1);
+      font-size: 12.5px;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .fb-btn:hover {
+      background: var(--hover);
+      border-color: var(--border-3);
+    }
+
+    .fb-btn.on {
+      background: var(--accent-soft);
+      border-color: rgba(94, 106, 210, 0.25);
+      color: var(--accent-soft-fg);
+    }
+
+    .fb-btn .ic {
+      color: var(--text-3);
+      width: 13px;
+      height: 13px;
+    }
+
+    .fb-btn.on .ic {
+      color: var(--accent-soft-fg);
+    }
+
+    .fb-btn .ch {
+      color: var(--text-4);
+      margin-left: -2px;
+    }
+
+    .fb-btn .val {
+      color: var(--text-2);
+    }
+
+    .fb-btn.on .val {
+      color: var(--accent-soft-fg);
+      font-weight: 500;
+    }
+
+    .fb-btn .count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 4px;
+      margin-left: -2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filters-grow {
+      flex: 1;
+      min-width: 4px;
+    }
+
+    .filters .sb-mobile-only {
+      display: none;
+    }
+
+    /* Chips row (always under filters) */
+    .chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 22px;
+      padding: 0 3px 0 8px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-fg);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .chip .k {
+      color: var(--accent-soft-fg);
+      opacity: 0.6;
+      font-weight: 400;
+    }
+
+    .chip .x {
+      width: 16px;
+      height: 16px;
+      display: grid;
+      place-items: center;
+      border-radius: 4px;
+      color: var(--accent-soft-fg);
+    }
+
+    .chip .x:hover {
+      background: rgba(94, 106, 210, 0.18);
+    }
+
+    .chips .clear-btn {
+      color: var(--text-2);
+      font-size: 11.5px;
+      padding: 0 8px;
+      height: 22px;
+      border-radius: 5px;
+    }
+
+    .chips .clear-btn:hover {
+      background: var(--hover);
+      color: var(--text-1);
+    }
+
+    /* ===== Timeline ===== */
+    .timeline {
+      background: var(--surface);
+      border: 1px solid var(--border-1);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .group-h {
+      padding: 9px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-1);
+      border-top: 1px solid var(--border-1);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .group-h:first-child {
+      border-top: 0;
+    }
+
+    .group-h .grow {
+      flex: 1;
+    }
+
+    .group-h .date {
+      color: var(--text-4);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      column-gap: 12px;
+      align-items: flex-start;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border-1);
+      position: relative;
+    }
+
+    .row:last-child {
+      border-bottom: 0;
+    }
+
+    /* Inline links inside rows ARE actionable (actor / target / event badge). */
+    .row .action .target,
+    .row .meta .actor-link,
+    .row .event-badge {
+      cursor: pointer;
+    }
+
+    .row .meta .actor-link:focus-visible,
+    .row .action .target:focus-visible,
+    .row .event-badge:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    .row .ic-wrap {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      color: var(--text-2);
+      display: grid;
+      place-items: center;
+      flex: 0 0 26px;
+      border: 1px solid var(--border-1);
+    }
+
+    .row .ic-wrap svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* Muted tinted backgrounds — color the icon, keep the chip soft */
+    .row .ic-wrap.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: transparent;
+    }
+
+    .row .ic-wrap.info {
+      background: var(--info-soft);
+      color: var(--info);
+      border-color: transparent;
+    }
+
+    .row .ic-wrap.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: transparent;
+    }
+
+    .row .ic-wrap.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    .row .ic-wrap.accent {
+      background: var(--accent-soft-2);
+      color: var(--accent-soft-fg);
+      border-color: transparent;
+    }
+
+    .row .body {
+      min-width: 0;
+    }
+
+    .row .action {
+      font-size: 13px;
+      color: var(--text-1);
+      line-height: 1.45;
+      text-wrap: pretty;
+    }
+
+    .row .action .target {
+      color: var(--text-1);
+      font-weight: 500;
+      border-bottom: 1px dashed var(--border-3);
+      padding-bottom: 0.5px;
+    }
+
+    .row .action .target:hover {
+      color: var(--accent-soft-fg);
+      border-color: var(--accent);
+    }
+
+    .row .meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-3);
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      column-gap: 6px;
+      row-gap: 4px;
+      min-width: 0;
+    }
+
+    .row .meta .sep {
+      color: var(--text-4);
+    }
+
+    .row .meta .actor-link {
+      color: var(--text-2);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 16ch;
+    }
+
+    .row .meta .actor-link:hover {
+      color: var(--text-1);
+    }
+
+    .row .meta .diff {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .row .meta .diff .old {
+      color: var(--text-3);
+      text-decoration: line-through;
+      text-decoration-color: var(--text-4);
+    }
+
+    .row .meta .diff .arr {
+      color: var(--text-4);
+    }
+
+    .row .meta .diff .new {
+      color: var(--text-2);
+    }
+
+    .row .meta code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-1);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text-2);
+    }
+
+    .row .meta code.add {
+      color: var(--ok);
+      border-color: rgba(21, 130, 75, 0.18);
+      background: var(--ok-soft);
+    }
+
+    .row .meta code.rem {
+      color: var(--danger);
+      border-color: rgba(180, 35, 24, 0.18);
+      background: var(--danger-soft);
+    }
+
+    .row .event-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 7px 1px 6px;
+      border-radius: 4px;
+      background: transparent;
+      border: 1px solid var(--border-2);
+      font-size: 11px;
+      color: var(--text-2);
+      max-width: 18ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row .event-badge .pdot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: 0 0 5px;
+    }
+
+    .row .ts {
+      color: var(--text-3);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: nowrap;
+      padding-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Load more */
+    .loadmore-wrap {
+      padding: 18px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .loadmore-wrap .meta-cap {
+      color: var(--text-3);
+      font-size: 11.5px;
+    }
+
+    .loadmore-wrap .meta-cap b {
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    /* Empty / error */
+    .empty,
+    .err {
+      background: var(--surface);
+      border: 1px solid var(--border-1);
+      border-radius: 10px;
+      padding: 56px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: var(--text-2);
+    }
+
+    .empty .glyph,
+    .err .glyph {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-1);
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+      margin-bottom: 14px;
+    }
+
+    .err .glyph {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    .empty h2,
+    .err h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin: 0 0 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .empty p,
+    .err p {
+      margin: 0;
+      color: var(--text-3);
+      font-size: 12.5px;
+      max-width: 380px;
+      line-height: 1.55;
+    }
+
+    .empty .actions,
+    .err .actions {
+      margin-top: 16px;
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Error: page-level alert variant (above timeline) */
+    .alert-err {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(180, 35, 24, 0.16);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .alert-err .ic-wrap {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: rgba(180, 35, 24, 0.12);
+      color: var(--danger);
+      display: grid;
+      place-items: center;
+      flex: 0 0 28px;
+    }
+
+    .alert-err .ic-wrap svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .alert-err .body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .alert-err h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .alert-err p {
+      margin: 2px 0 8px;
+      color: var(--text-2);
+      font-size: 12.5px;
+    }
+
+    .alert-err .actions {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    /* Skeleton */
+    .sk-bar {
+      height: 10px;
+      border-radius: 4px;
+      display: block;
+      background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 50%, var(--surface-3) 75%);
+      background-size: 400% 100%;
+      animation: sk 1.4s ease infinite;
+    }
+
+    @keyframes sk {
+      0% {
+        background-position: 100% 0
+      }
+
+      100% {
+        background-position: -100% 0
+      }
+    }
+
+    .sk-row {
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-1);
+      align-items: flex-start;
+    }
+
+    .sk-row:last-child {
+      border-bottom: 0;
+    }
+
+    .sk-icn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+    }
+
+    .sk-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sk-ts {
+      width: 56px;
+      height: 9px;
+      align-self: center;
+    }
+
+    .sk-filter {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .sk-filter .sk-bar {
+      height: 30px;
+      border-radius: 7px;
+    }
+
+    /* ===== Popovers ===== */
+    .pop {
+      position: absolute;
+      z-index: 50;
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: 9px;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+      min-width: 240px;
+      padding: 6px;
+      display: none;
+    }
+
+    .pop.show {
+      display: block;
+    }
+
+    .pop .pop-search {
+      position: relative;
+      margin: 2px 4px 6px;
+    }
+
+    .pop .pop-search input {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px 0 26px;
+      border: 1px solid var(--border-2);
+      border-radius: 6px;
+      outline: none;
+      font-size: 12px;
+      background: var(--surface);
+    }
+
+    .pop .pop-search input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .pop .pop-search .ic {
+      position: absolute;
+      left: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3);
+    }
+
+    .pop .pop-list {
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .pop .pop-group {
+      padding: 6px 8px 2px;
+      font-size: 10.5px;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 500;
+    }
+
+    .pop .pi {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .pop .pi:hover {
+      background: var(--hover);
+    }
+
+    .pop .pi .check {
+      width: 14px;
+      height: 14px;
+      border-radius: 3.5px;
+      border: 1.5px solid var(--border-3);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex: 0 0 14px;
+    }
+
+    .pop .pi.on .check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .pop .pi .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      flex: 0 0 18px;
+      background: var(--surface-3);
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+    }
+
+    .pop .pi .swatch.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .pop .pi .swatch.info {
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .pop .pi .swatch.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .pop .pi .swatch.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .pop .pi .swatch.accent {
+      background: var(--accent-soft-2);
+      color: var(--accent-soft-fg);
+    }
+
+    .pop .pi .swatch svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    .pop .pi .label {
+      flex: 1;
+    }
+
+    .pop .pi .ct {
+      color: var(--text-3);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pop .pop-foot {
+      border-top: 1px solid var(--border-1);
+      margin-top: 6px;
+      padding: 6px 4px 2px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .pop .pop-foot .btn {
+      height: 26px;
+      padding: 0 8px;
+      font-size: 11.5px;
+      flex: 1;
+    }
+
+    /* Date popover */
+    .pop.dp {
+      min-width: 320px;
+      padding: 10px;
+    }
+
+    .pop.dp .quick {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .pop.dp .quick .qi {
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      text-align: left;
+      color: var(--text-2);
+    }
+
+    .pop.dp .quick .qi:hover {
+      background: var(--hover);
+      color: var(--text-1);
+    }
+
+    .pop.dp .quick .qi.on {
+      background: var(--accent-soft);
+      color: var(--accent-soft-fg);
+    }
+
+    .pop.dp .dp-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pop.dp .dp-fields label {
+      font-size: 11px;
+      color: var(--text-3);
+      display: block;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pop.dp .dp-fields input {
+      width: 100%;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--border-2);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    /* ===== Mobile filter sheet (real, in-document) ===== */
+    .sheet-scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 15, 20, 0.32);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    .sheet-scrim.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 61;
+      background: var(--surface);
+      border-radius: 16px 16px 0 0;
+      transform: translateY(100%);
+      transition: transform .25s cubic-bezier(.4, .2, .2, 1);
+      box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.10);
+      max-height: 78vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sheet.show {
+      transform: translateY(0);
+    }
+
+    .sheet .grab {
+      width: 32px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-3);
+      margin: 8px auto 4px;
+    }
+
+    .sheet .sh-h {
+      padding: 8px 16px 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheet .sh-h h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .sheet .sh-body {
+      padding: 8px 16px 16px;
+      overflow: auto;
+      flex: 1;
+    }
+
+    .sheet .sh-sec {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border-1);
+    }
+
+    .sheet .sh-sec:last-child {
+      border-bottom: 0;
+    }
+
+    .sheet .sh-sec .h3 {
+      font-size: 11px;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+
+    .sheet .sh-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid var(--border-1);
+      font-size: 14px;
+    }
+
+    .sheet .sh-row:first-child {
+      border-top: 0;
+    }
+
+    .sheet .sh-row .check {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-3);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex: 0 0 20px;
+    }
+
+    .sheet .sh-row.on .check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .sheet .sh-row .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      flex: 0 0 22px;
+      background: var(--surface-3);
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+    }
+
+    .sheet .sh-row .swatch.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .sheet .sh-row .swatch.info {
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .sheet .sh-row .swatch.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .sheet .sh-row .swatch.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .sheet .sh-row .swatch.accent {
+      background: var(--accent-soft-2);
+      color: var(--accent-soft-fg);
+    }
+
+    .sheet .sh-row .swatch svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .sheet .sh-row .label {
+      flex: 1;
+    }
+
+    .sheet .sh-row .ct {
+      color: var(--text-3);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sheet .sh-foot {
+      border-top: 1px solid var(--border-1);
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .sheet .sh-foot .btn {
+      flex: 1;
+      height: 40px;
+      font-size: 13px;
+    }
+
+    /* Avatar mini for popovers */
+    .av-xs {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0;
+      flex: 0 0 18px;
+    }
+
+    .av-xs.c1 {
+      background: linear-gradient(135deg, #6E5BD8 0%, #B26FE0 100%);
+    }
+
+    .av-xs.c2 {
+      background: linear-gradient(135deg, #2B7FBF 0%, #6BC1E4 100%);
+    }
+
+    .av-xs.c3 {
+      background: linear-gradient(135deg, #C75D9A 0%, #F2A65A 100%);
+    }
+
+    .av-xs.c4 {
+      background: linear-gradient(135deg, #15824B 0%, #5DBF95 100%);
+    }
+
+    .av-xs.c5 {
+      background: linear-gradient(135deg, #B45309 0%, #E2A661 100%);
+    }
+
+    .av-xs.c6 {
+      background: linear-gradient(135deg, #133E6E 0%, #4F77B0 100%);
+    }
+
+    .av-xs.c7 {
+      background: linear-gradient(135deg, #6B3A2E 0%, #C9904A 100%);
+    }
+
+    .av-xs.c8 {
+      background: linear-gradient(135deg, #4F4286 0%, #8A6FB0 100%);
+    }
+
+    .av-xs.c0 {
+      background: linear-gradient(135deg, #5A5A60 0%, #9A9AA0 100%);
+    }
+
+    .av-xs.system {
+      background: #18181B;
+    }
+
+    /* Tweaks panel */
+    .tweaks {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      width: 240px;
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    .tweaks .h {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-1);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tweaks .h .grow {
+      flex: 1;
+    }
+
+    .tweaks .body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 70vh;
+      overflow: auto;
+    }
+
+    .tweaks .lbl {
+      font-size: 11px;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 500;
+    }
+
+    .tweaks .opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tweaks .opt {
+      padding: 5px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-2);
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+
+    .tweaks .opt:hover {
+      border-color: var(--border-3);
+      color: var(--text-1);
+    }
+
+    .tweaks .opt.on {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 960px) {
+      .page {
+        padding: 32px 28px 64px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sb {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 260px;
+        z-index: 50;
+        transform: translateX(-100%);
+        transition: transform .22s cubic-bezier(0.32, 0.72, 0.34, 1);
+        box-shadow: 0 0 0 1px var(--border-2);
+      }
+
+      .sb.open {
+        transform: translateX(0);
+      }
+
+      .sb-toggle {
+        display: inline-grid;
+      }
+
+      .topbar {
+        padding: 6px 10px;
+        gap: 4px;
+      }
+
+      .crumbs {
+        font-size: 12.5px;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .crumbs .crumb:not(.active) {
+        display: none;
+      }
+
+      .crumbs .crumb-sep {
+        display: none;
+      }
+
+      .crumbs .crumb.active {
+        color: var(--text-1);
+        font-weight: 500;
+      }
+
+      .page {
+        max-width: none;
+        padding: 24px 16px 56px;
+      }
+
+      .page-head {
+        margin-bottom: 16px;
+      }
+
+      .page-head h1 {
+        font-size: 21px;
+      }
+
+      .page-head .sub {
+        font-size: 13px;
+      }
+
+      /* Filter row collapses to a single "Filters" button */
+      .filters .fb-btn.desktop-only {
+        display: none;
+      }
+
+      .filters .sb-mobile-only {
+        display: inline-flex;
+      }
+
+      /* Chips appear directly under the header (still in source order, above filters? -
        spec: directly under header. We swap order via flex on the page wrapper) */
-    .page { display: flex; flex-direction: column; }
-    .page > .page-head { order: 1; }
-    .page > #chipsRow { order: 2; margin-bottom: 12px; }
-    .page > .filters { order: 3; }
-    .page > .body-area { order: 4; }
+      .page {
+        display: flex;
+        flex-direction: column;
+      }
 
-    /* Rows: timestamp moves into meta line */
-    .row { grid-template-columns: 26px 1fr; padding: 12px 14px; }
-    .row > .ts { display: none; }
-    .row .meta .actor-link { max-width: 14ch; }
-    .row .event-badge { max-width: 16ch; }
-    .row .meta .ts-inline {
-      display: inline; color: var(--text-3);
-      font-family: var(--font-mono); font-size: 11px;
-      font-variant-numeric: tabular-nums; white-space: nowrap;
+      .page>.page-head {
+        order: 1;
+      }
+
+      .page>#chipsRow {
+        order: 2;
+        margin-bottom: 12px;
+      }
+
+      .page>.filters {
+        order: 3;
+      }
+
+      .page>.body-area {
+        order: 4;
+      }
+
+      /* Rows: timestamp moves into meta line */
+      .row {
+        grid-template-columns: 26px 1fr;
+        padding: 12px 14px;
+      }
+
+      .row>.ts {
+        display: none;
+      }
+
+      .row .meta .actor-link {
+        max-width: 14ch;
+      }
+
+      .row .event-badge {
+        max-width: 16ch;
+      }
+
+      .row .meta .ts-inline {
+        display: inline;
+        color: var(--text-3);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .group-h {
+        padding: 8px 14px;
+      }
+
+      .loadmore-wrap {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .loadmore-wrap .btn {
+        width: 100%;
+      }
+
+      .tweaks {
+        left: 16px;
+        right: 16px;
+        bottom: 12px;
+        width: auto;
+      }
+
+      .tweaks .body {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+      }
+
+      .tweaks .body>div {
+        flex: 1 1 100%;
+      }
     }
-    .group-h { padding: 8px 14px; }
 
-    .loadmore-wrap { flex-direction: column; align-items: stretch; }
-    .loadmore-wrap .btn { width: 100%; }
+    @media (min-width: 761px) {
 
-    .tweaks { left: 16px; right: 16px; bottom: 12px; width: auto; }
-    .tweaks .body { flex-direction: row; flex-wrap: wrap; gap: 10px 16px; }
-    .tweaks .body > div { flex: 1 1 100%; }
-  }
-  @media (min-width: 761px) {
-    /* Hide the inline timestamp on desktop — we use the trailing column */
-    .row .meta .ts-inline { display: none; }
-  }
-  @media (max-width: 420px) {
-    .page { padding: 20px 12px 48px; }
-    .page-head h1 { font-size: 19px; }
-    .row { padding: 11px 12px; column-gap: 10px; }
-    .group-h { padding: 8px 12px; }
-  }
-</style>
+      /* Hide the inline timestamp on desktop — we use the trailing column */
+      .row .meta .ts-inline {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .page {
+        padding: 20px 12px 48px;
+      }
+
+      .page-head h1 {
+        font-size: 19px;
+      }
+
+      .row {
+        padding: 11px 12px;
+        column-gap: 10px;
+      }
+
+      .group-h {
+        padding: 8px 12px;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="ic-events" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-templates" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 6.5h10M6.5 6.5V13" stroke="currentColor" stroke-width="1.4"/></symbol>
-    <symbol id="ic-reports" viewBox="0 0 16 16"><path d="M3 13V6M7 13V3.5M11 13V8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 13.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-members" viewBox="0 0 16 16"><circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 9.6c1.6 0 3 .9 3.6 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-settings" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-activity" viewBox="0 0 16 16"><path d="M1.5 8h2.6l1.8-5 3 11 1.8-6 1.3 2.5h2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-bell" viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 1 1 8 0V11l1 1.5H3L4 11Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
-    <symbol id="ic-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 6.4a1.6 1.6 0 1 1 2.4 1.4c-.5.3-.8.6-.8 1.2v.4M8 11.4h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10 10 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
-    <symbol id="ic-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-chev-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
-    <symbol id="ic-check" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-calendar" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-user-plus" viewBox="0 0 16 16"><circle cx="6.5" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4.5-3s3.9 1 4.5 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M13 6v3.5M11.2 7.75H14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
-    <symbol id="ic-user-minus" viewBox="0 0 16 16"><circle cx="6.5" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4.5-3s3.9 1 4.5 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M11.2 7.75H14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
-    <symbol id="ic-shield" viewBox="0 0 16 16"><path d="M8 1.5 3 3.5v4c0 3 2.2 5.4 5 7 2.8-1.6 5-4 5-7v-4l-5-2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-key" viewBox="0 0 16 16"><circle cx="6" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 8.5 13 3.5M11.5 5l1.5 1.5M10.5 6l1 1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
-    <symbol id="ic-key-plus" viewBox="0 0 16 16"><circle cx="6" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 8.5 13 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 2.5v3M9.5 4h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-trash" viewBox="0 0 16 16"><path d="M3.5 5h9M6.5 5V3.5h3V5M5 5l.6 8h4.8L11 5M7 8v3M9 8v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-file-up" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4V2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 2v3.5h3M8 12V8M6 9.5 8 7.5l2 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-building" viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5h2M8.5 5h2M5.5 7.5h2M8.5 7.5h2M5.5 10h2M8.5 10h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
-    <symbol id="ic-filter" viewBox="0 0 16 16"><path d="M2 4h12M4 8h8M6 12h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-refresh" viewBox="0 0 16 16"><path d="M3 8a5 5 0 0 1 8.5-3.5L13 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M13 3v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 8a5 5 0 0 1-8.5 3.5L3 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3 13v-3h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-warn" viewBox="0 0 16 16"><path d="M8 2.4 1.8 13h12.4L8 2.4Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.2h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="ic-sparkles" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
-    <symbol id="ic-arr" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-dots" viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></symbol>
-    <symbol id="ic-checkin" viewBox="0 0 16 16"><path d="M2.5 8.2 6 11.5l7-7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  </defs>
-</svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="ic-events" viewBox="0 0 16 16">
+        <rect x="2.5" y="3.5" width="11" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-templates" viewBox="0 0 16 16">
+        <rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M3 6.5h10M6.5 6.5V13" stroke="currentColor" stroke-width="1.4" />
+      </symbol>
+      <symbol id="ic-reports" viewBox="0 0 16 16">
+        <path d="M3 13V6M7 13V3.5M11 13V8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M2 13.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-members" viewBox="0 0 16 16">
+        <circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" />
+        <circle cx="11" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M10.2 9.6c1.6 0 3 .9 3.6 2.4" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-settings" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path
+          d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"
+          stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-activity" viewBox="0 0 16 16">
+        <path d="M1.5 8h2.6l1.8-5 3 11 1.8-6 1.3 2.5h2.5" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-bell" viewBox="0 0 16 16">
+        <path d="M4 11V7.5a4 4 0 1 1 8 0V11l1 1.5H3L4 11Z" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linejoin="round" />
+        <path d="M6.5 13.5a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.4" />
+      </symbol>
+      <symbol id="ic-help" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M6.4 6.4a1.6 1.6 0 1 1 2.4 1.4c-.5.3-.8.6-.8 1.2v.4M8 11.4h.01" stroke="currentColor"
+          stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-search" viewBox="0 0 16 16">
+        <circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="m10 10 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-chev" viewBox="0 0 16 16">
+        <path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-chev-down" viewBox="0 0 16 16">
+        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-x" viewBox="0 0 16 16">
+        <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-check" viewBox="0 0 16 16">
+        <path d="m3.5 8.2 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-calendar" viewBox="0 0 16 16">
+        <rect x="2.5" y="3.5" width="11" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-user-plus" viewBox="0 0 16 16">
+        <circle cx="6.5" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M2 13c.6-2 2.2-3 4.5-3s3.9 1 4.5 3" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" />
+        <path d="M13 6v3.5M11.2 7.75H14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-user-minus" viewBox="0 0 16 16">
+        <circle cx="6.5" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M2 13c.6-2 2.2-3 4.5-3s3.9 1 4.5 3" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" />
+        <path d="M11.2 7.75H14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-shield" viewBox="0 0 16 16">
+        <path d="M8 1.5 3 3.5v4c0 3 2.2 5.4 5 7 2.8-1.6 5-4 5-7v-4l-5-2Z" fill="none" stroke="currentColor"
+          stroke-width="1.3" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-key" viewBox="0 0 16 16">
+        <circle cx="6" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+        <path d="M8 8.5 13 3.5M11.5 5l1.5 1.5M10.5 6l1 1" fill="none" stroke="currentColor" stroke-width="1.3"
+          stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-key-plus" viewBox="0 0 16 16">
+        <circle cx="6" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+        <path d="M8 8.5 13 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+        <path d="M11 2.5v3M9.5 4h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-trash" viewBox="0 0 16 16">
+        <path d="M3.5 5h9M6.5 5V3.5h3V5M5 5l.6 8h4.8L11 5M7 8v3M9 8v3" fill="none" stroke="currentColor"
+          stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-file-up" viewBox="0 0 16 16">
+        <path d="M4 2h5l3 3v9H4V2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+        <path d="M9 2v3.5h3M8 12V8M6 9.5 8 7.5l2 2" fill="none" stroke="currentColor" stroke-width="1.3"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-building" viewBox="0 0 16 16">
+        <rect x="3" y="2.5" width="10" height="11" fill="none" stroke="currentColor" stroke-width="1.3" />
+        <path d="M5.5 5h2M8.5 5h2M5.5 7.5h2M8.5 7.5h2M5.5 10h2M8.5 10h2" stroke="currentColor" stroke-width="1.3"
+          stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-filter" viewBox="0 0 16 16">
+        <path d="M2 4h12M4 8h8M6 12h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-refresh" viewBox="0 0 16 16">
+        <path d="M3 8a5 5 0 0 1 8.5-3.5L13 6" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" />
+        <path d="M13 3v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+          stroke-linejoin="round" />
+        <path d="M13 8a5 5 0 0 1-8.5 3.5L3 10" fill="none" stroke="currentColor" stroke-width="1.4"
+          stroke-linecap="round" />
+        <path d="M3 13v-3h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-warn" viewBox="0 0 16 16">
+        <path d="M8 2.4 1.8 13h12.4L8 2.4Z" fill="none" stroke="currentColor" stroke-width="1.3"
+          stroke-linejoin="round" />
+        <path d="M8 6.5v3M8 11.2h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-sparkles" viewBox="0 0 16 16">
+        <path d="M8 2v3M8 11v3M2 8h3M11 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor"
+          stroke-width="1.3" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-arr" viewBox="0 0 16 16">
+        <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-dots" viewBox="0 0 16 16">
+        <circle cx="4" cy="8" r="1.2" fill="currentColor" />
+        <circle cx="8" cy="8" r="1.2" fill="currentColor" />
+        <circle cx="12" cy="8" r="1.2" fill="currentColor" />
+      </symbol>
+      <symbol id="ic-checkin" viewBox="0 0 16 16">
+        <path d="M2.5 8.2 6 11.5l7-7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+    </defs>
+  </svg>
 
-<div class="app">
+  <div class="app">
 
-  <!-- SIDEBAR -->
-  <aside class="sb" id="sb">
-    <div class="sb-org">
-      <div class="sb-mark">A</div>
-      <div class="sb-org-name">Runsheet HQ</div>
-      <svg class="sb-org-chev" width="14" height="14"><use href="#ic-chev-down"/></svg>
-    </div>
-    <div class="sb-section" style="margin-top: 6px;">
-      <a class="sb-link"><svg class="ic"><use href="#ic-events"/></svg><span class="label">Events</span><span class="badge">6</span></a>
-      <a class="sb-link"><svg class="ic"><use href="#ic-templates"/></svg><span class="label">Templates</span></a>
-      <a class="sb-link"><svg class="ic"><use href="#ic-reports"/></svg><span class="label">Reports</span></a>
-    </div>
-    <div class="sb-section">
-      <div class="sb-section-h"><span class="caret">▾</span>Recent events</div>
-      <div class="sb-recent">
-        <a class="sb-link"><span class="dot active"></span><span class="label">Mainstage Fest 2026</span></a>
-        <a class="sb-link"><span class="dot upcoming"></span><span class="label">Amsterdam Tech Summit</span></a>
-        <a class="sb-link"><span class="dot upcoming"></span><span class="label">Partner Dinner Rotterdam</span></a>
-        <a class="sb-link"><span class="dot draft"></span><span class="label">Product Launch Night</span></a>
+    <!-- SIDEBAR -->
+    <aside class="sb" id="sb">
+      <div class="sb-org">
+        <div class="sb-mark">A</div>
+        <div class="sb-org-name">Runsheet HQ</div>
+        <svg class="sb-org-chev" width="14" height="14">
+          <use href="#ic-chev-down" />
+        </svg>
       </div>
-    </div>
-    <div class="sb-section">
-      <div class="sb-section-h"><span class="caret">▾</span>Workspace</div>
-      <a class="sb-link"><svg class="ic"><use href="#ic-members"/></svg><span class="label">Members</span><span class="badge">10</span></a>
-      <a class="sb-link active"><svg class="ic"><use href="#ic-activity"/></svg><span class="label">Activity</span></a>
-      <a class="sb-link"><svg class="ic"><use href="#ic-settings"/></svg><span class="label">Settings</span></a>
-    </div>
-    <div class="sb-spacer"></div>
-    <div class="sb-foot">
-      <div class="av">EM</div>
-      <div class="nm">Ellen Maas</div>
-      <button class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></button>
-    </div>
-  </aside>
-
-  <!-- MAIN -->
-  <main class="main">
-    <div class="topbar">
-      <button class="sb-toggle" id="sbToggle" aria-label="Open navigation">
-        <svg viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      </button>
-      <div class="crumbs">
-        <span class="crumb">
-          <svg width="13" height="13" style="color:var(--text-3)"><use href="#ic-building"/></svg>
-          Runsheet HQ
-        </span>
-        <svg class="crumb-sep" width="11" height="11"><use href="#ic-chev"/></svg>
-        <span class="crumb active">Activity</span>
+      <div class="sb-section" style="margin-top: 6px;">
+        <a class="sb-link"><svg class="ic">
+            <use href="#ic-events" />
+          </svg><span class="label">Events</span><span class="badge">6</span></a>
+        <a class="sb-link"><svg class="ic">
+            <use href="#ic-templates" />
+          </svg><span class="label">Templates</span></a>
+        <a class="sb-link"><svg class="ic">
+            <use href="#ic-reports" />
+          </svg><span class="label">Reports</span></a>
       </div>
-      <div class="grow"></div>
-      <button class="icon-btn" title="Help"><svg width="15" height="15"><use href="#ic-help"/></svg></button>
-      <button class="icon-btn" title="Notifications"><svg width="15" height="15"><use href="#ic-bell"/></svg></button>
-    </div>
-
-    <div class="scroll">
-      <div class="page">
-
-        <header class="page-head">
-          <h1>Activity</h1>
-          <p class="sub">Everything that happened in this workspace.</p>
-        </header>
-
-        <!-- Filters: desktop = 3 buttons + refresh; mobile = single Filters button + refresh -->
-        <div class="filters" data-show-on="default,filtered,error">
-          <button class="fb-btn sb-mobile-only" id="mFiltersBtn">
-            <svg class="ic"><use href="#ic-filter"/></svg>
-            Filters
-            <span class="count" id="mFiltersCount">2</span>
-            <svg class="ch" width="11" height="11"><use href="#ic-chev-down"/></svg>
-          </button>
-
-          <button class="fb-btn desktop-only on" id="typeBtn" aria-label="Filter by activity type">
-            <svg class="ic"><use href="#ic-filter"/></svg>
-            Activity type
-            <span class="count" id="typeCount">3</span>
-            <svg class="ch" width="11" height="11"><use href="#ic-chev-down"/></svg>
-          </button>
-          <button class="fb-btn desktop-only on" id="actorBtn" aria-label="Filter by actor">
-            <svg class="ic"><use href="#ic-members"/></svg>
-            Actor
-            <span class="count" id="actorCount">1</span>
-            <svg class="ch" width="11" height="11"><use href="#ic-chev-down"/></svg>
-          </button>
-          <button class="fb-btn desktop-only" id="dateBtn" aria-label="Filter by date range">
-            <svg class="ic"><use href="#ic-calendar"/></svg>
-            <span class="val">Last 7 days</span>
-            <svg class="ch" width="11" height="11"><use href="#ic-chev-down"/></svg>
-          </button>
-
-          <div class="filters-grow"></div>
-          <button class="btn subtle sm" id="refreshBtn" title="Refresh feed">
-            <svg class="ic"><use href="#ic-refresh"/></svg>
-            <span class="refresh-label">Refresh</span>
-          </button>
+      <div class="sb-section">
+        <div class="sb-section-h"><span class="caret">▾</span>Recent events</div>
+        <div class="sb-recent">
+          <a class="sb-link"><span class="dot active"></span><span class="label">Mainstage Fest 2026</span></a>
+          <a class="sb-link"><span class="dot upcoming"></span><span class="label">Amsterdam Tech Summit</span></a>
+          <a class="sb-link"><span class="dot upcoming"></span><span class="label">Partner Dinner Rotterdam</span></a>
+          <a class="sb-link"><span class="dot draft"></span><span class="label">Product Launch Night</span></a>
         </div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-section-h"><span class="caret">▾</span>Workspace</div>
+        <a class="sb-link"><svg class="ic">
+            <use href="#ic-members" />
+          </svg><span class="label">Members</span><span class="badge">10</span></a>
+        <a class="sb-link active"><svg class="ic">
+            <use href="#ic-activity" />
+          </svg><span class="label">Activity</span></a>
+        <a class="sb-link"><svg class="ic">
+            <use href="#ic-settings" />
+          </svg><span class="label">Settings</span></a>
+      </div>
+      <div class="sb-spacer"></div>
+      <div class="sb-foot">
+        <div class="av">EM</div>
+        <div class="nm">Ellen Maas</div>
+        <button class="more"><svg width="14" height="14">
+            <use href="#ic-dots" />
+          </svg></button>
+      </div>
+    </aside>
 
-        <!-- Active chips -->
-        <div class="chips" id="chipsRow" data-show-on="default,filtered,error">
-          <span class="chip" data-chip="type">
-            <span class="k">Type:</span> Member changes
-            <button class="x" aria-label="Remove filter Member changes"><svg width="10" height="10"><use href="#ic-x"/></svg></button>
+    <!-- MAIN -->
+    <main class="main">
+      <div class="topbar">
+        <button class="sb-toggle" id="sbToggle" aria-label="Open navigation">
+          <svg viewBox="0 0 16 16">
+            <path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" />
+          </svg>
+        </button>
+        <div class="crumbs">
+          <span class="crumb">
+            <svg width="13" height="13" style="color:var(--text-3)">
+              <use href="#ic-building" />
+            </svg>
+            Runsheet HQ
           </span>
-          <span class="chip" data-chip="type">
-            <span class="k">Type:</span> Role changes
-            <button class="x" aria-label="Remove filter Role changes"><svg width="10" height="10"><use href="#ic-x"/></svg></button>
-          </span>
-          <span class="chip" data-chip="type">
-            <span class="k">Type:</span> Files
-            <button class="x" aria-label="Remove filter Files"><svg width="10" height="10"><use href="#ic-x"/></svg></button>
-          </span>
-          <span class="chip" data-chip="actor">
-            <span class="k">Actor:</span> Marc de Vries
-            <button class="x" aria-label="Remove filter Marc de Vries"><svg width="10" height="10"><use href="#ic-x"/></svg></button>
-          </span>
-          <button class="clear-btn" id="clearChips">Clear filters</button>
+          <svg class="crumb-sep" width="11" height="11">
+            <use href="#ic-chev" />
+          </svg>
+          <span class="crumb active">Activity</span>
         </div>
+        <div class="grow"></div>
+        <button class="icon-btn" title="Help"><svg width="15" height="15">
+            <use href="#ic-help" />
+          </svg></button>
+        <button class="icon-btn" title="Notifications"><svg width="15" height="15">
+            <use href="#ic-bell" />
+          </svg></button>
+      </div>
 
-        <div class="body-area">
-          <!-- DEFAULT -->
-          <div data-view="default">
-            <div class="timeline" id="timeline"></div>
-            <div class="loadmore-wrap">
-              <button class="btn"><svg class="ic"><use href="#ic-chev-down"/></svg>Load more</button>
-              <span class="meta-cap">Showing <b>14</b> of <b>148</b> records · ordered newest first</span>
-            </div>
+      <div class="scroll">
+        <div class="page">
+
+          <header class="page-head">
+            <h1>Activity</h1>
+            <p class="sub">Everything that happened in this workspace.</p>
+          </header>
+
+          <!-- Filters: desktop = 3 buttons + refresh; mobile = single Filters button + refresh -->
+          <div class="filters" data-show-on="default,filtered,error">
+            <button class="fb-btn sb-mobile-only" id="mFiltersBtn">
+              <svg class="ic">
+                <use href="#ic-filter" />
+              </svg>
+              Filters
+              <span class="count" id="mFiltersCount">2</span>
+              <svg class="ch" width="11" height="11">
+                <use href="#ic-chev-down" />
+              </svg>
+            </button>
+
+            <button class="fb-btn desktop-only on" id="typeBtn" aria-label="Filter by activity type">
+              <svg class="ic">
+                <use href="#ic-filter" />
+              </svg>
+              Activity type
+              <span class="count" id="typeCount">3</span>
+              <svg class="ch" width="11" height="11">
+                <use href="#ic-chev-down" />
+              </svg>
+            </button>
+            <button class="fb-btn desktop-only on" id="actorBtn" aria-label="Filter by actor">
+              <svg class="ic">
+                <use href="#ic-members" />
+              </svg>
+              Actor
+              <span class="count" id="actorCount">1</span>
+              <svg class="ch" width="11" height="11">
+                <use href="#ic-chev-down" />
+              </svg>
+            </button>
+            <button class="fb-btn desktop-only" id="dateBtn" aria-label="Filter by date range">
+              <svg class="ic">
+                <use href="#ic-calendar" />
+              </svg>
+              <span class="val">Last 7 days</span>
+              <svg class="ch" width="11" height="11">
+                <use href="#ic-chev-down" />
+              </svg>
+            </button>
+
+            <div class="filters-grow"></div>
+            <button class="btn subtle sm" id="refreshBtn" title="Refresh feed">
+              <svg class="ic">
+                <use href="#ic-refresh" />
+              </svg>
+              <span class="refresh-label">Refresh</span>
+            </button>
           </div>
 
-          <!-- LOADING -->
-          <div data-view="loading" hidden>
-            <div class="sk-filter">
-              <span class="sk-bar" style="width:110px"></span>
-              <span class="sk-bar" style="width:80px"></span>
-              <span class="sk-bar" style="width:130px"></span>
-              <span class="filters-grow"></span>
-              <span class="sk-bar" style="width:80px"></span>
-            </div>
-            <div class="timeline" id="skTimeline"></div>
+          <!-- Active chips -->
+          <div class="chips" id="chipsRow" data-show-on="default,filtered,error">
+            <span class="chip" data-chip="type">
+              <span class="k">Type:</span> Member changes
+              <button class="x" aria-label="Remove filter Member changes"><svg width="10" height="10">
+                  <use href="#ic-x" />
+                </svg></button>
+            </span>
+            <span class="chip" data-chip="type">
+              <span class="k">Type:</span> Role changes
+              <button class="x" aria-label="Remove filter Role changes"><svg width="10" height="10">
+                  <use href="#ic-x" />
+                </svg></button>
+            </span>
+            <span class="chip" data-chip="type">
+              <span class="k">Type:</span> Files
+              <button class="x" aria-label="Remove filter Files"><svg width="10" height="10">
+                  <use href="#ic-x" />
+                </svg></button>
+            </span>
+            <span class="chip" data-chip="actor">
+              <span class="k">Actor:</span> Marc de Vries
+              <button class="x" aria-label="Remove filter Marc de Vries"><svg width="10" height="10">
+                  <use href="#ic-x" />
+                </svg></button>
+            </span>
+            <button class="clear-btn" id="clearChips">Clear filters</button>
           </div>
 
-          <!-- FILTERED EMPTY -->
-          <div data-view="filtered" hidden>
-            <div class="empty">
-              <div class="glyph"><svg width="20" height="20"><use href="#ic-search"/></svg></div>
-              <h2>No activity matches these filters.</h2>
-              <p>Try widening the date range, choosing different activity types, or removing actors.</p>
-              <div class="actions">
-                <button class="btn primary" id="clearFromEmpty">Clear filters</button>
+          <div class="body-area">
+            <!-- DEFAULT -->
+            <div data-view="default">
+              <div class="timeline" id="timeline"></div>
+              <div class="loadmore-wrap">
+                <button class="btn"><svg class="ic">
+                    <use href="#ic-chev-down" />
+                  </svg>Load more</button>
+                <span class="meta-cap">Showing <b>14</b> of <b>148</b> records · ordered newest first</span>
               </div>
             </div>
-          </div>
 
-          <!-- ERROR -->
-          <div data-view="error" hidden>
-            <div class="alert-err">
-              <div class="ic-wrap"><svg><use href="#ic-warn"/></svg></div>
-              <div class="body">
-                <h3>Couldn't load activity.</h3>
-                <p>The audit service didn't respond. Your data is safe — this view is read-only.</p>
+            <!-- LOADING -->
+            <div data-view="loading" hidden>
+              <div class="sk-filter">
+                <span class="sk-bar" style="width:110px"></span>
+                <span class="sk-bar" style="width:80px"></span>
+                <span class="sk-bar" style="width:130px"></span>
+                <span class="filters-grow"></span>
+                <span class="sk-bar" style="width:80px"></span>
+              </div>
+              <div class="timeline" id="skTimeline"></div>
+            </div>
+
+            <!-- FILTERED EMPTY -->
+            <div data-view="filtered" hidden>
+              <div class="empty">
+                <div class="glyph"><svg width="20" height="20">
+                    <use href="#ic-search" />
+                  </svg></div>
+                <h2>No activity matches these filters.</h2>
+                <p>Try widening the date range, choosing different activity types, or removing actors.</p>
                 <div class="actions">
-                  <button class="btn sm primary"><svg class="ic"><use href="#ic-refresh"/></svg>Retry</button>
-                  <button class="btn sm subtle">Status page</button>
+                  <button class="btn primary" id="clearFromEmpty">Clear filters</button>
                 </div>
               </div>
             </div>
-            <div class="timeline" style="opacity:0.4; pointer-events:none" id="errTimeline"></div>
+
+            <!-- ERROR -->
+            <div data-view="error" hidden>
+              <div class="alert-err">
+                <div class="ic-wrap"><svg>
+                    <use href="#ic-warn" />
+                  </svg></div>
+                <div class="body">
+                  <h3>Couldn't load activity.</h3>
+                  <p>The audit service didn't respond. Your data is safe — this view is read-only.</p>
+                  <div class="actions">
+                    <button class="btn sm primary"><svg class="ic">
+                        <use href="#ic-refresh" />
+                      </svg>Retry</button>
+                    <button class="btn sm subtle">Status page</button>
+                  </div>
+                </div>
+              </div>
+              <div class="timeline" style="opacity:0.4; pointer-events:none" id="errTimeline"></div>
+            </div>
           </div>
+
         </div>
+      </div>
+    </main>
+  </div>
 
+  <div class="sb-scrim" id="sbScrim"></div>
+
+  <!-- POPOVERS (desktop) -->
+  <div class="pop" id="typePop">
+    <div class="pop-search">
+      <svg class="ic" width="13" height="13">
+        <use href="#ic-search" />
+      </svg>
+      <input placeholder="Search activity types…" />
+    </div>
+    <div class="pop-list" id="typeList"></div>
+    <div class="pop-foot">
+      <button class="btn xs subtle" data-pop-clear="type">Clear</button>
+      <button class="btn xs" data-pop-apply="type">Apply</button>
+    </div>
+  </div>
+
+  <div class="pop" id="actorPop">
+    <div class="pop-search">
+      <svg class="ic" width="13" height="13">
+        <use href="#ic-search" />
+      </svg>
+      <input placeholder="Search workspace members…" />
+    </div>
+    <div class="pop-list" id="actorList"></div>
+    <div class="pop-foot">
+      <button class="btn xs subtle" data-pop-clear="actor">Clear</button>
+      <button class="btn xs" data-pop-apply="actor">Apply</button>
+    </div>
+  </div>
+
+  <div class="pop dp" id="datePop">
+    <div class="quick">
+      <button class="qi">Today</button>
+      <button class="qi">Yesterday</button>
+      <button class="qi on">Last 7 days</button>
+      <button class="qi">Last 30 days</button>
+      <button class="qi">Last 90 days</button>
+      <button class="qi">Custom…</button>
+    </div>
+    <div class="dp-fields">
+      <div><label>Since</label><input value="2026-05-09" /></div>
+      <div><label>Until</label><input value="2026-05-16" /></div>
+    </div>
+    <div class="pop-foot">
+      <button class="btn xs subtle">Reset</button>
+      <button class="btn xs">Apply</button>
+    </div>
+  </div>
+
+  <!-- MOBILE FILTER SHEET -->
+  <div class="sheet-scrim" id="sheetScrim"></div>
+  <div class="sheet" id="filterSheet" role="dialog" aria-label="Filters">
+    <div class="grab"></div>
+    <div class="sh-h">
+      <h3>Filters</h3>
+      <button class="icon-btn" id="sheetClose" aria-label="Close"><svg width="13" height="13">
+          <use href="#ic-x" />
+        </svg></button>
+    </div>
+    <div class="sh-body">
+      <div class="sh-sec">
+        <div class="h3">Activity type</div>
+        <div id="sheetTypeList"></div>
+      </div>
+      <div class="sh-sec">
+        <div class="h3">Actor</div>
+        <div id="sheetActorList"></div>
+      </div>
+      <div class="sh-sec">
+        <div class="h3">Date range</div>
+        <div class="sh-row">
+          <span class="label">Last 7 days</span>
+          <span class="ct" style="font-family:var(--font-mono)">May 9 – May 16</span>
+          <svg width="12" height="12" style="color:var(--text-3)">
+            <use href="#ic-chev" />
+          </svg>
+        </div>
       </div>
     </div>
-  </main>
-</div>
-
-<div class="sb-scrim" id="sbScrim"></div>
-
-<!-- POPOVERS (desktop) -->
-<div class="pop" id="typePop">
-  <div class="pop-search">
-    <svg class="ic" width="13" height="13"><use href="#ic-search"/></svg>
-    <input placeholder="Search activity types…"/>
-  </div>
-  <div class="pop-list" id="typeList"></div>
-  <div class="pop-foot">
-    <button class="btn xs subtle" data-pop-clear="type">Clear</button>
-    <button class="btn xs" data-pop-apply="type">Apply</button>
-  </div>
-</div>
-
-<div class="pop" id="actorPop">
-  <div class="pop-search">
-    <svg class="ic" width="13" height="13"><use href="#ic-search"/></svg>
-    <input placeholder="Search workspace members…"/>
-  </div>
-  <div class="pop-list" id="actorList"></div>
-  <div class="pop-foot">
-    <button class="btn xs subtle" data-pop-clear="actor">Clear</button>
-    <button class="btn xs" data-pop-apply="actor">Apply</button>
-  </div>
-</div>
-
-<div class="pop dp" id="datePop">
-  <div class="quick">
-    <button class="qi">Today</button>
-    <button class="qi">Yesterday</button>
-    <button class="qi on">Last 7 days</button>
-    <button class="qi">Last 30 days</button>
-    <button class="qi">Last 90 days</button>
-    <button class="qi">Custom…</button>
-  </div>
-  <div class="dp-fields">
-    <div><label>Since</label><input value="2026-05-09"/></div>
-    <div><label>Until</label><input value="2026-05-16"/></div>
-  </div>
-  <div class="pop-foot">
-    <button class="btn xs subtle">Reset</button>
-    <button class="btn xs">Apply</button>
-  </div>
-</div>
-
-<!-- MOBILE FILTER SHEET -->
-<div class="sheet-scrim" id="sheetScrim"></div>
-<div class="sheet" id="filterSheet" role="dialog" aria-label="Filters">
-  <div class="grab"></div>
-  <div class="sh-h">
-    <h3>Filters</h3>
-    <button class="icon-btn" id="sheetClose" aria-label="Close"><svg width="13" height="13"><use href="#ic-x"/></svg></button>
-  </div>
-  <div class="sh-body">
-    <div class="sh-sec">
-      <div class="h3">Activity type</div>
-      <div id="sheetTypeList"></div>
+    <div class="sh-foot">
+      <button class="btn" id="sheetClear">Clear</button>
+      <button class="btn primary" id="sheetApply">Apply</button>
     </div>
-    <div class="sh-sec">
-      <div class="h3">Actor</div>
-      <div id="sheetActorList"></div>
+  </div>
+
+  <!-- TWEAKS -->
+  <div class="tweaks" id="tweaks">
+    <div class="h">
+      <svg width="13" height="13" style="color:var(--text-3)">
+        <use href="#ic-sparkles" />
+      </svg>
+      <span>Page state</span>
+      <span class="grow"></span>
     </div>
-    <div class="sh-sec">
-      <div class="h3">Date range</div>
-      <div class="sh-row">
-        <span class="label">Last 7 days</span>
-        <span class="ct" style="font-family:var(--font-mono)">May 9 – May 16</span>
-        <svg width="12" height="12" style="color:var(--text-3)"><use href="#ic-chev"/></svg>
+    <div class="body">
+      <div>
+        <div class="lbl" style="margin-bottom:6px">View</div>
+        <div class="opts" id="stateOpts">
+          <button class="opt on" data-state="default">Default</button>
+          <button class="opt" data-state="loading">Loading</button>
+          <button class="opt" data-state="filtered">Empty (filtered)</button>
+          <button class="opt" data-state="error">Error</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">Filter chips</div>
+        <div class="opts" id="chipsOpts">
+          <button class="opt on" data-chips="some">3 types + 1 actor</button>
+          <button class="opt" data-chips="none">None</button>
+        </div>
       </div>
     </div>
   </div>
-  <div class="sh-foot">
-    <button class="btn" id="sheetClear">Clear</button>
-    <button class="btn primary" id="sheetApply">Apply</button>
-  </div>
-</div>
 
-<!-- TWEAKS -->
-<div class="tweaks" id="tweaks">
-  <div class="h">
-    <svg width="13" height="13" style="color:var(--text-3)"><use href="#ic-sparkles"/></svg>
-    <span>Page state</span>
-    <span class="grow"></span>
-  </div>
-  <div class="body">
-    <div>
-      <div class="lbl" style="margin-bottom:6px">View</div>
-      <div class="opts" id="stateOpts">
-        <button class="opt on" data-state="default">Default</button>
-        <button class="opt" data-state="loading">Loading</button>
-        <button class="opt" data-state="filtered">Empty (filtered)</button>
-        <button class="opt" data-state="error">Error</button>
-      </div>
-    </div>
-    <div>
-      <div class="lbl" style="margin-bottom:6px">Filter chips</div>
-      <div class="opts" id="chipsOpts">
-        <button class="opt on" data-chips="some">3 types + 1 actor</button>
-        <button class="opt" data-chips="none">None</button>
-      </div>
-    </div>
-  </div>
-</div>
+  <script>
+    /* ===== Data ===== */
+    const ACTORS = {
+      ellen: { name: 'Ellen Maas', initials: 'EM', c: 'c5' },
+      marc: { name: 'Marc de Vries', initials: 'MV', c: 'c2' },
+      sofia: { name: 'Sofia Hansen', initials: 'SH', c: 'c3' },
+      tariq: { name: 'Tariq Bennani', initials: 'TB', c: 'c4' },
+      lina: { name: 'Lina Park', initials: 'LP', c: 'c6' },
+      jonas: { name: 'Jonas Pieters', initials: 'JP', c: 'c1' },
+      daan: { name: 'Daan Smit', initials: 'DS', c: 'c0' },
+      priya: { name: 'Priya Iyer', initials: 'PI', c: 'c8' },
+      system: { name: 'System', initials: 'AT', c: 'system' }
+    };
 
-<script>
-/* ===== Data ===== */
-const ACTORS = {
-  ellen:  { name: 'Ellen Maas',     initials: 'EM', c: 'c5' },
-  marc:   { name: 'Marc de Vries',  initials: 'MV', c: 'c2' },
-  sofia:  { name: 'Sofia Hansen',   initials: 'SH', c: 'c3' },
-  tariq:  { name: 'Tariq Bennani',  initials: 'TB', c: 'c4' },
-  lina:   { name: 'Lina Park',      initials: 'LP', c: 'c6' },
-  jonas:  { name: 'Jonas Pieters',  initials: 'JP', c: 'c1' },
-  daan:   { name: 'Daan Smit',      initials: 'DS', c: 'c0' },
-  priya:  { name: 'Priya Iyer',     initials: 'PI', c: 'c8' },
-  system: { name: 'System',         initials: 'AT', c: 'system' }
-};
+    const TYPE_ICONS = {
+      'workspace.updated': { icon: 'ic-building', tone: 'info' },
+      'member.invited': { icon: 'ic-user-plus', tone: 'info' },
+      'member.removed': { icon: 'ic-user-minus', tone: 'warn' },
+      'member.role_changed': { icon: 'ic-shield', tone: 'info' },
+      'role.created': { icon: 'ic-key-plus', tone: 'ok' },
+      'role.permissions_changed': { icon: 'ic-key', tone: 'info' },
+      'role.deleted': { icon: 'ic-key', tone: 'danger' },
+      'event.created': { icon: 'ic-events', tone: 'accent' },
+      'event.date_changed': { icon: 'ic-calendar', tone: 'accent' },
+      'file.uploaded': { icon: 'ic-file-up', tone: '' },
+      'file.deleted': { icon: 'ic-trash', tone: 'danger' },
+      'event.checkin': { icon: 'ic-checkin', tone: 'accent' }
+    };
 
-const TYPE_ICONS = {
-  'workspace.updated':       { icon: 'ic-building',  tone: 'info'    },
-  'member.invited':          { icon: 'ic-user-plus', tone: 'info'    },
-  'member.removed':          { icon: 'ic-user-minus',tone: 'warn'    },
-  'member.role_changed':     { icon: 'ic-shield',    tone: 'info'    },
-  'role.created':            { icon: 'ic-key-plus',  tone: 'ok'      },
-  'role.permissions_changed':{ icon: 'ic-key',       tone: 'info'    },
-  'role.deleted':            { icon: 'ic-key',       tone: 'danger'  },
-  'event.created':           { icon: 'ic-events',    tone: 'accent'  },
-  'event.date_changed':      { icon: 'ic-calendar',  tone: 'accent'  },
-  'file.uploaded':           { icon: 'ic-file-up',   tone: ''        },
-  'file.deleted':            { icon: 'ic-trash',     tone: 'danger'  },
-  'event.checkin':           { icon: 'ic-checkin',   tone: 'accent'  }
-};
+    const TYPE_LABELS = {
+      'workspace.updated': 'Workspace settings',
+      'member.invited': 'Member invited',
+      'member.removed': 'Member removed',
+      'member.role_changed': 'Role changed',
+      'role.created': 'Role created',
+      'role.permissions_changed': 'Permissions changed',
+      'role.deleted': 'Role deleted',
+      'event.created': 'Event created',
+      'event.date_changed': 'Event date changed',
+      'file.uploaded': 'File uploaded',
+      'file.deleted': 'File deleted',
+      'event.checkin': 'Check-in batch'
+    };
 
-const TYPE_LABELS = {
-  'workspace.updated':         'Workspace settings',
-  'member.invited':            'Member invited',
-  'member.removed':            'Member removed',
-  'member.role_changed':       'Role changed',
-  'role.created':              'Role created',
-  'role.permissions_changed':  'Permissions changed',
-  'role.deleted':              'Role deleted',
-  'event.created':             'Event created',
-  'event.date_changed':        'Event date changed',
-  'file.uploaded':             'File uploaded',
-  'file.deleted':              'File deleted',
-  'event.checkin':             'Check-in batch'
-};
+    /* Feed = workspace activity + event-scoped activity the viewer is authorized to see. */
+    const FEED = [
+      /* ===== TODAY ===== */
+      {
+        group: 'Today', day: 'Fri, May 16',
+        type: 'member.role_changed', actor: 'marc', ts: '14:42', dt: '2026-05-16T14:42',
+        action: 'changed <span class="target">Sofia Hansen</span>’s role',
+        meta: [
+          { kind: 'diff', old: 'Viewer', new: 'Event Manager' }
+        ],
+        event: 'Mainstage Fest 2026'
+      },
+      {
+        group: 'Today', day: 'Fri, May 16',
+        type: 'file.uploaded', actor: 'sofia', ts: '13:08', dt: '2026-05-16T13:08',
+        action: 'uploaded <span class="target">venue-floorplan-v3.pdf</span>',
+        meta: [{ kind: 'text', value: '2.4 MB' }],
+        event: 'Amsterdam Tech Summit'
+      },
+      {
+        group: 'Today', day: 'Fri, May 16',
+        type: 'role.permissions_changed', actor: 'ellen', ts: '11:25', dt: '2026-05-16T11:25',
+        action: 'updated permissions for <span class="target">Event Manager</span>',
+        meta: [
+          { kind: 'code', value: '+ attendees.export', cls: 'add' },
+          { kind: 'code', value: '− billing.read', cls: 'rem' }
+        ]
+      },
+      {
+        group: 'Today', day: 'Fri, May 16',
+        type: 'member.invited', actor: 'ellen', ts: '09:14', dt: '2026-05-16T09:14',
+        action: 'invited <span class="target">aiden.rojas@external.io</span> as Viewer',
+        meta: [{ kind: 'text', value: 'Email sent · pending acceptance' }]
+      },
+      {
+        group: 'Today', day: 'Fri, May 16',
+        type: 'event.checkin', actor: 'jonas', ts: '08:51', dt: '2026-05-16T08:51',
+        action: 'checked in <b>34 attendees</b>',
+        meta: [],
+        event: 'Mainstage Fest 2026'
+      },
 
-/* Feed = workspace activity + event-scoped activity the viewer is authorized to see. */
-const FEED = [
-  /* ===== TODAY ===== */
-  { group: 'Today', day: 'Fri, May 16',
-    type: 'member.role_changed', actor: 'marc', ts: '14:42', dt: '2026-05-16T14:42',
-    action: 'changed <span class="target">Sofia Hansen</span>’s role',
-    meta: [
-      { kind:'diff', old:'Viewer', new:'Event Manager' }
-    ],
-    event: 'Mainstage Fest 2026'
-  },
-  { group: 'Today', day: 'Fri, May 16',
-    type: 'file.uploaded', actor: 'sofia', ts: '13:08', dt: '2026-05-16T13:08',
-    action: 'uploaded <span class="target">venue-floorplan-v3.pdf</span>',
-    meta: [{ kind:'text', value:'2.4 MB' }],
-    event: 'Amsterdam Tech Summit'
-  },
-  { group: 'Today', day: 'Fri, May 16',
-    type: 'role.permissions_changed', actor: 'ellen', ts: '11:25', dt: '2026-05-16T11:25',
-    action: 'updated permissions for <span class="target">Event Manager</span>',
-    meta: [
-      { kind:'code', value:'+ attendees.export', cls:'add' },
-      { kind:'code', value:'− billing.read', cls:'rem' }
-    ]
-  },
-  { group: 'Today', day: 'Fri, May 16',
-    type: 'member.invited', actor: 'ellen', ts: '09:14', dt: '2026-05-16T09:14',
-    action: 'invited <span class="target">aiden.rojas@external.io</span> as Viewer',
-    meta: [{ kind:'text', value:'Email sent · pending acceptance' }]
-  },
-  { group: 'Today', day: 'Fri, May 16',
-    type: 'event.checkin', actor: 'jonas', ts: '08:51', dt: '2026-05-16T08:51',
-    action: 'checked in <b>34 attendees</b>',
-    meta: [],
-    event: 'Mainstage Fest 2026'
-  },
+      /* ===== YESTERDAY ===== */
+      {
+        group: 'Yesterday', day: 'Thu, May 15',
+        type: 'role.created', actor: 'ellen', ts: '17:30', dt: '2026-05-15T17:30',
+        action: 'created role <span class="target">External Reviewer</span>',
+        meta: [{ kind: 'text', value: 'Custom · 3 permissions' }]
+      },
+      {
+        group: 'Yesterday', day: 'Thu, May 15',
+        type: 'event.date_changed', actor: 'marc', ts: '15:02', dt: '2026-05-15T15:02',
+        action: 'changed event date',
+        meta: [{ kind: 'diff', old: 'May 22', new: 'May 29, 2026' }],
+        event: 'Partner Dinner Rotterdam'
+      },
+      {
+        group: 'Yesterday', day: 'Thu, May 15',
+        type: 'member.removed', actor: 'ellen', ts: '12:48', dt: '2026-05-15T12:48',
+        action: 'removed <span class="target">Daan Smit</span> from the workspace',
+        meta: [{ kind: 'text', value: 'Was Admin · access revoked from 6 events' }]
+      },
+      {
+        group: 'Yesterday', day: 'Thu, May 15',
+        type: 'workspace.updated', actor: 'ellen', ts: '10:11', dt: '2026-05-15T10:11',
+        action: 'updated workspace settings',
+        meta: [
+          { kind: 'code', value: 'default_timezone' },
+          { kind: 'arr' },
+          { kind: 'code', value: 'Europe/Amsterdam' }
+        ]
+      },
 
-  /* ===== YESTERDAY ===== */
-  { group: 'Yesterday', day: 'Thu, May 15',
-    type: 'role.created', actor: 'ellen', ts: '17:30', dt: '2026-05-15T17:30',
-    action: 'created role <span class="target">External Reviewer</span>',
-    meta: [{ kind:'text', value:'Custom · 3 permissions' }]
-  },
-  { group: 'Yesterday', day: 'Thu, May 15',
-    type: 'event.date_changed', actor: 'marc', ts: '15:02', dt: '2026-05-15T15:02',
-    action: 'changed event date',
-    meta: [{ kind:'diff', old:'May 22', new:'May 29, 2026' }],
-    event: 'Partner Dinner Rotterdam'
-  },
-  { group: 'Yesterday', day: 'Thu, May 15',
-    type: 'member.removed', actor: 'ellen', ts: '12:48', dt: '2026-05-15T12:48',
-    action: 'removed <span class="target">Daan Smit</span> from the workspace',
-    meta: [{ kind:'text', value:'Was Admin · access revoked from 6 events' }]
-  },
-  { group: 'Yesterday', day: 'Thu, May 15',
-    type: 'workspace.updated', actor: 'ellen', ts: '10:11', dt: '2026-05-15T10:11',
-    action: 'updated workspace settings',
-    meta: [
-      { kind:'code', value:'default_timezone' },
-      { kind:'arr' },
-      { kind:'code', value:'Europe/Amsterdam' }
-    ]
-  },
+      /* ===== EARLIER THIS WEEK ===== */
+      {
+        group: 'Earlier this week', day: 'Wed, May 14',
+        type: 'event.created', actor: 'marc', ts: 'May 14 · 16:22', dt: '2026-05-14T16:22',
+        action: 'created event <span class="target">Product Launch Night</span>',
+        meta: [{ kind: 'text', value: 'Draft · Jun 3, 2026' }]
+      },
+      {
+        group: 'Earlier this week', day: 'Wed, May 14',
+        type: 'file.deleted', actor: 'tariq', ts: 'May 14 · 11:09', dt: '2026-05-14T11:09',
+        action: 'deleted <span class="target">old-vendor-list.csv</span>',
+        meta: [{ kind: 'text', value: 'Replaced by vendor-list-2026.csv' }],
+        event: 'Summer Festival Crew'
+      },
+      {
+        group: 'Earlier this week', day: 'Tue, May 13',
+        type: 'role.deleted', actor: 'ellen', ts: 'May 13 · 09:42', dt: '2026-05-13T09:42',
+        action: 'deleted role <span class="target">Onsite Crew (legacy)</span>',
+        meta: [{ kind: 'text', value: '0 members affected' }]
+      },
+      {
+        group: 'Earlier this week', day: 'Mon, May 12',
+        type: 'member.invited', actor: 'marc', ts: 'May 12 · 18:00', dt: '2026-05-12T18:00',
+        action: 'invited <span class="target">maya@partnerlabs.eu</span> as Event Manager',
+        meta: [{ kind: 'text', value: 'Scoped to Amsterdam Tech Summit' }],
+        event: 'Amsterdam Tech Summit'
+      },
+      {
+        group: 'Earlier this week', day: 'Mon, May 12',
+        type: 'workspace.updated', actor: 'system', ts: 'May 12 · 03:00', dt: '2026-05-12T03:00',
+        action: 'rotated workspace API keys',
+        meta: [{ kind: 'text', value: 'Scheduled rotation · all keys re-issued' }]
+      }
+    ];
 
-  /* ===== EARLIER THIS WEEK ===== */
-  { group: 'Earlier this week', day: 'Wed, May 14',
-    type: 'event.created', actor: 'marc', ts: 'May 14 · 16:22', dt: '2026-05-14T16:22',
-    action: 'created event <span class="target">Product Launch Night</span>',
-    meta: [{ kind:'text', value:'Draft · Jun 3, 2026' }]
-  },
-  { group: 'Earlier this week', day: 'Wed, May 14',
-    type: 'file.deleted', actor: 'tariq', ts: 'May 14 · 11:09', dt: '2026-05-14T11:09',
-    action: 'deleted <span class="target">old-vendor-list.csv</span>',
-    meta: [{ kind:'text', value:'Replaced by vendor-list-2026.csv' }],
-    event: 'Summer Festival Crew'
-  },
-  { group: 'Earlier this week', day: 'Tue, May 13',
-    type: 'role.deleted', actor: 'ellen', ts: 'May 13 · 09:42', dt: '2026-05-13T09:42',
-    action: 'deleted role <span class="target">Onsite Crew (legacy)</span>',
-    meta: [{ kind:'text', value:'0 members affected' }]
-  },
-  { group: 'Earlier this week', day: 'Mon, May 12',
-    type: 'member.invited', actor: 'marc', ts: 'May 12 · 18:00', dt: '2026-05-12T18:00',
-    action: 'invited <span class="target">maya@partnerlabs.eu</span> as Event Manager',
-    meta: [{ kind:'text', value:'Scoped to Amsterdam Tech Summit' }],
-    event: 'Amsterdam Tech Summit'
-  },
-  { group: 'Earlier this week', day: 'Mon, May 12',
-    type: 'workspace.updated', actor: 'system', ts: 'May 12 · 03:00', dt: '2026-05-12T03:00',
-    action: 'rotated workspace API keys',
-    meta: [{ kind:'text', value:'Scheduled rotation · all keys re-issued' }]
-  }
-];
+    /* ===== Render ===== */
+    function metaNode(item) {
+      if (item.kind === 'diff') {
+        return `<span class="diff"><span class="old">${item.old}</span><svg class="arr" width="11" height="11"><use href="#ic-arr"/></svg><span class="new">${item.new}</span></span>`;
+      }
+      if (item.kind === 'arr') return `<svg class="arr" width="11" height="11" style="color:var(--text-4)"><use href="#ic-arr"/></svg>`;
+      if (item.kind === 'code') return `<code class="${item.cls || ''}">${item.value}</code>`;
+      return `<span>${item.value}</span>`;
+    }
 
-/* ===== Render ===== */
-function metaNode(item) {
-  if (item.kind === 'diff') {
-    return `<span class="diff"><span class="old">${item.old}</span><svg class="arr" width="11" height="11"><use href="#ic-arr"/></svg><span class="new">${item.new}</span></span>`;
-  }
-  if (item.kind === 'arr') return `<svg class="arr" width="11" height="11" style="color:var(--text-4)"><use href="#ic-arr"/></svg>`;
-  if (item.kind === 'code') return `<code class="${item.cls||''}">${item.value}</code>`;
-  return `<span>${item.value}</span>`;
-}
-
-function renderTimeline(rootId) {
-  const root = document.getElementById(rootId);
-  root.innerHTML = '';
-  const groups = {};
-  FEED.forEach(r => {
-    if (!groups[r.group]) groups[r.group] = { day: r.day, rows: [] };
-    groups[r.group].rows.push(r);
-  });
-  Object.entries(groups).forEach(([gname, g]) => {
-    root.insertAdjacentHTML('beforeend', `
+    function renderTimeline(rootId) {
+      const root = document.getElementById(rootId);
+      root.innerHTML = '';
+      const groups = {};
+      FEED.forEach(r => {
+        if (!groups[r.group]) groups[r.group] = { day: r.day, rows: [] };
+        groups[r.group].rows.push(r);
+      });
+      Object.entries(groups).forEach(([gname, g]) => {
+        root.insertAdjacentHTML('beforeend', `
       <div class="group-h">
         <span>${gname}</span>
         <span class="grow"></span>
         <span class="date">${g.day}</span>
       </div>`);
-    g.rows.forEach(r => {
-      const ti = TYPE_ICONS[r.type] || { icon:'ic-activity', tone:'' };
-      const a  = ACTORS[r.actor];
-      const parts = [];
-      parts.push(`<a class="actor-link" href="#">${a.name}</a>`);
-      r.meta.forEach(m => {
-        parts.push(`<span class="sep">·</span>`);
-        parts.push(metaNode(m));
-      });
-      if (r.event) {
-        parts.push(`<span class="sep">·</span>`);
-        parts.push(`<a class="event-badge" href="#" title="${r.event}"><span class="pdot"></span>${r.event}</a>`);
-      }
-      // inline timestamp on mobile (hidden on desktop via CSS)
-      parts.push(`<span class="sep ts-sep">·</span>`);
-      parts.push(`<time class="ts-inline" datetime="${r.dt}">${r.ts}</time>`);
+        g.rows.forEach(r => {
+          const ti = TYPE_ICONS[r.type] || { icon: 'ic-activity', tone: '' };
+          const a = ACTORS[r.actor];
+          const parts = [];
+          parts.push(`<a class="actor-link" href="#">${a.name}</a>`);
+          r.meta.forEach(m => {
+            parts.push(`<span class="sep">·</span>`);
+            parts.push(metaNode(m));
+          });
+          if (r.event) {
+            parts.push(`<span class="sep">·</span>`);
+            parts.push(`<a class="event-badge" href="#" title="${r.event}"><span class="pdot"></span>${r.event}</a>`);
+          }
+          // inline timestamp on mobile (hidden on desktop via CSS)
+          parts.push(`<span class="sep ts-sep">·</span>`);
+          parts.push(`<time class="ts-inline" datetime="${r.dt}">${r.ts}</time>`);
 
-      const accessibleParts = [
-        r.action.replace(/<[^>]+>/g,''),
-        'by ' + a.name,
-        r.event ? 'in ' + r.event : '',
-        'at ' + r.ts
-      ].filter(Boolean);
-      root.insertAdjacentHTML('beforeend', `
+          const accessibleParts = [
+            r.action.replace(/<[^>]+>/g, ''),
+            'by ' + a.name,
+            r.event ? 'in ' + r.event : '',
+            'at ' + r.ts
+          ].filter(Boolean);
+          root.insertAdjacentHTML('beforeend', `
         <div class="row" role="listitem" aria-label="${accessibleParts.join(' · ')}">
           <div class="ic-wrap ${ti.tone}"><svg><use href="#${ti.icon}"/></svg></div>
           <div class="body">
@@ -1142,17 +2514,17 @@ function renderTimeline(rootId) {
           </div>
           <time class="ts" datetime="${r.dt}">${r.ts}</time>
         </div>`);
-    });
-  });
-}
+        });
+      });
+    }
 
-/* Skeleton */
-function renderSkeleton() {
-  const t = document.getElementById('skTimeline');
-  t.innerHTML = '<div class="group-h"><span>Today</span><span class="grow"></span><span class="date">…</span></div>';
-  const widths = ['62%','78%','48%','72%','58%','82%','54%'];
-  widths.forEach(w => {
-    t.insertAdjacentHTML('beforeend', `
+    /* Skeleton */
+    function renderSkeleton() {
+      const t = document.getElementById('skTimeline');
+      t.innerHTML = '<div class="group-h"><span>Today</span><span class="grow"></span><span class="date">…</span></div>';
+      const widths = ['62%', '78%', '48%', '72%', '58%', '82%', '54%'];
+      widths.forEach(w => {
+        t.insertAdjacentHTML('beforeend', `
       <div class="sk-row">
         <span class="sk-bar sk-icn"></span>
         <div class="sk-stack">
@@ -1161,206 +2533,207 @@ function renderSkeleton() {
         </div>
         <span class="sk-bar sk-ts"></span>
       </div>`);
-  });
-}
+      });
+    }
 
-/* Type popover list (groups) */
-function renderTypeList(rootId, isSheet) {
-  const root = document.getElementById(rootId);
-  root.innerHTML = '';
-  const groups = [
-    { label: 'Workspace', items: [['workspace.updated', 12]] },
-    { label: 'Members',   items: [['member.invited', 8], ['member.removed', 3], ['member.role_changed', 5]] },
-    { label: 'Roles',     items: [['role.created', 2], ['role.permissions_changed', 7], ['role.deleted', 1]] },
-    { label: 'Events',    items: [['event.created', 4], ['event.date_changed', 3]] },
-    { label: 'Files',     items: [['file.uploaded', 18], ['file.deleted', 4]] }
-  ];
-  const selected = new Set(['member.invited','member.removed','member.role_changed','role.created','role.permissions_changed','role.deleted','file.uploaded','file.deleted']);
-  groups.forEach(g => {
-    if (!isSheet) root.insertAdjacentHTML('beforeend', `<div class="pop-group">${g.label}</div>`);
-    else root.insertAdjacentHTML('beforeend', `<div style="font-size:11px; color:var(--text-3); padding:10px 0 4px; font-weight:500; text-transform:uppercase; letter-spacing:0.05em; border-top:1px solid var(--border-1); margin-top:4px">${g.label}</div>`);
-    g.items.forEach(([t, ct]) => {
-      const ti = TYPE_ICONS[t] || { icon:'ic-activity', tone:'' };
-      const on = selected.has(t);
-      const cls = isSheet ? 'sh-row' : 'pi';
-      root.insertAdjacentHTML('beforeend', `
-        <div class="${cls} ${on?'on':''}" data-key="${t}">
-          <span class="check">${on?'<svg width="10" height="10"><use href="#ic-check"/></svg>':''}</span>
+    /* Type popover list (groups) */
+    function renderTypeList(rootId, isSheet) {
+      const root = document.getElementById(rootId);
+      root.innerHTML = '';
+      const groups = [
+        { label: 'Workspace', items: [['workspace.updated', 12]] },
+        { label: 'Members', items: [['member.invited', 8], ['member.removed', 3], ['member.role_changed', 5]] },
+        { label: 'Roles', items: [['role.created', 2], ['role.permissions_changed', 7], ['role.deleted', 1]] },
+        { label: 'Events', items: [['event.created', 4], ['event.date_changed', 3]] },
+        { label: 'Files', items: [['file.uploaded', 18], ['file.deleted', 4]] }
+      ];
+      const selected = new Set(['member.invited', 'member.removed', 'member.role_changed', 'role.created', 'role.permissions_changed', 'role.deleted', 'file.uploaded', 'file.deleted']);
+      groups.forEach(g => {
+        if (!isSheet) root.insertAdjacentHTML('beforeend', `<div class="pop-group">${g.label}</div>`);
+        else root.insertAdjacentHTML('beforeend', `<div style="font-size:11px; color:var(--text-3); padding:10px 0 4px; font-weight:500; text-transform:uppercase; letter-spacing:0.05em; border-top:1px solid var(--border-1); margin-top:4px">${g.label}</div>`);
+        g.items.forEach(([t, ct]) => {
+          const ti = TYPE_ICONS[t] || { icon: 'ic-activity', tone: '' };
+          const on = selected.has(t);
+          const cls = isSheet ? 'sh-row' : 'pi';
+          root.insertAdjacentHTML('beforeend', `
+        <div class="${cls} ${on ? 'on' : ''}" data-key="${t}">
+          <span class="check">${on ? '<svg width="10" height="10"><use href="#ic-check"/></svg>' : ''}</span>
           <span class="swatch ${ti.tone}"><svg><use href="#${ti.icon}"/></svg></span>
           <span class="label">${TYPE_LABELS[t]}</span>
           <span class="ct">${ct}</span>
         </div>`);
-    });
-  });
-}
+        });
+      });
+    }
 
-function renderActorList(rootId, isSheet) {
-  const root = document.getElementById(rootId);
-  root.innerHTML = '';
-  const order = ['marc','ellen','sofia','tariq','jonas','lina','priya','daan','system'];
-  const selected = new Set(['marc']);
-  order.forEach(k => {
-    const a = ACTORS[k];
-    const on = selected.has(k);
-    const cls = isSheet ? 'sh-row' : 'pi';
-    root.insertAdjacentHTML('beforeend', `
-      <div class="${cls} ${on?'on':''}" data-key="${k}">
-        <span class="check">${on?'<svg width="10" height="10"><use href="#ic-check"/></svg>':''}</span>
+    function renderActorList(rootId, isSheet) {
+      const root = document.getElementById(rootId);
+      root.innerHTML = '';
+      const order = ['marc', 'ellen', 'sofia', 'tariq', 'jonas', 'lina', 'priya', 'daan', 'system'];
+      const selected = new Set(['marc']);
+      order.forEach(k => {
+        const a = ACTORS[k];
+        const on = selected.has(k);
+        const cls = isSheet ? 'sh-row' : 'pi';
+        root.insertAdjacentHTML('beforeend', `
+      <div class="${cls} ${on ? 'on' : ''}" data-key="${k}">
+        <span class="check">${on ? '<svg width="10" height="10"><use href="#ic-check"/></svg>' : ''}</span>
         <span class="av-xs ${a.c}">${a.initials}</span>
         <span class="label">${a.name}</span>
       </div>`);
-  });
-}
+      });
+    }
 
-/* ===== State wiring ===== */
-function setView(name) {
-  document.querySelectorAll('[data-view]').forEach(v => v.hidden = (v.dataset.view !== name));
-  document.querySelectorAll('[data-show-on]').forEach(el => {
-    const allowed = el.dataset.showOn.split(',');
-    el.hidden = !allowed.includes(name);
-  });
-}
-document.querySelectorAll('#stateOpts .opt').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('#stateOpts .opt').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    setView(b.dataset.state);
-    closeAllPops();
-    closeSheet();
-  });
-});
+    /* ===== State wiring ===== */
+    function setView(name) {
+      document.querySelectorAll('[data-view]').forEach(v => v.hidden = (v.dataset.view !== name));
+      document.querySelectorAll('[data-show-on]').forEach(el => {
+        const allowed = el.dataset.showOn.split(',');
+        el.hidden = !allowed.includes(name);
+      });
+    }
+    document.querySelectorAll('#stateOpts .opt').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#stateOpts .opt').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        setView(b.dataset.state);
+        closeAllPops();
+        closeSheet();
+      });
+    });
 
-/* Chips on/off */
-function setChips(mode) {
-  const row = document.getElementById('chipsRow');
-  const tBtn = document.getElementById('typeBtn');
-  const aBtn = document.getElementById('actorBtn');
-  const mCount = document.getElementById('mFiltersCount');
-  if (mode === 'none') {
-    row.style.display = 'none';
-    tBtn.classList.remove('on');
-    aBtn.classList.remove('on');
-    document.getElementById('typeCount').hidden = true;
-    document.getElementById('actorCount').hidden = true;
-    mCount.hidden = true;
-  } else {
-    row.style.display = '';
-    tBtn.classList.add('on');
-    aBtn.classList.add('on');
-    document.getElementById('typeCount').hidden = false;
-    document.getElementById('actorCount').hidden = false;
-    mCount.hidden = false;
-  }
-}
-document.querySelectorAll('#chipsOpts .opt').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    setChips(b.dataset.chips);
-  });
-});
+    /* Chips on/off */
+    function setChips(mode) {
+      const row = document.getElementById('chipsRow');
+      const tBtn = document.getElementById('typeBtn');
+      const aBtn = document.getElementById('actorBtn');
+      const mCount = document.getElementById('mFiltersCount');
+      if (mode === 'none') {
+        row.style.display = 'none';
+        tBtn.classList.remove('on');
+        aBtn.classList.remove('on');
+        document.getElementById('typeCount').hidden = true;
+        document.getElementById('actorCount').hidden = true;
+        mCount.hidden = true;
+      } else {
+        row.style.display = '';
+        tBtn.classList.add('on');
+        aBtn.classList.add('on');
+        document.getElementById('typeCount').hidden = false;
+        document.getElementById('actorCount').hidden = false;
+        mCount.hidden = false;
+      }
+    }
+    document.querySelectorAll('#chipsOpts .opt').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        setChips(b.dataset.chips);
+      });
+    });
 
-/* Popovers (desktop) */
-function closeAllPops(){ document.querySelectorAll('.pop').forEach(p => p.classList.remove('show')); }
-function showPop(pop, anchor) {
-  closeAllPops();
-  const r = anchor.getBoundingClientRect();
-  pop.style.top = (window.scrollY + r.bottom + 4) + 'px';
-  pop.style.left = (window.scrollX + r.left) + 'px';
-  pop.classList.add('show');
-}
-document.getElementById('typeBtn').addEventListener('click', e => { e.stopPropagation(); showPop(document.getElementById('typePop'), e.currentTarget); });
-document.getElementById('actorBtn').addEventListener('click', e => { e.stopPropagation(); showPop(document.getElementById('actorPop'), e.currentTarget); });
-document.getElementById('dateBtn').addEventListener('click', e => { e.stopPropagation(); showPop(document.getElementById('datePop'), e.currentTarget); });
-document.addEventListener('click', e => { if (!e.target.closest('.pop') && !e.target.closest('.fb-btn')) closeAllPops(); });
+    /* Popovers (desktop) */
+    function closeAllPops() { document.querySelectorAll('.pop').forEach(p => p.classList.remove('show')); }
+    function showPop(pop, anchor) {
+      closeAllPops();
+      const r = anchor.getBoundingClientRect();
+      pop.style.top = (window.scrollY + r.bottom + 4) + 'px';
+      pop.style.left = (window.scrollX + r.left) + 'px';
+      pop.classList.add('show');
+    }
+    document.getElementById('typeBtn').addEventListener('click', e => { e.stopPropagation(); showPop(document.getElementById('typePop'), e.currentTarget); });
+    document.getElementById('actorBtn').addEventListener('click', e => { e.stopPropagation(); showPop(document.getElementById('actorPop'), e.currentTarget); });
+    document.getElementById('dateBtn').addEventListener('click', e => { e.stopPropagation(); showPop(document.getElementById('datePop'), e.currentTarget); });
+    document.addEventListener('click', e => { if (!e.target.closest('.pop') && !e.target.closest('.fb-btn')) closeAllPops(); });
 
-document.querySelectorAll('.pop .pop-list').forEach(list => {
-  list.addEventListener('click', e => {
-    const pi = e.target.closest('.pi'); if (!pi) return;
-    pi.classList.toggle('on');
-    const ck = pi.querySelector('.check');
-    ck.innerHTML = pi.classList.contains('on') ? '<svg width="10" height="10"><use href="#ic-check"/></svg>' : '';
-  });
-});
+    document.querySelectorAll('.pop .pop-list').forEach(list => {
+      list.addEventListener('click', e => {
+        const pi = e.target.closest('.pi'); if (!pi) return;
+        pi.classList.toggle('on');
+        const ck = pi.querySelector('.check');
+        ck.innerHTML = pi.classList.contains('on') ? '<svg width="10" height="10"><use href="#ic-check"/></svg>' : '';
+      });
+    });
 
-/* Mobile sheet */
-function openSheet() {
-  document.getElementById('sheetScrim').classList.add('show');
-  document.getElementById('filterSheet').classList.add('show');
-}
-function closeSheet() {
-  document.getElementById('sheetScrim').classList.remove('show');
-  document.getElementById('filterSheet').classList.remove('show');
-}
-document.getElementById('mFiltersBtn').addEventListener('click', openSheet);
-document.getElementById('sheetClose').addEventListener('click', closeSheet);
-document.getElementById('sheetScrim').addEventListener('click', closeSheet);
-document.getElementById('sheetApply').addEventListener('click', closeSheet);
-document.getElementById('sheetClear').addEventListener('click', () => { setChips('none'); closeSheet(); document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.chips==='none')); });
-document.querySelectorAll('#filterSheet').forEach(sheet => {
-  sheet.addEventListener('click', e => {
-    const r = e.target.closest('.sh-row[data-key]'); if (!r) return;
-    r.classList.toggle('on');
-    const ck = r.querySelector('.check');
-    ck.innerHTML = r.classList.contains('on') ? '<svg width="10" height="10"><use href="#ic-check"/></svg>' : '';
-  });
-});
+    /* Mobile sheet */
+    function openSheet() {
+      document.getElementById('sheetScrim').classList.add('show');
+      document.getElementById('filterSheet').classList.add('show');
+    }
+    function closeSheet() {
+      document.getElementById('sheetScrim').classList.remove('show');
+      document.getElementById('filterSheet').classList.remove('show');
+    }
+    document.getElementById('mFiltersBtn').addEventListener('click', openSheet);
+    document.getElementById('sheetClose').addEventListener('click', closeSheet);
+    document.getElementById('sheetScrim').addEventListener('click', closeSheet);
+    document.getElementById('sheetApply').addEventListener('click', closeSheet);
+    document.getElementById('sheetClear').addEventListener('click', () => { setChips('none'); closeSheet(); document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.chips === 'none')); });
+    document.querySelectorAll('#filterSheet').forEach(sheet => {
+      sheet.addEventListener('click', e => {
+        const r = e.target.closest('.sh-row[data-key]'); if (!r) return;
+        r.classList.toggle('on');
+        const ck = r.querySelector('.check');
+        ck.innerHTML = r.classList.contains('on') ? '<svg width="10" height="10"><use href="#ic-check"/></svg>' : '';
+      });
+    });
 
-/* Chip remove */
-document.getElementById('chipsRow').addEventListener('click', e => {
-  const x = e.target.closest('.x');
-  if (x) {
-    x.closest('.chip').remove();
-    const remaining = document.querySelectorAll('#chipsRow .chip').length;
-    if (remaining === 0) setChips('none');
-  }
-});
-document.getElementById('clearChips').addEventListener('click', () => {
-  setChips('none');
-  document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.chips==='none'));
-});
-document.getElementById('clearFromEmpty').addEventListener('click', () => {
-  setChips('none');
-  setView('default');
-  document.querySelectorAll('#stateOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.state === 'default'));
-  document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.chips==='none'));
-});
+    /* Chip remove */
+    document.getElementById('chipsRow').addEventListener('click', e => {
+      const x = e.target.closest('.x');
+      if (x) {
+        x.closest('.chip').remove();
+        const remaining = document.querySelectorAll('#chipsRow .chip').length;
+        if (remaining === 0) setChips('none');
+      }
+    });
+    document.getElementById('clearChips').addEventListener('click', () => {
+      setChips('none');
+      document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.chips === 'none'));
+    });
+    document.getElementById('clearFromEmpty').addEventListener('click', () => {
+      setChips('none');
+      setView('default');
+      document.querySelectorAll('#stateOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.state === 'default'));
+      document.querySelectorAll('#chipsOpts .opt').forEach(x => x.classList.toggle('on', x.dataset.chips === 'none'));
+    });
 
-/* Sidebar toggle (mobile) */
-(function() {
-  const sb = document.getElementById('sb');
-  const scrim = document.getElementById('sbScrim');
-  function open(){ sb.classList.add('open'); scrim.classList.add('show'); }
-  function close(){ sb.classList.remove('open'); scrim.classList.remove('show'); }
-  document.getElementById('sbToggle').addEventListener('click', open);
-  scrim.addEventListener('click', close);
-  sb.querySelectorAll('.sb-link').forEach(a => a.addEventListener('click', () => {
-    if (window.matchMedia('(max-width: 760px)').matches) close();
-  }));
-})();
+    /* Sidebar toggle (mobile) */
+    (function () {
+      const sb = document.getElementById('sb');
+      const scrim = document.getElementById('sbScrim');
+      function open() { sb.classList.add('open'); scrim.classList.add('show'); }
+      function close() { sb.classList.remove('open'); scrim.classList.remove('show'); }
+      document.getElementById('sbToggle').addEventListener('click', open);
+      scrim.addEventListener('click', close);
+      sb.querySelectorAll('.sb-link').forEach(a => a.addEventListener('click', () => {
+        if (window.matchMedia('(max-width: 760px)').matches) close();
+      }));
+    })();
 
-/* Keyboard: / focuses type combobox (or Filters on mobile). Rows themselves are not actionable. */
-document.addEventListener('keydown', e => {
-  if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
-    e.preventDefault();
-    const onMobile = window.matchMedia('(max-width: 760px)').matches;
-    if (onMobile) document.getElementById('mFiltersBtn').click();
-    else document.getElementById('typeBtn').click();
-  }
-});
+    /* Keyboard: / focuses type combobox (or Filters on mobile). Rows themselves are not actionable. */
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        const onMobile = window.matchMedia('(max-width: 760px)').matches;
+        if (onMobile) document.getElementById('mFiltersBtn').click();
+        else document.getElementById('typeBtn').click();
+      }
+    });
 
-/* Init */
-renderTimeline('timeline');
-renderSkeleton();
-renderTypeList('typeList', false);
-renderActorList('actorList', false);
-renderTypeList('sheetTypeList', true);
-renderActorList('sheetActorList', true);
-/* Error state shows a small ghost of the previous data underneath */
-(function(){
-  const errRoot = document.getElementById('errTimeline');
-  errRoot.innerHTML = document.getElementById('timeline').innerHTML;
-})();
-</script>
+    /* Init */
+    renderTimeline('timeline');
+    renderSkeleton();
+    renderTypeList('typeList', false);
+    renderActorList('actorList', false);
+    renderTypeList('sheetTypeList', true);
+    renderActorList('sheetActorList', true);
+    /* Error state shows a small ghost of the previous data underneath */
+    (function () {
+      const errRoot = document.getElementById('errTimeline');
+      errRoot.innerHTML = document.getElementById('timeline').innerHTML;
+    })();
+  </script>
 </body>
+
 </html>

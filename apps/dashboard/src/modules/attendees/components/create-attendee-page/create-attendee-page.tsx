@@ -51,10 +51,13 @@ import {
   validateAttendeeIdentity,
 } from "@/modules/attendees/lib/attendee-form-model";
 import {
-  buildInitialItemsTable,
-  cellKey,
   quantitiesToAssignInputs,
-} from "@/modules/attendees/lib/create-attendee-items-table";
+  stagedQuantitySource,
+} from "@/modules/attendees/lib/item-assignment/create-item-assignment";
+import {
+  buildItemAssignmentTable,
+  cellKey,
+} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import {
   hasMeaningfulCreateInput,
   isFieldValueEmpty,
@@ -192,11 +195,11 @@ export const CreateAttendeePage = ({
 
   const table = useMemo(
     () =>
-      buildInitialItemsTable({
+      buildItemAssignmentTable({
         items: eligibleItems,
         selectedDateIds: selectedEventDateIds,
         eventDateOptions,
-        quantities,
+        source: stagedQuantitySource(quantities),
       }),
     [eligibleItems, selectedEventDateIds, eventDateOptions, quantities],
   );

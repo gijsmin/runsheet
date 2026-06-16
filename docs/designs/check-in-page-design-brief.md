@@ -85,7 +85,7 @@ Runsheet deliberately mirrors **Linear**: a dense, calm, operator-control-room a
 |---|---|---|
 | Canvas / page bg | `#FFFFFF` (app canvas has a faint lavender off-white tint) | `#0F0F10` |
 | Sidebar bg | `#F3F3F4` | `#08090C` |
-| Surface 1 / 2 / 3 | `#FFFFFF` / `#FAFAFB` / `#F7F7F8` | `#08090C` / `#0E1117` / `#16191F` |
+| Surface 1 / 2 / 3 | `#FFFFFF` / `#fcfcfd` / `#F7F7F8` | `#08090C` / `#0E1117` / `#16191F` |
 | Row hover | `#F5F5F6` | `#0E1117` |
 | Text 1 / 2 / 3 / 4 | `#1C1C1D` / `#5E5E5E` / `#6F6F6F` / `#B0B0B0` | `#F7F8F8` / `#D0D6E0` / `#8A8F98` / `#62666D` |
 | Border 1 / 2 / 3 | black at 6% / 9% / 14% | `#1A1C1F` / `#23252A` / `#2D2F34` |

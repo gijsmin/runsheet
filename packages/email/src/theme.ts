@@ -11,7 +11,7 @@
 export const colors = {
   appBg: "#F4F4F5",
   cardBg: "#FFFFFF",
-  subtleBg: "#FAFAFB",
+  subtleBg: "#fcfcfd",
   textPrimary: "#18181B",
   textSecondary: "#5A5A60",
   textMuted: "#8A8A90",

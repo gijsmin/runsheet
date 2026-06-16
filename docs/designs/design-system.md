@@ -93,7 +93,7 @@ Drop these directly into a stylesheet as CSS custom properties.
   --sb-active:  #E4E4E6;
   --bg:         #FCFCFD;   /* main content area */
   --surface:    #FFFFFF;   /* cards, popovers, raised */
-  --surface-2:  #FAFAFB;   /* slightly tinted */
+  --surface-2:  #fcfcfd;   /* slightly tinted */
   --surface-3:  #F7F7F8;   /* tinted (e.g., active tab) */
   --hover:      #F5F5F6;   /* row hover, button hover */
 

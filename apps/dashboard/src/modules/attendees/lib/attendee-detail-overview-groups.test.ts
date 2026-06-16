@@ -3,11 +3,7 @@ import {
   type DetailItemSource,
   groupAttendeeDetailItems,
 } from "./attendee-detail-items";
-import {
-  groupAssignedItemsForItems,
-  groupAssignedItemsForOverview,
-  projectGroupToAllocation,
-} from "./attendee-detail-overview-groups";
+import { groupAssignedItemsForOverview } from "./attendee-detail-overview-groups";
 
 /** Minimal record factory — only the fields the grouper reads. */
 const source = (over: {
@@ -192,51 +188,5 @@ describe("groupAssignedItemsForOverview", () => {
   });
 });
 
-describe("projectGroupToAllocation", () => {
-  it("scopes a group to one allocation with a per-allocation key + recomputed status", () => {
-    const [group] = groupAttendeeDetailItems([
-      source({ id: "a1", status: "APPROVED", itemId: "meal", date: DAY1 }),
-      source({ id: "a2", status: "PENDING", itemId: "meal", date: DAY2 }),
-    ]);
-    if (!group) throw new Error("expected a group");
-    const day1 = group.allocations.find((a) => a.eventDateId === "d1");
-    if (!day1) throw new Error("expected a Show Day 1 allocation");
-    const projected = projectGroupToAllocation(group, day1);
-    expect(projected.groupKey).toBe(`${group.groupKey}::d1`);
-    expect(projected.allocations).toHaveLength(1);
-    expect(projected.totalCount).toBe(1);
-    expect(projected.status).toBe("approved"); // only Show Day 2 is pending
-  });
-});
-
-describe("groupAssignedItemsForItems", () => {
-  it("renders one editable row per date with the projection + full group", () => {
-    const groups = groupAssignedItemsForItems(
-      groupAttendeeDetailItems([
-        source({ id: "a1", itemId: "meal", name: "Meal", date: DAY1 }),
-        source({ id: "a2", itemId: "meal", name: "Meal", date: DAY2 }),
-      ]),
-    );
-    expect(groups.map((g) => g.kind)).toEqual(["date", "date"]);
-    const day1 = groups.find((g) => g.kind === "date" && g.id === "d1");
-    const row = day1?.rows[0];
-    expect(row?.dateGroup.allocations).toHaveLength(1);
-    expect(row?.fullGroup.allocations).toHaveLength(2);
-    expect(row?.dateLabel).toBe("Show Day 1");
-    expect(row?.spansMultipleDates).toBe(true);
-  });
-
-  it("flags single-allocation items as not spanning, and General rows have a null date label", () => {
-    const groups = groupAssignedItemsForItems(
-      groupAttendeeDetailItems([
-        source({ id: "a1", itemId: "pass", name: "Pass", date: DAY1 }),
-        source({ id: "a2", itemId: "vip", name: "VIP", date: null }),
-      ]),
-    );
-    const date = groups.find((g) => g.kind === "date");
-    const general = groups.find((g) => g.kind === "general");
-    expect(date?.rows[0]?.spansMultipleDates).toBe(false);
-    expect(general?.rows[0]?.dateLabel).toBeNull();
-    expect(general?.rows[0]?.spansMultipleDates).toBe(false);
-  });
-});
+// `projectGroupToAllocation` + `groupAssignedItemsForItems` were removed with the
+// grouped Items list (the Items tab is now the shared quantity matrix).

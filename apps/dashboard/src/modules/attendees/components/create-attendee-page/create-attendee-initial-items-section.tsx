@@ -3,12 +3,16 @@ import {
   BlockHeader,
   Surface,
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
-import { InitialItemsQuantityTable } from "@/modules/attendees/components/create-attendee-page/initial-items-quantity-table";
+import { QuantityInputCell } from "@/modules/attendees/components/item-assignment/item-assignment-cells";
+import {
+  ItemAssignmentQuantityTable,
+  type ItemAssignmentTableLabels,
+} from "@/modules/attendees/components/item-assignment/item-assignment-table";
 import {
   itemsCountLabel,
   unitsCountLabel,
 } from "@/modules/attendees/lib/attendee-detail-item-counts";
-import type { InitialItemsTable } from "@/modules/attendees/lib/create-attendee-items-table";
+import type { ItemAssignmentTable } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 
 /**
  * Assigned items section: the quantity matrix with the staged total in the
@@ -21,7 +25,7 @@ export const CreateAttendeeInitialItemsSection = ({
   datesPending,
   onChangeQuantity,
 }: {
-  table: InitialItemsTable;
+  table: ItemAssignmentTable;
   disabled: boolean;
   /** Multi-date event with no dates selected yet — drives the date hint. */
   datesPending: boolean;
@@ -39,6 +43,16 @@ export const CreateAttendeeInitialItemsSection = ({
   const hasRows = table.rows.length > 0;
   const hasDateSpecificItems = table.rows.some((row) => row.supportsDates);
 
+  const labels: ItemAssignmentTableLabels = {
+    itemColumn: t("attendees.create.itemColumnLabel"),
+    eventColumn: t("attendees.create.eventColumnLabel"),
+    eventColumnSub: t("attendees.create.defaultColumnSub"),
+    itemDateSpecific: t("attendees.create.itemDateSpecific"),
+    showDayTooltip: t("attendees.create.showDayTooltip"),
+    eventDateTooltip: t("attendees.create.eventDateTooltip"),
+    cellUnavailable: t("attendees.create.cellUnavailable"),
+  };
+
   return (
     <section className="w-full min-w-0">
       <BlockHeader
@@ -53,10 +67,20 @@ export const CreateAttendeeInitialItemsSection = ({
       ) : null}
       <Surface>
         {hasRows ? (
-          <InitialItemsQuantityTable
+          <ItemAssignmentQuantityTable
             table={table}
-            disabled={disabled}
-            onChangeQuantity={onChangeQuantity}
+            labels={labels}
+            renderCell={({ cell, row, columnLabel }) => (
+              <QuantityInputCell
+                value={cell.value}
+                itemName={row.name}
+                columnLabel={columnLabel}
+                disabled={disabled}
+                onChange={(quantity) =>
+                  onChangeQuantity(row.itemId, cell.columnKey, quantity)
+                }
+              />
+            )}
           />
         ) : null}
       </Surface>

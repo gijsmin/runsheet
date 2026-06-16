@@ -2285,7 +2285,7 @@ Confirm:
 - No horizontal scroll at 320px.
 
 - [ ] **Step 7: Fix any deltas as you find them.** Don't move on with unresolved visual deltas. Common gotchas:
-- `bg-surface-2` vs the design's `--surface-2 #FAFAFB` — verify the token resolves correctly.
+- `bg-surface-2` vs the design's `--surface-2 #fcfcfd` — verify the token resolves correctly.
 - `border-border-1` vs the design's `--border-1` — should be the row-divider variant.
 - `text-text-3` vs `text-muted-foreground` — use `text-text-3` for the tertiary tier (helpers, hints, chip labels) because v2.5 has a 4-tier text scale shadcn doesn't cover.
 

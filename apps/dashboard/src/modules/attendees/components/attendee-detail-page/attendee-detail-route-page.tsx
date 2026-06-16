@@ -9,7 +9,10 @@ import { useAttendeeNoteAction } from "@/modules/attendees/api/use-attendee-note
 import { useAttendeeRelatedActions } from "@/modules/attendees/api/use-attendee-related-actions";
 import { AssignItemDialog } from "@/modules/attendees/components/assigned-items/assign-item-dialog";
 import { AddRelatedDialog } from "@/modules/attendees/components/attendee-related-section/add-related-dialog";
-import { toAssignableItemOption } from "@/modules/attendees/lib/assigned-items-display";
+import {
+  toAssignableItemOption,
+  toEventDateOptions,
+} from "@/modules/attendees/lib/assigned-items-display";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
   ALL_GUESTLISTS_SLUG,
@@ -109,6 +112,12 @@ export const AttendeeDetailRoutePage = ({
         ]),
       ),
     [itemsResult.data?.eventBySlug?.items, event.timezone],
+  );
+  // Event dates as Items-tab matrix columns; the matrix filters these to the
+  // attendee's attended ids (the builder drops unselected dates).
+  const eventDateOptions = useMemo(
+    () => toEventDateOptions(event.dates, event.timezone),
+    [event.dates, event.timezone],
   );
 
   // Detail-surface actions (assign item, related add/edit/remove, create note).
@@ -278,6 +287,9 @@ export const AttendeeDetailRoutePage = ({
         onRequestMenu={() => setOpenMobile(true)}
         editing={editing}
         itemEditing={itemEditing}
+        items={assignAction.eligibleItems}
+        eventDateOptions={eventDateOptions}
+        eventDateIds={edit?.eventDateIds ?? EMPTY_EVENT_DATE_IDS}
         assigning={assigning}
         relatedEditing={relatedEditing}
         notesEditing={notesEditing}

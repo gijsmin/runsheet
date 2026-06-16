@@ -10,7 +10,7 @@ import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-typ
 import {
   cellKey,
   DEFAULT_COLUMN_KEY,
-} from "@/modules/attendees/lib/create-attendee-items-table";
+} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 

@@ -23,24 +23,33 @@ import {
   Trash2Icon,
   UserPlusIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityCompactList } from "@/modules/activity/components/activity-compact-list";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
-import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+import type {
+  AssignableItemOption,
+  EventDateOption,
+} from "@/modules/attendees/lib/assigned-items-types";
 import {
   itemsCountLabel,
   unitsCountLabel,
 } from "@/modules/attendees/lib/attendee-detail-item-counts";
 import {
-  type AttendeeItemFilter,
-  EMPTY_ATTENDEE_ITEM_FILTER,
-  filterAssignedItemGroups,
-  getAssignedItemFilterOptions,
-  hasActiveItemFilters,
-  ITEMS_FILTER_TYPE_THRESHOLD,
-} from "@/modules/attendees/lib/attendee-detail-item-filters";
-import { summarizeAttendeeDetailItems } from "@/modules/attendees/lib/attendee-detail-items";
+  buildDetailBaseline,
+  detailCellSource,
+  mergeAssignableItemRows,
+  planMatrixSave,
+} from "@/modules/attendees/lib/item-assignment/detail-item-assignment";
+import { AllocationCell } from "@/modules/attendees/components/item-assignment/item-assignment-cells";
+import {
+  ItemAssignmentQuantityTable,
+  type ItemAssignmentTableLabels,
+} from "@/modules/attendees/components/item-assignment/item-assignment-table";
+import {
+  buildItemAssignmentTable,
+  cellKey,
+} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import {
   hasMoreHistory,
   hasMoreNotes,
@@ -66,21 +75,12 @@ import type {
   LifecycleTone,
   Note,
 } from "./attendee-detail-view-model";
-import { AttendeeItemsFilterBar } from "./attendee-items-filter-bar";
-import { AttendeeItemsGroupedList } from "./attendee-items-grouped-list";
+import { AttendeeItemsMatrixRowMenu } from "./attendee-items-matrix-row-menu";
 import { AttendeeOverviewAssignedGroups } from "./attendee-overview-assigned-groups";
 import { EditableDetailRow } from "./editable-detail-row";
 
 /** The attendee feed is already scoped, so actor→member links are unused. */
 const EMPTY_ACTOR_OPTIONS = new Map();
-
-/**
- * The grouped Items tab edits one date per row, so the in-row "Add date(s)"
- * affordance is suppressed (adding an item to a date lives in the Assign item
- * dialog) by handing rows an empty per-item date-options map.
- */
-const EMPTY_ITEM_DATE_OPTIONS: ReadonlyMap<string, readonly EventDateOption[]> =
-  new Map();
 
 const STATUS_DOT: Record<LifecycleTone, string> = {
   pending: "bg-status-yellow",
@@ -617,46 +617,154 @@ export const AttendeeDetailOverviewPanel = ({
   </div>
 );
 
+/**
+ * Items tab: the shared item × date quantity matrix. Rows are every item the
+ * attendee can be assigned (plus any already-assigned item missing from the
+ * eligible catalog, e.g. for a read-only viewer); columns are the EVENT (no-date)
+ * column + the attendee's event dates. Editing a cell stages a quantity locally;
+ * one Save persists every diff through the existing allocation orchestration, and
+ * Cancel discards. Cells carry a subtle live-status dot; the per-row menu
+ * approves/declines/revokes/removes the whole item. Read-only viewers (no
+ * `item.assign`) get the same grid with disabled inputs and no Save bar.
+ */
 export const AttendeeDetailItemsPanel = ({
   data,
-  assigning,
+  items,
+  eventDateOptions,
+  eventDateIds,
   itemEditing,
 }: {
   data: AttendeeDetailData;
-  assigning?: AttendeeDetailAssigning | undefined;
+  /** All items the attendee can be assigned (the eligible catalog) — the matrix rows. */
+  items: readonly AssignableItemOption[];
+  /** Event dates as selector options; the matrix filters these to `eventDateIds`. */
+  eventDateOptions: readonly EventDateOption[];
+  /** The attendee's attended event date ids — the matrix's date columns. */
+  eventDateIds: readonly string[];
   itemEditing?: AttendeeDetailItemEditing | undefined;
 }) => {
   const t = useTranslation();
-  const [filter, setFilter] = useState<AttendeeItemFilter>(
-    EMPTY_ATTENDEE_ITEM_FILTER,
+  const [staged, setStaged] = useState<ReadonlyMap<string, number>>(new Map());
+  const [saving, setSaving] = useState(false);
+
+  const groups = data.assignedItems;
+  const baseline = useMemo(() => buildDetailBaseline(groups), [groups]);
+  const rows = useMemo(
+    () => mergeAssignableItemRows(items, groups),
+    [items, groups],
   );
-  const options = useMemo(
-    () => getAssignedItemFilterOptions(data.assignedItems),
-    [data.assignedItems],
-  );
-  const filtered = useMemo(
-    () => filterAssignedItemGroups(data.assignedItems, filter),
-    [data.assignedItems, filter],
-  );
-  const summary = useMemo(
-    () => summarizeAttendeeDetailItems(filtered),
-    [filtered],
-  );
-  // Grouped rows edit one date each, so drop the in-row Add-date options.
-  const groupedItemEditing = useMemo<AttendeeDetailItemEditing | undefined>(
+
+  // Reset staged edits whenever server truth changes (a save refetch, or an
+  // external change), so stale local values never mask the new baseline.
+  const baselineSignature = useMemo(
     () =>
-      itemEditing
-        ? { ...itemEditing, itemDateOptionsByItemId: EMPTY_ITEM_DATE_OPTIONS }
-        : undefined,
-    [itemEditing],
+      groups
+        .map((group) =>
+          group.allocations
+            .map((alloc) => `${alloc.allocationKey}:${alloc.count}`)
+            .join("|"),
+        )
+        .join(";"),
+    [groups],
   );
-  const noItems = data.assignedItems.length === 0;
-  const showAssign = !assigning || assigning.canAssign;
-  // The search + selects are noise for short lists; only show them once the
-  // distinct item-type count crosses the threshold (the list scans fine below).
-  const showFilterBar = data.assignedItems.length > ITEMS_FILTER_TYPE_THRESHOLD;
-  const filtersActive = hasActiveItemFilters(filter);
-  const clearFilters = () => setFilter(EMPTY_ATTENDEE_ITEM_FILTER);
+  const lastSignature = useRef(baselineSignature);
+  useEffect(() => {
+    if (lastSignature.current !== baselineSignature) {
+      lastSignature.current = baselineSignature;
+      setStaged(new Map());
+    }
+  }, [baselineSignature]);
+
+  const table = useMemo(
+    () =>
+      buildItemAssignmentTable({
+        items: rows,
+        selectedDateIds: eventDateIds,
+        eventDateOptions,
+        source: detailCellSource(baseline, staged),
+      }),
+    [rows, eventDateIds, eventDateOptions, baseline, staged],
+  );
+
+  const canManage = itemEditing?.canManage ?? false;
+  const dirty = staged.size > 0;
+  const cellsDisabled = saving || !canManage;
+
+  const stageCell = useCallback(
+    (itemId: string, columnKey: string, quantity: number) =>
+      setStaged((prev) => {
+        const next = new Map(prev);
+        const key = cellKey(itemId, columnKey);
+        // Keep only true diffs: a value back at its baseline stops being dirty
+        // (an explicit 0 over a positive baseline stays — that's a removal).
+        if (quantity === (baseline.baselineByCell.get(key) ?? 0))
+          next.delete(key);
+        else next.set(key, quantity);
+        return next;
+      }),
+    [baseline],
+  );
+
+  const cancel = useCallback(() => setStaged(new Map()), []);
+
+  const save = useCallback(async () => {
+    if (!itemEditing || staged.size === 0 || saving) return;
+    const plans = planMatrixSave({
+      staged,
+      groups,
+      itemsById: new Map(rows.map((item) => [item.id, item])),
+      eventDateOptionsById: new Map(
+        eventDateOptions.map((date) => [date.id, date]),
+      ),
+    });
+    setSaving(true);
+    let ok = true;
+    for (const plan of plans) {
+      ok =
+        (await itemEditing.onSaveAllocations(plan.group, plan.desiredByKey)) &&
+        ok;
+    }
+    setSaving(false);
+    // Clear only on full success; a failed item keeps its staged edits (the
+    // succeeded items' cells are no longer dirty once the refetch updates the baseline).
+    if (ok) setStaged(new Map());
+  }, [itemEditing, staged, saving, groups, rows, eventDateOptions]);
+
+  const groupByItemId = useMemo(
+    () => new Map(groups.map((group) => [group.itemId, group])),
+    [groups],
+  );
+
+  const labels: ItemAssignmentTableLabels = {
+    itemColumn: t("attendees.create.itemColumnLabel"),
+    eventColumn: t("attendees.create.eventColumnLabel"),
+    eventColumnSub: t("attendees.create.defaultColumnSub"),
+    itemDateSpecific: t("attendees.create.itemDateSpecific"),
+    showDayTooltip: t("attendees.create.showDayTooltip"),
+    eventDateTooltip: t("attendees.create.eventDateTooltip"),
+    cellUnavailable: t("attendees.create.cellUnavailable"),
+  };
+  const statusLabels = {
+    pending: t("attendees.items.status.pending"),
+    approved: t("attendees.items.status.approved"),
+    mixed: t("attendees.items.status.mixed"),
+  };
+
+  const summary = data.assignedItemsSummary;
+  const itemsLabel = itemsCountLabel(summary.items);
+  const unitsLabel = unitsCountLabel(summary.total);
+  const summaryLine = `${t(itemsLabel.key, itemsLabel.params)} · ${t(
+    unitsLabel.key,
+    unitsLabel.params,
+  )} · ${t("attendees.detail.page.itemsSummary", {
+    approved: summary.approved,
+    pending: summary.pending,
+  })}`;
+
+  const emptyLabel =
+    canManage && items.length === 0
+      ? t("attendees.items.noEligibleItems")
+      : t("attendees.detail.page.itemsEmpty");
 
   return (
     <div className="mt-6">
@@ -664,55 +772,79 @@ export const AttendeeDetailItemsPanel = ({
         <BlockHeader
           title={t("attendees.items.sectionTitle")}
           // Distinct item types, not unit copies — see itemsCountLabel.
-          count={data.assignedItemsSummary.items || undefined}
+          count={summary.items || undefined}
+          // Assigning is now in-cell, so the header carries Save/Cancel instead of
+          // an "Assign item" button (the Overview tab keeps its quick dialog).
           action={
-            noItems || !showAssign ? undefined : (
-              <AssignItemButton onAssign={assigning?.onAssign} />
-            )
+            canManage && dirty ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={saving}
+                  onClick={cancel}
+                >
+                  {t("attendees.items.cancel")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => void save()}
+                >
+                  {t("attendees.items.saveChanges")}
+                </Button>
+              </div>
+            ) : undefined
           }
         />
-        {noItems ? (
-          <EmptyState
-            label={t("attendees.detail.page.itemsEmpty")}
-            actionLabel={t("attendees.items.assignItem")}
-            onAction={showAssign ? assigning?.onAssign : undefined}
-          />
+        {table.rows.length === 0 ? (
+          <Surface>
+            <div className="px-3.5 py-6 text-center text-text-3 text-xs">
+              {emptyLabel}
+            </div>
+          </Surface>
         ) : (
           <>
-            {showFilterBar ? (
-              <AttendeeItemsFilterBar
-                filter={filter}
-                options={options}
-                onChange={setFilter}
-                onClear={filtersActive ? clearFilters : undefined}
-              />
+            {summary.total > 0 ? (
+              <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
+                {summaryLine}
+              </div>
             ) : null}
-            {filtered.length === 0 ? (
-              <Surface>
-                <div className="px-3.5 py-6 text-center text-text-3 text-xs">
-                  {t("attendees.detail.page.itemsFilterEmpty")}
-                </div>
-              </Surface>
-            ) : (
-              <>
-                <div className="px-0.5 pb-3 text-text-3 text-xxs tabular-nums">
-                  {`${t(
-                    itemsCountLabel(summary.items).key,
-                    itemsCountLabel(summary.items).params,
-                  )} · ${t(
-                    unitsCountLabel(summary.total).key,
-                    unitsCountLabel(summary.total).params,
-                  )} · ${t("attendees.detail.page.itemsSummary", {
-                    approved: summary.approved,
-                    pending: summary.pending,
-                  })}`}
-                </div>
-                <AttendeeItemsGroupedList
-                  groups={filtered}
-                  itemEditing={groupedItemEditing}
-                />
-              </>
-            )}
+            <Surface>
+              <ItemAssignmentQuantityTable
+                table={table}
+                labels={labels}
+                renderRowAccessory={
+                  itemEditing
+                    ? (row) => {
+                        const group = groupByItemId.get(row.itemId);
+                        return group ? (
+                          <AttendeeItemsMatrixRowMenu
+                            group={group}
+                            editing={itemEditing}
+                          />
+                        ) : null;
+                      }
+                    : undefined
+                }
+                renderCell={({ cell, row, columnLabel }) => (
+                  <AllocationCell
+                    value={cell.value}
+                    status={cell.status ?? "none"}
+                    dirty={staged.has(cellKey(row.itemId, cell.columnKey))}
+                    disabled={cellsDisabled}
+                    itemName={row.name}
+                    columnLabel={columnLabel}
+                    statusLabels={statusLabels}
+                    onChange={(quantity) =>
+                      stageCell(row.itemId, cell.columnKey, quantity)
+                    }
+                  />
+                )}
+              />
+            </Surface>
           </>
         )}
       </section>

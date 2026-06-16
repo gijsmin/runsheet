@@ -22,7 +22,7 @@ Every shadcn primitive in `src/components/ui/` reads shadcn's canonical variable
 | `--card`, `--popover` | v2.5 `--surface` `#FFFFFF` | Linear surface-1 `#08090C` |
 | `--primary` | v2.5 `--brand` `#4F5BC4` | Linear primary darkened for WCAG AA on light app surfaces |
 | `--secondary` | v2.5 `--surface-3` `#F7F7F8` | Linear surface-2 `#0E1117` |
-| `--muted` | v2.5 `--surface-2` `#FAFAFB` | Linear surface-2 `#0E1117` |
+| `--muted` | v2.5 `--surface-2` `#fcfcfd` | Linear surface-2 `#0E1117` |
 | `--muted-foreground` | v2.5 `--text-2` `#5E5E5E` | Linear ink-subtle `#8A8F98` |
 | `--accent` | v2.5 `--brand-soft` `#EBECFB` | Linear surface-3 `#16191F` |
 | `--destructive` | v2.5 `--s-red` `#EB5757` | same `#EB5757` |

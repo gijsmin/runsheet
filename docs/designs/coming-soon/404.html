@@ -1,135 +1,201 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
-<title>Page not found — Runsheet</title>
-<meta name="description" content="The page you're looking for isn't on the guestlist. Head back to Runsheet." />
-<meta name="theme-color" content="#5B5BD6" />
-<meta name="robots" content="noindex, follow" />
+  <title>Page not found — Runsheet</title>
+  <meta name="description" content="The page you're looking for isn't on the guestlist. Head back to Runsheet." />
+  <meta name="theme-color" content="#5B5BD6" />
+  <meta name="robots" content="noindex, follow" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0F'/%3E%3Cg stroke='%235B5BD6' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 11h14'/%3E%3Cpath d='M9 16h10'/%3E%3Cpath d='M9 21h6'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0F'/%3E%3Cg stroke='%235B5BD6' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 11h14'/%3E%3Cpath d='M9 16h10'/%3E%3Cpath d='M9 21h6'/%3E%3C/g%3E%3C/svg%3E" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          ink:    '#0B0B0F',
-          paper:  '#F6F6F7',
-          accent: {
-            DEFAULT: '#5B5BD6',
-            hover:   '#4F4FC9',
-            soft:    '#ECECFB',
-            softer:  '#E0E0F8',
-            fg:      '#4242AE',
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#0B0B0F',
+            paper: '#F6F6F7',
+            accent: {
+              DEFAULT: '#5B5BD6',
+              hover: '#4F4FC9',
+              soft: '#ECECFB',
+              softer: '#E0E0F8',
+              fg: '#4242AE',
+            },
+            ok: { DEFAULT: '#15824B', soft: '#E5F5EC', border: '#B7E2C7' },
+            warn: { DEFAULT: '#B26A00', soft: '#FBF1DE', border: '#ECCB95' },
+            bad: { DEFAULT: '#B42318', soft: '#FCEDEA', border: '#F3C7BF' },
           },
-          ok:   { DEFAULT: '#15824B', soft: '#E5F5EC', border: '#B7E2C7' },
-          warn: { DEFAULT: '#B26A00', soft: '#FBF1DE', border: '#ECCB95' },
-          bad:  { DEFAULT: '#B42318', soft: '#FCEDEA', border: '#F3C7BF' },
-        },
-        fontFamily: {
-          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-          mono: ['"JetBrains Mono"', 'ui-monospace', 'SF Mono', 'monospace'],
-        },
-        boxShadow: {
-          hair:  '0 1px 2px rgba(16,24,40,0.04)',
-          soft:  '0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.04)',
-          card:  '0 4px 10px -2px rgba(16,24,40,0.08), 0 2px 4px -2px rgba(16,24,40,0.05)',
-          lift:  '0 14px 28px -10px rgba(16,24,40,0.14), 0 6px 12px -6px rgba(16,24,40,0.06)',
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SF Mono', 'monospace'],
+          },
+          boxShadow: {
+            hair: '0 1px 2px rgba(16,24,40,0.04)',
+            soft: '0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.04)',
+            card: '0 4px 10px -2px rgba(16,24,40,0.08), 0 2px 4px -2px rgba(16,24,40,0.05)',
+            lift: '0 14px 28px -10px rgba(16,24,40,0.14), 0 6px 12px -6px rgba(16,24,40,0.06)',
+          },
         },
       },
-    },
-  };
-</script>
+    };
+  </script>
 
-<style>
-  :root { --ring: rgba(91,91,214,0.20); }
-  html { -webkit-text-size-adjust: 100%; }
-  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; letter-spacing: -0.006em; }
-  ::selection { background: #ECECFB; color: #4242AE; }
-  .label { font-family: 'JetBrains Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; }
-  :focus-visible { outline: 0; box-shadow: 0 0 0 4px var(--ring); border-radius: 8px; }
+  <style>
+    :root {
+      --ring: rgba(91, 91, 214, 0.20);
+    }
 
-  .pulse { animation: pulse 2.4s ease-out infinite; }
-  @keyframes pulse {
-    0%   { box-shadow: 0 0 0 0 rgba(91,91,214,0.40); }
-    70%  { box-shadow: 0 0 0 7px rgba(91,91,214,0); }
-    100% { box-shadow: 0 0 0 0 rgba(91,91,214,0); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .pulse { animation: none; }
-  }
-</style>
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.006em;
+    }
+
+    ::selection {
+      background: #ECECFB;
+      color: #4242AE;
+    }
+
+    .label {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    :focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 4px var(--ring);
+      border-radius: 8px;
+    }
+
+    .pulse {
+      animation: pulse 2.4s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(91, 91, 214, 0.40);
+      }
+
+      70% {
+        box-shadow: 0 0 0 7px rgba(91, 91, 214, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(91, 91, 214, 0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse {
+        animation: none;
+      }
+    }
+  </style>
 </head>
 
 <body class="flex min-h-screen flex-col bg-paper text-ink font-sans antialiased">
 
-<!-- ═══════════════ Header ═══════════════ -->
-<header class="border-b border-black/[0.06] bg-paper/80 backdrop-blur-md backdrop-saturate-150">
-  <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-8">
-    <a href="/" class="flex items-center gap-2.5" aria-label="Runsheet home">
-      <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-        <svg viewBox="0 0 24 24" class="h-[15px] w-[15px]" fill="none" stroke="#5B5BD6" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12"/><path d="M6 12h8.5"/><path d="M6 16h5"/></svg>
-      </span>
-      <span class="text-[17px] font-semibold tracking-tight">Runsheet</span>
-    </a>
-    <span class="label inline-flex items-center gap-1.5 rounded-full border border-accent-softer bg-accent-soft px-2.5 py-1 text-[10px] font-medium text-accent-fg">
-      <span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Coming soon
-    </span>
-    <span class="flex-1"></span>
-    <a href="/" class="inline-flex h-9 items-center justify-center rounded-lg border border-black/[0.14] bg-white px-4 text-[14px] font-medium shadow-hair transition hover:border-black/25 hover:bg-paper">Back to home</a>
-  </div>
-</header>
-
-<!-- ═══════════════ 404 ═══════════════ -->
-<main class="relative flex flex-1 items-center overflow-hidden">
-  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px]"
-       style="background: radial-gradient(56% 54% at 50% -4%, rgba(91,91,214,0.13), rgba(91,91,214,0) 70%), linear-gradient(180deg,#FAFAFB 0%, #F6F6F7 60%);"></div>
-
-  <div class="mx-auto w-full max-w-2xl px-5 py-20 text-center sm:px-8">
-    <span class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">
-      Error 404
-    </span>
-
-    <h1 class="mt-6 font-mono text-[clamp(72px,16vw,140px)] font-semibold leading-none tracking-[-0.04em] text-ink">404</h1>
-
-    <h2 class="mt-5 text-balance text-[clamp(24px,4vw,34px)] font-semibold leading-[1.1] tracking-[-0.024em]">This page isn't on the guestlist.</h2>
-    <p class="mx-auto mt-4 max-w-md text-pretty text-[16px] leading-relaxed text-ink/60">The link may be broken or the page may have moved. Let's get you back to a place that checks out.</p>
-
-    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-      <a href="/" class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(66,66,174,0.30)] transition hover:bg-accent-hover">
-        Back to home
-        <svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <!-- ═══════════════ Header ═══════════════ -->
+  <header class="border-b border-black/[0.06] bg-paper/80 backdrop-blur-md backdrop-saturate-150">
+    <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-8">
+      <a href="/" class="flex items-center gap-2.5" aria-label="Runsheet home">
+        <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+          <svg viewBox="0 0 24 24" class="h-[15px] w-[15px]" fill="none" stroke="#5B5BD6" stroke-width="2.2"
+            stroke-linecap="round" aria-hidden="true">
+            <path d="M6 8h12" />
+            <path d="M6 12h8.5" />
+            <path d="M6 16h5" />
+          </svg>
+        </span>
+        <span class="text-[17px] font-semibold tracking-tight">Runsheet</span>
       </a>
-      <a href="/#notify" class="inline-flex h-12 items-center justify-center rounded-xl border border-black/[0.14] bg-white px-5 text-[15px] font-medium shadow-hair transition hover:border-black/25 hover:bg-paper">Get early access</a>
+      <span
+        class="label inline-flex items-center gap-1.5 rounded-full border border-accent-softer bg-accent-soft px-2.5 py-1 text-[10px] font-medium text-accent-fg">
+        <span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Coming soon
+      </span>
+      <span class="flex-1"></span>
+      <a href="/"
+        class="inline-flex h-9 items-center justify-center rounded-lg border border-black/[0.14] bg-white px-4 text-[14px] font-medium shadow-hair transition hover:border-black/25 hover:bg-paper">Back
+        to home</a>
+    </div>
+  </header>
+
+  <!-- ═══════════════ 404 ═══════════════ -->
+  <main class="relative flex flex-1 items-center overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px]"
+      style="background: radial-gradient(56% 54% at 50% -4%, rgba(91,91,214,0.13), rgba(91,91,214,0) 70%), linear-gradient(180deg,#fcfcfd 0%, #F6F6F7 60%);">
     </div>
 
-    <div class="mx-auto mt-12 max-w-sm border-t border-black/[0.06] pt-6">
-      <p class="label text-[10.5px] text-ink/45">Status</p>
-      <p class="mt-2 inline-flex items-center gap-2 font-mono text-[13px] text-ink/60">
-        <span class="h-1.5 w-1.5 rounded-full bg-warn shadow-[0_0_0_3px_rgba(178,106,0,0.16)]" aria-hidden="true"></span>
-        No matching record found
-      </p>
-    </div>
-  </div>
-</main>
+    <div class="mx-auto w-full max-w-2xl px-5 py-20 text-center sm:px-8">
+      <span
+        class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">
+        Error 404
+      </span>
 
-<!-- ═══════════════ Footer ═══════════════ -->
-<footer class="border-t border-black/[0.06] bg-white">
-  <div class="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-    <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-[12.5px] tracking-[0.02em] text-ink/60">
-      <span>© 2026 Runsheet. All rights reserved.</span>
-      <span class="inline-flex items-center gap-2 text-ink/55"><span class="h-1.5 w-1.5 rounded-full bg-ok shadow-[0_0_0_3px_rgba(21,130,75,0.18)]" aria-hidden="true"></span>Launching soon</span>
+      <h1 class="mt-6 font-mono text-[clamp(72px,16vw,140px)] font-semibold leading-none tracking-[-0.04em] text-ink">
+        404</h1>
+
+      <h2 class="mt-5 text-balance text-[clamp(24px,4vw,34px)] font-semibold leading-[1.1] tracking-[-0.024em]">This
+        page isn't on the guestlist.</h2>
+      <p class="mx-auto mt-4 max-w-md text-pretty text-[16px] leading-relaxed text-ink/60">The link may be broken or the
+        page may have moved. Let's get you back to a place that checks out.</p>
+
+      <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <a href="/"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(66,66,174,0.30)] transition hover:bg-accent-hover">
+          Back to home
+          <svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" aria-hidden="true">
+            <path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </a>
+        <a href="/#notify"
+          class="inline-flex h-12 items-center justify-center rounded-xl border border-black/[0.14] bg-white px-5 text-[15px] font-medium shadow-hair transition hover:border-black/25 hover:bg-paper">Get
+          early access</a>
+      </div>
+
+      <div class="mx-auto mt-12 max-w-sm border-t border-black/[0.06] pt-6">
+        <p class="label text-[10.5px] text-ink/45">Status</p>
+        <p class="mt-2 inline-flex items-center gap-2 font-mono text-[13px] text-ink/60">
+          <span class="h-1.5 w-1.5 rounded-full bg-warn shadow-[0_0_0_3px_rgba(178,106,0,0.16)]"
+            aria-hidden="true"></span>
+          No matching record found
+        </p>
+      </div>
     </div>
-  </div>
-</footer>
+  </main>
+
+  <!-- ═══════════════ Footer ═══════════════ -->
+  <footer class="border-t border-black/[0.06] bg-white">
+    <div class="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 font-mono text-[12.5px] tracking-[0.02em] text-ink/60">
+        <span>© 2026 Runsheet. All rights reserved.</span>
+        <span class="inline-flex items-center gap-2 text-ink/55"><span
+            class="h-1.5 w-1.5 rounded-full bg-ok shadow-[0_0_0_3px_rgba(21,130,75,0.18)]"
+            aria-hidden="true"></span>Launching soon</span>
+      </div>
+    </div>
+  </footer>
 
 </body>
+
 </html>

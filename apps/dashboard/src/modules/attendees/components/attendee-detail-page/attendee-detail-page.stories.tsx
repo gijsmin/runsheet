@@ -129,6 +129,30 @@ const buildGroup = (over: {
   };
 };
 
+/**
+ * Items-tab matrix props derived from a sample's allocations: the event-date
+ * columns (the attendee's attended dates) + their ids. Rows come from the
+ * assigned items themselves (the panel synthesizes them), so a story only needs
+ * to declare which dates are columns.
+ */
+const matrixArgs = (groups: readonly AssignedItemGroup[]) => {
+  const byId = new Map<string, EventDateOption>();
+  for (const group of groups)
+    for (const alloc of group.allocations)
+      if (alloc.eventDateId && !byId.has(alloc.eventDateId))
+        byId.set(alloc.eventDateId, {
+          id: alloc.eventDateId,
+          label: alloc.eventDateLabel ?? alloc.eventDateId,
+          weekday: null,
+          dayLabel: alloc.eventDateLabel,
+          isShowDay: alloc.eventDateIsShowDay,
+        });
+  return {
+    eventDateOptions: [...byId.values()],
+    eventDateIds: [...byId.keys()],
+  };
+};
+
 // GST-91: Drink Tokens collapses to ONE parent row with two date chips
 // ([11× Show Day 1] [10× Show Day 2]); 7 parent groups exceed the overview cap.
 const MANY_ITEMS: AssignedItemGroup[] = [
@@ -855,21 +879,21 @@ export const Tablet: Story = {
   },
 };
 
-/** Items tab — grouped by date (date groups + General) with the summary line. */
+/** Items tab — the item × date quantity matrix with the summary line. */
 export const ItemsTab: Story = {
-  args: { defaultTab: "items" },
+  args: {
+    defaultTab: "items",
+    ...matrixArgs(ATTENDEE_DETAIL_SAMPLE.assignedItems),
+  },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText(/4 items · 8 units · 6 approved · 2 pending/),
     ).toBeVisible();
-    // Grouped by the date each item applies to + a trailing General group.
+    // EVENT (No date) column + a date column header; each item is one row.
+    await expect(canvas.getByText("No date")).toBeVisible();
     await expect(canvas.getByText("Show Day 1")).toBeVisible();
-    await expect(canvas.getByText("General")).toBeVisible();
-    // Meal voucher applies to both show days → one row per date (quantity prefixed).
-    await expect(canvas.getAllByText("2× Meal voucher").length).toBe(2);
-    // Only 4 item types → the filter bar stays hidden (a short list scans fine).
-    await expect(canvas.queryByText("All statuses")).toBeNull();
+    await expect(canvas.getByText("Meal voucher")).toBeVisible();
   },
 };
 
@@ -897,19 +921,22 @@ export const ManyItems: Story = {
   },
 };
 
-/** ManyItems on the Items tab: grouped by date + summary line + filter bar. */
+/** ManyItems on the Items tab: the matrix with many date columns + summary line. */
 export const ManyItemsTab: Story = {
-  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    defaultTab: "items",
+    ...matrixArgs(MANY_ITEMS_SAMPLE.assignedItems),
+  },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText(/7 items · 33 units · 32 approved · 1 pending/),
     ).toBeVisible();
-    // Drink Tokens spans two show days → one row per date, quantity prefixed.
-    await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
-    await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
-    // Non-date-specific items land in the trailing General group.
-    await expect(canvas.getByText("General")).toBeVisible();
+    // Each item is a single row (Drink Tokens once, not per date); non-date items
+    // sit on the EVENT (No date) column.
+    await expect(canvas.getByText("Drink Tokens")).toBeVisible();
+    await expect(canvas.getByText("No date")).toBeVisible();
     await expect(canvas.getByText("Crew Shirt")).toBeVisible();
   },
 };
@@ -961,231 +988,37 @@ export const OverviewGroupedMobile: Story = {
 };
 
 /**
- * Editable per-date rows (mock no-op handlers — no live API): each item appears
- * once per date, and expanding a per-date row reveals a single quantity stepper
- * for that date. The More menu carries the per-date lifecycle + both remove
- * scopes (never "Edit quantity"). Editing the stepper stages a draft → Save.
+ * Editable matrix (mock no-op handlers — no live API): typing a quantity into a
+ * cell stages a change and reveals Cancel + Save changes; Save calls the mock and
+ * clears the dirty state.
  */
 export const EditableItems: Story = {
   args: {
     data: MANY_ITEMS_SAMPLE,
     itemEditing: MOCK_ITEM_EDITING,
     defaultTab: "items",
+    ...matrixArgs(MANY_ITEMS_SAMPLE.assignedItems),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // Expanding Drink Tokens on Show Day 1 reveals exactly one stepper (that date).
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand Drink Tokens on Show Day 1",
-      }),
-    );
-    const increaseButtons = await canvas.findAllByRole("button", {
-      name: "Increase quantity",
-    });
-    await expect(increaseButtons).toHaveLength(1);
-    await canvas.findByRole("button", { name: "Done" });
-
-    // The per-date More menu offers both remove scopes (Drink spans two dates),
-    // never "Edit quantity".
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "More actions for Drink Tokens on Show Day 1",
-      }),
-    );
-    await screen.findByRole("menuitem", { name: "Remove from this date" });
-    await screen.findByRole("menuitem", { name: "Remove from all dates" });
-    await expect(
-      screen.queryByRole("menuitem", { name: "Edit quantity" }),
-    ).toBeNull();
-    await userEvent.keyboard("{Escape}");
-
-    // Editing the stepper stages a draft → Save; Save calls the mock and collapses.
-    const firstIncrease = increaseButtons[0];
-    if (!firstIncrease) return;
-    await userEvent.click(firstIncrease);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Save changes" }),
-    );
-    await waitFor(async () => {
-      await expect(
-        canvas.queryByRole("button", { name: "Increase quantity" }),
-      ).toBeNull();
-    });
-  },
-};
-
-/** A single-date item's row offers one plain "Remove" — no "Remove from all dates". */
-export const ItemsSingleDateRemove: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    // VIP Wristband applies to a single date → one "Remove", no all-dates scope.
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "More actions for VIP Wristband on Show Day 1",
-      }),
-    );
-    await screen.findByRole("menuitem", { name: "Remove" });
-    await expect(
-      screen.queryByRole("menuitem", { name: "Remove from all dates" }),
-    ).toBeNull();
-  },
-};
-
-/** Expanded per-date row: one stepper for that date (Drink Tokens on Show Day 1). */
-export const ManyItemsExpanded: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand Drink Tokens on Show Day 1",
-      }),
-    );
-    // Per-date row → a single stepper, scoped to that date.
-    const steppers = await canvas.findAllByRole("button", {
-      name: "Increase quantity",
-    });
-    await expect(steppers).toHaveLength(1);
-  },
-};
-
-/**
- * Expanded per-date row on mobile (Items tab): the in-row editor stays full-width
- * + readable. The expandable editor lives on the Items tab.
- */
-export const ManyItemsExpandedMobile: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: MOBILE_VIEWPORT_PARAMETERS,
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand Drink Tokens on Show Day 1",
-      }),
-    );
-    await expect(
-      (await canvas.findAllByRole("button", { name: "Increase quantity" }))
-        .length,
-    ).toBeGreaterThan(0);
-  },
-};
-
-/**
- * Expanded row, clean: the footer offers Done (no Save changes yet) and there is
- * no in-row Add date(s) control — adding an item to a date lives in Assign item.
- */
-export const ExpandedClean: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand Drink Tokens on Show Day 1",
-      }),
-    );
-    await canvas.findByRole("button", { name: "Done" });
-    await expect(
-      canvas.queryByRole("combobox", { name: /Add date/i }),
-    ).toBeNull();
+    // No Save bar until a cell changes.
     await expect(
       canvas.queryByRole("button", { name: "Save changes" }),
     ).toBeNull();
-  },
-};
-
-/**
- * Expanded row, dirty: bumping the date's quantity swaps the footer to Cancel +
- * Save changes (Done is gone).
- */
-export const ExpandedDirty: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand Drink Tokens on Show Day 1",
-      }),
-    );
-    const increases = await canvas.findAllByRole("button", {
-      name: "Increase quantity",
+    // Editing a cell stages a change → Cancel + Save changes appear.
+    const cell = canvas.getByRole("textbox", {
+      name: /Drink Tokens, Show Day 1/,
     });
-    const first = increases[0];
-    if (!first) return;
-    await userEvent.click(first);
-    await canvas.findByRole("button", { name: "Save changes" });
+    await userEvent.type(cell, "9");
     await canvas.findByRole("button", { name: "Cancel" });
-    await expect(canvas.queryByRole("button", { name: "Done" })).toBeNull();
-  },
-};
-
-/**
- * Expanded row, "Will remove": dropping the single copy on this date to 0 keeps
- * the row visible, marked Will remove, until Save persists the removal.
- */
-export const ExpandedWillRemove: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand VIP Wristband on Show Day 1",
-      }),
-    );
-    // VIP Wristband has a single copy on Show Day 1 → one decrement stages removal.
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Decrease quantity" }),
-    );
-    await expect(canvas.getByText("Will remove")).toBeVisible();
-    await canvas.findByRole("button", { name: "Save changes" });
-  },
-};
-
-/** Expanded row, dirty, on mobile (Items tab): the editor + dirty footer stay full-width. */
-export const ExpandedDirtyMobile: Story = {
-  args: {
-    data: MANY_ITEMS_SAMPLE,
-    itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
-  },
-  parameters: MOBILE_VIEWPORT_PARAMETERS,
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Expand Drink Tokens on Show Day 1",
-      }),
-    );
-    const increases = await canvas.findAllByRole("button", {
-      name: "Increase quantity",
+    const save = await canvas.findByRole("button", { name: "Save changes" });
+    // Save persists via the mock → staged clears → the bar disappears.
+    await userEvent.click(save);
+    await waitFor(async () => {
+      await expect(
+        canvas.queryByRole("button", { name: "Save changes" }),
+      ).toBeNull();
     });
-    const first = increases[0];
-    if (!first) return;
-    await userEvent.click(first);
-    await canvas.findByRole("button", { name: "Save changes" });
   },
 };
 
@@ -1705,135 +1538,6 @@ export const OverviewManyRemarks: Story = {
     await expect(
       canvas.getByRole("button", { name: /View full history/i }),
     ).toBeVisible();
-  },
-};
-
-/**
- * Items tab filtering: searching narrows the grouped rows; a no-match search
- * shows the empty filtered state. The Overview is never filtered.
- */
-export const ItemsTabFiltering: Story = {
-  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas, canvasElement }) => {
-    // Select triggers render their labels (Base UI `items` map), never the raw
-    // value ("all") or the "__all__" sentinel.
-    await expect(canvas.getByText("All statuses")).toBeVisible();
-    await expect(canvas.getByText("All categories")).toBeVisible();
-    await expect(canvas.getByText("All dates")).toBeVisible();
-
-    const search = canvas.getByRole("textbox", {
-      name: /search assigned items/i,
-    });
-
-    // Toolbar alignment: the search input and the filter triggers share one
-    // height (both h-8). Loose tolerance to ignore sub-pixel rendering.
-    const trigger = canvasElement.querySelector<HTMLElement>(
-      '[data-slot="select-trigger"]',
-    );
-    await expect(trigger).not.toBeNull();
-    if (trigger) {
-      await expect(
-        Math.abs(
-          search.getBoundingClientRect().height -
-            trigger.getBoundingClientRect().height,
-        ),
-      ).toBeLessThanOrEqual(2);
-    }
-
-    await userEvent.type(search, "drink");
-    await waitFor(async () => {
-      // Drink Tokens spans two show days → quantity-prefixed per-date rows.
-      await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
-      await expect(canvas.queryByText("Crew Shirt")).toBeNull();
-    });
-
-    await userEvent.clear(search);
-    await userEvent.type(search, "zzzzz");
-    await expect(
-      await canvas.findByText("No items match these filters."),
-    ).toBeVisible();
-
-    // Clear filters (shown once a filter is active) restores the full list.
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Clear filters" }),
-    );
-    await waitFor(async () => {
-      await expect(canvas.getByText("Crew Shirt")).toBeVisible();
-      await expect(
-        canvas.queryByText("No items match these filters."),
-      ).toBeNull();
-    });
-  },
-};
-
-/**
- * Items filter bar on mobile: the search input is full-width and the status /
- * category / date filters drop to a compact, horizontally-scrollable chip row
- * underneath (content-sized, not full-width stacked selects) so the list starts
- * higher. 390px CSS width.
- */
-export const ItemsTabFilteringMobile: Story = {
-  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
-  parameters: MOBILE_VIEWPORT_PARAMETERS,
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText("All statuses")).toBeVisible();
-    await expect(canvas.getByText("All categories")).toBeVisible();
-
-    const search = canvas.getByRole("textbox", {
-      name: /search assigned items/i,
-    });
-    const content = canvasElement.querySelector<HTMLElement>(
-      '[data-component="AttendeeDetailContent"]',
-    );
-    await expect(content).not.toBeNull();
-    if (!content) return;
-    const contentWidth = content.getBoundingClientRect().width;
-
-    // The search owns its own row at (near) full content width…
-    await expect(search.getBoundingClientRect().width).toBeGreaterThan(
-      contentWidth * 0.8,
-    );
-    // …while each filter is a compact, content-sized chip (not a full-width
-    // select), so the row stays short and the list starts higher.
-    const trigger = canvasElement.querySelector<HTMLElement>(
-      '[data-slot="select-trigger"]',
-    );
-    await expect(trigger).not.toBeNull();
-    if (!trigger) return;
-    await expect(trigger.getBoundingClientRect().width).toBeLessThan(
-      contentWidth * 0.6,
-    );
-  },
-};
-
-/**
- * Items tab, active filter: choosing a status (Approved) reflects the selection
- * in its trigger and tints it with the shared brand-soft active-filter treatment
- * (the same convention as the workspace multi-select filters).
- */
-export const ItemsTabFilterActive: Story = {
-  args: { data: MANY_ITEMS_SAMPLE, defaultTab: "items" },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvasElement }) => {
-    const statusTrigger = canvasElement.querySelector<HTMLElement>(
-      '[data-slot="select-trigger"][aria-label="Filter by status"]',
-    );
-    await expect(statusTrigger).not.toBeNull();
-    if (!statusTrigger) return;
-    await expect(statusTrigger.textContent).toContain("All statuses");
-
-    await userEvent.click(statusTrigger);
-    // The Select popup portals to the document body → query via `screen`.
-    await userEvent.click(
-      await screen.findByRole("option", { name: "Approved" }),
-    );
-
-    // The trigger now reflects the active selection (no longer "All statuses").
-    await waitFor(async () => {
-      await expect(statusTrigger.textContent).toContain("Approved");
-    });
-    await expect(statusTrigger.textContent).not.toContain("All statuses");
   },
 };
 

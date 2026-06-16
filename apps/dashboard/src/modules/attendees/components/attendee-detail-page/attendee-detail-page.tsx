@@ -1,5 +1,9 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useState } from "react";
+import type {
+  AssignableItemOption,
+  EventDateOption,
+} from "@/modules/attendees/lib/assigned-items-types";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 import type {
   AttendeeDetailAssigning,
@@ -48,7 +52,13 @@ export type AttendeeDetailPageProps = {
   editing?: AttendeeDetailEditing | undefined;
   /** Grouped assigned-item quick-edit context; absent in Storybook → read-only rows. */
   itemEditing?: AttendeeDetailItemEditing | undefined;
-  /** Assign-item dialog affordance; absent in Storybook → inert button. */
+  /** All items the attendee can be assigned — the Items-tab matrix rows. */
+  items?: readonly AssignableItemOption[] | undefined;
+  /** Event dates as selector options for the Items-tab matrix columns. */
+  eventDateOptions?: readonly EventDateOption[] | undefined;
+  /** The attendee's attended event date ids — the matrix's active date columns. */
+  eventDateIds?: readonly string[] | undefined;
+  /** Assign-item dialog affordance (Overview tab quick action); absent in Storybook. */
   assigning?: AttendeeDetailAssigning | undefined;
   /** Related-attendee add/edit/remove context; absent in Storybook → read-only. */
   relatedEditing?: AttendeeDetailRelatedEditing | undefined;
@@ -83,6 +93,9 @@ export const AttendeeDetailPage = ({
   onRequestMenu,
   editing,
   itemEditing,
+  items = [],
+  eventDateOptions = [],
+  eventDateIds = [],
   assigning,
   relatedEditing,
   notesEditing,
@@ -163,7 +176,9 @@ export const AttendeeDetailPage = ({
             {tab === "items" ? (
               <AttendeeDetailItemsPanel
                 data={data}
-                assigning={assigning}
+                items={items}
+                eventDateOptions={eventDateOptions}
+                eventDateIds={eventDateIds}
                 itemEditing={itemEditing}
               />
             ) : null}

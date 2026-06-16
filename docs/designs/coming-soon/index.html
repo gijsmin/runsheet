@@ -1,32 +1,37 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
-<title>Runsheet — Run your whole event's attendee operations in one place</title>
-<meta name="description" content="Runsheet brings events, guestlists, attendees, partners, item allocation, approvals, briefings, and check-in into one workspace — built for events too complex for spreadsheets, forms, and email threads. Launching soon." />
-<meta name="theme-color" content="#5B5BD6" />
-<meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://runsheet.events/" />
+  <title>Runsheet — Run your whole event's attendee operations in one place</title>
+  <meta name="description"
+    content="Runsheet brings events, guestlists, attendees, partners, item allocation, approvals, briefings, and check-in into one workspace — built for events too complex for spreadsheets, forms, and email threads. Launching soon." />
+  <meta name="theme-color" content="#5B5BD6" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://runsheet.events/" />
 
-<!-- Open Graph -->
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="Runsheet" />
-<meta property="og:title" content="Runsheet — Attendee operations for events, in one place" />
-<meta property="og:description" content="Events, guestlists, attendees, partners, items, approvals, briefings, and check-in — one operational source of truth. Launching soon." />
-<meta property="og:url" content="https://runsheet.events/" />
-<meta property="og:image" content="https://runsheet.events/og.png" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Runsheet — Attendee operations for events, in one place" />
-<meta name="twitter:description" content="Events, guestlists, attendees, partners, items, approvals, briefings, and check-in — one operational source of truth. Launching soon." />
-<meta name="twitter:image" content="https://runsheet.events/og.png" />
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Runsheet" />
+  <meta property="og:title" content="Runsheet — Attendee operations for events, in one place" />
+  <meta property="og:description"
+    content="Events, guestlists, attendees, partners, items, approvals, briefings, and check-in — one operational source of truth. Launching soon." />
+  <meta property="og:url" content="https://runsheet.events/" />
+  <meta property="og:image" content="https://runsheet.events/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Runsheet — Attendee operations for events, in one place" />
+  <meta name="twitter:description"
+    content="Events, guestlists, attendees, partners, items, approvals, briefings, and check-in — one operational source of truth. Launching soon." />
+  <meta name="twitter:image" content="https://runsheet.events/og.png" />
 
-<!-- Favicon: inline SVG — three-line run-sheet glyph -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0F'/%3E%3Cg stroke='%235B5BD6' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 11h14'/%3E%3Cpath d='M9 16h10'/%3E%3Cpath d='M9 21h6'/%3E%3C/g%3E%3C/svg%3E" />
+  <!-- Favicon: inline SVG — three-line run-sheet glyph -->
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0F'/%3E%3Cg stroke='%235B5BD6' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 11h14'/%3E%3Cpath d='M9 16h10'/%3E%3Cpath d='M9 21h6'/%3E%3C/g%3E%3C/svg%3E" />
 
-<!-- JSON-LD -->
-<script type="application/ld+json">
+  <!-- JSON-LD -->
+  <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -36,426 +41,676 @@
 }
 </script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          ink:    '#0B0B0F',
-          paper:  '#F6F6F7',
-          accent: {
-            DEFAULT: '#5B5BD6',
-            hover:   '#4F4FC9',
-            soft:    '#ECECFB',
-            softer:  '#E0E0F8',
-            fg:      '#4242AE',
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#0B0B0F',
+            paper: '#F6F6F7',
+            accent: {
+              DEFAULT: '#5B5BD6',
+              hover: '#4F4FC9',
+              soft: '#ECECFB',
+              softer: '#E0E0F8',
+              fg: '#4242AE',
+            },
+            ok: { DEFAULT: '#15824B', soft: '#E5F5EC', border: '#B7E2C7' },
+            warn: { DEFAULT: '#B26A00', soft: '#FBF1DE', border: '#ECCB95' },
+            bad: { DEFAULT: '#B42318', soft: '#FCEDEA', border: '#F3C7BF' },
           },
-          ok:   { DEFAULT: '#15824B', soft: '#E5F5EC', border: '#B7E2C7' },
-          warn: { DEFAULT: '#B26A00', soft: '#FBF1DE', border: '#ECCB95' },
-          bad:  { DEFAULT: '#B42318', soft: '#FCEDEA', border: '#F3C7BF' },
-        },
-        fontFamily: {
-          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-          mono: ['"JetBrains Mono"', 'ui-monospace', 'SF Mono', 'monospace'],
-        },
-        boxShadow: {
-          hair:  '0 1px 2px rgba(16,24,40,0.04)',
-          soft:  '0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.04)',
-          card:  '0 4px 10px -2px rgba(16,24,40,0.08), 0 2px 4px -2px rgba(16,24,40,0.05)',
-          lift:  '0 14px 28px -10px rgba(16,24,40,0.14), 0 6px 12px -6px rgba(16,24,40,0.06)',
-          float: '0 32px 64px -20px rgba(16,24,40,0.22), 0 8px 16px -8px rgba(16,24,40,0.06)',
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SF Mono', 'monospace'],
+          },
+          boxShadow: {
+            hair: '0 1px 2px rgba(16,24,40,0.04)',
+            soft: '0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.04)',
+            card: '0 4px 10px -2px rgba(16,24,40,0.08), 0 2px 4px -2px rgba(16,24,40,0.05)',
+            lift: '0 14px 28px -10px rgba(16,24,40,0.14), 0 6px 12px -6px rgba(16,24,40,0.06)',
+            float: '0 32px 64px -20px rgba(16,24,40,0.22), 0 8px 16px -8px rgba(16,24,40,0.06)',
+          },
         },
       },
-    },
-  };
-</script>
+    };
+  </script>
 
-<style>
-  :root { --ring: rgba(91,91,214,0.20); }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; letter-spacing: -0.006em; }
-  ::selection { background: #ECECFB; color: #4242AE; }
-  .label { font-family: 'JetBrains Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; }
-  :focus-visible { outline: 0; box-shadow: 0 0 0 4px var(--ring); border-radius: 8px; }
+  <style>
+    :root {
+      --ring: rgba(91, 91, 214, 0.20);
+    }
 
-  /* pulse dots */
-  .pulse { animation: pulse 2.4s ease-out infinite; }
-  @keyframes pulse {
-    0%   { box-shadow: 0 0 0 0 rgba(91,91,214,0.40); }
-    70%  { box-shadow: 0 0 0 7px rgba(91,91,214,0); }
-    100% { box-shadow: 0 0 0 0 rgba(91,91,214,0); }
-  }
-  .pulse-ok { animation: pulseok 2.4s ease-out infinite; }
-  @keyframes pulseok {
-    0%   { box-shadow: 0 0 0 0 rgba(21,130,75,0.40); }
-    70%  { box-shadow: 0 0 0 6px rgba(21,130,75,0); }
-    100% { box-shadow: 0 0 0 0 rgba(21,130,75,0); }
-  }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
 
-  /* fade-in on scroll — only when JS active; content visible by default otherwise */
-  .js .fade { opacity: 0; transform: translateY(14px); }
-  .fade.in { opacity: 1; transform: none; transition: opacity .7s cubic-bezier(.22,.61,.36,1), transform .7s cubic-bezier(.22,.61,.36,1); }
+    body {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.006em;
+    }
 
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .pulse, .pulse-ok { animation: none; }
-    .js .fade { opacity: 1; transform: none; }
-  }
-</style>
+    ::selection {
+      background: #ECECFB;
+      color: #4242AE;
+    }
+
+    .label {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    :focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 4px var(--ring);
+      border-radius: 8px;
+    }
+
+    /* pulse dots */
+    .pulse {
+      animation: pulse 2.4s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(91, 91, 214, 0.40);
+      }
+
+      70% {
+        box-shadow: 0 0 0 7px rgba(91, 91, 214, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(91, 91, 214, 0);
+      }
+    }
+
+    .pulse-ok {
+      animation: pulseok 2.4s ease-out infinite;
+    }
+
+    @keyframes pulseok {
+      0% {
+        box-shadow: 0 0 0 0 rgba(21, 130, 75, 0.40);
+      }
+
+      70% {
+        box-shadow: 0 0 0 6px rgba(21, 130, 75, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(21, 130, 75, 0);
+      }
+    }
+
+    /* fade-in on scroll — only when JS active; content visible by default otherwise */
+    .js .fade {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    .fade.in {
+      opacity: 1;
+      transform: none;
+      transition: opacity .7s cubic-bezier(.22, .61, .36, 1), transform .7s cubic-bezier(.22, .61, .36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .pulse,
+      .pulse-ok {
+        animation: none;
+      }
+
+      .js .fade {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
 </head>
 
 <body class="bg-paper text-ink font-sans antialiased">
 
-<!-- ═══════════════ Header ═══════════════ -->
-<header class="sticky top-0 z-50 border-b border-black/[0.06] bg-paper/80 backdrop-blur-md backdrop-saturate-150">
-  <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-8">
-    <a href="#" class="flex items-center gap-2.5" aria-label="Runsheet home">
-      <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-        <svg viewBox="0 0 24 24" class="h-[15px] w-[15px]" fill="none" stroke="#5B5BD6" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12"/><path d="M6 12h8.5"/><path d="M6 16h5"/></svg>
-      </span>
-      <span class="text-[17px] font-semibold tracking-tight">Runsheet</span>
-    </a>
-    <span class="label inline-flex items-center gap-1.5 rounded-full border border-accent-softer bg-accent-soft px-2.5 py-1 text-[10px] font-medium text-accent-fg">
-      <span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Coming soon
-    </span>
-    <span class="flex-1"></span>
-    <a href="#notify" class="inline-flex h-9 items-center justify-center rounded-lg border border-black/[0.14] bg-white px-4 text-[14px] font-medium shadow-hair transition hover:border-black/25 hover:bg-paper">Get early access</a>
-  </div>
-</header>
-
-<main>
-  <!-- ═══════════════ Hero ═══════════════ -->
-  <section class="relative overflow-hidden">
-    <div class="pointer-events-none absolute inset-x-0 -top-px -z-10 h-[620px]"
-         style="background: radial-gradient(56% 54% at 50% -4%, rgba(91,91,214,0.13), rgba(91,91,214,0) 70%), linear-gradient(180deg,#FAFAFB 0%, #F6F6F7 60%);"></div>
-
-    <div class="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
-      <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
-
-        <!-- Copy -->
-        <div class="max-w-xl">
-          <span class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">
-            <span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Launching soon
-          </span>
-          <h1 class="mt-5 text-balance text-[clamp(34px,5.4vw,56px)] font-bold leading-[1.04] tracking-[-0.03em]">
-            Run your whole event's <br class="hidden sm:block" />attendee operations <br class="hidden sm:block" /><span class="text-accent">in one place.</span>
-          </h1>
-          <p class="mt-5 max-w-lg text-pretty text-[clamp(16px,1.7vw,18.5px)] leading-relaxed text-ink/65">
-            Runsheet brings events, guestlists, attendees, partners, item allocation, approvals, briefings, and check-in into one workspace — built for events too complex for spreadsheets, generic forms, email threads, and manual check-in lists.
-          </p>
-
-          <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a href="#notify" class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(66,66,174,0.30)] transition hover:bg-accent-hover">
-              Get early access
-              <svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <p class="max-w-[16rem] text-[13.5px] leading-snug text-ink/60">Start free. Upgrade when your event operations become serious.</p>
-          </div>
-
-          <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-6 text-[13px] text-ink/45">
-            <span class="label mr-1 text-[11px] text-ink/55">Built for</span>
-            <span class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Organizers</span>
-            <span class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Agencies</span>
-            <span class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Venues</span>
-            <span class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Festivals</span>
-          </div>
-        </div>
-
-        <!-- Product mock -->
-        <div class="relative">
-          <div class="overflow-hidden rounded-2xl border border-black/[0.09] bg-white shadow-lift"
-               role="img" aria-label="Runsheet attendees workspace for Summer Open Air 2026: stat tiles for attendees, approved, pending and checked-in; guestlist filter chips; an attendee table with status and check-in columns; and a door check-in progress bar.">
-            <!-- window bar -->
-            <div class="flex h-9 items-center gap-2.5 border-b border-black/[0.06] bg-[#FAFAFB] px-3.5">
-              <span class="flex gap-1.5" aria-hidden="true"><span class="h-2.5 w-2.5 rounded-full bg-black/10"></span><span class="h-2.5 w-2.5 rounded-full bg-black/10"></span><span class="h-2.5 w-2.5 rounded-full bg-black/10"></span></span>
-              <span class="label ml-1 text-[11px] text-ink/40">attendees — Summer Open Air '26</span>
-              <span class="ml-auto inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium text-ok"><span class="h-1.5 w-1.5 rounded-full bg-ok shadow-[0_0_0_3px_rgba(21,130,75,0.16)]" aria-hidden="true"></span>LIVE</span>
-            </div>
-
-            <div class="flex flex-col gap-3.5 p-4">
-              <!-- stat tiles -->
-              <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div class="rounded-lg border border-black/[0.06] bg-[#FAFAFB] p-3">
-                  <div class="label text-[9.5px] text-ink/45">Attendees</div>
-                  <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight">1,284</div>
-                  <div class="mt-0.5 text-[10.5px] text-ink/45">across 6 guestlists</div>
-                </div>
-                <div class="rounded-lg border border-black/[0.06] bg-[#FAFAFB] p-3">
-                  <div class="label flex items-center gap-1.5 text-[9.5px] text-ink/45"><span class="h-1.5 w-1.5 rounded-full bg-ok"></span>Approved</div>
-                  <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight text-ok">1,003</div>
-                  <div class="mt-0.5 text-[10.5px] text-ink/45">78% of attendees</div>
-                </div>
-                <div class="rounded-lg border border-black/[0.06] bg-[#FAFAFB] p-3">
-                  <div class="label flex items-center gap-1.5 text-[9.5px] text-ink/45"><span class="h-1.5 w-1.5 rounded-full bg-warn"></span>Pending</div>
-                  <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight text-warn">237</div>
-                  <div class="mt-0.5 text-[10.5px] text-ink/45">awaiting review</div>
-                </div>
-                <!-- Check-in metric — visually distinct (accent-tinted, with a measured bar) -->
-                <div class="rounded-lg border border-accent-softer bg-accent-soft/60 p-3 ring-1 ring-inset ring-accent/10">
-                  <div class="label text-[9.5px] text-accent-fg/80">Checked in</div>
-                  <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight text-accent-fg">612</div>
-                  <div class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/70" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width:61%"></span></div>
-                  <div class="mt-1 text-[10.5px] text-accent-fg/70">61% of approved</div>
-                </div>
-              </div>
-
-              <!-- guestlist filter chips -->
-              <div class="flex flex-wrap gap-1.5">
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-accent-softer bg-accent-soft px-2.5 text-[11.5px] font-medium text-accent-fg">All <span class="font-mono text-[10px] text-accent-fg/70">1,284</span></span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span class="h-2 w-2 rounded-[3px] bg-[#2A6021]"></span>Crew <span class="font-mono text-[10px] text-ink/45">214</span></span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span class="h-2 w-2 rounded-[3px] bg-[#B26A00]"></span>Artists <span class="font-mono text-[10px] text-ink/45">86</span></span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span class="h-2 w-2 rounded-[3px] bg-[#843764]"></span>VIP <span class="font-mono text-[10px] text-ink/45">142</span></span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span class="h-2 w-2 rounded-[3px] bg-[#2E3D78]"></span>Press <span class="font-mono text-[10px] text-ink/45">48</span></span>
-              </div>
-
-              <!-- attendee table -->
-              <div class="overflow-hidden rounded-lg border border-black/[0.06]">
-                <table class="w-full border-collapse text-[12.5px]">
-                  <thead>
-                    <tr class="bg-[#FAFAFB] text-left">
-                      <th class="label border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45">Attendee</th>
-                      <th class="label hidden border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45 sm:table-cell">Guestlist</th>
-                      <th class="label border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45">Status</th>
-                      <th class="label border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45">Check-in</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5">
-                        <div class="flex items-center gap-2.5">
-                          <span class="grid h-6 w-6 place-items-center rounded-full bg-[#FEE4D6] text-[10px] font-semibold text-[#8A3F12]" aria-hidden="true">MR</span>
-                          <span><span class="font-medium">Mara Reyes</span> <span class="ml-1 font-mono text-[10px] text-ink/40">ART-17</span></span>
-                        </div>
-                      </td>
-                      <td class="hidden border-b border-black/[0.06] px-3 py-2.5 text-ink/60 sm:table-cell">Artists</td>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5"><span class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-ok-border bg-ok-soft px-2 text-[11px] font-medium text-ok"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>Approved</span></td>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5"><span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ok"><svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" aria-hidden="true"><path d="M3 8.5l3 2.8L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Checked in</span></td>
-                    </tr>
-                    <tr>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5">
-                        <div class="flex items-center gap-2.5">
-                          <span class="grid h-6 w-6 place-items-center rounded-full bg-[#E2F3DC] text-[10px] font-semibold text-[#2A6021]" aria-hidden="true">JT</span>
-                          <span><span class="font-medium">Jonah Tate</span> <span class="ml-1 font-mono text-[10px] text-ink/40">CRW-92</span></span>
-                        </div>
-                      </td>
-                      <td class="hidden border-b border-black/[0.06] px-3 py-2.5 text-ink/60 sm:table-cell">Crew</td>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5"><span class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-ok-border bg-ok-soft px-2 text-[11px] font-medium text-ok"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>Approved</span></td>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5"><span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ok"><svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" aria-hidden="true"><path d="M3 8.5l3 2.8L13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Checked in</span></td>
-                    </tr>
-                    <tr>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5">
-                        <div class="flex items-center gap-2.5">
-                          <span class="grid h-6 w-6 place-items-center rounded-full bg-[#DDE4F8] text-[10px] font-semibold text-[#2E3D78]" aria-hidden="true">SL</span>
-                          <span><span class="font-medium">Sofia Lindqvist</span> <span class="ml-1 font-mono text-[10px] text-ink/40">PRS-12</span></span>
-                        </div>
-                      </td>
-                      <td class="hidden border-b border-black/[0.06] px-3 py-2.5 text-ink/60 sm:table-cell">Press</td>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5"><span class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-warn-border bg-warn-soft px-2 text-[11px] font-medium text-warn"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>Pending</span></td>
-                      <td class="border-b border-black/[0.06] px-3 py-2.5 text-ink/30">—</td>
-                    </tr>
-                    <tr>
-                      <td class="px-3 py-2.5">
-                        <div class="flex items-center gap-2.5">
-                          <span class="grid h-6 w-6 place-items-center rounded-full bg-[#F7E1F0] text-[10px] font-semibold text-[#843764]" aria-hidden="true">DO</span>
-                          <span><span class="font-medium">Deon Okoro</span> <span class="ml-1 font-mono text-[10px] text-ink/40">VIP-04</span></span>
-                        </div>
-                      </td>
-                      <td class="hidden px-3 py-2.5 text-ink/60 sm:table-cell">VIP</td>
-                      <td class="px-3 py-2.5"><span class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-bad-border bg-bad-soft px-2 text-[11px] font-medium text-bad"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>Declined</span></td>
-                      <td class="px-3 py-2.5 text-ink/30">—</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- door progress -->
-              <div class="flex items-center gap-3 rounded-lg border border-black/[0.06] bg-[#FAFAFB] px-3.5 py-3">
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between text-[11.5px] text-ink/55"><span>Door check-in progress</span><b class="font-mono font-semibold tracking-tight text-ink">612 / 1,003</b></div>
-                  <div class="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.06]" aria-hidden="true"><span class="block h-full rounded-full bg-ok" style="width:61%"></span></div>
-                </div>
-                <div class="hidden shrink-0 border-l border-black/[0.08] pl-3 text-right sm:block">
-                  <div class="font-mono text-[15px] font-semibold tracking-tight text-ink">+184</div>
-                  <div class="label text-[9px] text-ink/45">last hour</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ Section band ═══════════════ -->
-  <section class="border-y border-black/[0.06] bg-[#F1F1F3]" id="workspace">
-    <div class="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-      <div class="fade max-w-2xl">
-        <span class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">One workspace, end to end</span>
-        <h2 class="mt-4 text-balance text-[clamp(26px,4vw,38px)] font-semibold leading-[1.1] tracking-[-0.024em]">From partner order to door, in one place.</h2>
-        <p class="mt-3 text-pretty text-[16px] leading-relaxed text-ink/60">Runsheet replaces the spreadsheets, forms, email threads, and printed lists with one operational view your whole team — and your partners — can trust.</p>
-      </div>
-
-      <!-- feature grid -->
-      <div class="mt-12 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        <!-- 01 -->
-        <article class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
-          <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">01</span>
-          <span class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none"><rect x="4" y="4" width="6.5" height="16" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="16" rx="1.6" stroke="currentColor" stroke-width="1.7"/></svg>
-          </span>
-          <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Guestlists &amp; custom fields</h3>
-          <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Organize attendees into event-specific guestlists, each with its own required and custom fields. Pin the fields that matter so they lead every view and check-in.</p>
-        </article>
-        <!-- 02 -->
-        <article class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
-          <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">02</span>
-          <span class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none"><path d="M9.5 8.5H8a4 4 0 100 8h1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M14.5 8.5H16a4 4 0 010 8h-1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.5 12.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </span>
-          <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Partner orders &amp; secure portals</h3>
-          <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Invite agencies, crew companies, and suppliers to submit their own attendees and item requests through a secure order portal — strictly within the allocation you set.</p>
-        </article>
-        <!-- 03 -->
-        <article class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
-          <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">03</span>
-          <span class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none"><path d="M4 8.5A1.5 1.5 0 015.5 7h13A1.5 1.5 0 0120 8.5v2a2 2 0 000 4v1A1.5 1.5 0 0118.5 21h-13A1.5 1.5 0 014 19.5v-1a2 2 0 000-4v-2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 7.5v13" stroke="currentColor" stroke-width="1.7" stroke-dasharray="2 2.4"/></svg>
-          </span>
-          <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Items &amp; allocation</h3>
-          <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Define wristbands, credentials, parking passes, and meal vouchers. Scope them to the event or specific dates, and control exactly what each guestlist and order can receive.</p>
-        </article>
-        <!-- 04 -->
-        <article class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
-          <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">04</span>
-          <span class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none"><path d="M4 6.5h10M4 12h10M4 17.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 16l2 2 3.5-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Approvals &amp; review queues</h3>
-          <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Auto-approve trusted orders or review everything by hand. Clear queues surface every pending attendee, item request, and order waiting on you.</p>
-        </article>
-        <!-- 05 -->
-        <article class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
-          <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">05</span>
-          <span class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none"><rect x="5" y="3.5" width="14" height="17" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </span>
-          <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Personalized briefing pages</h3>
-          <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Give each guestlist its own briefing page — arrival details, schedule, contacts, and item pickup — opened by attendees through a private briefing link.</p>
-        </article>
-        <!-- 06 -->
-        <article class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
-          <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">06</span>
-          <span class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none"><rect x="5" y="4.5" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M9 4.5a3 3 0 016 0" stroke="currentColor" stroke-width="1.7"/><path d="M9 16.5v-2.5M12 16.5v-5M15 16.5v-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </span>
-          <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Check-in &amp; reporting</h3>
-          <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Search and admit attendees by name, email, or display ID and issue their items at the door. Track approved, pending, and checked-in numbers, with a full activity history of who changed what.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ Trust band ═══════════════ -->
-  <section class="relative overflow-hidden bg-ink text-white">
-    <div class="pointer-events-none absolute inset-0" aria-hidden="true"
-         style="background: radial-gradient(50% 60% at 80% 0%, rgba(91,91,214,0.20), rgba(0,0,0,0) 60%), radial-gradient(40% 50% at 8% 100%, rgba(91,91,214,0.12), rgba(0,0,0,0) 60%);"></div>
-    <div class="relative mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 lg:py-24">
-      <div class="fade">
-        <span class="label inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-medium text-white/75">Trust &amp; control</span>
-        <h2 class="mt-5 text-balance text-[clamp(26px,4vw,38px)] font-semibold leading-[1.12] tracking-[-0.024em]">Built for teams that run real events.</h2>
-        <p class="mx-auto mt-4 max-w-xl text-pretty text-[16px] leading-relaxed text-white/65">Workspace roles and per-event permissions, a complete activity history of every change, and workspace-level data isolation — so the right people see the right things, and nothing slips.</p>
-        <div class="mt-8 flex flex-wrap items-center justify-center gap-2.5">
-          <span class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80"><span class="h-1.5 w-1.5 rounded-full bg-accent"></span>Roles &amp; per-event permissions</span>
-          <span class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80"><span class="h-1.5 w-1.5 rounded-full bg-accent"></span>Full activity history</span>
-          <span class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80"><span class="h-1.5 w-1.5 rounded-full bg-accent"></span>Workspace data isolation</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ Pricing teaser ═══════════════ -->
-  <section class="border-b border-black/[0.06]" id="pricing">
-    <div class="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 lg:py-24">
-      <div class="fade">
-        <span class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">Pricing</span>
-        <h2 class="mt-4 text-balance text-[clamp(24px,3.6vw,34px)] font-semibold leading-[1.12] tracking-[-0.022em]">Start free. Upgrade when your event operations become serious.</h2>
-        <p class="mx-auto mt-4 max-w-xl text-pretty text-[16px] leading-relaxed text-ink/60">Free, Pro, and Scale — prices in EUR, excl. VAT. Start on Free with one event and no credit card, and move up as you need more events, attendees, guestlists, and partner orders.</p>
-        <div class="mt-9 grid gap-3 text-left sm:grid-cols-3">
-          <div class="relative rounded-2xl border border-accent bg-accent-soft/60 p-5 shadow-hair ring-1 ring-inset ring-accent/15">
-            <span class="label absolute right-4 top-4 rounded-full bg-accent px-2 py-0.5 text-[9px] font-medium text-white">Start here</span>
-            <div class="text-[15px] font-semibold text-accent-fg">Free</div>
-            <p class="mt-1.5 text-[13px] leading-snug text-ink/65">Testing Runsheet and tiny events.</p>
-          </div>
-          <div class="rounded-2xl border border-black/[0.09] bg-white p-5 shadow-hair">
-            <div class="text-[15px] font-semibold">Pro</div>
-            <p class="mt-1.5 text-[13px] leading-snug text-ink/65">Organizers running real events.</p>
-          </div>
-          <div class="rounded-2xl border border-black/[0.09] bg-white p-5 shadow-hair">
-            <div class="text-[15px] font-semibold">Scale</div>
-            <p class="mt-1.5 text-[13px] leading-snug text-ink/65">Agencies, venues, festivals, and larger recurring teams.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ Final CTA ═══════════════ -->
-  <section class="px-5 py-16 sm:px-8 lg:py-24" id="notify">
-    <div class="fade relative mx-auto max-w-3xl overflow-hidden rounded-3xl border border-black/[0.09] bg-white p-10 text-center shadow-soft sm:p-14"
-         style="background: radial-gradient(70% 90% at 50% -10%, rgba(91,91,214,0.10), rgba(91,91,214,0) 70%), #FFFFFF;">
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 opacity-70" style="background:linear-gradient(90deg,transparent,#5B5BD6,transparent);" aria-hidden="true"></div>
-      <span class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg"><span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Early access</span>
-      <h2 class="mt-5 text-balance text-[clamp(26px,4vw,38px)] font-semibold leading-[1.1] tracking-[-0.024em]">Be first through the door.</h2>
-      <p class="mx-auto mt-4 max-w-md text-pretty text-[16px] leading-relaxed text-ink/60">Leave your email and we'll tell you the moment Runsheet opens — plus an early-access invite for your first event.</p>
-
-      <form class="mx-auto mt-7 flex max-w-md flex-col gap-2.5 sm:flex-row" action="#" method="post">
-        <label for="email" class="sr-only">Email address</label>
-        <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@yourvenue.com"
-               class="h-12 flex-1 rounded-xl border border-black/[0.14] bg-white px-4 text-[15px] text-ink placeholder:text-ink/40 transition focus:border-accent focus:shadow-[0_0_0_4px_var(--ring)] focus:outline-none" />
-        <button type="submit" class="inline-flex h-12 items-center justify-center rounded-xl bg-accent px-6 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(66,66,174,0.30)] transition hover:bg-accent-hover">Notify me</button>
-      </form>
-      <p class="mt-4 text-[13px] text-ink/60">No spam, just one launch note.</p>
-    </div>
-  </section>
-</main>
-
-<!-- ═══════════════ Footer ═══════════════ -->
-<footer class="border-t border-black/[0.06] bg-white">
-  <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-    <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+  <!-- ═══════════════ Header ═══════════════ -->
+  <header class="sticky top-0 z-50 border-b border-black/[0.06] bg-paper/80 backdrop-blur-md backdrop-saturate-150">
+    <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-8">
       <a href="#" class="flex items-center gap-2.5" aria-label="Runsheet home">
-        <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="h-[15px] w-[15px]" fill="none" stroke="#5B5BD6" stroke-width="2.2" stroke-linecap="round"><path d="M6 8h12"/><path d="M6 12h8.5"/><path d="M6 16h5"/></svg>
+        <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+          <svg viewBox="0 0 24 24" class="h-[15px] w-[15px]" fill="none" stroke="#5B5BD6" stroke-width="2.2"
+            stroke-linecap="round" aria-hidden="true">
+            <path d="M6 8h12" />
+            <path d="M6 12h8.5" />
+            <path d="M6 16h5" />
+          </svg>
         </span>
         <span class="text-[17px] font-semibold tracking-tight">Runsheet</span>
       </a>
-      <p class="max-w-md text-[13px] leading-relaxed text-ink/60 sm:text-right">Events, guestlists, attendees, partners, items, briefings, check-in, and reporting — one operational source of truth for the teams who run events.</p>
+      <span
+        class="label inline-flex items-center gap-1.5 rounded-full border border-accent-softer bg-accent-soft px-2.5 py-1 text-[10px] font-medium text-accent-fg">
+        <span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Coming soon
+      </span>
+      <span class="flex-1"></span>
+      <a href="#notify"
+        class="inline-flex h-9 items-center justify-center rounded-lg border border-black/[0.14] bg-white px-4 text-[14px] font-medium shadow-hair transition hover:border-black/25 hover:bg-paper">Get
+        early access</a>
     </div>
-    <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-6 font-mono text-[12.5px] tracking-[0.02em] text-ink/60">
-      <span>© 2026 Runsheet. All rights reserved.</span>
-      <span class="inline-flex items-center gap-2 text-ink/55"><span class="h-1.5 w-1.5 rounded-full bg-ok shadow-[0_0_0_3px_rgba(21,130,75,0.18)]" aria-hidden="true"></span>Launching soon</span>
-    </div>
-  </div>
-</footer>
+  </header>
 
-<script>
-  // Mark JS active so fade-in initial state applies (content stays visible without JS).
-  document.documentElement.classList.add('js');
-  (function () {
-    var els = document.querySelectorAll('.fade');
-    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-      });
-    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 });
-    els.forEach(function (e) { io.observe(e); });
-  })();
-</script>
+  <main>
+    <!-- ═══════════════ Hero ═══════════════ -->
+    <section class="relative overflow-hidden">
+      <div class="pointer-events-none absolute inset-x-0 -top-px -z-10 h-[620px]"
+        style="background: radial-gradient(56% 54% at 50% -4%, rgba(91,91,214,0.13), rgba(91,91,214,0) 70%), linear-gradient(180deg,#fcfcfd 0%, #F6F6F7 60%);">
+      </div>
+
+      <div class="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+        <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+
+          <!-- Copy -->
+          <div class="max-w-xl">
+            <span
+              class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">
+              <span class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Launching soon
+            </span>
+            <h1 class="mt-5 text-balance text-[clamp(34px,5.4vw,56px)] font-bold leading-[1.04] tracking-[-0.03em]">
+              Run your whole event's <br class="hidden sm:block" />attendee operations <br
+                class="hidden sm:block" /><span class="text-accent">in one place.</span>
+            </h1>
+            <p class="mt-5 max-w-lg text-pretty text-[clamp(16px,1.7vw,18.5px)] leading-relaxed text-ink/65">
+              Runsheet brings events, guestlists, attendees, partners, item allocation, approvals, briefings, and
+              check-in into one workspace — built for events too complex for spreadsheets, generic forms, email threads,
+              and manual check-in lists.
+            </p>
+
+            <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="#notify"
+                class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(66,66,174,0.30)] transition hover:bg-accent-hover">
+                Get early access
+                <svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" aria-hidden="true">
+                  <path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </a>
+              <p class="max-w-[16rem] text-[13.5px] leading-snug text-ink/60">Start free. Upgrade when your event
+                operations become serious.</p>
+            </div>
+
+            <div
+              class="mt-8 flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-6 text-[13px] text-ink/45">
+              <span class="label mr-1 text-[11px] text-ink/55">Built for</span>
+              <span
+                class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Organizers</span>
+              <span
+                class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Agencies</span>
+              <span
+                class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Venues</span>
+              <span
+                class="inline-flex h-6 items-center rounded-full border border-black/[0.09] bg-white px-2.5 text-[12.5px] font-medium text-ink/75">Festivals</span>
+            </div>
+          </div>
+
+          <!-- Product mock -->
+          <div class="relative">
+            <div class="overflow-hidden rounded-2xl border border-black/[0.09] bg-white shadow-lift" role="img"
+              aria-label="Runsheet attendees workspace for Summer Open Air 2026: stat tiles for attendees, approved, pending and checked-in; guestlist filter chips; an attendee table with status and check-in columns; and a door check-in progress bar.">
+              <!-- window bar -->
+              <div class="flex h-9 items-center gap-2.5 border-b border-black/[0.06] bg-[#fcfcfd] px-3.5">
+                <span class="flex gap-1.5" aria-hidden="true"><span
+                    class="h-2.5 w-2.5 rounded-full bg-black/10"></span><span
+                    class="h-2.5 w-2.5 rounded-full bg-black/10"></span><span
+                    class="h-2.5 w-2.5 rounded-full bg-black/10"></span></span>
+                <span class="label ml-1 text-[11px] text-ink/40">attendees — Summer Open Air '26</span>
+                <span class="ml-auto inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium text-ok"><span
+                    class="h-1.5 w-1.5 rounded-full bg-ok shadow-[0_0_0_3px_rgba(21,130,75,0.16)]"
+                    aria-hidden="true"></span>LIVE</span>
+              </div>
+
+              <div class="flex flex-col gap-3.5 p-4">
+                <!-- stat tiles -->
+                <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div class="rounded-lg border border-black/[0.06] bg-[#fcfcfd] p-3">
+                    <div class="label text-[9.5px] text-ink/45">Attendees</div>
+                    <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight">1,284</div>
+                    <div class="mt-0.5 text-[10.5px] text-ink/45">across 6 guestlists</div>
+                  </div>
+                  <div class="rounded-lg border border-black/[0.06] bg-[#fcfcfd] p-3">
+                    <div class="label flex items-center gap-1.5 text-[9.5px] text-ink/45"><span
+                        class="h-1.5 w-1.5 rounded-full bg-ok"></span>Approved</div>
+                    <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight text-ok">1,003</div>
+                    <div class="mt-0.5 text-[10.5px] text-ink/45">78% of attendees</div>
+                  </div>
+                  <div class="rounded-lg border border-black/[0.06] bg-[#fcfcfd] p-3">
+                    <div class="label flex items-center gap-1.5 text-[9.5px] text-ink/45"><span
+                        class="h-1.5 w-1.5 rounded-full bg-warn"></span>Pending</div>
+                    <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight text-warn">237</div>
+                    <div class="mt-0.5 text-[10.5px] text-ink/45">awaiting review</div>
+                  </div>
+                  <!-- Check-in metric — visually distinct (accent-tinted, with a measured bar) -->
+                  <div
+                    class="rounded-lg border border-accent-softer bg-accent-soft/60 p-3 ring-1 ring-inset ring-accent/10">
+                    <div class="label text-[9.5px] text-accent-fg/80">Checked in</div>
+                    <div class="mt-1 font-mono text-[19px] font-semibold tracking-tight text-accent-fg">612</div>
+                    <div class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/70" aria-hidden="true"><span
+                        class="block h-full rounded-full bg-accent" style="width:61%"></span></div>
+                    <div class="mt-1 text-[10.5px] text-accent-fg/70">61% of approved</div>
+                  </div>
+                </div>
+
+                <!-- guestlist filter chips -->
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    class="inline-flex h-7 items-center gap-1.5 rounded-full border border-accent-softer bg-accent-soft px-2.5 text-[11.5px] font-medium text-accent-fg">All
+                    <span class="font-mono text-[10px] text-accent-fg/70">1,284</span></span>
+                  <span
+                    class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span
+                      class="h-2 w-2 rounded-[3px] bg-[#2A6021]"></span>Crew <span
+                      class="font-mono text-[10px] text-ink/45">214</span></span>
+                  <span
+                    class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span
+                      class="h-2 w-2 rounded-[3px] bg-[#B26A00]"></span>Artists <span
+                      class="font-mono text-[10px] text-ink/45">86</span></span>
+                  <span
+                    class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span
+                      class="h-2 w-2 rounded-[3px] bg-[#843764]"></span>VIP <span
+                      class="font-mono text-[10px] text-ink/45">142</span></span>
+                  <span
+                    class="inline-flex h-7 items-center gap-1.5 rounded-full border border-black/[0.09] bg-white px-2.5 text-[11.5px] font-medium text-ink/70"><span
+                      class="h-2 w-2 rounded-[3px] bg-[#2E3D78]"></span>Press <span
+                      class="font-mono text-[10px] text-ink/45">48</span></span>
+                </div>
+
+                <!-- attendee table -->
+                <div class="overflow-hidden rounded-lg border border-black/[0.06]">
+                  <table class="w-full border-collapse text-[12.5px]">
+                    <thead>
+                      <tr class="bg-[#fcfcfd] text-left">
+                        <th class="label border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45">
+                          Attendee</th>
+                        <th
+                          class="label hidden border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45 sm:table-cell">
+                          Guestlist</th>
+                        <th class="label border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45">
+                          Status</th>
+                        <th class="label border-b border-black/[0.06] px-3 py-2 text-[10px] font-medium text-ink/45">
+                          Check-in</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5">
+                          <div class="flex items-center gap-2.5">
+                            <span
+                              class="grid h-6 w-6 place-items-center rounded-full bg-[#FEE4D6] text-[10px] font-semibold text-[#8A3F12]"
+                              aria-hidden="true">MR</span>
+                            <span><span class="font-medium">Mara Reyes</span> <span
+                                class="ml-1 font-mono text-[10px] text-ink/40">ART-17</span></span>
+                          </div>
+                        </td>
+                        <td class="hidden border-b border-black/[0.06] px-3 py-2.5 text-ink/60 sm:table-cell">Artists
+                        </td>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5"><span
+                            class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-ok-border bg-ok-soft px-2 text-[11px] font-medium text-ok"><span
+                              class="h-1.5 w-1.5 rounded-full bg-current"></span>Approved</span></td>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5"><span
+                            class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ok"><svg
+                              viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" aria-hidden="true">
+                              <path d="M3 8.5l3 2.8L13 4.5" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>Checked in</span></td>
+                      </tr>
+                      <tr>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5">
+                          <div class="flex items-center gap-2.5">
+                            <span
+                              class="grid h-6 w-6 place-items-center rounded-full bg-[#E2F3DC] text-[10px] font-semibold text-[#2A6021]"
+                              aria-hidden="true">JT</span>
+                            <span><span class="font-medium">Jonah Tate</span> <span
+                                class="ml-1 font-mono text-[10px] text-ink/40">CRW-92</span></span>
+                          </div>
+                        </td>
+                        <td class="hidden border-b border-black/[0.06] px-3 py-2.5 text-ink/60 sm:table-cell">Crew</td>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5"><span
+                            class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-ok-border bg-ok-soft px-2 text-[11px] font-medium text-ok"><span
+                              class="h-1.5 w-1.5 rounded-full bg-current"></span>Approved</span></td>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5"><span
+                            class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ok"><svg
+                              viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" aria-hidden="true">
+                              <path d="M3 8.5l3 2.8L13 4.5" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>Checked in</span></td>
+                      </tr>
+                      <tr>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5">
+                          <div class="flex items-center gap-2.5">
+                            <span
+                              class="grid h-6 w-6 place-items-center rounded-full bg-[#DDE4F8] text-[10px] font-semibold text-[#2E3D78]"
+                              aria-hidden="true">SL</span>
+                            <span><span class="font-medium">Sofia Lindqvist</span> <span
+                                class="ml-1 font-mono text-[10px] text-ink/40">PRS-12</span></span>
+                          </div>
+                        </td>
+                        <td class="hidden border-b border-black/[0.06] px-3 py-2.5 text-ink/60 sm:table-cell">Press</td>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5"><span
+                            class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-warn-border bg-warn-soft px-2 text-[11px] font-medium text-warn"><span
+                              class="h-1.5 w-1.5 rounded-full bg-current"></span>Pending</span></td>
+                        <td class="border-b border-black/[0.06] px-3 py-2.5 text-ink/30">—</td>
+                      </tr>
+                      <tr>
+                        <td class="px-3 py-2.5">
+                          <div class="flex items-center gap-2.5">
+                            <span
+                              class="grid h-6 w-6 place-items-center rounded-full bg-[#F7E1F0] text-[10px] font-semibold text-[#843764]"
+                              aria-hidden="true">DO</span>
+                            <span><span class="font-medium">Deon Okoro</span> <span
+                                class="ml-1 font-mono text-[10px] text-ink/40">VIP-04</span></span>
+                          </div>
+                        </td>
+                        <td class="hidden px-3 py-2.5 text-ink/60 sm:table-cell">VIP</td>
+                        <td class="px-3 py-2.5"><span
+                            class="inline-flex h-[21px] items-center gap-1.5 rounded-full border border-bad-border bg-bad-soft px-2 text-[11px] font-medium text-bad"><span
+                              class="h-1.5 w-1.5 rounded-full bg-current"></span>Declined</span></td>
+                        <td class="px-3 py-2.5 text-ink/30">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- door progress -->
+                <div class="flex items-center gap-3 rounded-lg border border-black/[0.06] bg-[#fcfcfd] px-3.5 py-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between text-[11.5px] text-ink/55"><span>Door check-in
+                        progress</span><b class="font-mono font-semibold tracking-tight text-ink">612 / 1,003</b></div>
+                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.06]" aria-hidden="true"><span
+                        class="block h-full rounded-full bg-ok" style="width:61%"></span></div>
+                  </div>
+                  <div class="hidden shrink-0 border-l border-black/[0.08] pl-3 text-right sm:block">
+                    <div class="font-mono text-[15px] font-semibold tracking-tight text-ink">+184</div>
+                    <div class="label text-[9px] text-ink/45">last hour</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ Section band ═══════════════ -->
+    <section class="border-y border-black/[0.06] bg-[#F1F1F3]" id="workspace">
+      <div class="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+        <div class="fade max-w-2xl">
+          <span
+            class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">One
+            workspace, end to end</span>
+          <h2 class="mt-4 text-balance text-[clamp(26px,4vw,38px)] font-semibold leading-[1.1] tracking-[-0.024em]">From
+            partner order to door, in one place.</h2>
+          <p class="mt-3 text-pretty text-[16px] leading-relaxed text-ink/60">Runsheet replaces the spreadsheets, forms,
+            email threads, and printed lists with one operational view your whole team — and your partners — can trust.
+          </p>
+        </div>
+
+        <!-- feature grid -->
+        <div class="mt-12 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- 01 -->
+          <article
+            class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
+            <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">01</span>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg"
+              aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+                <rect x="4" y="4" width="6.5" height="16" rx="1.6" stroke="currentColor" stroke-width="1.7" />
+                <rect x="13.5" y="4" width="6.5" height="16" rx="1.6" stroke="currentColor" stroke-width="1.7" />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Guestlists &amp; custom fields</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Organize attendees into event-specific guestlists,
+              each with its own required and custom fields. Pin the fields that matter so they lead every view and
+              check-in.</p>
+          </article>
+          <!-- 02 -->
+          <article
+            class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
+            <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">02</span>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg"
+              aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+                <path d="M9.5 8.5H8a4 4 0 100 8h1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                <path d="M14.5 8.5H16a4 4 0 010 8h-1.5" stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round" />
+                <path d="M8.5 12.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Partner orders &amp; secure portals</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Invite agencies, crew companies, and suppliers to
+              submit their own attendees and item requests through a secure order portal — strictly within the
+              allocation you set.</p>
+          </article>
+          <!-- 03 -->
+          <article
+            class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
+            <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">03</span>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg"
+              aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+                <path
+                  d="M4 8.5A1.5 1.5 0 015.5 7h13A1.5 1.5 0 0120 8.5v2a2 2 0 000 4v1A1.5 1.5 0 0118.5 21h-13A1.5 1.5 0 014 19.5v-1a2 2 0 000-4v-2z"
+                  stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                <path d="M14 7.5v13" stroke="currentColor" stroke-width="1.7" stroke-dasharray="2 2.4" />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Items &amp; allocation</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Define wristbands, credentials, parking passes, and
+              meal vouchers. Scope them to the event or specific dates, and control exactly what each guestlist and
+              order can receive.</p>
+          </article>
+          <!-- 04 -->
+          <article
+            class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
+            <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">04</span>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg"
+              aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+                <path d="M4 6.5h10M4 12h10M4 17.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                <path d="M16.5 16l2 2 3.5-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Approvals &amp; review queues</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Auto-approve trusted orders or review everything by
+              hand. Clear queues surface every pending attendee, item request, and order waiting on you.</p>
+          </article>
+          <!-- 05 -->
+          <article
+            class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
+            <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">05</span>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg"
+              aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+                <rect x="5" y="3.5" width="14" height="17" rx="2.2" stroke="currentColor" stroke-width="1.7" />
+                <path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4" stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round" />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Personalized briefing pages</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Give each guestlist its own briefing page — arrival
+              details, schedule, contacts, and item pickup — opened by attendees through a private briefing link.</p>
+          </article>
+          <!-- 06 -->
+          <article
+            class="fade group relative overflow-hidden rounded-2xl border border-black/[0.09] bg-white p-6 shadow-hair transition hover:-translate-y-0.5 hover:border-black/[0.14] hover:shadow-card">
+            <span class="label absolute right-5 top-5 text-[10.5px] text-ink/40">06</span>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-lg border border-accent-softer bg-accent-soft text-accent-fg"
+              aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+                <rect x="5" y="4.5" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.7" />
+                <path d="M9 4.5a3 3 0 016 0" stroke="currentColor" stroke-width="1.7" />
+                <path d="M9 16.5v-2.5M12 16.5v-5M15 16.5v-3.5" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[16.5px] font-semibold tracking-[-0.014em]">Check-in &amp; reporting</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink/60">Search and admit attendees by name, email, or
+              display ID and issue their items at the door. Track approved, pending, and checked-in numbers, with a full
+              activity history of who changed what.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ Trust band ═══════════════ -->
+    <section class="relative overflow-hidden bg-ink text-white">
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true"
+        style="background: radial-gradient(50% 60% at 80% 0%, rgba(91,91,214,0.20), rgba(0,0,0,0) 60%), radial-gradient(40% 50% at 8% 100%, rgba(91,91,214,0.12), rgba(0,0,0,0) 60%);">
+      </div>
+      <div class="relative mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 lg:py-24">
+        <div class="fade">
+          <span
+            class="label inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-medium text-white/75">Trust
+            &amp; control</span>
+          <h2 class="mt-5 text-balance text-[clamp(26px,4vw,38px)] font-semibold leading-[1.12] tracking-[-0.024em]">
+            Built for teams that run real events.</h2>
+          <p class="mx-auto mt-4 max-w-xl text-pretty text-[16px] leading-relaxed text-white/65">Workspace roles and
+            per-event permissions, a complete activity history of every change, and workspace-level data isolation — so
+            the right people see the right things, and nothing slips.</p>
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+            <span
+              class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80"><span
+                class="h-1.5 w-1.5 rounded-full bg-accent"></span>Roles &amp; per-event permissions</span>
+            <span
+              class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80"><span
+                class="h-1.5 w-1.5 rounded-full bg-accent"></span>Full activity history</span>
+            <span
+              class="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80"><span
+                class="h-1.5 w-1.5 rounded-full bg-accent"></span>Workspace data isolation</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ Pricing teaser ═══════════════ -->
+    <section class="border-b border-black/[0.06]" id="pricing">
+      <div class="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 lg:py-24">
+        <div class="fade">
+          <span
+            class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg">Pricing</span>
+          <h2 class="mt-4 text-balance text-[clamp(24px,3.6vw,34px)] font-semibold leading-[1.12] tracking-[-0.022em]">
+            Start free. Upgrade when your event operations become serious.</h2>
+          <p class="mx-auto mt-4 max-w-xl text-pretty text-[16px] leading-relaxed text-ink/60">Free, Pro, and Scale —
+            prices in EUR, excl. VAT. Start on Free with one event and no credit card, and move up as you need more
+            events, attendees, guestlists, and partner orders.</p>
+          <div class="mt-9 grid gap-3 text-left sm:grid-cols-3">
+            <div
+              class="relative rounded-2xl border border-accent bg-accent-soft/60 p-5 shadow-hair ring-1 ring-inset ring-accent/15">
+              <span
+                class="label absolute right-4 top-4 rounded-full bg-accent px-2 py-0.5 text-[9px] font-medium text-white">Start
+                here</span>
+              <div class="text-[15px] font-semibold text-accent-fg">Free</div>
+              <p class="mt-1.5 text-[13px] leading-snug text-ink/65">Testing Runsheet and tiny events.</p>
+            </div>
+            <div class="rounded-2xl border border-black/[0.09] bg-white p-5 shadow-hair">
+              <div class="text-[15px] font-semibold">Pro</div>
+              <p class="mt-1.5 text-[13px] leading-snug text-ink/65">Organizers running real events.</p>
+            </div>
+            <div class="rounded-2xl border border-black/[0.09] bg-white p-5 shadow-hair">
+              <div class="text-[15px] font-semibold">Scale</div>
+              <p class="mt-1.5 text-[13px] leading-snug text-ink/65">Agencies, venues, festivals, and larger recurring
+                teams.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ Final CTA ═══════════════ -->
+    <section class="px-5 py-16 sm:px-8 lg:py-24" id="notify">
+      <div
+        class="fade relative mx-auto max-w-3xl overflow-hidden rounded-3xl border border-black/[0.09] bg-white p-10 text-center shadow-soft sm:p-14"
+        style="background: radial-gradient(70% 90% at 50% -10%, rgba(91,91,214,0.10), rgba(91,91,214,0) 70%), #FFFFFF;">
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 opacity-70"
+          style="background:linear-gradient(90deg,transparent,#5B5BD6,transparent);" aria-hidden="true"></div>
+        <span
+          class="label inline-flex items-center gap-2 rounded-full border border-accent-softer bg-accent-soft px-3 py-1.5 text-[11px] font-medium text-accent-fg"><span
+            class="pulse h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>Early access</span>
+        <h2 class="mt-5 text-balance text-[clamp(26px,4vw,38px)] font-semibold leading-[1.1] tracking-[-0.024em]">Be
+          first through the door.</h2>
+        <p class="mx-auto mt-4 max-w-md text-pretty text-[16px] leading-relaxed text-ink/60">Leave your email and we'll
+          tell you the moment Runsheet opens — plus an early-access invite for your first event.</p>
+
+        <form class="mx-auto mt-7 flex max-w-md flex-col gap-2.5 sm:flex-row" action="#" method="post">
+          <label for="email" class="sr-only">Email address</label>
+          <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@yourvenue.com"
+            class="h-12 flex-1 rounded-xl border border-black/[0.14] bg-white px-4 text-[15px] text-ink placeholder:text-ink/40 transition focus:border-accent focus:shadow-[0_0_0_4px_var(--ring)] focus:outline-none" />
+          <button type="submit"
+            class="inline-flex h-12 items-center justify-center rounded-xl bg-accent px-6 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(66,66,174,0.30)] transition hover:bg-accent-hover">Notify
+            me</button>
+        </form>
+        <p class="mt-4 text-[13px] text-ink/60">No spam, just one launch note.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════════ Footer ═══════════════ -->
+  <footer class="border-t border-black/[0.06] bg-white">
+    <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <a href="#" class="flex items-center gap-2.5" aria-label="Runsheet home">
+          <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="h-[15px] w-[15px]" fill="none" stroke="#5B5BD6" stroke-width="2.2"
+              stroke-linecap="round">
+              <path d="M6 8h12" />
+              <path d="M6 12h8.5" />
+              <path d="M6 16h5" />
+            </svg>
+          </span>
+          <span class="text-[17px] font-semibold tracking-tight">Runsheet</span>
+        </a>
+        <p class="max-w-md text-[13px] leading-relaxed text-ink/60 sm:text-right">Events, guestlists, attendees,
+          partners, items, briefings, check-in, and reporting — one operational source of truth for the teams who run
+          events.</p>
+      </div>
+      <div
+        class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-6 font-mono text-[12.5px] tracking-[0.02em] text-ink/60">
+        <span>© 2026 Runsheet. All rights reserved.</span>
+        <span class="inline-flex items-center gap-2 text-ink/55"><span
+            class="h-1.5 w-1.5 rounded-full bg-ok shadow-[0_0_0_3px_rgba(21,130,75,0.18)]"
+            aria-hidden="true"></span>Launching soon</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Mark JS active so fade-in initial state applies (content stays visible without JS).
+    document.documentElement.classList.add('js');
+    (function () {
+      var els = document.querySelectorAll('.fade');
+      if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+        });
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 });
+      els.forEach(function (e) { io.observe(e); });
+    })();
+  </script>
 </body>
+
 </html>

@@ -2,7 +2,7 @@
 
 /** Hero + 404 ambient glow (purple wash fading into paper). */
 export const HERO_GLOW =
-  "radial-gradient(56% 54% at 50% -4%, rgba(91,91,214,0.13), rgba(91,91,214,0) 70%), linear-gradient(180deg,#FAFAFB 0%, #fcfcfd 60%)";
+  "radial-gradient(56% 54% at 50% -4%, rgba(91,91,214,0.13), rgba(91,91,214,0) 70%), linear-gradient(180deg,#fcfcfd 0%, #fcfcfd 60%)";
 
 /** Dark trust band corner glows. */
 export const TRUST_GLOW =
