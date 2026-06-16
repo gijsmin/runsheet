@@ -136,6 +136,42 @@ export const MinWidth: Story = {
   },
 };
 
+export const AutoGrow: Story = {
+  render: () => (
+    <StatefulText
+      initialValue="Al"
+      matchPreviewWidth
+      minWidth="3rem"
+      editControlClassName="inline-flex max-w-full"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit display name" }),
+    );
+    const input = canvas.getByLabelText("Edit display name");
+    const startWidth = input.getBoundingClientRect().width;
+    // Typing grows the field to fit its content (CSS field-sizing).
+    await userEvent.type(input, "exandria Featherington Smythe");
+    await waitFor(async () => {
+      await expect(input.getBoundingClientRect().width).toBeGreaterThan(
+        startWidth,
+      );
+    });
+    const grownWidth = input.getBoundingClientRect().width;
+    // Clearing shrinks it back down, but never below the configured minimum.
+    await userEvent.clear(input);
+    await waitFor(async () => {
+      await expect(input.getBoundingClientRect().width).toBeLessThan(
+        grownWidth,
+      );
+    });
+    await expect(input.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+      40,
+    );
+  },
+};
+
 export const Textarea: Story = {
   render: () => (
     <StatefulText

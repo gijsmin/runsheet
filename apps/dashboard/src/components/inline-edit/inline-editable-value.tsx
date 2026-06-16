@@ -9,7 +9,7 @@ import type {
   KeyboardEvent,
   ReactNode,
 } from "react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import {
   getInlineEditBlurAction,
   getInlineEditKeyAction,
@@ -46,8 +46,10 @@ export type InlineEditableValueProps<TValue = string | null> = {
   editControlClassName?: string | undefined;
   errorClassName?: string | undefined;
   /**
-   * Use the read preview's layout footprint for the edit control. Useful for
-   * title/header edits where surrounding badges should not move when editing.
+   * Size the edit control to its content (via CSS `field-sizing`) instead of
+   * filling its container, so it grows and shrinks as the user types — floored
+   * by `minWidth` and capped by the container width. Useful for title/header
+   * edits where the value should hug its text and surrounding badges stay put.
    */
   matchPreviewWidth?: boolean | undefined;
   /** Minimum visual width shared by the read preview and edit control. */
@@ -60,23 +62,6 @@ export type InlineEditableValueProps<TValue = string | null> = {
   validate: InlineValidator<string, TValue>;
   commit: (value: TValue) => Promise<unknown>;
   onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
-};
-
-type PreviewMetrics = {
-  layoutWidth: number;
-  visualWidth: number;
-};
-
-const measuredPreviewMetrics = (element: HTMLElement): PreviewMetrics => {
-  const rect = element.getBoundingClientRect();
-  const style = window.getComputedStyle(element);
-  const marginLeft = Number.parseFloat(style.marginLeft) || 0;
-  const marginRight = Number.parseFloat(style.marginRight) || 0;
-  const layoutWidth = Math.max(1, rect.width + marginLeft + marginRight);
-  return {
-    layoutWidth,
-    visualWidth: layoutWidth,
-  };
 };
 
 const InlineSavingSpinner = ({
@@ -132,9 +117,6 @@ export const InlineEditableValue = <TValue = string | null>({
   const controlId = useId();
   const errorId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [previewMetrics, setPreviewMetrics] = useState<PreviewMetrics | null>(
-    null,
-  );
   const baseline = (storedValue ?? value ?? "") as TValue;
   const {
     state,
@@ -184,26 +166,16 @@ export const InlineEditableValue = <TValue = string | null>({
 
   const onBlur = () => settle(getInlineEditBlurAction(blurBehavior));
   const readContent = value ? (display ?? value) : placeholder;
-  const beginMeasuredEdit = () => {
-    if (matchPreviewWidth && triggerRef.current) {
-      setPreviewMetrics(measuredPreviewMetrics(triggerRef.current));
-    }
-    beginEdit();
-  };
-  const editControlStyle: CSSProperties | undefined =
-    matchPreviewWidth && previewMetrics !== null
-      ? { minWidth, width: `${previewMetrics.layoutWidth}px` }
-      : minWidth
-        ? { minWidth }
-        : undefined;
-  const editInputStyle: CSSProperties | undefined =
-    matchPreviewWidth && previewMetrics !== null
-      ? { minWidth, width: `${previewMetrics.visualWidth}px` }
-      : minWidth
-        ? { minWidth }
-        : undefined;
-  const previewStyle: CSSProperties | undefined = minWidth
+  // Width floor shared by the read trigger and the edit control. The edit
+  // control's upper bound and grow/shrink come from the auto-size classes below.
+  const widthStyle: CSSProperties | undefined = minWidth
     ? { minWidth }
+    : undefined;
+  // When matching the preview footprint, size the control to its content via CSS
+  // `field-sizing` (the same primitive the Textarea uses) so it grows and
+  // shrinks while typing — floored by `minWidth`, capped by the container.
+  const autoSizeInputClass = matchPreviewWidth
+    ? "field-sizing-content w-auto max-w-full"
     : undefined;
   const pendingAriaLabel =
     typeof pendingLabel === "string"
@@ -236,15 +208,15 @@ export const InlineEditableValue = <TValue = string | null>({
           ref={triggerRef}
           ariaLabel={ariaLabel}
           disabled={disabled}
-          onClick={beginMeasuredEdit}
+          onClick={beginEdit}
           className={cn(!value && "text-text-3", previewClassName)}
-          style={previewStyle}
+          style={widthStyle}
           truncate={previewTruncate}
         >
           {readContent}
         </InlineEditTrigger>
       ) : multiline ? (
-        <span className={editControlClass} style={editControlStyle}>
+        <span className={editControlClass} style={widthStyle}>
           <Textarea
             id={controlId}
             rows={3}
@@ -254,8 +226,12 @@ export const InlineEditableValue = <TValue = string | null>({
             aria-describedby={state.errorKey !== null ? errorId : undefined}
             disabled={pending || disabled}
             value={state.draft}
-            className={cn(inputClassName, pending && "pr-7")}
-            style={editInputStyle}
+            className={cn(
+              inputClassName,
+              autoSizeInputClass,
+              pending && "pr-7",
+            )}
+            style={widthStyle}
             onChange={(event) => change(event.currentTarget.value)}
             onBlur={onBlur}
             onKeyDown={onKeyDown}
@@ -265,7 +241,7 @@ export const InlineEditableValue = <TValue = string | null>({
           ) : null}
         </span>
       ) : (
-        <span className={editControlClass} style={editControlStyle}>
+        <span className={editControlClass} style={widthStyle}>
           <Input
             id={controlId}
             size="sm"
@@ -279,8 +255,12 @@ export const InlineEditableValue = <TValue = string | null>({
             aria-describedby={state.errorKey !== null ? errorId : undefined}
             disabled={pending || disabled}
             value={state.draft}
-            className={cn(inputClassName, pending && "pr-7")}
-            style={editInputStyle}
+            className={cn(
+              inputClassName,
+              autoSizeInputClass,
+              pending && "pr-7",
+            )}
+            style={widthStyle}
             onChange={(event) => change(event.currentTarget.value)}
             onBlur={onBlur}
             onKeyDown={onKeyDown}
