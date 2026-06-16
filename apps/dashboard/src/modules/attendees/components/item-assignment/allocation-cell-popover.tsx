@@ -1,6 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { cn } from "@runsheet/ui/lib/utils";
 import {
   BanIcon,
@@ -13,8 +12,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
+import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import type { AllocationCell } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import type {
   ItemAssignmentColumn,
@@ -300,7 +299,7 @@ export const AllocationCellPopover = ({
               <>
                 {t("attendees.items.requestedBy", { source: "" })}
                 <span className="font-medium text-brand">
-                  {requestedBySource} 
+                  {requestedBySource}
                 </span>
               </>
             ) : (

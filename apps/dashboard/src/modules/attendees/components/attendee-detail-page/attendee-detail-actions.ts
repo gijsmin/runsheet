@@ -14,6 +14,21 @@ export type AttendeeDetailAssigning = {
   onAssign: () => void;
 };
 
+/**
+ * Inline attending-dates editing on the main detail page. `onSave` replaces the
+ * attendee's selected event date ids via `updateAttendee`; the runner toasts +
+ * refetches, so the controlled selector snaps back to the server value if the
+ * backend rejects the change (e.g. a removed date still has assigned items).
+ */
+export type AttendeeDetailDatesEditing = {
+  /** `attendee.update` — when false the selector renders read-only chips. */
+  canEdit: boolean;
+  /** A date change is in flight (disables the selector, shows a saving hint). */
+  saving: boolean;
+  /** Persist the new selected event date ids. */
+  onSave: (eventDateIds: string[]) => void;
+};
+
 /** Related-attendee add/edit/remove affordances (per-row ellipsis menu). */
 export type AttendeeDetailRelatedEditing = {
   canManage: boolean;

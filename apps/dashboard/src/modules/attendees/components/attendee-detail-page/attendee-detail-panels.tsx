@@ -23,7 +23,6 @@ import {
   Trash2Icon,
   UserPlusIcon,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
 import { ActivityCompactList } from "@/modules/activity/components/activity-compact-list";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
@@ -32,31 +31,18 @@ import type {
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
 import {
-  itemsCountLabel,
-  unitsCountLabel,
-} from "@/modules/attendees/lib/attendee-detail-item-counts";
-import { mergeAssignableItemRows } from "@/modules/attendees/lib/item-assignment/detail-item-assignment";
-import { AllocationCellPopover } from "@/modules/attendees/components/item-assignment/allocation-cell-popover";
-import {
-  AssignedItemsAllocationTable,
-  type ItemAssignmentTableLabels,
-} from "@/modules/attendees/components/item-assignment/item-assignment-table";
-import { buildAssignedItemsAllocationMatrix } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
-import {
-  cellKey,
-  type ItemAssignmentRow,
-} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
-import {
   hasMoreHistory,
   hasMoreNotes,
   latestHistory,
   latestNotes,
 } from "@/modules/attendees/lib/attendee-detail-overview";
+import { AttendeeAssignedItemsSection } from "./attendee-assigned-items-section";
 import type {
-  AttendeeDetailAssigning,
+  AttendeeDetailDatesEditing,
   AttendeeDetailHistoryPaging,
   AttendeeDetailRelatedEditing,
 } from "./attendee-detail-actions";
+import { AttendeeDetailDatesSection } from "./attendee-detail-dates-section";
 import {
   BlockHeader,
   PropRow,
@@ -71,8 +57,6 @@ import type {
   LifecycleTone,
   Note,
 } from "./attendee-detail-view-model";
-import { AttendeeItemsMatrixRowMenu } from "./attendee-items-matrix-row-menu";
-import { AttendeeOverviewAssignedGroups } from "./attendee-overview-assigned-groups";
 import { EditableDetailRow } from "./editable-detail-row";
 
 /** The attendee feed is already scoped, so actor→member links are unused. */
@@ -83,21 +67,6 @@ const STATUS_DOT: Record<LifecycleTone, string> = {
   approved: "bg-status-green",
   declined: "bg-status-red",
   issued: "bg-foreground",
-};
-
-/** Assigned-items "Assign item" button (header + empty state share this). */
-const AssignItemButton = ({
-  onAssign,
-}: {
-  onAssign?: (() => void) | undefined;
-}) => {
-  const t = useTranslation();
-  return (
-    <Button size="xs" variant="outline" onClick={onAssign}>
-      <PlusIcon className="size-3" aria-hidden="true" />
-      {t("attendees.items.assignItem")}
-    </Button>
-  );
 };
 
 const DetailRow = ({
@@ -229,59 +198,6 @@ const EmptyState = ({
     </div>
   </Surface>
 );
-
-/**
- * Overview assigned-items: a read view grouped by the date each item applies to
- * (date groups + a trailing General group). Item-first management lives on the
- * Items tab — a row's "Edit item" jumps there via `onViewAllItems`.
- */
-const AssignedItemsSection = ({
-  data,
-  assigning,
-  onViewAllItems,
-  itemEditing,
-  className,
-}: {
-  data: AttendeeDetailData;
-  assigning?: AttendeeDetailAssigning | undefined;
-  /** Opens the Items tab (management surface) from a row's "Edit item". */
-  onViewAllItems: () => void;
-  itemEditing?: AttendeeDetailItemEditing | undefined;
-  className?: string;
-}) => {
-  const t = useTranslation();
-  const groups = data.assignedItems;
-  const isEmpty = groups.length === 0;
-  // Show the button in Storybook (no context) and when permitted.
-  const showAssign = !assigning || assigning.canAssign;
-  return (
-    <section className={cn("w-full min-w-0", className)}>
-      <BlockHeader
-        title={t("attendees.items.sectionTitle")}
-        // Distinct item types, not unit copies — see itemsCountLabel.
-        count={data.assignedItemsSummary.items || undefined}
-        action={
-          isEmpty || !showAssign ? undefined : (
-            <AssignItemButton onAssign={assigning?.onAssign} />
-          )
-        }
-      />
-      {isEmpty ? (
-        <EmptyState
-          label={t("attendees.detail.page.itemsEmpty")}
-          actionLabel={t("attendees.items.assignItem")}
-          onAction={showAssign ? assigning?.onAssign : undefined}
-        />
-      ) : (
-        <AttendeeOverviewAssignedGroups
-          groups={groups}
-          itemEditing={itemEditing}
-          onManageItem={onViewAllItems}
-        />
-      )}
-    </section>
-  );
-};
 
 /**
  * Compact remark row for the Overview "Latest remarks" preview — lighter than the
@@ -543,12 +459,14 @@ export const AttendeeDetailOverviewPanel = ({
   expanded,
   onToggleFields,
   onAddNote,
-  onViewAllItems,
   onViewAllNotes,
   onViewAllHistory,
   historyTotal,
   workspaceSlug,
-  assigning,
+  items,
+  eventDateOptions,
+  eventDateIds,
+  datesEditing,
   relatedEditing,
   editing,
   itemEditing,
@@ -557,14 +475,19 @@ export const AttendeeDetailOverviewPanel = ({
   expanded: boolean;
   onToggleFields: () => void;
   onAddNote: () => void;
-  /** Jump to the Items tab from the overview's capped "View all items" link. */
-  onViewAllItems: () => void;
   onViewAllNotes: () => void;
   onViewAllHistory: () => void;
   historyTotal: number;
   /** Workspace slug for the shared activity rows (links; unused while scoped). */
   workspaceSlug: string;
-  assigning?: AttendeeDetailAssigning | undefined;
+  /** All items the attendee can be assigned — the assigned-items matrix rows. */
+  items: readonly AssignableItemOption[];
+  /** Event dates as selector options — attending-dates chips + matrix columns. */
+  eventDateOptions: readonly EventDateOption[];
+  /** The attendee's attended event date ids — matrix columns + dates selection. */
+  eventDateIds: readonly string[];
+  /** Inline attending-dates editing; absent in Storybook → read-only chips. */
+  datesEditing?: AttendeeDetailDatesEditing | undefined;
   relatedEditing?: AttendeeDetailRelatedEditing | undefined;
   editing?: AttendeeDetailEditing | undefined;
   itemEditing?: AttendeeDetailItemEditing | undefined;
@@ -581,314 +504,44 @@ export const AttendeeDetailOverviewPanel = ({
         editing={editing}
         className="max-lg:order-1"
       />
-      <AssignedItemsSection
-        data={data}
-        assigning={assigning}
-        onViewAllItems={onViewAllItems}
-        itemEditing={itemEditing}
+      <AttendeeDetailDatesSection
+        dates={eventDateOptions}
+        value={eventDateIds}
+        editing={datesEditing}
         className="max-lg:order-2"
+      />
+      <AttendeeAssignedItemsSection
+        data={data}
+        items={items}
+        eventDateOptions={eventDateOptions}
+        eventDateIds={eventDateIds}
+        itemEditing={itemEditing}
+        className="max-lg:order-3"
       />
       <LatestRemarksSection
         data={data}
         onAddNote={onAddNote}
         onViewAllNotes={onViewAllNotes}
-        className="max-lg:order-5"
+        className="max-lg:order-6"
       />
     </div>
     <div className="sticky top-0 flex min-w-0 flex-col gap-6 max-xl:static max-lg:contents">
-      <SummarySection data={data} className="max-lg:order-3" />
+      <SummarySection data={data} className="max-lg:order-4" />
       <RelatedSection
         data={data}
         relatedEditing={relatedEditing}
-        className="max-lg:order-4"
+        className="max-lg:order-5"
       />
       <LatestHistorySection
         data={data}
         historyTotal={historyTotal}
         onViewAllHistory={onViewAllHistory}
         workspaceSlug={workspaceSlug}
-        className="max-lg:order-6"
+        className="max-lg:order-7"
       />
     </div>
   </div>
 );
-
-/**
- * Items tab: the allocation matrix. Rows are every item the attendee can be
- * assigned (plus any already-assigned item missing from the eligible catalog);
- * columns are the EVENT (no-date) column + the attendee's event dates. Each cell
- * shows its total quantity with a compact status underline (green approved /
- * amber pending / blue requested); clicking an available cell opens a popover
- * with the breakdown, a live per-unit "Approved quantity" stepper, and
- * status-scoped actions. A quiet per-row menu handles whole-item actions; the
- * footer assigns a new item. `requested` is modelled but always 0 for live data
- * (no backend source yet) — non-zero only in stories. Read-only viewers (no
- * `item.approve`) get the same matrix + popover breakdown without actions.
- */
-export const AttendeeDetailItemsPanel = ({
-  data,
-  items,
-  eventDateOptions,
-  eventDateIds,
-  itemEditing,
-}: {
-  data: AttendeeDetailData;
-  /** All items the attendee can be assigned (the eligible catalog) — the matrix rows. */
-  items: readonly AssignableItemOption[];
-  /** Event dates as selector options; the matrix filters these to `eventDateIds`. */
-  eventDateOptions: readonly EventDateOption[];
-  /** The attendee's attended event date ids — the matrix's date columns. */
-  eventDateIds: readonly string[];
-  itemEditing?: AttendeeDetailItemEditing | undefined;
-}) => {
-  const t = useTranslation();
-  const [openCellKey, setOpenCellKey] = useState<string | null>(null);
-  const [onlyPending, setOnlyPending] = useState(false);
-
-  const groups = data.assignedItems;
-  const rows = useMemo(
-    () => mergeAssignableItemRows(items, groups),
-    [items, groups],
-  );
-  // Live builder passes no `requestedByCell`, so requested is 0 everywhere.
-  const matrix = useMemo(
-    () =>
-      buildAssignedItemsAllocationMatrix({
-        groups,
-        items: rows,
-        eventDateOptions,
-        selectedDateIds: eventDateIds,
-      }),
-    [groups, rows, eventDateOptions, eventDateIds],
-  );
-
-  const groupByItemId = useMemo(
-    () => new Map(groups.map((group) => [group.itemId, group])),
-    [groups],
-  );
-
-  const canManage = itemEditing?.canManage ?? false;
-  const canApprove = itemEditing?.canApprove ?? false;
-  // One mutation runs at a time; `busyGroupKey` holds whichever control (group,
-  // cell, or bulk sentinel) is in flight.
-  const busyKey = itemEditing?.busyGroupKey ?? null;
-
-  const rowHasPending = useCallback(
-    (row: ItemAssignmentRow) =>
-      row.cells.some(
-        (cell) =>
-          (matrix.cells.get(cellKey(row.itemId, cell.columnKey))?.breakdown
-            .pending ?? 0) > 0,
-      ),
-    [matrix],
-  );
-
-  // "Only pending" filters the rows shown by the shell; the full cells map stays.
-  const visibleTable = useMemo(
-    () =>
-      onlyPending
-        ? { ...matrix.table, rows: matrix.table.rows.filter(rowHasPending) }
-        : matrix.table,
-    [matrix.table, onlyPending, rowHasPending],
-  );
-
-  const visiblePendingIds = useMemo(() => {
-    const ids: string[] = [];
-    for (const row of visibleTable.rows) {
-      for (const cell of row.cells) {
-        const allocationCell = matrix.cells.get(
-          cellKey(row.itemId, cell.columnKey),
-        );
-        if (!allocationCell) continue;
-        for (const record of allocationCell.records)
-          if (record.status === "PENDING") ids.push(record.id);
-      }
-    }
-    return ids;
-  }, [visibleTable, matrix.cells]);
-
-  const labels: ItemAssignmentTableLabels = {
-    itemColumn: t("attendees.create.itemColumnLabel"),
-    eventColumn: t("attendees.create.eventColumnLabel"),
-    eventColumnSub: t("attendees.create.defaultColumnSub"),
-    itemDateSpecific: t("attendees.create.itemDateSpecific"),
-    showDayTooltip: t("attendees.create.showDayTooltip"),
-    eventDateTooltip: t("attendees.create.eventDateTooltip"),
-    cellUnavailable: t("attendees.create.cellUnavailable"),
-  };
-
-  const { itemCount, unitCount } = matrix.table;
-  const { approved, pending, requested } = matrix.statusTotals;
-  const itemsLbl = itemsCountLabel(itemCount);
-  const unitsLbl = unitsCountLabel(unitCount);
-  const itemsText = t(itemsLbl.key, itemsLbl.params);
-  const unitsText = t(unitsLbl.key, unitsLbl.params);
-
-  const hasRows = matrix.table.rows.length > 0;
-  const emptyLabel =
-    canManage && items.length === 0
-      ? t("attendees.items.noEligibleItems")
-      : t("attendees.detail.page.itemsEmpty");
-
-  return (
-    <div className="mt-6">
-      <section className="w-full min-w-0">
-        <BlockHeader
-          title={t("attendees.items.sectionTitle")}
-          count={matrix.table.rows.length || undefined}
-          action={
-            hasRows && unitCount > 0 ? (
-              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-text-3 text-xxs tabular-nums">
-                <span>{`${itemsText} · ${unitsText}`}</span>
-                <span>
-                  {t("attendees.detail.page.itemsStatusSummary", {
-                    approved,
-                    pending,
-                    requested,
-                  })}
-                </span>
-              </div>
-            ) : undefined
-          }
-        />
-        {hasRows ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={onlyPending ? "ghost" : "secondary"}
-                  onClick={() => setOnlyPending(false)}
-                >
-                  {t("attendees.items.allStatuses")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={onlyPending ? "secondary" : "ghost"}
-                  onClick={() => setOnlyPending(true)}
-                >
-                  {t("attendees.items.onlyPending")}
-                  <span className="ml-1.5 text-text-3 tabular-nums">
-                    {pending}
-                  </span>
-                </Button>
-              </div>
-              {canApprove && visiblePendingIds.length > 0 ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busyKey !== null}
-                  onClick={() => {
-                    void itemEditing?.onApproveRecords(
-                      "__visible_pending__",
-                      visiblePendingIds,
-                    );
-                  }}
-                >
-                  {t("attendees.items.approveVisiblePending")}
-                </Button>
-              ) : null}
-            </div>
-            <Surface>
-              <div className="overflow-x-auto">
-                <AssignedItemsAllocationTable
-                  mode="detail"
-                  table={visibleTable}
-                  labels={labels}
-                  cells={matrix.cells}
-                  openCellKey={openCellKey}
-                  onOpenCellChange={setOpenCellKey}
-                  savingCellKey={busyKey}
-                  cellAriaLabel={({ row, columnLabel }) =>
-                    t("attendees.items.cellAria", {
-                      item: row.name,
-                      column: columnLabel,
-                    })
-                  }
-                  renderRowAccessory={
-                    itemEditing
-                      ? (row) => {
-                          const group = groupByItemId.get(row.itemId);
-                          return group ? (
-                            <AttendeeItemsMatrixRowMenu
-                              group={group}
-                              editing={itemEditing}
-                            />
-                          ) : null;
-                        }
-                      : undefined
-                  }
-                  renderCellPopover={({ cell, row, column, variant }) => (
-                    <AllocationCellPopover
-                      cell={cell}
-                      row={row}
-                      column={column}
-                      variant={variant}
-                      canApprove={canApprove}
-                      busy={busyKey === cell.key}
-                      onApprove={(ids) => {
-                        void itemEditing?.onApproveRecords(cell.key, ids);
-                      }}
-                      onDecline={(ids) => {
-                        void itemEditing?.onDeclineRecords(cell.key, ids);
-                      }}
-                      onRevoke={(ids) => {
-                        void itemEditing?.onRevokeRecords(cell.key, ids);
-                      }}
-                      onSetApprovedQuantity={(target) =>
-                        itemEditing
-                          ? itemEditing.onSetApprovedQuantity(cell.key, {
-                              itemId: cell.itemId,
-                              eventDateId: cell.eventDateId,
-                              approvedIds: cell.records
-                                .filter(
-                                  (record) => record.status === "APPROVED",
-                                )
-                                .map((record) => record.id),
-                              target,
-                            })
-                          : Promise.resolve(true)
-                      }
-                      onClose={() => setOpenCellKey(null)}
-                    />
-                  )}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-3 border-border-1 border-t px-3.5 py-2.5">
-                <span className="text-text-3 text-xs tabular-nums">
-                  {t("attendees.items.allocatedAcrossItems", {
-                    units: unitsText,
-                    items: itemsText,
-                  })}
-                </span>
-                {canManage ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => itemEditing?.onAssignItem()}
-                  >
-                    <PlusIcon className="size-4" aria-hidden="true" />
-                    {t("attendees.items.addItem")}
-                  </Button>
-                ) : null}
-              </div>
-            </Surface>
-          </>
-        ) : (
-          <Surface>
-            <div className="px-3.5 py-6 text-center text-text-3 text-xs">
-              {emptyLabel}
-            </div>
-          </Surface>
-        )}
-      </section>
-    </div>
-  );
-};
 
 export const AttendeeDetailHistoryPanel = ({
   data,

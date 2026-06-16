@@ -6,7 +6,7 @@ import type {
 } from "@/modules/attendees/lib/assigned-items-types";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 import type {
-  AttendeeDetailAssigning,
+  AttendeeDetailDatesEditing,
   AttendeeDetailHistoryPaging,
   AttendeeDetailNotesEditing,
   AttendeeDetailRelatedEditing,
@@ -19,7 +19,6 @@ import {
 } from "./attendee-detail-header";
 import {
   AttendeeDetailHistoryPanel,
-  AttendeeDetailItemsPanel,
   AttendeeDetailOverviewPanel,
 } from "./attendee-detail-panels";
 import {
@@ -58,8 +57,8 @@ export type AttendeeDetailPageProps = {
   eventDateOptions?: readonly EventDateOption[] | undefined;
   /** The attendee's attended event date ids — the matrix's active date columns. */
   eventDateIds?: readonly string[] | undefined;
-  /** Assign-item dialog affordance (Overview tab quick action); absent in Storybook. */
-  assigning?: AttendeeDetailAssigning | undefined;
+  /** Inline attending-dates editing (Overview); absent in Storybook → read-only chips. */
+  datesEditing?: AttendeeDetailDatesEditing | undefined;
   /** Related-attendee add/edit/remove context; absent in Storybook → read-only. */
   relatedEditing?: AttendeeDetailRelatedEditing | undefined;
   /** Notes composer context; absent in Storybook → read-only Notes tab. */
@@ -96,7 +95,7 @@ export const AttendeeDetailPage = ({
   items = [],
   eventDateOptions = [],
   eventDateIds = [],
-  assigning,
+  datesEditing,
   relatedEditing,
   notesEditing,
   historyPaging,
@@ -115,13 +114,6 @@ export const AttendeeDetailPage = ({
 
   const tabs: AttendeeDetailTabDescriptor[] = [
     { id: "overview", label: t("attendees.detail.tabs.overview") },
-    // Distinct item types (parent groups), not unit copies — a tab labelled
-    // "Items" reads as item types; the "N items · M units" split lives in-tab.
-    {
-      id: "items",
-      label: t("attendees.detail.tabs.items"),
-      count: data.assignedItemsSummary.items,
-    },
     // Tab id + URL segment stay "notes" (backward-compat); the UI label is "Remarks".
     {
       id: "notes",
@@ -162,23 +154,16 @@ export const AttendeeDetailPage = ({
                 expanded={expanded}
                 onToggleFields={() => setExpanded((value) => !value)}
                 onAddNote={() => selectTab("notes")}
-                onViewAllItems={() => selectTab("items")}
                 onViewAllNotes={() => selectTab("notes")}
                 onViewAllHistory={() => selectTab("history")}
                 historyTotal={historyPaging?.total ?? data.history.length}
                 workspaceSlug={workspaceSlug}
-                assigning={assigning}
-                relatedEditing={relatedEditing}
-                editing={editing}
-                itemEditing={itemEditing}
-              />
-            ) : null}
-            {tab === "items" ? (
-              <AttendeeDetailItemsPanel
-                data={data}
                 items={items}
                 eventDateOptions={eventDateOptions}
                 eventDateIds={eventDateIds}
+                datesEditing={datesEditing}
+                relatedEditing={relatedEditing}
+                editing={editing}
                 itemEditing={itemEditing}
               />
             ) : null}

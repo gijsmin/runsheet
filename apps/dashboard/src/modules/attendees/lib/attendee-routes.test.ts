@@ -51,7 +51,6 @@ describe("parseAttendeeDetailTab", () => {
   });
 
   it("maps the supported segments to tabs", () => {
-    expect(parseAttendeeDetailTab("items")).toBe("items");
     expect(parseAttendeeDetailTab("notes")).toBe("notes");
     // `activity` is the URL segment for the History tab.
     expect(parseAttendeeDetailTab("activity")).toBe("history");
@@ -60,6 +59,9 @@ describe("parseAttendeeDetailTab", () => {
   it("falls back to overview for an unknown segment", () => {
     expect(parseAttendeeDetailTab("related")).toBe("overview");
     expect(parseAttendeeDetailTab("history")).toBe("overview");
+    // The Items tab folded into Overview; the stale `items` segment now parses
+    // as overview (the route's beforeLoad also redirects it to the bare URL).
+    expect(parseAttendeeDetailTab("items")).toBe("overview");
   });
 });
 
@@ -73,7 +75,7 @@ describe("getAttendeeDetailTabSegment", () => {
   });
 
   it("round-trips every tab through its segment", () => {
-    const tabs: AttendeeDetailTab[] = ["overview", "items", "notes", "history"];
+    const tabs: AttendeeDetailTab[] = ["overview", "notes", "history"];
     for (const tab of tabs) {
       expect(parseAttendeeDetailTab(getAttendeeDetailTabSegment(tab))).toBe(
         tab,

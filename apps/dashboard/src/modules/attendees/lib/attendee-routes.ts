@@ -23,25 +23,27 @@ export const normalizeGuestlistSlug = (slug?: string): string =>
 export const CREATE_ATTENDEE_SEGMENT = "new";
 
 /**
- * Attendee detail tabs (full-page `AttendeeDetailPage`): Overview keeps the
- * assigned-items summary; Items is the fuller assigned-item viewer; Notes is the
- * internal remarks; History is the activity timeline.
+ * Attendee detail tabs (full-page `AttendeeDetailPage`): Overview is the main
+ * operational page (attendee details, attending dates, and the assigned-items
+ * allocation matrix); Notes is the internal remarks; History is the activity
+ * timeline. The former Items tab folded into Overview — a stale `/items` URL
+ * redirects to the overview route (see the route's `beforeLoad`).
  */
-export type AttendeeDetailTab = "overview" | "items" | "notes" | "history";
+export type AttendeeDetailTab = "overview" | "notes" | "history";
 
 /**
  * URL `{-$tab}` segment ↔ tab. Overview has no segment. History is addressed as
  * `activity` in the URL (the app convention) while the UI label stays "History".
+ * The removed `items` segment is intentionally absent, so `parseAttendeeDetailTab`
+ * treats it as unknown → `overview` (the route also rewrites the URL).
  */
 const TAB_BY_SEGMENT: Record<string, AttendeeDetailTab> = {
-  items: "items",
   notes: "notes",
   activity: "history",
 };
 
 const SEGMENT_BY_TAB: Record<AttendeeDetailTab, string | undefined> = {
   overview: undefined,
-  items: "items",
   notes: "notes",
   history: "activity",
 };

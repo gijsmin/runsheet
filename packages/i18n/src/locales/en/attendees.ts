@@ -183,6 +183,16 @@ export const attendees = {
       filterByCategory: "Filter by category",
       filterByDate: "Filter by event date",
     },
+    /** Editable attending-dates section on the main detail page. */
+    dates: {
+      title: "Attending dates",
+      help: "Items can only use selected dates.",
+      saving: "Saving…",
+      updated: "Attending dates updated",
+      conflict: "This date still has assigned items. Remove those items first.",
+      conflictWithItems:
+        "This date still has assigned items. Remove those items first: {items}.",
+    },
   },
   overview: {
     quickFieldsTitle: "Details",
@@ -466,9 +476,6 @@ export const attendees = {
     /** Footer: "35 units allocated across 5 items" (units/items pre-formatted). */
     allocatedAcrossItems: "{units} allocated across {items}",
     // --- Grouped-by-date read view (Overview) + per-date Items tab ---
-    /** Group label + right-aligned helper for non-date-specific items. */
-    generalGroup: "General",
-    generalGroupHint: "Not tied to a specific date",
     /** Overview row overflow — item-whole actions (never per-date). */
     editItem: "Edit item",
     removeItem: "Remove item",

@@ -3,6 +3,7 @@ import { useSidebar } from "@runsheet/ui/components/ui/sidebar";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useAttendeeAssignItemAction } from "@/modules/attendees/api/use-attendee-assign-item-action";
+import { useAttendeeDatesAction } from "@/modules/attendees/api/use-attendee-dates-action";
 import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attendee-detail-item-actions";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import { useAttendeeNoteAction } from "@/modules/attendees/api/use-attendee-note-action";
@@ -24,7 +25,7 @@ import {
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import type {
-  AttendeeDetailAssigning,
+  AttendeeDetailDatesEditing,
   AttendeeDetailHistoryPaging,
   AttendeeDetailNotesEditing,
   AttendeeDetailRelatedEditing,
@@ -139,6 +140,10 @@ export const AttendeeDetailRoutePage = ({
     attendeeId: model.edit?.attendeeId ?? "",
     refetch: model.refetch,
   });
+  const datesAction = useAttendeeDatesAction({
+    attendeeId: model.edit?.attendeeId ?? "",
+    refetch: model.refetch,
+  });
   const [assignOpen, setAssignOpen] = useState(false);
   const [relatedAddOpen, setRelatedAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<RelatedAttendee | null>(null);
@@ -237,8 +242,17 @@ export const AttendeeDetailRoutePage = ({
     : undefined;
 
   const relatedIds = new Set(data.related.map((related) => related.attendeeId));
-  const assigning: AttendeeDetailAssigning | undefined = edit
-    ? { canAssign: edit.canAssignItems, onAssign: () => setAssignOpen(true) }
+  // Inline attending-dates editing: replaces the attendee's event dates via
+  // `updateAttendee`. Gated by `attendee.update` (same flag as name/email edit);
+  // the runner toasts the conflict + refetches so a rejected change reverts.
+  const datesEditing: AttendeeDetailDatesEditing | undefined = edit
+    ? {
+        canEdit: edit.canEditFields,
+        saving: datesAction.saving,
+        onSave: (eventDateIds) => {
+          void datesAction.save(eventDateIds);
+        },
+      }
     : undefined;
   const relatedEditing: AttendeeDetailRelatedEditing | undefined = edit
     ? {
@@ -295,7 +309,7 @@ export const AttendeeDetailRoutePage = ({
         items={assignAction.eligibleItems}
         eventDateOptions={eventDateOptions}
         eventDateIds={edit?.eventDateIds ?? EMPTY_EVENT_DATE_IDS}
-        assigning={assigning}
+        datesEditing={datesEditing}
         relatedEditing={relatedEditing}
         notesEditing={notesEditing}
         historyPaging={historyPaging}

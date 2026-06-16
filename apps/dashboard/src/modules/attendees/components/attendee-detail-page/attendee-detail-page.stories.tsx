@@ -1,7 +1,7 @@
 import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 import {
   type AssignedItemAllocation,
@@ -797,7 +797,13 @@ const meta = {
   title: "Dashboard/Attendees/AttendeeDetailPage",
   component: AttendeeDetailPage,
   // Stories render the approved static fixture directly (no app routing/data).
-  args: { data: ATTENDEE_DETAIL_SAMPLE, listContext: STORY_LIST_CONTEXT },
+  // The assigned-items matrix now lives on Overview, so every default-data story
+  // gets the date columns derived from the sample's allocations.
+  args: {
+    data: ATTENDEE_DETAIL_SAMPLE,
+    listContext: STORY_LIST_CONTEXT,
+    ...matrixArgs(ATTENDEE_DETAIL_SAMPLE.assignedItems),
+  },
   render: (args) => <AttendeeDetailStoryFrame {...args} />,
   parameters: {
     layout: "fullscreen",
@@ -830,11 +836,17 @@ export const Desktop: Story = {
     await expect(
       canvas.getByRole("button", { name: "Copy email address" }),
     ).toBeVisible();
-    // Tab bar with counts.
+    // Tab bar: the Items tab folded into Overview, so only Overview/Remarks/History.
     await expect(canvas.getByRole("tab", { name: "Overview" })).toBeVisible();
-    // Items badge is the distinct item-type count (4 parent groups), not the
-    // 8 unit copies — the "4 items · 8 units" split lives inside the tab.
-    await expect(canvas.getByRole("tab", { name: /Items\s*4/ })).toBeVisible();
+    await expect(canvas.queryByRole("tab", { name: /^Items/ })).toBeNull();
+    // Attending dates + the assigned-items matrix render inline on Overview.
+    // (The "Assigned items" heading carries the item-count badge, so match loosely.)
+    await expect(
+      canvas.getByRole("heading", { name: "Attending dates" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: /Assigned items/ }),
+    ).toBeVisible();
     // Latest-history card uses the shared activity display (parsed labels) and
     // caps at 5 — the 7th entry's "to another attendee" is not shown here.
     await expect(canvas.getByText("Drink Tokens · Show Day 2")).toBeVisible();
@@ -854,7 +866,7 @@ export const Mobile: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Lina Brandt", level: 1 }),
     ).toBeVisible();
-    await expect(canvas.getByRole("tab", { name: /Items\s*4/ })).toBeVisible();
+    await expect(canvas.queryByRole("tab", { name: /^Items/ })).toBeNull();
     await expectMobileOverviewSectionsToFill(canvasElement);
     const showMoreButton = canvas.getByRole("button", {
       name: /show (fewer|\d+ more) fields/i,
@@ -884,75 +896,65 @@ export const Tablet: Story = {
   },
 };
 
-/** Items tab — the item × date quantity matrix with the summary line. */
-export const ItemsTab: Story = {
-  args: {
-    defaultTab: "items",
-    ...matrixArgs(ATTENDEE_DETAIL_SAMPLE.assignedItems),
-  },
+/** Overview assigned-items matrix — the item × date quantity grid + summary line. */
+export const AssignedItemsMatrix: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    // Header summary is split into an items/units span + a status span (now with
-    // the requested total, 0 for live data).
-    await expect(canvas.getByText("4 items · 8 units")).toBeVisible();
+  play: async ({ canvasElement }) => {
+    // Scope to the matrix section: date labels also appear in the attending-dates
+    // chips and "N items · M units" in the record summary, so query within it.
+    const section = canvasElement.querySelector<HTMLElement>("#assigned-items");
+    await expect(section).not.toBeNull();
+    if (!section) return;
+    const matrix = within(section);
+    // Header summary is split into an items/units span + a status span (with the
+    // requested total, 0 for live data).
+    await expect(matrix.getByText("4 items · 8 units")).toBeVisible();
     await expect(
-      canvas.getByText("6 approved · 2 pending · 0 requested"),
+      matrix.getByText("6 approved · 2 pending · 0 requested"),
     ).toBeVisible();
     // EVENT (No date) column + a date column header; each item is one row.
-    await expect(canvas.getByText("No date")).toBeVisible();
-    await expect(canvas.getByText("Show Day 1")).toBeVisible();
-    await expect(canvas.getByText("Meal voucher")).toBeVisible();
+    await expect(matrix.getByText("No date")).toBeVisible();
+    await expect(matrix.getByText("Show Day 1")).toBeVisible();
+    await expect(matrix.getByText("Meal voucher")).toBeVisible();
   },
 };
 
 /**
- * Many assigned copies (GST-91): Drink Tokens is ONE parent row with two date
- * chips ([11× Show Day 1] [10× Show Day 2]); 7 parent groups exceed the overview
- * cap, so the overview shows the first 6 + "View all items". Static — no API.
+ * Many assigned copies on the Overview matrix: each item is a single row (Drink
+ * Tokens once, not per date), non-date items sit on the EVENT (No date) column,
+ * and the header carries the item/unit + status summary. Static — no API.
  */
 export const ManyItems: Story = {
-  args: { data: MANY_ITEMS_SAMPLE },
-  parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    // The same item on two dates renders once per date group, with the per-date
-    // quantity prefixed onto the name (not a date chip).
-    await expect(canvas.getByText("11× Drink Tokens")).toBeVisible();
-    await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
-    // Non-date-specific items fall into the trailing General group.
-    await expect(canvas.getByText("General")).toBeVisible();
-    // Items badge = the 7 distinct item types (parent rows), not the 33 copies.
-    await expect(canvas.getByRole("tab", { name: /Items\s*7/ })).toBeVisible();
-    // The grouped Overview lists every group — no "View all items" cap.
-    await expect(
-      canvas.queryByRole("button", { name: /View all items/i }),
-    ).toBeNull();
-  },
-};
-
-/** ManyItems on the Items tab: the matrix with many date columns + summary line. */
-export const ManyItemsTab: Story = {
   args: {
     data: MANY_ITEMS_SAMPLE,
-    defaultTab: "items",
     ...matrixArgs(MANY_ITEMS_SAMPLE.assignedItems),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("7 items · 33 units")).toBeVisible();
+  play: async ({ canvas, canvasElement }) => {
+    const section = canvasElement.querySelector<HTMLElement>("#assigned-items");
+    await expect(section).not.toBeNull();
+    if (!section) return;
+    const matrix = within(section);
+    await expect(matrix.getByText("7 items · 33 units")).toBeVisible();
     await expect(
-      canvas.getByText("32 approved · 1 pending · 0 requested"),
+      matrix.getByText("32 approved · 1 pending · 0 requested"),
     ).toBeVisible();
     // Each item is a single row (Drink Tokens once, not per date); non-date items
     // sit on the EVENT (No date) column.
-    await expect(canvas.getByText("Drink Tokens")).toBeVisible();
-    await expect(canvas.getByText("No date")).toBeVisible();
-    await expect(canvas.getByText("Crew Shirt")).toBeVisible();
+    await expect(matrix.getByText("Drink Tokens")).toBeVisible();
+    await expect(matrix.getByText("No date")).toBeVisible();
+    await expect(matrix.getByText("Crew Shirt")).toBeVisible();
+    // Items folded into Overview — no separate Items tab.
+    await expect(canvas.queryByRole("tab", { name: /^Items/ })).toBeNull();
   },
 };
 
-/** ManyItems on mobile: grouped rows stay full-width and readable. */
+/** ManyItems on mobile: the matrix scrolls inside its section, which stays full-width. */
 export const ManyItemsMobile: Story = {
-  args: { data: MANY_ITEMS_SAMPLE },
+  args: {
+    data: MANY_ITEMS_SAMPLE,
+    ...matrixArgs(MANY_ITEMS_SAMPLE.assignedItems),
+  },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvasElement }) => {
     await expectMobileOverviewSectionsToFill(canvasElement);
@@ -960,36 +962,36 @@ export const ManyItemsMobile: Story = {
 };
 
 /**
- * Overview grouped by date (the target design): build-up groups (neutral dot)
- * first by start date, then show-day groups (brand dot), then a trailing General
- * group. Day Crew Pass spans four build-up days → one row under each. Quantity is
- * prefixed onto the name only when > 1; read-only rows have no expand chevron,
- * chips, or steppers.
+ * Overview matrix with a denser allocation sample (build-up + show days): the
+ * matrix lays every item across its date columns; non-date items use the EVENT
+ * (No date) column. Replaces the old date-grouped Overview list.
  */
-export const OverviewGrouped: Story = {
-  args: { data: OVERVIEW_GROUPED_SAMPLE },
+export const OverviewDenseMatrix: Story = {
+  args: {
+    data: OVERVIEW_GROUPED_SAMPLE,
+    ...matrixArgs(OVERVIEW_GROUPED_SAMPLE.assignedItems),
+  },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
-  play: async ({ canvas }) => {
-    // Date groups + a trailing General group with its right-aligned helper.
-    await expect(canvas.getByText("Build-up Day 1")).toBeVisible();
-    await expect(canvas.getByText("General")).toBeVisible();
-    await expect(canvas.getByText("Not tied to a specific date")).toBeVisible();
-    // Quantity prefix only when > 1 (Day Crew Pass count 1 → bare name).
-    await expect(canvas.getByText("10× Drink Tokens")).toBeVisible();
-    // The same item renders once under each of its build-up days.
-    await expect(canvas.getAllByText("Day Crew Pass").length).toBeGreaterThan(
-      1,
-    );
-    // No flat-list / cap affordances in the grouped Overview.
+  play: async ({ canvas, canvasElement }) => {
+    // The matrix renders inline on Overview (not behind an Items tab). The
+    // heading carries the item-count badge, so match it loosely.
     await expect(
-      canvas.queryByRole("button", { name: /View all items/i }),
-    ).toBeNull();
+      canvas.getByRole("heading", { name: /Assigned items/ }),
+    ).toBeVisible();
+    const section = canvasElement.querySelector<HTMLElement>("#assigned-items");
+    await expect(section).not.toBeNull();
+    if (!section) return;
+    await expect(within(section).getByText("Day Crew Pass")).toBeVisible();
+    await expect(canvas.queryByRole("tab", { name: /^Items/ })).toBeNull();
   },
 };
 
-/** Grouped Overview on mobile: headers + badges stay readable. */
-export const OverviewGroupedMobile: Story = {
-  args: { data: OVERVIEW_GROUPED_SAMPLE },
+/** Dense matrix on mobile: the section stays full-width (the grid scrolls inside). */
+export const OverviewDenseMatrixMobile: Story = {
+  args: {
+    data: OVERVIEW_GROUPED_SAMPLE,
+    ...matrixArgs(OVERVIEW_GROUPED_SAMPLE.assignedItems),
+  },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvasElement }) => {
     await expectMobileOverviewSectionsToFill(canvasElement);
@@ -997,16 +999,15 @@ export const OverviewGroupedMobile: Story = {
 };
 
 /**
- * Allocation matrix (mock no-op handlers — no live API): the Items tab shows
- * totals with status underlines and no separate status columns; clicking a cell
- * opens its popover with the approved/pending/requested breakdown + the approved-
- * quantity stepper.
+ * Allocation matrix (mock no-op handlers — no live API): the Overview matrix
+ * shows totals with status underlines and no separate status columns; clicking a
+ * cell opens its popover with the approved/pending/requested breakdown + the
+ * approved-quantity stepper.
  */
 export const EditableItems: Story = {
   args: {
     data: MANY_ITEMS_SAMPLE,
     itemEditing: MOCK_ITEM_EDITING,
-    defaultTab: "items",
     ...matrixArgs(MANY_ITEMS_SAMPLE.assignedItems),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
@@ -1034,14 +1035,8 @@ export const HoverStates: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // Meal voucher applies to two show days, so it renders once per date group
-    // with the per-date quantity prefixed ("2× Meal voucher"); take the first.
-    const mealVoucher = canvas.getAllByText("2× Meal voucher")[0];
-    await expect(mealVoucher).not.toBeUndefined();
-    if (!mealVoucher) return;
-    const assignedItemRow = closestMatching(mealVoucher, (candidate) =>
-      candidate.className.includes("hover:bg-gray-50"),
-    );
+    // The assigned-items grouped rows moved to the matrix; the remaining hover
+    // affordances are the editable custom-field row and the related-attendee row.
     const customFieldRow = closestMatching(
       canvas.getByRole("button", { name: /edit company/i }),
       (candidate) => candidate.className.includes("grid-cols-[140px_1fr"),
@@ -1053,13 +1048,10 @@ export const HoverStates: Story = {
       candidate.className.includes("grid-cols-[1fr_auto]"),
     );
 
-    await expect(assignedItemRow).not.toBeNull();
     await expect(customFieldRow).not.toBeNull();
     await expect(relatedRow).not.toBeNull();
-    if (!assignedItemRow || !customFieldRow || !relatedRow) return;
+    if (!customFieldRow || !relatedRow) return;
 
-    await expectHoverBackgroundClass(assignedItemRow, "assigned item row");
-    await expectHoverBackgroundClass(customFieldRow, "custom field row");
     await expectHoverBackgroundClass(relatedRow, "related attendee row");
 
     const companyTrigger = canvas.getByRole("button", {
@@ -1074,7 +1066,7 @@ export const HoverStates: Story = {
 
 /** Desktop overflow regression: long items scroll inside the detail body only. */
 export const LongAssignedItems: Story = {
-  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE, defaultTab: "items" },
+  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, canvasElement }) => {
     const heading = canvas.getByRole("heading", {
@@ -1119,7 +1111,7 @@ export const LongAssignedItems: Story = {
 
 /** Dashboard shell regression: no second scroll layer outside attendee detail. */
 export const DashboardShellLongAssignedItems: Story = {
-  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE, defaultTab: "items" },
+  args: { data: LONG_ASSIGNED_ITEMS_SAMPLE },
   render: (args) => <AttendeeDetailDashboardShellFrame {...args} />,
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, canvasElement }) => {
@@ -1207,15 +1199,14 @@ export const RemarksTab: Story = {
     await expect(canvas.getByText("Access Lead")).toBeVisible();
     await expect(canvas.getByText("Edited")).toBeVisible();
 
-    // Tab count badge: the active tab uses the brand-soft fill; inactive stays muted.
+    // Tab count badge: the active Remarks tab uses the brand-soft fill. (Overview
+    // and History carry no count badge, and the Items tab folded into Overview.)
     const remarksTab = canvas.getByRole("tab", { name: /Remarks/ });
-    const itemsTab = canvas.getByRole("tab", { name: /Items/ });
     const remarksBadge = remarksTab.querySelector(
       'span[class*="rounded-full"]',
     );
-    const itemsBadge = itemsTab.querySelector('span[class*="rounded-full"]');
     await expect(remarksBadge?.className).toContain("bg-brand-soft");
-    await expect(itemsBadge?.className).toContain("bg-surface-3");
+    await expect(canvas.queryByRole("tab", { name: /^Items/ })).toBeNull();
   },
 };
 

@@ -8,16 +8,16 @@ import type {
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
 import type { AssignedItemGroup } from "@/modules/attendees/lib/attendee-detail-items";
-import { stagedQuantitySource } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
 import { buildAssignedItemsAllocationMatrix } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
+import { stagedQuantitySource } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
 import {
   buildItemAssignmentTable,
   cellKey,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import { AllocationCellPopover } from "./allocation-cell-popover";
 import { AllocationCellSheet } from "./allocation-cell-sheet";
-import { AssignedItemsAllocationTable } from "./item-assignment-table";
 import type { ItemAssignmentTableLabels } from "./item-assignment-table";
+import { AssignedItemsAllocationTable } from "./item-assignment-table";
 
 const LABELS: ItemAssignmentTableLabels = {
   itemColumn: "Item",
@@ -236,12 +236,11 @@ const DetailHarness = ({
       savingCellKey={savingCellKey}
       cellAriaLabel={({ row, columnLabel }) => `${row.name}, ${columnLabel}`}
       renderRowAccessory={() => <InertAccessory />}
-      renderCellPopover={({ cell, row, column, variant }) => (
+      renderCellPopover={({ cell, row, column }) => (
         <AllocationCellPopover
           cell={cell}
           row={row}
           column={column}
-          variant={variant}
           canApprove={canApprove}
           busy={savingCellKey === cell.key}
           onApprove={() => {}}
@@ -540,7 +539,6 @@ const MobileSheetHarness = () => {
         cell={cell}
         row={row}
         column={column}
-        variant="sheet"
         canApprove
         busy={false}
         requestedBySource="Partner order #1024"
