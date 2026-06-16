@@ -199,8 +199,11 @@ export const InitialItemsQuantityTable = ({
       <TableBody>
         {table.groups.map((group) => (
           <Fragment key={group.category ?? "uncategorized"}>
-            <TableRow className="border-border-1 border-y bg-surface-2 hover:bg-surface-2">
-              <TableCell colSpan={totalColumns} className="py-2 align-middle">
+            <TableRow className="border-border-1 border-y hover:bg-transparent">
+              <TableCell
+                colSpan={totalColumns}
+                className="bg-card py-2 align-middle"
+              >
                 <span className="font-semibold text-or text-text-3 uppercase tracking-[0.08em]">
                   {group.category}
                 </span>
