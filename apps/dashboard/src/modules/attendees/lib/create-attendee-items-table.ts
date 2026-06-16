@@ -1,8 +1,8 @@
 /**
- * Pure model for the Create Attendee "Initial items" table (the matrix). Turns
+ * Pure model for the Create Attendee assigned-items table (the matrix). Turns
  * the guestlist-eligible items + the operator's selected attendee dates + the
- * staged per-cell quantities into the rendered columns/groups/rows, then derives
- * the `assignItem` follow-up inputs from that same model.
+ * staged per-cell quantities into the rendered columns + a flat, sorted row
+ * list, then derives the `assignItem` follow-up inputs from that same model.
  *
  * Strict rules (see the create-attendee plan):
  * - Columns are `Default` (only when ≥1 non-date-specific item exists) followed
@@ -58,15 +58,10 @@ export type InitialItemsRow = {
   total: number;
 };
 
-export type InitialItemsGroup = {
-  /** Humanized item category ("Credential"); `null` when the item has none. */
-  category: string | null;
-  rows: InitialItemsRow[];
-};
-
 export type InitialItemsTable = {
   columns: InitialItemsColumn[];
-  groups: InitialItemsGroup[];
+  /** Assignable items in configured sort order — flat, no category grouping. */
+  rows: InitialItemsRow[];
   /** Distinct item types with ≥1 counted cell. */
   itemCount: number;
   /** Sum of all counted quantities. */
@@ -103,12 +98,21 @@ export const buildInitialItemsTable = ({
     columns.push({ key: date.id, kind: "date", date });
   }
 
-  const groups: InitialItemsGroup[] = [];
-  const groupIndexByCategory = new Map<string, number>();
+  // Render items flat in their configured order — item.sortOrder, then name,
+  // then id (matching the Items surface's `sortItemsForDisplay`). No category
+  // grouping: the metadata line under each item name carries the category.
+  const orderedItems = [...items].sort(
+    (a, b) =>
+      (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
+      a.name.localeCompare(b.name) ||
+      a.id.localeCompare(b.id),
+  );
+
+  const rows: InitialItemsRow[] = [];
   let itemCount = 0;
   let unitCount = 0;
 
-  for (const item of items) {
+  for (const item of orderedItems) {
     const cells: InitialItemsCell[] = columns.map((column) => {
       const available =
         column.kind === "default"
@@ -125,7 +129,7 @@ export const buildInitialItemsTable = ({
     if (total > 0) itemCount += 1;
     unitCount += total;
 
-    const row: InitialItemsRow = {
+    rows.push({
       itemId: item.id,
       name: item.name,
       category: item.category ?? null,
@@ -134,20 +138,10 @@ export const buildInitialItemsTable = ({
       supportsDates: item.supportsDates,
       cells,
       total,
-    };
-
-    // Group by category, preserving first-appearance order.
-    const groupKey = item.category ?? "";
-    const existing = groupIndexByCategory.get(groupKey);
-    if (existing === undefined) {
-      groupIndexByCategory.set(groupKey, groups.length);
-      groups.push({ category: item.category ?? null, rows: [row] });
-    } else {
-      groups[existing]?.rows.push(row);
-    }
+    });
   }
 
-  return { columns, groups, itemCount, unitCount };
+  return { columns, rows, itemCount, unitCount };
 };
 
 /**
@@ -160,20 +154,18 @@ export const quantitiesToAssignInputs = (
   table: InitialItemsTable,
 ): AssignItemInput[] => {
   const inputs: AssignItemInput[] = [];
-  for (const group of table.groups) {
-    for (const row of group.rows) {
-      for (const cell of row.cells) {
-        const quantity = countedQuantity(cell);
-        if (quantity === 0) continue;
-        inputs.push({
-          itemId: row.itemId,
-          ...(cell.columnKey === DEFAULT_COLUMN_KEY
-            ? {}
-            : { eventDateId: cell.columnKey }),
-          quantity,
-          approvalIntent: "PENDING_REVIEW",
-        });
-      }
+  for (const row of table.rows) {
+    for (const cell of row.cells) {
+      const quantity = countedQuantity(cell);
+      if (quantity === 0) continue;
+      inputs.push({
+        itemId: row.itemId,
+        ...(cell.columnKey === DEFAULT_COLUMN_KEY
+          ? {}
+          : { eventDateId: cell.columnKey }),
+        quantity,
+        approvalIntent: "PENDING_REVIEW",
+      });
     }
   }
   return inputs;

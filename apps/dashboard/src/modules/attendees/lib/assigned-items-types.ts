@@ -274,6 +274,12 @@ export type AssignableItemOption = {
   category?: string | null;
   icon?: string | null;
   color?: string | null;
+  /**
+   * Item configuration sort order (GraphQL `Item.sortOrder`). Drives the row
+   * order in the create-attendee items matrix. Optional so isolated
+   * stories/tests can omit it (they fall back to name → id ordering).
+   */
+  sortOrder?: number;
   /** Whether the item is date-specific (drives the date control's presence). */
   supportsDates: boolean;
   /** Valid event dates for this item (empty when not date-specific). */

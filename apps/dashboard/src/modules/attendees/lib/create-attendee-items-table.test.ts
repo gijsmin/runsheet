@@ -30,12 +30,14 @@ const defaultItem = (
   id: string,
   name: string,
   category: string,
+  sortOrder?: number,
 ): AssignableItemOption => ({
   id,
   name,
   category,
   icon: null,
   color: null,
+  ...(sortOrder === undefined ? {} : { sortOrder }),
   supportsDates: false,
   dates: [],
 });
@@ -45,12 +47,14 @@ const dateItem = (
   name: string,
   category: string,
   dates: EventDateOption[],
+  sortOrder?: number,
 ): AssignableItemOption => ({
   id,
   name,
   category,
   icon: null,
   color: null,
+  ...(sortOrder === undefined ? {} : { sortOrder }),
   supportsDates: true,
   dates,
 });
@@ -114,7 +118,7 @@ describe("buildInitialItemsTable", () => {
       eventDateOptions: EVENT_DATES,
       quantities: new Map(),
     });
-    const [vip, band] = table.groups.flatMap((g) => g.rows);
+    const [vip, band] = table.rows;
     // Default item: Default available, both date cells dashed.
     expect(vip?.cells.map((c) => c.available)).toEqual([true, false, false]);
     // Date item available only on Sat: Default dashed, Sat available, Sun dashed.
@@ -131,7 +135,7 @@ describe("buildInitialItemsTable", () => {
       eventDateOptions: EVENT_DATES,
       quantities: qty([["vip", DEFAULT_COLUMN_KEY, 1]]),
     });
-    const rows = table.groups.flatMap((g) => g.rows);
+    const rows = table.rows;
     expect(rows).toHaveLength(2); // both visible
     expect(table.itemCount).toBe(1); // only VIP counted
     expect(table.unitCount).toBe(1);
@@ -149,24 +153,61 @@ describe("buildInitialItemsTable", () => {
     expect(table.unitCount).toBe(0);
   });
 
-  it("groups rows by category preserving first-appearance order", () => {
+  it("renders a flat row list with no category groups", () => {
     const table = buildInitialItemsTable({
       items: [
-        defaultItem("vip", "VIP", "Credential"),
-        dateItem("band", "Wristband", "Access", [SAT]),
-        defaultItem("photo", "Photo Pass", "Credential"),
+        defaultItem("vip", "VIP", "Credential", 0),
+        dateItem("band", "Wristband", "Access", [SAT], 1),
       ],
       selectedDateIds: ["ed_sat"],
       eventDateOptions: EVENT_DATES,
       quantities: new Map(),
     });
-    expect(table.groups.map((g) => g.category)).toEqual([
-      "Credential",
-      "Access",
-    ]);
-    expect(table.groups[0]?.rows.map((r) => r.itemId)).toEqual([
-      "vip",
-      "photo",
+    expect(table).not.toHaveProperty("groups");
+    expect(table.rows.map((r) => r.itemId)).toEqual(["vip", "band"]);
+  });
+
+  it("orders rows by configured item sortOrder, not by category", () => {
+    const table = buildInitialItemsTable({
+      items: [
+        // Deliberately out of order + category-interleaved: configured order wins.
+        dateItem("band", "Wristband", "Access", [SAT], 3),
+        defaultItem("vip", "VIP", "Credential", 1),
+        defaultItem("photo", "Photo Pass", "Credential", 2),
+      ],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: EVENT_DATES,
+      quantities: new Map(),
+    });
+    expect(table.rows.map((r) => r.itemId)).toEqual(["vip", "photo", "band"]);
+  });
+
+  it("falls back to name then id when sortOrder is absent", () => {
+    const table = buildInitialItemsTable({
+      items: [
+        defaultItem("b", "Bravo", "Cat"),
+        defaultItem("a", "Alpha", "Cat"),
+      ],
+      selectedDateIds: [],
+      eventDateOptions: EVENT_DATES,
+      quantities: new Map(),
+    });
+    expect(table.rows.map((r) => r.itemId)).toEqual(["a", "b"]);
+  });
+
+  it("exposes category + date scope per row for the metadata line", () => {
+    const table = buildInitialItemsTable({
+      items: [
+        defaultItem("vip", "VIP", "Credential", 1),
+        dateItem("band", "Wristband", "Access", [SAT], 2),
+      ],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: EVENT_DATES,
+      quantities: new Map(),
+    });
+    expect(table.rows.map((r) => [r.category, r.supportsDates])).toEqual([
+      ["Credential", false],
+      ["Access", true],
     ]);
   });
 

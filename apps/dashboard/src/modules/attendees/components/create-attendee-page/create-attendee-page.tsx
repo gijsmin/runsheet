@@ -428,6 +428,7 @@ export const CreateAttendeePage = ({
                   <CreateAttendeeInitialItemsSection
                     table={table}
                     disabled={submitting}
+                    datesPending={datesMissing}
                     onChangeQuantity={setQuantity}
                   />
                 ) : null}
@@ -465,7 +466,7 @@ export const CreateAttendeePage = ({
                 ) : null}
               </div>
 
-              <div className="sticky top-0 min-w-0 max-lg:static">
+              <div className="sticky top-6 min-w-0 max-lg:static">
                 <CreateAttendeeDraftSummary
                   eventName={eventName}
                   guestlistName={guestlistName}

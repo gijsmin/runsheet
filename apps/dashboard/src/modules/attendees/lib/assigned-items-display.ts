@@ -156,6 +156,7 @@ type SourceItemOption = {
   category: string;
   color?: string | null;
   icon?: string | null;
+  sortOrder: number;
   appliesToMode: string;
   dates: readonly SourceEventDate[];
 };
@@ -176,6 +177,7 @@ export const toAssignableItemOption = (
     category: humanizeItemCategory(item.category),
     icon: item.icon ?? null,
     color: item.color ?? null,
+    sortOrder: item.sortOrder,
     supportsDates,
     dates: supportsDates ? toEventDateOptions(item.dates, timezone) : [],
   };

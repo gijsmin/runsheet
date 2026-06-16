@@ -99,6 +99,8 @@ const SUN: EventDateOption = {
 const EVENT_DATES = [FRI, SAT, SUN];
 
 // The screenshot catalogue: default credentials/merch + date-specific access/vouchers.
+// `sortOrder` is the configured item order the matrix renders rows in (flat, no
+// category grouping) — authored here to cluster by category like a real config.
 const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
   {
     id: "item_vip",
@@ -106,6 +108,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Credential",
     icon: "badge",
     color: "#4F5BC4",
+    sortOrder: 0,
     supportsDates: false,
     dates: [],
   },
@@ -115,6 +118,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Credential",
     icon: "eye",
     color: "#6B7280",
+    sortOrder: 1,
     supportsDates: false,
     dates: [],
   },
@@ -124,6 +128,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Access",
     icon: "ticket",
     color: "#3772D6",
+    sortOrder: 2,
     supportsDates: true,
     dates: [SAT, SUN],
   },
@@ -133,6 +138,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Access",
     icon: "ticket",
     color: "#3772D6",
+    sortOrder: 3,
     supportsDates: true,
     dates: [FRI, SAT, SUN],
   },
@@ -142,6 +148,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Voucher",
     icon: "utensils",
     color: "#16A34A",
+    sortOrder: 4,
     supportsDates: true,
     dates: [SAT, SUN],
   },
@@ -151,6 +158,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Voucher",
     icon: "cup-soda",
     color: "#16A34A",
+    sortOrder: 5,
     supportsDates: true,
     dates: [SAT, SUN],
   },
@@ -160,6 +168,7 @@ const ELIGIBLE_ITEMS: CreateAttendeePageProps["eligibleItems"] = [
     category: "Merch",
     icon: "shirt",
     color: "#9333EA",
+    sortOrder: 6,
     supportsDates: false,
     dates: [],
   },
@@ -273,6 +282,14 @@ export const Default: Story = {
     // Selected attendee dates appear as table columns.
     expect(canvas.getAllByText("SAT").length).toBeGreaterThan(0);
     expect(canvas.getAllByText("SUN").length).toBeGreaterThan(0);
+    // Show days (Sat + Sun) carry the distinguishing show-day header treatment.
+    expect(canvas.getAllByTitle("Show day").length).toBeGreaterThan(0);
+    // No category group rows: category/scope render as a per-row metadata line
+    // (e.g. "Access · Date-specific", "Credential · Event") instead.
+    expect(
+      canvas.getAllByText("Access · Date-specific").length,
+    ).toBeGreaterThan(0);
+    expect(canvas.getAllByText("Credential · Event").length).toBeGreaterThan(0);
     // None of the banned copy is present.
     for (const pattern of FORBIDDEN_COPY) {
       expect(canvas.queryByText(pattern)).toBeNull();
@@ -335,6 +352,7 @@ export const ManySelectedDates: Story = {
         category: "Access",
         icon: "ticket",
         color: "#3772D6",
+        sortOrder: 1,
         supportsDates: true,
         dates: [
           { id: "d1", label: "Wed Jun 17", weekday: "WED", dayLabel: "17 Jun" },
