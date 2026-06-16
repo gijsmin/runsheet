@@ -6,7 +6,6 @@ import {
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   ArrowLeftIcon,
-  CalendarIcon,
   CheckIcon,
   ChevronRightIcon,
   CopyIcon,
@@ -307,15 +306,6 @@ export const AttendeeDetailHeader = ({
             )}
             {attendee.email ? <CopyEmailButton email={attendee.email} /> : null}
           </span>
-          {attendee.datesSummaryLabel ? (
-            <span className="flex items-center gap-1.5 text-text-3 text-xxs">
-              <CalendarIcon
-                className="size-3.5 shrink-0 text-text-4"
-                aria-hidden="true"
-              />
-              {attendee.datesSummaryLabel}
-            </span>
-          ) : null}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5 max-lg:hidden">
