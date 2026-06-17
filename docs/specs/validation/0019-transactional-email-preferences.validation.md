@@ -87,6 +87,10 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
-1. **CQ-1/DIFF-1 hinge on product intent:** are configurable **billing** email preferences meant to be user-facing in the Notifications tab right now? If yes, CQ-1 is a should-fix (missing labels). If billing prefs should be hidden until 0020 fully ships, the catalog/UI should filter billing entries instead — which contradicts the current catalog-completeness test. Needs a decision on whether 0020 billing emails are "live" for preference management.
-2. Is reusing `TOKEN_SECRET` for unsubscribe signing acceptable long-term, or should unsubscribe move to a domain-separated subkey? (Spec accepts `TOKEN_SECRET` for MVP.)
-3. The spec accepts a visible user id in the unsubscribe URL for MVP — confirm privacy standards still permit this, or schedule the opaque-token-table fallback.
+_Owner delegated these to the validator (2026-06-17); decided as follows:_
+
+1. **Billing prefs user-facing now? → YES (so CQ-1 is a should-fix).** Billing emails (0020) are shipped, the catalog-completeness test treats all 16 families as live, and the Notifications tab already renders billing/email-change rows — so the right resolution is to **wire their copy** (CQ-1), not to hide them (hiding would contradict the completeness test and leave shipped, user-affecting emails unmanageable). Drive labels off the catalog/GraphQL to prevent recurrence (DIFF-3).
+2. **Reusing `TOKEN_SECRET` for unsubscribe → acceptable for MVP.** The payload structure differs from auth action-tokens (no confusion risk) and the effect is a single non-privileged preference toggle. Optionally derive a domain-separated subkey (`HMAC(secret,'unsubscribe')`) later; not blocking.
+3. **Visible user id in the unsubscribe URL → acceptable for MVP** per the spec, since the token is HMAC-signed (tampering rejected) and only toggles a non-mandatory preference. Schedule the opaque-token-table fallback only if privacy standards tighten; not blocking.
+
+No open questions remain for 0019.

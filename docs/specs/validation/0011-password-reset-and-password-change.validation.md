@@ -71,17 +71,17 @@ Verification: typecheck/lint/unit PASS; `apps/api` integration PASS incl. `passw
 
 ## Security, permissions, and data consistency
 
-- **SEC-1 (authentication) — Medium, *verified*: `requestPasswordReset` is enumeration-safe in response shape but not in timing.** Unknown emails return after one SELECT; known emails run argon2id-class work + a DB tx + email render, a measurable delta defeating the spec-mandated defense (L226). `request-password-reset.ts:32-39` vs `48-74`. **Rec:** add comparable latency on the unknown path (mirror login's dummy argon2 verify), or explicitly accept the residual risk + downgrade the spec requirement (rate limiting partially mitigates). *Verified confirmed; remediate-vs-accept is an owner call.*
+- **SEC-1 (authentication) — Medium, *verified*; OWNER DECISION 2026-06-17: fix now (do-now).** `requestPasswordReset` is enumeration-safe in response shape but not in timing: unknown emails return after one SELECT; known emails run argon2id-class work + a DB tx + email render, a measurable delta defeating the spec-mandated defense (L226). `request-password-reset.ts:32-39` vs `48-74`. **Fix (do now):** add comparable latency on the unknown-account path by mirroring the login flow's existing dummy-argon2 verify (the pattern already exists in the codebase, so the fix is cheap and low-risk), and add a test asserting the unknown path performs the dummy hash. Rate limiting remains a defense-in-depth layer, not the primary mitigation. Update spec §226 to document the implemented parity. *Verified confirmed. (Code fix lands as a separate change; this pass remains validation-only.)*
 - **SEC-2 (workspace-isolation) — Low:** all session/password mutations scoped to the acting user; no cross-user/cross-workspace exposure.
 - **SEC-3 (validation) — Low/positive:** resetPassword validates new password before consuming the token; identical-password + identity-missing checks inside the tx roll back `used_at`; single-use via conditional UPDATE; raw token only in the encrypted email body.
 
 ## Recommended action plan
 
-1. **Must fix before production:** decide **SEC-1** — add timing parity on the unknown-account path, or formally accept the residual enumeration risk (documented) given rate limiting.
+1. **Must fix (do now, owner decision 2026-06-17):** **SEC-1** — add the dummy-argon2 timing-parity on the unknown-account path of `requestPasswordReset` (mirror the login flow) + a test. Cheap, low-risk, closes the account-enumeration side channel.
 2. **Should fix soon:** add the **packages/database repo-level tests** for `password_resets` (+ `expires_at==now` boundary, concurrency, enqueue-failure rollback) — the task explicitly required them; **remove `signOutOtherSessions`** end-to-end (owner decision, CQ-2).
 3. **Nice to have:** CQ-1 (remove/wire collapse-window config), CQ-3 (curated malformed-token message), CQ-4 (`now` threading), redaction + misleading-operationName tests.
 4. **Spec/documentation updates:** DIFF-2 (drop collapse-window from tasks; reconcile config), DIFF-3 (token = exactly 24 chars), DIFF-1 (flag removed), reset link `?token=` shape (task05).
 
 ## Open questions for Gijs
 
-1. **SEC-1 (timing enumeration):** Add comparable-latency work on the unknown-email path (mirror login's dummy argon2 verify), or accept the residual risk and downgrade the spec requirement (relying on rate limiting)? This is the one Medium-risk item in 0011.
+_Resolved 2026-06-17:_ **SEC-1 timing-enumeration is a fix-now item** — implement the dummy-argon2 parity on the unknown-account path (mirror login) + a test. (Code change lands separately; this pass stays validation-only.) No open questions remain for 0011.

@@ -5,9 +5,11 @@ Task dir: `./docs/tasks/0017-email-verification/` (00–08)
 
 ## Status
 
-- Implementation status: **Mostly complete**
+- Implementation status: **Partial** (owner confirmed verification is **required at sign-in**, but login gating is not implemented)
 - Confidence: **High**
-- Risk level: **Medium**
+- Risk level: **Medium → High** (a stated security requirement — verified email required to sign in — is unenforced in `login.ts`)
+
+> **Owner decision 2026-06-17: email verification IS required.** This reclassifies the resend-UI question (DIFF-1) from a product decision into a confirmed implementation gap: `login.ts` must reject sign-in for unverified users and the product must offer a resend path from the unverified state. Neither exists today.
 
 Verification: typecheck/lint/unit PASS; `apps/api` integration PASS incl. `email-verification.integration.test.ts`, `rate-limit.test.ts`, token helper tests; dashboard landing-state tests. Token mechanism, single-use/replay safety, idempotency, register auto-send + best-effort rollback, and the no-active-token-without-outbox invariant are all correct. The Medium risk comes from a **product gap + a false-invariant code comment**: the Profile-tab resend UI was removed, leaving the backend `requestEmailVerification` mutation **orphaned** and unverified-signed-in users with **no in-app verification path**, while a code comment asserts login gates on verification (it does not). Several spec-required rate-limit/rollback tests are missing.
 
@@ -38,7 +40,7 @@ Verification: typecheck/lint/unit PASS; `apps/api` integration PASS incl. `email
 
 ## Implementation vs spec differences
 
-- **DIFF-1 (*needs product decision*) — Profile-tab resend UI removed; backend mutation orphaned.** Spec AC6/UI Notes/task 06 require a "Not verified" hint + "Send verification email" button calling `requestEmailVerification`; none exist (no hook/document; i18n keys removed). The `EmailField` docstring justifies this with "sign-in already requires a verified email" — but `login.ts` does **not** gate on `emailVerifiedAt`, and register/existing users start NULL, so unverified signed-in users are reachable with **no in-app verification path**. Spec Non-Goals explicitly say login is NOT gated. *See Open Q / CQ-1.*
+- **DIFF-1 (*RESOLVED 2026-06-17 → implementation gap*) — verification is required at sign-in, but login gating + the resend path are not implemented.** Spec AC6/UI Notes/task 06 require a "Not verified" hint + "Send verification email" button calling `requestEmailVerification`; none exist (no hook/document; i18n keys removed). The `EmailField` docstring asserts "sign-in already requires a verified email" — but `login.ts` does **not** gate on `emailVerifiedAt`, and register/existing users start NULL, so unverified users can currently sign in fully with **no in-app verification path**. **Required work:** (1) gate `login.ts` (and the OAuth/invitation sign-in paths) to reject/bounce unverified users; (2) provide a resend affordance from the unverified state (a dedicated "verify your email / resend" screen post-register and pre-dashboard) wired to the still-live `requestEmailVerification` mutation; (3) update spec 0017 §Non-Goals (which currently says login is NOT gated) to reflect the required-verification decision. *Assessment: implementation likely wrong (stated requirement unenforced).*
 - **DIFF-2 — Stale paths.** Spec references `apps/api/src/db/migrations/0005_...` and `apps/api/.env.example`; actual: squashed `packages/database/migrations/0000_breezy_siren.sql` + root `.env.example`. *Spec outdated.*
 - **DIFF-3 — Per-user resend bucket excludes registration-created rows** (`isNotNull(requestedIp)`). *Both acceptable* — sensible (registration shouldn't consume the manual resend quota); add a one-line spec note.
 
@@ -81,13 +83,11 @@ All **Low / positive**:
 
 ## Recommended action plan
 
-1. **Must fix before production:** **DIFF-1 / CQ-1** — resolve the removed resend UI: either (a) restore the "Not verified" hint + "Send verification email" button + hook + i18n keys (the still-live backend mutation), or (b) implement login gating and update spec 0017 Non-Goals. Either way, **remove the false-invariant `EmailField` docstring**. *(Decision needed — see Open Q.)*
+1. **Must fix before production (owner: verification required):** **DIFF-1 / CQ-1** — (a) gate `login.ts` + the OAuth/invitation sign-in paths to reject/bounce unverified users; (b) add a resend affordance from the unverified state (post-register / pre-dashboard "verify your email" screen) wired to `requestEmailVerification` (re-uses the orphaned mutation — also resolves CQ-2); (c) update spec 0017 §Non-Goals to reflect required verification; (d) make the `EmailField` docstring accurate (the invariant becomes true only once gating lands).
 2. **Should fix soon:** add the missing backend tests (per-user 5/hr + per-IP 20/hr resend buckets, `requestEmailVerification` enqueue-failure rollback, register enqueue-failure, concurrent resend/verify, collision retry); CQ-2 (re-wire or document the orphaned mutation).
 3. **Nice to have:** CQ-3 (comment `consumeIfActive` as authoritative), document the `isNotNull(requestedIp)` filter, strengthen firstName-fallback coverage.
 4. **Spec/documentation updates:** DIFF-2 (migration/.env paths), DIFF-3 (resend bucket excludes registration), task 02 repo method names; reconcile AC6/AC11/UI Notes with the DIFF-1 decision.
 
 ## Open questions for Gijs
 
-1. **Is email verification meant to be required at sign-in?** `login.ts` does not gate on `emailVerifiedAt`, yet the `EmailField` docstring claims it does, and the spec lists login-gating as a Non-Goal. The answer drives DIFF-1: (a) restore the resend UI (keeps the Non-Goal), or (b) add login gating + amend the spec.
-2. **Was the Profile-tab "Send verification email" affordance removed deliberately** (e.g. by a later change) or is it an unintended regression of AC6/AC11? The backend mutation + tests were kept, suggesting deliberate-but-undocumented removal.
-3. **Should the orphaned `requestEmailVerification` mutation stay exposed** if no product surface calls it (API consumers / future re-enable), or be removed?
+_Resolved 2026-06-17:_ **email verification is required at sign-in.** Login gating + an unverified-state resend path must be implemented (DIFF-1, now a must-fix), the orphaned `requestEmailVerification` mutation should be re-wired into that path (CQ-2 resolved), and spec 0017 §Non-Goals must be amended. One follow-up worth confirming during implementation: the exact UX for the gate (hard block at login returning an error, vs. allowing sign-in but bouncing to a verification screen) — both satisfy "required"; pick the one matching the desired onboarding flow.
