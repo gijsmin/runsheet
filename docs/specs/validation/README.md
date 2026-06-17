@@ -46,27 +46,27 @@ after it** and have **no prior audit baseline** (marked _n/a (post-audit)_).
 | Spec | Title | Declared | Audit 2026-05-21 | Task dir | Validation | Validation file |
 |---|---|---|---|---|---|---|
 | [0001](../0001-core-foundation.md) | Core Foundation | shipped | shipped | ✅ 10 | ✅ | [`0001-core-foundation.validation.md`](0001-core-foundation.validation.md) — Complete, Low risk |
-| [0002](../0002-dashboard-shell-and-workspace-navigation.md) | Dashboard Shell & Workspace Nav | shipped | shipped | ✅ 10 | ⬜ | `0002-…validation.md` |
+| [0002](../0002-dashboard-shell-and-workspace-navigation.md) | Dashboard Shell & Workspace Nav | shipped | shipped | ✅ 10 | ✅ | [`0002-…`](0002-dashboard-shell-and-workspace-navigation.validation.md) — Complete, Low |
 | [0004](../0004-files-and-media.md) | Files and Media | shipped | shipped | ✅ 8 | ⬜ | `0004-…validation.md` |
-| [0005](../0005-workspace-settings.md) | Workspace Settings | shipped | shipped | ✅ 8 | ⬜ | `0005-…validation.md` |
-| [0006](../0006-workspace-members-and-invitations.md) | Members & Invitations | shipped | shipped | ✅ 12 | ⬜ | `0006-…validation.md` |
-| [0007](../0007-workspace-roles-and-permissions.md) | Roles & Permissions | shipped | shipped | ✅ 13 | ⬜ | `0007-…validation.md` |
-| [0008](../0008-workspace-invitation-event-grants.md) | Invitation Event Grants | shipped | shipped | ✅ 8 | ⬜ | `0008-…validation.md` |
-| [0009](../0009-user-account-and-profile.md) | User Account & Profile | shipped | shipped | ✅ 11 | ⬜ | `0009-…validation.md` |
+| [0005](../0005-workspace-settings.md) | Workspace Settings | shipped | shipped | ✅ 8 | ✅ | [`0005-…`](0005-workspace-settings.validation.md) — Complete, Low |
+| [0006](../0006-workspace-members-and-invitations.md) | Members & Invitations | shipped | shipped | ✅ 12 | ✅ | [`0006-…`](0006-workspace-members-and-invitations.validation.md) — Complete, Low |
+| [0007](../0007-workspace-roles-and-permissions.md) | Roles & Permissions | shipped | shipped | ✅ 13 | ✅ | [`0007-…`](0007-workspace-roles-and-permissions.validation.md) — Complete, Low |
+| [0008](../0008-workspace-invitation-event-grants.md) | Invitation Event Grants | shipped | shipped | ✅ 8 | ✅ | [`0008-…`](0008-workspace-invitation-event-grants.validation.md) — Mostly complete, Low (CQ stale-grant edit bug) |
+| [0009](../0009-user-account-and-profile.md) | User Account & Profile | shipped | shipped | ✅ 11 | ✅ | [`0009-…`](0009-user-account-and-profile.validation.md) — Complete, Low (dead Coming-soon code) |
 | [0010](../0010-transactional-email-infrastructure.md) | Transactional Email Infra | shipped | shipped | ✅ 7 | ✅ | [`0010-…validation.md`](0010-transactional-email-infrastructure.validation.md) — Mostly complete, **Medium risk** (outbox durability, dead relay, AC10 missing) |
-| [0011](../0011-password-reset-and-password-change.md) | Password Reset & Change | shipped | shipped | ✅ 11 | ⬜ | `0011-…validation.md` |
+| [0011](../0011-password-reset-and-password-change.md) | Password Reset & Change | shipped | shipped | ✅ 11 | ✅ | [`0011-…`](0011-password-reset-and-password-change.validation.md) — Complete, **Medium** (SEC-1 timing enumeration; remove signOutOtherSessions) |
 | [0012](../0012-session-management.md) | Session Management | shipped | shipped | ✅ 8 | ✅ | [`0012-…validation.md`](0012-session-management.validation.md) — Complete, Low risk |
-| [0013](../0013-workspace-activity-feed.md) | Workspace Activity Feed | shipped | shipped | ✅ 10 | ⬜ | `0013-…validation.md` |
-| [0014](../0014-member-self-leave-and-ownership-transfer.md) | Self-Leave & Ownership Transfer | shipped | shipped | ✅ 9 | ⬜ | `0014-…validation.md` |
-| [0015](../0015-workspace-deactivation-and-deletion.md) | Workspace Deactivation/Deletion | shipped | shipped | ✅ 15 | ⬜ | `0015-…validation.md` |
-| [0016](../0016-workspace-default-preferences.md) | Workspace Default Preferences | shipped | **shipped-with-gaps** | ✅ 13 | ⬜ | `0016-…validation.md` |
-| [0017](../0017-email-verification.md) | Email Verification | shipped | shipped | ✅ 9 | ⬜ | `0017-…validation.md` |
-| [0018](../0018-google-oauth-social-sign-in.md) | Google OAuth Sign-in | shipped | shipped | ✅ 12 | ⬜ | `0018-…validation.md` |
-| [0019](../0019-transactional-email-preferences.md) | Transactional Email Preferences | shipped | shipped | ✅ 17 | ⬜ | `0019-…validation.md` |
+| [0013](../0013-workspace-activity-feed.md) | Workspace Activity Feed | shipped | shipped | ✅ 10 | ✅ | [`0013-…`](0013-workspace-activity-feed.validation.md) — Complete, Low (CQ-1 cursor µs-truncation, Medium-sev) |
+| [0014](../0014-member-self-leave-and-ownership-transfer.md) | Self-Leave & Ownership Transfer | shipped | shipped | ✅ 9 | ✅ | [`0014-…`](0014-member-self-leave-and-ownership-transfer.validation.md) — Complete, Low |
+| [0015](../0015-workspace-deactivation-and-deletion.md) | Workspace Deactivation/Deletion | shipped | shipped | ✅ 15 | ✅ | [`0015-…`](0015-workspace-deactivation-and-deletion.validation.md) — Complete, Low |
+| [0016](../0016-workspace-default-preferences.md) | Workspace Default Preferences | shipped | shipped-with-gaps → **now shipped** | ✅ 13 | ✅ | [`0016-…`](0016-workspace-default-preferences.validation.md) — Complete, Low (DB integration tests now exist) |
+| [0017](../0017-email-verification.md) | Email Verification | shipped | shipped | ✅ 9 | ✅ | [`0017-…`](0017-email-verification.validation.md) — Mostly complete, **Medium** (resend UI removed; false login-gating comment) |
+| [0018](../0018-google-oauth-social-sign-in.md) | Google OAuth Sign-in | shipped | shipped | ✅ 12 | ✅ | [`0018-…`](0018-google-oauth-social-sign-in.validation.md) — Complete, **Medium** (no OAuth route/flow integration tests) |
+| [0019](../0019-transactional-email-preferences.md) | Transactional Email Preferences | shipped | shipped | ✅ 17 | ✅ | [`0019-…`](0019-transactional-email-preferences.validation.md) — Complete, Low (CQ-1 billing rows show raw email-type strings) |
 | [0020](../0020-billing-and-subscription-mvp.md) | Billing & Subscription MVP | shipped | shipped | ✅ 25 | ⬜ | `0020-…validation.md` |
 | [0021](../0021-csrf-hardening.md) | CSRF Hardening | shipped-with-gaps | **shipped-with-gaps** | ✅ 7 | ✅ | [`0021-…validation.md`](0021-csrf-hardening.validation.md) — Mostly complete, Low risk (Medium at enforce-flip; SEC1 unsubscribe blocker) |
 | [0022](../0022-plan-limits-and-enforcement.md) | Plan Limits & Enforcement | shipped | shipped | ✅ 10 | ⬜ | `0022-…validation.md` |
-| [0023](../0023-account-email-change.md) | Account Email Change | shipped | shipped | ✅ 9 | ⬜ | `0023-…validation.md` |
+| [0023](../0023-account-email-change.md) | Account Email Change | shipped | shipped | ✅ 9 | ✅ | [`0023-…`](0023-account-email-change.validation.md) — Mostly complete, Low (cancel email missing; Google-divergence hint exists) |
 | [0024](../0024-event-dashboard-shell-and-routing.md) | Event Dashboard Shell & Routing | ready-for-review | _n/a (post-audit)_ | ✅ 13 | ⬜ | `0024-…validation.md` |
 | [0025](../0025-event-settings-and-memberships.md) | Event Settings & Memberships | draft | _n/a (post-audit)_ | ✅ 12 | ⬜ | `0025-…validation.md` |
 | [0026](../0026-guestlists-and-custom-fields.md) | Guestlists & Custom Fields | approved | _n/a (post-audit)_ | ✅ 11 | ⬜ | `0026-…validation.md` |

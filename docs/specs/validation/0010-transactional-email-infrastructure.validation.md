@@ -52,7 +52,7 @@ The transactional-outbox core is well-built and the redaction/encryption story i
 
 ## Implementation vs spec differences
 
-- **DIFF1 — `createWorkspace` welcome email unimplemented (AC10).** Spec: enqueue `system.workspace_ready.v1` for the user's first workspace via `existsAnyByUser`. Code: no enqueue; `existsAnyByUser` does not exist; the `workspace-ready.tsx` template + catalog entry are orphaned. **Assessment: unclear — needs product decision** (implement vs. drop the orphaned template). Files: `mutations/create-workspace.ts`, `packages/email/src/templates/workspace-ready.tsx`, `email/preferences/catalog.ts`. *Verified: confirmed.*
+- **DIFF1 — `createWorkspace` welcome email unimplemented (AC10).** Spec: enqueue `system.workspace_ready.v1` for the user's first workspace via `existsAnyByUser`. Code: no enqueue; `existsAnyByUser` does not exist; the `workspace-ready.tsx` template + catalog entry are orphaned. **Assessment: implementation incomplete — feature is required** (owner confirmed 2026-06-17 the welcome email is a product requirement; **implement it, do not drop the template**). Files: `mutations/create-workspace.ts`, `packages/email/src/templates/workspace-ready.tsx`, `email/preferences/catalog.ts`. *Verified: confirmed.*
 - **DIFF2 — Push-only delivery, no poller fallback.** Spec described durable processing with two worker drivers. Code: `publishEmailSendRequested` fires a best-effort post-commit Pub/Sub trigger and **swallows** publish failures (`manualRecoveryRequired` log); no poller wired in `apps/worker/src/server.ts`. **Assessment: spec outdated** (design is intentional, documented in `docs/pubsub-migration.md`) — but the durability gap is real (SEC1). Files: `outbox/publish-email-send-requested.ts`, `worker/server.ts`, `worker/events/relay.ts`.
 - **DIFF3 — AppContext exposes `pubsub`, not `mail`.** Provider lives in worker. **Spec outdated** (AC5). `app-context.ts`, `worker/email/start.ts`.
 - **DIFF4 — Module layout migrated; no `dedupe-key.ts`/`buildDedupeKey`.** `dedupeKey` is a raw pass-through arg no caller sets. **Spec outdated.** `email/outbox/enqueue.ts`.
@@ -117,7 +117,7 @@ None.
 
 1. **Must fix before production:**
    - **SEC1** — add an automatic durability backstop for committed outbox rows (re-publish sweeper or start the relay/poller), or at minimum production alerting on `oldestQueuedAgeMs`. Critical-email delivery currently has no automatic retry on publish failure.
-   - **DIFF1 / AC10** — implement the first-workspace welcome enqueue, **or** formally drop it and remove the orphaned `workspace-ready` template + catalog entry. AC10 is currently unmet.
+   - **DIFF1 / AC10 (owner-confirmed required, 2026-06-17)** — implement the first-workspace welcome enqueue: add `existsAnyByUser` to the memberships repo, best-effort `enqueueEmail(system.workspace_ready.v1)` after the owner-membership insert, and publish post-commit (subject to the SEC1 durability fix). **Keep** the `workspace-ready` template + catalog entry. AC10 is currently unmet.
 2. **Should fix soon:**
    - **CQ1** — resolve the orphaned domain-event relay (wire as the SEC1 backstop, or delete relay/dispatcher/`publishDomainEvent`/domain-events repo+schema+table).
    - **Test gaps** — add encryption round-trip/wrong-key/malformed/nonce tests + the "sensitive row persists encrypted, no raw token URL" enqueue test (task 07); add a real-Postgres `claimDue` two-worker concurrency test + `tickOnce`/retention/backoff tests.
@@ -128,7 +128,7 @@ None.
 
 ## Open questions for Gijs
 
-1. **Welcome email (AC10):** Is `createWorkspace` still meant to send `system.workspace_ready.v1`? If yes it must be implemented (`existsAnyByUser` + best-effort enqueue); if no, remove the orphaned template + catalog entry. *(Currently neither — template exists, never enqueued.)*
+1. **Welcome email (AC10): RESOLVED 2026-06-17 — required.** `createWorkspace` must send `system.workspace_ready.v1` for the user's first workspace. Implement `existsAnyByUser` + best-effort enqueue; **keep** the template + catalog entry. Now a **must-fix** (see Action plan §1), not an open question.
 2. **Domain-event relay:** Is it intended to become the durability backstop for the push-only design, or is it abandoned? This drives whether SEC1 is mitigated by existing code or needs new code, and whether CQ1's dead code should be deleted.
 3. **Outbox durability risk (SEC1):** Has product accepted that a post-commit publish failure permanently strands a committed **critical-email** row pending manual recovery, with no automatic retry?
 4. **Encryption key rotation (CQ6):** Should `MAIL_OUTBOX_BODY_ENCRYPTION_KEY` rotation be supported now (the keyId field implies it), or is drain-before-rotate acceptable for MVP?

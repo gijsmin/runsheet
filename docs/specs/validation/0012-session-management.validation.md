@@ -65,7 +65,7 @@ None.
 
 ### Low
 
-- **CQ1 — "Sign out of other devices" toggle is a no-op control.** `changePassword` unconditionally revokes all other sessions and ignores `input.signOutOtherSessions`, yet the dashboard renders a checkbox (default true) bound to that flag and the success toast always says "Other devices were signed out." Unchecking does nothing. This is the intentional 0012 decision (AC10), but the UI presents a meaningful-looking choice that isn't. **Evidence:** `change-password.ts:68-72`; `validation/auth.ts:93`; `password-tab.tsx:49,101-117`; `password-change-form.ts:22-27,64-75`. **Recommendation (product decision):** either honor the flag in `changePassword`, or remove the field from `ChangePasswordInput`/validation/form/UI and keep always-revoke. This is a **0011-owned** surface — coordinate the change there. **Scope:** Small change.
+- **CQ1 — "Sign out of other devices" toggle is a no-op control.** `changePassword` unconditionally revokes all other sessions and ignores `input.signOutOtherSessions`, yet the dashboard renders a checkbox (default true) bound to that flag and the success toast always says "Other devices were signed out." Unchecking does nothing. This is the intentional 0012 decision (AC10), but the UI presents a meaningful-looking choice that isn't. **Evidence:** `change-password.ts:68-72`; `validation/auth.ts:93`; `password-tab.tsx:49,101-117`; `password-change-form.ts:22-27,64-75`. **Recommendation (owner decision 2026-06-17 — apply recommendation): remove** the `signOutOtherSessions` field from `ChangePasswordInput` SDL, `validation/auth.ts`, `password-change-form.ts`, and `password-tab.tsx`, and keep the always-revoke behavior (AC10). Removing it (rather than honoring it) preserves the security-positive default — a password change always invalidates other sessions — instead of giving users a way to leave compromised sessions alive. This is a **0011-owned** surface; coordinate the change there. **Scope:** Small change.
 - **CQ2 — Logout uses `verifyAccessTokenIgnoringExpiry` with `clockTolerance:'365d'`.** Lets a user revoke their server-side session after the 600s access token expired. Signature + `'access'` audience are still verified (no forgery), and it's documented + scoped to logout — but a 1-year tolerance is broad. **Evidence:** `logout.ts:18-27`; `tokens.ts:55-72`. **Recommendation:** acceptable as-is; if tightening, a tolerance equal to the refresh-token TTL suffices. *Verified: confirmed; bounded, not a defect.* **Scope:** Small change.
 
 ## Test coverage findings
@@ -95,10 +95,10 @@ None.
 ## Recommended action plan
 
 1. **Must fix before production:** none.
-2. **Should fix soon:** CQ1 — resolve the no-op "Sign out of other devices" toggle (honor the flag or remove it from SDL/validation/form/UI). Product decision; coordinate with 0011 ownership.
+2. **Should fix soon:** CQ1 (owner decision 2026-06-17) — **remove** the no-op "Sign out of other devices" toggle: drop `signOutOtherSessions` from `ChangePasswordInput` SDL, `validation/auth.ts`, `password-change-form.ts`, and `password-tab.tsx`; keep always-revoke (AC10). Coordinate with 0011 ownership.
 3. **Nice to have:** add backend integration coverage for `cf-ipcity`/`cf-ipcountry` capture (incl. array/empty → null) and city/country round-trip through `myActiveSessions`; extend refresh-preservation to city/country; hoist duplicated test helpers; CQ2 tolerance tightening (optional).
 4. **Spec/documentation updates:** DIFF1 (paths + consolidated migration), DIFF2 (shipped i18n key set), DIFF3 (task-03 prose → NOT_FOUND + atomic UPDATE), DIFF4 (richer subtext).
 
 ## Open questions for Gijs
 
-1. **"Sign out of other devices" checkbox (CQ1):** should it actually gate session revocation, or be removed in favor of the always-revoke behavior the backend enforces? Spec AC10 intentionally ignores the flag, but the UI still presents it as a real choice. *(This is a 0011-owned surface; flagged here because 0012's session-revocation is what it claims to control.)*
+1. **"Sign out of other devices" checkbox (CQ1): RESOLVED 2026-06-17 — remove the toggle.** Keep the backend's always-revoke behavior (AC10); drop the misleading field from SDL/validation/form/UI. *(0011-owned surface; tracked here because 0012's session-revocation is what it claims to control.)* No open questions remain for 0012.
