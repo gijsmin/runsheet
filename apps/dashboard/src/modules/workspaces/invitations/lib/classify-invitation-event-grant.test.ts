@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { classifyInvitationEventGrant } from "./classify-invitation-event-grant";
+import {
+  classifyInvitationEventGrant,
+  filterNonStaleGrants,
+} from "./classify-invitation-event-grant";
 
 const event = (overrides: Record<string, unknown> = {}) => ({
   status: "ACTIVE",
@@ -92,5 +95,42 @@ describe("classifyInvitationEventGrant", () => {
         role: { deletedAt: "2026-01-01T00:00:00Z" },
       }),
     ).toEqual({ kind: "stale-role-deleted" });
+  });
+});
+
+describe("filterNonStaleGrants", () => {
+  const grant = (
+    id: string,
+    opts: {
+      event?: Record<string, unknown>;
+      role?: Record<string, unknown>;
+    } = {},
+  ) => ({
+    event: { id: `ev-${id}`, ...event(opts.event) },
+    role: { id: `er-${id}`, ...role(opts.role) },
+  });
+
+  it("keeps only valid grants as bare { eventId, roleId } and preserves order", () => {
+    const grants = [
+      grant("a"),
+      grant("b", { event: { deletedAt: "2026-01-01T00:00:00Z" } }),
+      grant("c", { event: { status: "ARCHIVED" } }),
+      grant("d", { role: { isDeleted: true } }),
+      grant("e"),
+    ];
+
+    expect(filterNonStaleGrants(grants)).toEqual([
+      { eventId: "ev-a", roleId: "er-a" },
+      { eventId: "ev-e", roleId: "er-e" },
+    ]);
+  });
+
+  it("returns an empty list when every grant is stale", () => {
+    expect(
+      filterNonStaleGrants([
+        grant("a", { event: { deletedAt: "2026-01-01T00:00:00Z" } }),
+        grant("b", { role: { deletedAt: "2026-01-01T00:00:00Z" } }),
+      ]),
+    ).toEqual([]);
   });
 });

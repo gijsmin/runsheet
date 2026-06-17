@@ -17,7 +17,7 @@ type ActivityConnectionPage = {
   cursors: string[];
   hasNextPage: boolean;
   endCursor: string | null;
-  totalCount: number;
+  totalCount: number | null;
 };
 
 export type ActivityConnectionResult = {
@@ -26,7 +26,7 @@ export type ActivityConnectionResult = {
     node: ActivityLogEntryParent;
   }>;
   pageInfo: { hasNextPage: boolean; endCursor: string | null };
-  totalCount: number;
+  totalCount: number | null;
 };
 
 /** Parses the shared ActivityConnection page size arguments. */

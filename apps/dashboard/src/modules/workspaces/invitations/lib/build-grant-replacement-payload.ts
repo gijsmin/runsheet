@@ -25,9 +25,10 @@ export type GrantReplacementChange =
  * - `updateRole`: rewrites the targeted entry's `roleId` in place. No-ops when
  *   the role is unchanged.
  *
- * Stale grants (deleted event, archived event, deleted role) are not detected
- * here; they pass through unchanged unless the change explicitly removes them.
- * The drawer renders the "Will not apply" badge using the classifier helper.
+ * Callers pass the already-filtered, non-stale current grants (see
+ * `filterNonStaleGrants`); this helper is staleness-agnostic and only adds,
+ * removes, or rewrites the targeted entry. The drawer renders the "Will not
+ * apply" badge using the classifier helper.
  */
 export const buildGrantReplacementPayload = (args: {
   currentGrants: readonly GrantReplacementGrant[];

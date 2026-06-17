@@ -5,7 +5,12 @@ input AcceptWorkspaceInvitationInput {
 type ActivityConnection {
   edges: [ActivityEdge!]!
   pageInfo: PageInfo!
-  totalCount: Int!
+
+  """
+  Total matching rows. Computed on the first page only (no cursor); null on
+  subsequent pages, where clients drive "load more" off pageInfo.hasNextPage.
+  """
+  totalCount: Int
 }
 
 type ActivityEdge {
@@ -48,8 +53,10 @@ enum AssignItemApprovalIntent {
 
 input AssignItemInput {
   """
-  Status the new copies start with. Defaults to PENDING_REVIEW (review-first).
-  APPROVED requires the item.approve permission in addition to item.assign.
+  Status the new copies start with. When omitted, the default is permission-aware:
+  APPROVED when the caller holds item.approve, otherwise PENDING_REVIEW. An
+  explicit value always wins, and APPROVED requires the item.approve permission in
+  addition to item.assign.
   """
   approvalIntent: AssignItemApprovalIntent
   eventDateId: ID

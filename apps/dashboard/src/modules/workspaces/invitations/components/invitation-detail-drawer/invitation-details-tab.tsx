@@ -24,6 +24,7 @@ import {
   buildGrantReplacementPayload,
   type GrantReplacementChange,
 } from "@/modules/workspaces/invitations/lib/build-grant-replacement-payload";
+import { filterNonStaleGrants } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
 import { classifyInviteError } from "@/modules/workspaces/invitations/lib/invite-error-map";
 import type { WorkspaceInvitationRow } from "@/modules/workspaces/members/api/use-workspace-members";
 import { formatRelativeInviteTime } from "@/modules/workspaces/members/lib/format-invite";
@@ -65,11 +66,10 @@ export const InvitationDetailsTab = ({
     roleOptions.find((role) => role.id === invitation.role.id) ??
     invitation.role;
 
+  // Drop stale grants (deleted/archived event, deleted role) before building the
+  // full-replacement payload — re-submitting one would fail the entire resend.
   const currentInvitationGrants: readonly PendingInvitationGrantInput[] =
-    invitation.eventGrants.map((grant) => ({
-      eventId: grant.event.id,
-      roleId: grant.role.id,
-    }));
+    filterNonStaleGrants(invitation.eventGrants);
 
   const replaceInvitation = (input: {
     roleId?: string;

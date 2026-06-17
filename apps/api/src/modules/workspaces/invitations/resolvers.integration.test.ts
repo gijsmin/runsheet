@@ -888,4 +888,76 @@ describeWithTestApp("invitation resolvers", (getTestApp) => {
     expect(JSON.stringify(all)).not.toMatch(/token_hash/i);
     expect(JSON.stringify(all)).not.toMatch(/inviteLink/i);
   });
+
+  it("eventAccessSummary.specificEventCount ignores stale grants", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, owner.auth);
+    const db = testApp.getDb();
+    const workspaceViewerRole = await getSystemRole(db, "workspace", "viewer");
+    const eventViewerRole = await getSystemRole(db, "event", "viewer");
+
+    const activeEvent = await createGraphQLEvent(testApp.app, owner.auth, {
+      workspaceId: wsId,
+      name: "Active Event",
+    });
+    const archivedEvent = await createGraphQLEvent(testApp.app, owner.auth, {
+      workspaceId: wsId,
+      name: "Archived Event",
+    });
+    await testApp.repos.events.setStatus({
+      id: archivedEvent.id,
+      status: "archived",
+      archivedAt: new Date(),
+    });
+
+    const grantedAt = new Date().toISOString();
+    // Insert directly (the invite mutation rejects archived-event grants); the
+    // grant becomes stale only after the event is archived, mirroring reality.
+    await insertInvitationWithToken(db, {
+      workspaceId: wsId,
+      email: "stale-grant@example.com",
+      roleId: workspaceViewerRole.id,
+      invitedBy: owner.id,
+      rawToken: "stale-grant",
+      eventGrants: [
+        {
+          eventId: activeEvent.id,
+          roleId: eventViewerRole.id,
+          grantedBy: owner.id,
+          grantedAt,
+        },
+        {
+          eventId: archivedEvent.id,
+          roleId: eventViewerRole.id,
+          grantedBy: owner.id,
+          grantedAt,
+        },
+      ],
+    });
+
+    const body = await postGraphQL<{
+      workspaceInvitations: Array<{
+        email: string;
+        eventAccessSummary: { allEvents: boolean; specificEventCount: number };
+      }>;
+    }>({
+      app: testApp.app,
+      query: /* GraphQL */ `
+        query ListWithSummary($workspaceId: ID!) {
+          workspaceInvitations(workspaceId: $workspaceId) {
+            email
+            eventAccessSummary { allEvents specificEventCount }
+          }
+        }
+      `,
+      variables: { workspaceId: wsId },
+      headers: owner.auth,
+    });
+    expectNoGraphQLErrors(body);
+    const invitation = body.data?.workspaceInvitations.find(
+      (row) => row.email === "stale-grant@example.com",
+    );
+    // Two grants stored, but the archived-event grant is stale -> count is 1.
+    expect(invitation?.eventAccessSummary.specificEventCount).toBe(1);
+  });
 });

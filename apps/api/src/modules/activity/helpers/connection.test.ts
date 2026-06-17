@@ -38,7 +38,7 @@ describe("activity connection helpers", () => {
 
   it("parses the shared activity keyset cursor", () => {
     const cursor = {
-      createdAt: new Date("2026-05-15T12:34:56.789Z"),
+      createdAt: "2026-05-15T12:34:56.789123Z",
       id: "9a33d8ce-5b6f-4c2d-9d7e-c2b6e4a1f123",
     };
 

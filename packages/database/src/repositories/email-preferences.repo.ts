@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { throwRepoInvariant } from "../errors";
 import {
   type EmailPreference,
@@ -78,7 +78,14 @@ export const createEmailPreferencesRepository = (db: DbClient) => ({
     inputs: readonly UpsertEmailPreferenceInput[],
   ): Promise<EmailPreference[]> => {
     if (inputs.length === 0) return [];
-    const values = inputs.map(
+    // De-duplicate by (userId, emailType), last value wins: a single
+    // ON CONFLICT batch cannot affect the same row twice (Postgres errors), so
+    // dedup here keeps the repo idempotent regardless of caller validation.
+    const deduped = new Map<string, UpsertEmailPreferenceInput>();
+    for (const input of inputs) {
+      deduped.set(JSON.stringify([input.userId, input.emailType]), input);
+    }
+    const values = [...deduped.values()].map(
       (input): NewEmailPreference => ({
         userId: input.userId,
         emailType: input.emailType,
@@ -116,22 +123,5 @@ export const createEmailPreferencesRepository = (db: DbClient) => ({
       .limit(1)
       .then(([result]) => result ?? null);
     return row?.enabled ?? true;
-  },
-
-  /** Lists persisted preference rows for one user limited to the given email types. */
-  listForUserAndTypes: (args: {
-    userId: string;
-    emailTypes: readonly string[];
-  }): Promise<EmailPreference[]> => {
-    if (args.emailTypes.length === 0) return Promise.resolve([]);
-    return db
-      .select()
-      .from(emailPreferences)
-      .where(
-        and(
-          eq(emailPreferences.userId, args.userId),
-          inArray(emailPreferences.emailType, [...args.emailTypes]),
-        ),
-      );
   },
 });

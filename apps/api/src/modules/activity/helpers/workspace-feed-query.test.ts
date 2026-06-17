@@ -25,7 +25,7 @@ describe("workspace feed query builder", () => {
         includeAllWorkspaceEvents: false,
         accessibleEventIds: ["event-a"],
         cursor: {
-          createdAt: new Date("2026-05-15T00:00:00.000Z"),
+          createdAt: "2026-05-15T00:00:00.000Z",
           id: "activity-a",
         },
       }),

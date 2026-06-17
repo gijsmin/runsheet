@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useEmailPreferences } from "@/modules/account/api/use-email-preferences";
 import { useUpdateEmailPreferences } from "@/modules/account/api/use-update-email-preferences";
+import { resolveEmailPreferenceCopyKeys } from "@/modules/account/lib/email-preference-copy";
 import {
   applyOptimisticEmailPreference,
   buildEmailPreferenceMutationEntries,
@@ -17,59 +18,11 @@ import {
   rollbackEmailPreference,
 } from "@/modules/account/lib/email-preferences-state";
 
-const TYPE_COPY_KEYS = {
-  "system.workspace_invitation": {
-    label: "account.emailPreferences.types.system.workspaceInvitation.label",
-    description:
-      "account.emailPreferences.types.system.workspaceInvitation.description",
-  },
-  "system.workspace_ready": {
-    label: "account.emailPreferences.types.system.workspaceReady.label",
-    description:
-      "account.emailPreferences.types.system.workspaceReady.description",
-  },
-  "system.workspace_deactivated": {
-    label: "account.emailPreferences.types.system.workspaceDeactivated.label",
-    description:
-      "account.emailPreferences.types.system.workspaceDeactivated.description",
-  },
-  "system.forgot_password": {
-    label: "account.emailPreferences.types.system.forgotPassword.label",
-    description:
-      "account.emailPreferences.types.system.forgotPassword.description",
-  },
-  "system.password_changed": {
-    label: "account.emailPreferences.types.system.passwordChanged.label",
-    description:
-      "account.emailPreferences.types.system.passwordChanged.description",
-  },
-  "system.email_verification": {
-    label: "account.emailPreferences.types.system.emailVerification.label",
-    description:
-      "account.emailPreferences.types.system.emailVerification.description",
-  },
-  "system.google_identity_linked": {
-    label: "account.emailPreferences.types.system.googleIdentityLinked.label",
-    description:
-      "account.emailPreferences.types.system.googleIdentityLinked.description",
-  },
-  "system.google_identity_unlinked": {
-    label: "account.emailPreferences.types.system.googleIdentityUnlinked.label",
-    description:
-      "account.emailPreferences.types.system.googleIdentityUnlinked.description",
-  },
-} as const;
-
 const CATEGORY_LABEL_KEYS = {
   SECURITY: "account.emailPreferences.categories.SECURITY",
   WORKSPACE: "account.emailPreferences.categories.WORKSPACE",
   BILLING: "account.emailPreferences.categories.BILLING",
   PRODUCT: "account.emailPreferences.categories.PRODUCT",
-} as const;
-
-const UNKNOWN_TYPE_COPY_KEYS = {
-  label: "account.emailPreferences.types.unknown.label",
-  description: "account.emailPreferences.types.unknown.description",
 } as const;
 
 /** Account dialog Notifications tab for transactional email preferences. */
@@ -187,9 +140,7 @@ const PreferenceRow = ({
   onToggle: (enabled: boolean) => void;
 }) => {
   const t = useTranslation();
-  const keys =
-    TYPE_COPY_KEYS[row.emailType as keyof typeof TYPE_COPY_KEYS] ??
-    UNKNOWN_TYPE_COPY_KEYS;
+  const keys = resolveEmailPreferenceCopyKeys(row.emailType);
   const labelId = `email-preference-${sanitizeId(row.emailType)}-label`;
   const descriptionId = `${labelId}-description`;
 

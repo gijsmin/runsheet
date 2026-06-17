@@ -144,7 +144,7 @@ describeWithTestApp(
           ),
         );
 
-    it("approves pending/declined rows and bumps updated_at", async () => {
+    it("approves a pending row and bumps updated_at", async () => {
       const pending = await seedRow("pending");
       const body = await mutate("approve", [pending.id]);
       expectNoGraphQLErrors(body);
@@ -272,6 +272,68 @@ describeWithTestApp(
       );
       // The status is unchanged after the forbidden attempt.
       expect(await statusOf(pending.id)).toBe("pending");
+    });
+
+    // --- WP-10: strict state machine (pending->approved/declined,
+    // approved->revoked, revoked->pending) + idempotent no-op activity. ---
+
+    it("rejects an illegal declined -> approved transition and writes nothing", async () => {
+      const declined = await seedRow("declined");
+      expectGraphQLErrorCode(
+        await mutate("approve", [declined.id]),
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+      );
+      expect(await statusOf(declined.id)).toBe("declined");
+      expect(await activityByType("assigned_item.approved")).toHaveLength(0);
+    });
+
+    it("rejects an illegal revoked -> approved transition", async () => {
+      const revoked = await seedRow("revoked");
+      expectGraphQLErrorCode(
+        await mutate("approve", [revoked.id]),
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+      );
+      expect(await statusOf(revoked.id)).toBe("revoked");
+    });
+
+    it("rejects an illegal approved -> declined transition (approved may only be revoked)", async () => {
+      const approved = await seedRow("approved");
+      expectGraphQLErrorCode(
+        await mutate("decline", [approved.id]),
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+      );
+      expect(await statusOf(approved.id)).toBe("approved");
+    });
+
+    it("rejects an illegal pending -> revoked transition (pending may only be approved or declined)", async () => {
+      const pending = await seedRow("pending");
+      expectGraphQLErrorCode(
+        await mutate("revoke", [pending.id]),
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+      );
+      expect(await statusOf(pending.id)).toBe("pending");
+    });
+
+    it("treats a no-op transition as idempotent: no status change, no activity", async () => {
+      const approved = await seedRow("approved");
+      expectNoGraphQLErrors(await mutate("approve", [approved.id]));
+      expect(await statusOf(approved.id)).toBe("approved");
+      // Re-approving an already-approved row writes no duplicate activity.
+      expect(await activityByType("assigned_item.approved")).toHaveLength(0);
+    });
+
+    it("rejects the whole batch atomically when any row has an illegal source status", async () => {
+      const pending = await seedRow("pending");
+      const declined = await seedRow("declined");
+      // pending->approved is legal, declined->approved is not: the batch is
+      // rejected and nothing is written.
+      expectGraphQLErrorCode(
+        await mutate("approve", [pending.id, declined.id]),
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+      );
+      expect(await statusOf(pending.id)).toBe("pending");
+      expect(await statusOf(declined.id)).toBe("declined");
+      expect(await activityByType("assigned_item.approved")).toHaveLength(0);
     });
   },
 );

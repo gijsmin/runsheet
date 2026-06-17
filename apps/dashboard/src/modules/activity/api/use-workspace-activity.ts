@@ -127,7 +127,11 @@ export const useWorkspaceActivity = (args: {
             ? appendActivityPageRows(current, nextRows)
             : nextRows,
         );
-        setTotalCount(connection?.totalCount ?? null);
+        // totalCount is first-page-only (the API skips COUNT on cursor pages),
+        // so keep the initial count when loading more rather than clearing it.
+        if (mode !== "more") {
+          setTotalCount(connection?.totalCount ?? null);
+        }
         setPageInfo({
           endCursor: connection?.pageInfo.endCursor ?? null,
           hasNextPage: connection?.pageInfo.hasNextPage ?? false,

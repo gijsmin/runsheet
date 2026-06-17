@@ -41,7 +41,11 @@ export type ActivityConnection = {
   __typename?: 'ActivityConnection';
   edges: Array<ActivityEdge>;
   pageInfo: PageInfo;
-  totalCount: Scalars['Int']['output'];
+  /**
+   * Total matching rows. Computed on the first page only (no cursor); null on
+   * subsequent pages, where clients drive "load more" off pageInfo.hasNextPage.
+   */
+  totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
 export type ActivityEdge = {
@@ -85,8 +89,10 @@ export type AssignItemApprovalIntent =
 
 export type AssignItemInput = {
   /**
-   * Status the new copies start with. Defaults to PENDING_REVIEW (review-first).
-   * APPROVED requires the item.approve permission in addition to item.assign.
+   * Status the new copies start with. When omitted, the default is permission-aware:
+   * APPROVED when the caller holds item.approve, otherwise PENDING_REVIEW. An
+   * explicit value always wins, and APPROVED requires the item.approve permission in
+   * addition to item.assign.
    */
   approvalIntent?: InputMaybe<AssignItemApprovalIntent>;
   eventDateId?: InputMaybe<Scalars['ID']['input']>;
@@ -2687,7 +2693,7 @@ export type ResolversParentTypes = {
 export type ActivityConnectionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['ActivityConnection'] = ResolversParentTypes['ActivityConnection']> = {
   edges?: Resolver<Array<ResolversTypes['ActivityEdge']>, ParentType, ContextType>;
   pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
-  totalCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  totalCount?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
 
 export type ActivityEdgeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['ActivityEdge'] = ResolversParentTypes['ActivityEdge']> = {

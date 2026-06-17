@@ -12,21 +12,21 @@
 | WP-01 | Outbox durability backstop | Not started | 2026-06-17 | — |
 | WP-02 | Enforce email verification at sign-in | Not started | 2026-06-17 | — |
 | WP-03 | Password-reset timing parity | **Verified** | 2026-06-17 | dummy-argon2 on the unknown reset path |
-| WP-04 | Attendee-dates backfill + active-only date removal | **Partial** | 2026-06-17 | conflict-check + sorted metadata Verified; `0007` SQL body **blocked** by the `migrations/**` permission deny (scaffold done; body below) |
+| WP-04 | Attendee-dates backfill + active-only date removal | **Verified** | 2026-06-17 | conflict-check + sorted metadata Verified; `0007` backfill obsolete after owner reset migrations to a fresh `0000` baseline (`db:reset`/`db:push`) — no legacy migration path remains |
 | WP-05 | Entitlement recompute + usage + AC15 logs | Not started | 2026-06-17 | — |
 | WP-06 | Invoice cursor opacity + webhook hardening | Not started | 2026-06-17 | — |
-| WP-07 | Activity-feed cursor losslessness | Not started | 2026-06-17 | **quick win only**: `SidebarNav` story permission key Verified; rest of WP-07 not started |
+| WP-07 | Activity-feed cursor losslessness | **Verified** | 2026-06-17 | µs-lossless cursor (shared codec; target-feed too), first-page-only `totalCount`, auth-before-parse, actorUserIds UUID validation |
 | WP-08 | Remove `signOutOtherSessions` toggle | **Verified** | 2026-06-17 | always-revoke behavior kept; codegen run |
 | WP-09 | Authorize-first ordering sweep | **Verified** | 2026-06-17 | 3 date mutations + `reorderGuestlists` + `deleteFile` |
-| WP-10 | Strict assigned-item state machine | Not started | 2026-06-17 | — |
+| WP-10 | Strict assigned-item state machine | **Verified** | 2026-06-17 | transition guard + idempotent no-op activity; over-approval deferred to WP-24 (no allocation model) |
 | WP-11 | CSRF enforce-flip prerequisites | Not started | 2026-06-17 | — |
-| WP-12 | Invitation event-grant staleness | Not started | 2026-06-17 | — |
+| WP-12 | Invitation event-grant staleness | **Verified** | 2026-06-17 | drawer stale-filter, backend non-stale `specificEventCount`, row-error targeting |
 | WP-13 | 0010 email completion / welcome email | Not started | 2026-06-17 | blocked by WP-01 |
-| WP-14 | Notifications tab copy wiring | Not started | 2026-06-17 | — |
+| WP-14 | Notifications tab copy wiring | **Verified** | 2026-06-17 | smallest-mapping copy (all 16 families), `upsertMany` dedup, dead `listForUserAndTypes` removed |
 | WP-15 | v2 Settings → General redesign | Not started | 2026-06-17 | — |
 | WP-16 | create-event guestlist targeting | Not started | 2026-06-17 | blocked by WP-15 |
 | WP-17 | Remarks rename + same-day timestamp | Not started | 2026-06-17 | **quick win only**: `formatRemarkTimestamp` wiring + timezone Verified; `notes→remarks` identifier/URL rename not started |
-| WP-18 | Ratify permission-aware assign default | Not started | 2026-06-17 | — |
+| WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | Not started | 2026-06-17 | — |
 | WP-20 | Error-code mapping refactor | Not started | 2026-06-17 | — |
 | WP-21 | Dead-code cleanup sweep | Not started | 2026-06-17 | — |
@@ -76,9 +76,57 @@
 - **Files changed:** `apps/dashboard/src/modules/attendees/lib/attendee-remark-timestamp.ts` (+ `timeZone`, timezone-correct day comparison), its test (timezone-deterministic cases), and `attendee-detail-view-model.ts` (`mapNotes` wiring).
 - **Commands:** dashboard unit (incl. the timestamp test) · typecheck · lint (passed).
 
-## In-progress / partial package
+### WP-18 — Permission-aware item-assign default (Verified)
 
-### WP-04 — Attendee-dates backfill + active-only date removal (Partial)
+- **Summary:** `assignItem` previously always defaulted assigned items to `pending` (the validation schema forced `approvalIntent: "PENDING_REVIEW"`). The default is now permission-aware: when `approvalIntent` is omitted, the resolver resolves the actor's unioned workspace∪event permission set (no-throw `resolveEventPermissions`) and defaults to `approved` when they hold `item.approve`, else `pending`. An explicit intent always wins; `APPROVED` (explicit or by default) still requires `item.approve`, enforced before any write. Seeded roles already matched the decision (Event Guestlist Manager has `item.approve`, `item_assigner` excludes it), so `roles.constants.ts` was not touched. Specs 0029/0032 text reconciliation was not in the WP-18 task list (item 5 was role-docs-only) — logged as a docs follow-up.
+- **Files changed:** `packages/validation/src/attendees/assigned-items.ts` (`approvalIntent` → `.optional()`), `apps/api/src/modules/attendees/mutations/assign-item.ts` (permission-aware default), `apps/api/schema/attendee.schema.graphql` (description) + generated artifacts.
+- **Tests:** `assigned-items.integration.test.ts` — flipped "creates one pending row per unit by default" → "defaults to approved … when the caller can approve" (Owner) and the quantity>1 activity-status assertion (`pending`→`approved`); flipped the `item_assigner` test to "defaults to pending when an assign-only caller cannot approve"; added "honors an explicit PENDING_REVIEW intent even when the caller can approve".
+- **Commands:** `pnpm codegen` · validation unit · `assigned-items.integration.test.ts` (20/20) · typecheck · lint.
+
+### WP-10 — Strict assigned-item state machine + idempotent activity (Verified)
+
+- **Summary:** `applyAssignedItemsStatus` applied any target to any non-deleted row and wrote an activity row per id unconditionally. Added a pure `isAllowedAssignedItemTransition` (allowed: `pending→approved/declined`, `approved→revoked`, `revoked→pending`) and a per-row partition in the orchestrator: a same-status row is an idempotent no-op (skipped — no status write, no activity), a legal transition is applied, and any illegal source status throws `ASSIGNED_ITEM_INVALID_TRANSITION` before any write so the whole batch is rejected atomically. New stable error code added to `@runsheet/validation` ERROR_CODES (+ `http-status.ts` → 409).
+- **Over-approval deferred (→ WP-24):** confirmed by exhaustive search that **no** allocation/limit/quota/capacity is read in the current assigned-item path (`item.quantityLimit`/`item_date_limits` live only in the items module; `assign-eligibility.ts` explicitly defers limits). The over-approval guard is therefore not implementable with the current data model and lands with the held 0032 order/allocation layer.
+- **Files changed:** `apps/api/src/modules/attendees/helpers/assigned-item-status.ts`, new `helpers/assigned-item-transitions.ts`, `packages/validation/src/errors.ts`, `apps/api/src/core/errors/http-status.ts`.
+- **Tests:** new `assigned-item-transitions.test.ts` (legal/illegal/same-status table); `assigned-item-status.integration.test.ts` — 6 new cases (illegal `declined→approved`/`revoked→approved`/`approved→declined`/`pending→revoked` rejected + status unchanged + no activity; no-op approve writes no activity; mixed legal+illegal batch rejected atomically). Existing legal-transition tests unchanged (none asserted illegal jumps).
+- **Commands:** `assigned-item-status.integration.test.ts` (17/17) · api unit · typecheck · lint.
+
+### WP-07 — Activity-feed cursor losslessness + hardening (Verified)
+
+- **Summary:** Root cause was deeper than the ticket: the postgres.js driver truncates `timestamptz` to millisecond JS `Date`s before any cursor code runs, so encoding µs into the cursor JSON alone is a no-op. Fixed by reading `created_at` as a full-precision UTC text (`to_char(… 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`) for the cursor and comparing the keyset against the raw column via `::timestamptz` (new shared `activityCursorCreatedAtSql` + `buildActivityKeysetCondition`). The cursor wire format was already a string, so old millisecond-only cursors still decode (backward-tolerant). `WorkspaceActivityCursor.createdAt` changed `Date`→`string`. The codec is **shared** by the workspace feed and the target feed (attendee/partner/event activity), so both were updated consistently; `member-feed` uses a separate numeric cursor (out of scope — see follow-ups). Also: `totalCount` is now first-page-only (COUNT skipped on cursor pages; `ActivityConnection.totalCount` made nullable; dashboard sets it only on the first page); `requireWorkspacePermission` moved before input parsing (no INVALID_INPUT info-leak to non-members); `actorUserIds` UUID-validated (non-UUID → INVALID_INPUT; the >50 cap already existed, now tested).
+- **Files changed:** `packages/database/src/repositories/activity-log/workspace-feed.ts`, `.../activity-log.repo.ts`, `.../activity-log/target-feed.ts`, `apps/api/src/modules/activity/queries/workspace-activity.ts`, `.../helpers/connection.ts`, `apps/api/schema/activity.schema.graphql` (nullable totalCount), `apps/dashboard/src/modules/activity/api/use-workspace-activity.ts` + generated artifacts.
+- **Tests:** `workspace-feed-cursor.test.ts` (µs round-trip + legacy ms-shape decode); `workspace-feed-query.test.ts` (string cursor); `connection.test.ts` (string cursor); `workspace-activity.integration.test.ts` — sub-ms pagination via raw µs inserts (no row dropped), first-page-only totalCount (null on page 2), non-UUID actorUserId → INVALID_INPUT, >50 → INVALID_INPUT, non-member+bad-cursor → NOT_FOUND (auth-before-parse). attendee+partner activity integration verified no regression from the shared-codec change.
+- **Commands:** activity helper unit (16) · `workspace-activity.integration.test.ts` (12) · attendee+partner activity integration (18) · `pnpm codegen` · typecheck · lint.
+
+### WP-14 — Notifications tab copy wiring (Verified)
+
+- **Summary:** Catalog-driven GraphQL copy was assessed as excessive churn (schema + mapper + fragment + double codegen), so the **smallest safe mapping** was used: extracted `resolveEmailPreferenceCopyKeys` into a dashboard lib covering all 16 catalog families — the 8 previously-unmapped billing (×6) + email_change (×2) families now resolve to the localized keys that already existed in `account.ts` instead of rendering the raw `{emailType}` string. Catalog-driven GraphQL is documented as the follow-up that removes the duplication. `upsertMany` now de-duplicates by `(userId, emailType)` (last value wins) so a same-key batch can't crash the `ON CONFLICT` write; the resolver's reject-on-duplicate validation is unchanged. Dead `listForUserAndTypes` repo method removed (grep-confirmed unused; `inArray` import dropped).
+- **Files changed:** new `apps/dashboard/src/modules/account/lib/email-preference-copy.ts`, `apps/dashboard/src/modules/account/components/notifications-tab.tsx` (uses the lib), `packages/database/src/repositories/email-preferences.repo.ts` (dedup + removal).
+- **Tests:** new `email-preference-copy.test.ts` (every catalog type → non-fallback copy; billing/email_change families covered; unknown → fallback); `email-preferences.repo.integration.test.ts` — `upsertMany` same-key batch → single row, last value wins.
+- **Commands:** dashboard unit (parity, 3) · `email-preferences.repo.integration.test.ts` (3) · api integration (preferences resolver reject-on-dup still green) · typecheck · lint. No SDL/codegen change.
+
+### WP-12 — Invitation event-grant staleness (Verified)
+
+- **Summary:** (a) The drawer's revoke-and-resend payload re-submitted stale grants (deleted/archived event, deleted role), failing the whole resend; added a pure `filterNonStaleGrants` helper used to build `currentInvitationGrants`, so only valid grants reach the full-replacement payload. The builder is now staleness-agnostic (doc updated; its two stale-labeled tests replaced by the filter test). (b) `specificEventCount` is computed in the backend `eventAccessSummary` resolver and counted raw `eventGrants.length`; it now counts only non-stale grants (new `countNonStaleEventGrants` mirrors the frontend classification + `materialize` skip rules, reusing the per-request loaders). (c) Row-level invite errors always attached to the last draft row; the backend grant validator now enriches any thrown `ApiError` with the offending `{eventId, roleId}` (logic unchanged; `exposeDetails: true` so it reaches the client in production), `classifyInviteError` surfaces it as `targetGrant`, and `submitInviteMember` places the error on the matching draft row (last-row fallback when absent).
+- **Files changed:** `apps/dashboard/.../invitations/lib/classify-invitation-event-grant.ts` (+`filterNonStaleGrants`), `.../components/invitation-detail-drawer/invitation-details-tab.tsx`, `.../lib/build-grant-replacement-payload.ts` (doc), `.../lib/invite-error-map.ts` (`targetGrant`), `.../lib/submit-invite-member.ts`, `apps/api/src/modules/workspaces/invitations/event-grants.ts` (error enrichment), `.../invitations/fields.ts` (non-stale count).
+- **Tests:** `classify-invitation-event-grant.test.ts` (+`filterNonStaleGrants` cases); `build-grant-replacement-payload.test.ts` (stale tests removed, now upstream); `submit-invite-member.test.ts` — fallback-to-last + new "places the row error on the grant the backend identifies, not the last draft row"; `resolvers.integration.test.ts` — new "specificEventCount ignores stale grants" (active + archived-event grant → count 1).
+- **Commands:** invitation lib unit (50) · invitations + event-grants integration (62) · typecheck · lint.
+
+## Resolved (was in-progress) this batch
+
+### WP-04 — Attendee-dates backfill + active-only date removal (Verified)
+
+The active-only conflict check and sorted `dates_updated` metadata were already Verified
+(code + tests). The remaining blocker — the `0007` backfill SQL body fenced behind the
+`migrations/**` permission deny — was **resolved by the owner**: they ran `db:reset`
+(`db:reset:schema` → `db:push` → `db:seed`) and reset the migration history, then
+regenerated a single fresh `0000` baseline (`0000_many_iron_man.sql`) covering the full
+current schema. There is no longer a journaled `0001→0006` path with an empty `0006`
+no-op, so the legacy-attendee backfill is **obsolete** — a fresh `db:push`/`db:seed`
+database has no un-backfilled legacy attendees. The integration harness
+(`applyMigrations`) again finds a journal and migrates the per-worker test databases.
+
+### Original WP-04 partial detail (superseded)
 
 **Done & Verified (code + tests):**
 - **Active-only conflict check:** `assertNoAssignedItemsOnRemovedDates` now blocks date removal only on `pending`/`approved` ("active") assigned items; `revoked`/`declined` no longer block. Docstrings already said "active", so they now match the code.
@@ -87,51 +135,31 @@
 - **Tests:** `attendee-dates.integration.test.ts` — `it.each(["revoked","declined"])` removal-succeeds (behavior-pinning flip); canonical `from`/`to` ordering using controlled UUIDs so a raw by-id `from` would fail. Both verified against the integration suite.
 - **Migration scaffold (Verified):** `0007_backfill_attendee_show_dates` created via `drizzle-kit generate --custom`; the journal entry (idx 7) and `0007_snapshot.json` (prevId chains to `0006`) are correct. The `0006` no-op was not edited.
 
-**Blocked — backfill SQL body:** `Edit`, `Write`, and a Bash redirect to `packages/database/migrations/**` are all denied by the project permission rules, so the custom migration's SQL **body** could not be written from this session (drizzle-kit legitimately created the file/journal/snapshot via the terminal, but the hand-authored body is fenced). The empty `0007` currently applies as a no-op. The SQL below is **validated against the real migrated schema** (`docker exec … psql` → `INSERT 0 0`, clean):
-
-```sql
--- Backfill attendee_dates for legacy attendees that have no date links yet.
--- Prefer the event's show days; fall back to all event dates when it has none.
--- Only attendees with zero links are touched (curated sets are preserved) and
--- soft-deleted attendees are included; NOT EXISTS + ON CONFLICT make it idempotent.
-INSERT INTO "attendee_dates" ("workspace_id", "attendee_id", "event_date_id")
-SELECT a."workspace_id", a."id", ed."id"
-FROM "attendees" a
-JOIN "event_dates" ed ON ed."event_id" = a."event_id"
-WHERE NOT EXISTS (
-  SELECT 1 FROM "attendee_dates" ad WHERE ad."attendee_id" = a."id"
-)
-AND (
-  ed."is_show_day" = true
-  OR NOT EXISTS (
-    SELECT 1 FROM "event_dates" s
-    WHERE s."event_id" = a."event_id" AND s."is_show_day" = true
-  )
-)
-ON CONFLICT ("attendee_id", "event_date_id") DO NOTHING;
-```
-
-**To complete WP-04:** paste the SQL into `packages/database/migrations/0007_backfill_attendee_show_dates.sql` (replacing the placeholder comment), **or** relax the `migrations/**` permission so the body can be written here. Then the migration test (`packages/database` integration: seed legacy attendees with/without show days → migrate → assert show-days-preferred / fallback / idempotent / soft-deleted included) can be added against the real migration.
+**Superseded:** the `0007` backfill SQL body (previously fenced behind the `migrations/**` permission deny) is no longer needed — the owner reset the migration history to a single fresh `0000` baseline, so there is no `0001→0006` legacy path to backfill (see "Resolved (was in-progress) this batch" above).
 
 **Scoped-out within WP-04 (not blocking):** the loader's duplicate `compareEventDates` (`apps/api/src/core/graphql/loaders/attendee-dates.ts`) was left in place — fully extracting it would require a `core → modules` import (backwards layering). The activity path uses the canonical module comparator; a proper shared home can be done in the WP-21/WP-22 cleanup. The P2/P3 `itemAssignmentScopeAllowsAttendees` JSDoc and the `applyAttendeeDateChange` row-lock items were not in this batch's WP-04 instruction list.
 
-## Verification commands run (this batch)
+## Verification commands run (this batch — WP-18/10/07/14/12)
 
-- `pnpm codegen` — regenerated GraphQL types after the WP-08 SDL change.
+- `pnpm codegen` — regenerated GraphQL types after the WP-18 + WP-07 SDL changes; re-running yields no further drift (the 4 generated files match source).
 - `pnpm typecheck` — 17/17 packages.
 - `pnpm lint` — 16/16.
-- `pnpm check:source-boundaries` — OK (1563 files).
-- `pnpm --filter @runsheet/dashboard test` — 1449 passed.
-- `pnpm --filter @runsheet/api test` — 532 passed.
+- `pnpm check:source-boundaries` — OK (1565 files).
 - `pnpm --filter @runsheet/validation test` — 178 passed.
-- `pnpm --filter @runsheet/api test:integration` — 581 passed (62 files), against a disposable Postgres on `:55432` (`TEST_DATABASE_URL`), now torn down.
-- `pnpm --filter @runsheet/dashboard storybook:test run SidebarNav` — 4 passed.
-- `drizzle-kit generate --custom` — scaffolded `0007`; backfill SQL validated against the migrated schema via `psql`.
+- `pnpm --filter @runsheet/api test` — 536 passed (105 files).
+- `pnpm --filter @runsheet/dashboard test` — 1453 passed (213 files).
+- `pnpm --filter @runsheet/api test:integration` — 594 passed (62 files), against a disposable Postgres on `:55432` (`TEST_DATABASE_URL`), now torn down.
+- `pnpm --filter @runsheet/database test:integration` — 75 passed (14 files), same disposable Postgres.
+- `pnpm codegen:check` — exits 1 only on `git diff --exit-code` for the (correct, uncommitted) regenerated artifacts on this feature branch; no unexpected drift.
 
 ## Follow-ups
 
-- **WP-04 migration body** (above) — the only outstanding item from this batch.
+- **WP-18 spec text (0029/0032):** reconciling the spec prose to the permission-aware default was not in the WP-18 task list (item 5 was role-docs-only, and seeded roles already match). Fold into the WP-23 docs sweep.
+- **WP-14 catalog-driven copy:** the dashboard `email-preference-copy.ts` map duplicates the API catalog's `labelKey`/`descriptionKey` (catalog is server-side, not exposed over GraphQL). The follow-up is to expose `labelKey`/`descriptionKey` on the GraphQL `EmailPreference` type and drive the dashboard off them, removing the duplication (deferred — would be SDL + mapper + fragment + double codegen churn). `email-preference-copy.test.ts` guards parity until then. nl locale copy is also absent (en-only today).
+- **WP-07 member-feed cursor:** `activity-log/member-feed.ts` uses a separate numeric (ms) cursor with the same sub-millisecond truncation class of bug; not part of 0013/WP-07 (different spec/surface). Flag for a dedicated follow-up if member-activity pagination needs µs losslessness.
+- **WP-10 over-approval guard:** deferred to WP-24 — no allocation/limit model exists in the current assigned-item path. `ASSIGNED_ITEM_INVALID_TRANSITION` has no dashboard error-map entry yet (falls back to generic; the UI only sends eligible ids) — fold the mapping into WP-20.
 - **`login.ts` timing parity** — the password-login unknown-account path has the same enumeration timing gap as the reset path. Out of scope for WP-03 (not in its file list); flag for WP-02 / a dedicated auth-timing follow-up.
+- **Migrations not git-tracked:** `packages/database/migrations/**` is untracked (clean `git status` despite the reset + regen). If migrate-based deploys are used, the `0000` baseline should be committed.
 
 ## Blocked / deferred packages
 
@@ -143,4 +171,10 @@ ON CONFLICT ("attendee_id", "event_date_id") DO NOTHING;
 
 ## Next recommended package
 
-Per the roadmap Phase 1 sequence, **WP-07 (full)** — activity-feed keyset cursor losslessness + the remaining hardening (the SidebarNav quick win is already done) — or **WP-18** (ratify the permission-aware assign default; Small, isolated). Both are independent and low-blast-radius.
+Phase 1 P0 durability/auth/billing remain the highest-value unstarted work:
+**WP-01** (outbox durability backstop — also unblocks WP-13), **WP-02** (enforce email
+verification at sign-in), **WP-05** (entitlement recompute + usage + AC15 logs), and
+**WP-06** (invoice cursor opacity + webhook hardening). Phase-2 **WP-11** (CSRF
+enforce-flip prerequisites) is the remaining authorization-integrity item. Phase-3
+**WP-15** (v2 Settings General — unblocks WP-16) and **WP-17** (remarks rename, full)
+are the next core-flow builds. All were explicitly out of scope for this batch.
