@@ -67,14 +67,14 @@ after it** and have **no prior audit baseline** (marked _n/a (post-audit)_).
 | [0021](../0021-csrf-hardening.md) | CSRF Hardening | shipped-with-gaps | **shipped-with-gaps** | ✅ 7 | ✅ | [`0021-…validation.md`](0021-csrf-hardening.validation.md) — Mostly complete, Low risk (Medium at enforce-flip; SEC1 unsubscribe blocker) |
 | [0022](../0022-plan-limits-and-enforcement.md) | Plan Limits & Enforcement | shipped | shipped | ✅ 10 | ✅ | [`0022-…`](0022-plan-limits-and-enforcement.validation.md) — Mostly complete, **Medium** (over_limit stale on first upgrade; attendee usage hardcoded 0; no AC15 logs) |
 | [0023](../0023-account-email-change.md) | Account Email Change | shipped | shipped | ✅ 9 | ✅ | [`0023-…`](0023-account-email-change.validation.md) — Mostly complete, Low (cancel email missing; Google-divergence hint exists) |
-| [0024](../0024-event-dashboard-shell-and-routing.md) | Event Dashboard Shell & Routing | ready-for-review | _n/a (post-audit)_ | ✅ 13 | ⬜ | `0024-…validation.md` |
-| [0025](../0025-event-settings-and-memberships.md) | Event Settings & Memberships | draft | _n/a (post-audit)_ | ✅ 12 | ⬜ | `0025-…validation.md` |
+| [0024](../0024-event-dashboard-shell-and-routing.md) | Event Dashboard Shell & Routing | ready-for-review | _n/a (post-audit)_ | ✅ 13 | ✅ | [`0024-…`](0024-event-dashboard-shell-and-routing.validation.md) — Complete, Low (promote spec to approved) |
+| [0025](../0025-event-settings-and-memberships.md) | Event Settings & Memberships | draft | _n/a (post-audit)_ | ✅ 12 | ✅ | [`0025-…`](0025-event-settings-and-memberships.validation.md) — **Partial, Medium** (v2 General unbuilt; date-mutation auth-ordering leak) |
 | [0026](../0026-guestlists-and-custom-fields.md) | Guestlists & Custom Fields | approved | _n/a (post-audit)_ | ✅ 11 | ⬜ | `0026-…validation.md` |
 | [0027](../0027-items.md) | Items | approved | _n/a (post-audit)_ | ✅ 10 | ⬜ | `0027-…validation.md` |
-| [0028](../0028-event-create-and-lifecycle.md) | Event Create & Lifecycle | in progress | _n/a (post-audit)_ | ✅ 16 | ⬜ | `0028-…validation.md` |
+| [0028](../0028-event-create-and-lifecycle.md) | Event Create & Lifecycle | in progress | _n/a (post-audit)_ | ✅ 16 | ✅ | [`0028-…`](0028-event-create-and-lifecycle.validation.md) — Mostly complete, Low (atomic-create solid; item guestlist-targeting UI missing) |
 | [0029](../0029-attendees-custom-field-values-and-basic-item-assignment.md) | Attendees, CF Values & Item Assignment | draft | _n/a (post-audit)_ | ✅ 19 | ⬜ | `0029-…validation.md` |
 | [0030](../0030-workspace-partners-and-partner-contacts.md) | Workspace Partners & Contacts | draft | _n/a (post-audit)_ | ✅ 17 | ⬜ | `0030-…validation.md` |
-| [0031](../0031-event-templates-foundation.md) | Event Templates Foundation | draft | _n/a (post-audit)_ | ❌ none | ⬜ | `0031-…validation.md` |
+| [0031](../0031-event-templates-foundation.md) | Event Templates Foundation | draft | _n/a (post-audit)_ | ❌ none | ✅ | [`0031-…`](0031-event-templates-foundation.validation.md) — **Missing/not-started** (draft; entire feature unbuilt; deps available) |
 | [0032](../0032-partner-orders-and-internal-review.md) | Partner Orders & Internal Review | draft | _n/a (post-audit)_ | ❌ none | ⬜ | `0032-…validation.md` |
 | [0033](../0033-external-order-portal.md) | External Order Portal | draft | _n/a (post-audit)_ | ❌ none | ⬜ | `0033-…validation.md` |
 | [0034](../0034-attendee-notes-remarks-redesign-and-member-title.md) | Attendee Remarks Redesign + Member Title | in progress | _n/a (post-audit)_ | ❌ none | ⬜ | `0034-…validation.md` |
