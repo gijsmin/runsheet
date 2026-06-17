@@ -8,12 +8,11 @@ import {
 } from "./password-change-form";
 
 describe("defaultChangePasswordValues", () => {
-  it("defaults the other-devices checkbox to checked", () => {
+  it("starts every field empty", () => {
     expect(defaultChangePasswordValues()).toEqual({
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
-      signOutOtherSessions: true,
     });
   });
 });
@@ -25,7 +24,6 @@ describe("validateChangePasswordDraft", () => {
         currentPassword: "",
         newPassword: "Password123",
         confirmPassword: "Password123",
-        signOutOtherSessions: true,
       }),
     ).toEqual({
       success: false,
@@ -40,7 +38,6 @@ describe("validateChangePasswordDraft", () => {
         currentPassword: "Password123",
         newPassword: "Password123",
         confirmPassword: "Password123",
-        signOutOtherSessions: true,
       }),
     ).toEqual({
       success: false,
@@ -55,7 +52,6 @@ describe("validateChangePasswordDraft", () => {
         currentPassword: "Password123",
         newPassword: "abcdefgh",
         confirmPassword: "abcdefghi",
-        signOutOtherSessions: true,
       }),
     ).toEqual({
       success: false,
@@ -66,18 +62,16 @@ describe("validateChangePasswordDraft", () => {
 });
 
 describe("buildChangePasswordInput", () => {
-  it("passes through the checkbox value even though the final backend behavior always keeps the current session and revokes others", () => {
+  it("maps the form values to the mutation input", () => {
     expect(
       buildChangePasswordInput({
         currentPassword: "Password123",
         newPassword: "Changed123",
         confirmPassword: "Changed123",
-        signOutOtherSessions: false,
       }),
     ).toEqual({
       currentPassword: "Password123",
       newPassword: "Changed123",
-      signOutOtherSessions: false,
     });
   });
 });

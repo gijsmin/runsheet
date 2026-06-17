@@ -14,9 +14,9 @@ import {
   postGraphQL,
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { env } from "@/app/config";
-import { verifyPassword } from "@/modules/auth/helpers/password";
+import * as passwordHelpers from "@/modules/auth/helpers/password";
 import { hashPasswordResetToken } from "@/modules/auth/helpers/password-reset-token";
 import { signAccessToken } from "@/modules/auth/helpers/tokens";
 
@@ -152,6 +152,26 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     expect(await testApp.repos.emailOutbox.listAll()).toHaveLength(0);
   });
 
+  it("requestPasswordReset performs argon2 timing-equalization on the unknown-account path", async () => {
+    const equalizeSpy = vi.spyOn(passwordHelpers, "equalizePasswordTiming");
+
+    const body = await postGraphQL<{
+      requestPasswordReset: { success: boolean };
+    }>({
+      app: testApp.app,
+      query: REQUEST_PASSWORD_RESET_MUTATION,
+      variables: { input: { email: "no-such-account@example.com" } },
+    });
+
+    expectNoGraphQLErrors(body);
+    expect(body.data?.requestPasswordReset.success).toBe(true);
+    // The dummy argon2 work runs so unknown-account latency matches the
+    // known-account path, defeating the enumeration timing side-channel.
+    expect(equalizeSpy).toHaveBeenCalledTimes(1);
+
+    equalizeSpy.mockRestore();
+  });
+
   it("resetPassword updates the password, marks the token used, and revokes every session", async () => {
     const { input } = await registerUser(testApp.app);
     await loginUser(testApp.app, input);
@@ -194,7 +214,10 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .from(authIdentities)
       .where(eq(authIdentities.userId, identity!.user.id));
     expect(
-      await verifyPassword(updatedIdentity!.passwordHash!, "NewPassword123"),
+      await passwordHelpers.verifyPassword(
+        updatedIdentity!.passwordHash!,
+        "NewPassword123",
+      ),
     ).toBe(true);
 
     const sessions = await testApp
@@ -313,7 +336,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .from(authIdentities)
       .where(eq(authIdentities.userId, identity!.user.id));
     expect(
-      await verifyPassword(
+      await passwordHelpers.verifyPassword(
         updatedIdentity!.passwordHash!,
         "ChangedPassword123",
       ),
@@ -334,7 +357,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     ).toBe(true);
   });
 
-  it("changePassword with signOutOtherSessions false still revokes other sessions per final 0011 behavior", async () => {
+  it("changePassword rejects the removed signOutOtherSessions field", async () => {
     const { input, cookie } = await registerUser(testApp.app);
     await loginUser(testApp.app, input);
     const body = await postGraphQL<{ changePassword: { success: boolean } }>({
@@ -345,6 +368,26 @@ describeWithTestApp("password reset and change", (getTestApp) => {
           currentPassword: input.password,
           newPassword: "ChangedPassword123",
           signOutOtherSessions: false,
+        },
+      },
+      headers: { cookie },
+    });
+
+    // The toggle was removed from the schema; sending it is a GraphQL validation
+    // error, proving the field no longer exists on ChangePasswordInput.
+    expect(body.errors?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("changePassword always revokes other sessions while keeping the current one", async () => {
+    const { input, cookie } = await registerUser(testApp.app);
+    await loginUser(testApp.app, input);
+    const body = await postGraphQL<{ changePassword: { success: boolean } }>({
+      app: testApp.app,
+      query: CHANGE_PASSWORD_MUTATION,
+      variables: {
+        input: {
+          currentPassword: input.password,
+          newPassword: "ChangedPassword123",
         },
       },
       headers: { cookie },

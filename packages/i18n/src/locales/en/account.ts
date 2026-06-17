@@ -101,11 +101,6 @@ export const account = {
     confirm: {
       label: "Confirm password",
     },
-    signOutOtherSessions: {
-      label: "Sign out of other devices",
-      helper:
-        "Other active sessions are signed out after the password changes.",
-    },
     submit: "Change password",
     submitting: "Changing password…",
     success: {

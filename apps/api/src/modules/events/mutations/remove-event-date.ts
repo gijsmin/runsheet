@@ -2,7 +2,7 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { ApiError } from "@/core/errors/api-error";
 import { assertFound } from "@/core/errors/assertions";
 import { recordEventDateRemoved } from "../dates/activity";
-import { assertEventEditable } from "../helpers/assertions";
+import { assertEventEditable, assertEventExists } from "../helpers/assertions";
 import { requireEventSettingsWritePermission } from "../helpers/permissions";
 
 /** Removes an event date and serializes active-event last-date checks with sibling schedule mutations. */
@@ -13,13 +13,16 @@ export const removeEventDateResolver: NonNullable<
   assertFound(current, "Event date not found");
 
   const event = await ctx.repos.events.findById(current.eventId);
-  assertEventEditable(event);
+  // Authorize before the editability check so non-members can't probe archived state.
+  assertEventExists(event);
 
   const access = await requireEventSettingsWritePermission(ctx, {
     workspaceId: event.workspaceId,
     eventId: event.id,
     writePermission: "event.update",
   });
+
+  assertEventEditable(event);
 
   await ctx.db.transaction(async ({ repos }) => {
     await repos.eventDates.lockEventSchedule(current.eventId);

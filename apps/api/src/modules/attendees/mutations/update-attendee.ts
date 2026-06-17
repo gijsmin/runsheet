@@ -1,5 +1,9 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import type { Attendee, Repositories } from "@runsheet/database";
+import type {
+  AssignedItemStatus,
+  Attendee,
+  Repositories,
+} from "@runsheet/database";
 import { updateAttendeeInputSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
@@ -13,6 +17,7 @@ import {
 } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
 import {
+  orderEventDateIds,
   removedEventDateIds,
   resolveAttendeeEventDateIds,
   sameEventDateIdSet,
@@ -187,10 +192,19 @@ async function applyAttendeeDateChange(args: {
     eventId: args.eventId,
     actorUserId: args.actorUserId,
     attendeeId: attendee.id,
-    fromEventDateIds: currentIds,
+    // `target` is already canonical; order `from` the same way so the audit
+    // entry compares two consistently-sorted sets.
+    fromEventDateIds: orderEventDateIds(eventDates, currentIds),
     toEventDateIds: target,
   });
 }
+
+// Revoked/declined assignments no longer pin a date, so only pending/approved
+// ("active") items block its removal.
+const ACTIVE_ASSIGNED_ITEM_STATUSES: ReadonlySet<AssignedItemStatus> = new Set([
+  "pending",
+  "approved",
+]);
 
 /**
  * Blocks a date removal that would orphan active assigned items pinned to that
@@ -207,7 +221,10 @@ async function assertNoAssignedItemsOnRemovedDates(
     attendeeIds: [attendeeId],
   });
   const conflicts = assigned.filter(
-    (row) => row.eventDateId !== null && removedSet.has(row.eventDateId),
+    (row) =>
+      row.eventDateId !== null &&
+      removedSet.has(row.eventDateId) &&
+      ACTIVE_ASSIGNED_ITEM_STATUSES.has(row.status),
   );
   if (conflicts.length === 0) return;
 

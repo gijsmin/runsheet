@@ -50,6 +50,13 @@
       "when": 1781297117631,
       "tag": "0006_backfill_attendee_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1781724057250,
+      "tag": "0007_backfill_attendee_show_dates",
+      "breakpoints": true
     }
   ]
 }

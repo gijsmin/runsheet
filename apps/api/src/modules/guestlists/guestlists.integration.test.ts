@@ -282,6 +282,48 @@ describeWithTestApp("guestlist resolvers", (getTestApp) => {
 
     expectGraphQLErrorCode(body, "FORBIDDEN");
   });
+
+  it("rejects cross-workspace reorderGuestlists with FORBIDDEN on an active event", async () => {
+    const userA = await registerGraphQLUser(testApp.app);
+    const userB = await registerGraphQLUser(testApp.app);
+    const workspaceB = await createGraphQLWorkspace(testApp.app, userB.auth);
+    const eventId = await createEvent(testApp, userB.auth, workspaceB);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: REORDER_GUESTLISTS,
+      variables: { eventId, input: { guestlistIds: [randomUUID()] } },
+      headers: userA.auth,
+    });
+
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("rejects cross-workspace reorderGuestlists with FORBIDDEN (not INVALID_INPUT) on an archived event", async () => {
+    const userA = await registerGraphQLUser(testApp.app);
+    const userB = await registerGraphQLUser(testApp.app);
+    const workspaceB = await createGraphQLWorkspace(testApp.app, userB.auth);
+    const eventId = await createEvent(testApp, userB.auth, workspaceB);
+    await createEventDate(testApp, userB.auth, eventId);
+    await activateGraphQLEvent(testApp.app, userB.auth, { eventId });
+
+    const archive = await postGraphQL({
+      app: testApp.app,
+      query: ARCHIVE_EVENT,
+      variables: { eventId },
+      headers: userB.auth,
+    });
+    expectNoGraphQLErrors(archive);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: REORDER_GUESTLISTS,
+      variables: { eventId, input: { guestlistIds: [randomUUID()] } },
+      headers: userA.auth,
+    });
+
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
 });
 
 const createEvent = async (

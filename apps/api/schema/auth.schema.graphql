@@ -22,7 +22,6 @@ input ResetPasswordInput {
 input ChangePasswordInput {
   currentPassword: String!
   newPassword: String!
-  signOutOtherSessions: Boolean
 }
 
 """

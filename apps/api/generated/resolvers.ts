@@ -239,7 +239,6 @@ export type CancelEmailChangePayload = {
 export type ChangePasswordInput = {
   currentPassword: Scalars['String']['input'];
   newPassword: Scalars['String']['input'];
-  signOutOtherSessions?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type CheckoutSessionPayload = {

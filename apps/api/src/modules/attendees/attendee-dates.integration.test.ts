@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { activityLog, eventDates } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -11,6 +12,7 @@ import {
   expectNoGraphQLErrors,
   postGraphQL,
 } from "@test/helpers/graphql";
+import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
@@ -181,6 +183,88 @@ describeWithTestApp("attendee event dates (spec 0036)", (getTestApp) => {
         | undefined
     )?.details?.conflicts;
     expect(conflicts?.[0]?.itemId).toBe(fixture.items.dated.id);
+  });
+
+  it.each([
+    "revoked",
+    "declined",
+  ] as const)("allows removing a date whose only assigned items are %s", async (status) => {
+    const created = await createVipAttendee({
+      eventDateIds: [day1(), day2()],
+    });
+    const attendeeId = created.data?.createAttendee.id ?? "";
+
+    expectNoGraphQLErrors(
+      await assignItem(attendeeId, {
+        itemId: fixture.items.dated.id,
+        eventDateId: day1(),
+      }),
+    );
+    const rows = await testApp.repos.assignedItems.listByAttendeeIds({
+      attendeeIds: [attendeeId],
+    });
+    await testApp.repos.assignedItems.updateStatusByIds({
+      ids: rows.map((row) => row.id),
+      status,
+    });
+
+    const removed = await updateAttendee(attendeeId, {
+      eventDateIds: [day2()],
+    });
+    expectNoGraphQLErrors(removed);
+    expect(
+      removed.data?.updateAttendee.eventDates.map((date) => date.id),
+    ).toEqual([day2()]);
+  });
+
+  it("records dates_updated with from/to in canonical order regardless of storage order", async () => {
+    // Two dates whose id order reverses their chronological order, so a raw
+    // by-id `from` list would differ from the canonical (starts_at) sort.
+    const earlierId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    const laterId = "00000000-0000-4000-8000-000000000001";
+    await testApp
+      .getDb()
+      .insert(eventDates)
+      .values([
+        {
+          id: earlierId,
+          workspaceId: fixture.workspaceId,
+          eventId: fixture.eventId,
+          startsAt: new Date(Date.now() + 100 * 60 * 60_000),
+          endsAt: new Date(Date.now() + 101 * 60 * 60_000),
+          name: "Earlier",
+        },
+        {
+          id: laterId,
+          workspaceId: fixture.workspaceId,
+          eventId: fixture.eventId,
+          startsAt: new Date(Date.now() + 200 * 60 * 60_000),
+          endsAt: new Date(Date.now() + 201 * 60 * 60_000),
+          name: "Later",
+        },
+      ]);
+
+    const created = await createVipAttendee({
+      eventDateIds: [earlierId, laterId],
+    });
+    const attendeeId = created.data?.createAttendee.id ?? "";
+
+    expectNoGraphQLErrors(
+      await updateAttendee(attendeeId, { eventDateIds: [laterId] }),
+    );
+
+    const [activity] = await testApp
+      .getDb()
+      .select()
+      .from(activityLog)
+      .where(eq(activityLog.type, "attendee.dates_updated"));
+    const eventDatesMeta = (
+      activity?.metadata as
+        | { event_dates?: { from: string[]; to: string[] } }
+        | undefined
+    )?.event_dates;
+    expect(eventDatesMeta?.from).toEqual([earlierId, laterId]);
+    expect(eventDatesMeta?.to).toEqual([laterId]);
   });
 
   it("rejects assigning a date-pinned item for a date the attendee does not attend", async () => {

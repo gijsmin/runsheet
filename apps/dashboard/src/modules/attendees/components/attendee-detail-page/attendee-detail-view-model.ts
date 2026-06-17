@@ -32,6 +32,7 @@ import type {
   CustomFieldValueEntry,
   FieldValue,
 } from "@/modules/attendees/lib/attendee-form-model";
+import { formatRemarkTimestamp } from "@/modules/attendees/lib/attendee-remark-timestamp";
 import {
   isRelationTypeKey,
   relationTypeLabelKey,
@@ -332,7 +333,7 @@ const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
     id: remark.id,
     author: personName(remark.createdBy),
     initials: personInitials(remark.createdBy),
-    when: shortDateTime(remark.createdAt, timeZone),
+    when: formatRemarkTimestamp(remark.createdAt, timeZone),
     body: remark.body,
     role: remark.createdByTitle ?? undefined,
     edited: remark.updatedAt !== remark.createdAt,

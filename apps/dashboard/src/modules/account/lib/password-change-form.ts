@@ -6,7 +6,6 @@ export type ChangePasswordValues = {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
-  signOutOtherSessions: boolean;
 };
 
 export type ChangePasswordField = keyof ChangePasswordValues | "root";
@@ -23,7 +22,6 @@ export const defaultChangePasswordValues = (): ChangePasswordValues => ({
   currentPassword: "",
   newPassword: "",
   confirmPassword: "",
-  signOutOtherSessions: true,
 });
 
 /** Validates change-password form state without React dependencies. */
@@ -67,11 +65,9 @@ export const buildChangePasswordInput = (
 ): {
   currentPassword: string;
   newPassword: string;
-  signOutOtherSessions: boolean;
 } => ({
   currentPassword: values.currentPassword,
   newPassword: values.newPassword,
-  signOutOtherSessions: values.signOutOtherSessions,
 });
 
 /** Maps change-password API errors to form placement and copy. */

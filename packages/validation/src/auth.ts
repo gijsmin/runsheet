@@ -90,7 +90,6 @@ export const changePasswordInputSchema = z
   .object({
     currentPassword: currentPasswordSchema,
     newPassword: newPasswordSchema,
-    signOutOtherSessions: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.currentPassword === value.newPassword) {

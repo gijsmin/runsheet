@@ -199,7 +199,6 @@ type CancelEmailChangePayload {
 input ChangePasswordInput {
   currentPassword: String!
   newPassword: String!
-  signOutOtherSessions: Boolean
 }
 
 type CheckoutSessionPayload {
