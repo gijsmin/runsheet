@@ -1,7 +1,4 @@
-import type {
-  AssignedItemCopy,
-  AssignedItemGroupRow,
-} from "@/modules/attendees/lib/assigned-items-types";
+import type { AssignedItemCopy } from "@/modules/attendees/lib/assigned-items-types";
 
 /** The four batch status transitions exposed on a grouped row's More menu. */
 export type AssignedItemApprovalAction =
@@ -49,22 +46,3 @@ export const eligibleCopyIdsForAction = (
   copies
     .filter((copy) => isCopyEligibleForAction(copy, action))
     .map((copy) => copy.id);
-
-/**
- * Orders Overview preview rows "needs attention first": a row sorts by its most
- * urgent present status (pending → approved → declined → revoked). Revoked-only
- * rows are excluded upstream, so they never surface here. Stable sort preserves
- * the incoming (newest-first) order within a rank.
- */
-const overviewRowRank = (row: AssignedItemGroupRow): number => {
-  const { byStatus } = row.statusSummary;
-  if (byStatus.PENDING > 0) return 0;
-  if (byStatus.APPROVED > 0) return 1;
-  if (byStatus.DECLINED > 0) return 2;
-  return 3;
-};
-
-export const sortOverviewPreviewRows = (
-  rows: readonly AssignedItemGroupRow[],
-): AssignedItemGroupRow[] =>
-  [...rows].sort((a, b) => overviewRowRank(a) - overviewRowRank(b));

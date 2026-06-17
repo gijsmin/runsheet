@@ -38,7 +38,7 @@ import {
   BlockHeader,
   Surface,
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
-import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section";
+import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section/types";
 import { AttendeeSectionEmpty } from "@/modules/attendees/components/attendee-section-empty";
 import type { StagedRelation } from "@/modules/attendees/lib/create-attendee-staging";
 import { filterRelatedCandidates } from "@/modules/attendees/lib/related-attendee-picker";

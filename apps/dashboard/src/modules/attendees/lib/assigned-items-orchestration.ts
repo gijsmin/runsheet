@@ -77,7 +77,7 @@ export type GroupEditInput = {
   approvalEnabled: boolean;
 };
 
-export type AssignmentEditDateError = "dateRequired";
+type AssignmentEditDateError = "dateRequired";
 
 export type AssignmentEditDateState = {
   eventDateId: string | null;

@@ -6,14 +6,6 @@ import type { RelatedAttendee } from "./attendee-detail-view-model";
  * data contract so the static fixture stays purely presentational.
  */
 
-/** Assign-item affordance for the Assigned-items header + empty state. */
-export type AttendeeDetailAssigning = {
-  /** Hide the button when the viewer lacks `item.assign`. */
-  canAssign: boolean;
-  /** Open the assign-item dialog. */
-  onAssign: () => void;
-};
-
 /**
  * Inline attending-dates editing on the main detail page. `onSave` replaces the
  * attendee's selected event date ids via `updateAttendee` and resolves `false`

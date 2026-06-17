@@ -16,13 +16,6 @@ export const normalizeGuestlistSlug = (slug?: string): string =>
   slug ?? ALL_GUESTLISTS_SLUG;
 
 /**
- * Reserved guestlist slug that addresses the create pane (`/attendees/crew/new`).
- * Excluded as a real guestlist slug elsewhere; a static route segment so it
- * always wins over the `$attendeeId` detail route.
- */
-export const CREATE_ATTENDEE_SEGMENT = "new";
-
-/**
  * Attendee detail tabs (full-page `AttendeeDetailPage`): Overview is the main
  * operational page (attendee details, attending dates, and the assigned-items
  * allocation matrix); Notes is the internal remarks; History is the activity

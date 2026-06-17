@@ -61,7 +61,7 @@ export const resolveAssignableItem = async (args: {
  * guestlists in its event, so any current guestlist is allowed. With rows, the
  * attendee's current guestlist must be one of them.
  */
-export const itemAssignmentScopeAllowsAttendees = (
+const itemAssignmentScopeAllowsAttendees = (
   scope: Item["assignmentScope"],
 ): boolean => {
   const normalized = scope ?? "attendees";
@@ -125,7 +125,7 @@ export const assertAssignedEventDateAllowedByScope = (args: {
   );
 };
 
-export const assertItemTargetsGuestlist = async (
+const assertItemTargetsGuestlist = async (
   repos: Repositories,
   item: Item,
   guestlistId: string,
@@ -166,7 +166,7 @@ const assertEventDateBelongsToAttendee = async (
  * must be one of the attendee's selected dates — an attendee can never receive an
  * item pinned to a date they do not attend.
  */
-export const assertEventDateAllowed = async (
+const assertEventDateAllowed = async (
   repos: Repositories,
   item: Item,
   attendee: Attendee,

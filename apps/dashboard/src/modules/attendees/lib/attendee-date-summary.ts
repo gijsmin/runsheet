@@ -28,7 +28,7 @@ export const summarizeAttendeeDates = (
 });
 
 /** Plural-safe "{count} date(s)" key selector (mirrors `itemsCountLabel`). */
-export const datesCountLabel = (
+const datesCountLabel = (
   count: number,
 ): { key: TranslationKey; params: { count: number } } =>
   count === 1
@@ -36,7 +36,7 @@ export const datesCountLabel = (
     : { key: "attendees.detail.page.datesCountPlural", params: { count } };
 
 /** Plural-safe "{count} show day(s)" key selector. */
-export const showDaysCountLabel = (
+const showDaysCountLabel = (
   count: number,
 ): { key: TranslationKey; params: { count: number } } =>
   count === 1

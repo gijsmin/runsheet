@@ -9,8 +9,7 @@
   ],
   "workspaces": {
     ".": {
-      "entry": [".claude/hooks/*.mjs", ".codex/hooks/*.mjs"],
-      "ignoreBinaries": ["tofu"]
+      "entry": [".claude/hooks/*.mjs", ".codex/hooks/*.mjs"]
     },
     "apps/api": {
       "entry": ["healthcheck.ts"],

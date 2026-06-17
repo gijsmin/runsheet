@@ -60,13 +60,9 @@ export type DetailField = {
  * summary live in `lib/attendee-detail-items` (pure, unit-tested). Re-exported
  * here so the page row/panels import the row contract from the view model.
  */
-export type {
-  AssignedItemAllocation,
-  AssignedItemCopyRef,
-  AssignedItemGroup,
-} from "@/modules/attendees/lib/attendee-detail-items";
+export type { AssignedItemGroup } from "@/modules/attendees/lib/attendee-detail-items";
 
-export type SummaryRow = {
+type SummaryRow = {
   key: string;
   value: string;
   /** When set, the value renders as a status dot + label. */

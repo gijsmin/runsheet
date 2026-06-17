@@ -31,8 +31,6 @@ import {
   type ItemAssignmentTable,
 } from "./item-assignment-table";
 
-export type { AllocationStatusBreakdown } from "./allocation-status";
-
 /** One item × column cell with its active-status breakdown + action targets. */
 export type AllocationCell = {
   /** `cellKey(itemId, columnKey)`. */

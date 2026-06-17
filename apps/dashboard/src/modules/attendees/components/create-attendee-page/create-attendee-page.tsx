@@ -24,7 +24,7 @@ import type { CreateAttendeeInput } from "@/modules/attendees/api/use-attendee-m
 import type { CreateAttendeeRemarkInput } from "@/modules/attendees/api/use-attendee-remark-mutations";
 import type { AddRelatedAttendeeInput } from "@/modules/attendees/api/use-related-attendee-mutations";
 import { AttendeeDetailContextBar } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-header";
-import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section";
+import type { RelatedCandidate } from "@/modules/attendees/components/attendee-related-section/types";
 import { CreateAttendeeDatesSection } from "@/modules/attendees/components/create-attendee-page/create-attendee-dates-section";
 import { CreateAttendeeDetailsSection } from "@/modules/attendees/components/create-attendee-page/create-attendee-details-section";
 import { CreateAttendeeDraftSummary } from "@/modules/attendees/components/create-attendee-page/create-attendee-draft-summary";

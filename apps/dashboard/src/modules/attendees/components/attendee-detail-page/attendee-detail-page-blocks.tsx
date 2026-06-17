@@ -1,7 +1,7 @@
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { DetailField } from "./attendee-detail-view-model";
 
 /**
@@ -55,27 +55,6 @@ export const Surface = ({
   >
     {children}
   </div>
-);
-
-export type BlockProps = ComponentProps<"section"> & {
-  title: string;
-  count?: number | undefined;
-  action?: ReactNode | undefined;
-  surfaceClassName?: string | undefined;
-};
-
-export const Block = ({
-  title,
-  count,
-  action,
-  surfaceClassName,
-  children,
-  ...props
-}: BlockProps) => (
-  <section {...props}>
-    <BlockHeader title={title} count={count} action={action} />
-    <Surface className={surfaceClassName}>{children}</Surface>
-  </section>
 );
 
 /** Footer link inside a surface ("View all items", "View all remarks"). */

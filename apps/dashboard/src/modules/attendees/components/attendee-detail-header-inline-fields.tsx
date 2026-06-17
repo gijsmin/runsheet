@@ -6,48 +6,7 @@ import { buildHeaderEmailPresentation } from "@/modules/attendees/lib/attendee-d
 import {
   inlineTextValueEquals,
   validateInlineEmail,
-  validateInlineName,
 } from "@/modules/attendees/lib/inline-edit";
-
-export const HeaderName = ({
-  name,
-  canEdit,
-  onSave,
-}: {
-  name: string;
-  canEdit: boolean;
-  onSave: (value: string) => Promise<unknown>;
-}) => {
-  const t = useTranslation();
-  const editLabel = t("attendees.overview.editFieldAria", {
-    field: t("attendees.fields.name"),
-  });
-  const headingClass =
-    "min-w-0 truncate font-semibold text-base text-foreground leading-6 tracking-[-0.01em]";
-
-  if (!canEdit) {
-    return <h2 className={headingClass}>{name}</h2>;
-  }
-
-  return (
-    <h2 className={headingClass}>
-      <InlineEditableValue<string>
-        value={name}
-        placeholder={name}
-        ariaLabel={editLabel}
-        validate={validateInlineName}
-        equals={(next, base) => next.trim() === base.trim()}
-        commit={onSave}
-        pendingLabel={t("common.inlineEdit.saving")}
-        onCommitError={(_, errorKey) =>
-          toast.error(t(errorKey as TranslationKey))
-        }
-        previewClassName="-mx-1 w-full px-1 py-0.5 hover:bg-hover"
-        inputClassName="-ml-1 h-7 w-full border-0 bg-surface-2 px-1 py-0.5 font-semibold text-base leading-6 tracking-normal shadow-none"
-      />
-    </h2>
-  );
-};
 
 export const HeaderEmail = ({
   email,

@@ -21,7 +21,7 @@ import {
 } from "./attendee-detail-view-model";
 
 /** Editing context the route container turns into save/approve/decline handlers. */
-export type AttendeeDetailEditContext = {
+type AttendeeDetailEditContext = {
   attendeeId: string;
   /** The attendee's guestlist id — scopes the assign-item eligible list. */
   guestlistId: string;
@@ -43,7 +43,7 @@ export type AttendeeDetailEditContext = {
 };
 
 /** History (activity feed) paging exposed to the History tab + Overview link. */
-export type AttendeeDetailHistory = {
+type AttendeeDetailHistory = {
   /** Total activity entries on the server (drives the Overview "view all" link). */
   total: number;
   hasNextPage: boolean;

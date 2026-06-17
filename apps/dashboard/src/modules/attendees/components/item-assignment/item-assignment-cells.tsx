@@ -6,7 +6,7 @@ import type { AllocationStatusBreakdown } from "@/modules/attendees/lib/item-ass
 import { AllocationStatusBar } from "./allocation-status-bar";
 
 /** Parse a raw input value into a non-negative integer (empty/invalid → 0). */
-export const parseQuantity = (raw: string): number => {
+const parseQuantity = (raw: string): number => {
   const digits = raw.replace(/\D/g, "");
   return digits === "" ? 0 : Number.parseInt(digits, 10);
 };

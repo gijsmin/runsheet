@@ -5,9 +5,9 @@ minimumReleaseAge: 0
 allowBuilds:
   '@sentry/cli': true
   argon2: true
-  caporal: set this to true or false
+  caporal: false
   esbuild: true
   msw: true
   protobufjs: false
   sharp: true
-  spawn-sync: set this to true or false
+  spawn-sync: false

@@ -124,52 +124,61 @@ type CellRenderer = (args: {
   saving: boolean;
 }) => ReactNode;
 
-const ColumnHeader = ({
-  column,
-  labels,
-}: {
-  column: ItemAssignmentColumn;
-  labels: ItemAssignmentTableLabels;
-}) => {
-  if (column.kind === "event") {
-    // The non-date EVENT column is just another quantity column header: same
-    // size/weight/font as the date weekdays, only neutral in color.
+// Memoized like ItemRow: headers depend only on their (stable) column + labels,
+// so opening/saving a cell — which re-renders the table shell — never rebuilds
+// the header band.
+const ColumnHeader = memo(
+  ({
+    column,
+    labels,
+  }: {
+    column: ItemAssignmentColumn;
+    labels: ItemAssignmentTableLabels;
+  }) => {
+    if (column.kind === "event") {
+      // The non-date EVENT column is just another quantity column header: same
+      // size/weight/font as the date weekdays, only neutral in color.
+      return (
+        <span className="flex flex-col items-center leading-tight">
+          <span className="font-mono font-semibold text-or uppercase tracking-wide">
+            {labels.eventColumn}
+          </span>
+          <span className="font-normal text-or text-text-4">
+            {labels.eventColumnSub}
+          </span>
+        </span>
+      );
+    }
+    // Show days are operationally more important: brand dot + brand weekday.
+    // Non-show selected dates stay quiet: a hollow dot + muted weekday.
+    const isShowDay = column.date?.isShowDay === true;
     return (
-      <span className="flex flex-col items-center leading-tight">
-        <span className="font-mono font-semibold text-or uppercase tracking-wide">
-          {labels.eventColumn}
+      <span
+        className="flex flex-col items-center leading-tight"
+        title={isShowDay ? labels.showDayTooltip : labels.eventDateTooltip}
+      >
+        <span
+          className={cn(
+            "flex items-center gap-1 font-mono text-or uppercase tracking-wide font-semibold",
+            isShowDay && "text-brand",
+          )}
+        >
+          {isShowDay && (
+            <span
+              className="size-1.5 rounded-full bg-brand"
+              aria-hidden="true"
+            />
+          )}
+          {column.date?.weekday}
         </span>
         <span className="font-normal text-or text-text-4">
-          {labels.eventColumnSub}
+          {column.date?.dayLabel}
         </span>
       </span>
     );
-  }
-  // Show days are operationally more important: brand dot + brand weekday.
-  // Non-show selected dates stay quiet: a hollow dot + muted weekday.
-  const isShowDay = column.date?.isShowDay === true;
-  return (
-    <span
-      className="flex flex-col items-center leading-tight"
-      title={isShowDay ? labels.showDayTooltip : labels.eventDateTooltip}
-    >
-      <span
-        className={cn(
-          "flex items-center gap-1 font-mono text-or uppercase tracking-wide font-semibold",
-          isShowDay && "text-brand",
-        )}
-      >
-        {isShowDay && (
-          <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
-        )}
-        {column.date?.weekday}
-      </span>
-      <span className="font-normal text-or text-text-4">
-        {column.date?.dayLabel}
-      </span>
-    </span>
-  );
-};
+  },
+);
+ColumnHeader.displayName = "ColumnHeader";
 
 /**
  * One item row. Memoized and fed only its own `openColumnKey`/`savingColumnKey`

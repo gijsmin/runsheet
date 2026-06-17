@@ -15,10 +15,10 @@
  */
 
 /** Allocation key suffix for copies that are not scoped to a specific event date. */
-export const NO_DATE_KEY = "no-date";
+const NO_DATE_KEY = "no-date";
 
 /** Active assigned-item statuses — the only ones grouped, displayed, or counted. */
-export type ActiveAssignedItemStatus = "PENDING" | "APPROVED";
+type ActiveAssignedItemStatus = "PENDING" | "APPROVED";
 
 /** A single active copy kept on its allocation for quick editing. */
 export type AssignedItemCopyRef = {

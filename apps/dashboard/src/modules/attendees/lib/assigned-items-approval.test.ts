@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  eligibleCopyIdsForAction,
-  sortOverviewPreviewRows,
-} from "@/modules/attendees/lib/assigned-items-approval";
+import { eligibleCopyIdsForAction } from "@/modules/attendees/lib/assigned-items-approval";
 import type {
   AssignedItemCopy,
-  AssignedItemGroupRow,
   AssignedItemStatus,
-  StatusSummary,
 } from "@/modules/attendees/lib/assigned-items-types";
 
 const copy = (id: string, status: AssignedItemStatus): AssignedItemCopy => ({
@@ -78,101 +73,5 @@ describe("eligibleCopyIdsForAction", () => {
     expect(eligibleCopyIdsForAction(mixed, "decline")).toEqual(["p", "a"]);
     expect(eligibleCopyIdsForAction(mixed, "revoke")).toEqual(["p", "a", "d"]);
     expect(eligibleCopyIdsForAction(mixed, "restore")).toEqual([]);
-  });
-});
-
-const summary = (byStatus: StatusSummary["byStatus"]): StatusSummary => {
-  const total =
-    byStatus.PENDING + byStatus.APPROVED + byStatus.DECLINED + byStatus.REVOKED;
-  const dominant = (
-    ["PENDING", "APPROVED", "DECLINED", "REVOKED"] as AssignedItemStatus[]
-  ).reduce((best, status) =>
-    byStatus[status] > byStatus[best] ? status : best,
-  );
-  return {
-    total,
-    byStatus,
-    dominant,
-    mixed: Object.values(byStatus).filter((count) => count > 0).length > 1,
-  };
-};
-
-const row = (
-  key: string,
-  byStatus: StatusSummary["byStatus"],
-): AssignedItemGroupRow => {
-  const statusSummary = summary(byStatus);
-  return {
-    key,
-    item: { id: `item-${key}`, name: key, category: "Access" },
-    eventDate: null,
-    quantity: statusSummary.total,
-    totalAssigned: statusSummary.total,
-    totalIssued: 0,
-    issuedDataAvailable: false,
-    contextCount: 1,
-    status: statusSummary.mixed ? "MIXED" : statusSummary.dominant,
-    variants: [],
-    contexts: [],
-    copies: [],
-    records: [],
-    statusSummary,
-    issueSummary: null,
-    downloadableSummary: null,
-    createdAt: "2026-06-01T00:00:00.000Z",
-    updatedAt: "2026-06-01T00:00:00.000Z",
-    assignedByName: null,
-  };
-};
-
-const counts = (
-  partial: Partial<StatusSummary["byStatus"]>,
-): StatusSummary["byStatus"] => ({
-  PENDING: 0,
-  APPROVED: 0,
-  DECLINED: 0,
-  REVOKED: 0,
-  ...partial,
-});
-
-describe("sortOverviewPreviewRows", () => {
-  it("orders pending → approved → declined and preserves input order within a rank", () => {
-    const declined = row("declined", counts({ DECLINED: 1 }));
-    const approved1 = row("approved1", counts({ APPROVED: 1 }));
-    const pending = row("pending", counts({ PENDING: 1 }));
-    const approved2 = row("approved2", counts({ APPROVED: 2 }));
-
-    const sorted = sortOverviewPreviewRows([
-      declined,
-      approved1,
-      pending,
-      approved2,
-    ]);
-
-    expect(sorted.map((r) => r.key)).toEqual([
-      "pending",
-      "approved1",
-      "approved2",
-      "declined",
-    ]);
-  });
-
-  it("ranks a mixed row by its most urgent present status", () => {
-    const mixed = row("mixed", counts({ PENDING: 1, APPROVED: 1 }));
-    const approved = row("approved", counts({ APPROVED: 3 }));
-
-    expect(
-      sortOverviewPreviewRows([approved, mixed]).map((r) => r.key),
-    ).toEqual(["mixed", "approved"]);
-  });
-
-  it("does not mutate the input array", () => {
-    const input = [
-      row("approved", counts({ APPROVED: 1 })),
-      row("pending", counts({ PENDING: 1 })),
-    ];
-    const before = input.map((r) => r.key);
-    sortOverviewPreviewRows(input);
-    expect(input.map((r) => r.key)).toEqual(before);
   });
 });
