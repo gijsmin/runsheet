@@ -10,5 +10,10 @@
       "Bash(docker exec *)"
     ]
   },
-  "enabledMcpjsonServers": ["storybook", "playwright"]
+  "enabledMcpjsonServers": [
+    "storybook",
+    "playwright",
+    "ado-storybook-mcp"
+  ],
+  "enableAllProjectMcpServers": true
 }
