@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
-import { EventDateSelectorMulti } from "@/modules/attendees/components/assigned-items/event-date-selector";
 import { BlockHeader } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
+import { EventDateSelectorMulti } from "@/modules/attendees/components/item-assignment/event-date-selector";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 
 /**

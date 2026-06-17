@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { useMemo } from "react";
 import {
   BlockHeader,
   Surface,
@@ -42,15 +43,18 @@ export const CreateAttendeeInitialItemsSection = ({
   const hasRows = table.rows.length > 0;
   const hasDateSpecificItems = table.rows.some((row) => row.supportsDates);
 
-  const labels: ItemAssignmentTableLabels = {
-    itemColumn: t("attendees.create.itemColumnLabel"),
-    eventColumn: t("attendees.create.eventColumnLabel"),
-    eventColumnSub: t("attendees.create.defaultColumnSub"),
-    itemDateSpecific: t("attendees.create.itemDateSpecific"),
-    showDayTooltip: t("attendees.create.showDayTooltip"),
-    eventDateTooltip: t("attendees.create.eventDateTooltip"),
-    cellUnavailable: t("attendees.create.cellUnavailable"),
-  };
+  const labels: ItemAssignmentTableLabels = useMemo(
+    () => ({
+      itemColumn: t("attendees.create.itemColumnLabel"),
+      eventColumn: t("attendees.create.eventColumnLabel"),
+      eventColumnSub: t("attendees.create.defaultColumnSub"),
+      itemDateSpecific: t("attendees.create.itemDateSpecific"),
+      showDayTooltip: t("attendees.create.showDayTooltip"),
+      eventDateTooltip: t("attendees.create.eventDateTooltip"),
+      cellUnavailable: t("attendees.create.cellUnavailable"),
+    }),
+    [t],
+  );
 
   return (
     <section className="w-full min-w-0">

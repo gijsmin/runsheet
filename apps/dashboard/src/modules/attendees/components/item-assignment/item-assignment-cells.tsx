@@ -51,7 +51,7 @@ export const QuantityInputCell = ({
 };
 
 /**
- * Detail Items-tab allocation cell (read-mostly): the total quantity centered,
+ * Detail assigned-items allocation cell (read-mostly): the total quantity centered,
  * with a compact proportional status underline (green approved / amber pending /
  * blue requested) below it. An available zero cell shows a muted `0` and no
  * underline. While this exact cell's approved-quantity save is in flight, a small

@@ -1,5 +1,5 @@
 /**
- * Pure builder for the Attendee Detail Items-tab allocation matrix.
+ * Pure builder for the Attendee Detail assigned-items allocation matrix.
  *
  * Reuses {@link buildItemAssignmentTable} for the structural skeleton (columns =
  * EVENT + selected dates, row order, per-cell availability, the show-day header

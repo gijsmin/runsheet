@@ -18,10 +18,6 @@ import {
   AttendeeDetailMobileActions,
 } from "./attendee-detail-header";
 import {
-  AttendeeDetailHistoryPanel,
-  AttendeeDetailOverviewPanel,
-} from "./attendee-detail-panels";
-import {
   type AttendeeDetailTabDescriptor,
   AttendeeDetailTabs,
 } from "./attendee-detail-tabs";
@@ -31,6 +27,8 @@ import type {
   AttendeeDetailItemEditing,
 } from "./attendee-detail-view-model";
 import { AttendeeRemarksTab } from "./attendee-remarks-tab";
+import { AttendeeDetailHistoryPanel } from "./history-panel";
+import { AttendeeDetailOverviewPanel } from "./overview-panel";
 
 export type { AttendeeDetailListContext };
 
@@ -51,9 +49,9 @@ export type AttendeeDetailPageProps = {
   editing?: AttendeeDetailEditing | undefined;
   /** Grouped assigned-item quick-edit context; absent in Storybook → read-only rows. */
   itemEditing?: AttendeeDetailItemEditing | undefined;
-  /** All items the attendee can be assigned — the Items-tab matrix rows. */
+  /** All items the attendee can be assigned — the assigned-items matrix rows. */
   items?: readonly AssignableItemOption[] | undefined;
-  /** Event dates as selector options for the Items-tab matrix columns. */
+  /** Event dates as selector options for the assigned-items matrix columns. */
   eventDateOptions?: readonly EventDateOption[] | undefined;
   /** The attendee's attended event date ids — the matrix's active date columns. */
   eventDateIds?: readonly string[] | undefined;

@@ -4,7 +4,7 @@
  * directly. The matrix builder depends on these types, not the other way around.
  */
 
-/** The three active allocation statuses surfaced in the Items tab. */
+/** The three active allocation statuses surfaced in the assigned-items matrix. */
 export type AllocationTone = "approved" | "pending" | "requested";
 
 /**

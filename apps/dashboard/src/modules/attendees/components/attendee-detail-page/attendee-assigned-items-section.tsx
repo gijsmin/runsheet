@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AllocationCellPopover } from "@/modules/attendees/components/item-assignment/allocation-cell-popover";
 import {
   AssignedItemsAllocationTable,
@@ -14,8 +14,15 @@ import {
   itemsCountLabel,
   unitsCountLabel,
 } from "@/modules/attendees/lib/attendee-detail-item-counts";
-import { buildAssignedItemsAllocationMatrix } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
+import {
+  type AllocationCell,
+  buildAssignedItemsAllocationMatrix,
+} from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import { mergeAssignableItemRows } from "@/modules/attendees/lib/item-assignment/detail-item-assignment";
+import type {
+  ItemAssignmentColumn,
+  ItemAssignmentRow,
+} from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import { BlockHeader, Surface } from "./attendee-detail-page-blocks";
 import type {
   AttendeeDetailData,
@@ -90,15 +97,18 @@ export const AttendeeAssignedItemsSection = ({
   // or cell) is in flight.
   const busyKey = itemEditing?.busyGroupKey ?? null;
 
-  const labels: ItemAssignmentTableLabels = {
-    itemColumn: t("attendees.create.itemColumnLabel"),
-    eventColumn: t("attendees.create.eventColumnLabel"),
-    eventColumnSub: t("attendees.create.defaultColumnSub"),
-    itemDateSpecific: t("attendees.create.itemDateSpecific"),
-    showDayTooltip: t("attendees.create.showDayTooltip"),
-    eventDateTooltip: t("attendees.create.eventDateTooltip"),
-    cellUnavailable: t("attendees.create.cellUnavailable"),
-  };
+  const labels: ItemAssignmentTableLabels = useMemo(
+    () => ({
+      itemColumn: t("attendees.create.itemColumnLabel"),
+      eventColumn: t("attendees.create.eventColumnLabel"),
+      eventColumnSub: t("attendees.create.defaultColumnSub"),
+      itemDateSpecific: t("attendees.create.itemDateSpecific"),
+      showDayTooltip: t("attendees.create.showDayTooltip"),
+      eventDateTooltip: t("attendees.create.eventDateTooltip"),
+      cellUnavailable: t("attendees.create.cellUnavailable"),
+    }),
+    [t],
+  );
 
   const { itemCount, unitCount } = matrix.table;
   const { approved, pending, requested } = matrix.statusTotals;
@@ -112,6 +122,72 @@ export const AttendeeAssignedItemsSection = ({
     canManage && items.length === 0
       ? t("attendees.items.noEligibleItems")
       : t("attendees.detail.page.itemsEmpty");
+
+  // Stable callbacks (deps exclude openCellKey/busyKey) so opening a cell or a
+  // save spinner re-renders only the affected row, not the whole matrix.
+  const cellAriaLabel = useCallback(
+    ({ row, columnLabel }: { row: ItemAssignmentRow; columnLabel: string }) =>
+      t("attendees.items.cellAria", { item: row.name, column: columnLabel }),
+    [t],
+  );
+
+  const renderRowAccessory = useMemo(
+    () =>
+      itemEditing
+        ? (row: ItemAssignmentRow) => {
+            const group = groupByItemId.get(row.itemId);
+            return group ? (
+              <AttendeeItemsMatrixRowMenu group={group} editing={itemEditing} />
+            ) : null;
+          }
+        : undefined,
+    [itemEditing, groupByItemId],
+  );
+
+  const renderCellPopover = useCallback(
+    ({
+      cell,
+      row,
+      column,
+      saving,
+    }: {
+      cell: AllocationCell;
+      row: ItemAssignmentRow;
+      column: ItemAssignmentColumn;
+      saving: boolean;
+    }) => (
+      <AllocationCellPopover
+        cell={cell}
+        row={row}
+        column={column}
+        canApprove={canApprove}
+        busy={saving}
+        onApprove={(ids) => {
+          void itemEditing?.onApproveRecords(cell.key, ids);
+        }}
+        onDecline={(ids) => {
+          void itemEditing?.onDeclineRecords(cell.key, ids);
+        }}
+        onRevoke={(ids) => {
+          void itemEditing?.onRevokeRecords(cell.key, ids);
+        }}
+        onSetApprovedQuantity={(target) =>
+          itemEditing
+            ? itemEditing.onSetApprovedQuantity(cell.key, {
+                itemId: cell.itemId,
+                eventDateId: cell.eventDateId,
+                approvedIds: cell.records
+                  .filter((record) => record.status === "APPROVED")
+                  .map((record) => record.id),
+                target,
+              })
+            : Promise.resolve(true)
+        }
+        onClose={() => setOpenCellKey(null)}
+      />
+    ),
+    [canApprove, itemEditing],
+  );
 
   return (
     <section id="assigned-items" className={cn("w-full min-w-0", className)}>
@@ -145,56 +221,9 @@ export const AttendeeAssignedItemsSection = ({
                 openCellKey={openCellKey}
                 onOpenCellChange={setOpenCellKey}
                 savingCellKey={busyKey}
-                cellAriaLabel={({ row, columnLabel }) =>
-                  t("attendees.items.cellAria", {
-                    item: row.name,
-                    column: columnLabel,
-                  })
-                }
-                renderRowAccessory={
-                  itemEditing
-                    ? (row) => {
-                        const group = groupByItemId.get(row.itemId);
-                        return group ? (
-                          <AttendeeItemsMatrixRowMenu
-                            group={group}
-                            editing={itemEditing}
-                          />
-                        ) : null;
-                      }
-                    : undefined
-                }
-                renderCellPopover={({ cell, row, column }) => (
-                  <AllocationCellPopover
-                    cell={cell}
-                    row={row}
-                    column={column}
-                    canApprove={canApprove}
-                    busy={busyKey === cell.key}
-                    onApprove={(ids) => {
-                      void itemEditing?.onApproveRecords(cell.key, ids);
-                    }}
-                    onDecline={(ids) => {
-                      void itemEditing?.onDeclineRecords(cell.key, ids);
-                    }}
-                    onRevoke={(ids) => {
-                      void itemEditing?.onRevokeRecords(cell.key, ids);
-                    }}
-                    onSetApprovedQuantity={(target) =>
-                      itemEditing
-                        ? itemEditing.onSetApprovedQuantity(cell.key, {
-                            itemId: cell.itemId,
-                            eventDateId: cell.eventDateId,
-                            approvedIds: cell.records
-                              .filter((record) => record.status === "APPROVED")
-                              .map((record) => record.id),
-                            target,
-                          })
-                        : Promise.resolve(true)
-                    }
-                    onClose={() => setOpenCellKey(null)}
-                  />
-                )}
+                cellAriaLabel={cellAriaLabel}
+                renderRowAccessory={renderRowAccessory}
+                renderCellPopover={renderCellPopover}
               />
             </div>
             <div className="flex items-center gap-3 border-border-1 border-t px-3.5 py-2.5">

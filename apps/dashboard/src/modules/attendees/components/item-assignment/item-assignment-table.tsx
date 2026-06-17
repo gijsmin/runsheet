@@ -13,8 +13,7 @@ import {
 } from "@runsheet/ui/components/ui/table";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
-import type { ReactNode } from "react";
-import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
+import { memo, type ReactNode, useMemo } from "react";
 import type { AllocationCell } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import {
   cellKey,
@@ -23,6 +22,7 @@ import {
   type ItemAssignmentTable,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import { AllocationCellSheet } from "./allocation-cell-sheet";
+import { AssignedItemGlyph } from "./assigned-item-glyph";
 import {
   AllocationStatusCell,
   QuantityInputCell,
@@ -100,6 +100,8 @@ type DetailModeProps = SharedProps & {
     column: ItemAssignmentColumn;
     columnLabel: string;
     variant: "popover" | "sheet";
+    /** Whether this cell's approved-quantity save is in flight. */
+    saving: boolean;
   }) => ReactNode;
 };
 
@@ -107,12 +109,19 @@ export type AssignedItemsAllocationTableProps =
   | InputModeProps
   | DetailModeProps;
 
-/** Renders the inner content of one available cell (the shell owns the `<TableCell>`). */
-type AvailableCellRenderer = (args: {
+/**
+ * Renders the inner content of one available cell (the shell owns the
+ * `<TableCell>`). `open`/`saving` arrive as args, not closure, so one stable
+ * renderer is shared across rows and a popover open or save spinner only
+ * re-renders the affected row.
+ */
+type CellRenderer = (args: {
   cell: ItemAssignmentRow["cells"][number];
   column: ItemAssignmentColumn;
   row: ItemAssignmentRow;
   columnLabel: string;
+  open: boolean;
+  saving: boolean;
 }) => ReactNode;
 
 const ColumnHeader = ({
@@ -162,67 +171,89 @@ const ColumnHeader = ({
   );
 };
 
-const ItemRow = ({
-  row,
-  columns,
-  labels,
-  renderCell,
-  renderRowAccessory,
-}: {
-  row: ItemAssignmentRow;
-  columns: readonly ItemAssignmentColumn[];
-  labels: ItemAssignmentTableLabels;
-  renderCell: AvailableCellRenderer;
-  renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
-}) => {
-  // Muted secondary line: category + whether the item is date-specific or sits
-  // on the EVENT (no-date) column. Explains why some cells are editable and
-  // others dashed.
-  const scope = row.supportsDates
-    ? labels.itemDateSpecific
-    : labels.eventColumn;
-  const meta = [row.category, scope].filter(Boolean).join(" · ");
-  const accessory = renderRowAccessory?.(row);
-  return (
-    <TableRow className="border-border-1 hover:bg-transparent">
-      <TableCell className={cn(ITEM_COLUMN, "bg-card py-2 align-middle")}>
-        <div className="flex min-w-0 items-center gap-2.5">
-          <AssignedItemGlyph icon={row.icon} color={row.color} size={26} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-medium text-foreground text-sm">
-              {row.name}
+/**
+ * One item row. Memoized and fed only its own `openColumnKey`/`savingColumnKey`
+ * (the column open/saving within this row, or null) plus a stable `renderCell`,
+ * so opening a popover or showing a save spinner re-renders only the row whose
+ * primitive changed — not the whole matrix.
+ */
+const ItemRow = memo(
+  ({
+    row,
+    columns,
+    labels,
+    openColumnKey,
+    savingColumnKey,
+    renderCell,
+    renderRowAccessory,
+  }: {
+    row: ItemAssignmentRow;
+    columns: readonly ItemAssignmentColumn[];
+    labels: ItemAssignmentTableLabels;
+    openColumnKey: string | null;
+    savingColumnKey: string | null;
+    renderCell: CellRenderer;
+    renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
+  }) => {
+    // Muted secondary line: category + whether the item is date-specific or sits
+    // on the EVENT (no-date) column. Explains why some cells are editable and
+    // others dashed.
+    const scope = row.supportsDates
+      ? labels.itemDateSpecific
+      : labels.eventColumn;
+    const meta = [row.category, scope].filter(Boolean).join(" · ");
+    const accessory = renderRowAccessory?.(row);
+    return (
+      <TableRow className="border-border-1 hover:bg-transparent">
+        <TableCell className={cn(ITEM_COLUMN, "bg-card py-2 align-middle")}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <AssignedItemGlyph icon={row.icon} color={row.color} size={26} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate font-medium text-foreground text-sm">
+                {row.name}
+              </div>
+              <div className="truncate text-or text-text-3">{meta}</div>
             </div>
-            <div className="truncate text-or text-text-3">{meta}</div>
+            {accessory ? <div className="shrink-0">{accessory}</div> : null}
           </div>
-          {accessory ? <div className="shrink-0">{accessory}</div> : null}
-        </div>
-      </TableCell>
-      {row.cells.map((cell, index) => {
-        const column = columns[index];
-        const cellClass = cn(QUANTITY_COLUMN, index > 0 && QUANTITY_DIVIDER);
-        if (!cell.available) {
+        </TableCell>
+        {row.cells.map((cell, index) => {
+          const column = columns[index];
+          const cellClass = cn(QUANTITY_COLUMN, index > 0 && QUANTITY_DIVIDER);
+          if (!cell.available) {
+            return (
+              <TableCell key={cell.columnKey} className={cellClass}>
+                <span className="text-text-4" aria-hidden="true">
+                  –
+                </span>
+                <span className="sr-only">{labels.cellUnavailable}</span>
+              </TableCell>
+            );
+          }
+          const columnLabel =
+            column?.kind === "date"
+              ? (column.date?.label ?? "")
+              : labels.eventColumn;
           return (
             <TableCell key={cell.columnKey} className={cellClass}>
-              <span className="text-text-4" aria-hidden="true">
-                –
-              </span>
-              <span className="sr-only">{labels.cellUnavailable}</span>
+              {column
+                ? renderCell({
+                    cell,
+                    column,
+                    row,
+                    columnLabel,
+                    open: cell.columnKey === openColumnKey,
+                    saving: cell.columnKey === savingColumnKey,
+                  })
+                : null}
             </TableCell>
           );
-        }
-        const columnLabel =
-          column?.kind === "date"
-            ? (column.date?.label ?? "")
-            : labels.eventColumn;
-        return (
-          <TableCell key={cell.columnKey} className={cellClass}>
-            {column ? renderCell({ cell, column, row, columnLabel }) : null}
-          </TableCell>
-        );
-      })}
-    </TableRow>
-  );
-};
+        })}
+      </TableRow>
+    );
+  },
+);
+ItemRow.displayName = "ItemRow";
 
 /**
  * The shared Assigned-items table: assignable item rows in their configured sort
@@ -236,7 +267,7 @@ const ItemRow = ({
  * One component, two modes:
  * - `input` — a numeric quantity input per cell (create-attendee / new order).
  * - `detail` — total + compact status underline; clicking a cell opens the
- *   allocation popover (the Attendee Detail Items tab).
+ *   allocation popover (the Attendee Detail assigned-items matrix).
  */
 export const AssignedItemsAllocationTable = (
   props: AssignedItemsAllocationTableProps,
@@ -245,81 +276,110 @@ export const AssignedItemsAllocationTable = (
   // < 768px → tap opens a bottom sheet instead of the floating popover.
   const isMobile = useIsMobile();
 
-  const renderCell: AvailableCellRenderer =
-    props.mode === "input"
-      ? ({ cell, row, columnLabel }) => (
-          <QuantityInputCell
-            value={cell.value}
-            itemName={row.name}
-            columnLabel={columnLabel}
-            disabled={props.disabled}
-            onChange={(quantity) =>
-              props.onChangeQuantity(row.itemId, cell.columnKey, quantity)
-            }
-          />
-        )
-      : ({ cell, row, column, columnLabel }) => {
-          const key = cellKey(row.itemId, cell.columnKey);
-          const allocationCell = props.cells.get(key);
-          if (!allocationCell) return null;
-          const open = props.openCellKey === key;
-          const triggerClassName = cn(
-            "mx-auto flex h-10 w-14 items-center justify-center rounded-md outline-none transition",
-            "hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand",
-            open && "ring-2 ring-brand",
-          );
-          const triggerContent = (
-            <AllocationStatusCell
-              total={allocationCell.total}
-              breakdown={allocationCell.breakdown}
-              saving={props.savingCellKey === key}
+  // Pull the mode-specific fields out so the renderer memoizes on their (stable,
+  // wrapper-memoized) identities rather than the per-render props object.
+  const mode = props.mode;
+  const disabled = mode === "input" ? props.disabled : false;
+  const onChangeQuantity =
+    mode === "input" ? props.onChangeQuantity : undefined;
+  const cells = mode === "detail" ? props.cells : undefined;
+  const onOpenCellChange =
+    mode === "detail" ? props.onOpenCellChange : undefined;
+  const cellAriaLabel = mode === "detail" ? props.cellAriaLabel : undefined;
+  const renderCellPopover =
+    mode === "detail" ? props.renderCellPopover : undefined;
+
+  const renderCell = useMemo<CellRenderer>(
+    () =>
+      mode === "input"
+        ? ({ cell, row, columnLabel }) => (
+            <QuantityInputCell
+              value={cell.value}
+              itemName={row.name}
+              columnLabel={columnLabel}
+              disabled={disabled}
+              onChange={(quantity) =>
+                onChangeQuantity?.(row.itemId, cell.columnKey, quantity)
+              }
             />
-          );
-          const ariaLabel = props.cellAriaLabel({ row, columnLabel });
-
-          // Mobile: a plain trigger; the single bottom sheet (rendered once
-          // below) shows the open cell. Desktop: the floating popover anchored
-          // to the cell.
-          if (isMobile) {
-            return (
-              <button
-                type="button"
-                className={triggerClassName}
-                aria-label={ariaLabel}
-                onClick={() => props.onOpenCellChange(key)}
-              >
-                {triggerContent}
-              </button>
+          )
+        : ({ cell, row, column, columnLabel, open, saving }) => {
+            const key = cellKey(row.itemId, cell.columnKey);
+            const allocationCell = cells?.get(key);
+            if (!allocationCell) return null;
+            const triggerClassName = cn(
+              "mx-auto flex h-10 w-14 items-center justify-center rounded-md outline-none transition",
+              "hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand",
+              open && "ring-2 ring-brand",
             );
-          }
-          return (
-            <Popover
-              open={open}
-              onOpenChange={(next) => props.onOpenCellChange(next ? key : null)}
-            >
-              <PopoverTrigger
-                className={triggerClassName}
-                aria-label={ariaLabel}
-              >
-                {triggerContent}
-              </PopoverTrigger>
-              <PopoverContent className="w-72 p-3">
-                {props.renderCellPopover({
-                  cell: allocationCell,
-                  row,
-                  column,
-                  columnLabel,
-                  variant: "popover",
-                })}
-              </PopoverContent>
-            </Popover>
-          );
-        };
+            const triggerContent = (
+              <AllocationStatusCell
+                total={allocationCell.total}
+                breakdown={allocationCell.breakdown}
+                saving={saving}
+              />
+            );
+            const ariaLabel = cellAriaLabel?.({ row, columnLabel }) ?? "";
 
-  // The mobile bottom sheet reuses the desktop content; resolve the open cell.
+            // Mobile: a plain trigger; the single bottom sheet (rendered once
+            // below) shows the open cell. Desktop: the floating popover anchored
+            // to the cell.
+            if (isMobile) {
+              return (
+                <button
+                  type="button"
+                  className={triggerClassName}
+                  aria-label={ariaLabel}
+                  onClick={() => onOpenCellChange?.(key)}
+                >
+                  {triggerContent}
+                </button>
+              );
+            }
+            return (
+              <Popover
+                open={open}
+                onOpenChange={(next) => onOpenCellChange?.(next ? key : null)}
+              >
+                <PopoverTrigger
+                  className={triggerClassName}
+                  aria-label={ariaLabel}
+                >
+                  {triggerContent}
+                </PopoverTrigger>
+                <PopoverContent className="w-72 p-3">
+                  {renderCellPopover?.({
+                    cell: allocationCell,
+                    row,
+                    column,
+                    columnLabel,
+                    variant: "popover",
+                    saving,
+                  })}
+                </PopoverContent>
+              </Popover>
+            );
+          },
+    [
+      mode,
+      disabled,
+      onChangeQuantity,
+      cells,
+      onOpenCellChange,
+      cellAriaLabel,
+      renderCellPopover,
+      isMobile,
+    ],
+  );
+
+  // Resolve the open + saving cells once: they drive the per-row open/saving
+  // primitives below and the single mobile bottom sheet.
   const detail = props.mode === "detail" ? props : null;
   const openKey = detail?.openCellKey ?? null;
   const openCell = detail && openKey ? detail.cells.get(openKey) : undefined;
+  const savingKey = detail?.savingCellKey ?? null;
+  const savingCell =
+    detail && savingKey ? detail.cells.get(savingKey) : undefined;
   const openRow = openCell
     ? table.rows.find((candidate) => candidate.itemId === openCell.itemId)
     : undefined;
@@ -372,6 +432,12 @@ export const AssignedItemsAllocationTable = (
             row={row}
             columns={table.columns}
             labels={labels}
+            openColumnKey={
+              openCell?.itemId === row.itemId ? openCell.columnKey : null
+            }
+            savingColumnKey={
+              savingCell?.itemId === row.itemId ? savingCell.columnKey : null
+            }
             renderCell={renderCell}
             renderRowAccessory={renderRowAccessory}
           />
@@ -401,6 +467,7 @@ export const AssignedItemsAllocationTable = (
               column: openColumn,
               columnLabel: openColumnLabel,
               variant: "sheet",
+              saving: savingKey !== null && savingKey === openKey,
             })
           : null}
       </AllocationCellSheet>

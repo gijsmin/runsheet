@@ -137,7 +137,7 @@ export type AttendeeDetailData = {
   assignedItems: AssignedItemGroup[];
   /** Total active assigned copies (PENDING+APPROVED) — the header/tab/summary count, NOT the group count. */
   assignedItemsTotal: number;
-  /** Active-assigned breakdown ({ total, approved, pending }) for the Items-tab summary line. */
+  /** Active-assigned breakdown ({ total, approved, pending }) for the assigned-items summary line. */
   assignedItemsSummary: AssignedItemsSummary;
   summary: SummaryRow[];
   related: RelatedAttendee[];

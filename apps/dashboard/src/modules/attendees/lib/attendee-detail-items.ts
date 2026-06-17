@@ -283,7 +283,7 @@ export const groupAttendeeDetailItems = (
     });
 };
 
-/** Active-assigned totals across parent groups — drives the Items-tab summary line. */
+/** Active-assigned totals across parent groups — drives the assigned-items summary line. */
 export type AssignedItemsSummary = {
   /** Distinct item types assigned (= number of parent groups). The "N items" count. */
   items: number;

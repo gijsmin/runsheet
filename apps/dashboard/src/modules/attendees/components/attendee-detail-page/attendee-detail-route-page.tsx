@@ -113,7 +113,7 @@ export const AttendeeDetailRoutePage = ({
       ),
     [itemsResult.data?.eventBySlug?.items, event.timezone],
   );
-  // Event dates as Items-tab matrix columns; the matrix filters these to the
+  // Event dates as assigned-items matrix columns; the matrix filters these to the
   // attendee's attended ids (the builder drops unselected dates).
   const eventDateOptions = useMemo(
     () => toEventDateOptions(event.dates, event.timezone),

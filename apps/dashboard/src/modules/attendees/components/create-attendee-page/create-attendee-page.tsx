@@ -42,7 +42,6 @@ import {
   unitsCountLabel,
 } from "@/modules/attendees/lib/attendee-detail-item-counts";
 import {
-  buildCreateInput,
   buildFieldValueState,
   type FieldValueErrors,
   type FieldValueState,
@@ -53,18 +52,17 @@ import {
 import {
   hasMeaningfulCreateInput,
   isFieldValueEmpty,
-  noteToRemarkInput,
   type StagedRelation,
-  stagedRelationToInput,
 } from "@/modules/attendees/lib/create-attendee-staging";
+import {
+  buildCreateAttendeeFollowUps,
+  buildCreateAttendeeInput,
+} from "@/modules/attendees/lib/create-attendee-submit";
 import {
   getCreateAttendeeIssues,
   summarizeSelectedDates,
 } from "@/modules/attendees/lib/create-attendee-summary";
-import {
-  quantitiesToAssignInputs,
-  stagedQuantitySource,
-} from "@/modules/attendees/lib/item-assignment/create-item-assignment";
+import { stagedQuantitySource } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
 import {
   buildItemAssignmentTable,
   cellKey,
@@ -287,32 +285,38 @@ export const CreateAttendeePage = ({
     }
     setFieldErrors({});
 
-    const input = {
-      ...buildCreateInput(draft, normalized.entries),
-      eventDateIds: [...selectedEventDateIds],
-    };
+    const input = buildCreateAttendeeInput(
+      draft,
+      normalized.entries,
+      selectedEventDateIds,
+    );
     setSubmitting(true);
     try {
       const created = await createAttendee(input);
       if (!created) return;
+      const followUps = buildCreateAttendeeFollowUps({
+        table,
+        relations,
+        note,
+      });
       let hadFailure = false;
-      for (const assignInput of quantitiesToAssignInputs(table)) {
+      for (const assignInput of followUps.assignInputs) {
         try {
           await assignItem(created.id, assignInput);
         } catch {
           hadFailure = true;
         }
       }
-      for (const relation of relations) {
+      for (const relationInput of followUps.relationInputs) {
         try {
-          await addRelatedAttendee(created.id, stagedRelationToInput(relation));
+          await addRelatedAttendee(created.id, relationInput);
         } catch {
           hadFailure = true;
         }
       }
-      if (note.trim().length > 0) {
+      if (followUps.remarkInput) {
         try {
-          await createAttendeeRemark(created.id, noteToRemarkInput(note));
+          await createAttendeeRemark(created.id, followUps.remarkInput);
         } catch {
           hadFailure = true;
         }

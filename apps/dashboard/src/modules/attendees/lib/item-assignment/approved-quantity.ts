@@ -1,5 +1,5 @@
 /**
- * Pure planner for a cell-scoped "approved quantity" change. The Items-tab
+ * Pure planner for a cell-scoped "approved quantity" change. The assigned-items
  * popover stepper sets a target number of APPROVED copies for one item × date
  * cell; this turns that target into the minimal existing-mutation operation:
  *

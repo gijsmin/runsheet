@@ -1,7 +1,7 @@
 /**
  * Generic pure model for an item × assignment-scope quantity table — the shared
  * primitive behind the Create Attendee "Assigned items" matrix and the Attendee
- * Detail Items tab (and reusable for a future order-allocation table).
+ * Detail assigned-items matrix (and reusable for a future order-allocation table).
  *
  * Columns are an `EVENT` (no-date) column — present only when ≥1 non-date-specific
  * item exists — followed by the *selected* event dates in `eventDateOptions`

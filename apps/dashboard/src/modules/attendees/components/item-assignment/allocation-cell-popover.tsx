@@ -13,13 +13,13 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
-import { AssignedItemGlyph } from "@/modules/attendees/components/assigned-items/assigned-item-glyph";
 import type { AllocationCell } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import type {
   ItemAssignmentColumn,
   ItemAssignmentRow,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 import { AllocationStatusBar, TONE_BG } from "./allocation-status-bar";
+import { AssignedItemGlyph } from "./assigned-item-glyph";
 
 /** Debounce window for the approved-quantity stepper's save. */
 const APPROVED_SAVE_DELAY_MS = 500;

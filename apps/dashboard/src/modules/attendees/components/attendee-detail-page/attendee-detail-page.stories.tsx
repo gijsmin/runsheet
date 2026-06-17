@@ -1,4 +1,5 @@
 import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
+import { cn } from "@runsheet/ui/lib/utils";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
@@ -14,7 +15,6 @@ import {
   type AttendeeDetailPageProps,
 } from "./attendee-detail-page";
 import { ATTENDEE_DETAIL_SAMPLE } from "./attendee-detail-page-sample-data";
-import { AttendeeDetailPageSidebar } from "./attendee-detail-page-sidebar";
 
 /** Sample with no items / notes / related — exercises the empty-state cards. */
 const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
@@ -736,11 +736,31 @@ const expectHoverBackgroundClass = async (row: HTMLElement, label: string) => {
   ).toContain("hover:bg-gray-50");
 };
 
+/**
+ * Neutral left-rail placeholder so the page renders inside an app-shell frame.
+ * The real workspace nav lives in the dashboard shell — out of scope here.
+ */
+const StoryShellRail = ({ open }: { open?: boolean }) => (
+  <aside
+    aria-hidden="true"
+    className={cn(
+      "z-[60] flex min-h-0 w-[236px] shrink-0 select-none flex-col gap-1.5 bg-sb-bg px-2 pt-3",
+      "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-62 max-lg:shadow-xl max-lg:transition-transform",
+      open ? "max-lg:translate-x-0" : "max-lg:-translate-x-full",
+    )}
+  >
+    <div className="h-7 rounded-md bg-sb-active/40" />
+    <div className="mt-1 h-4 w-3/4 rounded bg-border-2/60" />
+    <div className="h-4 w-2/3 rounded bg-border-2/50" />
+    <div className="mt-auto h-8 rounded-md bg-border-2/30" />
+  </aside>
+);
+
 const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
     <div className="grid h-svh overflow-hidden grid-cols-[236px_1fr] bg-sb-bg text-foreground max-lg:grid-cols-1">
-      <AttendeeDetailPageSidebar open={sidebarOpen} />
+      <StoryShellRail open={sidebarOpen} />
       {sidebarOpen ? (
         <button
           type="button"
@@ -760,7 +780,7 @@ const AttendeeDetailStoryFrame = (args: AttendeeDetailPageProps) => {
 
 const AttendeeDetailDashboardShellFrame = (args: AttendeeDetailPageProps) => (
   <SidebarProvider>
-    <AttendeeDetailPageSidebar open={false} />
+    <StoryShellRail open={false} />
     <div
       data-slot="sidebar-inset"
       className="relative isolate ml-0 flex min-h-0 min-w-0 flex-auto flex-col place-items-stretch overflow-hidden bg-canvas sm:m-2 sm:ml-0 sm:rounded-xl sm:border-[0.5px] sm:border-sidebar-inset-border sm:shadow-sidebar-inset"

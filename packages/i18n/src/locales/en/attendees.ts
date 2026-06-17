@@ -154,8 +154,6 @@ export const attendees = {
       /** Per-date row variants (Items tab grouped by date) — disambiguate same item across dates. */
       expandItemOnDate: "Expand {name} on {date}",
       collapseItemOnDate: "Collapse {name} on {date}",
-      itemStatusPending: "Pending",
-      itemStatusApproved: "Approved",
       removeItemTitle: "Remove {name}?",
       removeItemDescriptionOne:
         "This removes all {count} active copy of {name} from this attendee.",
