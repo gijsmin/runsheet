@@ -31,7 +31,9 @@ import { AttendeeItemsMatrixRowMenu } from "./attendee-items-matrix-row-menu";
  * quantity with a compact status underline (green approved / amber pending /
  * blue requested); clicking an available cell opens a popover with the breakdown,
  * a live per-unit "Approved quantity" stepper, and status-scoped actions. A quiet
- * per-row menu handles whole-item actions; the footer assigns a new item.
+ * per-row menu handles whole-item actions; the footer shows the allocated total.
+ * There is no separate "assign" button — every assignable item is already a row,
+ * so assigning is just raising a cell's quantity from 0 via its popover stepper.
  * `requested` is modelled but always 0 for live data (no backend source yet) —
  * non-zero only in stories. Read-only viewers (no `item.approve`) get the same
  * matrix + popover breakdown without actions.
