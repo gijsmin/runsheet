@@ -19,11 +19,6 @@ type AccountTabNavProps = {
   layout: "vertical" | "horizontal";
 };
 
-const PLACEHOLDER_TABS = [] as const satisfies ReadonlyArray<AccountTab>;
-
-const isPlaceholder = (tab: AccountTab): boolean =>
-  (PLACEHOLDER_TABS as readonly string[]).includes(tab);
-
 const TAB_ICONS: Record<AccountTab, ComponentType<SVGProps<SVGSVGElement>>> = {
   profile: UserIcon,
   password: LockIcon,
@@ -72,11 +67,6 @@ export const AccountTabNav = ({
               >
                 <Icon aria-hidden="true" />
                 <span>{t(TAB_LABEL_KEYS[tab])}</span>
-                {isPlaceholder(tab) ? (
-                  <span className="ml-auto shrink-0 text-or font-normal text-sidebar-foreground/50">
-                    {t("account.tabs.comingSoon")}
-                  </span>
-                ) : null}
               </TabsTrigger>
             );
           })}
@@ -98,11 +88,6 @@ export const AccountTabNav = ({
             <TabsTrigger key={tab} value={tab}>
               <Icon aria-hidden="true" />
               <span>{t(TAB_LABEL_KEYS[tab])}</span>
-              {isPlaceholder(tab) ? (
-                <span className="ml-1 text-or font-normal text-text-4">
-                  {t("account.tabs.comingSoon")}
-                </span>
-              ) : null}
             </TabsTrigger>
           );
         })}

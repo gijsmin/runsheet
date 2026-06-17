@@ -21,7 +21,6 @@ export const account = {
       subtitle:
         "Choose which emails Runsheet sends you about your events and account.",
     },
-    comingSoon: "Coming soon",
   },
   profile: {
     subtitle: "Manage your personal account details.",
@@ -295,12 +294,6 @@ export const account = {
         label: "{emailType}",
         description: "Transactional email preference.",
       },
-    },
-  },
-  placeholders: {
-    comingSoon: {
-      title: "Coming soon",
-      body: "This part of your account isn't ready yet — it'll land in a future update.",
     },
   },
   errors: {
