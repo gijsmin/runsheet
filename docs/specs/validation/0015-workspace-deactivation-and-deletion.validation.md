@@ -90,4 +90,7 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-4:** `deactivateWorkspace`'s `reason` input is accepted but ignored (never stored/logged/returned). Add the documented 500-char validation for forward-compat, or record it as "accepted-and-ignored, no validation in MVP" in the spec?

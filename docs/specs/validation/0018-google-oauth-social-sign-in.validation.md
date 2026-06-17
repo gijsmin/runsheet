@@ -95,6 +95,9 @@ All **Low / positive** (implementation is the strength here):
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-1:** Is the generic `/oauth-error?reason=failed` landing acceptable for the "existing password account, no Google identity" case, or should it redirect to `/login` with the specific "sign in with your password, then connect Google" guidance? (No security difference — UX choice.)
 2. **DIFF-3:** Should a verified Google email initialize `users.email_verified_at` (current behavior) for accounts that later add a password, or should Google verification remain a separate provider claim? (Spec left this open under "0017 coordination.")
 3. Confirm the split `sign-in-flow`/`link-flow`/`invitation-accept-flow` + dispatcher is the intended final structure (so spec/task docs can be updated to match — coherent, just doc drift).

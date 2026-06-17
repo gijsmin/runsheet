@@ -94,6 +94,9 @@ Selected rows (full set in the workflow output):
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-001/005:** Is the v2 create-event-aligned General redesign still the forward direction (build it), or do you want to bless the shipped v1 SettingsPanel + fields and rewrite the spec? (Determines whether the missing `EventBasics*` primitives + card layout are build-gaps or spec-cleanup.)
 2. **DIFF-004:** Should event lifecycle (archive/restore/delete) live in the 0024 shell header (per spec) or stay on Settings → General as shipped? Removing it from General now leaves no lifecycle entry point until 0028 ships the header menu — coordinate with 0028.
 3. **DIFF-008:** Should the last-date remove lock consider event status (draft events may legitimately reach zero dates server-side), or is the conservative unconditional lock acceptable UX?

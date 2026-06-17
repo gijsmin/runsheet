@@ -78,6 +78,9 @@ All **Low / gap-by-absence** (no live surface; these are requirements for when i
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **Sequencing:** schedule the **backend slice now** (fully unblocked) ahead of 0034, with the frontend deferred until 0034 ships? The spec permits this backend-full / frontend-issuing-only split.
 2. **`item.issue` scope:** the spec records a deliberate deviation — a single `item.issue` key gates **both** issue and undo-issue (narrowing the doc-suggested `checkin.items.revoke_issued`). Confirm this is still accepted, since `docs/domains/check-in.md` outranks the spec per precedence.
 3. Confirm no other in-flight spec intends to add `assigned_items` issuing columns (avoid a migration collision; `order_id`/`download_file_id` remain 0032/Briefing-owned).

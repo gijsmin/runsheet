@@ -82,6 +82,9 @@ migration `0006_backfill_attendee_dates.sql` + `meta/_journal.json`; `packages/d
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **CQ-1:** Has `0006` already been applied (recorded in `__drizzle_migrations`) in any shared/staging/prod environment? If yes, the backfill must be a new `0007`; if it has never run anywhere, the body could be filled in place. (Determines the fix shape.)
 2. **CQ-2:** Should date-removal block on **only active** assigned items (exclude revoked/declined), or any non-deleted row? Spec says "active"; the code blocks on any non-deleted row.
 3. Confirm no current consumer relies on date-scoped rosters (check-in 0035 is unbuilt), so the empty backfill's downstream impact is limited to assignment correctness/reporting rather than active flows.

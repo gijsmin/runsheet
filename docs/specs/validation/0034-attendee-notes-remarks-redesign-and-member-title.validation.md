@@ -82,5 +82,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **CQ-3:** Should the dashboard view-model `notes` identifiers (`Note`/`mapNotes`/`notesEditing`/tab id `notes`/URL segment) be renamed to `remarks` for end-to-end consistency, or is the keep-`notes`-identifiers decision intentional and final?
 2. Should `createdByTitle` fall back to anything when the author is no longer an active member, or is `null` the desired behavior (current)?

@@ -86,6 +86,9 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-2:** Should `item_date_limits` (per-date limits) stay in the items module, or be relocated/cross-referenced under the owning assignment slice? It's complete + tested but contradicts 0027's Non-Goal.
 2. Will a guestlist hard-delete/admin-cleanup resolver be added later (to exercise `listReferencesForGuestlistIds`), or is the DB no-action FK the permanent guard?
 3. Task-02 doc lists only 3 enums + omits `equipment` — doc drift to fix (code/spec both have all 5 enums + 6 categories)?

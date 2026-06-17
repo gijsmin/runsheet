@@ -87,6 +87,9 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 _Owner delegated these to the validator (2026-06-17); decided as follows:_
 
 1. **Billing prefs user-facing now? → YES (so CQ-1 is a should-fix).** Billing emails (0020) are shipped, the catalog-completeness test treats all 16 families as live, and the Notifications tab already renders billing/email-change rows — so the right resolution is to **wire their copy** (CQ-1), not to hide them (hiding would contradict the completeness test and leave shipped, user-affecting emails unmanageable). Drive labels off the catalog/GraphQL to prevent recurrence (DIFF-3).

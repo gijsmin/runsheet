@@ -82,6 +82,9 @@ Well-implemented: 9 field types, key+type immutability (enforced by omission fro
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-1:** Should `Guestlist.attendeeCount` + `customFields(filter:)` + `activity_audit_visibility` be folded into the 0026 spec text, or documented as owned by 0029 on the shared types?
 2. Is `guestlists.write.ts createIfSlugAvailable` used by any future caller (e.g. the 0028 setup path), or safe to delete?
 3. **Process:** the Task-10 resolver-level integration coverage is materially thinner than planned (no plan-cap/uniqueness/permission-table/ownership-chain/activity tests) — land these before 0026 is "complete", or were they consciously deferred (test:integration was env-blocked at implementation time)?

@@ -88,5 +88,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-5:** Was dropping the per-field helper copy (120-char limit, language/timezone helpers) an intentional simplification, or should the helper text render as the design specified? (The i18n keys exist but are unconsumed.)
 2. **Avatar size:** the client validator enforces **4 MB** (`avatar-file-validation.ts:15`) while the backend `FILE_MAX_BYTES` is **5 MB**, so a 4–5 MB image is rejected client-side though the backend would accept it. Confirm the 4 MB client tightening is intended.

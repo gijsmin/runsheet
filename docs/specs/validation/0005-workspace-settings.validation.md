@@ -86,5 +86,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **AC8 / DIFF-3:** Unknown identity-autosave errors currently render an inline root alert; the spec/handoff said a generic toast (logo + slug-success do toast). Is the inline alert the intended UX, or should name/slug autosave failures also toast?
 2. **DIFF-1:** Keep the spec's literal slug-warning copy, or record the implemented old/new URL preview as canonical?

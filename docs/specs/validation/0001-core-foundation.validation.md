@@ -127,4 +127,7 @@ All findings are **Low / positive** — the model is implemented per spec and ha
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 None blocking. 0001 is a clean, shipped baseline; all differences are spec-maintenance items.

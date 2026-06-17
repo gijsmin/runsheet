@@ -87,6 +87,9 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-03/CQ-01:** When a pending invitation has a stale grant, should the drawer silently drop stale grants on the next edit (frontend filter — recommended), or should the backend tolerate already-stored stale grants on resend? Current behavior blocks edits until the stale row is removed.
 2. **DIFF-05:** Should `specificEventCount` reflect only grants that will materialize (non-stale) or the raw stored count?
 3. **AC1/AC2:** Did the doc amendments to 0001 and 0006 (task 01) actually land? (Out of code scope; unverified.)

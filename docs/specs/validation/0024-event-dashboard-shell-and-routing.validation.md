@@ -81,4 +81,7 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-1:** Was `0000_breezy_siren.sql` intentionally re-squashed from the original A→B slug migration pair? The "never deploy NOT NULL to legacy rows" caveat is moot for a squashed greenfield migration but should be confirmed before relying on it against any non-greenfield target.

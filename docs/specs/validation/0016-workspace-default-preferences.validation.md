@@ -84,5 +84,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. Is the locale allowlist staying at exactly `[en-US, en-GB, nl-NL]`? If it will shrink later, define the migration/UX for workspaces already storing a value that leaves the allowlist (CQ-4).
 2. Should the read-only Time & region controls remain focusable (`aria-disabled`) per the spec's stated intent, or is the current native-`disabled` (out-of-tab-order) behavior the accepted final state?

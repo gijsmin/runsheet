@@ -76,6 +76,9 @@ All **Low / gap-by-absence** — these are the requirements to implement with ex
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **Sequencing:** confirm **0032 is scheduled first** — 0033 cannot begin until the order + portal-token model exists.
 2. **Public surface (spec Open Question):** token-auth route group inside `apps/dashboard` vs a small standalone public app vs extending `apps/web`? (Changes routing, CORS/CSRF, rate-limiting, client architecture.)
 3. **Transport (spec Open Question):** token-scoped GraphQL subset vs dedicated public REST routes?

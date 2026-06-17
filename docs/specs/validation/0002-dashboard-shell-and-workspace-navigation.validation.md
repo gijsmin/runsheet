@@ -93,4 +93,7 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-3:** Is the required-slug-with-auto-derive create-workspace UX intended (spec/task said "optional")? Backend still supports omitting it (derived server-side), so this is purely a UX confirmation so the spec can be updated rather than the form relaxed.

@@ -107,7 +107,7 @@ Most "differences" are **the spec lagging coherent code** (precedence: code > sp
 
 **2 — Should fix soon:** the test-coverage uplift (track 7); 0018 OAuth integration tests; 0004 `setUserAvatar` coverage; the error-code mapping refactor (track 3); 0007 `update-role` `deletedAt` guard; ratify the 0029/0032 product decisions (pending-default, `item.approve` scope, partner role matrix).
 
-**3 — Build the roadmap features:** 0031 templates; 0035 check-in (backend now); 0032 order layer → then 0033 portal (in that dependency order).
+**3 — Roadmap (per 2026-06-17 decisions):** **0035 check-in — build the backend now** (frontend after 0034). **0031 templates — deferred.** **0032 order layer + 0033 portal — held;** when built, the portal lives in a new **`apps/external`** app (also briefings + future forms) over **dedicated public REST**. Also: spin up the **dedicated dashboard-CSP** task.
 
 ## Quick wins (small, high-value)
 
@@ -134,12 +134,54 @@ Most "differences" are **the spec lagging coherent code** (precedence: code > sp
 
 - **0010** welcome email = **required** (implement). **0017** email verification = **required at sign-in** (login gating must be added). **0011** timing parity = **fix now**. **0012/0011** remove the no-op `signOutOtherSessions` toggle. **0021** `/email/unsubscribe` = exempt via signed token; report-only failures → info-level metric; keep privacy-safe log fields. **0019** wire billing/email_change copy (billing prefs are user-facing). **0020/0022** — where the spec requires it, do it; no MVP exclusions (outbox durability sweep, signed cursor, all over_limit recompute paths, attendee counting, AC15 logs). General rule recorded: **unimplemented spec requirements are must-fix, not MVP cuts** — except genuine cross-spec dependencies (order linkage = 0032; publishEvent = event-mode).
 
-## Open questions for Gijs
+## Resolved decisions (2026-06-17, owner)
 
-These are documented in the per-spec reports; the ones still needing a decision:
-1. **0029/0032 product ratifications:** internal item-assign default = **pending** (review-first) vs spec's **approved**? Should Event Guestlist Manager hold `item.approve`? Consolidated `item.approve` vs split `item.approve`/`item.decline`/`item.revoke`?
-2. **0030:** confirm the seeded partner-role matrix (broader than Task-01's Owner+Admin default).
-3. **0025:** build the v2 General redesign, or bless the shipped v1 and rewrite the spec? And where do event lifecycle actions live (0024 shell header vs Settings danger zone)?
-4. **0020:** is an ops alert wired to the billing `manualRecoveryRequired` log? Add the out-of-order webhook guard or accept self-heal? CSP enablement owner (0018 vs dashboard)?
-5. **Roadmap sequencing:** schedule 0031 (templates) and 0035-backend now? Confirm 0032 → 0033 order. Resolve 0033's blocking open questions (public surface, transport, portal-editable fields) before planning.
-6. **0036:** has `0006` already been applied anywhere (determines new-migration vs in-place fix)? Should date-removal block on only-active items?
+All previously-open questions are now decided:
+
+**Attendee / order review model (0029/0032)**
+- **Item-assign default is permission-aware:** an assign goes to **approved** when the assigning user holds the approval right (`item.approve`), otherwise it goes to **pending**. (Reconciles 0029's "approved" with the shipped review-first lifecycle.) Update 0029/0032 + the `assignItem` resolver accordingly.
+- **Add a strict assigned-item state machine + allocation guard** (pending→approved/declined, approved→revoked, revoked→pending; block over-approval). Fixes 0032 CQ-1.
+- **Keep the consolidated `item.approve` key** (no split for MVP).
+- **Event Guestlist Manager keeps `item.approve`** (can approve/decline item requests for their guestlists).
+
+**Event settings / partners**
+- **Build the v2 Settings → General redesign** (0025): v2 card layout, remove the v1 Status block, inline archived AlertMessage, extract reusable `EventBasics*` for 0028 reuse.
+- **Event lifecycle actions stay in the Settings danger zone** (update 0025's spec to match 0028's body + the code; no shell-header menu).
+- **Keep the broad partner role matrix** (0030) — reconcile Task-01 + `docs/domains/partners.md`.
+- **Single-primary rule = at most one, zero allowed** (0030) — no auto-promote.
+
+**Files / create-UI (0004/0028)**
+- **Add the per-item guestlist-targeting control to create-event** (0028) — backend already supports it.
+- **Keep the stricter event-image gate** (`event.update` + `event.settings.manage`) and update 0004's spec.
+- **Uploader can always delete their own pending/failed file** (0004) — reorder authz; allow deleting uploaded event-images even when the event is archived.
+
+**Data / migrations (0036/0034)**
+- **0036 date removal blocks on ACTIVE items only** (exclude revoked/declined) — fixes 0036 CQ-2.
+- **Ship the 0036 backfill as a new `0007` migration** (idempotent; do not edit the journaled `0006`).
+- **Rename `notes`→`remarks` end-to-end in the dashboard** (0034) — view-model identifiers + URL segment included (full consistency).
+
+**Roadmap / sequencing**
+- **0031 Event Templates: deferred** (roadmap; the `briefing_template_id` slot stays an inert forward-seam).
+- **0035 Check-in/Issuing: build the BACKEND now** (tables/mutations/permissions/activity/one-active-check-in guard), update the negative-guarantee tests in lockstep; **frontend after 0034**.
+- **0032 order layer + 0033 portal: HOLD both for now** (the assigned-item review lifecycle stays the only landed piece).
+- **New `apps/external` app** will host the external order portal **and** briefings **and** future public forms when built; **transport = dedicated public REST endpoints on `apps/api`** (token-scoped, isolated from the authenticated GraphQL surface).
+- **CSP:** a **dedicated dashboard-CSP follow-up task** owns enabling production CSP (absorbs the 0018 + 0020 AC15 deferrals).
+
+**Smaller decisions (accepted recommendations, 2026-06-17)** — the long-tail open questions; most are "keep the code, update the spec/doc" per the code-as-source-of-truth rule:
+- **0002** keep required-with-auto-derive create-workspace slug (update spec to "required, auto-derived").
+- **0005** keep the inline root-alert for unknown identity-autosave errors (update AC8); record the URL-preview slug dialog as canonical.
+- **0006** keep NOT_FOUND on re-removing an already-removed member (relax the spec's idempotency clause); confirm the broad `OPERATIONAL_EVENT_PERMISSION_KEYS` as the `allEvents` definition (update L150).
+- **0007** keep `(createdAt,id)` assignment-list ordering (update spec wording); apply the minimal `update-role` fix (`isNull(deletedAt)` in `updateCustom`'s WHERE).
+- **0008** frontend filters stale grants on drawer edit (+ test); `specificEventCount` counts only non-stale; surface invite row-errors at form level; verify the 0001/0006 doc cross-refs landed.
+- **0009** render the per-field helper copy (keys exist); unify the avatar limit at **5 MB** (raise the client to match the backend).
+- **0013** make the activity cursor lossless regardless of insert cadence; keep inline links (drop whole-row activation from the spec); compute `totalCount` first-page-only.
+- **0014** keep the fail-fast Owner-target ordering (update spec); add the transfer-ownership graphcache invalidation.
+- **0015** document `deactivateWorkspace.reason` as accepted-and-ignored (no MVP validation).
+- **0016** keep the `[en-US,en-GB,nl-NL]` locale allowlist (plan migration only if it shrinks); accept native-`disabled` read-only controls.
+- **0018** keep the generic `/oauth-error` landing; keep verified-Google-email → `email_verified_at` (aligns with the 0017 verification decision); keep the split flow-file structure (update docs).
+- **0023** drop the cancellation-notification email from the spec; remove the "deactivated-user account" clause; keep the email-change enqueue transactional.
+- **0024** confirm the squashed slug migration (note greenfield-squash in the spec).
+- **0026** document `attendeeCount`/`audit_visibility` as 0029-owned on the shared types; remove unused `createIfSlugAvailable` (after confirming the 0028 setup path doesn't use it); land the missing resolver-level integration tests.
+- **0027** keep per-date limits in the items module (cross-reference + update the stale Non-Goal); DB no-action FK stays the guestlist-removal guard; fix the Task-02 enum doc drift (5 enums + 6 categories).
+
+_Earlier-resolved (Phases 2–6):_ 0010 welcome email = required; 0017 verification required at sign-in (login gating is a must-fix); 0011 timing parity = fix-now; remove the no-op `signOutOtherSessions` toggle (0011/0012); 0021 `/email/unsubscribe` exempt via signed token + report-only→info-metric + keep privacy-safe log fields; 0019 wire billing/email_change copy; and (self-decided per "no MVP exclusions") all 0020/0022 must-fixes (outbox durability sweep, signed invoice cursor, all over_limit recompute paths, attendee counting, AC15 structured logs).

@@ -85,6 +85,9 @@ All **Low / gap-by-absence** (no order surface today; requirements for when buil
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-4/CQ-1:** Is the current unguarded any-to-any assigned-item status transition intended, or should a strict state machine (pending→approved/declined, approved→revoked, revoked→pending) + allocation enforcement be added? (The existing test codifies the loose behavior.)
 2. **DIFF-2:** Keep the consolidated `item.approve` key (current) or split into `item.approve`/`item.decline`/`item.revoke` as 0032 specifies? Affects role seeding + the dashboard role editor.
 3. **Plan limit:** should `canSubmitOrder` count at order create (incl. drafts) or only at send?

@@ -88,6 +88,9 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-001:** Should internal staff item assignment default to **approved** (spec 0029) or **pending/review-first** (as implemented after 0032)?
 2. **DIFF-005:** Should Event Guestlist Manager be able to approve/decline/revoke assigned items (`item.approve` is now seeded to that role), or should `item.approve` be reserved?
 3. **DIFF-006:** Are related-attendee links intended to be directed (A→B independent of B→A, as built) or a single bidirectional relationship?

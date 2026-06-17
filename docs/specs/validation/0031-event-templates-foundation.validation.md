@@ -87,6 +87,9 @@ Both **Low / gap-by-absence** (nothing exposed today; these are requirements for
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **Process:** Should 0031 be scheduled/built now (all named dependencies exist), or remain a future spec? (Per your "don't exclude for MVP" directive, the default is to build it; confirming priority.)
 2. **Preview / variable validation:** `docs/domains/templates.md` lists template preview + variable validation as MVP, but the spec defers them to rendering specs. Confirm they stay out of scope for 0031.
 3. **`event.templates.view`:** reads currently would gate on `event.view`; should a dedicated `event.templates.view` key exist so custom event roles can grant template *reading* without full `event.view` (e.g. for an Event Guestlist Manager selecting a briefing template)?

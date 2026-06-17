@@ -77,6 +77,9 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-1:** Should non-Owner/Admin workspace roles (Event Creator write subset; Guestlist Manager/Check-in Staff/Viewer read-only) receive partner permissions as currently seeded, or be restricted to Owner+Admin per Task-01's default? (Code chose the broader matrix with a documented override; needs ratification.)
 2. **Single-primary rule:** the spec asks whether a partner with contacts must *always* have a primary. The implementation allows **zero** primaries after archiving/demoting (at most one; restore doesn't auto-restore). Confirm this is the intended rule.
 3. Was `docs/domains/partners.md` synced to add `partner.contacts.restore` + `partnerActivity` (not verifiable from code)?

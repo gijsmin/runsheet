@@ -88,5 +88,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-4:** Re-removing an already-removed member — return NOT_FOUND (current) or idempotently return the removed row with no second activity (spec L307)?
 2. **DIFF-2:** Confirm the broader `OPERATIONAL_EVENT_PERMISSION_KEYS` is the intended `allEvents` definition (it matches the domain docs but the spec scoped it to 8 keys), since it collapses the per-event editor for workspace roles carrying guestlist/item/attendee keys.

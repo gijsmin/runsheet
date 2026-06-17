@@ -89,5 +89,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-1:** Is the fail-fast Owner-target ordering (FORBIDDEN before target/role lookup) the intended contract? It's safe/arguably better, but changes the observed error code for a non-Owner supplying a bad target (FORBIDDEN vs spec's NOT_FOUND). Update the spec to match, or reorder the resolver?
 2. **CQ-2/DIFF-4:** Is post-transfer activity-feed staleness acceptable (dialog already refetches members/roles + bootstrap), or add the graphcache invalidation for parity?

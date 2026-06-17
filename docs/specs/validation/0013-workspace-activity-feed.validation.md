@@ -87,6 +87,9 @@ Backend `activity/queries/workspace-activity.ts`, `helpers/{connection,workspace
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **CQ-1:** Are same-millisecond activity inserts realistic at your load? If only interactive mutations write activity (rarely sub-ms apart), practical risk is very low; any bulk path writing many rows in one statement (sharing `now()`) raises it. Confirm so we can prioritize the cursor fix.
 2. **DIFF-3:** Keep the shipped inline-links approach, or add whole-row Enter/Space activation as the spec's Keyboard section described?
 3. **CQ-3:** Does any UI surface need a stable `totalCount` across pages? If not, dropping the per-page count is safe.

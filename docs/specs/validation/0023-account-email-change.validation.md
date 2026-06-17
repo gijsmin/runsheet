@@ -95,6 +95,9 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-2:** Is the informational email to the new address on cancellation required (spec §Resolver step 4 / State Transitions), or was task 07's "optional" downgrade final? The implementation sends none.
 2. **Deactivated-user clause:** the spec says "email change on a deactivated user account is rejected (UNAUTHENTICATED)," but `users` has no account-level deactivation column (deactivation is workspace-membership-scoped). Remove the clause, or does a future account-deactivation feature need to gate these mutations?
 3. **DIFF-7:** Should the request enqueue be transactional (current — a transient render failure blocks the request) or best-effort-with-swallow like `request-password-reset`?

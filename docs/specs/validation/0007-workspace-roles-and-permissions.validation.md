@@ -87,5 +87,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-3:** Should assignment lists sort by `(createdAt,id)` (current, stable-cursor) or by name/event-name as the spec wording suggests? Purely a UX/spec-wording choice.
 2. **CQ-3:** Confirm the minimal fix (add `isNull(deletedAt)` to `updateCustom`'s WHERE) is acceptable vs. full lock+recheck parity for `update-role`. *(Recorded as a finding; no code change made.)*

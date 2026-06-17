@@ -93,5 +93,8 @@ All **Low / positive**:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-3 / CQ-1:** Per-item guestlist targeting — the backend + Task 10 call for it but the create UI omits it. (Owner directive says do it; flagging only to confirm there's no intentional "all-guestlists at create, refine later in item settings" product choice that would relocate this rather than add it to create.)
 2. **CQ-2:** Should the create page expose an optional slug-override field, or is auto-derived-only the intended UX (making `CreateEventFormState.slug` dead code to remove)?

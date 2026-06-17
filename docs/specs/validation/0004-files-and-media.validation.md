@@ -91,6 +91,9 @@ All **Low / positive** — this is the strength of 0004:
 
 ## Open questions for Gijs
 
+> **All open questions resolved 2026-06-17.** Decisions are recorded in [the overall summary](0000-overall-validation-summary.md#resolved-decisions-2026-06-17-owner) (§Resolved decisions); the questions below are retained as the record of what was decided.
+
+
 1. **DIFF-2:** Was `event.settings.manage` intentionally introduced (by the events-settings spec) as the gate for event-image management? If yes, update 0004's "event.update only" statement; if no, it's permission creep contradicting 0004's Decision Log.
 2. **DIFF-3:** Should an uploader always be able to delete their own pending/failed event-image regardless of event permission/archived state (spec says uploader-only for pending/failed)?
 3. **CQ-3:** Is `putObject` meant to stay on the production `StorageProvider` interface, or be test-only until a server-side upload path is planned?
