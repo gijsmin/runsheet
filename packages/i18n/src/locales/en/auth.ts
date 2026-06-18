@@ -11,6 +11,9 @@ export const auth = {
     submitting: "Signing in…",
     invalidCredentialsTitle: "We couldn't sign you in.",
     invalidCredentialsBody: "Check your email and password.",
+    emailNotVerifiedTitle: "Verify your email to sign in",
+    emailNotVerifiedBody:
+      "We sent a verification link when you signed up. Open it, then sign in again.",
     invalidEmail: "Enter a valid email address.",
     passwordRequired: "Password is required.",
     newHere: "New here?",
@@ -162,6 +165,14 @@ export const auth = {
       body: "Something interrupted the request. Try again when your connection is stable.",
       retryCta: "Try again",
     },
+  },
+  verifyRequired: {
+    title: "Verify your email",
+    body: "We sent a verification link to {email}. Open it to finish signing in.",
+    resendCta: "Resend verification email",
+    resendingCta: "Sending…",
+    resentToast: "Verification email sent. Check your inbox.",
+    signOutCta: "Sign in with a different account",
   },
   emailChange: {
     landing: {

@@ -10,7 +10,7 @@
 | WP | Title | Status | Last updated | Notes |
 |---|---|---|---|---|
 | WP-01 | Outbox durability backstop | Not started | 2026-06-17 | — |
-| WP-02 | Enforce email verification at sign-in | Not started | 2026-06-17 | — |
+| WP-02 | Enforce email verification at sign-in | **Verified** | 2026-06-18 | login blocks unverified (`EMAIL_NOT_VERIFIED`); `_app` route-guard bounce + resend screen; OAuth marks verified |
 | WP-03 | Password-reset timing parity | **Verified** | 2026-06-17 | dummy-argon2 on the unknown reset path |
 | WP-04 | Attendee-dates backfill + active-only date removal | **Verified** | 2026-06-17 | conflict-check + sorted metadata Verified; `0007` backfill obsolete after owner reset migrations to a fresh `0000` baseline (`db:reset`/`db:push`) — no legacy migration path remains |
 | WP-05 | Entitlement recompute + usage + AC15 logs | Not started | 2026-06-17 | — |
@@ -39,6 +39,25 @@
 | WP-28 | 0035 check-in frontend | Not started | 2026-06-17 | blocked by WP-17, WP-19 |
 
 ## Completed packages
+
+### WP-02 — Enforce email verification at sign-in (Verified)
+
+- **Decision:** entry-point gating + frontend route-guard bounce (not a universal resolver gate). Yoga has no per-operation choke point, `requireAuth` cannot allowlist the resend/verify mutations, and the integration harness authenticates via `registerGraphQLUser` (unverified), so a broad resolver gate was infeasible and unnecessary. This matches the roadmap's "blocked/bounced at login" test list. Register still issues a session so the authenticated resend screen works; `link-flow`/new-OAuth/invitation users are created verified.
+- **Backend:**
+  - `login.ts` rejects a correct-password-but-unverified user with `EMAIL_NOT_VERIFIED` (after the password check, so it never leaks account existence) and issues no session.
+  - `oauth/sign-in-flow.ts` existing-identity branch now `markEmailVerifiedIfNull` when the Google claim is verified, so OAuth users are never bounced (`link-flow` already did this for linking; new OAuth/invitation users are created with `email_verified_at = now`).
+  - New stable `EMAIL_NOT_VERIFIED` code in `@runsheet/validation` ERROR_CODES + `http-status.ts` → 403.
+- **Frontend:**
+  - `lib/auth-route-guards.ts` `requireAuthenticatedRoute` redirects an authenticated-but-unverified viewer to `/verify-email-required` (pure; unit-tested).
+  - New `routes/_auth/verify-email-required.tsx` (guards verified→dashboard, anon→login) + `VerifyEmailRequiredCard` (+ story) + `use-request-email-verification` hook + `RequestEmailVerificationMutation` doc + `routes.verifyEmailRequired` helper.
+  - `form-errors.ts` maps `EMAIL_NOT_VERIFIED` to a warning-toned sign-in alert (`auth.login.emailNotVerified*`).
+  - `email-field.tsx` docstring corrected (route guard, not sign-in, enforces the invariant).
+  - i18n: `auth.login.emailNotVerified{Title,Body}` + `auth.verifyRequired.*`.
+- **Spec:** `docs/specs/0017-email-verification.md` §Non-Goals + intro + Open-Questions updated — sign-in gating is now required (owner decision 2026-06-17).
+- **Files changed:** `packages/validation/src/errors.ts`, `apps/api/src/core/errors/http-status.ts`, `apps/api/src/modules/auth/mutations/login.ts`, `apps/api/src/modules/auth/oauth/sign-in-flow.ts`; `apps/dashboard/src/{lib/auth-route-guards.ts,lib/form-errors.ts,lib/routes.ts,graphql/mutations/request-email-verification.ts,modules/auth/api/use-request-email-verification.ts,modules/auth/components/verify-email-required-card.tsx,modules/auth/components/VerifyEmailRequiredCard.stories.tsx,routes/_auth/verify-email-required.tsx,modules/account/components/email-field.tsx}` + `apps/dashboard/src/routeTree.gen.ts` (generated); `packages/i18n/src/locales/en/auth.ts`; `docs/specs/0017-email-verification.md`. Test helper `apps/api/test/helpers/graphql.ts` gained `markEmailVerified`.
+- **Tests:** `auth.integration.test.ts` (unverified login → `EMAIL_NOT_VERIFIED` + no cookies; verified login succeeds); `email-verification.integration.test.ts` (per-user resend rate-limit); `oauth/sign-in-flow.test.ts` (mark-verified on legacy unverified identity, no-op when verified); `auth-route-guards.test.ts` (unverified → redirect, verified → context); `form-errors.test.ts` (`EMAIL_NOT_VERIFIED` mapping); `VerifyEmailRequiredCard.stories.tsx`. Five session/reset auth suites updated to mark users verified before login (the gate now blocks unverified login).
+- **Commands:** api unit (537) · api integration (596, disposable PG `:55432`) · dashboard unit (1455) · storybook `VerifyEmailRequiredCard` (2) · `tsc` api/validation/i18n/dashboard · lint · `check:source-boundaries` (1569). Dashboard route tree regenerated (`tsr generate`); SDL unchanged so `graphql-env.d.ts` unchanged.
+- **Env note:** `gql.tada` CLI 1.9.1 crashes on cleanup under Node v24.13.0 (`t.unref is not a function`), so `check:gql` / `gql.tada generate-output` exit non-zero **after** validating with no GraphQL errors. Worked around by running `tsc` directly (gql.tada types operations at the TS layer). Pre-existing, unrelated to these changes.
 
 ### WP-03 — Password-reset timing parity (Verified)
 

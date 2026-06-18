@@ -121,6 +121,34 @@ describeWithTestApp("email verification", (getTestApp) => {
     ]);
   });
 
+  it("requestEmailVerification rate-limits the per-user hourly quota", async () => {
+    // Only manual resends carry a requestedIp and count toward the per-user
+    // 5/hour cap (registration's row has a null IP), so the sixth resend is
+    // rejected. Each call lands on a fresh synthetic IP, isolating the per-user
+    // limit from the per-IP limit.
+    const { cookie } = await registerUser(testApp.app);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const ok = await postGraphQL<{
+        requestEmailVerification: { success: boolean };
+      }>({
+        app: testApp.app,
+        query: REQUEST_EMAIL_VERIFICATION_MUTATION,
+        headers: { cookie },
+      });
+      expectNoGraphQLErrors(ok);
+    }
+
+    const limited = await postGraphQL<{
+      requestEmailVerification: { success: boolean };
+    }>({
+      app: testApp.app,
+      query: REQUEST_EMAIL_VERIFICATION_MUTATION,
+      headers: { cookie },
+    });
+    expectGraphQLErrorCode(limited, "RATE_LIMITED");
+  });
+
   it("requestEmailVerification is a no-op for already verified users", async () => {
     const { input, cookie } = await registerUser(testApp.app);
     await testApp

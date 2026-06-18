@@ -7,6 +7,7 @@ import {
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   injectGraphQL,
+  markEmailVerified,
   postGraphQL,
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
@@ -53,15 +54,16 @@ const rawCookieLine = (setCookie: string[], name: string): string | null =>
 const isCookieCleared = (line: string): boolean =>
   /Max-Age=0/i.test(line) || /Expires=Thu, 01 Jan 1970/i.test(line);
 
-const registerUser = async (app: TestApp["app"], userAgent = "Register") => {
+const registerUser = async (testApp: TestApp, userAgent = "Register") => {
   const input = buildRegisterInput();
   const res = await injectGraphQL<{ register: { success: boolean } }>({
-    app,
+    app: testApp.app,
     query: REGISTER_MUTATION,
     variables: { input },
     headers: { "user-agent": userAgent },
   });
   expectNoGraphQLErrors(res.body);
+  await markEmailVerified(testApp, input.email);
   return { input, cookie: cookieHeader(res.setCookie) };
 };
 
@@ -103,7 +105,7 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("revokes a caller-owned non-current session", async () => {
-    const { input, cookie } = await registerUser(testApp.app);
+    const { input, cookie } = await registerUser(testApp);
     await loginUser(testApp.app, input, "Other device");
     const otherSession = (
       await testApp
@@ -131,7 +133,7 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("returns NOT_FOUND for missing sessions", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
 
     const res = await revokeSession(testApp.app, cookie, randomUUID());
 
@@ -139,8 +141,8 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("returns NOT_FOUND for another user's session", async () => {
-    const { cookie } = await registerUser(testApp.app);
-    await registerUser(testApp.app, "Foreign");
+    const { cookie } = await registerUser(testApp);
+    await registerUser(testApp, "Foreign");
     const [foreignSession] = await testApp
       .getDb()
       .select()
@@ -153,7 +155,7 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("returns NOT_FOUND for already-revoked sessions", async () => {
-    const { input, cookie } = await registerUser(testApp.app);
+    const { input, cookie } = await registerUser(testApp);
     await loginUser(testApp.app, input, "Already revoked");
     const [session] = await testApp
       .getDb()
@@ -168,7 +170,7 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("returns NOT_FOUND for expired sessions", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
     const [current] = await testApp.getDb().select().from(authSessions);
     const expired = await testApp.repos.authSessions.create({
       userId: current!.userId,
@@ -182,7 +184,7 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("returns INVALID_INPUT with path for malformed UUIDs", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
 
     const res = await revokeSession(testApp.app, cookie, "not-a-uuid");
 
@@ -197,7 +199,7 @@ describeWithTestApp("revokeSession", (getTestApp) => {
   });
 
   it("revokes the current session and clears both auth cookies", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
     const [current] = await testApp.getDb().select().from(authSessions);
 
     const res = await revokeSession(testApp.app, cookie, current!.id);

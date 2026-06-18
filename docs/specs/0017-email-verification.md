@@ -63,8 +63,8 @@ This spec introduces the smallest end-to-end verification flow that:
 - renders the existing design's "Verified" badge in the Profile tab
 - reuses the existing `system.email_verification.v1` template through
   the existing 0010 outbox
-- avoids gating login, invitation acceptance, or destructive actions in
-  MVP; future gating requires a separate approved spec
+- gates **sign-in** on a verified email (owner decision, 2026-06-17);
+  invitation acceptance and destructive actions remain ungated
 
 Email verification **supports safe automatic account-linking decisions**
 in
@@ -100,13 +100,19 @@ this surface.
 
 ## Non-Goals / Out of Scope
 
-- **Login or dashboard-wide gating.** Verification is not required to
-  sign in, and this spec adds no dashboard-wide warning banner or
-  soft-gate interstitial. The column is in place so a future approved
-  spec can add gating without another migration.
+- **Sign-in gating (now required, owner decision 2026-06-17).** A verified
+  email **is** required to sign in: `login` rejects unverified password
+  accounts with `EMAIL_NOT_VERIFIED` and issues no session, and the dashboard
+  `_app` route guard bounces an authenticated-but-unverified viewer to
+  `/verify-email-required`, which resends through `requestEmailVerification`.
+  A verified Google email (0018) initializes `email_verified_at`, so OAuth
+  users are never bounced. No dashboard-wide warning banner or per-action
+  gating is added beyond the sign-in gate.
 - **Invitation-accept gating.** Invitation acceptance already proves
   email control via the invitation link; verification is not required
-  to accept.
+  to accept. The resulting session still respects the sign-in gate above —
+  OAuth invitation-accept requires a verified Google email, and the
+  GraphQL acceptance mutation runs against an already-authenticated session.
 - **Destructive-action gating.** Destructive flows (delete workspace,
   transfer ownership, deactivate) have their own confirmation flows;
   this spec does not add verification to any of them.
@@ -623,7 +629,8 @@ Manual preview checklist:
 
 None for MVP. No product-blocking questions remain.
 
-Non-blocking future decisions stay out of scope for 0017: login gating,
+Login gating was subsequently added by owner decision (2026-06-17); see
+§Non-Goals. Non-blocking future decisions stay out of scope for 0017:
 invitation gating, destructive-action gating, a dashboard-wide
 unverified-email banner, cleanup jobs, multi-address accounts, phone
 verification, and workspace-level verified-email settings.

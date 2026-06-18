@@ -13,6 +13,8 @@ const withNext = (path: string, next?: string | null): string => {
 export const routes = {
   /** Sign-in page; appends `?next=` only when a non-empty value is provided. */
   login: (next?: string): string => withNext("/login", next),
+  /** Pre-dashboard screen for authenticated users whose email is unverified. */
+  verifyEmailRequired: (): string => "/verify-email-required",
   /** Invitation preview/accept page for the given raw token. */
   invite: (token: string): string => `/invite/${encodeURIComponent(token)}`,
   /** Events index for the given raw workspace slug. */

@@ -27,9 +27,20 @@ export const runGoogleOAuthSignInFlow = async (args: {
       providerAccountId: claims.sub,
     });
   if (existingIdentity) {
-    const session = await appContext.db.transaction(async ({ repos }) =>
-      issueSession(repos, existingIdentity.user.id, request),
-    );
+    const session = await appContext.db.transaction(async ({ repos }) => {
+      // A verified Google email satisfies the sign-in verification policy, so
+      // initialize email_verified_at for legacy identities that never set it.
+      if (
+        claims.emailVerified &&
+        existingIdentity.user.emailVerifiedAt === null
+      ) {
+        await repos.users.markEmailVerifiedIfNull({
+          userId: existingIdentity.user.id,
+          verifiedAt: new Date(),
+        });
+      }
+      return issueSession(repos, existingIdentity.user.id, request);
+    });
     logOAuthSuccess(logger, {
       event: "auth.oauth_sign_in_succeeded",
       userId: existingIdentity.user.id,

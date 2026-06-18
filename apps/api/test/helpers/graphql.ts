@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { users } from "@runsheet/database";
+import { eq } from "drizzle-orm";
 import { expect } from "vitest";
 import { TEST_FIXTURE_PASSWORD } from "@/modules/auth/helpers/password";
 import type { TestApp } from "./app";
@@ -110,6 +112,18 @@ export const nextSyntheticIp = (): string => {
   const b = Math.floor(registerCallCounter / 256) % 256;
   const c = registerCallCounter % 256;
   return `10.${a}.${b}.${c}`;
+};
+
+/** Marks a user's email verified by address so they can pass the sign-in verification gate. */
+export const markEmailVerified = async (
+  testApp: TestApp,
+  email: string,
+): Promise<void> => {
+  await testApp
+    .getDb()
+    .update(users)
+    .set({ emailVerifiedAt: new Date() })
+    .where(eq(users.email, email.toLowerCase()));
 };
 
 /** Registers a unique test user and returns its id plus a cookie auth header to thread into subsequent requests. */

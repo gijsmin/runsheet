@@ -11,6 +11,7 @@ import {
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   injectGraphQL,
+  markEmailVerified,
   postGraphQL,
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
@@ -57,16 +58,17 @@ const extractCookieHeader = (setCookie: string[]): string =>
     .join("; ");
 
 const registerUser = async (
-  app: TestApp["app"],
+  testApp: TestApp,
   overrides: Partial<ReturnType<typeof buildRegisterInput>> = {},
 ) => {
   const input = buildRegisterInput(overrides);
   const res = await injectGraphQL<{ register: { success: boolean } }>({
-    app,
+    app: testApp.app,
     query: REGISTER_MUTATION,
     variables: { input },
   });
   expectNoGraphQLErrors(res.body);
+  await markEmailVerified(testApp, input.email);
   return { input, cookie: extractCookieHeader(res.setCookie) };
 };
 
@@ -92,7 +94,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("requestPasswordReset creates one active reset, supersedes prior rows, and enqueues email for known password identities", async () => {
-    const { input } = await registerUser(testApp.app, {
+    const { input } = await registerUser(testApp, {
       email: "ResetMe@example.com",
     });
     const [user] = await testApp
@@ -173,7 +175,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("resetPassword updates the password, marks the token used, and revokes every session", async () => {
-    const { input } = await registerUser(testApp.app);
+    const { input } = await registerUser(testApp);
     await loginUser(testApp.app, input);
     const identity =
       await testApp.repos.authIdentities.findPasswordIdentityByEmail(
@@ -236,7 +238,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     ["used", "U".repeat(24)],
     ["superseded", "S".repeat(24)],
   ])("resetPassword rejects %s tokens with a generic invalid-link error", async (_case, rawToken) => {
-    const { input } = await registerUser(testApp.app);
+    const { input } = await registerUser(testApp);
     const identity =
       await testApp.repos.authIdentities.findPasswordIdentityByEmail(
         input.email.toLowerCase(),
@@ -269,7 +271,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("resetPassword rejects weak passwords without consuming the token", async () => {
-    const { input } = await registerUser(testApp.app);
+    const { input } = await registerUser(testApp);
     const identity =
       await testApp.repos.authIdentities.findPasswordIdentityByEmail(
         input.email.toLowerCase(),
@@ -301,7 +303,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("changePassword updates the password and revokes other sessions while keeping the current session", async () => {
-    const { input, cookie } = await registerUser(testApp.app);
+    const { input, cookie } = await registerUser(testApp);
     await loginUser(testApp.app, input);
     const identity =
       await testApp.repos.authIdentities.findPasswordIdentityByEmail(
@@ -358,7 +360,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("changePassword rejects the removed signOutOtherSessions field", async () => {
-    const { input, cookie } = await registerUser(testApp.app);
+    const { input, cookie } = await registerUser(testApp);
     await loginUser(testApp.app, input);
     const body = await postGraphQL<{ changePassword: { success: boolean } }>({
       app: testApp.app,
@@ -379,7 +381,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("changePassword always revokes other sessions while keeping the current one", async () => {
-    const { input, cookie } = await registerUser(testApp.app);
+    const { input, cookie } = await registerUser(testApp);
     await loginUser(testApp.app, input);
     const body = await postGraphQL<{ changePassword: { success: boolean } }>({
       app: testApp.app,
@@ -409,7 +411,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
   });
 
   it("changePassword rejects an incorrect current password", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
 
     const body = await postGraphQL<{ changePassword: { success: boolean } }>({
       app: testApp.app,

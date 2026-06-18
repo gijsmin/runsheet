@@ -69,6 +69,9 @@ export const requireAuthenticatedRoute = ({
   location: RouteGuardLocation;
 }): AuthenticatedRouteContext => {
   if (context.appBootstrap.status === "authenticated") {
+    if (context.appBootstrap.me.emailVerifiedAt == null) {
+      throw redirect({ href: routes.verifyEmailRequired(), replace: true });
+    }
     return { authenticatedApp: context.appBootstrap };
   }
 

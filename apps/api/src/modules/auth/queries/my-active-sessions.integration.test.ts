@@ -7,6 +7,7 @@ import {
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   injectGraphQL,
+  markEmailVerified,
 } from "@test/helpers/graphql";
 import { desc, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
@@ -57,15 +58,16 @@ const cookieHeader = (setCookie: string[]): string =>
     .filter(Boolean)
     .join("; ");
 
-const registerUser = async (app: TestApp["app"], userAgent = "TestBrowser") => {
+const registerUser = async (testApp: TestApp, userAgent = "TestBrowser") => {
   const input = buildRegisterInput();
   const res = await injectGraphQL<{ register: { success: boolean } }>({
-    app,
+    app: testApp.app,
     query: REGISTER_MUTATION,
     variables: { input },
     headers: { "user-agent": userAgent },
   });
   expectNoGraphQLErrors(res.body);
+  await markEmailVerified(testApp, input.email);
   return { input, cookie: cookieHeader(res.setCookie) };
 };
 
@@ -101,11 +103,11 @@ describeWithTestApp("myActiveSessions", (getTestApp) => {
 
   it("returns only the caller's active sessions and marks the current one", async () => {
     const { input, cookie } = await registerUser(
-      testApp.app,
+      testApp,
       "RegisterBrowser/1.0",
     );
     await loginUser(testApp.app, input, "OtherBrowser/2.0");
-    await registerUser(testApp.app, "ForeignBrowser/3.0");
+    await registerUser(testApp, "ForeignBrowser/3.0");
 
     const currentSession = (
       await testApp
@@ -145,7 +147,7 @@ describeWithTestApp("myActiveSessions", (getTestApp) => {
   });
 
   it("orders newest first and caps the result at 25 rows", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
     const [currentSession] = await testApp
       .getDb()
       .select()
