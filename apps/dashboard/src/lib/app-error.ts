@@ -55,6 +55,19 @@ export class AppError extends Error {
 export const isAppError = (error: unknown): error is AppError =>
   error instanceof AppError;
 
+/**
+ * Reads the stable backend sub-code carried in `details.code`. Error mappers
+ * key on this instead of `message` text so a backend copy edit can never
+ * silently change which branch fires. The backend throw must set
+ * `exposeDetails: true` for `details` to survive masking in production.
+ */
+export const getAppErrorDetailCode = (
+  error: { details?: Record<string, unknown> | undefined } | null | undefined,
+): string | undefined => {
+  const code = error?.details?.code;
+  return typeof code === "string" ? code : undefined;
+};
+
 export const getSafeAppErrorMessageKey = (
   error: AppError | null | undefined,
 ): TranslationKey => {

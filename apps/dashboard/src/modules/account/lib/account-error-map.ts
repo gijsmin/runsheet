@@ -1,5 +1,5 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import type { AppError } from "@/lib/app-error";
+import { type AppError, getAppErrorDetailCode } from "@/lib/app-error";
 
 /**
  * Maps a backend error code (and optional path) to an `account.*`
@@ -67,7 +67,8 @@ export const mapRequestEmailChangeError = (
   if (error.code === "INVALID_INPUT") {
     const fieldName = error.path?.[0];
     if (fieldName === "newEmail") {
-      const isSameAsCurrent = /differ/i.test(error.message);
+      const isSameAsCurrent =
+        getAppErrorDetailCode(error) === "EMAIL_UNCHANGED";
       return {
         field: "newEmail",
         messageKey: isSameAsCurrent

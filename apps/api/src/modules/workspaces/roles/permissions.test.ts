@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { ApiError } from "@/core/errors/api-error";
 import { SYSTEM_WORKSPACE_ROLES } from "@/core/permissions";
-import { validatePermissionSet } from "@/modules/workspaces/roles/permissions";
+import {
+  assertValidPermissionSet,
+  validatePermissionSet,
+} from "@/modules/workspaces/roles/permissions";
 
 describe("validatePermissionSet", () => {
   it("rejects unknown permission keys", () => {
@@ -177,5 +181,26 @@ describe("validatePermissionSet", () => {
     );
     expect(admin?.permissions).not.toContain("workspace.deactivate");
     expect(admin?.permissions).not.toContain("workspace.restore");
+  });
+});
+
+describe("assertValidPermissionSet", () => {
+  it("exposes the validation sub-code so the dashboard maps it in production", () => {
+    try {
+      assertValidPermissionSet({
+        scope: "event",
+        permissions: ["workspace.members.invite"],
+      });
+      throw new Error("expected assertValidPermissionSet to throw");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiError);
+      const apiError = err as ApiError;
+      expect(apiError.code).toBe("INVALID_INPUT");
+      expect(apiError.details).toEqual({
+        code: "CROSS_SCOPE_PERMISSION",
+        permission: "workspace.members.invite",
+      });
+      expect(apiError.exposeDetails).toBe(true);
+    }
   });
 });

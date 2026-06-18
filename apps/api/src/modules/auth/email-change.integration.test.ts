@@ -10,6 +10,7 @@ import {
   injectGraphQL as baseInjectGraphQL,
   postGraphQL as basePostGraphQL,
   expectGraphQLErrorCode,
+  expectGraphQLErrorDetailCode,
   expectNoGraphQLErrors,
 } from "@test/helpers/graphql";
 import { and, eq, isNull } from "drizzle-orm";
@@ -248,6 +249,7 @@ describeWithTestApp("email change", (getTestApp) => {
       headers: { cookie: owner.cookie },
     });
     expectGraphQLErrorCode(body, "INVALID_INPUT");
+    expectGraphQLErrorDetailCode(body, "EMAIL_UNCHANGED");
   });
 
   it.each([

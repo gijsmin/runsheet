@@ -13,7 +13,10 @@ export const restoreRoleResolver: NonNullable<
   const role = await ctx.repos.roles.findById(roleId);
   assertFound(role, "Role not found");
   if (role.isSystem) {
-    throw new ApiError("FORBIDDEN", "System role cannot be restored");
+    throw new ApiError("FORBIDDEN", "System role cannot be restored", {
+      details: { code: "ROLE_IS_SYSTEM" },
+      exposeDetails: true,
+    });
   }
   if (!role.deletedAt) {
     throw new ApiError("INVALID_INPUT", "Role is not deleted");

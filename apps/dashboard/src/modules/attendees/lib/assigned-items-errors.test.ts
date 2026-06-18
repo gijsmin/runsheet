@@ -39,6 +39,14 @@ describe("mapAssignedItemMutationErrorKey", () => {
     ).toBe("attendees.items.errors.guestlistUnavailable");
   });
 
+  it("maps an invalid status transition to translated item copy", () => {
+    expect(
+      mapAssignedItemMutationErrorKey(
+        appError("ASSIGNED_ITEM_INVALID_TRANSITION" as AppErrorCode),
+      ),
+    ).toBe("attendees.items.errors.invalidTransition");
+  });
+
   it("falls back to the generic assignment update error", () => {
     expect(mapAssignedItemMutationErrorKey(new Error("boom"))).toBe(
       "attendees.items.updateError",

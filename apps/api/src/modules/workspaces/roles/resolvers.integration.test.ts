@@ -9,6 +9,7 @@ import {
 import {
   createGraphQLWorkspace,
   expectGraphQLErrorCode,
+  expectGraphQLErrorDetailCode,
   expectNoGraphQLErrors,
   postGraphQL,
   registerGraphQLUser,
@@ -233,6 +234,7 @@ describeWithTestApp("role resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(updateRes, "FORBIDDEN");
+    expectGraphQLErrorDetailCode(updateRes, "ROLE_IS_SYSTEM");
 
     const deleteRes = await postGraphQL({
       app: testApp.app,
@@ -241,6 +243,7 @@ describeWithTestApp("role resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(deleteRes, "FORBIDDEN");
+    expectGraphQLErrorDetailCode(deleteRes, "ROLE_IS_SYSTEM");
 
     const permsRes = await postGraphQL({
       app: testApp.app,
@@ -252,6 +255,7 @@ describeWithTestApp("role resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(permsRes, "FORBIDDEN");
+    expectGraphQLErrorDetailCode(permsRes, "ROLE_IS_SYSTEM");
   });
 
   it("updateRole with only name preserves description (undefined-clears-field regression)", async () => {

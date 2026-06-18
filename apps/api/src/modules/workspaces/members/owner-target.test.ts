@@ -21,7 +21,11 @@ describe("assertCallerCanManageOwnerTarget", () => {
         ownerRoleId: OWNER,
       });
     } catch (err) {
-      expect((err as ApiError).code).toBe("FORBIDDEN");
+      const apiError = err as ApiError;
+      expect(apiError.code).toBe("FORBIDDEN");
+      // Stable sub-code the dashboard keys on; must survive prod masking.
+      expect(apiError.details).toEqual({ code: "OWNER_TARGET_PROTECTED" });
+      expect(apiError.exposeDetails).toBe(true);
     }
   });
 

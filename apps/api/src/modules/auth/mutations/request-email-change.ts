@@ -55,7 +55,11 @@ export const requestEmailChangeResolver: NonNullable<
     throw new ApiError(
       "INVALID_INPUT",
       "New email must differ from the current email",
-      { path: ["newEmail"] },
+      {
+        path: ["newEmail"],
+        details: { code: "EMAIL_UNCHANGED" },
+        exposeDetails: true,
+      },
     );
   }
 

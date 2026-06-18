@@ -9,7 +9,11 @@ export interface GraphQLBody<T> {
   data?: T;
   errors?: Array<{
     message: string;
-    extensions?: { code?: string; path?: string[] };
+    extensions?: {
+      code?: string;
+      path?: string[];
+      details?: { code?: string } & Record<string, unknown>;
+    };
   }>;
 }
 
@@ -233,4 +237,17 @@ export const expectGraphQLErrorCode = (
   code: string,
 ): void => {
   expect(body.errors?.[0]?.extensions?.code).toBe(code);
+};
+
+/**
+ * Asserts the first GraphQL error exposes the stable `details.code` sub-code.
+ * `details` is masked in production unless the throw sets `exposeDetails: true`,
+ * so this also proves the sub-code survives masking (the test harness runs with
+ * `isDev = false`, matching production).
+ */
+export const expectGraphQLErrorDetailCode = (
+  body: GraphQLBody<unknown>,
+  detailCode: string,
+): void => {
+  expect(body.errors?.[0]?.extensions?.details?.code).toBe(detailCode);
 };

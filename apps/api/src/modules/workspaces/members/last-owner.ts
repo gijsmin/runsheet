@@ -79,6 +79,7 @@ export const assertNotRemovingLastOwner = async (
     throw new ApiError(
       "FORBIDDEN",
       "A workspace must always have at least one active Owner.",
+      { details: { code: "LAST_OWNER_PROTECTED" }, exposeDetails: true },
     );
   }
 };

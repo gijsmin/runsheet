@@ -209,6 +209,7 @@ export const attendees = {
       dateUnavailable: "This item is not available for the selected date.",
       guestlistUnavailable:
         "This item is not available for the selected guestlist.",
+      invalidTransition: "This item's status changed. Refresh and try again.",
     },
     removeSuccess: "Item removed.",
     approveSuccess: "Items approved.",

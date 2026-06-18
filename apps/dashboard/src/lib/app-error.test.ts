@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AppError,
   coerceAppError,
+  getAppErrorDetailCode,
   getSafeAppErrorMessageKey,
   hasUnauthenticatedGraphQLError,
   isCsrfValidationFailedGraphQLError,
@@ -54,6 +55,38 @@ describe("getSafeAppErrorMessageKey", () => {
     );
 
     expect(getSafeAppErrorMessageKey(error)).toBe("errors.forbidden");
+  });
+});
+
+describe("getAppErrorDetailCode", () => {
+  it("reads details.code from a coerced urql error", () => {
+    const error = coerceAppError(
+      new CombinedError({
+        graphQLErrors: [
+          {
+            message: "backend copy that must not be matched",
+            extensions: {
+              code: "FORBIDDEN",
+              details: { code: "LAST_OWNER_PROTECTED" },
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(getAppErrorDetailCode(error)).toBe("LAST_OWNER_PROTECTED");
+  });
+
+  it("returns undefined when details or its code is absent", () => {
+    expect(
+      getAppErrorDetailCode(new AppError({ code: "FORBIDDEN", message: "x" })),
+    ).toBeUndefined();
+    expect(
+      getAppErrorDetailCode(
+        new AppError({ code: "FORBIDDEN", message: "x", details: { foo: 1 } }),
+      ),
+    ).toBeUndefined();
+    expect(getAppErrorDetailCode(null)).toBeUndefined();
   });
 });
 

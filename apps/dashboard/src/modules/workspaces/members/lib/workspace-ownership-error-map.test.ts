@@ -5,45 +5,42 @@ import {
 } from "@/modules/workspaces/members/lib/member-error-map";
 
 describe("workspace ownership error maps", () => {
-  it("maps the last-owner leave rejection to the documented helper key", () => {
+  it("maps the last-owner leave rejection by details.code", () => {
     expect(
       mapLeaveWorkspaceError({
         code: "FORBIDDEN",
-        message: "A workspace must always have at least one active Owner.",
+        details: { code: "LAST_OWNER_PROTECTED" },
       }),
     ).toBe("members.errors.lastOwnerProtected");
   });
 
-  it("maps transfer ownership canonical rejections", () => {
+  it("maps transfer ownership rejections by details.code", () => {
     expect(
       mapTransferOwnershipError({
         code: "FORBIDDEN",
-        message: "Only Owner can manage Owner memberships.",
+        details: { code: "OWNER_TARGET_PROTECTED" },
       }),
     ).toBe("members.errors.ownerTargetProtected");
     expect(
       mapTransferOwnershipError({
         code: "INVALID_INPUT",
-        message: "Member is already the Owner.",
+        details: { code: "TARGET_ALREADY_OWNER" },
       }),
     ).toBe("members.errors.transferOwnership.targetAlreadyOwner");
     expect(
       mapTransferOwnershipError({
         code: "INVALID_INPUT",
-        message: "Cannot transfer ownership to yourself.",
+        details: { code: "SELF_TRANSFER_TARGET" },
       }),
     ).toBe("members.errors.transferOwnership.selfTarget");
   });
 
   it("maps missing targets and invalid roles to documented fallbacks", () => {
-    expect(
-      mapTransferOwnershipError({ code: "NOT_FOUND", message: "Not found" }),
-    ).toBe("members.errors.memberNotFound");
-    expect(
-      mapTransferOwnershipError({
-        code: "INVALID_INPUT",
-        message: "Invalid role",
-      }),
-    ).toBe("members.errors.roleInvalid");
+    expect(mapTransferOwnershipError({ code: "NOT_FOUND" })).toBe(
+      "members.errors.memberNotFound",
+    );
+    expect(mapTransferOwnershipError({ code: "INVALID_INPUT" })).toBe(
+      "members.errors.roleInvalid",
+    );
   });
 });
