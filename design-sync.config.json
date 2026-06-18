@@ -1,0 +1,34 @@
+{
+  "pkg": "@runsheet/ui",
+  "globalName": "RunsheetUI",
+  "projectId": "129e066f-0285-4b29-9dab-4e37c72456bb",
+  "shape": "storybook",
+  "storybookConfigDir": ".design-sync/sb-config",
+  "storybookStatic": ".design-sync/ref/sb-reference",
+  "entry": ".design-sync/ui-shim/ds-entry.tsx",
+  "buildCmd": "bash .design-sync/prepare.sh",
+  "titleMap": {
+    "WorkspaceTopbar": "WorkspacePaneTopbar",
+    "DataTableGrouping": "DataTable",
+    "DataTableVirtualization": "DataTable"
+  },
+  "storyImports": {
+    "shim": ["/packages/ui/src/components/", "/packages/ui/src/data-table/"]
+  },
+  "overrides": {
+    "ConfirmDialog": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "640x460",
+      "skip": [
+        "ui-feedback-confirmdialog--default",
+        "ui-feedback-confirmdialog--destructive",
+        "ui-feedback-confirmdialog--disabled",
+        "ui-feedback-confirmdialog--confirming",
+        "ui-feedback-confirmdialog--destructive-confirming",
+        "ui-feedback-confirmdialog--with-custom-content",
+        "ui-feedback-confirmdialog--no-cancel-button"
+      ]
+    }
+  }
+}
