@@ -17,6 +17,10 @@ import {
   toEventDateOptions,
 } from "@/modules/attendees/lib/assigned-items-display";
 import { getActiveCustomFields } from "@/modules/attendees/lib/attendee-form-model";
+import {
+  getDefaultAttendeeEventDateIds,
+  getEventDateMode,
+} from "@/modules/attendees/lib/event-date-behavior";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
   ALL_GUESTLISTS_SLUG,
@@ -118,10 +122,11 @@ export const CreateAttendeeRoutePage = ({
     () => toEventDateOptions(event.dates, event.timezone),
     [event.dates, event.timezone],
   );
-  // Single-date events auto-select their only date; multi-date events start
-  // empty so the operator makes an explicit choice (server enforces the same).
+  // Single-date events implicitly attend their only date; multi-date events
+  // start empty so the operator makes an explicit choice (server enforces the
+  // same). See getDefaultAttendeeEventDateIds.
   const [selectedEventDateIds, setSelectedEventDateIds] = useState<string[]>(
-    () => (event.dates.length === 1 ? event.dates.map((date) => date.id) : []),
+    () => getDefaultAttendeeEventDateIds(getEventDateMode(eventDateOptions)),
   );
 
   const [itemsResult] = useEventItemsQuery({

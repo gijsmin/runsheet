@@ -2,13 +2,18 @@ import { useTranslation } from "@runsheet/i18n";
 import { BlockHeader } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
 import { EventDateSelectorMulti } from "@/modules/attendees/components/item-assignment/event-date-selector";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+import {
+  getEventDateMode,
+  shouldShowAttendeeDateSelector,
+} from "@/modules/attendees/lib/event-date-behavior";
 
 /**
- * Attending-dates selection. Hidden when the event has no dates; a single-date
- * event renders a read-only chip (auto-assigned). Multi-date events show
- * selectable chips — the checked state is the only selection UI (no count or
- * Select all / Clear). Picking ≥1 date is required (validated on submit) and
- * unlocks the date-specific item columns.
+ * Attending-dates selection — shown only for multi-date events. Single-date
+ * events implicitly attend their one date (the date is sent in the create
+ * payload), and zero-date events have nothing to attend, so the section is
+ * hidden in both. Multi-date events show selectable chips — the checked state
+ * is the only selection UI (no count or Select all / Clear). Picking ≥1 date is
+ * required (validated on submit) and unlocks the date-specific item columns.
  */
 export const CreateAttendeeDatesSection = ({
   dates,
@@ -24,7 +29,7 @@ export const CreateAttendeeDatesSection = ({
   onChange: (next: string[]) => void;
 }) => {
   const t = useTranslation();
-  if (dates.length === 0) return null;
+  if (!shouldShowAttendeeDateSelector(getEventDateMode(dates))) return null;
 
   return (
     <section className="w-full min-w-0">

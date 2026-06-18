@@ -62,6 +62,10 @@ import {
   getCreateAttendeeIssues,
   summarizeSelectedDates,
 } from "@/modules/attendees/lib/create-attendee-summary";
+import {
+  getEventDateMode,
+  validateAttendeeEventDateSelection,
+} from "@/modules/attendees/lib/event-date-behavior";
 import { stagedQuantitySource } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
 import {
   buildItemAssignmentTable,
@@ -188,8 +192,11 @@ export const CreateAttendeePage = ({
   }, []);
 
   // Multi-date events require an explicit selection; single/zero-date do not.
-  const datesMissing =
-    eventDateOptions.length >= 2 && selectedEventDateIds.length === 0;
+  const dateMode = getEventDateMode(eventDateOptions);
+  const datesMissing = !validateAttendeeEventDateSelection(
+    dateMode,
+    selectedEventDateIds,
+  ).ok;
 
   const table = useMemo(
     () =>
