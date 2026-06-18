@@ -34,6 +34,7 @@ export const restoreEventResolver: NonNullable<
     );
     assertPlanLimitAllowed(
       await canCreateActiveEvent(repos, current.workspaceId),
+      { workspaceId: current.workspaceId },
     );
 
     const updated = await repos.events.setStatus({

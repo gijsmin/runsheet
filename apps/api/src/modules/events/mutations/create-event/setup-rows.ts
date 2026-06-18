@@ -92,7 +92,9 @@ export const createInitialGuestlists = async ({
   await repos.guestlists.lockEventGuestlists(eventId);
   const createdGuestlists: Guestlist[] = [];
   for (const guestlist of guestlists) {
-    assertPlanLimitAllowed(await canCreateGuestlist(repos, eventId));
+    assertPlanLimitAllowed(await canCreateGuestlist(repos, eventId), {
+      workspaceId,
+    });
     const slug = await allocateGuestlistSlug(repos, {
       eventId,
       name: guestlist.name,

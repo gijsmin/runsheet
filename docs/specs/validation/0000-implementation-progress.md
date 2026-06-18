@@ -13,7 +13,7 @@
 | WP-02 | Enforce email verification at sign-in | **Verified** | 2026-06-18 | login blocks unverified (`EMAIL_NOT_VERIFIED`); `_app` route-guard bounce + resend screen; OAuth marks verified |
 | WP-03 | Password-reset timing parity | **Verified** | 2026-06-17 | dummy-argon2 on the unknown reset path |
 | WP-04 | Attendee-dates backfill + active-only date removal | **Verified** | 2026-06-17 | conflict-check + sorted metadata Verified; `0007` backfill obsolete after owner reset migrations to a fresh `0000` baseline (`db:reset`/`db:push`) — no legacy migration path remains |
-| WP-05 | Entitlement recompute + usage + AC15 logs | **Partial** | 2026-06-18 | recompute on all plan paths + attendee create/delete/restore; real attendee usage counting wired (hardcoded `0` dropped); AC15 transition + `limit_rejected` logs pending |
+| WP-05 | Entitlement recompute + usage + AC15 logs | **Verified** | 2026-06-18 | recompute on all plan + attendee paths; real attendee usage (hardcoded `0` dropped); AC15 logs (`limit_rejected` at assert site, `over_limit_entered`/`_cleared` on transitions only). recompute-off-tx remains the P2 follow-up |
 | WP-06 | Invoice cursor opacity + webhook hardening | **Verified** | 2026-06-18 | deterministic AES-256-GCM cursor/node-id (raw `in_…` not recoverable, tamper-safe); `last_stripe_event_at` out-of-order guard (migration `0001`) |
 | WP-07 | Activity-feed cursor losslessness | **Verified** | 2026-06-17 | µs-lossless cursor (shared codec; target-feed too), first-page-only `totalCount`, auth-before-parse, actorUserIds UUID validation |
 | WP-08 | Remove `signOutOtherSessions` toggle | **Verified** | 2026-06-17 | always-revoke behavior kept; codegen run |
@@ -51,6 +51,17 @@
 - **Tests:** `apps/worker/src/config.test.ts` (backstop defaults: enabled outside tests, independently disableable); `apps/worker/src/boundaries.test.ts` (flip); `apps/worker/src/health.test.ts` (`/outbox` 200/503/404); new `packages/email/src/worker/tick.test.ts` (sweep claims+sends a due queued row #2; sends nothing when nothing is claimable = idempotent #3); `packages/database/src/repositories/billing-action-outbox.repo.integration.test.ts` (`health()` counts + oldest-pending age #7). Producer durability (#1/#4) already covered by `publish-email-send-requested.test.ts` / `publish-billing-action-requested.test.ts` ("swallows publish errors … outbox is durable"); billing sweep (#5/#6) by the existing `worker.test.ts` `runOutboxOnce` cases + `claimDue` (pending/failed-only) repo integration.
 - **Commands:** worker unit (38) · email unit (128) · database unit (20) · `billing-action-outbox` integration (13, disposable PG `:55432`) · typecheck worker/email/billing/database · biome (changed files) · `check:source-boundaries` (1571). Commits `d80ce6a` (backstop activation), `608eb97` (health signal), `<this>` (relay decision + docs); pushed to `chore/refactor`.
 - **Follow-up (WP-21):** physically remove the relay — `apps/worker/src/events/{relay,dispatcher}.ts` + `relay.test.ts`, `domain_events` schema/repo, and an owner-authored migration dropping the `domain_events` table.
+
+### WP-05 — Entitlement recompute + usage completeness + AC15 logs (Verified)
+
+- **Recompute on all plan-key paths:** `customer.subscription.created`, `checkout.session.completed`, and the in-app immediate change (`persist-change`) now call `recomputeOverLimit` in-tx right after `syncSubscription`/`syncStripeSubscription`, matching the `subscription.updated` reference. The typical first upgrade clears the over-limit banner immediately instead of waiting for `subscription.updated` or the hourly job. The scheduled (downgrade) branch is intentionally unguarded — it doesn't change the current plan, so its recompute rides the applying webhook.
+- **Real attendee usage:** new `attendees.countLargestActiveForWorkspace` repo method (active attendees in the largest non-archived event, mirroring the guestlist usage count — excludes soft-deleted attendees + archived/deleted events) replaces the hardcoded `largestEventAttendees: 0` in the limit-usage read model. `createAttendee` / `deleteAttendee` / `restoreAttendee` recompute in-tx, so the flag **enters** on create and **clears/re-enters** on delete/restore (count-decreasing paths no longer leave stale state). Attendees are a soft limit (no hard create block).
+- **AC15 structured logs:** `recomputeOverLimit` reads the prior `over_limit` flag and diffs prev→next, emitting `billing.over_limit_entered` (plan_key + violations) / `billing.over_limit_cleared` (plan_key) **only on a transition** — steady-state recomputes (hourly job) stay quiet. `assertPlanLimitAllowed` emits `billing.limit_rejected` (workspace_id + resource + current + limit) at the assert site before throwing; an optional `{workspaceId}` context is threaded through all 7 call sites (create/restore guestlist, create/restore event, create-event setup-rows, invite-member, accept-invitation). Fields are privacy-safe (resource + counts, no PII).
+- **Behavior-pinning:** no flip needed for `read-model.integration.test.ts` — its workspace has 0 attendees, so `largestEventAttendeesUsed` stays 0 under real counting. The unit fakes (`entitlements.test.ts`, `recompute.test.ts`, billing `worker.test.ts`) gained the new `attendees.countLargestActiveForWorkspace` method.
+- **Deferred (per roadmap Notes #6):** moving recompute off the webhook/mutation transaction onto the reconciler is the **P2 follow-up**; recompute stays in-tx now (correctness over the perf optimization). `canPublishEvent`→`publishEvent` stays deferred (no publish mutation / event-mode). Held partner-order counting (WP-24) not implemented.
+- **Files changed:** `packages/billing/src/over-limit/{recompute,limit-usage-read-model}.ts`; `packages/database/src/repositories/attendees/{read,types}.ts`; `apps/api/src/modules/billing/{webhook/handlers/customer-subscription-created,webhook/handlers/checkout-session-completed,mutations/change-workspace-subscription-plan/persist-change,entitlements/errors}.ts`; `apps/api/src/modules/attendees/mutations/{create,delete,restore}-attendee.ts`; the 7 `assertPlanLimitAllowed` call sites.
+- **Tests:** webhook + checkout + in-app `over_limit`-clears-on-upgrade (`stripe-webhook` / `stripe-subscription-management` integration); attendee create→enter / delete→clear / restore→re-enter across the Free 50-attendee boundary (`soft-delete` integration, isolated single-guestlist workspace so attendees are the only crossable limit); `countLargestActiveForWorkspace` repo integration (active / archived-excluded / soft-delete-excluded); attendee-count-contributes-violation + `billing.limit_rejected` unit (`entitlements.test.ts`); AC15 transition-only logs (`recompute.test.ts`, 4 cases). RED watched for each, incl. a neutralize-and-rerun pass for the two log emissions.
+- **Commands:** api unit (544) · billing unit (46) · database unit (20) + attendees repo integration (9) · billing integration (56) · attendees integration (109) · plan-limits (11) / guestlists (8) / events+invitations+workspaces (197) integration · typecheck api/billing/database · biome · `check:source-boundaries` (1571). Disposable PG `:55432`. Commits `c381bda` (plan paths), `60dafa0` (attendee usage), `<this>` (AC15 logs); pushed to `chore/refactor`.
 
 ### WP-02 — Enforce email verification at sign-in (Verified)
 
@@ -229,10 +240,10 @@ database has no un-backfilled legacy attendees. The integration harness
 
 ## Next recommended package
 
-Phase 1 P0 durability/auth/billing remain the highest-value unstarted work:
-**WP-01** (outbox durability backstop — also unblocks WP-13), **WP-02** (enforce email
-verification at sign-in), **WP-05** (entitlement recompute + usage + AC15 logs), and
-**WP-06** (invoice cursor opacity + webhook hardening). Phase-2 **WP-11** (CSRF
-enforce-flip prerequisites) is the remaining authorization-integrity item. Phase-3
-**WP-15** (v2 Settings General — unblocks WP-16) and **WP-17** (remarks rename, full)
-are the next core-flow builds. All were explicitly out of scope for this batch.
+**Phase 1 (production-safety hardening) is complete** — WP-01 through WP-12 are all
+Verified. The next highest-value work is Phase 3 core-flow completion, now unblocked:
+**WP-13** (welcome email — unblocked by WP-01's durable publish path), **WP-15** (v2
+Settings General — unblocks WP-16), and **WP-17** (full `notes→remarks` rename; the
+same-day timestamp quick win already shipped). Phase-4 maintenance includes **WP-21**'s
+deferred relay decommission (physically remove the `domain_events` relay + a migration
+to drop the table — decided in WP-01). Phase-2 **WP-11** is already Verified.
