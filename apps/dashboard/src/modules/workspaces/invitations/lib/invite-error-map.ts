@@ -111,15 +111,6 @@ export const classifyInviteError = (
 };
 
 /**
- * Back-compat wrapper used by the legacy invite dialog flow that needs only a
- * translation key. New call sites should prefer `classifyInviteError` so they
- * can surface row-level errors next to the offending event-grant row.
- */
-export const mapInviteError = (
-  error: Pick<AppError, "code" | "message"> | null | undefined,
-): TranslationKey => classifyInviteError(error).key;
-
-/**
  * Maps a `revokeWorkspaceInvitation` failure to a localized `members.*` key.
  * Code-keyed (no message matching) so backend copy edits cannot change it.
  */

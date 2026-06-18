@@ -48,7 +48,6 @@ export type CreateEventFormState = {
   description: string;
   location: string;
   timezone: string;
-  slug: string;
   dates: CreateEventDateRow[];
   guestlists: CreateEventGuestlistRow[];
   items: CreateEventItemRow[];

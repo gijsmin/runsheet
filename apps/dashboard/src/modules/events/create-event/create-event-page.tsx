@@ -35,7 +35,6 @@ export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
     description: "",
     location: "",
     timezone: workspace.defaultTimezone ?? browserTimezone(),
-    slug: "",
     dates: [],
     guestlists: [],
     items: [],

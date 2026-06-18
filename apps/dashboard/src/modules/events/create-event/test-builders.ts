@@ -12,7 +12,6 @@ export const buildCreateEventFormState = (
   description: "",
   location: "",
   timezone: "Europe/Amsterdam",
-  slug: "",
   dates: [],
   guestlists: [],
   items: [],

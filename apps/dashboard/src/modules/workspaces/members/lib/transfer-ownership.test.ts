@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTransferOwnershipPayload,
-  isTransferOwnershipVisible,
   selectDefaultDemoteRole,
   selectTransferOwnershipTargets,
   shouldShowWorkspaceSettingsTransferOwnership,
@@ -14,50 +13,6 @@ const roles = [
 ] as const;
 
 describe("transfer ownership helpers", () => {
-  it("shows transfer ownership only for an owner viewing an active non-owner member", () => {
-    expect(
-      isTransferOwnershipVisible({
-        callerRoleKey: "owner",
-        targetRoleKey: "viewer",
-        targetStatus: "active",
-        isSelf: false,
-      }),
-    ).toBe(true);
-
-    expect(
-      isTransferOwnershipVisible({
-        callerRoleKey: "admin",
-        targetRoleKey: "viewer",
-        targetStatus: "active",
-        isSelf: false,
-      }),
-    ).toBe(false);
-    expect(
-      isTransferOwnershipVisible({
-        callerRoleKey: "owner",
-        targetRoleKey: "owner",
-        targetStatus: "active",
-        isSelf: false,
-      }),
-    ).toBe(false);
-    expect(
-      isTransferOwnershipVisible({
-        callerRoleKey: "owner",
-        targetRoleKey: "viewer",
-        targetStatus: "removed",
-        isSelf: false,
-      }),
-    ).toBe(false);
-    expect(
-      isTransferOwnershipVisible({
-        callerRoleKey: "owner",
-        targetRoleKey: "viewer",
-        targetStatus: "active",
-        isSelf: true,
-      }),
-    ).toBe(false);
-  });
-
   it("shows workspace settings transfer ownership only to Owners", () => {
     expect(shouldShowWorkspaceSettingsTransferOwnership("owner")).toBe(true);
     expect(shouldShowWorkspaceSettingsTransferOwnership("admin")).toBe(false);

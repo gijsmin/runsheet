@@ -115,7 +115,6 @@ export const resolveRouteShell = (
     (title === APP_TITLE ? APP_TITLE : `${title} - ${APP_TITLE}`);
 
   return {
-    actions: resolveShellProperty(matches, "actions") ?? [],
     breadcrumbs: resolvedBreadcrumbs ?? [{ label: title }],
     documentTitle,
     title,
