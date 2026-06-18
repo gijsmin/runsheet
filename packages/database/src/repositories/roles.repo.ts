@@ -127,7 +127,13 @@ export const createRolesRepository = (db: DbClient) => ({
     return db
       .update(roles)
       .set(patch)
-      .where(and(eq(roles.id, id), eq(roles.isSystem, false)))
+      .where(
+        and(
+          eq(roles.id, id),
+          eq(roles.isSystem, false),
+          isNull(roles.deletedAt),
+        ),
+      )
       .returning()
       .then(([row]) => {
         if (!row) {
