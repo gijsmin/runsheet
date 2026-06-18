@@ -1,10 +1,18 @@
+import type { BillingActionOutboxWorker } from "@runsheet/billing/outbox";
 import type { OverLimitReconciliationWorker } from "@runsheet/billing/over-limit";
 import { createBillingStripeClient } from "@runsheet/billing/stripe-client";
 import { createDbProvider } from "@runsheet/database";
+import type { EmailWorker } from "@runsheet/email/worker";
 import { logger } from "@runsheet/observability";
-import { startOverLimitReconciliationWorker } from "./billing/start";
+import {
+  startBillingOutboxBackstopWorker,
+  startOverLimitReconciliationWorker,
+} from "./billing/start";
 import { env } from "./config";
-import { createWorkerMailProvider } from "./email/start";
+import {
+  createWorkerMailProvider,
+  startEmailOutboxBackstopWorker,
+} from "./email/start";
 import { createPubSubHandlers } from "./handlers";
 import { type HealthServer, startHealthServer } from "./health";
 import { type PubSubPushServer, startPubSubPushServer } from "./pubsub/server";
@@ -14,7 +22,7 @@ export type WorkerServerOptions = {
   shutdownObservability?: () => Promise<void>;
 };
 
-/** Starts the worker's health, Pub/Sub push, and over-limit runtimes. */
+/** Starts the worker's health, Pub/Sub push, backstop, and over-limit runtimes. */
 export const start = async (
   options: WorkerServerOptions = {},
 ): Promise<void> => {
@@ -25,22 +33,27 @@ export const start = async (
     process.exit(1);
   }
 
-  // Event-driven only: email/billing outbox rows are processed when the Pub/Sub
-  // push consumer delivers `email.send.requested.v1` / `billing.action.requested.v1`.
-  // There is NO poller fallback, so a worker without the push consumer enabled
-  // processes no outbox rows — and a post-commit publish failure leaves a
-  // committed row that needs manual recovery. See docs/pubsub-migration.md.
+  // Pub/Sub push is the primary trigger for email/billing outbox rows
+  // (sub-second delivery). The low-frequency durability backstops below recover
+  // any committed row a swallowed publish or a crash stranded; if push is
+  // disabled they still drain rows, just at the coarser backstop cadence.
   if (env.isProduction && !env.pubsubPush.enabled) {
     logger.warn({
-      msg: "Pub/Sub push consumer is disabled in production; the worker will NOT process any email/billing outbox rows (there is no poller fallback)",
+      msg: "Pub/Sub push consumer is disabled in production; email/billing outbox rows will be processed only by the low-frequency durability backstop",
     });
   }
 
   const db = createDbProvider(databaseUrl, env.databasePool);
   const repos = db.getRepos();
+  // Built once and shared by the push handlers and the backstop pollers. Both
+  // are cheap to construct (the Stripe SDK is created lazily on first call).
+  const emailProvider = createWorkerMailProvider(env.email);
+  const billingStripe = createBillingStripeClient(env.stripe);
 
   let overLimitReconciliationWorker: OverLimitReconciliationWorker | null =
     null;
+  let emailOutboxBackstopWorker: EmailWorker | null = null;
+  let billingOutboxBackstopWorker: BillingActionOutboxWorker | null = null;
   let healthServer: HealthServer | null = null;
   let pubsubPushServer: PubSubPushServer | null = null;
 
@@ -48,6 +61,8 @@ export const start = async (
   // down whatever is already running. Hooks read the mutable refs lazily.
   const controller = installSignalHandlers(() => ({
     stopPubSubPushServer: () => pubsubPushServer?.stop(),
+    stopEmailOutboxBackstopWorker: () => emailOutboxBackstopWorker?.stop(),
+    stopBillingOutboxBackstopWorker: () => billingOutboxBackstopWorker?.stop(),
     stopOverLimitReconciliationWorker: () =>
       overLimitReconciliationWorker?.stop(),
     stopHealth: () => healthServer?.stop(),
@@ -67,6 +82,8 @@ export const start = async (
         getStatus: () => ({
           overLimitReconciliationWorker: overLimitReconciliationWorker !== null,
           pubsubPushServer: pubsubPushServer !== null,
+          emailOutboxBackstopWorker: emailOutboxBackstopWorker !== null,
+          billingOutboxBackstopWorker: billingOutboxBackstopWorker !== null,
         }),
       });
     }
@@ -81,17 +98,42 @@ export const start = async (
         config: env.overLimitReconciliation,
       });
     }
+
+    // Durability backstops: re-dispatch committed outbox rows a swallowed
+    // post-commit publish (or a crash before publish) left undelivered. They
+    // claim with `FOR UPDATE SKIP LOCKED` and settle idempotently, so they
+    // never double-deliver rows the push handler already processed.
+    if (env.email.backstop.enabled && !controller.isShuttingDown) {
+      emailOutboxBackstopWorker = startEmailOutboxBackstopWorker({
+        db,
+        repos,
+        provider: emailProvider,
+        config: env.email.worker,
+        pollIntervalMs: env.email.backstop.pollIntervalMs,
+      });
+    }
+    if (env.billingOutbox.backstop.enabled && !controller.isShuttingDown) {
+      billingOutboxBackstopWorker = startBillingOutboxBackstopWorker({
+        db,
+        repos,
+        billingStripe,
+        pollIntervalMs: env.billingOutbox.backstop.pollIntervalMs,
+        leaseSeconds: env.billingOutbox.leaseSeconds,
+        maxAttempts: env.billingOutbox.maxAttempts,
+      });
+    }
+
     if (env.pubsubPush.enabled && !controller.isShuttingDown) {
-      // The only automatic runtime trigger. Stateful handlers (email/billing
-      // outbox) get their DB + providers here; each loads and processes a single
-      // row by id when its trigger arrives. No poller fallback.
+      // The primary runtime trigger. Stateful handlers (email/billing outbox)
+      // get their DB + providers here; each loads and processes a single row by
+      // id when its trigger arrives.
       pubsubPushServer = await startPubSubPushServer({
         handlers: createPubSubHandlers({
           db,
           repos,
-          emailProvider: createWorkerMailProvider(env.email),
+          emailProvider,
           emailWorkerConfig: env.email.worker,
-          billingStripe: createBillingStripeClient(env.stripe),
+          billingStripe,
           billingLeaseSeconds: env.billingOutbox.leaseSeconds,
           billingMaxAttempts: env.billingOutbox.maxAttempts,
         }),
@@ -101,9 +143,15 @@ export const start = async (
     if (controller.isShuttingDown) return;
 
     logger.info({
-      msg: "Worker started (event-driven; no outbox/relay pollers)",
+      msg: "Worker started (Pub/Sub push primary; outbox durability backstop)",
       health: healthServer ? env.health.port : "disabled",
       overLimitReconciliationWorker: overLimitReconciliationWorker
+        ? "configured"
+        : "disabled",
+      emailOutboxBackstop: emailOutboxBackstopWorker
+        ? "configured"
+        : "disabled",
+      billingOutboxBackstop: billingOutboxBackstopWorker
         ? "configured"
         : "disabled",
       pubsubPush: pubsubPushServer ? "configured" : "disabled",
@@ -112,6 +160,8 @@ export const start = async (
     logger.error({ err, msg: "Worker failed to start" });
     try {
       if (pubsubPushServer) await pubsubPushServer.stop();
+      if (emailOutboxBackstopWorker) await emailOutboxBackstopWorker.stop();
+      if (billingOutboxBackstopWorker) await billingOutboxBackstopWorker.stop();
       if (overLimitReconciliationWorker)
         await overLimitReconciliationWorker.stop();
       if (healthServer) await healthServer.stop();

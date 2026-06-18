@@ -5,6 +5,8 @@ import { logger } from "@runsheet/observability";
 export type RuntimeStatus = {
   overLimitReconciliationWorker: boolean;
   pubsubPushServer: boolean;
+  emailOutboxBackstopWorker: boolean;
+  billingOutboxBackstopWorker: boolean;
 };
 
 export type HealthServer = { stop: () => Promise<void> };

@@ -15,6 +15,7 @@ import {
   MAIL_WORKER_POLL_INTERVAL_MS,
 } from "@runsheet/email/constants";
 import { z } from "@runsheet/validation";
+import { OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS } from "./outbox-backstop";
 
 // Dev-only fallback so the worker can decrypt outbox bodies without config.
 // MUST match the API producer's MAIL_OUTBOX_BODY_ENCRYPTION_KEY in production.
@@ -24,6 +25,16 @@ const DEV_DEFAULT_OUTBOX_BODY_ENCRYPTION_KEY =
 export const emailWorkerFields = {
   EMAIL_WORKER_ENABLED: optionalBoolean,
   MAIL_WORKER_INPROCESS: optionalBoolean,
+  // Durability backstop: a low-frequency reconciliation poller that drains
+  // committed `email_outbox` rows a swallowed Pub/Sub publish stranded. On by
+  // default outside tests; gated by the email worker being enabled (needs the
+  // provider). See config/outbox-backstop.ts.
+  EMAIL_OUTBOX_BACKSTOP_ENABLED: optionalBoolean,
+  EMAIL_OUTBOX_BACKSTOP_POLL_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS),
   MAIL_PROVIDER: z.enum(["resend", "capture"]).optional(),
   RESEND_API_KEY: optionalNonEmptyString,
   MAIL_OUTBOX_BODY_ENCRYPTION_KEY: optionalNonEmptyString,
@@ -141,6 +152,11 @@ export function buildEmailWorker(env: EmailWorkerEnv, ctx: ConfigContext) {
       enabled,
       provider: env.MAIL_PROVIDER ?? "capture",
       resendApiKey: env.RESEND_API_KEY ?? null,
+      backstop: {
+        // Requires the email worker (and thus the provider) to be enabled.
+        enabled: enabled && (env.EMAIL_OUTBOX_BACKSTOP_ENABLED ?? !ctx.isTest),
+        pollIntervalMs: env.EMAIL_OUTBOX_BACKSTOP_POLL_INTERVAL_MS,
+      },
       worker: {
         outboxBodyEncryptionKey:
           env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY ??

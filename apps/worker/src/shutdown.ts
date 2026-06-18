@@ -2,6 +2,8 @@ import { logger } from "@runsheet/observability";
 
 export type ShutdownHooks = {
   stopPubSubPushServer?: () => Promise<void> | void;
+  stopEmailOutboxBackstopWorker?: () => Promise<void> | void;
+  stopBillingOutboxBackstopWorker?: () => Promise<void> | void;
   stopOverLimitReconciliationWorker?: () => Promise<void> | void;
   stopHealth?: () => Promise<void> | void;
   closeDb: () => Promise<void>;
@@ -26,6 +28,8 @@ export const installSignalHandlers = (
     let code = exitCode;
     try {
       await hooks.stopPubSubPushServer?.();
+      await hooks.stopEmailOutboxBackstopWorker?.();
+      await hooks.stopBillingOutboxBackstopWorker?.();
       await hooks.stopOverLimitReconciliationWorker?.();
       await hooks.stopHealth?.();
       await hooks.closeDb();

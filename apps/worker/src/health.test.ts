@@ -9,6 +9,8 @@ import {
 const STATUS: RuntimeStatus = {
   overLimitReconciliationWorker: true,
   pubsubPushServer: false,
+  emailOutboxBackstopWorker: true,
+  billingOutboxBackstopWorker: true,
 };
 
 const createDb = (pingImpl: () => Promise<void>): DbProvider =>

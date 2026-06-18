@@ -9,7 +9,7 @@
 
 | WP | Title | Status | Last updated | Notes |
 |---|---|---|---|---|
-| WP-01 | Outbox durability backstop | Not started | 2026-06-17 | — |
+| WP-01 | Outbox durability backstop | **Partial** | 2026-06-18 | backstop pollers activated (email+billing, low-freq; Pub/Sub push stays primary); health signal + relay-decommission doc pending |
 | WP-02 | Enforce email verification at sign-in | **Verified** | 2026-06-18 | login blocks unverified (`EMAIL_NOT_VERIFIED`); `_app` route-guard bounce + resend screen; OAuth marks verified |
 | WP-03 | Password-reset timing parity | **Verified** | 2026-06-17 | dummy-argon2 on the unknown reset path |
 | WP-04 | Attendee-dates backfill + active-only date removal | **Verified** | 2026-06-17 | conflict-check + sorted metadata Verified; `0007` backfill obsolete after owner reset migrations to a fresh `0000` baseline (`db:reset`/`db:push`) — no legacy migration path remains |
