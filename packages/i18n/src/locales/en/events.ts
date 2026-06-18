@@ -391,8 +391,6 @@ export const events = {
         },
       },
       status: {
-        title: "Status",
-        statusLabel: "Status",
         archivedNotice:
           "This event is archived and read-only. Restore it to edit details.",
       },
