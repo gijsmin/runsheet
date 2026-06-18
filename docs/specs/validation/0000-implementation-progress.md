@@ -30,7 +30,7 @@
 | WP-19 | 0035 check-in / issuing backend | **Verified** | 2026-06-18 | C1: `check_ins` table + `issue_source`/`issued_by_actor_type` enums + `assigned_items` issuing cols (migration `0002`); repo writes + tests + flipped DB-column guarantee. C2: `checkin.view/perform/undo` + `item.issue` keys + seeded roles + operational list; 4 activity types + wrappers; flipped activity-types + operational-keys tests. Dashboard role-editor allowlist deferred to WP-28 (not required by typegen/tests). C3: `CheckIn` type + `Attendee.activeCheckIn` (checkin.view-gated loader) + derived `Attendee.lifecycleStage` + `AssignedItem.issuedAt/issueSource/issuedBy`; codegen (`CheckIn`→`CheckInParent` mapper); lifecycle-precedence unit + read-surface integration; flipped AssignedItem-SDL guarantee + narrowed the briefing-token guarantee (BRIEFING_PAGE_DOWNLOAD enum is forward-compat); fixed `checkin_staff` per-field perm test (item.view lockstep from C2). C4: 6 mutations (`checkInAttendee`/`undoAttendeeCheckIn`, `issueAssignedItem(s)`/`undoIssueAssignedItem(s)`) — one-active CONFLICT (attendee row lock + partial-unique-index backstop mapped to CONFLICT), Pending/Declined rejection, same-event date boundary, grouped-skip, undo clears `issued_*`, orthogonality both directions, archived rejection, per-mutation permission, workspace isolation, activity + denylist; flipped the AssignedItem-SDL mutation guarantee. Verified: typecheck 17/17, lint 16/16, source-boundaries (1583), api unit 561 + integration 639, validation 178, database unit 20 + integration 83, no codegen drift. Detailed section below. WP-28 frontend now unblocked |
 | WP-20 | Error-code mapping refactor | **Verified** | 2026-06-18 | dashboard member/role/email-change mappers keyed on stable `details.code` (paired with `exposeDetails:true` throws); `ASSIGNED_ITEM_INVALID_TRANSITION` mapped; `restoreRole`/email-change-confirm unique violations → `CONFLICT`/`EMAIL_ALREADY_IN_USE`; `updateCustom` `isNull(deletedAt)` guard; revoke-invitation `.catch`. 4 commits |
 | WP-21 | Dead-code cleanup sweep | **Verified** | 2026-06-18 | broad per-spec sweep complete. Deleted dead code in 0002/0004/0005/0008/0014/0018/0023/0025/0026/0028 (+ earlier relay/`forgotPasswordCollapseSeconds`); wired owner-mandated 0009 helper copy + unified avatar limit at 5MB. Non-deletion refactors (dedup/type-narrowing/correctness) deferred with reasons. Forward seams preserved: `putObject`, `googleIdentity` null-guard, `CreateEventPayload.slug`, `timezone.unset`, `canSubmitOrder`, physical `domain_events` table. 6 new commits |
-| WP-22 | Test-coverage uplift | **Partial** | 2026-06-18 | 0018 OAuth subset done (start/callback HTTP + oauth-states consume-once); broad uplift remains Not started |
+| WP-22 | Test-coverage uplift | **Verified** | 2026-06-18 | high-value P1/security gaps landed: 0011 password-reset (repo suite + expiry boundary + reset edges), 0026 guestlist resolver (plan-cap/uniqueness/reorder-negative/archive-restore idempotency), 0004/0018 setUserAvatar flow + magic-byte mime (JPEG/WebP accept, GIF/SVG reject); 0018 OAuth subset (prior). Harness-heavy/lower-value gaps deferred with reasons (OAuth token-exchange HTTP flow, avatar-import fetch-mock, 0026 per-key permission matrix, cookie-clearing assertion). 3 new commits |
 | WP-23 | Docs sweep + spec status promotion | Not started | 2026-06-17 | — |
 | WP-24 | Partner orders layer (0032) | **Held** | 2026-06-17 | owner decision; not in scope |
 | WP-25 | External order portal (0033) | **Held** | 2026-06-17 | blocked by WP-24 |
@@ -39,6 +39,60 @@
 | WP-28 | 0035 check-in frontend | **Verified** | 2026-06-18 | item-issuing UI (issue / issue-remaining / mark-not-issued on the allocation matrix) + read-only lifecycle badge + read-only check-in display, per spec 0035 scope (**no check-in action UI** — perform/undo stay backend-only for a future dedicated check-in page, owner-confirmed). Role-editor allowlist + the 4 activity types' labels/icons/formatters landed. Detailed section below |
 
 ## Completed packages
+
+### WP-22 — Test-coverage uplift (Verified)
+
+Coverage was mapped per target (existing vs missing + feasibility), then the
+high-value P1/security gaps that fit existing patterns were implemented. All
+additions are **test-only** (no production code changed), so other suites are
+unaffected. Three `test(...)` commits.
+
+- **0011 password reset/change (commit `ff9d2fd`):** new
+  `password-resets.repo.integration.test.ts` (11 cases) — create/find/supersede/
+  markUsed across valid/expired/used/superseded, the single-use atomicity
+  (sequential double-consume returns null), the duplicate-hash + one-active
+  partial-unique-index + used-or-superseded check constraints, and the
+  `lockUserResetRows` FOR UPDATE smoke. Added the `expiresAt == now` strict-expiry
+  boundary to `password-reset-token.test.ts`. Added two `resetPassword` edges to
+  `password-reset.integration.test.ts` — identical-new-password and missing-
+  password-identity both reject and **leave the token unconsumed** (transaction
+  rollback).
+- **0026 guestlist resolver integration (commit `69c6a27`):** extended
+  `guestlists.integration.test.ts` (+5) — plan-cap (`PLAN_LIMIT_EXCEEDED` past the
+  Free 2-per-event limit), per-event name uniqueness (`CONFLICT` within an event,
+  allowed across events), explicit duplicate slug (`SLUG_TAKEN`), reorder-negative
+  (duplicate + unknown ids → `INVALID_INPUT`), and archive/restore idempotency
+  (repeat calls are no-ops and write exactly one activity row each).
+- **0004 / 0018 files + avatar (commit `be900ed`):** new
+  `set-user-avatar.integration.test.ts` (6) — link, replace-unlinks-previous,
+  unlink (null), cross-user `FORBIDDEN`, pending `FILE_NOT_UPLOADED`, deleted
+  `FILE_ALREADY_DELETED`. Added `jpegBytes`/`webpBytes`/`gifBytes`/`svgBytes`
+  fixtures and extended `magic-bytes.test.ts` (JPEG/WebP accepted; GIF/SVG and
+  unknown bytes rejected with `FILE_UPLOAD_FAILED`).
+- **Already covered (verified during the survey, no action):** 0036 attendee-dates
+  edge + `dates_updated` metadata; restoreRole name-conflict CONFLICT; dashboard
+  auth-route unauth→/login + index-redirect branches; createEvent plan-limit;
+  derived-slug collision exhaustion.
+- **Deferred (with reasons):** the OAuth callback token-exchange HTTP flow and
+  avatar-import success/size/timeout/storage-failure both need a DI seam or
+  fetch/stream/`AbortSignal` mocking the integration harness does not use (the
+  security-critical OAuth start/callback negatives + SSRF/host/redirect avatar
+  paths and the flow unit tests are already covered); the **0026 per-key**
+  permission matrix (event member holding a role but lacking one key) needs a
+  custom-event-role harness — cross-workspace `FORBIDDEN` already covers create +
+  reorder and every mutation routes through the same `requireEventPermission`;
+  cookie-clearing assertions and `requestPasswordReset` enqueue-failure rollback
+  need HTTP-level (`app.inject`) / error-injection harnesses (the GraphQL
+  `postGraphQL` abstraction hides `Set-Cookie`; enqueue-failure overlaps existing
+  `security-email` vi.mock coverage). 0012 city/country capture, 0023 activity-
+  absence/old-email-reset, and the residual 0027/0028 items are practical but
+  lower-value and left for a future focused pass to keep this WP bounded.
+- **Commands:** `password-resets.repo.integration` (11) · `password-reset-token`
+  unit (5) · `password-reset.integration` (17) · `guestlists.integration` (13) ·
+  `set-user-avatar.integration` (6) · `magic-bytes` unit (6) · `pnpm --filter
+  @runsheet/api typecheck` (exit 0) · `pnpm lint` (15/15) ·
+  `check:source-boundaries` (1583). Disposable PG on `:55432`. Commits `ff9d2fd`,
+  `69c6a27`, `be900ed`; pushed to `chore/refactor`.
 
 ### WP-21 — Dead-code cleanup sweep (Verified)
 
