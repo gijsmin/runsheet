@@ -67,6 +67,14 @@ const ensureSeedUser = async (
     });
   }
 
+  // Seeded users are always email-verified so dev logins skip the
+  // verification gate. Idempotent: a rerun leaves an existing
+  // verification time untouched.
+  const verifiedUser = await repos.users.markEmailVerifiedIfNull({
+    userId: user.id,
+    verifiedAt: new Date(),
+  });
+
   // Reruns intentionally do not reset an existing seed password.
-  return user;
+  return verifiedUser ?? user;
 };
