@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { EventDateSelectorMulti } from "@/modules/attendees/components/item-assignment/event-date-selector";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+import {
+  getEventDateMode,
+  shouldShowAttendeeDateSelector,
+} from "@/modules/attendees/lib/event-date-behavior";
 import type { AttendeeDetailDatesEditing } from "./attendee-detail-actions";
 import { BlockHeader } from "./attendee-detail-page-blocks";
 
@@ -19,14 +23,14 @@ const dateSetKey = (ids: readonly string[]): string =>
  * Assigned-items matrix's date columns, so this sits directly above it.
  *
  * Editable in place when the viewer has `attendee.update`: chips toggle instantly
- * (optimistic local state — you can clear and re-pick, including transiently
- * selecting none), and a **debounced** save persists the settled set. We re-sync
- * to the server value only when its *content* changes (a confirmed save or
- * external edit) and no save is queued — never on a spurious re-render — so the
- * chip never flickers mid-save. A rejected save (removed date still has assigned
- * items, or an empty set on a multi-date event) reverts the selection and the
- * runner toasts why. Hidden for zero-date events; single-date events render the
- * read-only auto-selected chip (no picker).
+ * (optimistic local state — you can swap dates freely, but the last selected date
+ * can't be removed: `minSelected={1}` makes that a no-op), and a **debounced**
+ * save persists the settled set. We re-sync to the server value only when its
+ * *content* changes (a confirmed save or external edit) and no save is queued —
+ * never on a spurious re-render — so the chip never flickers mid-save. A rejected
+ * save (e.g. a removed date still has assigned items) reverts the selection and
+ * the runner toasts why. Shown only for multi-date events; single/zero-date events
+ * hide it (single-date attendance is implicit — there is nothing to edit).
  */
 export const AttendeeDetailDatesSection = ({
   dates,
@@ -65,7 +69,7 @@ export const AttendeeDetailDatesSection = ({
     if (!debouncedSave.isPending()) setLocal(serverRef.current);
   }, [serverKey, debouncedSave]);
 
-  if (dates.length === 0) return null;
+  if (!shouldShowAttendeeDateSelector(getEventDateMode(dates))) return null;
 
   const handleChange = (next: string[]) => {
     if (!canEdit) return;
@@ -92,6 +96,7 @@ export const AttendeeDetailDatesSection = ({
           dates={dates}
           value={local}
           disabled={!canEdit}
+          minSelected={1}
           onChange={handleChange}
         />
       </div>

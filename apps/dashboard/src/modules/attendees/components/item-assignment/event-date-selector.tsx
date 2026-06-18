@@ -19,14 +19,20 @@ type DateSelectorProps = {
  * - 1 date → read-only chip.
  * - 2–5 dates → chips.
  * - >5 dates → searchable grid with All / Show days / Clear and a selected count.
+ *
+ * `minSelected` caps how far the selection can shrink: with `minSelected={1}`
+ * (attendee detail) deselecting the last remaining date is a no-op and the grid's
+ * Clear control is hidden, so the attendee can never drop to zero dates.
  */
 export const EventDateSelectorMulti = ({
   dates,
   disabled,
+  minSelected = 0,
   value,
   onChange,
 }: DateSelectorProps & {
   value: readonly string[];
+  minSelected?: number | undefined;
   onChange: (next: string[]) => void;
 }) => {
   if (dates.length === 0) return null;
@@ -36,10 +42,12 @@ export const EventDateSelectorMulti = ({
     return only ? <ReadOnlyDateChip date={only} /> : null;
   }
 
-  const toggle = (id: string) =>
-    onChange(
-      value.includes(id) ? value.filter((v) => v !== id) : [...value, id],
-    );
+  const toggle = (id: string) => {
+    const isSelected = value.includes(id);
+    // Enforce the minimum: removing a date below the floor is a no-op.
+    if (isSelected && value.length <= minSelected) return;
+    onChange(isSelected ? value.filter((v) => v !== id) : [...value, id]);
+  };
 
   if (dates.length <= DATE_CHIP_MAX) {
     return (
@@ -62,6 +70,7 @@ export const EventDateSelectorMulti = ({
       dates={dates}
       disabled={disabled}
       value={value}
+      canClear={minSelected <= 0}
       onToggle={toggle}
       onSelectAll={() => onChange(dates.map((date) => date.id))}
       onSelectShowDays={() =>
@@ -77,6 +86,7 @@ const DateGrid = ({
   dates,
   disabled,
   value,
+  canClear,
   onToggle,
   onSelectAll,
   onSelectShowDays,
@@ -85,6 +95,8 @@ const DateGrid = ({
   dates: readonly EventDateOption[];
   disabled?: boolean | undefined;
   value: readonly string[];
+  /** Whether the Clear control is shown (hidden when a minimum is enforced). */
+  canClear: boolean;
   onToggle: (id: string) => void;
   onSelectAll: () => void;
   onSelectShowDays: () => void;
@@ -157,15 +169,17 @@ const DateGrid = ({
             {t("attendees.items.dateShowDays")}
           </Button>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={onClear}
-        >
-          {t("attendees.items.dateClearShort")}
-        </Button>
+        {canClear ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={onClear}
+          >
+            {t("attendees.items.dateClearShort")}
+          </Button>
+        ) : null}
         <span className="ml-auto shrink-0 text-text-3 text-xs">
           {t("attendees.items.selectedOfCount", {
             count: value.length,
