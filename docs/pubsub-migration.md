@@ -48,9 +48,9 @@ sweep claims and dispatches it.
 - The business action still succeeds (the durable row exists); the async follow-up
   is delivered by push, or — if push missed it — by the backstop within one poll
   interval. We do **not** rethrow after commit.
-- A worker deployed with **both** push (`PUBSUB_GCP_PUSH_ENABLED`) and the
-  backstops disabled processes **no** outbox rows; the worker logs a warning at
-  startup in production when push is off.
+- A worker with **both** the Pub/Sub push consumer (`PUBSUB_GCP_PUSH_ENABLED`)
+  and the durability backstops disabled processes **no** outbox rows; the worker
+  logs a warning at startup in production when push is off.
 
 ### Manual recovery (backstop disabled, or forcing an immediate replay)
 

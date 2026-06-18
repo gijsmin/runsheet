@@ -14,10 +14,11 @@ import { toWorkspaceInvitationEventGrantParent } from "./mapper";
 
 /**
  * Counts the invitation's event grants that are NOT stale — i.e. would actually
- * materialize on accept. Mirrors the frontend staleness classification (deleted
- * or archived event, deleted role) and the `materializeInvitationEventGrants`
- * skip rules, so the members-list badge reflects effective access rather than
- * the raw stored grant count. Reuses the per-request DataLoaders (the
+ * materialize on accept. Applies the staleness-relevant subset of the
+ * `materializeInvitationEventGrants` skip rules (hard-deleted event or role,
+ * soft-deleted or archived event, soft-deleted role), matching the frontend
+ * staleness classification, so the members-list badge reflects effective access
+ * rather than the raw stored grant count. Reuses the per-request DataLoaders (the
  * `eventGrants` resolver loads the same ids, so this adds no extra round-trips).
  */
 const countNonStaleEventGrants = async (

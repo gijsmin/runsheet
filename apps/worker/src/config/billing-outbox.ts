@@ -42,7 +42,7 @@ export const billingOutboxFields = {
 
 type BillingOutboxEnv = InferFields<typeof billingOutboxFields>;
 
-/** Gates billing-config validation (Stripe required in prod for the push handler); off by default under test. The poller it once gated has been removed. */
+/** Gates billing-config validation (Stripe required in prod for the push handler) and the durability backstop poller; off by default under test. */
 const isBillingOutboxEnabled = (
   env: BillingOutboxEnv,
   ctx: ConfigContext,
@@ -53,8 +53,9 @@ const isBillingOutboxEnabled = (
 /**
  * Billing action outbox config for the push handler. Requires a Stripe secret
  * key in production when enabled (the format check itself lives in the stripe
- * slice). No poller is started — rows are processed via
- * `billing.action.requested.v1`.
+ * slice). Rows are processed via the `billing.action.requested.v1` push handler,
+ * with a low-frequency durability backstop poller (gated by
+ * `BILLING_OUTBOX_BACKSTOP_ENABLED`) recovering rows a swallowed publish stranded.
  */
 export function buildBillingOutbox(
   env: BillingOutboxEnv,

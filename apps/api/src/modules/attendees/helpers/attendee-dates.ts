@@ -2,7 +2,7 @@ import type { EventDate } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 
 /** Stable event-date order: `(starts_at, name, id)` with `id` as final tie-breaker. */
-export const compareEventDates = (a: EventDate, b: EventDate): number => {
+const compareEventDates = (a: EventDate, b: EventDate): number => {
   const byStart = a.startsAt.getTime() - b.startsAt.getTime();
   if (byStart !== 0) return byStart;
   const aName = a.name ?? "";
