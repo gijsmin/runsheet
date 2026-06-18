@@ -3,9 +3,9 @@ export {
   activityActorTypeValues,
 } from "./activity";
 export {
-  type IssuedByActorType,
+  type ActorType,
   type IssueSource,
-  issuedByActorTypeValues,
+  actorTypeValues,
   issueSourceValues,
 } from "./assigned-items";
 export {

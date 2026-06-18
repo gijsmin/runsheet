@@ -7,7 +7,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { issuedByActorTypeEnum } from "./assigned-items";
+import { actorTypeEnum } from "./assigned-items";
 import { attendees } from "./attendees";
 import { eventDates } from "./event-dates";
 import { events } from "./events";
@@ -40,10 +40,10 @@ export const checkIns = pgTable(
     checkedInAt: timestamp("checked_in_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
-    checkedInByActorType: issuedByActorTypeEnum("checked_in_by_actor_type"),
+    checkedInByActorType: actorTypeEnum("checked_in_by_actor_type"),
     checkedInByActorId: uuid("checked_in_by_actor_id"),
     undoneAt: timestamp("undone_at", { withTimezone: true }),
-    undoneByActorType: issuedByActorTypeEnum("undone_by_actor_type"),
+    undoneByActorType: actorTypeEnum("undone_by_actor_type"),
     undoneByActorId: uuid("undone_by_actor_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

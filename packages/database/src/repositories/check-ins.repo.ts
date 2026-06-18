@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
-import type { IssuedByActorType } from "../enums";
+import type { ActorType } from "../enums";
 import { throwRepoInvariant } from "../errors";
 import { type CheckIn, checkIns, type NewCheckIn } from "../schema";
 import type { DbClient } from "../types";
@@ -20,7 +20,7 @@ export type CreateCheckInInput = Pick<
 
 export type UndoCheckInInput = {
   attendeeId: string;
-  undoneByActorType?: IssuedByActorType | null;
+  undoneByActorType?: ActorType | null;
   undoneByActorId?: string | null;
   undoneAt?: Date;
 };

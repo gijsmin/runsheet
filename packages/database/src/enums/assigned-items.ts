@@ -18,9 +18,5 @@ export type IssueSource = (typeof issueSourceValues)[number];
  * is stored for forward-compat with portal-download issuing. The matching
  * `*_actor_id` columns carry no FK because the actor is polymorphic.
  */
-export const issuedByActorTypeValues = [
-  "user",
-  "system",
-  "partner_contact",
-] as const;
-export type IssuedByActorType = (typeof issuedByActorTypeValues)[number];
+export const actorTypeValues = ["user", "system", "partner_contact"] as const;
+export type ActorType = (typeof actorTypeValues)[number];

@@ -10,7 +10,7 @@ import type {
   AttendeeCustomFieldValue,
   AttendeeRemark,
   CheckIn,
-  IssuedByActorType,
+  ActorType,
   ListAttendeesFilter,
   RelatedAttendee,
 } from "@runsheet/database";
@@ -143,7 +143,7 @@ export type AssignedItemParent = {
   status: AssignedItemStatus;
   issuedAt: Date | null;
   issueSource: GraphQLAssignedItemIssueSource | null;
-  issuedByActorType: IssuedByActorType | null;
+  issuedByActorType: ActorType | null;
   issuedByActorId: string | null;
   createdByUserId: string | null;
   createdAt: Date;
@@ -174,7 +174,7 @@ export type CheckInParent = {
   workspaceId: string;
   eventId: string;
   checkedInAt: Date;
-  checkedInByActorType: IssuedByActorType | null;
+  checkedInByActorType: ActorType | null;
   checkedInByActorId: string | null;
   eventDateId: string | null;
 };

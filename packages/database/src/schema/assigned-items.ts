@@ -7,8 +7,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import {
+  actorTypeValues,
   assignedItemStatusValues,
-  issuedByActorTypeValues,
   issueSourceValues,
 } from "../enums";
 import { attendees } from "./attendees";
@@ -25,10 +25,7 @@ export const assignedItemStatusEnum = pgEnum(
 
 export const issueSourceEnum = pgEnum("issue_source", issueSourceValues);
 
-export const issuedByActorTypeEnum = pgEnum(
-  "issued_by_actor_type",
-  issuedByActorTypeValues,
-);
+export const actorTypeEnum = pgEnum("actor_type", actorTypeValues);
 
 // Internal assignment creates approved rows and removes them via soft-delete.
 // The issuing columns (issued_at / issued_by_* / issue_source) are live as of
@@ -63,7 +60,7 @@ export const assignedItems = pgTable(
     // The actor is polymorphic (user/system/partner_contact) so `issued_by_actor_id`
     // carries no FK. Undo-issue clears all four back to NULL.
     issuedAt: timestamp("issued_at", { withTimezone: true }),
-    issuedByActorType: issuedByActorTypeEnum("issued_by_actor_type"),
+    issuedByActorType: actorTypeEnum("issued_by_actor_type"),
     issuedByActorId: uuid("issued_by_actor_id"),
     issueSource: issueSourceEnum("issue_source"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

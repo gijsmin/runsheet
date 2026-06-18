@@ -1,9 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import type {
-  AssignedItemStatus,
-  IssuedByActorType,
-  IssueSource,
-} from "../enums";
+import type { AssignedItemStatus, ActorType, IssueSource } from "../enums";
 import { throwRepoInvariant } from "../errors";
 import {
   type AssignedItem,
@@ -126,7 +122,7 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
    */
   issueByIds: (args: {
     ids: readonly string[];
-    issuedByActorType: IssuedByActorType;
+    issuedByActorType: ActorType;
     issuedByActorId: string | null;
     issueSource: IssueSource;
     issuedAt?: Date;
