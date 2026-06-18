@@ -1,6 +1,6 @@
-import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { AttendeeStatus } from "../../enums";
-import { type Attendee, attendees } from "../../schema";
+import { type Attendee, attendees, events } from "../../schema";
 import type { DbClient } from "../../types";
 import { encodeAttendeesCursor } from "./cursor";
 import {
@@ -14,6 +14,7 @@ import type {
   AttendeeStatusCountRow,
   AttendeesConnectionArgs,
   AttendeesConnectionPage,
+  LargestEventAttendeeCount,
   ListAttendeesFilter,
 } from "./types";
 
@@ -178,6 +179,44 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
       guestlistId: row.guestlistId,
       count: Number(row.value),
     }));
+  },
+
+  /**
+   * Active-attendee count for the workspace's largest non-archived event, for
+   * the `attendees_per_event` plan-limit usage read model. Mirrors the guestlist
+   * usage count: excludes soft-deleted attendees and archived/soft-deleted
+   * events, and breaks count ties by event name.
+   */
+  countLargestActiveForWorkspace: async (
+    workspaceId: string,
+  ): Promise<LargestEventAttendeeCount> => {
+    const [row] = await db
+      .select({
+        eventId: events.id,
+        eventName: events.name,
+        value: count(attendees.id),
+      })
+      .from(events)
+      .leftJoin(
+        attendees,
+        and(eq(attendees.eventId, events.id), isNull(attendees.deletedAt)),
+      )
+      .where(
+        and(
+          eq(events.workspaceId, workspaceId),
+          isNull(events.deletedAt),
+          ne(events.status, "archived"),
+        ),
+      )
+      .groupBy(events.id, events.name)
+      .orderBy(desc(count(attendees.id)), asc(events.name))
+      .limit(1);
+
+    return {
+      eventId: row?.eventId ?? null,
+      eventName: row?.eventName ?? null,
+      count: Number(row?.value ?? 0),
+    };
   },
 
   listByEventIds: (args: {

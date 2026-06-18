@@ -1,6 +1,7 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
+import { recomputeOverLimit } from "@/modules/billing/entitlements";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAttendeeRestored } from "../activity";
@@ -59,6 +60,10 @@ export const restoreAttendeeResolver: NonNullable<
       actorUserId: ctx.user.id,
       attendeeId: attendee.id,
     });
+    // Restoring re-adds the attendee to the active count, so recompute can
+    // re-enter the over-limit state. The idempotent no-op above returns early,
+    // so this only runs on an actual restore.
+    await recomputeOverLimit(repos, workspaceId);
     return row;
   });
 

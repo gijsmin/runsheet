@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { attendees as attendeesTable } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -5,9 +7,11 @@ import {
 } from "@test/helpers/attendee-seed";
 import { truncateAll } from "@test/helpers/db";
 import {
+  createGraphQLWorkspace,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   postGraphQL,
+  registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
@@ -96,6 +100,89 @@ describeWithTestApp(
 
       const row = await testApp.repos.attendees.findById(id);
       expect(row?.deletedAt).not.toBeNull();
+    });
+
+    it("recomputes over_limit as attendees cross the plan limit on create, delete, and restore", async () => {
+      // Isolated Free workspace whose only crossable limit is attendees-per-event
+      // (1 event, 1 guestlist — within the Free event/guestlist/user limits), so
+      // the workspace over-limit flag tracks the attendee count alone. (The shared
+      // fixture seeds 3 guestlists, which already exceeds Free's limit of 2.)
+      const owner = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(
+        testApp.app,
+        owner.auth,
+        "Attendee Limit",
+      );
+      const event = await testApp.repos.events.create({
+        workspaceId,
+        name: "Limit Event",
+        slug: `limit-${randomUUID()}`,
+        timezone: "UTC",
+        status: "active",
+        createdBy: owner.id,
+        updatedBy: owner.id,
+      });
+      await testApp.repos.eventDates.create({
+        workspaceId,
+        eventId: event.id,
+        startsAt: new Date("2026-07-01T10:00:00.000Z"),
+        endsAt: new Date("2026-07-01T18:00:00.000Z"),
+        name: "Day 1",
+      });
+      const guestlist = await testApp.repos.guestlists.create({
+        workspaceId,
+        eventId: event.id,
+        name: "Crew",
+        slug: `crew-${randomUUID()}`,
+        codePrefix: "CRW",
+        sortOrder: 0,
+      });
+      // Free attendeesPerEvent limit is 50; pre-seed exactly 50 active attendees
+      // so the boundary is reached without 50 mutation round-trips.
+      await testApp
+        .getDb()
+        .insert(attendeesTable)
+        .values(
+          Array.from({ length: 50 }, (_, i) => ({
+            workspaceId,
+            eventId: event.id,
+            guestlistId: guestlist.id,
+            displayNumber: i + 1,
+            name: `Seed ${i + 1}`,
+          })),
+        );
+      const isOverLimit = async (): Promise<boolean> =>
+        (await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId))
+          ?.overLimit ?? false;
+      const mutate = (query: string, variables: Record<string, unknown>) =>
+        postGraphQL({
+          app: testApp.app,
+          query,
+          variables,
+          headers: owner.auth,
+        });
+
+      // Create the 51st via the mutation → 51 > 50 → enters over-limit.
+      const created = await postGraphQL<{ createAttendee: { id: string } }>({
+        app: testApp.app,
+        query: CREATE,
+        variables: {
+          eventId: event.id,
+          input: { guestlistId: guestlist.id, name: "Tipping point" },
+        },
+        headers: owner.auth,
+      });
+      expectNoGraphQLErrors(created);
+      const id = created.data?.createAttendee.id ?? "";
+      expect(await isOverLimit()).toBe(true);
+
+      // Delete it → back to 50 → clears.
+      expectNoGraphQLErrors(await mutate(DELETE, { attendeeId: id }));
+      expect(await isOverLimit()).toBe(false);
+
+      // Restore it → 51 again → re-enters.
+      expectNoGraphQLErrors(await mutate(RESTORE, { attendeeId: id }));
+      expect(await isOverLimit()).toBe(true);
     });
 
     it("blocks soft-delete once the attendee has been updated (directs to Decline)", async () => {

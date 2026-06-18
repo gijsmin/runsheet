@@ -13,7 +13,7 @@
 | WP-02 | Enforce email verification at sign-in | **Verified** | 2026-06-18 | login blocks unverified (`EMAIL_NOT_VERIFIED`); `_app` route-guard bounce + resend screen; OAuth marks verified |
 | WP-03 | Password-reset timing parity | **Verified** | 2026-06-17 | dummy-argon2 on the unknown reset path |
 | WP-04 | Attendee-dates backfill + active-only date removal | **Verified** | 2026-06-17 | conflict-check + sorted metadata Verified; `0007` backfill obsolete after owner reset migrations to a fresh `0000` baseline (`db:reset`/`db:push`) — no legacy migration path remains |
-| WP-05 | Entitlement recompute + usage + AC15 logs | **Partial** | 2026-06-18 | recompute now runs on created/checkout/in-app-immediate plan paths (over_limit clears on upgrade); real attendee usage + AC15 transition logs pending |
+| WP-05 | Entitlement recompute + usage + AC15 logs | **Partial** | 2026-06-18 | recompute on all plan paths + attendee create/delete/restore; real attendee usage counting wired (hardcoded `0` dropped); AC15 transition + `limit_rejected` logs pending |
 | WP-06 | Invoice cursor opacity + webhook hardening | **Verified** | 2026-06-18 | deterministic AES-256-GCM cursor/node-id (raw `in_…` not recoverable, tamper-safe); `last_stripe_event_at` out-of-order guard (migration `0001`) |
 | WP-07 | Activity-feed cursor losslessness | **Verified** | 2026-06-17 | µs-lossless cursor (shared codec; target-feed too), first-page-only `totalCount`, auth-before-parse, actorUserIds UUID validation |
 | WP-08 | Remove `signOutOtherSessions` toggle | **Verified** | 2026-06-17 | always-revoke behavior kept; codegen run |

@@ -37,6 +37,13 @@ const fakeRepos = (args: {
         count: 0,
       }),
     },
+    attendees: {
+      countLargestActiveForWorkspace: async () => ({
+        eventId: null,
+        eventName: null,
+        count: 0,
+      }),
+    },
   }) as unknown as Repositories;
 
 describe("recomputeOverLimit", () => {

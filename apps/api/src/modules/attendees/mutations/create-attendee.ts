@@ -2,6 +2,7 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { createAttendeeInputSchema } from "@runsheet/validation";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { recomputeOverLimit } from "@/modules/billing/entitlements";
 import {
   assertEventEditable,
   assertEventExists,
@@ -100,6 +101,10 @@ export const createAttendeeResolver: NonNullable<
       attendeeId: attendee.id,
       guestlistId: guestlist.id,
     });
+
+    // Attendees are a soft (over-limit) plan limit, not a hard create block:
+    // recompute in-tx so the new count flips the workspace flag when it crosses.
+    await recomputeOverLimit(repos, event.workspaceId);
 
     return attendee;
   });

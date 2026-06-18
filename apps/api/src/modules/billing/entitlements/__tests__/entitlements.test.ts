@@ -23,6 +23,7 @@ type FakeReposOptions = {
   planKey?: PlanKey;
   activeEvents?: number;
   workspaceUsers?: number;
+  largestEventAttendees?: number;
   largestEventGuestlists?: number;
   eventGuestlists?: number;
 };
@@ -54,6 +55,13 @@ const fakeRepos = (options: FakeReposOptions = {}): Repositories =>
       }),
       countActiveForEvent: async () => options.eventGuestlists ?? 0,
     },
+    attendees: {
+      countLargestActiveForWorkspace: async () => ({
+        eventId,
+        eventName: "Test event",
+        count: options.largestEventAttendees ?? 0,
+      }),
+    },
     workspaceMemberships: {
       countActiveForBillingUsage: async () => options.workspaceUsers ?? 0,
     },
@@ -77,6 +85,20 @@ describe("billing entitlements", () => {
       { resource: "active_events", current: 2, limit: 1 },
       { resource: "workspace_users", current: 2, limit: 1 },
     ]);
+  });
+
+  it("counts the largest event's attendees toward usage and flags the violation", async () => {
+    const usage = await getWorkspaceLimitUsage(
+      fakeRepos({ planKey: "free", largestEventAttendees: 51 }),
+      workspaceId,
+    );
+
+    expect(usage.counts.largestEventAttendees).toBe(51);
+    expect(usage.violations).toContainEqual({
+      resource: "attendees_per_event",
+      current: 51,
+      limit: 50,
+    });
   });
 
   it("wraps package limit-usage errors back into the canonical ApiError", async () => {
