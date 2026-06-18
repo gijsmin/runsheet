@@ -302,6 +302,76 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     expect(resetRow?.usedAt).toBeNull();
   });
 
+  it("resetPassword rejects an identical new password and leaves the token unconsumed", async () => {
+    const { input } = await registerUser(testApp);
+    const identity =
+      await testApp.repos.authIdentities.findPasswordIdentityByEmail(
+        input.email.toLowerCase(),
+      );
+    const rawToken = "I".repeat(24);
+    const tokenHash = hashPasswordResetToken(rawToken);
+    await testApp
+      .getDb()
+      .insert(passwordResets)
+      .values({
+        userId: identity!.user.id,
+        tokenHash,
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+
+    const body = await postGraphQL<{ resetPassword: { success: boolean } }>({
+      app: testApp.app,
+      query: RESET_PASSWORD_MUTATION,
+      // Reusing the current password must be rejected before the token is spent.
+      variables: { input: { token: rawToken, newPassword: input.password } },
+    });
+
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+    const [resetRow] = await testApp
+      .getDb()
+      .select()
+      .from(passwordResets)
+      .where(eq(passwordResets.tokenHash, tokenHash));
+    expect(resetRow?.usedAt).toBeNull();
+  });
+
+  it("resetPassword rejects when the password identity is missing and rolls back the token", async () => {
+    const { input } = await registerUser(testApp);
+    const identity =
+      await testApp.repos.authIdentities.findPasswordIdentityByEmail(
+        input.email.toLowerCase(),
+      );
+    const userId = identity!.user.id;
+    const rawToken = "N".repeat(24);
+    const tokenHash = hashPasswordResetToken(rawToken);
+    await testApp
+      .getDb()
+      .insert(passwordResets)
+      .values({ userId, tokenHash, expiresAt: new Date(Date.now() + 60_000) });
+    // Remove the password identity: a valid token now points at a user with
+    // nothing to update, exercising the defensive identity guard.
+    await testApp
+      .getDb()
+      .delete(authIdentities)
+      .where(eq(authIdentities.userId, userId));
+
+    const body = await postGraphQL<{ resetPassword: { success: boolean } }>({
+      app: testApp.app,
+      query: RESET_PASSWORD_MUTATION,
+      variables: {
+        input: { token: rawToken, newPassword: "NewPassword123" },
+      },
+    });
+
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+    const [resetRow] = await testApp
+      .getDb()
+      .select()
+      .from(passwordResets)
+      .where(eq(passwordResets.tokenHash, tokenHash));
+    expect(resetRow?.usedAt).toBeNull();
+  });
+
   it("changePassword updates the password and revokes other sessions while keeping the current session", async () => {
     const { input, cookie } = await registerUser(testApp);
     await loginUser(testApp.app, input);
