@@ -175,7 +175,6 @@ export const attendees = {
   items: {
     sectionTitle: "Assigned items",
     assign: "Assign",
-    assignItem: "Assign item",
     remove: "Remove",
     more: "More",
     status: {
