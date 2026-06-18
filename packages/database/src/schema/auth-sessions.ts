@@ -30,7 +30,9 @@ export const authSessions = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("auth_sessions_refresh_token_hash_idx").on(t.refreshTokenHash),
+    uniqueIndex("auth_sessions_refresh_token_hash_unique").on(
+      t.refreshTokenHash,
+    ),
     index("auth_sessions_user_id_idx").on(t.userId),
   ],
 );

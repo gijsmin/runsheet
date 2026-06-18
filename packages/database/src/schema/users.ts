@@ -35,7 +35,7 @@ export const users = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (t) => [uniqueIndex("users_email_idx").on(t.email)],
+  (t) => [uniqueIndex("users_email_unique").on(t.email)],
 );
 
 export type User = typeof users.$inferSelect;

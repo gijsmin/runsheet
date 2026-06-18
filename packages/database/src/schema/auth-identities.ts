@@ -38,11 +38,14 @@ export const authIdentities = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("auth_identities_provider_account_idx").on(
+    uniqueIndex("auth_identities_provider_account_unique").on(
       t.provider,
       t.providerAccountId,
     ),
-    uniqueIndex("auth_identities_user_provider_idx").on(t.userId, t.provider),
+    uniqueIndex("auth_identities_user_provider_unique").on(
+      t.userId,
+      t.provider,
+    ),
     check(
       "auth_identities_password_hash_check",
       sql`${t.provider} <> 'password' OR ${t.passwordHash} IS NOT NULL`,

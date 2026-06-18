@@ -60,7 +60,7 @@ export const files = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("files_storage_identity_idx").on(
+    uniqueIndex("files_storage_identity_unique").on(
       t.storageProvider,
       t.bucket,
       t.storageKey,

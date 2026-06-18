@@ -47,7 +47,7 @@ export const workspaceMemberships = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("workspace_memberships_active_user_idx")
+    uniqueIndex("workspace_memberships_active_user_unique")
       .on(t.workspaceId, t.userId)
       .where(sql`${t.status} <> 'removed'`),
     index("workspace_memberships_workspace_status_idx").on(

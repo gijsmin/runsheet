@@ -65,7 +65,7 @@ export const partnerContacts = pgTable(
     ),
     // Backstop for the single-primary invariant: at most one active,
     // non-deleted primary contact per partner.
-    uniqueIndex("partner_contacts_one_primary")
+    uniqueIndex("partner_contacts_one_primary_unique")
       .on(t.partnerId)
       .where(
         sql`${t.isPrimary} AND ${t.deletedAt} IS NULL AND ${t.status} = 'active'`,

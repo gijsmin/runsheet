@@ -25,7 +25,7 @@ export const stripeEvents = pgTable(
     errorMessageRedacted: text("error_message_redacted"),
   },
   (t) => [
-    uniqueIndex("stripe_events_event_id_idx").on(t.stripeEventId),
+    uniqueIndex("stripe_events_event_id_unique").on(t.stripeEventId),
     index("stripe_events_status_received_idx").on(
       t.processingStatus,
       t.receivedAt,

@@ -42,7 +42,7 @@ export const workspaces = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (t) => [uniqueIndex("workspaces_slug_idx").on(t.slug)],
+  (t) => [uniqueIndex("workspaces_slug_unique").on(t.slug)],
 );
 
 export type Workspace = typeof workspaces.$inferSelect;

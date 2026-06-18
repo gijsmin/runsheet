@@ -30,8 +30,8 @@ export const emailVerifications = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("email_verifications_token_hash_idx").on(t.tokenHash),
-    uniqueIndex("email_verifications_user_active_idx")
+    uniqueIndex("email_verifications_token_hash_unique").on(t.tokenHash),
+    uniqueIndex("email_verifications_user_active_unique")
       .on(t.userId)
       .where(sql`${t.consumedAt} IS NULL AND ${t.supersededAt} IS NULL`),
     index("email_verifications_user_id_idx").on(t.userId),

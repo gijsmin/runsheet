@@ -34,7 +34,7 @@ export const oauthStates = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("oauth_states_provider_state_hash_idx").on(
+    uniqueIndex("oauth_states_provider_state_hash_unique").on(
       t.provider,
       t.stateHash,
     ),

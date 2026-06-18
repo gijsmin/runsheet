@@ -41,10 +41,10 @@ export const roles = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("roles_system_scope_key_idx")
+    uniqueIndex("roles_system_scope_key_unique")
       .on(t.scope, t.key)
       .where(sql`${t.isSystem} = true`),
-    uniqueIndex("roles_custom_workspace_scope_name_idx")
+    uniqueIndex("roles_custom_workspace_scope_name_unique")
       .on(t.workspaceId, t.scope, sql`lower(${t.name})`)
       .where(sql`${t.isSystem} = false AND ${t.deletedAt} IS NULL`),
     index("roles_workspace_scope_idx").on(t.workspaceId, t.scope),

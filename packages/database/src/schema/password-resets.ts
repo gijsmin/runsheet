@@ -28,8 +28,8 @@ export const passwordResets = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("password_resets_token_hash_idx").on(t.tokenHash),
-    uniqueIndex("password_resets_user_active_idx")
+    uniqueIndex("password_resets_token_hash_unique").on(t.tokenHash),
+    uniqueIndex("password_resets_user_active_unique")
       .on(t.userId)
       .where(sql`${t.consumedAt} IS NULL AND ${t.supersededAt} IS NULL`),
     index("password_resets_user_id_idx").on(t.userId),

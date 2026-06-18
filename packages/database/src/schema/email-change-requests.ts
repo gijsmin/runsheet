@@ -33,11 +33,11 @@ export const emailChangeRequests = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("email_change_requests_token_hash_idx").on(t.tokenHash),
-    uniqueIndex("email_change_requests_cancel_token_hash_idx").on(
+    uniqueIndex("email_change_requests_token_hash_unique").on(t.tokenHash),
+    uniqueIndex("email_change_requests_cancel_token_hash_unique").on(
       t.cancelTokenHash,
     ),
-    uniqueIndex("email_change_requests_user_active_idx")
+    uniqueIndex("email_change_requests_user_active_unique")
       .on(t.userId)
       .where(
         sql`${t.consumedAt} IS NULL AND ${t.cancelledAt} IS NULL AND ${t.supersededAt} IS NULL`,

@@ -46,7 +46,7 @@ export const eventMemberships = pgTable(
       columns: [t.workspaceMembershipId],
       foreignColumns: [workspaceMemberships.id],
     }).onDelete("cascade"),
-    uniqueIndex("event_memberships_membership_event_role_idx").on(
+    uniqueIndex("event_memberships_membership_event_role_unique").on(
       t.workspaceMembershipId,
       t.eventId,
       t.roleId,

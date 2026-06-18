@@ -54,7 +54,7 @@ export const workspaceInvitations = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("workspace_invitations_token_hash_idx").on(t.tokenHash),
+    uniqueIndex("workspace_invitations_token_hash_unique").on(t.tokenHash),
     index("workspace_invitations_workspace_email_idx").on(
       t.workspaceId,
       t.email,

@@ -63,13 +63,13 @@ export const workspaceBilling = pgTable(
       .notNull(),
   },
   (t) => [
-    uniqueIndex("workspace_billing_stripe_customer_idx")
+    uniqueIndex("workspace_billing_stripe_customer_unique")
       .on(t.stripeCustomerId)
       .where(sql`${t.stripeCustomerId} IS NOT NULL`),
-    uniqueIndex("workspace_billing_stripe_subscription_idx")
+    uniqueIndex("workspace_billing_stripe_subscription_unique")
       .on(t.stripeSubscriptionId)
       .where(sql`${t.stripeSubscriptionId} IS NOT NULL`),
-    uniqueIndex("workspace_billing_stripe_schedule_idx")
+    uniqueIndex("workspace_billing_stripe_schedule_unique")
       .on(t.stripeSubscriptionScheduleId)
       .where(sql`${t.stripeSubscriptionScheduleId} IS NOT NULL`),
     check(

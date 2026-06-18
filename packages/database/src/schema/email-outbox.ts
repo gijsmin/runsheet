@@ -88,7 +88,7 @@ export const emailOutbox = pgTable(
     index("email_outbox_locked_idx")
       .on(t.lockedAt)
       .where(sql`${t.status} = 'processing'`),
-    uniqueIndex("email_outbox_dedupe_idx")
+    uniqueIndex("email_outbox_dedupe_unique")
       .on(t.dedupeKey)
       .where(sql`${t.dedupeKey} IS NOT NULL`),
     index("email_outbox_body_purge_idx")
