@@ -15,6 +15,8 @@ export { SeededAvatar } from "../../packages/ui/src/components/data-display/seed
 export { StatusBadge } from "../../packages/ui/src/components/data-display/status-badge";
 export { StatusCircle } from "../../packages/ui/src/components/data-display/status-circle";
 export { Stepper } from "../../packages/ui/src/components/data-display/stepper";
+export { TabCountBadge } from "../../packages/ui/src/components/data-display/tab-count-badge";
+export { TabNav } from "../../packages/ui/src/components/data-display/tab-nav";
 export { AlertMessage } from "../../packages/ui/src/components/feedback/alert-message";
 export { ConfirmDialog } from "../../packages/ui/src/components/feedback/confirm-dialog";
 export { EmptyStateCard } from "../../packages/ui/src/components/feedback/empty-state-card";
@@ -26,6 +28,10 @@ export {
 } from "../../packages/ui/src/components/forms/colorpicker";
 export { DatePicker } from "../../packages/ui/src/components/forms/datepicker";
 export { QuantityStepper } from "../../packages/ui/src/components/forms/quantity-stepper";
+export { InlineEditableSelect } from "../../packages/ui/src/components/forms/inline-editable-select";
+export { InlineEditableText } from "../../packages/ui/src/components/forms/inline-editable-text";
+export { InlineEditableValue } from "../../packages/ui/src/components/forms/inline-editable-value";
+export { SegmentedControl } from "../../packages/ui/src/components/forms/segmented-control";
 export { AppShell } from "../../packages/ui/src/components/layout/app-shell";
 export {
   AuthCard,

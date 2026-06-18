@@ -1,0 +1,284 @@
+import type {
+  CSSProperties,
+  InputHTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+} from "react";
+import { useId, useRef } from "react";
+import {
+  getInlineEditBlurAction,
+  getInlineEditKeyAction,
+  type InlineEditBlurBehavior,
+  inlineTextValueEquals,
+} from "../../lib/inline-edit";
+import { cn } from "../../lib/utils";
+import { Input } from "../ui/input";
+import { Spinner } from "../ui/spinner";
+import { Textarea } from "../ui/textarea";
+import { InlineEditTrigger } from "./inline-edit-trigger";
+import type { InlineValidator } from "./inline-edit-types";
+import { InlineError } from "./inline-edit-shell";
+import { useInlineEdit } from "./use-inline-edit";
+
+export type InlineEditableValueProps<TValue = string | null> = {
+  /** Raw text used to seed the edit control; `null`/empty renders the placeholder. */
+  value: string | null;
+  /** Normalized stored value for no-op comparison. Defaults to `value`. */
+  storedValue?: TValue | undefined;
+  equals?: ((next: TValue, stored: TValue) => boolean) | undefined;
+  display?: ReactNode | undefined;
+  placeholder: ReactNode;
+  ariaLabel: string;
+  readOnly?: boolean | undefined;
+  disabled?: boolean | undefined;
+  type?: string | undefined;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
+  autoComplete?:
+    | InputHTMLAttributes<HTMLInputElement>["autoComplete"]
+    | undefined;
+  maxLength?: number | undefined;
+  multiline?: boolean | undefined;
+  blurBehavior?: InlineEditBlurBehavior | undefined;
+  className?: string | undefined;
+  previewClassName?: string | undefined;
+  inputClassName?: string | undefined;
+  editControlClassName?: string | undefined;
+  errorClassName?: string | undefined;
+  /**
+   * Size the edit control to its content (via CSS `field-sizing`) instead of
+   * filling its container, so it grows and shrinks as the user types — floored
+   * by `minWidth` and capped by the container width. Useful for title/header
+   * edits where the value should hug its text and surrounding badges stay put.
+   */
+  matchPreviewWidth?: boolean | undefined;
+  /** Minimum visual width shared by the read preview and edit control. */
+  minWidth?: CSSProperties["minWidth"] | undefined;
+  /** Defaults to truncating read text; header values can opt out and wrap. */
+  previewTruncate?: boolean | undefined;
+  /** Defaults to returning keyboard users to the read trigger after Enter/Escape. */
+  refocusOnKeyboardExit?: boolean | undefined;
+  /** Accessible label for the saving spinner. Defaults to "Saving". */
+  pendingLabel?: ReactNode | undefined;
+  /** Inline error shown when `commit` rejects. Defaults to a generic message. */
+  commitErrorMessage?: string | undefined;
+  mapCommitError?: ((error: unknown) => string | undefined) | undefined;
+  validate: InlineValidator<string, TValue>;
+  commit: (value: TValue) => Promise<unknown>;
+  onCommitError?: ((error: unknown, message: string) => void) | undefined;
+};
+
+const InlineSavingSpinner = ({
+  label,
+  multiline,
+}: {
+  label: string;
+  multiline: boolean;
+}) => (
+  <Spinner
+    aria-label={label}
+    className={cn(
+      "pointer-events-none absolute right-2 size-3.5 text-text-3",
+      multiline ? "top-2.5" : "-translate-y-1/2 top-1/2",
+    )}
+  />
+);
+
+/**
+ * Compact inline-edit primitive for titles and property values. It owns only the
+ * read/edit lifecycle; callers provide layout, labels, validation, and saving.
+ * Copy-as-prop: labels and error messages are props, not i18n keys.
+ */
+export const InlineEditableValue = <TValue = string | null>({
+  value,
+  storedValue,
+  equals,
+  display,
+  placeholder,
+  ariaLabel,
+  readOnly,
+  disabled,
+  type = "text",
+  inputMode,
+  autoComplete,
+  maxLength,
+  multiline,
+  blurBehavior = "save",
+  className,
+  previewClassName,
+  inputClassName,
+  editControlClassName,
+  errorClassName,
+  matchPreviewWidth = false,
+  minWidth,
+  previewTruncate = true,
+  refocusOnKeyboardExit = true,
+  pendingLabel,
+  commitErrorMessage = "Couldn't save. Please try again.",
+  mapCommitError,
+  validate,
+  commit,
+  onCommitError,
+}: InlineEditableValueProps<TValue>) => {
+  const controlId = useId();
+  const errorId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const baseline = (storedValue ?? value ?? "") as TValue;
+  const {
+    state,
+    beginEdit,
+    cancel,
+    change,
+    commitNow,
+    pending,
+    requestRefocus,
+  } = useInlineEdit<string, TValue>({
+    value: baseline,
+    triggerRef,
+    toDraft: () => value ?? "",
+    validate,
+    equals:
+      equals ??
+      ((next, base) =>
+        inlineTextValueEquals(next as string | null, base as string | null)),
+    commit,
+    commitErrorMessage,
+    mapCommitError,
+    onCommitError,
+  });
+
+  const settle = (action: "save" | "cancel" | "none") => {
+    if (action === "save") {
+      if (refocusOnKeyboardExit) requestRefocus();
+      commitNow(state.draft);
+    } else if (action === "cancel") {
+      if (refocusOnKeyboardExit) requestRefocus();
+      cancel();
+    }
+  };
+
+  const onKeyDown = (
+    event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const action = getInlineEditKeyAction({
+      key: event.key,
+      multiline: multiline === true,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+    });
+    if (action !== "none") {
+      event.preventDefault();
+      settle(action);
+    }
+  };
+
+  const onBlur = () => settle(getInlineEditBlurAction(blurBehavior));
+  const readContent = value ? (display ?? value) : placeholder;
+  const widthStyle: CSSProperties | undefined = minWidth
+    ? { minWidth }
+    : undefined;
+  // When matching the preview footprint, size the control to its content via CSS
+  // `field-sizing` so it grows/shrinks while typing — floored by `minWidth`.
+  const autoSizeInputClass = matchPreviewWidth
+    ? "field-sizing-content w-auto max-w-full"
+    : undefined;
+  const pendingAriaLabel =
+    typeof pendingLabel === "string" ? pendingLabel : "Saving";
+  const editControlClass = cn(
+    "relative flex min-w-0",
+    matchPreviewWidth ? "inline-flex max-w-full" : "w-full",
+    editControlClassName,
+  );
+
+  if (readOnly) {
+    return (
+      <span
+        className={cn(
+          value ? "text-inherit" : "text-text-3",
+          className,
+          previewClassName,
+        )}
+      >
+        {readContent}
+      </span>
+    );
+  }
+
+  return (
+    <span className={cn("flex min-w-0 flex-col items-start", className)}>
+      {state.mode === "read" ? (
+        <InlineEditTrigger
+          ref={triggerRef}
+          ariaLabel={ariaLabel}
+          disabled={disabled}
+          onClick={beginEdit}
+          className={cn(!value && "text-text-3", previewClassName)}
+          style={widthStyle}
+          truncate={previewTruncate}
+        >
+          {readContent}
+        </InlineEditTrigger>
+      ) : multiline ? (
+        <span className={editControlClass} style={widthStyle}>
+          <Textarea
+            id={controlId}
+            rows={3}
+            autoFocus
+            aria-label={ariaLabel}
+            aria-invalid={state.error !== null}
+            aria-describedby={state.error !== null ? errorId : undefined}
+            disabled={pending || disabled}
+            value={state.draft}
+            className={cn(
+              inputClassName,
+              autoSizeInputClass,
+              pending && "pr-7",
+            )}
+            style={widthStyle}
+            onChange={(event) => change(event.currentTarget.value)}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+          />
+          {pending ? (
+            <InlineSavingSpinner label={pendingAriaLabel} multiline />
+          ) : null}
+        </span>
+      ) : (
+        <span className={editControlClass} style={widthStyle}>
+          <Input
+            id={controlId}
+            size="sm"
+            autoFocus
+            type={type}
+            inputMode={inputMode}
+            autoComplete={autoComplete}
+            maxLength={maxLength}
+            aria-label={ariaLabel}
+            aria-invalid={state.error !== null}
+            aria-describedby={state.error !== null ? errorId : undefined}
+            disabled={pending || disabled}
+            value={state.draft}
+            className={cn(
+              inputClassName,
+              autoSizeInputClass,
+              pending && "pr-7",
+            )}
+            style={widthStyle}
+            onChange={(event) => change(event.currentTarget.value)}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+          />
+          {pending ? (
+            <InlineSavingSpinner label={pendingAriaLabel} multiline={false} />
+          ) : null}
+        </span>
+      )}
+      {state.error ? (
+        <InlineError
+          id={errorId}
+          message={state.error}
+          className={errorClassName}
+        />
+      ) : null}
+    </span>
+  );
+};

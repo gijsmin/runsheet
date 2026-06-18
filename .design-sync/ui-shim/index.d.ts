@@ -23,6 +23,11 @@ export {
   type StepperStep,
   type StepperStepState,
 } from "./d/components/data-display/stepper";
+export {
+  TabCountBadge,
+  type TabCountBadgeTone,
+} from "./d/components/data-display/tab-count-badge";
+export { TabNav, type TabNavItem } from "./d/components/data-display/tab-nav";
 export { AlertMessage } from "./d/components/feedback/alert-message";
 export { ConfirmDialog } from "./d/components/feedback/confirm-dialog";
 export { EmptyStateCard } from "./d/components/feedback/empty-state-card";
@@ -38,6 +43,17 @@ export {
   type DatePickerSingleProps,
 } from "./d/components/forms/datepicker";
 export { QuantityStepper } from "./d/components/forms/quantity-stepper";
+export { InlineEditableSelect } from "./d/components/forms/inline-editable-select";
+export { type InlineValidator } from "./d/components/forms/inline-edit-types";
+export { InlineEditableText } from "./d/components/forms/inline-editable-text";
+export {
+  InlineEditableValue,
+  type InlineEditableValueProps,
+} from "./d/components/forms/inline-editable-value";
+export {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "./d/components/forms/segmented-control";
 export { AppShell } from "./d/components/layout/app-shell";
 export {
   AuthCard,

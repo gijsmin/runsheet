@@ -10,7 +10,8 @@
   "titleMap": {
     "WorkspaceTopbar": "WorkspacePaneTopbar",
     "DataTableGrouping": "DataTable",
-    "DataTableVirtualization": "DataTable"
+    "DataTableVirtualization": "DataTable",
+    "DataTableDesigned": "DataTable"
   },
   "storyImports": {
     "shim": ["/packages/ui/src/components/", "/packages/ui/src/data-table/"]

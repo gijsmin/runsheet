@@ -34,6 +34,26 @@ Scope:
   preview shows the initial 2; component renders correctly). No overrides needed
   (none portal). `ReorderableList` dragging state uses `border-border-3
   bg-surface-2`, NOT a shadow (v2.5 §12).
+- **Expansion 5 (2026-06-18):** the reused inline-edit + tab/segment layer, plus
+  a "designed" DataTable view. Six NEW components: `InlineEditableText`,
+  `InlineEditableSelect`, `InlineEditableValue` (`forms/`, copy-as-prop ports of
+  the dashboard `components/inline-edit` family — i18n keys and `@/lib/app-error`
+  stripped: the validator returns a ready `error` MESSAGE not a key, commit
+  failures map via `mapCommitError`/`commitErrorMessage`, `editLabel`/`savingLabel`
+  are props; the pure state machine lives at `packages/ui/src/lib/inline-edit.ts`
+  + `inline-edit-display.ts`, the hook at `components/forms/use-inline-edit.ts`,
+  shared shell at `components/forms/inline-edit-shell.tsx`+`inline-edit-trigger.tsx`),
+  `SegmentedControl` (`forms/`, exclusive toggle), `TabCountBadge` + `TabNav`
+  (`data-display/`, icon-led tabs w/ counts + orientation). Total: **58
+  components**. NO new component for the data table — instead a NEW story
+  `data-table/data-table-designed.stories.tsx` (`DataTableDesigned` → titleMap →
+  `DataTable`) composes the primitive's Toolbar/SearchInput/Tabs/ActiveFilters/
+  FilterChip + a checkbox column + grouped selectable rows into the real attendee
+  table; DataTable was re-graded (8 stories, `--max-stories` raised to capture it).
+  Play-driven `close` grades: InlineEditableText/Default, InlineEditableValue/Title,
+  SegmentedControl/Default (the play mutates state → storybook captures the
+  post-interaction render; the component is correct). Ports are COPIES — the app
+  keeps its i18n-coupled inline-edit; app call sites untouched.
 - **NOT synced — the real app shell** (`apps/dashboard` `SidebarNav`,
   `WorkspaceSwitcher`, `DashboardTopbar`): investigated and rejected. They need a
   live `RouterContextProvider` + `UrqlProvider` + `WorkspaceProvider` + i18n (the
