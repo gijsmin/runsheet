@@ -11,6 +11,7 @@ type PermissionCategory =
   | "events"
   | "guestlists"
   | "items"
+  | "checkin"
   | "attendees"
   | "partners"
   | "activity";
@@ -32,7 +33,7 @@ const entry = <TKey extends string>(
   readonly category: PermissionCategory;
 } => ({ key, label: key, description: "", category });
 
-// Order matches spec §Permission catalog (workspace, billing, members, roles, events, guestlists, items, attendees, partners, activity).
+// Order matches spec §Permission catalog (workspace, billing, members, roles, events, guestlists, items, checkin, attendees, partners, activity).
 export const PERMISSION_CATALOG = [
   // Workspace (5)
   entry("workspace.view", "workspace"),
@@ -77,8 +78,9 @@ export const PERMISSION_CATALOG = [
   entry("guestlist.reorder", "guestlists"),
   entry("guestlist.custom_fields.view", "guestlists"),
   entry("guestlist.custom_fields.manage", "guestlists"),
-  // Items (8) — item.assign gates internal assign/remove; item.approve gates the
-  // assigned-item approval lifecycle (approve/decline/revoke/restore).
+  // Items (9) — item.assign gates internal assign/remove; item.approve gates the
+  // assigned-item approval lifecycle (approve/decline/revoke/restore); item.issue
+  // gates issuing + undo-issuing (0035).
   entry("item.view", "items"),
   entry("item.create", "items"),
   entry("item.update", "items"),
@@ -87,6 +89,11 @@ export const PERMISSION_CATALOG = [
   entry("item.reorder", "items"),
   entry("item.assign", "items"),
   entry("item.approve", "items"),
+  entry("item.issue", "items"),
+  // Checkin (3) — event-scoped (0035), from docs/domains/check-in.md §Suggested Check-in Permissions
+  entry("checkin.view", "checkin"),
+  entry("checkin.perform", "checkin"),
+  entry("checkin.undo", "checkin"),
   // Attendees (13) — event-scoped, verbatim from docs/domains/attendees.md §Permissions (0029)
   entry("attendee.view", "attendees"),
   entry("attendee.create", "attendees"),
