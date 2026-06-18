@@ -100,12 +100,14 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
         forbidden,
       );
     }
-    // Approval-lifecycle mutations exist; the order-request flow does not. The
-    // issuing mutations are asserted positively once they ship (mutation commit).
+    // Approval-lifecycle + 0035 issuing/check-in mutations exist; the
+    // order-request (`requestItem`) flow remains out of scope.
     expect(sdl).toMatch(
       /approveAssignedItems|declineAssignedItems|revokeAssignedItems|restoreAssignedItems/,
     );
-    expect(sdl).not.toMatch(/requestItem|issueAssignedItem/);
+    expect(sdl).toMatch(/issueAssignedItem/);
+    expect(sdl).toMatch(/checkInAttendee/);
+    expect(sdl).not.toMatch(/requestItem/);
   });
 
   it("CreateAttendeeInput / UpdateAttendeeInput accept no source/status/order fields", () => {

@@ -12,6 +12,8 @@ export {
   attendeeNameSchema,
   attendeeRelationTypeKeys,
   attendeeRemarkBodySchema,
+  type CheckInAttendeeInput,
+  checkInAttendeeInputSchema,
   type CreateAttendeeInput,
   type CreateAttendeeRemarkInput,
   createAttendeeInputSchema,

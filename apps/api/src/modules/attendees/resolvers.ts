@@ -17,18 +17,24 @@ import { approveAssignedItemsResolver } from "./mutations/approve-assigned-items
 import { approveAttendeeResolver } from "./mutations/approve-attendee";
 import { assignItemResolver } from "./mutations/assign-item";
 import { changeAttendeeGuestlistResolver } from "./mutations/change-attendee-guestlist";
+import { checkInAttendeeResolver } from "./mutations/check-in-attendee";
 import { createAttendeeResolver } from "./mutations/create-attendee";
 import { createAttendeeRemarkResolver } from "./mutations/create-attendee-remark";
 import { declineAssignedItemsResolver } from "./mutations/decline-assigned-items";
 import { declineAttendeeResolver } from "./mutations/decline-attendee";
 import { deleteAttendeeResolver } from "./mutations/delete-attendee";
 import { deleteAttendeeRemarkResolver } from "./mutations/delete-attendee-remark";
+import { issueAssignedItemResolver } from "./mutations/issue-assigned-item";
+import { issueAssignedItemsResolver } from "./mutations/issue-assigned-items";
 import { removeAssignedItemResolver } from "./mutations/remove-assigned-item";
 import { removeRelatedAttendeeResolver } from "./mutations/remove-related-attendee";
 import { restoreAssignedItemsResolver } from "./mutations/restore-assigned-items";
 import { restoreAttendeeResolver } from "./mutations/restore-attendee";
 import { revokeAssignedItemsResolver } from "./mutations/revoke-assigned-items";
 import { setAttendeeCustomFieldValuesResolver } from "./mutations/set-attendee-custom-field-values";
+import { undoAttendeeCheckInResolver } from "./mutations/undo-attendee-check-in";
+import { undoIssueAssignedItemResolver } from "./mutations/undo-issue-assigned-item";
+import { undoIssueAssignedItemsResolver } from "./mutations/undo-issue-assigned-items";
 import { updateAttendeeResolver } from "./mutations/update-attendee";
 import { updateAttendeeRemarkResolver } from "./mutations/update-attendee-remark";
 import { attendeeResolver } from "./queries/attendee";
@@ -59,7 +65,13 @@ type AttendeeMutationKey =
   | "approveAssignedItems"
   | "declineAssignedItems"
   | "revokeAssignedItems"
-  | "restoreAssignedItems";
+  | "restoreAssignedItems"
+  | "checkInAttendee"
+  | "undoAttendeeCheckIn"
+  | "issueAssignedItem"
+  | "issueAssignedItems"
+  | "undoIssueAssignedItem"
+  | "undoIssueAssignedItems";
 
 type AttendeeTypeKey =
   | "Attendee"
@@ -96,6 +108,12 @@ export const attendeeMutationResolvers = {
   declineAssignedItems: declineAssignedItemsResolver,
   revokeAssignedItems: revokeAssignedItemsResolver,
   restoreAssignedItems: restoreAssignedItemsResolver,
+  checkInAttendee: checkInAttendeeResolver,
+  undoAttendeeCheckIn: undoAttendeeCheckInResolver,
+  issueAssignedItem: issueAssignedItemResolver,
+  issueAssignedItems: issueAssignedItemsResolver,
+  undoIssueAssignedItem: undoIssueAssignedItemResolver,
+  undoIssueAssignedItems: undoIssueAssignedItemsResolver,
 } satisfies Pick<MutationResolvers, AttendeeMutationKey>;
 
 export const attendeeTypeResolvers = {

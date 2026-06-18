@@ -299,6 +299,14 @@ export type CheckIn = {
   id: Scalars['ID']['output'];
 };
 
+export type CheckInAttendeeInput = {
+  /**
+   * Optional event date this check-in is recorded against. When given, it must be
+   * an event date of the attendee's own event.
+   */
+  eventDateId?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export type CheckoutSessionPayload = {
   __typename?: 'CheckoutSessionPayload';
   checkoutUrl: Scalars['String']['output'];
@@ -896,6 +904,7 @@ export type Mutation = {
   changeAttendeeGuestlist: Attendee;
   changePassword: SuccessResponse;
   changeWorkspaceSubscriptionPlan: WorkspaceBilling;
+  checkInAttendee: Attendee;
   completeFileUpload: File;
   /**
    * Completes an email change. Public (token-proven). Revokes all sessions and
@@ -926,6 +935,8 @@ export type Mutation = {
   disconnectGoogleIdentity: User;
   grantEventMembership: EventMembership;
   inviteWorkspaceMember: InviteWorkspaceMemberPayload;
+  issueAssignedItem: Attendee;
+  issueAssignedItems: Attendee;
   leaveWorkspace: SuccessResponse;
   login: SuccessResponse;
   logout: SuccessResponse;
@@ -970,6 +981,9 @@ export type Mutation = {
   setWorkspaceLogo: Workspace;
   startWorkspaceCheckout: CheckoutSessionPayload;
   transferWorkspaceOwnership: TransferWorkspaceOwnershipPayload;
+  undoAttendeeCheckIn: Attendee;
+  undoIssueAssignedItem: Attendee;
+  undoIssueAssignedItems: Attendee;
   updateAttendee: Attendee;
   updateAttendeeRemark: Attendee;
   updateCustomField: CustomField;
@@ -1077,6 +1091,12 @@ export type MutationChangeWorkspaceSubscriptionPlanArgs = {
   interval: BillingInterval;
   planKey: PlanKey;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationCheckInAttendeeArgs = {
+  attendeeId: Scalars['ID']['input'];
+  input: CheckInAttendeeInput;
 };
 
 
@@ -1209,6 +1229,16 @@ export type MutationGrantEventMembershipArgs = {
 export type MutationInviteWorkspaceMemberArgs = {
   input: InviteWorkspaceMemberInput;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationIssueAssignedItemArgs = {
+  assignedItemId: Scalars['ID']['input'];
+};
+
+
+export type MutationIssueAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
 };
 
 
@@ -1400,6 +1430,21 @@ export type MutationTransferWorkspaceOwnershipArgs = {
   demoteCallerToRoleId: Scalars['ID']['input'];
   targetMembershipId: Scalars['ID']['input'];
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationUndoAttendeeCheckInArgs = {
+  attendeeId: Scalars['ID']['input'];
+};
+
+
+export type MutationUndoIssueAssignedItemArgs = {
+  assignedItemId: Scalars['ID']['input'];
+};
+
+
+export type MutationUndoIssueAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
 };
 
 
@@ -2453,6 +2498,7 @@ export type ResolversTypes = {
   CancelEmailChangePayload: ResolverTypeWrapper<Omit<CancelEmailChangePayload, 'user'> & { user: ResolversTypes['User'] }>;
   ChangePasswordInput: ChangePasswordInput;
   CheckIn: ResolverTypeWrapper<CheckInParent>;
+  CheckInAttendeeInput: CheckInAttendeeInput;
   CheckoutSessionPayload: ResolverTypeWrapper<CheckoutSessionPayload>;
   ConfirmEmailChangePayload: ResolverTypeWrapper<Omit<ConfirmEmailChangePayload, 'user'> & { user: ResolversTypes['User'] }>;
   CreateAttendeeInput: CreateAttendeeInput;
@@ -2624,6 +2670,7 @@ export type ResolversParentTypes = {
   CancelEmailChangePayload: Omit<CancelEmailChangePayload, 'user'> & { user: ResolversParentTypes['User'] };
   ChangePasswordInput: ChangePasswordInput;
   CheckIn: CheckInParent;
+  CheckInAttendeeInput: CheckInAttendeeInput;
   CheckoutSessionPayload: CheckoutSessionPayload;
   ConfirmEmailChangePayload: Omit<ConfirmEmailChangePayload, 'user'> & { user: ResolversParentTypes['User'] };
   CreateAttendeeInput: CreateAttendeeInput;
@@ -3134,6 +3181,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   changeAttendeeGuestlist?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationChangeAttendeeGuestlistArgs, 'attendeeId' | 'guestlistId'>>;
   changePassword?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationChangePasswordArgs, 'input'>>;
   changeWorkspaceSubscriptionPlan?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<MutationChangeWorkspaceSubscriptionPlanArgs, 'interval' | 'planKey' | 'workspaceId'>>;
+  checkInAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationCheckInAttendeeArgs, 'attendeeId' | 'input'>>;
   completeFileUpload?: Resolver<ResolversTypes['File'], ParentType, ContextType, RequireFields<MutationCompleteFileUploadArgs, 'fileId'>>;
   confirmEmailChange?: Resolver<ResolversTypes['ConfirmEmailChangePayload'], ParentType, ContextType, RequireFields<MutationConfirmEmailChangeArgs, 'token'>>;
   createAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationCreateAttendeeArgs, 'eventId' | 'input'>>;
@@ -3159,6 +3207,8 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   disconnectGoogleIdentity?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
   grantEventMembership?: Resolver<ResolversTypes['EventMembership'], ParentType, ContextType, RequireFields<MutationGrantEventMembershipArgs, 'input'>>;
   inviteWorkspaceMember?: Resolver<ResolversTypes['InviteWorkspaceMemberPayload'], ParentType, ContextType, RequireFields<MutationInviteWorkspaceMemberArgs, 'input' | 'workspaceId'>>;
+  issueAssignedItem?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationIssueAssignedItemArgs, 'assignedItemId'>>;
+  issueAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationIssueAssignedItemsArgs, 'assignedItemIds'>>;
   leaveWorkspace?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationLeaveWorkspaceArgs, 'workspaceId'>>;
   login?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'input'>>;
   logout?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
@@ -3198,6 +3248,9 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   setWorkspaceLogo?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType, RequireFields<MutationSetWorkspaceLogoArgs, 'workspaceId'>>;
   startWorkspaceCheckout?: Resolver<ResolversTypes['CheckoutSessionPayload'], ParentType, ContextType, RequireFields<MutationStartWorkspaceCheckoutArgs, 'interval' | 'planKey' | 'workspaceId'>>;
   transferWorkspaceOwnership?: Resolver<ResolversTypes['TransferWorkspaceOwnershipPayload'], ParentType, ContextType, RequireFields<MutationTransferWorkspaceOwnershipArgs, 'demoteCallerToRoleId' | 'targetMembershipId' | 'workspaceId'>>;
+  undoAttendeeCheckIn?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUndoAttendeeCheckInArgs, 'attendeeId'>>;
+  undoIssueAssignedItem?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUndoIssueAssignedItemArgs, 'assignedItemId'>>;
+  undoIssueAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUndoIssueAssignedItemsArgs, 'assignedItemIds'>>;
   updateAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUpdateAttendeeArgs, 'attendeeId' | 'input'>>;
   updateAttendeeRemark?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUpdateAttendeeRemarkArgs, 'input' | 'remarkId'>>;
   updateCustomField?: Resolver<ResolversTypes['CustomField'], ParentType, ContextType, RequireFields<MutationUpdateCustomFieldArgs, 'customFieldId' | 'input'>>;

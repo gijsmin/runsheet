@@ -271,6 +271,14 @@ type CheckIn {
   id: ID!
 }
 
+input CheckInAttendeeInput {
+  """
+  Optional event date this check-in is recorded against. When given, it must be
+  an event date of the attendee's own event.
+  """
+  eventDateId: ID
+}
+
 type CheckoutSessionPayload {
   checkoutUrl: String!
 }
@@ -847,6 +855,7 @@ type Mutation {
   changeAttendeeGuestlist(attendeeId: ID!, guestlistId: ID!): Attendee!
   changePassword(input: ChangePasswordInput!): SuccessResponse!
   changeWorkspaceSubscriptionPlan(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): WorkspaceBilling!
+  checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!
   completeFileUpload(fileId: ID!): File!
 
   """
@@ -878,6 +887,8 @@ type Mutation {
   disconnectGoogleIdentity: User!
   grantEventMembership(input: GrantEventMembershipInput!): EventMembership!
   inviteWorkspaceMember(input: InviteWorkspaceMemberInput!, workspaceId: ID!): InviteWorkspaceMemberPayload!
+  issueAssignedItem(assignedItemId: ID!): Attendee!
+  issueAssignedItems(assignedItemIds: [ID!]!): Attendee!
   leaveWorkspace(workspaceId: ID!): SuccessResponse!
   login(input: LoginInput!): SuccessResponse!
   logout: SuccessResponse!
@@ -923,6 +934,9 @@ type Mutation {
   setWorkspaceLogo(fileId: ID, workspaceId: ID!): Workspace!
   startWorkspaceCheckout(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): CheckoutSessionPayload!
   transferWorkspaceOwnership(demoteCallerToRoleId: ID!, targetMembershipId: ID!, workspaceId: ID!): TransferWorkspaceOwnershipPayload!
+  undoAttendeeCheckIn(attendeeId: ID!): Attendee!
+  undoIssueAssignedItem(assignedItemId: ID!): Attendee!
+  undoIssueAssignedItems(assignedItemIds: [ID!]!): Attendee!
   updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
   updateAttendeeRemark(input: UpdateAttendeeRemarkInput!, remarkId: ID!): Attendee!
   updateCustomField(customFieldId: ID!, input: UpdateCustomFieldInput!): CustomField!

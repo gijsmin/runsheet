@@ -225,6 +225,14 @@ input AssignItemInput {
   approvalIntent: AssignItemApprovalIntent
 }
 
+input CheckInAttendeeInput {
+  """
+  Optional event date this check-in is recorded against. When given, it must be
+  an event date of the attendee's own event.
+  """
+  eventDateId: ID
+}
+
 extend type Event {
   attendees(filter: AttendeesFilter, first: Int, after: String): AttendeeConnection!
 }
@@ -255,4 +263,10 @@ extend type Mutation {
   declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
   revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
   restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!
+  undoAttendeeCheckIn(attendeeId: ID!): Attendee!
+  issueAssignedItem(assignedItemId: ID!): Attendee!
+  issueAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  undoIssueAssignedItem(assignedItemId: ID!): Attendee!
+  undoIssueAssignedItems(assignedItemIds: [ID!]!): Attendee!
 }
