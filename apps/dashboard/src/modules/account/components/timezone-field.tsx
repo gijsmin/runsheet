@@ -9,6 +9,7 @@ import {
 } from "@runsheet/ui/components/ui/combobox";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldLabel,
 } from "@runsheet/ui/components/ui/field";
@@ -33,6 +34,7 @@ export const TimezoneField = ({ form }: TimezoneFieldProps) => {
   const t = useTranslation();
   const inputId = useId();
   const errorId = `${inputId}-error`;
+  const helpId = `${inputId}-help`;
   const options = useMemo(() => getTimezoneOptions(), []);
 
   return (
@@ -57,7 +59,12 @@ export const TimezoneField = ({ form }: TimezoneFieldProps) => {
               showClear
               placeholder={t("account.profile.timezone.placeholder")}
               aria-invalid={fieldState.invalid}
-              aria-describedby={fieldState.error?.message ? errorId : undefined}
+              aria-describedby={[
+                helpId,
+                fieldState.error?.message ? errorId : null,
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <InputGroupAddon align="inline-start">
                 <ClockIcon aria-hidden="true" className="text-text-3" />
@@ -76,6 +83,9 @@ export const TimezoneField = ({ form }: TimezoneFieldProps) => {
               </ComboboxList>
             </ComboboxContent>
           </Combobox>
+          <FieldDescription id={helpId}>
+            {t("account.profile.timezone.helper")}
+          </FieldDescription>
           {fieldState.error?.message ? (
             <FieldError id={errorId}>{fieldState.error.message}</FieldError>
           ) : null}
