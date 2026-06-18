@@ -75,10 +75,9 @@ export const applyAssignedItemsStatus = async (
   const target = args.status;
   const actorUserId = ctx.user.id;
 
-  // Strict state machine. The source status comes from the rows already loaded
-  // by `requireAssignedItemsForMutation`, so no extra read is needed: a no-op is
-  // skipped, a legal transition is queued, and an illegal one throws before any
-  // write so the whole batch is rejected atomically.
+  // Source status comes from the rows already loaded by
+  // `requireAssignedItemsForMutation`, so the transition check below needs no
+  // extra read.
   const toUpdate: AssignedItem[] = [];
   for (const row of assignedItems) {
     if (row.status === target) continue; // idempotent no-op
@@ -127,8 +126,7 @@ export const applyAssignedItemsStatus = async (
     }
   });
 
-  // The loader may already have this attendee's pre-mutation rows cached for the
-  // current request; clear it so the mutation response reflects the new statuses.
+  // Clear the per-request loader cache here, after the transaction commits.
   ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
 
   return toAttendeeParent(attendee);

@@ -22,9 +22,8 @@ export const useAttendeeRemarkAction = ({
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
 
-  // One runner for all three mutations: guard concurrent submits, toast the
-  // matched success/error copy, and always refetch (the mutation returns the
-  // updated attendee, but the detail/activity queries refresh together).
+  // Always refetch even though the mutation returns the updated attendee, so the
+  // detail and activity queries refresh together.
   const run = useCallback(
     async (
       action: () => Promise<unknown>,

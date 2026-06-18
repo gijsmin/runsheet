@@ -9,9 +9,9 @@
  * allocation chips, not two rows.
  *
  * No React, no GraphQL: the view-model adapter feeds the real records in and
- * these are unit-tested directly. Foundation-only by design — the real API has
- * no issued/redeemed status and no quantity field (quantity = N copies), so we
- * never compute issuance here.
+ * these are unit-tested directly. One row = one copy (no quantity field;
+ * quantity = N copies); issuance is derived per copy from `issuedAt` (0035, see
+ * `isCopyIssued` / `isCopyIssuable`).
  */
 
 /** Allocation key suffix for copies that are not scoped to a specific event date. */
