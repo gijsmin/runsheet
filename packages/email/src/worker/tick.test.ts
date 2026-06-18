@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EmailWorkerConfig } from "./config";
-import { tickOnce } from "./tick";
+import { sendClaimedEmailRow, tickOnce } from "./tick";
 
 const config: EmailWorkerConfig = {
   outboxBodyEncryptionKey: "ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI",
@@ -104,5 +104,58 @@ describe("tickOnce (email outbox backstop sweep)", () => {
     expect(markSent).not.toHaveBeenCalled();
     expect(result.claimed).toBe(0);
     expect(result.sent).toBe(0);
+  });
+});
+
+describe("sendClaimedEmailRow body-purge guard", () => {
+  const now = new Date("2026-06-18T00:00:00.000Z");
+
+  const makeSendDeps = () => {
+    const markFailed = vi.fn().mockResolvedValue(true);
+    const markSent = vi.fn().mockResolvedValue(true);
+    const send = vi
+      .fn()
+      .mockResolvedValue({ ok: true, messageId: "provider-msg-1" });
+    return {
+      deps: {
+        repos: { emailOutbox: { markFailed, markSent } },
+        provider: { kind: "capture", send },
+        config,
+        logger,
+        workerId: "worker-1",
+      },
+      send,
+      markFailed,
+      markSent,
+    };
+  };
+
+  it("marks a purged (null body) row BODY_PURGED without sending", async () => {
+    const { deps, send, markFailed } = makeSendDeps();
+    const row = { ...queuedRow(), subject: null, html: null, text: null };
+
+    // biome-ignore lint/suspicious/noExplicitAny: faked external deps for a focused guard test
+    const outcome = await sendClaimedEmailRow(deps as any, row as any, now);
+
+    expect(outcome).toBe("failed");
+    expect(send).not.toHaveBeenCalled();
+    expect(markFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ errorCode: "BODY_PURGED" }),
+    );
+  });
+
+  it("sends a row whose body is a legitimately empty string (not purged)", async () => {
+    const { deps, send, markFailed, markSent } = makeSendDeps();
+    const row = { ...queuedRow(), subject: "", html: "", text: "" };
+
+    // biome-ignore lint/suspicious/noExplicitAny: faked external deps for a focused guard test
+    const outcome = await sendClaimedEmailRow(deps as any, row as any, now);
+
+    expect(outcome).toBe("sent");
+    expect(markFailed).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: "", html: "", text: "" }),
+    );
+    expect(markSent).toHaveBeenCalled();
   });
 });

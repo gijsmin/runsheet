@@ -174,6 +174,15 @@ export const createWorkspaceMembershipCoreRepository = (db: DbClient) => ({
         return row;
       }),
 
+  /** Returns true when the user already holds any membership row (any status, any workspace); used to detect a user's first workspace. */
+  existsAnyByUser: (userId: string): Promise<boolean> =>
+    db
+      .select({ id: workspaceMemberships.id })
+      .from(workspaceMemberships)
+      .where(eq(workspaceMemberships.userId, userId))
+      .limit(1)
+      .then((rows) => rows.length > 0),
+
   /** Checks for any active membership in a workspace whose user has the given pre-normalized email; this repo does not normalize. */
   existsActiveByEmailInWorkspace: (params: {
     workspaceId: string;

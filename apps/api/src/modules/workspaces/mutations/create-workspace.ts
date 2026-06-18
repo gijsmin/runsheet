@@ -1,10 +1,16 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Repositories, Workspace } from "@runsheet/database";
+import { buildDashboardUrl } from "@runsheet/email/build-url";
+import { logger } from "@runsheet/observability";
 import { createWorkspaceInputSchema } from "@runsheet/validation";
+import { env } from "@/app/config";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError, throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import type { AuthUser } from "@/modules/auth/types";
+import { enqueueEmail } from "@/modules/email/outbox/enqueue";
+import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { assertInvariant } from "../helpers/assertions";
 import { isReservedWorkspaceSlug } from "../helpers/reserved-slugs";
 import { recordWorkspaceCreated } from "../workspace/activity";
@@ -35,35 +41,113 @@ export const createWorkspaceResolver: NonNullable<
   });
   assertInvariant(owner, "System Owner role missing");
 
-  const workspace = await ctx.db.transaction(async ({ repos }) => {
-    const created = parsed.slug
-      ? await insertWithSuppliedSlug(repos, parsed.name, parsed.slug)
-      : await insertWithDerivedSlug(repos, parsed.name);
+  const { workspace, welcomeEmailOutboxId } = await ctx.db.transaction(
+    async ({ repos }) => {
+      // Detect the user's first workspace BEFORE inserting their owner
+      // membership, so the row created below does not count against the check.
+      const isFirstWorkspace =
+        !(await repos.workspaceMemberships.existsAnyByUser(ctx.user.id));
 
-    await repos.workspaceBilling.createFreeForWorkspace({
-      workspaceId: created.id,
+      const created = parsed.slug
+        ? await insertWithSuppliedSlug(repos, parsed.name, parsed.slug)
+        : await insertWithDerivedSlug(repos, parsed.name);
+
+      await repos.workspaceBilling.createFreeForWorkspace({
+        workspaceId: created.id,
+      });
+
+      const now = new Date();
+      await repos.workspaceMemberships.create({
+        workspaceId: created.id,
+        userId: ctx.user.id,
+        roleId: owner.id,
+        status: "active",
+        joinedAt: now,
+        invitedBy: null,
+      });
+
+      await recordWorkspaceCreated(repos, {
+        workspaceId: created.id,
+        actorUserId: ctx.user.id,
+        workspaceName: created.name,
+      });
+
+      const welcomeEmailOutboxId = isFirstWorkspace
+        ? await enqueueWelcomeEmail(repos, {
+            workspace: created,
+            user: ctx.user,
+          })
+        : undefined;
+
+      return { workspace: created, welcomeEmailOutboxId };
+    },
+  );
+
+  // Best-effort post-commit trigger over the durable welcome-email outbox row;
+  // a missed publish is reconciled by the WP-01 backstop poller.
+  if (welcomeEmailOutboxId) {
+    await publishEmailSendRequested(ctx.pubsub, {
+      outboxId: welcomeEmailOutboxId,
+      workspaceId: workspace.id,
+      correlationId: ctx.requestId,
+      ...(ctx.session ? { actorId: ctx.session.userId } : {}),
     });
-
-    const now = new Date();
-    await repos.workspaceMemberships.create({
-      workspaceId: created.id,
-      userId: ctx.user.id,
-      roleId: owner.id,
-      status: "active",
-      joinedAt: now,
-      invitedBy: null,
-    });
-
-    await recordWorkspaceCreated(repos, {
-      workspaceId: created.id,
-      actorUserId: ctx.user.id,
-      workspaceName: created.name,
-    });
-
-    return created;
-  });
+  }
 
   return toGraphQLWorkspace(workspace);
+};
+
+/**
+ * Enqueues the first-workspace welcome email best-effort: a render or insert
+ * failure is logged and swallowed so it never rolls back workspace creation
+ * (the email is non-critical onboarding, unlike invitation/security mail).
+ * Returns the queued outbox row id for the post-commit publish trigger, or
+ * undefined when the user opted out of the email or the enqueue failed.
+ */
+const enqueueWelcomeEmail = async (
+  repos: Repositories,
+  args: { workspace: Workspace; user: AuthUser },
+): Promise<string | undefined> => {
+  try {
+    const result = await enqueueEmail(repos, env.email, {
+      to: args.user.email,
+      recipientUserId: args.user.id,
+      input: {
+        templateKey: "system.workspace_ready.v1",
+        locale: args.user.language,
+        firstName: welcomeFirstName(args.user),
+        workspaceName: args.workspace.name,
+        dashboardUrl: buildDashboardUrl(
+          env.email.dashboardOrigin,
+          `/${args.workspace.slug}/events`,
+        ),
+      },
+      metadata: {
+        workspaceId: args.workspace.id,
+        source: "system",
+        criticality: "best_effort",
+      },
+    });
+    return result.status === "queued" ? result.id : undefined;
+  } catch (err) {
+    logger.warn({
+      workspace_id: args.workspace.id,
+      reason: err instanceof Error && err.name ? err.name : "Error",
+      msg: "workspaces.welcome_email_enqueue_failed",
+    });
+    return undefined;
+  }
+};
+
+/** Builds the non-empty first name the welcome template requires, falling back through last name to a neutral greeting. */
+const welcomeFirstName = (
+  user: Pick<AuthUser, "firstName" | "lastName">,
+): string => {
+  const firstName = user.firstName?.trim();
+  if (firstName) return firstName;
+  const lastNameToken = user.lastName?.trim().split(/\s+/)[0];
+  if (lastNameToken) return lastNameToken;
+  return "there";
 };
 
 /**

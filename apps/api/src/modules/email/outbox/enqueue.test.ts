@@ -1,4 +1,8 @@
 import type { Repositories } from "@runsheet/database";
+import {
+  decryptOutboxBody,
+  isEncryptedOutboxBody,
+} from "@runsheet/email/outbox/body-encryption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailConfig } from "../config";
 import { enqueueEmail } from "./enqueue";
@@ -162,6 +166,58 @@ describe("enqueueEmail preference enforcement", () => {
       reason: "preference_disabled",
     });
     expect(repos.emailOutbox.insertQueued).not.toHaveBeenCalled();
+  });
+});
+
+describe("enqueueEmail sensitive body encryption", () => {
+  beforeEach(() => {
+    renderEmailMock.mockReset();
+  });
+
+  it("persists token-URL emails encrypted with no raw token URL in plaintext columns", async () => {
+    const repos = createRepos({ enabled: true });
+    const resetUrl =
+      "https://app.runsheet.events/reset-password?token=raw-secret-token-xyz";
+    renderEmailMock.mockResolvedValue({
+      subject: "Reset your password",
+      html: `<a href="${resetUrl}">Reset</a>`,
+      text: `Reset your password: ${resetUrl}`,
+      version: 1,
+      bodyRetentionMs: 300_000,
+      criticality: "critical",
+      locale: "en",
+    });
+
+    const result = await enqueueEmail(repos, config, {
+      to: "user@example.com",
+      input: {
+        templateKey: "system.forgot_password.v1",
+        maskedEmail: "us•••@example.com",
+        resetUrl,
+        expiresAt: new Date("2026-06-18T10:00:00.000Z"),
+      },
+    });
+
+    expect(result).toEqual({
+      status: "queued",
+      id: "outbox-1",
+      deduped: false,
+    });
+
+    const insertQueued = repos.emailOutbox
+      .insertQueued as unknown as ReturnType<typeof vi.fn>;
+    const persisted = insertQueued.mock.calls[0]?.[0] as
+      | { html: string; text: string }
+      | undefined;
+    if (!persisted) throw new Error("insertQueued was not called");
+
+    expect(isEncryptedOutboxBody(persisted.html)).toBe(true);
+    expect(isEncryptedOutboxBody(persisted.text)).toBe(true);
+    expect(persisted.html).not.toContain("raw-secret-token-xyz");
+    expect(persisted.text).not.toContain("raw-secret-token-xyz");
+    expect(
+      decryptOutboxBody(persisted.html, config.outboxBodyEncryptionKey),
+    ).toContain(resetUrl);
   });
 });
 

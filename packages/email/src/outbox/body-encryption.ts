@@ -32,13 +32,15 @@ export const decryptOutboxBody = (value: string, secret: string): string => {
   if (!isEncryptedOutboxBody(value)) return value;
   const parts = value.split(":");
   const [prefix, version, keyId, ivRaw, tagRaw, ciphertextRaw] = parts;
+  // The ciphertext part may be the empty string (an empty body encrypts to zero
+  // bytes), so it is checked for presence with `=== undefined`, not falsiness.
   if (
     prefix !== "enc" ||
     version !== "v1" ||
     keyId !== KEY_ID ||
     !ivRaw ||
     !tagRaw ||
-    !ciphertextRaw
+    ciphertextRaw === undefined
   ) {
     throw new Error("Invalid encrypted outbox body envelope");
   }
