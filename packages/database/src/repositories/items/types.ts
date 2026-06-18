@@ -14,8 +14,8 @@ export type CreateItemInput = Pick<
       | "quantityLimit"
       | "color"
       | "icon"
-      | "createdByUserId"
-      | "updatedByUserId"
+      | "createdBy"
+      | "updatedBy"
     >
   >;
 
@@ -31,7 +31,7 @@ export type UpdateItemInput = Partial<
     | "quantityLimit"
     | "color"
     | "icon"
-    | "updatedByUserId"
+    | "updatedBy"
   >
 >;
 

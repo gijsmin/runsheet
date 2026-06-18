@@ -24,8 +24,8 @@ export type CreatePartnerContactInput = Pick<
       | "role"
       | "notes"
       | "isPrimary"
-      | "createdByUserId"
-      | "updatedByUserId"
+      | "createdBy"
+      | "updatedBy"
     >
   >;
 
@@ -38,7 +38,7 @@ export type UpdatePartnerContactInput = Partial<
     | "phone"
     | "role"
     | "notes"
-    | "updatedByUserId"
+    | "updatedBy"
   >
 >;
 
@@ -143,8 +143,8 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
     if (input.phone !== undefined) patch.phone = input.phone;
     if (input.role !== undefined) patch.role = input.role;
     if (input.notes !== undefined) patch.notes = input.notes;
-    if (input.updatedByUserId !== undefined) {
-      patch.updatedByUserId = input.updatedByUserId;
+    if (input.updatedBy !== undefined) {
+      patch.updatedBy = input.updatedBy;
     }
     return db
       .update(partnerContacts)
@@ -169,7 +169,7 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
     archivedAt?: Date | null;
     isPrimary?: boolean;
     updatedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<PartnerContact> => {
     const patch: Partial<NewPartnerContact> = {
       status: args.status,
@@ -177,8 +177,8 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
     };
     if (args.archivedAt !== undefined) patch.archivedAt = args.archivedAt;
     if (args.isPrimary !== undefined) patch.isPrimary = args.isPrimary;
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(partnerContacts)
@@ -204,7 +204,7 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
     archivedAt?: Date | null;
     isPrimary?: boolean;
     updatedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<PartnerContact | null> => {
     const patch: Partial<NewPartnerContact> = {
       status: args.toStatus,
@@ -212,8 +212,8 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
     };
     if (args.archivedAt !== undefined) patch.archivedAt = args.archivedAt;
     if (args.isPrimary !== undefined) patch.isPrimary = args.isPrimary;
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(partnerContacts)
@@ -231,14 +231,14 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
   /** Sets one contact primary (caller clears the previous primary first). */
   setPrimary: (args: {
     id: string;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<PartnerContact> => {
     const patch: Partial<NewPartnerContact> = {
       isPrimary: true,
       updatedAt: new Date(),
     };
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(partnerContacts)
@@ -261,14 +261,14 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
   setPrimaryValue: (args: {
     id: string;
     isPrimary: boolean;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<PartnerContact> => {
     const patch: Partial<NewPartnerContact> = {
       isPrimary: args.isPrimary,
       updatedAt: new Date(),
     };
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(partnerContacts)
@@ -290,14 +290,14 @@ export const createPartnerContactsRepository = (db: DbClient) => ({
   /** Clears `is_primary` on every primary-flagged contact of a partner. */
   clearPrimaryForPartner: async (args: {
     partnerId: string;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<void> => {
     const patch: Partial<NewPartnerContact> = {
       isPrimary: false,
       updatedAt: new Date(),
     };
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     await db
       .update(partnerContacts)

@@ -28,8 +28,8 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
     if (input.name !== undefined) patch.name = input.name;
     if (input.email !== undefined) patch.email = input.email;
     if (input.status !== undefined) patch.status = input.status;
-    if (input.updatedByUserId !== undefined) {
-      patch.updatedByUserId = input.updatedByUserId;
+    if (input.updatedBy !== undefined) {
+      patch.updatedBy = input.updatedBy;
     }
     return db
       .update(attendees)
@@ -51,15 +51,15 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
   softDelete: (args: {
     id: string;
     deletedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Attendee> =>
     db
       .update(attendees)
       .set({
         deletedAt: args.deletedAt ?? new Date(),
         updatedAt: new Date(),
-        ...(args.updatedByUserId !== undefined
-          ? { updatedByUserId: args.updatedByUserId }
+        ...(args.updatedBy !== undefined
+          ? { updatedBy: args.updatedBy }
           : {}),
       })
       .where(eq(attendees.id, args.id))
@@ -77,15 +77,15 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
 
   restore: (args: {
     id: string;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Attendee> =>
     db
       .update(attendees)
       .set({
         deletedAt: null,
         updatedAt: new Date(),
-        ...(args.updatedByUserId !== undefined
-          ? { updatedByUserId: args.updatedByUserId }
+        ...(args.updatedBy !== undefined
+          ? { updatedBy: args.updatedBy }
           : {}),
       })
       .where(eq(attendees.id, args.id))

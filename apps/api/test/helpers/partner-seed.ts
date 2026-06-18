@@ -114,7 +114,7 @@ export const seedPartner = (
     type: args.type ?? "agency",
     emailDomain: args.emailDomain ?? null,
     ...(args.ownerUserId
-      ? { createdByUserId: args.ownerUserId, updatedByUserId: args.ownerUserId }
+      ? { createdBy: args.ownerUserId, updatedBy: args.ownerUserId }
       : {}),
   });
 
@@ -133,6 +133,6 @@ export const seedContact = (
     firstName: args.firstName,
     ...(args.isPrimary ? { isPrimary: true } : {}),
     ...(args.ownerUserId
-      ? { createdByUserId: args.ownerUserId, updatedByUserId: args.ownerUserId }
+      ? { createdBy: args.ownerUserId, updatedBy: args.ownerUserId }
       : {}),
   });

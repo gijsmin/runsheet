@@ -23,7 +23,7 @@ export const createItemsOrderingRepository = (db: DbClient) => ({
   reorder: async (args: {
     eventId: string;
     orderedIds: readonly string[];
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Item[]> => {
     const current = await db
       .select()
@@ -54,8 +54,8 @@ export const createItemsOrderingRepository = (db: DbClient) => ({
         .set({
           sortOrder: index,
           updatedAt: new Date(),
-          ...(args.updatedByUserId !== undefined
-            ? { updatedByUserId: args.updatedByUserId }
+          ...(args.updatedBy !== undefined
+            ? { updatedBy: args.updatedBy }
             : {}),
         })
         .where(

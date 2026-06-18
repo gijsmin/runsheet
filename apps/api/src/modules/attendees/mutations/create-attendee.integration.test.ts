@@ -101,7 +101,7 @@ describeWithTestApp("createAttendee (resolver)", (getTestApp) => {
     const row = await testApp.repos.attendees.findById(created?.id ?? "");
     expect(row?.source).toBe("internal");
     expect(row?.status).toBe("approved");
-    expect(row?.createdByUserId).toBe(fixture.owner.id);
+    expect(row?.createdBy).toBe(fixture.owner.id);
 
     const activity = await testApp
       .getDb()

@@ -38,7 +38,7 @@ export const reorderGuestlistsResolver: NonNullable<
     const reordered = await repos.guestlists.reorder({
       eventId,
       orderedIds: parsed.guestlistIds,
-      updatedByUserId: access.membership.userId,
+      updatedBy: access.membership.userId,
     });
     await recordGuestlistsReordered(repos, {
       workspaceId: event.workspaceId,

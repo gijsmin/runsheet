@@ -28,7 +28,7 @@ export const createPartnerContactResolver: NonNullable<
     if (isPrimary) {
       await repos.partnerContacts.clearPrimaryForPartner({
         partnerId,
-        updatedByUserId: actorUserId,
+        updatedBy: actorUserId,
       });
     }
     const row = await insertContact(repos, {
@@ -40,8 +40,8 @@ export const createPartnerContactResolver: NonNullable<
       role: parsed.role ?? null,
       notes: parsed.notes ?? null,
       isPrimary,
-      createdByUserId: actorUserId,
-      updatedByUserId: actorUserId,
+      createdBy: actorUserId,
+      updatedBy: actorUserId,
     });
     await recordPartnerContactCreated(repos, {
       workspaceId: partner.workspaceId,

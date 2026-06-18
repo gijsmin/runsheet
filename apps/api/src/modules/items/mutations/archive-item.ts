@@ -22,7 +22,7 @@ export const archiveItemResolver: NonNullable<
     const row = await repos.items.archive({
       id: itemId,
       archivedAt: new Date(),
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordItemArchived(repos, {
       workspaceId: event.workspaceId,

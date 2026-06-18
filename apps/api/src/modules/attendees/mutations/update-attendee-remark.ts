@@ -34,7 +34,7 @@ export const updateAttendeeRemarkResolver: NonNullable<
     await repos.attendeeRemarks.update({
       id: remark.id,
       body: parsed.body,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordAttendeeRemarkUpdated(repos, {
       workspaceId,

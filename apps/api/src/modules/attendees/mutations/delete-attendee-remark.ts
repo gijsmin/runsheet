@@ -31,7 +31,7 @@ export const deleteAttendeeRemarkResolver: NonNullable<
 
   await ctx.repos.attendeeRemarks.softDelete({
     id: remark.id,
-    updatedByUserId: ctx.user.id,
+    updatedBy: ctx.user.id,
   });
 
   return toAttendeeParent(attendee);

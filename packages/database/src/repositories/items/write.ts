@@ -53,8 +53,8 @@ export const createItemsWriteRepository = (db: DbClient) => ({
     }
     if (input.color !== undefined) patch.color = input.color;
     if (input.icon !== undefined) patch.icon = input.icon;
-    if (input.updatedByUserId !== undefined) {
-      patch.updatedByUserId = input.updatedByUserId;
+    if (input.updatedBy !== undefined) {
+      patch.updatedBy = input.updatedBy;
     }
     return db
       .update(items)
@@ -77,7 +77,7 @@ export const createItemsWriteRepository = (db: DbClient) => ({
   archive: (args: {
     id: string;
     archivedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Item> =>
     db
       .update(items)
@@ -85,8 +85,8 @@ export const createItemsWriteRepository = (db: DbClient) => ({
         status: "archived",
         archivedAt: args.archivedAt ?? new Date(),
         updatedAt: new Date(),
-        ...(args.updatedByUserId !== undefined
-          ? { updatedByUserId: args.updatedByUserId }
+        ...(args.updatedBy !== undefined
+          ? { updatedBy: args.updatedBy }
           : {}),
       })
       .where(eq(items.id, args.id))
@@ -105,7 +105,7 @@ export const createItemsWriteRepository = (db: DbClient) => ({
   /** Restores an archived item definition and appends it to the active sibling order. */
   restore: (args: {
     id: string;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Item> =>
     db
       .select({ eventId: items.eventId })
@@ -130,8 +130,8 @@ export const createItemsWriteRepository = (db: DbClient) => ({
             archivedAt: null,
             sortOrder,
             updatedAt: new Date(),
-            ...(args.updatedByUserId !== undefined
-              ? { updatedByUserId: args.updatedByUserId }
+            ...(args.updatedBy !== undefined
+              ? { updatedBy: args.updatedBy }
               : {}),
           })
           .where(eq(items.id, args.id))

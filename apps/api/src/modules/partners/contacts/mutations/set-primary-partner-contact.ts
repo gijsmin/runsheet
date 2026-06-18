@@ -30,11 +30,11 @@ export const setPrimaryPartnerContactResolver: NonNullable<
     // the partial unique index is the concurrency backstop.
     await repos.partnerContacts.clearPrimaryForPartner({
       partnerId,
-      updatedByUserId: actorUserId,
+      updatedBy: actorUserId,
     });
     const row = await setPrimaryContact(repos, {
       id: contactId,
-      updatedByUserId: actorUserId,
+      updatedBy: actorUserId,
     });
     await recordPartnerContactUpdated(repos, {
       workspaceId: partner.workspaceId,

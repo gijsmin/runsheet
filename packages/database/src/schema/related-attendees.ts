@@ -30,7 +30,7 @@ export const relatedAttendees = pgTable(
       .notNull()
       .references((): AnyPgColumn => attendees.id, { onDelete: "cascade" }),
     relationType: text("relation_type"),
-    createdByUserId: uuid("created_by_user_id").references(
+    createdBy: uuid("created_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),

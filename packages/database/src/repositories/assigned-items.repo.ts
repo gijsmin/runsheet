@@ -12,7 +12,7 @@ export type CreateAssignedItemInput = Pick<
   NewAssignedItem,
   "workspaceId" | "eventId" | "attendeeId" | "itemId"
 > &
-  Partial<Pick<NewAssignedItem, "eventDateId" | "status" | "createdByUserId">>;
+  Partial<Pick<NewAssignedItem, "eventDateId" | "status" | "createdBy">>;
 
 export type AssignedItemsRepository = ReturnType<
   typeof createAssignedItemsRepository

@@ -11,15 +11,15 @@ export type CreateGuestlistInput = Pick<
       | "description"
       | "color"
       | "briefingTemplateId"
-      | "createdByUserId"
-      | "updatedByUserId"
+      | "createdBy"
+      | "updatedBy"
     >
   >;
 
 export type UpdateGuestlistInput = Partial<
   Pick<
     NewGuestlist,
-    "name" | "slug" | "codePrefix" | "description" | "color" | "updatedByUserId"
+    "name" | "slug" | "codePrefix" | "description" | "color" | "updatedBy"
   >
 >;
 

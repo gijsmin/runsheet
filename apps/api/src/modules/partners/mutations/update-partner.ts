@@ -40,7 +40,7 @@ export const updatePartnerResolver: NonNullable<
   if (parsed.emailDomain !== undefined) patch.emailDomain = parsed.emailDomain;
   if (parsed.phone !== undefined) patch.phone = parsed.phone;
   if (parsed.notes !== undefined) patch.notes = parsed.notes;
-  patch.updatedByUserId = ctx.user.id;
+  patch.updatedBy = ctx.user.id;
 
   const typeChange =
     parsed.type !== undefined && parsed.type !== partner.type

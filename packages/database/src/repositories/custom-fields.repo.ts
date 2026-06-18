@@ -30,8 +30,8 @@ export type CreateCustomFieldInput = Pick<
       | "defaultValue"
       | "portalEditable"
       | "activityAuditVisibility"
-      | "createdByUserId"
-      | "updatedByUserId"
+      | "createdBy"
+      | "updatedBy"
     >
   >;
 
@@ -46,7 +46,7 @@ export type UpdateCustomFieldInput = Partial<
     | "defaultValue"
     | "portalEditable"
     | "activityAuditVisibility"
-    | "updatedByUserId"
+    | "updatedBy"
   >
 >;
 
@@ -185,8 +185,8 @@ export const createCustomFieldsRepository = (db: DbClient) => ({
     if (input.activityAuditVisibility !== undefined) {
       patch.activityAuditVisibility = input.activityAuditVisibility;
     }
-    if (input.updatedByUserId !== undefined) {
-      patch.updatedByUserId = input.updatedByUserId;
+    if (input.updatedBy !== undefined) {
+      patch.updatedBy = input.updatedBy;
     }
     return db
       .update(customFields)
@@ -210,15 +210,15 @@ export const createCustomFieldsRepository = (db: DbClient) => ({
     status: CustomFieldStatus;
     archivedAt?: Date | null;
     updatedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<CustomField> => {
     const patch: Partial<NewCustomField> = {
       status: args.status,
       updatedAt: args.updatedAt ?? new Date(),
     };
     if (args.archivedAt !== undefined) patch.archivedAt = args.archivedAt;
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(customFields)
@@ -257,7 +257,7 @@ export const createCustomFieldsRepository = (db: DbClient) => ({
   reorder: async (args: {
     guestlistId: string;
     orderedIds: readonly string[];
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<CustomField[]> => {
     const rows: CustomField[] = [];
     for (let index = 0; index < args.orderedIds.length; index++) {
@@ -266,8 +266,8 @@ export const createCustomFieldsRepository = (db: DbClient) => ({
         .set({
           sortOrder: index,
           updatedAt: new Date(),
-          ...(args.updatedByUserId !== undefined
-            ? { updatedByUserId: args.updatedByUserId }
+          ...(args.updatedBy !== undefined
+            ? { updatedBy: args.updatedBy }
             : {}),
         })
         .where(

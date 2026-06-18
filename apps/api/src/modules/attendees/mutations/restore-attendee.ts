@@ -52,7 +52,7 @@ export const restoreAttendeeResolver: NonNullable<
   const restored = await ctx.db.transaction(async ({ repos }) => {
     const row = await repos.attendees.restore({
       id: attendee.id,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordAttendeeRestored(repos, {
       workspaceId,

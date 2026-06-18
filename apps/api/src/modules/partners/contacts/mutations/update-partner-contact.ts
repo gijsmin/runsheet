@@ -70,24 +70,24 @@ export const updatePartnerContactResolver: NonNullable<
   if (!hasTextChange && !primaryChange) {
     return toPartnerContactParent(contact);
   }
-  if (hasTextChange) patch.updatedByUserId = actorUserId;
+  if (hasTextChange) patch.updatedBy = actorUserId;
 
   const updated = await ctx.db.transaction(async ({ repos }) => {
     let row = contact;
     if (primaryChange?.to === true) {
       await repos.partnerContacts.clearPrimaryForPartner({
         partnerId,
-        updatedByUserId: actorUserId,
+        updatedBy: actorUserId,
       });
       row = await setPrimaryContact(repos, {
         id: contactId,
-        updatedByUserId: actorUserId,
+        updatedBy: actorUserId,
       });
     } else if (primaryChange?.to === false) {
       row = await repos.partnerContacts.setPrimaryValue({
         id: contactId,
         isPrimary: false,
-        updatedByUserId: actorUserId,
+        updatedBy: actorUserId,
       });
     }
     if (hasTextChange) {

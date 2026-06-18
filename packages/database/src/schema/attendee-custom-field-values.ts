@@ -37,11 +37,11 @@ export const attendeeCustomFieldValues = pgTable(
       .references((): AnyPgColumn => attendees.id, { onDelete: "cascade" }),
     customFieldId: uuid("custom_field_id").notNull(),
     value: jsonb("value").$type<AttendeeCustomFieldValueData>(),
-    createdByUserId: uuid("created_by_user_id").references(
+    createdBy: uuid("created_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),
-    updatedByUserId: uuid("updated_by_user_id").references(
+    updatedBy: uuid("updated_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),

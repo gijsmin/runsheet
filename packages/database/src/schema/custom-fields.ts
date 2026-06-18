@@ -82,11 +82,11 @@ export const customFields = pgTable(
     )
       .notNull()
       .default("field_and_values"),
-    createdByUserId: uuid("created_by_user_id").references(
+    createdBy: uuid("created_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),
-    updatedByUserId: uuid("updated_by_user_id").references(
+    updatedBy: uuid("updated_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),

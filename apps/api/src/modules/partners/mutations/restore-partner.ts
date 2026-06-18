@@ -27,7 +27,7 @@ export const restorePartnerResolver: NonNullable<
       fromStatus: "archived",
       toStatus: "active",
       archivedAt: null,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     if (!row) {
       return (await repos.partners.findById(partnerId)) ?? partner;

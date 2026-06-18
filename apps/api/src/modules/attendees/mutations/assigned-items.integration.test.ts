@@ -306,7 +306,7 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
       eventId: fixture.eventId,
       attendeeId: crewAttendeeId,
       itemId: fixture.items.open.id,
-      createdByUserId: fixture.owner.id,
+      createdBy: fixture.owner.id,
     } as const;
     const pending = await testApp.repos.assignedItems.create({
       ...base,

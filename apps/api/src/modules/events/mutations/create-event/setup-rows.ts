@@ -118,8 +118,8 @@ export const createInitialGuestlists = async ({
       description: guestlist.description ?? null,
       color: guestlist.color ?? null,
       sortOrder: await repos.guestlists.nextSortOrderForEvent(eventId),
-      createdByUserId: actorUserId,
-      updatedByUserId: actorUserId,
+      createdBy: actorUserId,
+      updatedBy: actorUserId,
     });
     createdGuestlists.push(createdGuestlist);
     await recordGuestlistCreated(repos, {
@@ -172,8 +172,8 @@ export const createInitialItems = async ({
       quantityLimit: item.quantityLimit ?? null,
       color: item.color ?? null,
       icon: item.icon ?? null,
-      createdByUserId: actorUserId,
-      updatedByUserId: actorUserId,
+      createdBy: actorUserId,
+      updatedBy: actorUserId,
     });
     await repos.itemDates.replaceForItem({
       workspaceId,

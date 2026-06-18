@@ -75,7 +75,7 @@ export const applyGuestlistMove = async (args: {
 
   const updated = await repos.attendees.update(attendee.id, {
     guestlistId: targetGuestlist.id,
-    updatedByUserId: actorUserId,
+    updatedBy: actorUserId,
   });
 
   await recordAttendeeMovedGuestlist(repos, {

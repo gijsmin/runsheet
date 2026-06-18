@@ -25,7 +25,7 @@ export const archiveCustomFieldResolver: NonNullable<
       id: customFieldId,
       status: "archived",
       archivedAt: new Date(),
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordCustomFieldArchived(repos, {
       workspaceId: customField.workspaceId,

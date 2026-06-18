@@ -75,7 +75,7 @@ export const addRelatedAttendeeResolver: NonNullable<
       attendeeId: attendee.id,
       relatedAttendeeId: related.id,
       relationType: parsed.relationType ?? null,
-      createdByUserId: ctx.user.id,
+      createdBy: ctx.user.id,
     });
     await recordRelatedAttendeeAdded(repos, {
       workspaceId,

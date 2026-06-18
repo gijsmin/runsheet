@@ -256,17 +256,17 @@ export const attendeeCustomFieldValueFieldResolvers: AttendeeCustomFieldValueRes
 
 export const attendeeRemarkFieldResolvers: AttendeeRemarkResolvers = {
   createdBy: async (parent, _args, ctx) => {
-    if (!parent.createdByUserId) return null;
-    const row = await ctx.loaders.userById.load(parent.createdByUserId);
+    if (!parent.createdBy) return null;
+    const row = await ctx.loaders.userById.load(parent.createdBy);
     return row ? toUser(toAuthUser(row)) : null;
   },
   // Author's free-text workspace-member title, resolved at read time. The remark
   // is already gated by `attendee.remarks.view`, so this inherits that guard.
   createdByTitle: async (parent, _args, ctx) => {
-    if (!parent.createdByUserId) return null;
+    if (!parent.createdBy) return null;
     const membership =
       await ctx.loaders.workspaceMembershipByUserAndWorkspace.load({
-        userId: parent.createdByUserId,
+        userId: parent.createdBy,
         workspaceId: parent.workspaceId,
       });
     return membership?.title ?? null;
@@ -328,8 +328,8 @@ export const assignedItemFieldResolvers: AssignedItemResolvers = {
   },
   createdBy: async (parent, _args, ctx) => {
     await requireAssignedItemReadPermission(ctx, parent);
-    if (!parent.createdByUserId) return null;
-    const row = await ctx.loaders.userById.load(parent.createdByUserId);
+    if (!parent.createdBy) return null;
+    const row = await ctx.loaders.userById.load(parent.createdBy);
     return row ? toUser(toAuthUser(row)) : null;
   },
   issuedBy: async (parent, _args, ctx) => {

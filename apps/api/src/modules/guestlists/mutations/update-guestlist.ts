@@ -44,7 +44,7 @@ export const updateGuestlistResolver: NonNullable<
   if (parsed.codePrefix !== undefined) patch.codePrefix = parsed.codePrefix;
   if (parsed.description !== undefined) patch.description = parsed.description;
   if (parsed.color !== undefined) patch.color = parsed.color;
-  patch.updatedByUserId = ctx.user.id;
+  patch.updatedBy = ctx.user.id;
 
   const changes = diffFields(guestlist, patch);
   if (Object.keys(changes).length === 0) {

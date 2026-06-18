@@ -28,7 +28,7 @@ export const archivePartnerContactResolver: NonNullable<
       toStatus: "archived",
       archivedAt: new Date(),
       isPrimary: false,
-      updatedByUserId: actorUserId,
+      updatedBy: actorUserId,
     });
     if (!row) {
       return (await repos.partnerContacts.findById(contactId)) ?? contact;

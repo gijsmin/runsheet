@@ -34,7 +34,7 @@ export const declineAttendeeResolver: NonNullable<
   const updated = await ctx.db.transaction(async ({ repos }) => {
     const row = await repos.attendees.update(attendee.id, {
       status: "declined",
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordAttendeeDeclined(repos, {
       workspaceId,

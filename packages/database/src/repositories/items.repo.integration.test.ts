@@ -36,7 +36,7 @@ describeRepository("items repositories", (ctx) => {
 
     await ctx.repos.items.archive({
       id: first.id,
-      updatedByUserId: seed.userId,
+      updatedBy: seed.userId,
     });
     expect(await ctx.repos.items.countForEvent(seed.eventId)).toBe(1);
     expect(
@@ -50,7 +50,7 @@ describeRepository("items repositories", (ctx) => {
 
     const restored = await ctx.repos.items.restore({
       id: first.id,
-      updatedByUserId: seed.userId,
+      updatedBy: seed.userId,
     });
     expect(restored.sortOrder).toBe(3);
     expect(
@@ -108,7 +108,7 @@ describeRepository("items repositories", (ctx) => {
       ctx.repos.items.reorder({
         eventId: seed.eventId,
         orderedIds: [third.id, first.id, second.id],
-        updatedByUserId: seed.userId,
+        updatedBy: seed.userId,
       }),
     ).resolves.toEqual([
       expect.objectContaining({ id: third.id, sortOrder: 0 }),
@@ -122,7 +122,7 @@ describeRepository("items repositories", (ctx) => {
     const noOp = await ctx.repos.items.reorder({
       eventId: seed.eventId,
       orderedIds: [third.id, first.id, second.id],
-      updatedByUserId: seed.userId,
+      updatedBy: seed.userId,
     });
     expect(noOp.map((row) => row.updatedAt.getTime())).toEqual(
       beforeNoOp.map((row) => row.updatedAt.getTime()),
@@ -606,8 +606,8 @@ const seedGuestlist = async (
       slug,
       codePrefix: name.slice(0, 3).toUpperCase(),
       sortOrder: 0,
-      createdByUserId: seed.userId,
-      updatedByUserId: seed.userId,
+      createdBy: seed.userId,
+      updatedBy: seed.userId,
     })
     .returning();
   if (!row) throw new Error("seedGuestlist: insert returned no rows");
@@ -629,6 +629,6 @@ const createItem = (
     category: "access",
     appliesToMode: "not_date_specific",
     quantityLimit: input.quantityLimit,
-    createdByUserId: seed.userId,
-    updatedByUserId: seed.userId,
+    createdBy: seed.userId,
+    updatedBy: seed.userId,
   });

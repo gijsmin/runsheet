@@ -29,8 +29,8 @@ export const createGuestlistWriteRepository = (db: DbClient) => ({
     if (input.codePrefix !== undefined) patch.codePrefix = input.codePrefix;
     if (input.description !== undefined) patch.description = input.description;
     if (input.color !== undefined) patch.color = input.color;
-    if (input.updatedByUserId !== undefined) {
-      patch.updatedByUserId = input.updatedByUserId;
+    if (input.updatedBy !== undefined) {
+      patch.updatedBy = input.updatedBy;
     }
     return db
       .update(guestlists)
@@ -54,15 +54,15 @@ export const createGuestlistWriteRepository = (db: DbClient) => ({
     status: "active" | "archived";
     archivedAt?: Date | null;
     updatedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }) => {
     const patch: Partial<NewGuestlist> = {
       status: args.status,
       updatedAt: args.updatedAt ?? new Date(),
     };
     if (args.archivedAt !== undefined) patch.archivedAt = args.archivedAt;
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(guestlists)

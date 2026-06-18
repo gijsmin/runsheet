@@ -11,7 +11,7 @@ export type CreateRelatedAttendeeInput = Pick<
   NewRelatedAttendee,
   "workspaceId" | "eventId" | "attendeeId" | "relatedAttendeeId"
 > &
-  Partial<Pick<NewRelatedAttendee, "relationType" | "createdByUserId">>;
+  Partial<Pick<NewRelatedAttendee, "relationType" | "createdBy">>;
 
 export type RelatedAttendeesRepository = ReturnType<
   typeof createRelatedAttendeesRepository

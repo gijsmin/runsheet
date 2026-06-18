@@ -52,7 +52,7 @@ export const assignedItems = pgTable(
       { onDelete: "restrict" },
     ),
     status: assignedItemStatusEnum("status").notNull().default("approved"),
-    createdByUserId: uuid("created_by_user_id").references(
+    createdBy: uuid("created_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),

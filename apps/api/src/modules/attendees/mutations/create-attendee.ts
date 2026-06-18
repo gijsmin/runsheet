@@ -72,8 +72,8 @@ export const createAttendeeResolver: NonNullable<
       name: parsed.name,
       email: parsed.email ?? null,
       source: "internal",
-      createdByUserId: actorUserId,
-      updatedByUserId: actorUserId,
+      createdBy: actorUserId,
+      updatedBy: actorUserId,
     });
 
     await repos.attendeeDates.replaceForAttendee({
@@ -89,8 +89,8 @@ export const createAttendeeResolver: NonNullable<
         attendeeId: attendee.id,
         customFieldId: value.customFieldId,
         value: value.value,
-        createdByUserId: actorUserId,
-        updatedByUserId: actorUserId,
+        createdBy: actorUserId,
+        updatedBy: actorUserId,
       });
     }
 

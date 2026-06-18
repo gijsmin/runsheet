@@ -11,7 +11,7 @@ export type CreateAttendeeRemarkInput = Pick<
   NewAttendeeRemark,
   "workspaceId" | "eventId" | "attendeeId" | "body"
 > &
-  Partial<Pick<NewAttendeeRemark, "createdByUserId" | "updatedByUserId">>;
+  Partial<Pick<NewAttendeeRemark, "createdBy" | "updatedBy">>;
 
 export type AttendeeRemarksRepository = ReturnType<
   typeof createAttendeeRemarksRepository
@@ -66,15 +66,15 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
   update: (args: {
     id: string;
     body: string;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<AttendeeRemark> =>
     db
       .update(attendeeRemarks)
       .set({
         body: args.body,
         updatedAt: new Date(),
-        ...(args.updatedByUserId !== undefined
-          ? { updatedByUserId: args.updatedByUserId }
+        ...(args.updatedBy !== undefined
+          ? { updatedBy: args.updatedBy }
           : {}),
       })
       .where(eq(attendeeRemarks.id, args.id))
@@ -94,15 +94,15 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
   softDelete: (args: {
     id: string;
     deletedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<AttendeeRemark> =>
     db
       .update(attendeeRemarks)
       .set({
         deletedAt: args.deletedAt ?? new Date(),
         updatedAt: new Date(),
-        ...(args.updatedByUserId !== undefined
-          ? { updatedByUserId: args.updatedByUserId }
+        ...(args.updatedBy !== undefined
+          ? { updatedBy: args.updatedBy }
           : {}),
       })
       .where(eq(attendeeRemarks.id, args.id))

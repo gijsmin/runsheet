@@ -27,8 +27,8 @@ export const createPartnerResolver: NonNullable<
       emailDomain: parsed.emailDomain ?? null,
       phone: parsed.phone ?? null,
       notes: parsed.notes ?? null,
-      createdByUserId: access.membership.userId,
-      updatedByUserId: access.membership.userId,
+      createdBy: access.membership.userId,
+      updatedBy: access.membership.userId,
     });
     await recordPartnerCreated(repos, {
       workspaceId,

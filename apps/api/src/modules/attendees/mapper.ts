@@ -97,7 +97,7 @@ export type AttendeeRemarkParent = {
   workspaceId: string;
   eventId: string;
   body: string;
-  createdByUserId: string | null;
+  createdBy: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -110,7 +110,7 @@ export const toAttendeeRemarkParent = (
   workspaceId: row.workspaceId,
   eventId: row.eventId,
   body: row.body,
-  createdByUserId: row.createdByUserId,
+  createdBy: row.createdBy,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -145,7 +145,7 @@ export type AssignedItemParent = {
   issueSource: GraphQLAssignedItemIssueSource | null;
   issuedByActorType: ActorType | null;
   issuedByActorId: string | null;
-  createdByUserId: string | null;
+  createdBy: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -164,7 +164,7 @@ export const toAssignedItemParent = (
   issueSource: row.issueSource ? toGqlIssueSource(row.issueSource) : null,
   issuedByActorType: row.issuedByActorType,
   issuedByActorId: row.issuedByActorId,
-  createdByUserId: row.createdByUserId,
+  createdBy: row.createdBy,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });

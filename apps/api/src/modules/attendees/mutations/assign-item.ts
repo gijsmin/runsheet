@@ -100,7 +100,7 @@ export const assignItemResolver: NonNullable<
       itemId: item.id,
       eventDateId,
       status,
-      createdByUserId: actorUserId,
+      createdBy: actorUserId,
     };
     const created = await repos.assignedItems.createMany(
       buildAssignedItemRows(row, parsed.quantity),

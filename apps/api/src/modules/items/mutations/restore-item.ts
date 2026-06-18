@@ -22,7 +22,7 @@ export const restoreItemResolver: NonNullable<
     await repos.items.lockEventItems(event.id);
     const row = await repos.items.restore({
       id: itemId,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordItemRestored(repos, {
       workspaceId: event.workspaceId,

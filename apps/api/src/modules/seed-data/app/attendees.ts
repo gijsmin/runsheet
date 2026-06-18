@@ -86,7 +86,7 @@ export const seedAppAttendees = async (
         name: nameAt(index),
         email: emailAt(index),
         status: statusAt(n),
-        createdByUserId: args.createdBy,
+        createdBy: args.createdBy,
       });
       index += 1;
     }

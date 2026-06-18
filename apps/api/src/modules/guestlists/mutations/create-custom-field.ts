@@ -52,8 +52,8 @@ export const createCustomFieldResolver: NonNullable<
       defaultValue,
       sortOrder:
         await repos.customFields.nextSortOrderForGuestlist(guestlistId),
-      createdByUserId: ctx.user.id,
-      updatedByUserId: ctx.user.id,
+      createdBy: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordCustomFieldCreated(repos, {
       workspaceId: guestlist.workspaceId,

@@ -9,7 +9,7 @@ const base: CreateAssignedItemInput = {
   itemId: "item-1",
   eventDateId: null,
   status: "approved",
-  createdByUserId: "user-1",
+  createdBy: "user-1",
 };
 
 /**

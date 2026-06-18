@@ -69,8 +69,8 @@ export const createGuestlistResolver: NonNullable<
       description: parsed.description ?? null,
       color: parsed.color ?? null,
       sortOrder: await repos.guestlists.nextSortOrderForEvent(eventId),
-      createdByUserId: access.membership.userId,
-      updatedByUserId: access.membership.userId,
+      createdBy: access.membership.userId,
+      updatedBy: access.membership.userId,
     });
     await recordGuestlistCreated(repos, {
       workspaceId: event.workspaceId,

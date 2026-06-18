@@ -218,7 +218,7 @@ const ensureSeedItem = async (
     quantityLimit: args.fixture.quantityLimit,
     color: args.fixture.color,
     icon: args.fixture.icon,
-    updatedByUserId: args.createdBy,
+    updatedBy: args.createdBy,
   };
 
   const item = existing
@@ -227,19 +227,19 @@ const ensureSeedItem = async (
         workspaceId: args.workspaceId,
         eventId: args.eventId,
         ...values,
-        createdByUserId: args.createdBy,
+        createdBy: args.createdBy,
       });
 
   if (args.fixture.status === "archived" && item.status === "active") {
     return repos.items.archive({
       id: item.id,
-      updatedByUserId: args.createdBy,
+      updatedBy: args.createdBy,
     });
   }
   if (args.fixture.status === "active" && item.status === "archived") {
     return repos.items.restore({
       id: item.id,
-      updatedByUserId: args.createdBy,
+      updatedBy: args.createdBy,
     });
   }
   return item;

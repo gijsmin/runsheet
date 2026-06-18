@@ -14,7 +14,7 @@ export type UpsertAttendeeCustomFieldValueInput = Pick<
 > & {
   value: AttendeeCustomFieldValueData;
 } & Partial<
-    Pick<NewAttendeeCustomFieldValue, "createdByUserId" | "updatedByUserId">
+    Pick<NewAttendeeCustomFieldValue, "createdBy" | "updatedBy">
   >;
 
 export type AttendeeCustomFieldValuesRepository = ReturnType<
@@ -55,8 +55,8 @@ export const createAttendeeCustomFieldValuesRepository = (db: DbClient) => ({
         set: {
           value: input.value,
           updatedAt: new Date(),
-          ...(input.updatedByUserId !== undefined
-            ? { updatedByUserId: input.updatedByUserId }
+          ...(input.updatedBy !== undefined
+            ? { updatedBy: input.updatedBy }
             : {}),
         },
       })

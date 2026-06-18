@@ -60,7 +60,7 @@ export const seedAppAssignedItems = async (
         itemId: item.id,
         eventDateId: null,
         status: "approved",
-        createdByUserId: args.createdBy,
+        createdBy: args.createdBy,
       });
     });
   });
@@ -104,7 +104,7 @@ export const seedAppAssignedItems = async (
       itemId,
       eventDateId,
       status,
-      createdByUserId: args.createdBy,
+      createdBy: args.createdBy,
     });
 
     // Single-date, quantity 1.
@@ -143,7 +143,7 @@ export const seedAppAssignedItems = async (
       itemId,
       eventDateId: null,
       status,
-      createdByUserId: args.createdBy,
+      createdBy: args.createdBy,
     });
     const [mixedItem, declinedItem, revokedItem] = assignable;
     if (mixedItem) {

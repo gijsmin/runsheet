@@ -25,11 +25,11 @@ export const attendeeRemarks = pgTable(
       .notNull()
       .references((): AnyPgColumn => attendees.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
-    createdByUserId: uuid("created_by_user_id").references(
+    createdBy: uuid("created_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),
-    updatedByUserId: uuid("updated_by_user_id").references(
+    updatedBy: uuid("updated_by").references(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),

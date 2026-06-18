@@ -100,8 +100,8 @@ export const seedAppCustomFields = async (
         portalEditable: fixture.portalEditable ?? false,
         description: fixture.description ?? null,
         options: fixture.options,
-        createdByUserId: args.createdBy,
-        updatedByUserId: args.createdBy,
+        createdBy: args.createdBy,
+        updatedBy: args.createdBy,
       });
     }
   }

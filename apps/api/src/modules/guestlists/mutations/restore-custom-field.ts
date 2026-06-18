@@ -25,7 +25,7 @@ export const restoreCustomFieldResolver: NonNullable<
       id: customFieldId,
       status: "active",
       archivedAt: null,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordCustomFieldRestored(repos, {
       workspaceId: customField.workspaceId,

@@ -68,8 +68,8 @@ export const createItemResolver: NonNullable<
       quantityLimit: parsed.quantityLimit ?? null,
       color: parsed.color ?? null,
       icon: parsed.icon ?? null,
-      createdByUserId: access.membership.userId,
-      updatedByUserId: access.membership.userId,
+      createdBy: access.membership.userId,
+      updatedBy: access.membership.userId,
     });
     await repos.itemDates.replaceForItem({
       workspaceId: event.workspaceId,

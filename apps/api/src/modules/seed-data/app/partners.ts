@@ -229,8 +229,8 @@ export const seedAppPartners = async (
       ...(fixture.emailDomain ? { emailDomain: fixture.emailDomain } : {}),
       ...(fixture.phone ? { phone: fixture.phone } : {}),
       ...(fixture.notes ? { notes: fixture.notes } : {}),
-      createdByUserId: args.createdBy,
-      updatedByUserId: args.createdBy,
+      createdBy: args.createdBy,
+      updatedBy: args.createdBy,
     });
 
     for (const contact of fixture.contacts) {
@@ -242,8 +242,8 @@ export const seedAppPartners = async (
         ...(contact.email ? { email: contact.email } : {}),
         ...(contact.phone ? { phone: contact.phone } : {}),
         ...(contact.isPrimary ? { isPrimary: true } : {}),
-        createdByUserId: args.createdBy,
-        updatedByUserId: args.createdBy,
+        createdBy: args.createdBy,
+        updatedBy: args.createdBy,
       });
 
       if (contact.archived) {
@@ -251,7 +251,7 @@ export const seedAppPartners = async (
           id: created.id,
           status: "archived",
           archivedAt: new Date(),
-          updatedByUserId: args.createdBy,
+          updatedBy: args.createdBy,
         });
       }
     }
@@ -261,7 +261,7 @@ export const seedAppPartners = async (
         id: partner.id,
         status: "archived",
         archivedAt: new Date(),
-        updatedByUserId: args.createdBy,
+        updatedBy: args.createdBy,
       });
     }
   }

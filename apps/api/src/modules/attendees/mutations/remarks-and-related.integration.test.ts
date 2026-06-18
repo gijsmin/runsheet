@@ -220,8 +220,8 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
       eventId: fixture.eventId,
       attendeeId: id,
       body: "Left a remark before leaving",
-      createdByUserId: author.id,
-      updatedByUserId: author.id,
+      createdBy: author.id,
+      updatedBy: author.id,
     });
 
     type TitleRow = { id: string; createdByTitle: string | null };

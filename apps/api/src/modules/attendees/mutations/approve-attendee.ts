@@ -34,7 +34,7 @@ export const approveAttendeeResolver: NonNullable<
   const updated = await ctx.db.transaction(async ({ repos }) => {
     const row = await repos.attendees.update(attendee.id, {
       status: "approved",
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordAttendeeApproved(repos, {
       workspaceId,

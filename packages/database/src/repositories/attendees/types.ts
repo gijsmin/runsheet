@@ -8,14 +8,14 @@ export type CreateAttendeeInput = Pick<
   Partial<
     Pick<
       NewAttendee,
-      "source" | "email" | "status" | "createdByUserId" | "updatedByUserId"
+      "source" | "email" | "status" | "createdBy" | "updatedBy"
     >
   >;
 
 export type UpdateAttendeeInput = Partial<
   Pick<
     NewAttendee,
-    "guestlistId" | "name" | "email" | "status" | "updatedByUserId"
+    "guestlistId" | "name" | "email" | "status" | "updatedBy"
   >
 >;
 

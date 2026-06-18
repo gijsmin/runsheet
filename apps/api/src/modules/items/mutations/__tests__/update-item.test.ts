@@ -65,8 +65,8 @@ const baseItem: Item = {
   status: "active",
   archivedAt: null,
   deletedAt: null,
-  createdByUserId: userId,
-  updatedByUserId: userId,
+  createdBy: userId,
+  updatedBy: userId,
   createdAt: new Date("2026-05-21T00:00:00.000Z"),
   updatedAt: new Date("2026-05-21T00:00:00.000Z"),
 };

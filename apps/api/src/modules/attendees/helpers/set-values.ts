@@ -108,7 +108,7 @@ export const applySetCustomFieldValues = async (args: {
       attendeeId: attendee.id,
       customFieldId: value.customFieldId,
       value: value.value,
-      updatedByUserId: actorUserId,
+      updatedBy: actorUserId,
     });
   }
   if (toClear.length > 0) {

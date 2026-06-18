@@ -57,7 +57,7 @@ export const seedAppGuestlists = async (
         codePrefix: fixture.codePrefix,
         color: fixture.color,
         sortOrder: index,
-        createdByUserId: args.createdBy,
+        createdBy: args.createdBy,
       }));
     seeded.push({ guestlist, fixture });
   }

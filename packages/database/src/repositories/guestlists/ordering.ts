@@ -32,7 +32,7 @@ export const createGuestlistOrderingRepository = (db: DbClient) => ({
   reorder: async (args: {
     eventId: string;
     orderedIds: readonly string[];
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }) => {
     const rows: Guestlist[] = [];
     for (let index = 0; index < args.orderedIds.length; index++) {
@@ -41,8 +41,8 @@ export const createGuestlistOrderingRepository = (db: DbClient) => ({
         .set({
           sortOrder: index,
           updatedAt: new Date(),
-          ...(args.updatedByUserId !== undefined
-            ? { updatedByUserId: args.updatedByUserId }
+          ...(args.updatedBy !== undefined
+            ? { updatedBy: args.updatedBy }
             : {}),
         })
         .where(

@@ -231,7 +231,7 @@ describeWithTestApp("attendee custom-field values (resolver)", (getTestApp) => {
       eventId: fixture.eventId,
       attendeeId: id,
       itemId: fixture.items.open.id,
-      createdByUserId: fixture.owner.id,
+      createdBy: fixture.owner.id,
     });
     const before = await readValues(id);
     expect(before?.displayNumber).toBe(1);
@@ -266,7 +266,7 @@ describeWithTestApp("attendee custom-field values (resolver)", (getTestApp) => {
       eventId: fixture.eventId,
       attendeeId: id,
       itemId: fixture.items.crewOnly.id,
-      createdByUserId: fixture.owner.id,
+      createdBy: fixture.owner.id,
     });
 
     const body = await moveTo(id, fixture.vipGuestlist.id);

@@ -23,7 +23,7 @@ export const archiveGuestlistResolver: NonNullable<
       id: guestlistId,
       status: "archived",
       archivedAt: new Date(),
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordGuestlistArchived(repos, {
       workspaceId: guestlist.workspaceId,

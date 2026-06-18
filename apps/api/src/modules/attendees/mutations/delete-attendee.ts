@@ -64,7 +64,7 @@ export const deleteAttendeeResolver: NonNullable<
 
     const row = await repos.attendees.softDelete({
       id: attendee.id,
-      updatedByUserId: actorUserId,
+      updatedBy: actorUserId,
     });
     await recordAttendeeDeleted(repos, {
       workspaceId,

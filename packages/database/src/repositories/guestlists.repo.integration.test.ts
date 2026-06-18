@@ -14,8 +14,8 @@ describeRepository("guestlist repositories", (ctx) => {
       slug: "vip",
       codePrefix: "VIP",
       sortOrder: 0,
-      createdByUserId: userId,
-      updatedByUserId: userId,
+      createdBy: userId,
+      updatedBy: userId,
     });
     const second = await ctx.repos.guestlists.create({
       workspaceId,
@@ -24,8 +24,8 @@ describeRepository("guestlist repositories", (ctx) => {
       slug: "general",
       codePrefix: "GEN",
       sortOrder: 1,
-      createdByUserId: userId,
-      updatedByUserId: userId,
+      createdBy: userId,
+      updatedBy: userId,
     });
 
     await ctx.repos.guestlists.setStatus({
@@ -52,7 +52,7 @@ describeRepository("guestlist repositories", (ctx) => {
     await ctx.repos.guestlists.reorder({
       eventId,
       orderedIds: [second.id, first.id],
-      updatedByUserId: userId,
+      updatedBy: userId,
     });
 
     expect(
@@ -82,8 +82,8 @@ describeRepository("guestlist repositories", (ctx) => {
       sortOrder: 0,
       options: [{ label: "Dinner", value: "dinner", sortOrder: 0 }],
       defaultValue: "dinner",
-      createdByUserId: userId,
-      updatedByUserId: userId,
+      createdBy: userId,
+      updatedBy: userId,
     });
     const second = await ctx.repos.customFields.create({
       workspaceId,
@@ -93,14 +93,14 @@ describeRepository("guestlist repositories", (ctx) => {
       key: "notes",
       type: "text",
       sortOrder: 1,
-      createdByUserId: userId,
-      updatedByUserId: userId,
+      createdBy: userId,
+      updatedBy: userId,
     });
 
     await ctx.repos.customFields.reorder({
       guestlistId: guestlist.id,
       orderedIds: [second.id, first.id],
-      updatedByUserId: userId,
+      updatedBy: userId,
     });
 
     const listed = await ctx.repos.customFields.listForGuestlist({

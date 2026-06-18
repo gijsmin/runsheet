@@ -103,7 +103,7 @@ export const updateAttendeeResolver: NonNullable<
     if (hasCorePatch) {
       current = await repos.attendees.update(current.id, {
         ...corePatch,
-        updatedByUserId: actorUserId,
+        updatedBy: actorUserId,
       });
       await recordAttendeeUpdated(repos, {
         workspaceId,

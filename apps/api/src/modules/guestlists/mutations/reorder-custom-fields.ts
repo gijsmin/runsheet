@@ -34,7 +34,7 @@ export const reorderCustomFieldsResolver: NonNullable<
     const reordered = await repos.customFields.reorder({
       guestlistId,
       orderedIds: parsed.customFieldIds,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordCustomFieldsReordered(repos, {
       workspaceId: guestlist.workspaceId,

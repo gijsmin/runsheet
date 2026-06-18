@@ -38,8 +38,8 @@ export const createAttendeeRemarkResolver: NonNullable<
       eventId: event.id,
       attendeeId: attendee.id,
       body: parsed.body,
-      createdByUserId: ctx.user.id,
-      updatedByUserId: ctx.user.id,
+      createdBy: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordAttendeeRemarkAdded(repos, {
       workspaceId,

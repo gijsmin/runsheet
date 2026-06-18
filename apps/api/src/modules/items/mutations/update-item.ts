@@ -111,7 +111,7 @@ export const updateItemResolver: NonNullable<
       (guestlistDiff !== null && idDiffHasChanges(guestlistDiff))
         ? await updateItem(repos, itemId, {
             ...scalarPatch,
-            updatedByUserId: ctx.user.id,
+            updatedBy: ctx.user.id,
           })
         : item;
     if (eventDateIds !== undefined) {

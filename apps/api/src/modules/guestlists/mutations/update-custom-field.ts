@@ -52,7 +52,7 @@ export const updateCustomFieldResolver: NonNullable<
   }
   if (parsed.options !== undefined) patch.options = options;
   if (parsed.defaultValue !== undefined) patch.defaultValue = defaultValue;
-  patch.updatedByUserId = ctx.user.id;
+  patch.updatedBy = ctx.user.id;
 
   const changes = diffFields(customField, patch);
   if (Object.keys(changes).length === 0) {

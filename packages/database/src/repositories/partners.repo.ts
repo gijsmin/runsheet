@@ -16,8 +16,8 @@ export type CreatePartnerInput = Pick<
       | "emailDomain"
       | "phone"
       | "notes"
-      | "createdByUserId"
-      | "updatedByUserId"
+      | "createdBy"
+      | "updatedBy"
     >
   >;
 
@@ -30,7 +30,7 @@ export type UpdatePartnerInput = Partial<
     | "emailDomain"
     | "phone"
     | "notes"
-    | "updatedByUserId"
+    | "updatedBy"
   >
 >;
 
@@ -140,8 +140,8 @@ export const createPartnersRepository = (db: DbClient) => ({
     if (input.emailDomain !== undefined) patch.emailDomain = input.emailDomain;
     if (input.phone !== undefined) patch.phone = input.phone;
     if (input.notes !== undefined) patch.notes = input.notes;
-    if (input.updatedByUserId !== undefined) {
-      patch.updatedByUserId = input.updatedByUserId;
+    if (input.updatedBy !== undefined) {
+      patch.updatedBy = input.updatedBy;
     }
     return db
       .update(partners)
@@ -165,15 +165,15 @@ export const createPartnersRepository = (db: DbClient) => ({
     status: PartnerStatus;
     archivedAt?: Date | null;
     updatedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Partner> => {
     const patch: Partial<NewPartner> = {
       status: args.status,
       updatedAt: args.updatedAt ?? new Date(),
     };
     if (args.archivedAt !== undefined) patch.archivedAt = args.archivedAt;
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(partners)
@@ -198,15 +198,15 @@ export const createPartnersRepository = (db: DbClient) => ({
     toStatus: PartnerStatus;
     archivedAt?: Date | null;
     updatedAt?: Date;
-    updatedByUserId?: string | null;
+    updatedBy?: string | null;
   }): Promise<Partner | null> => {
     const patch: Partial<NewPartner> = {
       status: args.toStatus,
       updatedAt: args.updatedAt ?? new Date(),
     };
     if (args.archivedAt !== undefined) patch.archivedAt = args.archivedAt;
-    if (args.updatedByUserId !== undefined) {
-      patch.updatedByUserId = args.updatedByUserId;
+    if (args.updatedBy !== undefined) {
+      patch.updatedBy = args.updatedBy;
     }
     return db
       .update(partners)

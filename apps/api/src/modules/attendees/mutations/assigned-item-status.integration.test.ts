@@ -107,7 +107,7 @@ describeWithTestApp(
         attendeeId,
         itemId: fixture.items.open.id,
         status,
-        createdByUserId: fixture.owner.id,
+        createdBy: fixture.owner.id,
       });
 
     const mutate = (
@@ -229,7 +229,7 @@ describeWithTestApp(
         itemId: fixture.items.dated.id,
         eventDateId: dateId,
         status: "approved",
-        createdByUserId: fixture.owner.id,
+        createdBy: fixture.owner.id,
       });
       expectNoGraphQLErrors(await mutate("revoke", [row.id]));
 

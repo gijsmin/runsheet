@@ -31,7 +31,7 @@ export const restoreGuestlistResolver: NonNullable<
       id: guestlistId,
       status: "active",
       archivedAt: null,
-      updatedByUserId: ctx.user.id,
+      updatedBy: ctx.user.id,
     });
     await recordGuestlistRestored(repos, {
       workspaceId: guestlist.workspaceId,

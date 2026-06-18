@@ -37,7 +37,7 @@ export const reorderItemsResolver: NonNullable<
     const reordered = await repos.items.reorder({
       eventId,
       orderedIds: parsed.itemIds,
-      updatedByUserId: access.membership.userId,
+      updatedBy: access.membership.userId,
     });
     await recordItemsReordered(repos, {
       workspaceId: event.workspaceId,
