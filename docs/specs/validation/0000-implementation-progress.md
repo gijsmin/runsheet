@@ -21,7 +21,7 @@
 | WP-10 | Strict assigned-item state machine | **Verified** | 2026-06-17 | transition guard + idempotent no-op activity; over-approval deferred to WP-24 (no allocation model) |
 | WP-11 | CSRF enforce-flip prerequisites | **Verified** | 2026-06-18 | `/email/unsubscribe` exempt; info metric; harness threads `rs_csrf`+`x-csrf-token`; dashboard `csrfRetryExchange` (re-bootstrap + replay once). No enforce flip |
 | WP-12 | Invitation event-grant staleness | **Verified** | 2026-06-17 | drawer stale-filter, backend non-stale `specificEventCount`, row-error targeting |
-| WP-13 | 0010 email completion / welcome email | Not started | 2026-06-17 | blocked by WP-01 |
+| WP-13 | 0010 email completion / welcome email | **Verified** | 2026-06-18 | first-workspace `system.workspace_ready.v1` (best-effort, in-tx, post-commit publish); `existsAnyByUser`; purge guard null-checks; body-encryption + sensitive-enqueue tests |
 | WP-14 | Notifications tab copy wiring | **Verified** | 2026-06-17 | smallest-mapping copy (all 16 families), `upsertMany` dedup, dead `listForUserAndTypes` removed |
 | WP-15 | v2 Settings → General redesign | Not started | 2026-06-17 | — |
 | WP-16 | create-event guestlist targeting | Not started | 2026-06-17 | blocked by WP-15 |
@@ -39,6 +39,14 @@
 | WP-28 | 0035 check-in frontend | Not started | 2026-06-17 | blocked by WP-17, WP-19 |
 
 ## Completed packages
+
+### WP-13 — 0010 email completion / first-workspace welcome email (Verified)
+
+- **Welcome email:** new memberships-repo `existsAnyByUser(userId)` (any-status existence query) detects the user's first workspace. `createWorkspace` checks it **before** inserting the owner membership, then — for the first workspace only — enqueues `system.workspace_ready.v1` inside the same transaction via the shared `enqueueEmail` path and triggers `publishEmailSendRequested` **post-commit** (the WP-01 backstop poller reconciles a missed publish). The enqueue is **best-effort**: a render/insert failure is caught + logged (`workspaces.welcome_email_enqueue_failed`) and never rolls back creation (the template is `best_effort`, configurable — so it also respects the recipient's preference and requires `recipientUserId`). Welcome CTA links to the new workspace's events page; first-name falls back through last name to a neutral greeting. The template + catalog entry were already present (kept).
+- **Purge guard (CQ3):** `sendClaimedEmailRow` body-missing guard changed from falsy (`!row.subject || …`) to **null** checks (`row.subject === null || …`) — `purgeDueBodies` writes NULL, so a legitimately empty-string body no longer trips `BODY_PURGED`. `decryptOutboxBody` likewise distinguishes a missing ciphertext part (`=== undefined`, malformed) from a valid empty ciphertext, so encrypt/decrypt is a faithful inverse for an empty body too.
+- **Files changed:** `packages/database/src/repositories/workspace-memberships/core.ts` (`existsAnyByUser`); `apps/api/src/modules/workspaces/mutations/create-workspace.ts` (welcome enqueue + post-commit publish); `packages/email/src/worker/tick.ts` (null purge guard); `packages/email/src/outbox/body-encryption.ts` (empty-ciphertext fix).
+- **Tests:** `create-workspace.test.ts` (first-workspace enqueues + publishes; second workspace does not; best-effort enqueue failure still commits + warns); `packages/email/src/outbox/body-encryption.test.ts` (round-trip, empty-string round-trip, wrong-key, tamper, malformed, passthrough, nonce-uniqueness — 7); `tick.test.ts` (purged null body → BODY_PURGED no send; empty-string body → sent, not purged); `enqueue.test.ts` (token-URL email persists encrypted, no raw token URL in plaintext columns, decrypts back).
+- **Commands:** email unit (135) · api workspaces+email unit (148) · `create-workspace` unit (3) · typecheck api/database/email · biome (8 changed files) · `check:source-boundaries` (1571) · `workspace/resolvers.integration.test.ts` (18, disposable PG `:55432`). Commit `1655928`; pushed to `chore/refactor`.
 
 ### WP-01 — Outbox durability backstop (Verified)
 
