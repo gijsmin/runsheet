@@ -8,7 +8,8 @@
       "Bash(git commit *)",
       "Bash(gh pr *)",
       "Bash(docker exec *)",
-      "Bash(echo \"EXIT: $?\")"
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(git *)"
     ]
   },
   "enableAllProjectMcpServers": true,

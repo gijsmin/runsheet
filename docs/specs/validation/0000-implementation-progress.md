@@ -29,7 +29,7 @@
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | **Verified** | 2026-06-18 | C1: `check_ins` table + `issue_source`/`issued_by_actor_type` enums + `assigned_items` issuing cols (migration `0002`); repo writes + tests + flipped DB-column guarantee. C2: `checkin.view/perform/undo` + `item.issue` keys + seeded roles + operational list; 4 activity types + wrappers; flipped activity-types + operational-keys tests. Dashboard role-editor allowlist deferred to WP-28 (not required by typegen/tests). C3: `CheckIn` type + `Attendee.activeCheckIn` (checkin.view-gated loader) + derived `Attendee.lifecycleStage` + `AssignedItem.issuedAt/issueSource/issuedBy`; codegen (`CheckIn`→`CheckInParent` mapper); lifecycle-precedence unit + read-surface integration; flipped AssignedItem-SDL guarantee + narrowed the briefing-token guarantee (BRIEFING_PAGE_DOWNLOAD enum is forward-compat); fixed `checkin_staff` per-field perm test (item.view lockstep from C2). C4: 6 mutations (`checkInAttendee`/`undoAttendeeCheckIn`, `issueAssignedItem(s)`/`undoIssueAssignedItem(s)`) — one-active CONFLICT (attendee row lock + partial-unique-index backstop mapped to CONFLICT), Pending/Declined rejection, same-event date boundary, grouped-skip, undo clears `issued_*`, orthogonality both directions, archived rejection, per-mutation permission, workspace isolation, activity + denylist; flipped the AssignedItem-SDL mutation guarantee. Verified: typecheck 17/17, lint 16/16, source-boundaries (1583), api unit 561 + integration 639, validation 178, database unit 20 + integration 83, no codegen drift. Detailed section below. WP-28 frontend now unblocked |
 | WP-20 | Error-code mapping refactor | **Verified** | 2026-06-18 | dashboard member/role/email-change mappers keyed on stable `details.code` (paired with `exposeDetails:true` throws); `ASSIGNED_ITEM_INVALID_TRANSITION` mapped; `restoreRole`/email-change-confirm unique violations → `CONFLICT`/`EMAIL_ALREADY_IN_USE`; `updateCustom` `isNull(deletedAt)` guard; revoke-invitation `.catch`. 4 commits |
-| WP-21 | Dead-code cleanup sweep | Not started | 2026-06-17 | — |
+| WP-21 | Dead-code cleanup sweep | **Partial** | 2026-06-18 | selected low-risk items done: domain-event relay decommissioned (worker `events/` + `@runsheet/events` pkg + DB `domain_events` schema/repo TS — table DROP stays owner-authored) and dead `forgotPasswordCollapseSeconds` config removed. Broader per-spec dead-code sweep (0002/0004/0005/0008/0014/0018/0023/0024/0025/0026/0028/0009) remains Not started. 2 commits |
 | WP-22 | Test-coverage uplift | **Partial** | 2026-06-18 | 0018 OAuth subset done (start/callback HTTP + oauth-states consume-once); broad uplift remains Not started |
 | WP-23 | Docs sweep + spec status promotion | Not started | 2026-06-17 | — |
 | WP-24 | Partner orders layer (0032) | **Held** | 2026-06-17 | owner decision; not in scope |
@@ -39,6 +39,57 @@
 | WP-28 | 0035 check-in frontend | **Verified** | 2026-06-18 | item-issuing UI (issue / issue-remaining / mark-not-issued on the allocation matrix) + read-only lifecycle badge + read-only check-in display, per spec 0035 scope (**no check-in action UI** — perform/undo stay backend-only for a future dedicated check-in page, owner-confirmed). Role-editor allowlist + the 4 activity types' labels/icons/formatters landed. Detailed section below |
 
 ## Completed packages
+
+### WP-21 (partial) — Selected dead-code cleanup (Verified subset)
+
+Only the WP-21 items now clearly unblocked and low-risk were taken this phase;
+the broad per-spec sweep is deferred.
+
+- **Domain-event relay decommissioned (commit `29f0a7e`):** WP-01 decided the
+  dormant `domain_events` relay is removed, not activated. Verified zero live
+  consumers (only the worker `events/` dir imported `@runsheet/events`), then
+  deleted: `apps/worker/src/events/{relay,dispatcher,relay.test}.ts` + the
+  worker's `@runsheet/events` dep; the whole `@runsheet/events` package
+  (`publish-domain-event` + schemas/types/constants); the `packages/database`
+  `domain_events` schema + repo + repo integration test + their barrel exports
+  (`schema/index`, `repositories/index`, `Repositories.domainEvents`). `pnpm
+  install` synced the lockfile (`@runsheet/events` entries pruned).
+  - **Kept on purpose:** the `domain_events` DB table (its `DROP` is an
+    owner-authored migration — `migrations/**` is write-fenced); the `db.ts`
+    test `TRUNCATE domain_events` (raw SQL, table still exists, always empty
+    now); and the `boundaries.test.ts` guard banning
+    `createDomainEventRelay`/`buildDispatcher` from the worker runtime (asserts
+    `server.ts` source text, so it survives the deletion and still proves the
+    relay is never re-wired).
+- **Dead `forgotPasswordCollapseSeconds` removed (commit `20669db`):**
+  `MAIL_FORGOT_PASSWORD_COLLAPSE_SECONDS` + the email-module
+  `forgotPasswordCollapseSeconds` config field were defined/re-exported/assigned
+  but never read. Removed the constant, its two re-exports
+  (`@runsheet/email` index + worker index), the config type field + assignment,
+  and the test fixture.
+- **Verified already-resolved by owning WPs (no action needed):**
+  `listForUserAndTypes` removed by WP-14; `signOutOtherSessions` removed by WP-08
+  (its negative-assertion test kept); `requestEmailVerification` is LIVE
+  (re-wired by WP-02 — resolver + dashboard hook/route); `formatRemarkTimestamp`
+  is LIVE (wired by WP-17).
+- **Preserved forward-seam (NOT removed):** `canSubmitOrder`
+  (`apps/api/src/modules/billing/entitlements/can-submit-order.ts`) — intentional
+  `@public` placeholder held until 0032 partner orders (WP-24) builds.
+- **Deferred (broader sweep, out of this phase's scope):** the per-spec dead-code
+  items — `RouteShellActionButton` (0002), `putObject`/`FilesRepository.markDeleted`
+  (0004), unused slug-change helper (0005), `mapInviteError` wrapper (0008),
+  transfer/drawer i18n + `isTransferOwnershipVisible` (0014),
+  `googleIdentity` email fallback + unused `OAuthFailureReason` members (0018),
+  redundant `isNotNull(requestedIp)` (0023), `eventSlugForAttempt` export
+  visibility (0024), orphan status i18n (0025), `createIfSlugAvailable` (0026),
+  `CreateEventFormState.slug` (0028), Coming-soon scaffolding + i18n prune (0009).
+- **Out of scope (write-fenced):** the physical `domain_events` table `DROP`
+  migration — owner-authored only.
+- **Commands:** api unit (108 / 562) · database unit (20) + integration
+  (14 / 77, disposable PG `:55432`) · worker unit (6 / 31, `boundaries` guard
+  green) · email unit (9 / 135) · `tsc` database/api/worker/billing/email
+  (pass) · `pnpm lint` (16/16) · `check:source-boundaries` (1583). Commits
+  `29f0a7e`, `20669db`; pushed to `chore/refactor`.
 
 ### WP-20 — Error-code mapping refactor + correctness fixes (Verified)
 
@@ -339,7 +390,7 @@ The full backend slice for spec 0035, shipped backend/API-only (no 0035 frontend
 - **Files changed:** `apps/worker/src/{server.ts, shutdown.ts, health.ts, email/start.ts, billing/start.ts, config/email-worker.ts, config/billing-outbox.ts}` + new `apps/worker/src/config/outbox-backstop.ts`; `packages/database/src/repositories/billing-action-outbox.repo.ts` (`health()`); `docs/pubsub-migration.md`.
 - **Tests:** `apps/worker/src/config.test.ts` (backstop defaults: enabled outside tests, independently disableable); `apps/worker/src/boundaries.test.ts` (flip); `apps/worker/src/health.test.ts` (`/outbox` 200/503/404); new `packages/email/src/worker/tick.test.ts` (sweep claims+sends a due queued row #2; sends nothing when nothing is claimable = idempotent #3); `packages/database/src/repositories/billing-action-outbox.repo.integration.test.ts` (`health()` counts + oldest-pending age #7). Producer durability (#1/#4) already covered by `publish-email-send-requested.test.ts` / `publish-billing-action-requested.test.ts` ("swallows publish errors … outbox is durable"); billing sweep (#5/#6) by the existing `worker.test.ts` `runOutboxOnce` cases + `claimDue` (pending/failed-only) repo integration.
 - **Commands:** worker unit (38) · email unit (128) · database unit (20) · `billing-action-outbox` integration (13, disposable PG `:55432`) · typecheck worker/email/billing/database · biome (changed files) · `check:source-boundaries` (1571). Commits `d80ce6a` (backstop activation), `608eb97` (health signal), `<this>` (relay decision + docs); pushed to `chore/refactor`.
-- **Follow-up (WP-21):** physically remove the relay — `apps/worker/src/events/{relay,dispatcher}.ts` + `relay.test.ts`, `domain_events` schema/repo, and an owner-authored migration dropping the `domain_events` table.
+- **Follow-up (WP-21):** ~~physically remove the relay~~ **DONE** (commit `29f0a7e`): `apps/worker/src/events/*`, the `@runsheet/events` package, and the `domain_events` schema/repo TS are deleted. Still pending: an **owner-authored migration dropping the `domain_events` table** (`migrations/**` is write-fenced).
 
 ### WP-05 — Entitlement recompute + usage completeness + AC15 logs (Verified)
 
