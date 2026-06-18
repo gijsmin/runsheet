@@ -1671,8 +1671,7 @@ export const EmptySections: Story = {
     await expect(canvas.getByText("No assigned items")).toBeVisible();
     await expect(canvas.getByText("No remarks")).toBeVisible();
     await expect(canvas.getByText("No related attendees")).toBeVisible();
-    // The add action lives in the card (these labels are unique to the cards;
-    // the page header keeps its own "Assign item" quick action).
+    // The add action lives in the card (these labels are unique to the cards).
     await expect(
       canvas.getByRole("button", { name: "Add remark" }),
     ).toBeVisible();
