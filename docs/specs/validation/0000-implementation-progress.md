@@ -28,7 +28,7 @@
 | WP-17 | Remarks rename + same-day timestamp | **Verified** | 2026-06-18 | full dashboard `notes→remarks` rename (view-model ids, URL segment w/ `notes` alias, hook, helpers, permission const names) + backend sweep (`note_id→remark_id`, JSDoc, mutation locals); same-day timestamp tz already wired; `createdByTitle`-null-when-author-removed test added |
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | **Verified** | 2026-06-18 | C1: `check_ins` table + `issue_source`/`issued_by_actor_type` enums + `assigned_items` issuing cols (migration `0002`); repo writes + tests + flipped DB-column guarantee. C2: `checkin.view/perform/undo` + `item.issue` keys + seeded roles + operational list; 4 activity types + wrappers; flipped activity-types + operational-keys tests. Dashboard role-editor allowlist deferred to WP-28 (not required by typegen/tests). C3: `CheckIn` type + `Attendee.activeCheckIn` (checkin.view-gated loader) + derived `Attendee.lifecycleStage` + `AssignedItem.issuedAt/issueSource/issuedBy`; codegen (`CheckIn`→`CheckInParent` mapper); lifecycle-precedence unit + read-surface integration; flipped AssignedItem-SDL guarantee + narrowed the briefing-token guarantee (BRIEFING_PAGE_DOWNLOAD enum is forward-compat); fixed `checkin_staff` per-field perm test (item.view lockstep from C2). C4: 6 mutations (`checkInAttendee`/`undoAttendeeCheckIn`, `issueAssignedItem(s)`/`undoIssueAssignedItem(s)`) — one-active CONFLICT (attendee row lock + partial-unique-index backstop mapped to CONFLICT), Pending/Declined rejection, same-event date boundary, grouped-skip, undo clears `issued_*`, orthogonality both directions, archived rejection, per-mutation permission, workspace isolation, activity + denylist; flipped the AssignedItem-SDL mutation guarantee. Verified: typecheck 17/17, lint 16/16, source-boundaries (1583), api unit 561 + integration 639, validation 178, database unit 20 + integration 83, no codegen drift. Detailed section below. WP-28 frontend now unblocked |
-| WP-20 | Error-code mapping refactor | Not started | 2026-06-17 | — |
+| WP-20 | Error-code mapping refactor | **Verified** | 2026-06-18 | dashboard member/role/email-change mappers keyed on stable `details.code` (paired with `exposeDetails:true` throws); `ASSIGNED_ITEM_INVALID_TRANSITION` mapped; `restoreRole`/email-change-confirm unique violations → `CONFLICT`/`EMAIL_ALREADY_IN_USE`; `updateCustom` `isNull(deletedAt)` guard; revoke-invitation `.catch`. 4 commits |
 | WP-21 | Dead-code cleanup sweep | Not started | 2026-06-17 | — |
 | WP-22 | Test-coverage uplift | **Partial** | 2026-06-18 | 0018 OAuth subset done (start/callback HTTP + oauth-states consume-once); broad uplift remains Not started |
 | WP-23 | Docs sweep + spec status promotion | Not started | 2026-06-17 | — |
@@ -39,6 +39,74 @@
 | WP-28 | 0035 check-in frontend | **Verified** | 2026-06-18 | item-issuing UI (issue / issue-remaining / mark-not-issued on the allocation matrix) + read-only lifecycle badge + read-only check-in display, per spec 0035 scope (**no check-in action UI** — perform/undo stay backend-only for a future dedicated check-in page, owner-confirmed). Role-editor allowlist + the 4 activity types' labels/icons/formatters landed. Detailed section below |
 
 ## Completed packages
+
+### WP-20 — Error-code mapping refactor + correctness fixes (Verified)
+
+Phase 4 maintenance. Four `refactor`/`fix` commits, all surgical.
+
+- **A — dashboard mappers keyed on `details.code` (commit `bc6d0ef`):** the
+  member (`member-error-map.ts`), role (`role-error-map.ts`), and email-change
+  (`account-error-map.ts` `mapRequestEmailChangeError`) mappers no longer match
+  backend message strings. They key on the stable `ApiError.details.code` via a
+  new shared `getAppErrorDetailCode` helper (`apps/dashboard/src/lib/app-error.ts`).
+  **The load-bearing seam:** `extensions.details` is masked in production unless
+  the throw sets `exposeDetails:true` ([graphql-error.ts:12](apps/api/src/core/errors/graphql-error.ts)),
+  so this is a **paired** change — each refactored throw now carries a stable
+  sub-code + `exposeDetails:true`: `LAST_OWNER_PROTECTED` (last-owner.ts),
+  `OWNER_TARGET_PROTECTED` (owner-target.ts), `SELF_TRANSFER_TARGET` /
+  `TARGET_ALREADY_OWNER` (transfer-workspace-ownership.ts), `ROLE_IS_SYSTEM`
+  (update/restore/delete-role.ts + update-role-permissions.ts ×2),
+  `EMAIL_UNCHANGED` (request-email-change.ts), and the existing permission
+  validation codes (`permissions.ts` `assertValidPermissionSet` — just flipped
+  `exposeDetails:true`). Also folded in the deferred `ASSIGNED_ITEM_INVALID_TRANSITION`
+  branch in `assigned-items-errors.ts` (top-level `ErrorCode`, no details needed;
+  new `attendees.items.errors.invalidTransition` copy) — closes the WP-10
+  follow-up. `invite-error-map.ts` (0008/WP-12) and the already-code-keyed
+  `mapEventAccessError`/assigned-item happy paths were intentionally left.
+- **B — restoreRole CONFLICT (commit `26c47ba`):** `restoreRole` wrapped its tx
+  without unique-violation handling, so a concurrent same-name create/restore
+  racing the partial unique index surfaced as a raw 500. Now mapped to `CONFLICT`
+  via `mapUniqueViolation` (mirrors `create-role.ts`).
+- **B — email-change confirm conflict (commit `886308c`):** `confirmEmailChange`'s
+  in-tx `findByEmail` guard is not race-safe; a confirm-time 23505 on
+  `users_email_idx` / `auth_identities_provider_account_idx` surfaced as a raw
+  500. Now mapped to `EMAIL_ALREADY_IN_USE` (path `token`) by wrapping the tx
+  promise in `.catch(mapUniqueViolation … ?? err)`; the tx rolls back so the
+  request row stays unconsumed.
+- **C — soft-deleted role update guard (commit `26c47ba`):** `roles.updateCustom`
+  omitted `isNull(deletedAt)` from its WHERE, so a direct/racing caller could
+  edit a soft-deleted role. Added the guard (matches `updatePermissions`); the
+  resolver already rejects deleted roles, so this is repo-layer defense-in-depth.
+- **D — revoke-invitation `.catch` (commit `35551bb`):** the revoke confirm
+  handler chained only `.then` on a promise that rejects on failure, leaving an
+  unhandled rejection and a stuck dialog. Added a `.catch` mirroring the in-file
+  resend path (toast + inline error, dialog stays open) + a pure code-keyed
+  `mapRevokeInvitationError` helper.
+- **Tests added/updated:** dashboard mapper unit tests rewritten to assert on
+  `details.code` (drift-proof — message text no longer referenced):
+  `member-error-map.test.ts`, `workspace-ownership-error-map.test.ts`,
+  `role-error-map.test.ts`, `account-error-map.test.ts`,
+  `assigned-items-errors.test.ts`, `app-error.test.ts` (new
+  `getAppErrorDetailCode` block), `invite-error-map.test.ts` (new
+  `mapRevokeInvitationError` block). Backend: `owner-target.test.ts` +
+  `permissions.test.ts` assert `exposeDetails:true` + `details.code` on the pure
+  throws; new `expectGraphQLErrorDetailCode` test helper asserts the sub-codes
+  reach the client envelope under `isDev=false` (`ownership-flows`,
+  roles `resolvers`, `email-change` integration). New backend correctness tests:
+  restoreRole CONFLICT (pre-check + spied race backstop), `updateCustom` repo
+  guard, confirm-time email race → `EMAIL_ALREADY_IN_USE`.
+- **Revoke test note:** per `apps/dashboard/CLAUDE.md` (no `*.test.tsx`/RTL), the
+  revoke fix is covered by the pure `mapRevokeInvitationError` unit test + the
+  `.catch` mechanically mirroring the already-shipped resend path; no component
+  test added (matches the resend path's own coverage model).
+- **Commands:** dashboard unit (216 files / 1493) · api unit (108 / 562) ·
+  database unit (20) · api integration `ownership-flows`+`roles`+`email-change`
+  (3 files / 69, incl. 5 new cases, disposable PG `:55432`) · `tsc` api +
+  database + i18n (pass); dashboard via direct `tsc` (app+tools) — `check:gql`
+  still hits the documented gql.tada Node 24 cleanup crash *after* validating, so
+  `tsc` is the workaround; no SDL change ⇒ no codegen/`graphql-env.d.ts` drift ·
+  `pnpm lint` (16/16) · `check:source-boundaries` (1585). Commits `bc6d0ef`,
+  `26c47ba`, `886308c`, `35551bb`; pushed to `chore/refactor`.
 
 ### WP-28 — 0035 check-in & item-issuing frontend (Verified)
 

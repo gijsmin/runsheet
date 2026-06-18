@@ -7,9 +7,14 @@
       "Bash(gh auth *)",
       "Bash(git commit *)",
       "Bash(gh pr *)",
-      "Bash(docker exec *)"
+      "Bash(docker exec *)",
+      "Bash(echo \"EXIT: $?\")"
     ]
   },
-  "enabledMcpjsonServers": ["storybook", "playwright", "ado-storybook-mcp"],
-  "enableAllProjectMcpServers": true
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "storybook",
+    "playwright",
+    "ado-storybook-mcp"
+  ]
 }
