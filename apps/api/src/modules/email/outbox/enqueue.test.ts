@@ -229,7 +229,6 @@ const config = {
   internalHmacSecret: "internal-hmac-secret",
   outboxBodyEncryptionKey: "ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI",
   maxAttempts: 5,
-  forgotPasswordCollapseSeconds: 60,
   publicApiOrigin: "http://localhost:3000",
   unsubscribeTokenSecret: "unsubscribe-secret",
   dashboardOrigin: "http://localhost:3300",

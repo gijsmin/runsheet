@@ -1,7 +1,4 @@
-import {
-  MAIL_FORGOT_PASSWORD_COLLAPSE_SECONDS,
-  MAIL_MAX_ATTEMPTS,
-} from "@runsheet/email/constants";
+import { MAIL_MAX_ATTEMPTS } from "@runsheet/email/constants";
 import { z } from "@runsheet/validation";
 
 const DEFAULT_HMAC_SECRET_DEV =
@@ -32,7 +29,6 @@ export type EmailConfig = {
   dashboardOrigin: string;
   outboxBodyEncryptionKey: string;
   maxAttempts: number;
-  forgotPasswordCollapseSeconds: number;
 };
 
 const isValidEmail = (value: string): boolean =>
@@ -137,6 +133,5 @@ export const parseEmailConfig = (
     dashboardOrigin: options.dashboardOrigin ?? "http://localhost:3300",
     outboxBodyEncryptionKey,
     maxAttempts: MAIL_MAX_ATTEMPTS,
-    forgotPasswordCollapseSeconds: MAIL_FORGOT_PASSWORD_COLLAPSE_SECONDS,
   };
 };
