@@ -118,3 +118,23 @@ export const classifyInviteError = (
 export const mapInviteError = (
   error: Pick<AppError, "code" | "message"> | null | undefined,
 ): TranslationKey => classifyInviteError(error).key;
+
+/**
+ * Maps a `revokeWorkspaceInvitation` failure to a localized `members.*` key.
+ * Code-keyed (no message matching) so backend copy edits cannot change it.
+ */
+export const mapRevokeInvitationError = (
+  error: Pick<AppError, "code"> | null | undefined,
+): TranslationKey => {
+  switch (error?.code) {
+    case "FORBIDDEN":
+      return "members.errors.permissionDenied";
+    case "INVITATION_NOT_FOUND":
+    case "INVITATION_REVOKED":
+    case "INVITATION_EXPIRED":
+    case "NOT_FOUND":
+      return "members.errors.invitationNotFound";
+    default:
+      return "members.errors.generic";
+  }
+};

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   classifyInviteError,
   mapInviteError,
+  mapRevokeInvitationError,
 } from "@/modules/workspaces/invitations/lib/invite-error-map";
 
 describe("mapInviteError", () => {
@@ -120,5 +121,33 @@ describe("classifyInviteError — event-grant errors", () => {
         message: "email must be a valid email",
       }),
     ).toEqual({ level: "form", key: "members.invite.errors.invalid" });
+  });
+});
+
+describe("mapRevokeInvitationError", () => {
+  it("maps permission denial to a localized key", () => {
+    expect(mapRevokeInvitationError({ code: "FORBIDDEN" })).toBe(
+      "members.errors.permissionDenied",
+    );
+  });
+
+  it("maps an already-gone invitation to invitationNotFound", () => {
+    for (const code of [
+      "INVITATION_NOT_FOUND",
+      "INVITATION_REVOKED",
+      "INVITATION_EXPIRED",
+      "NOT_FOUND",
+    ] as const) {
+      expect(mapRevokeInvitationError({ code })).toBe(
+        "members.errors.invitationNotFound",
+      );
+    }
+  });
+
+  it("falls back to generic for unknown codes and null", () => {
+    expect(mapRevokeInvitationError(null)).toBe("members.errors.generic");
+    expect(mapRevokeInvitationError({ code: "INTERNAL_SERVER_ERROR" })).toBe(
+      "members.errors.generic",
+    );
   });
 });
