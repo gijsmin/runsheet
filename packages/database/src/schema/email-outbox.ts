@@ -60,7 +60,7 @@ export const emailOutbox = pgTable(
       .defaultNow(),
 
     lastErrorCode: varchar("last_error_code", { length: 40 }),
-    lastErrorMessageRedacted: text("last_error_message_redacted"),
+    lastErrorRedacted: text("last_error_redacted"),
 
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     lockedBy: varchar("locked_by", { length: 64 }),
