@@ -324,6 +324,69 @@ export const AssignedItemRestored: Story = {
   },
 };
 
+// Item issuing (0035). `assigned_item.issued` reuses the assigned-item snapshot
+// plus `issue_source` (the attendee-detail path always writes `internal`);
+// `assigned_item.issue_undone` is a reversible, logged correction.
+export const AssignedItemIssued: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_issued",
+      type: "assigned_item.issued",
+      actorLabel: "Mara Klein",
+      metadata: {
+        item_name: "VIP Wristband",
+        event_date_label: "Sun, Jun 21",
+        quantity: 1,
+        issue_source: "internal",
+        group_id: "grp_issue",
+      },
+      createdAt: "2026-06-04T11:00:00.000Z",
+    }),
+  },
+};
+
+export const AssignedItemIssueUndone: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_assigned_item_issue_undone",
+      type: "assigned_item.issue_undone",
+      metadata: {
+        item_name: "Meal voucher",
+        event_date_label: "Sat, Jun 20",
+        quantity: 1,
+        group_id: "grp_issue_undo",
+      },
+      createdAt: "2026-06-04T10:45:00.000Z",
+    }),
+  },
+};
+
+// Check-in (0035). The attendee is the subject; metadata carries only the
+// check-in id (+ selected event date for `performed`).
+export const CheckInPerformed: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_checkin_performed",
+      type: "checkin.performed",
+      summary: "CRW-42 · Lina Brandt",
+      metadata: { check_in_id: "chk_lina", event_date_id: "ed_sat" },
+      createdAt: "2026-06-04T12:00:00.000Z",
+    }),
+  },
+};
+
+export const CheckInUndone: Story = {
+  args: {
+    row: assignedItemRow({
+      id: "act_checkin_undone",
+      type: "checkin.undone",
+      summary: "CRW-42 · Lina Brandt",
+      metadata: { check_in_id: "chk_lina" },
+      createdAt: "2026-06-04T11:50:00.000Z",
+    }),
+  },
+};
+
 // Attendee custom-field audit rows. Metadata mirrors the backend `audit` object;
 // display values are present only for the `field_and_values` policy and are
 // stripped server-side (`values_redacted`) for viewers without field access.

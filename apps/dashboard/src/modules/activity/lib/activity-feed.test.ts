@@ -124,6 +124,44 @@ describe("workspace activity feed helpers", () => {
     });
   });
 
+  it("labels and formats 0035 check-in + item-issuing activity types", () => {
+    // Every 0035 type resolves to a meaningful label/icon (not the generic fallback).
+    for (const type of [
+      "assigned_item.issued",
+      "assigned_item.issue_undone",
+      "checkin.performed",
+      "checkin.undone",
+    ]) {
+      expect(activityTypeLabel(type)).not.toBe("Recorded activity");
+      expect(activityTypeIcon(type)).not.toBe("activity");
+      expect(
+        formatActivityRow(
+          activity("x", type, "2026-05-15T08:00:00Z", {
+            summary: "CRW-42 · Lina Brandt",
+          }),
+        ).summary,
+      ).not.toBe("Recorded activity");
+    }
+
+    const issued = formatActivityRow(
+      activity("issued", "assigned_item.issued", "2026-05-15T08:00:00Z", {
+        metadata: {
+          item_name: "VIP Wristband",
+          event_date_label: "Sun, Jun 21",
+          issue_source: "internal",
+        },
+      }),
+    );
+    expect(issued.summary).toBe("issued VIP Wristband · Sun, Jun 21");
+
+    const checkedIn = formatActivityRow(
+      activity("checkin", "checkin.performed", "2026-05-15T08:00:00Z", {
+        summary: "CRW-42 · Lina Brandt",
+      }),
+    );
+    expect(checkedIn.summary).toBe("checked in CRW-42 · Lina Brandt");
+  });
+
   it("labels and formats 0030 partner activity types", () => {
     for (const type of [
       "partner.created",
