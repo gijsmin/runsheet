@@ -22,6 +22,18 @@ Scope:
   already live in `@runsheet/ui`. Total: **48 components**. `AppShell` uses
   `cfg.overrides.AppShell.cardMode "single"` at `1280x720` (NO skip — it renders
   in-root, no portal) so the full-width shell isn't cramped in a grid card.
+- **Expansion 4 (2026-06-18):** four NEW presentational primitives for the
+  order-portal / check-in / template-editor surfaces (all placeholders today),
+  authored copy-as-prop in `@runsheet/ui`: `Stepper` (`data-display/`, wizard/
+  checkout progress), `QuantityStepper` (`forms/`, controlled −/value/+ extracted
+  from the attendee allocation cell), `SummaryPanel` (+`SummaryRow/Divider/Total`,
+  `layout/`, line-items→total), and `ReorderableList` (+`ReorderableItem`,
+  `DragHandle`, `layout/`, presentational shell — NO drag engine; consumers wire
+  `@dnd-kit` at the call site). Total: **52 components**. All four graded `match`
+  (QuantityStepper/Default `close` — its play() increments to 3 while the static
+  preview shows the initial 2; component renders correctly). No overrides needed
+  (none portal). `ReorderableList` dragging state uses `border-border-3
+  bg-surface-2`, NOT a shadow (v2.5 §12).
 - **NOT synced — the real app shell** (`apps/dashboard` `SidebarNav`,
   `WorkspaceSwitcher`, `DashboardTopbar`): investigated and rejected. They need a
   live `RouterContextProvider` + `UrqlProvider` + `WorkspaceProvider` + i18n (the
