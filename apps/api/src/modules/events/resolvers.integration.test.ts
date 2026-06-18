@@ -37,7 +37,9 @@ const CREATE_EVENT = /* GraphQL */ `
 
 const UPDATE_EVENT = /* GraphQL */ `
   mutation UE($eventId: ID!, $input: UpdateEventInput!) {
-    updateEvent(eventId: $eventId, input: $input) { id name }
+    updateEvent(eventId: $eventId, input: $input) {
+      id name description location
+    }
   }
 `;
 
@@ -620,6 +622,179 @@ describeWithTestApp("event resolvers", (getTestApp) => {
 
     const strangerEvents = await queryEvents(testApp, stranger.auth, wsId);
     expect(strangerEvents.map((e) => e.id)).toEqual([visibleEventId]);
+  });
+
+  it("updateEvent persists description and location and records the change in activity", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const eventId = await createActiveEvent(testApp, me.auth, wsId);
+
+    const body = await postGraphQL<{
+      updateEvent: {
+        id: string;
+        description: string | null;
+        location: string | null;
+      };
+    }>({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: {
+        eventId,
+        input: { description: "Backstage only", location: "Hangar 7" },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(body);
+    expect(body.data?.updateEvent).toMatchObject({
+      description: "Backstage only",
+      location: "Hangar 7",
+    });
+
+    const stored = await testApp.repos.events.findById(eventId);
+    expect(stored?.description).toBe("Backstage only");
+    expect(stored?.location).toBe("Hangar 7");
+
+    const updatedRows = await testApp
+      .getDb()
+      .select({ metadata: activityLog.metadata })
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.targetId, eventId),
+          eq(activityLog.type, "event.updated"),
+        ),
+      );
+    const metadata = updatedRows[0]?.metadata as {
+      description?: { from: unknown; to: unknown };
+      location?: { from: unknown; to: unknown };
+    };
+    expect(metadata.description).toEqual({ from: null, to: "Backstage only" });
+    expect(metadata.location).toEqual({ from: null, to: "Hangar 7" });
+  });
+
+  it("updateEvent clears description and location to null", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const eventId = await createActiveEvent(testApp, me.auth, wsId);
+
+    await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: {
+        eventId,
+        input: { description: "temp", location: "temp place" },
+      },
+      headers: me.auth,
+    });
+
+    const cleared = await postGraphQL<{
+      updateEvent: { description: string | null; location: string | null };
+    }>({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: { eventId, input: { description: null, location: null } },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(cleared);
+    expect(cleared.data?.updateEvent).toMatchObject({
+      description: null,
+      location: null,
+    });
+
+    const stored = await testApp.repos.events.findById(eventId);
+    expect(stored?.description).toBeNull();
+    expect(stored?.location).toBeNull();
+  });
+
+  it("updateEvent rejects an over-long description or location with INVALID_INPUT", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const eventId = await createActiveEvent(testApp, me.auth, wsId);
+
+    const longDescription = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: { eventId, input: { description: "x".repeat(2001) } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(longDescription, "INVALID_INPUT");
+
+    const longLocation = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: { eventId, input: { location: "x".repeat(256) } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(longLocation, "INVALID_INPUT");
+  });
+
+  it("updateEvent requires BOTH event.update and event.settings.manage (the write key alone is insufficient)", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, owner.auth);
+    const eventId = await createActiveEvent(testApp, owner.auth, wsId);
+
+    const db = testApp.getDb();
+    // A workspace member whose only event capability is a custom event role
+    // carrying `event.update` but NOT `event.settings.manage`.
+    const member = await registerGraphQLUser(testApp.app);
+    const workspaceViewer = await getSystemRole(db, "workspace", "viewer");
+    const memberMembership = await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: member.id,
+      roleId: workspaceViewer.id,
+    });
+    const updateOnlyRole = await testApp.repos.roles.createCustom({
+      workspaceId: wsId,
+      scope: "event",
+      name: "Update Only",
+      permissions: ["event.view", "event.update"],
+    });
+    await db.insert(eventMemberships).values({
+      workspaceId: wsId,
+      eventId,
+      workspaceMembershipId: memberMembership.id,
+      roleId: updateOnlyRole.id,
+      createdBy: owner.id,
+    });
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: { eventId, input: { name: "Renamed by updater" } },
+      headers: member.auth,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("updateEvent denies an event viewer that holds neither settings key", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, owner.auth);
+    const eventId = await createActiveEvent(testApp, owner.auth, wsId);
+
+    const db = testApp.getDb();
+    const member = await registerGraphQLUser(testApp.app);
+    const workspaceViewer = await getSystemRole(db, "workspace", "viewer");
+    const memberMembership = await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: member.id,
+      roleId: workspaceViewer.id,
+    });
+    const eventViewerRole = await getSystemRole(db, "event", "viewer");
+    await db.insert(eventMemberships).values({
+      workspaceId: wsId,
+      eventId,
+      workspaceMembershipId: memberMembership.id,
+      roleId: eventViewerRole.id,
+      createdBy: owner.id,
+    });
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_EVENT,
+      variables: { eventId, input: { name: "Renamed by viewer" } },
+      headers: member.auth,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
   });
 });
 
