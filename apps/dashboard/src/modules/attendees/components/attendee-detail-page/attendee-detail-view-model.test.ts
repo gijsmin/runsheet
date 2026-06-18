@@ -62,6 +62,8 @@ const RECORD = {
   name: "Ada Lovelace",
   email: "ada@example.com",
   status: "PENDING",
+  lifecycleStage: "PENDING",
+  activeCheckIn: null,
   source: null,
   createdAt: "2026-06-10T09:00:00.000Z",
   updatedAt: "2026-06-12T14:32:00.000Z",
@@ -314,6 +316,74 @@ describe("mapAttendeeDetailToViewModel", () => {
       status: "pending",
     });
     expect(vm.event.mark).toBe("N");
+  });
+
+  it("drives the header badge + status row from the derived lifecycle stage", () => {
+    const record = {
+      ...RECORD,
+      status: "APPROVED",
+      lifecycleStage: "CHECKED_IN",
+    } as unknown as AttendeeDetailRecord;
+    const result = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: "N", timezone: "UTC", dates: EVENT_DATES },
+      viewer: null,
+      activeFields: [],
+      storedById: STORED_BY_ID,
+    });
+    // Derived lifecycle (not the raw `status`) drives the badge tone + label.
+    expect(result.attendee.status).toBe("checked-in");
+    expect(result.attendee.statusLabel).toBe("Checked in");
+    const statusRow = result.summary.find((row) => row.key === "Status");
+    expect(statusRow).toMatchObject({
+      value: "Checked in",
+      status: "checked-in",
+    });
+  });
+
+  it("hides the check-in row without checkin.view (fail-closed)", () => {
+    const keys = vm.summary.map((row) => row.key);
+    expect(keys).not.toContain("Check-in");
+  });
+
+  it("shows the check-in time and actor with checkin.view", () => {
+    const record = {
+      ...RECORD,
+      lifecycleStage: "CHECKED_IN",
+      activeCheckIn: {
+        id: "chk-1",
+        checkedInAt: "2026-06-21T10:30:00.000Z",
+        checkedInBy: { id: "u9", firstName: "Mara", lastName: "Klein" },
+        eventDate: null,
+      },
+    } as unknown as AttendeeDetailRecord;
+    const result = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: "N", timezone: "UTC", dates: EVENT_DATES },
+      viewer: null,
+      activeFields: [],
+      storedById: STORED_BY_ID,
+      canViewCheckIn: true,
+    });
+    const byKey = Object.fromEntries(
+      result.summary.map((row) => [row.key, row.value]),
+    );
+    expect(byKey["Check-in"]).toBe("Jun 21, 10:30 · Mara Klein");
+  });
+
+  it("shows 'Not checked in' when checkin.view but no active check-in", () => {
+    const result = mapAttendeeDetailToViewModel({
+      record: RECORD,
+      event: { name: "N", timezone: "UTC", dates: EVENT_DATES },
+      viewer: null,
+      activeFields: [],
+      storedById: STORED_BY_ID,
+      canViewCheckIn: true,
+    });
+    const byKey = Object.fromEntries(
+      result.summary.map((row) => [row.key, row.value]),
+    );
+    expect(byKey["Check-in"]).toBe("Not checked in");
   });
 
   it("builds detail rows from all sticky/non-sticky active fields, incl. empty", () => {

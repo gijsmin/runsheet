@@ -3,6 +3,8 @@ export const attendees = {
     pending: "Pending review",
     approved: "Approved",
     declined: "Declined",
+    issued: "Issued",
+    checkedIn: "Checked in",
   },
   accessLimited: {
     title: "You can't view attendees",
@@ -97,6 +99,10 @@ export const attendees = {
       summaryLastUpdated: "Last updated",
       summaryAssignedItems: "Assigned items",
       summaryRemarks: "Remarks",
+      /** Check-in summary row (read-only; shown only with `checkin.view`). */
+      summaryCheckIn: "Check-in",
+      checkInNotCheckedIn: "Not checked in",
+      checkInWithActor: "{when} · {name}",
       /**
        * Attendee-date summary: shown only for multi-date events. The header meta
        * line composes the plural-safe `datesCount`/`showDaysCount` labels; the

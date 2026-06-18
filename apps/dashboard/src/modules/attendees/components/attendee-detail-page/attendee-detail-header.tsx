@@ -42,6 +42,7 @@ const STATUS_BADGE_TONE: Record<LifecycleTone, StatusBadgeTone> = {
   approved: "success",
   declined: "danger",
   issued: "neutral",
+  "checked-in": "info",
 };
 
 export const AttendeeDetailContextBar = ({

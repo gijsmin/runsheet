@@ -43,6 +43,7 @@ describe("getAttendeePermissions", () => {
       true,
     );
     expect(getAttendeePermissions(["item.assign"]).canAssignItems).toBe(true);
+    expect(getAttendeePermissions(["checkin.view"]).canViewCheckIn).toBe(true);
   });
 
   it("requires attendee.view plus both activity keys for the Activity tab", () => {

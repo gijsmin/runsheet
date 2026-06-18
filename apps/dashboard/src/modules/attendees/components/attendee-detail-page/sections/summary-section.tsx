@@ -11,6 +11,7 @@ const STATUS_DOT: Record<LifecycleTone, string> = {
   approved: "bg-status-green",
   declined: "bg-status-red",
   issued: "bg-foreground",
+  "checked-in": "bg-brand",
 };
 
 export const SummarySection = ({

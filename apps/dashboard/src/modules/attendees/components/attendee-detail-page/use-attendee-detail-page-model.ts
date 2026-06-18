@@ -153,6 +153,7 @@ export const useAttendeeDetailPageModel = ({
       viewer,
       activeFields,
       storedById,
+      canViewCheckIn: permissions.canViewCheckIn,
       // The feed is newest-first, so the first row is the most recent activity —
       // it keeps "Last updated" honest when item/remark/related changes (which
       // don't bump the attendee record's `updatedAt`) are more recent.
@@ -169,6 +170,7 @@ export const useAttendeeDetailPageModel = ({
     viewer,
     activeFields,
     storedById,
+    permissions.canViewCheckIn,
     activity.rows,
   ]);
 

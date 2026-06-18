@@ -13,6 +13,7 @@ import {
   canViewAttendeeActivity,
   canViewAttendeeRemarks,
   canViewAttendees,
+  canViewCheckIn,
   canViewEventActivity,
   canViewItems,
   canViewRelated,
@@ -45,6 +46,8 @@ export type AttendeePermissions = {
   canAssignItems: boolean;
   /** Approve/decline/revoke/restore assigned items — backend `item.approve`. */
   canApproveItems: boolean;
+  /** Read-only check-in display (`checkin.view`); backend gates `activeCheckIn` too. */
+  canViewCheckIn: boolean;
 };
 
 /** Builds the attendee affordance set from the viewer's event permission keys. */
@@ -71,4 +74,5 @@ export const getAttendeePermissions = (
     canViewItems(permissionKeys) || canAssignItems(permissionKeys),
   canAssignItems: canAssignItems(permissionKeys),
   canApproveItems: canApproveItems(permissionKeys),
+  canViewCheckIn: canViewCheckIn(permissionKeys),
 });

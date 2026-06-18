@@ -28,6 +28,11 @@ import {
   type AttendeeStatusLabelKey,
   getAttendeeStatusLabelKey,
 } from "@/modules/attendees/lib/attendee-detail-status";
+import {
+  type LifecycleTone,
+  lifecycleStageLabelKey,
+  lifecycleStageTone,
+} from "@/modules/attendees/lib/attendee-lifecycle-stage";
 import type {
   CustomFieldValueEntry,
   FieldValue,
@@ -47,7 +52,7 @@ import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists"
  * and the real-data adapter (`mapAttendeeDetailToViewModel`).
  */
 
-export type LifecycleTone = "pending" | "approved" | "declined" | "issued";
+export type { LifecycleTone };
 
 export type DetailField = {
   key: string;
@@ -238,6 +243,12 @@ export type AttendeeDetailViewModelInput = {
   /** Stored value per active field id (filled or empty). */
   storedById: ReadonlyMap<string, FieldValue>;
   /**
+   * Whether the viewer holds `checkin.view` — gates the read-only check-in row.
+   * Fail-closed: omitted/false hides the row (matches the backend nulling
+   * `activeCheckIn` without the key).
+   */
+  canViewCheckIn?: boolean | undefined;
+  /**
    * Most recent activity timestamp for this attendee (newest feed row), used to
    * keep "Last updated" honest: the record's own `updatedAt` only moves on
    * direct field edits, not on item/remark/related changes. Optional — the
@@ -265,10 +276,23 @@ const personInitials = (person: ViewerLike): string => {
   return person.email?.[0]?.toUpperCase() ?? "";
 };
 
-const lifecycleFromStatus = (status: string): LifecycleTone => {
-  if (status === "APPROVED") return "approved";
-  if (status === "DECLINED") return "declined";
-  return "pending";
+/**
+ * Read-only check-in value for the summary row: the localized check-in time
+ * (with the actor when known), or "Not checked in". Only ever called when the
+ * viewer holds `checkin.view` (the row is otherwise omitted).
+ */
+const formatCheckInValue = (
+  activeCheckIn: AttendeeDetailRecord["activeCheckIn"],
+  timeZone: string,
+): string => {
+  if (!activeCheckIn) {
+    return translate("attendees.detail.page.checkInNotCheckedIn");
+  }
+  const when = shortDateTime(activeCheckIn.checkedInAt, timeZone);
+  const by = personName(activeCheckIn.checkedInBy);
+  return by
+    ? translate("attendees.detail.page.checkInWithActor", { when, name: by })
+    : when;
 };
 
 const statusLabel = (status: string): string => {
@@ -365,12 +389,24 @@ const mapSummary = (
   remarksCount: number,
   lastUpdatedAt: string,
   dateSummary: AttendeeDateSummary,
+  canViewCheckIn: boolean,
 ): SummaryRow[] => [
   {
     key: translate("attendees.detail.page.summaryStatus"),
-    value: statusLabel(record.status),
-    status: lifecycleFromStatus(record.status),
+    // Derived lifecycle (incl. Issued/Checked-in) drives the status display so
+    // it stays consistent with the header badge; the backend computes precedence.
+    value: translate(lifecycleStageLabelKey(record.lifecycleStage)),
+    status: lifecycleStageTone(record.lifecycleStage),
   },
+  // Read-only check-in detail (time + actor), only when the viewer may see it.
+  ...(canViewCheckIn
+    ? [
+        {
+          key: translate("attendees.detail.page.summaryCheckIn"),
+          value: formatCheckInValue(record.activeCheckIn, timeZone),
+        },
+      ]
+    : []),
   {
     key: translate("attendees.detail.page.summaryList"),
     value: record.guestlist.name,
@@ -431,6 +467,7 @@ export const mapAttendeeDetailToViewModel = ({
   viewer,
   activeFields,
   storedById,
+  canViewCheckIn = false,
   latestActivityAt,
 }: AttendeeDetailViewModelInput): AttendeeDetailData => {
   const tz = event.timezone;
@@ -450,8 +487,8 @@ export const mapAttendeeDetailToViewModel = ({
       name: record.name,
       displayId: record.displayId,
       email: record.email ?? "",
-      status: lifecycleFromStatus(record.status),
-      statusLabel: statusLabel(record.status),
+      status: lifecycleStageTone(record.lifecycleStage),
+      statusLabel: translate(lifecycleStageLabelKey(record.lifecycleStage)),
       datesSummaryLabel: formatAttendeeDatesMeta(dateSummary) ?? undefined,
     },
     details: activeFields
@@ -470,6 +507,7 @@ export const mapAttendeeDetailToViewModel = ({
       remarks.length,
       lastUpdatedAt,
       dateSummary,
+      canViewCheckIn,
     ),
     related: mapRelated(record),
     remarks,

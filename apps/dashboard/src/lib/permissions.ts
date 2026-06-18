@@ -45,6 +45,7 @@ const ATTENDEE_RELATED_MANAGE = "attendee.related.manage";
 const ATTENDEE_ACTIVITY_VIEW = "attendee.activity.view";
 const ITEM_ASSIGN = "item.assign";
 const ITEM_APPROVE = "item.approve";
+const CHECKIN_VIEW = "checkin.view";
 const ACTIVITY_VIEW = "activity.view";
 const WORKSPACE_BILLING_VIEW = "workspace.billing.view";
 const WORKSPACE_BILLING_MANAGE = "workspace.billing.manage";
@@ -228,6 +229,14 @@ export const canAssignItems = (permissionKeys: readonly string[]): boolean =>
 
 export const canApproveItems = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ITEM_APPROVE);
+
+/**
+ * Gates the read-only check-in display (spec 0035 §UI Notes). The backend also
+ * gates `Attendee.activeCheckIn` / the `CHECKED_IN` lifecycle stage on this key,
+ * so this only controls whether the dashboard surfaces the check-in detail.
+ */
+export const canViewCheckIn = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(CHECKIN_VIEW);
 
 export const canViewWorkspaceRoles = (
   permissionKeys: readonly string[],

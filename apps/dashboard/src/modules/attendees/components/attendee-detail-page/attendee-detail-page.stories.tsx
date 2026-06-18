@@ -29,6 +29,29 @@ const EMPTY_HISTORY_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   history: [],
 };
 
+/**
+ * Checked-in attendee: the server-derived lifecycle drives the header badge
+ * ("Checked in", info tone) and the read-only Check-in summary row (shown with
+ * `checkin.view`) carries the time + actor. No check-in action UI here — check-in
+ * is performed on a future dedicated page (spec 0035).
+ */
+const CHECKED_IN_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    status: "checked-in",
+    statusLabel: "Checked in",
+  },
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.flatMap((row) =>
+    row.key === "Status"
+      ? [
+          { key: "Status", value: "Checked in", status: "checked-in" as const },
+          { key: "Check-in", value: "Mar 14, 09:12 · Mara Klein" },
+        ]
+      : [row],
+  ),
+};
+
 const buildLongAssignedItem = (index: number): AssignedItemGroup => {
   const template =
     ATTENDEE_DETAIL_SAMPLE.assignedItems[
@@ -871,6 +894,21 @@ export const Desktop: Story = {
     await expect(canvas.getByText("Drink Tokens · Show Day 2")).toBeVisible();
     await expect(canvas.queryByText(/to another attendee/i)).toBeNull();
     await expectRecordSummaryValuesRightAligned(canvasElement);
+  },
+};
+
+/**
+ * Checked-in attendee — the derived lifecycle badge reads "Checked in" (info
+ * tone) and the read-only Check-in summary row shows when + by whom. Read-only:
+ * no check-in/undo affordance (spec 0035 defers the action to a future page).
+ */
+export const CheckedIn: Story = {
+  args: { data: CHECKED_IN_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    // "Checked in" appears on the header badge + the Status summary row.
+    await expect(canvas.getAllByText("Checked in").length).toBeGreaterThan(0);
+    await expect(canvas.getByText("Mar 14, 09:12 · Mara Klein")).toBeVisible();
   },
 };
 
