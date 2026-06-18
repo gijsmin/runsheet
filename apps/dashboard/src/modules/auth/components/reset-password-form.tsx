@@ -10,6 +10,7 @@ import { Form } from "@/components/form/form";
 import { coerceAppError } from "@/lib/app-error";
 import { useResetPassword } from "@/modules/auth/api/use-reset-password";
 import { AuthCard } from "@/modules/auth/components/auth-card";
+import { AuthHeader } from "@/modules/auth/components/auth-header";
 import { AuthInputField } from "@/modules/auth/components/auth-input-field";
 import { StatusFeedbackCard } from "@/modules/auth/components/status-feedback-card";
 import {
@@ -90,13 +91,11 @@ export const ResetPasswordForm = () => {
 
   return (
     <AuthCard dataRoute="reset-password">
+      <AuthHeader
+        title={t("auth.resetPassword.title")}
+        subtitle={t("auth.resetPassword.body")}
+      />
       <Form form={form} onSubmit={onSubmit} className="flex flex-col">
-        <h1 className="text-2xl font-semibold leading-heading tracking-display text-foreground sm:text-heading">
-          {t("auth.resetPassword.title")}
-        </h1>
-        <p className="mt-2 mb-5 text-sm leading-body text-text-3">
-          {t("auth.resetPassword.body")}
-        </p>
         <FieldGroup className="gap-4">
           <AuthInputField
             control={form.control}

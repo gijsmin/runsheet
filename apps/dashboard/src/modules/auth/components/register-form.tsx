@@ -14,10 +14,10 @@ import { zodResolver } from "@/lib/zod-resolver";
 import { useRegister } from "@/modules/auth/api/use-register";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { AuthFooter } from "@/modules/auth/components/auth-footer";
+import { AuthHeader } from "@/modules/auth/components/auth-header";
 import { AuthInputField } from "@/modules/auth/components/auth-input-field";
 import { FormDivider } from "@/modules/auth/components/form-divider";
 import { GoogleOAuthButton } from "@/modules/auth/components/google-oauth-button";
-import { RunsheetMark } from "@/modules/auth/components/runsheet-mark";
 import { parseFullName } from "@/modules/auth/lib/parse-full-name";
 import { useInvitationByToken } from "@/modules/invite/api/use-invitation-by-token";
 import { readInviteTokenFromNext } from "@/modules/invite/lib/next-token";
@@ -88,16 +88,12 @@ export const RegisterForm = () => {
 
   return (
     <AuthCard dataRoute="register" size="wide">
+      <AuthHeader
+        showMark
+        title={t("auth.register.title")}
+        subtitle={t("auth.register.subtitle")}
+      />
       <Form form={form} onSubmit={onSubmit} className="flex flex-col">
-        <RunsheetMark size="md" className="mb-5 hidden sm:inline-flex" />
-
-        <h1 className="text-2xl font-semibold leading-heading tracking-display text-foreground sm:text-heading">
-          {t("auth.register.title")}
-        </h1>
-        <p className="mt-2 mb-5 text-sm leading-body text-text-3">
-          {t("auth.register.subtitle")}
-        </p>
-
         <FieldGroup className="gap-4">
           {showInvitationBanner && (
             <div

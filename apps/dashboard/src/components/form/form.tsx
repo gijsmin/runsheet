@@ -61,8 +61,15 @@ export const Form = <TValues extends FieldValues>({
       >
         {rootError?.message && (
           <div ref={alertRef}>
-            <AlertMessage title={rootError.title} tone={rootError.alertVariant}>
-              {rootError.message}
+            <AlertMessage tone={rootError.alertVariant}>
+              {rootError.title ? (
+                <span className="flex flex-col gap-1">
+                  <strong className="font-semibold">{rootError.title}</strong>
+                  <span>{rootError.message}</span>
+                </span>
+              ) : (
+                rootError.message
+              )}
             </AlertMessage>
           </div>
         )}

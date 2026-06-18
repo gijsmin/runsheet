@@ -14,10 +14,10 @@ import { zodResolver } from "@/lib/zod-resolver";
 import { useLogin } from "@/modules/auth/api/use-login";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { AuthFooter } from "@/modules/auth/components/auth-footer";
+import { AuthHeader } from "@/modules/auth/components/auth-header";
 import { AuthInputField } from "@/modules/auth/components/auth-input-field";
 import { FormDivider } from "@/modules/auth/components/form-divider";
 import { GoogleOAuthButton } from "@/modules/auth/components/google-oauth-button";
-import { RunsheetMark } from "@/modules/auth/components/runsheet-mark";
 
 type LoginFormValues = {
   email: string;
@@ -60,16 +60,12 @@ export const LoginForm = () => {
 
   return (
     <AuthCard dataRoute="login">
+      <AuthHeader
+        showMark
+        title={t("auth.login.title")}
+        subtitle={t("auth.login.subtitle")}
+      />
       <Form form={form} onSubmit={onSubmit} className="flex flex-col">
-        <RunsheetMark size="md" className="mb-5 hidden sm:inline-flex" />
-
-        <h1 className="text-2xl font-semibold leading-heading tracking-display text-foreground sm:text-heading">
-          {t("auth.login.title")}
-        </h1>
-        <p className="mt-2 mb-5 text-sm leading-body text-text-3">
-          {t("auth.login.subtitle")}
-        </p>
-
         <FieldGroup className="gap-4">
           <AuthInputField
             control={form.control}

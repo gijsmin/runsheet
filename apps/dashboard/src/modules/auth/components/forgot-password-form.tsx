@@ -11,6 +11,7 @@ import { coerceAppError } from "@/lib/app-error";
 import { useRequestPasswordReset } from "@/modules/auth/api/use-request-password-reset";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { AuthFooter } from "@/modules/auth/components/auth-footer";
+import { AuthHeader } from "@/modules/auth/components/auth-header";
 import { AuthInputField } from "@/modules/auth/components/auth-input-field";
 import { StatusFeedbackCard } from "@/modules/auth/components/status-feedback-card";
 import {
@@ -116,14 +117,11 @@ export const ForgotPasswordForm = () => {
 
   return (
     <AuthCard dataRoute="forgot-password">
+      <AuthHeader
+        title={t("auth.forgotPassword.title")}
+        subtitle={t("auth.forgotPassword.body")}
+      />
       <Form form={form} onSubmit={onSubmit} className="flex flex-col">
-        <h1 className="text-2xl font-semibold leading-heading tracking-display text-foreground sm:text-heading">
-          {t("auth.forgotPassword.title")}
-        </h1>
-        <p className="mt-2 mb-5 text-sm leading-body text-text-3">
-          {t("auth.forgotPassword.body")}
-        </p>
-
         <FieldGroup className="gap-4">
           <AuthInputField
             control={form.control}
