@@ -2,6 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import {
   SettingsPanel,
+  SettingsPanelDescription,
   SettingsPanelGroup,
   SettingsPanelHeader,
   SettingsPanelTitle,
@@ -10,18 +11,23 @@ import { ArchiveIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
- * Presentational "Event basics" card: the card header, an optional read-only
- * archived notice inlined at the top of the card, and the basics field rows as
- * children. Carries no form or commit logic — the consuming wrapper owns that
- * (settings commits per field on blur; the create flow buffers a draft), so the
- * same card is reusable across Settings → General and the create-event flow.
+ * Presentational "Event basics" card: a titled (and optionally described) card
+ * header, an optional read-only archived notice inlined at the top, and the
+ * basics field rows as children. Carries no form or commit logic — the consuming
+ * wrapper owns that (`EventBasicsSettingsForm` commits per field on blur,
+ * `EventBasicsCreateForm` buffers a draft) — so the same card chrome is reused
+ * across Settings → General and the create-event flow.
  */
 export const EventBasicsSection = ({
   headingId,
+  title,
+  description,
   archived = false,
   children,
 }: {
   headingId: string;
+  title: string;
+  description?: ReactNode;
   archived?: boolean;
   children: ReactNode;
 }) => {
@@ -29,9 +35,10 @@ export const EventBasicsSection = ({
   return (
     <SettingsPanel aria-labelledby={headingId}>
       <SettingsPanelHeader>
-        <SettingsPanelTitle id={headingId}>
-          {t("events.settings.general.identity.title")}
-        </SettingsPanelTitle>
+        <SettingsPanelTitle id={headingId}>{title}</SettingsPanelTitle>
+        {description ? (
+          <SettingsPanelDescription>{description}</SettingsPanelDescription>
+        ) : null}
       </SettingsPanelHeader>
 
       {archived ? (

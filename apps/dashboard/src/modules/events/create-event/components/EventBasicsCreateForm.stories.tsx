@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { EventCreateBasicsSection } from "@/modules/events/create-event/components/event-create-basics-section";
+import { EventBasicsCreateForm } from "@/modules/events/create-event/components/event-basics-create-form";
 import { buildCreateEventFormState } from "@/modules/events/create-event/test-builders";
 
 const meta = {
-  title: "Dashboard/Events/CreateEvent/EventCreateBasicsSection",
-  component: EventCreateBasicsSection,
+  title: "Dashboard/Events/CreateEvent/EventBasicsCreateForm",
+  component: EventBasicsCreateForm,
   args: {
     form: buildCreateEventFormState(),
     patch: fn(),
@@ -21,7 +21,7 @@ const meta = {
     layout: "centered",
     app: {},
   },
-} satisfies Meta<typeof EventCreateBasicsSection>;
+} satisfies Meta<typeof EventBasicsCreateForm>;
 
 export default meta;
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { useId } from "react";
 import { Form } from "@/components/form/form";
 import { EventBasicsSection } from "@/modules/events/components/event-basics-section";
@@ -28,6 +29,7 @@ export const EventBasicsSettingsForm = ({
   event: ActiveEvent;
   formState: ReturnType<typeof useEventSettingsForm>;
 }) => {
+  const t = useTranslation();
   const {
     cancelSlugChange,
     confirmSlugChange,
@@ -45,7 +47,11 @@ export const EventBasicsSettingsForm = ({
 
   return (
     <Form form={form} onSubmit={async () => undefined} className="contents">
-      <EventBasicsSection headingId={headingId} archived={isArchived}>
+      <EventBasicsSection
+        headingId={headingId}
+        title={t("events.settings.general.identity.title")}
+        archived={isArchived}
+      >
         <EventImageSettingsRow
           disabled={disabled}
           eventId={event.id}

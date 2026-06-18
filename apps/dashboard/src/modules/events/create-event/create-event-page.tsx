@@ -7,7 +7,7 @@ import { useCreateEvent } from "@/modules/events/api/use-create-event";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { CreateEventFooter } from "./components/create-event-footer";
 import { CreateEventStatusPill } from "./components/create-event-status-pill";
-import { EventCreateBasicsSection } from "./components/event-create-basics-section";
+import { EventBasicsCreateForm } from "./components/event-basics-create-form";
 import { EventCreateDatesSection } from "./components/event-create-dates-section";
 import { EventCreateGuestlistsSection } from "./components/event-create-guestlists-section";
 import { EventCreateItemsSection } from "./components/event-create-items-section";
@@ -84,7 +84,7 @@ export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
       </header>
 
       <div className="flex flex-col gap-10">
-        <EventCreateBasicsSection form={form} patch={patch} />
+        <EventBasicsCreateForm form={form} patch={patch} />
         <EventCreateDatesSection
           rows={form.dates}
           onChange={(dates) => patch({ dates })}
