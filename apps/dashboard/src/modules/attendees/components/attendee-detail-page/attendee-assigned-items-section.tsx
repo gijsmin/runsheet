@@ -103,6 +103,7 @@ export const AttendeeAssignedItemsSection = ({
       itemColumn: t("attendees.create.itemColumnLabel"),
       eventColumn: t("attendees.create.eventColumnLabel"),
       eventColumnSub: t("attendees.create.defaultColumnSub"),
+      quantityColumn: t("attendees.items.quantityLabel"),
       itemDateSpecific: t("attendees.create.itemDateSpecific"),
       showDayTooltip: t("attendees.create.showDayTooltip"),
       eventDateTooltip: t("attendees.create.eventDateTooltip"),

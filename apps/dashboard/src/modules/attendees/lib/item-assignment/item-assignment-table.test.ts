@@ -9,6 +9,8 @@ import {
   type CellSource,
   cellKey,
   DEFAULT_COLUMN_KEY,
+  EVENT_COLUMN_KEY,
+  QUANTITY_COLUMN_KEY,
 } from "./item-assignment-table";
 
 const date = (
@@ -285,5 +287,129 @@ describe("buildItemAssignmentTable", () => {
       value: 0,
     });
     expect(band?.cells[1]).toMatchObject({ value: 3, status: "mixed" });
+  });
+});
+
+describe("buildItemAssignmentTable — single/zero-date quantity column", () => {
+  const SINGLE = [SAT];
+
+  it("collapses a single-date event to one display-only Quantity column", () => {
+    const table = buildItemAssignmentTable({
+      items: [
+        eventItem("vip", "VIP", "Credential"),
+        dateItem("band", "Wristband", "Access", [SAT]),
+      ],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: SINGLE,
+      source: EMPTY,
+    });
+    expect(table.columns).toHaveLength(1);
+    expect(table.columns[0]).toMatchObject({
+      key: QUANTITY_COLUMN_KEY,
+      kind: "quantity",
+    });
+  });
+
+  it("keeps each cell's semantic key: event-level → EVENT, date-specific → date id", () => {
+    const table = buildItemAssignmentTable({
+      items: [
+        eventItem("vip", "VIP", "Credential", 1),
+        dateItem("band", "Wristband", "Access", [SAT], 2),
+      ],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: SINGLE,
+      source: EMPTY,
+    });
+    const [vip, band] = table.rows;
+    expect(vip?.cells).toHaveLength(1);
+    expect(vip?.cells[0]).toMatchObject({
+      columnKey: EVENT_COLUMN_KEY,
+      available: true,
+    });
+    expect(band?.cells[0]).toMatchObject({
+      columnKey: "ed_sat",
+      available: true,
+    });
+  });
+
+  it("marks a date-specific item unavailable when it doesn't support the single date", () => {
+    const table = buildItemAssignmentTable({
+      items: [dateItem("band", "Wristband", "Access", [FRI])], // not Sat
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: SINGLE, // only Sat
+      source: EMPTY,
+    });
+    expect(table.rows[0]?.cells[0]?.available).toBe(false);
+  });
+
+  it("never uses QUANTITY_COLUMN_KEY as a cell key (it is display-only)", () => {
+    const table = buildItemAssignmentTable({
+      items: [
+        eventItem("vip", "VIP", "Credential"),
+        dateItem("band", "Wristband", "Access", [SAT]),
+        dateItem("ghost", "Ghost", "Access", [FRI]), // unavailable on Sat
+      ],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: SINGLE,
+      source: EMPTY,
+    });
+    for (const row of table.rows) {
+      for (const cell of row.cells) {
+        expect(cell.columnKey).not.toBe(QUANTITY_COLUMN_KEY);
+      }
+    }
+  });
+
+  it("resolves values via the cell's semantic key and counts totals", () => {
+    const table = buildItemAssignmentTable({
+      items: [
+        eventItem("vip", "VIP", "Credential", 1),
+        dateItem("band", "Wristband", "Access", [SAT], 2),
+      ],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: SINGLE,
+      source: mapSource(
+        qty([
+          ["vip", DEFAULT_COLUMN_KEY, 2],
+          ["band", "ed_sat", 3],
+        ]),
+      ),
+    });
+    expect(table.rows[0]?.total).toBe(2);
+    expect(table.rows[1]?.total).toBe(3);
+    expect(table.itemCount).toBe(2);
+    expect(table.unitCount).toBe(5);
+  });
+
+  it("keeps row.cells aligned 1:1 with columns in single mode", () => {
+    const table = buildItemAssignmentTable({
+      items: [eventItem("vip", "VIP", "Credential")],
+      selectedDateIds: ["ed_sat"],
+      eventDateOptions: SINGLE,
+      source: EMPTY,
+    });
+    for (const row of table.rows) {
+      expect(row.cells).toHaveLength(table.columns.length);
+    }
+  });
+
+  it("zero-date events render one Quantity column; date-specific items unavailable", () => {
+    const table = buildItemAssignmentTable({
+      items: [
+        eventItem("vip", "VIP", "Credential", 1),
+        dateItem("band", "Wristband", "Access", [SAT], 2),
+      ],
+      selectedDateIds: [],
+      eventDateOptions: [],
+      source: EMPTY,
+    });
+    expect(table.columns).toHaveLength(1);
+    expect(table.columns[0]?.kind).toBe("quantity");
+    const [vip, band] = table.rows;
+    expect(vip?.cells[0]).toMatchObject({
+      columnKey: EVENT_COLUMN_KEY,
+      available: true,
+    });
+    expect(band?.cells[0]?.available).toBe(false);
   });
 });

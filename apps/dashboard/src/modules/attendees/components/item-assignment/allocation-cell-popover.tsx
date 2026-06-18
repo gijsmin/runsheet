@@ -218,6 +218,7 @@ export const AllocationCellPopover = ({
     Boolean(cell.lastUpdatedBy);
 
   const isDate = column.kind === "date";
+  const isQuantity = column.kind === "quantity";
 
   return (
     <div className="flex flex-col gap-3">
@@ -240,6 +241,12 @@ export const AllocationCellPopover = ({
                 />
                 <span className="truncate">{column.date?.label}</span>
               </>
+            ) : isQuantity ? (
+              // Single/zero-date events: one neutral quantity scope — never the
+              // misleading "No date · Event" split.
+              <span className="truncate">
+                {t("attendees.items.quantityLabel")}
+              </span>
             ) : (
               <span className="truncate">
                 {`${t("attendees.items.noDate")} · ${t("attendees.create.eventColumnLabel")}`}

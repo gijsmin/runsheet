@@ -11,6 +11,7 @@ import {
   buildItemAssignmentTable,
   cellKey,
   DEFAULT_COLUMN_KEY,
+  QUANTITY_COLUMN_KEY,
 } from "./item-assignment-table";
 
 const date = (
@@ -132,5 +133,52 @@ describe("quantitiesToAssignInputs", () => {
       ),
     );
     expect(inputs).toEqual([]);
+  });
+});
+
+describe("quantitiesToAssignInputs — single-date quantity column", () => {
+  it("event-level → no eventDateId; date-specific → the single date id", () => {
+    const inputs = quantitiesToAssignInputs(
+      buildItemAssignmentTable({
+        items: [
+          eventItem("vip", "VIP", "Credential"),
+          dateItem("band", "Wristband", "Access", [SAT]),
+        ],
+        selectedDateIds: ["ed_sat"],
+        eventDateOptions: [SAT], // single-date event
+        source: stagedQuantitySource(
+          qty([
+            ["vip", DEFAULT_COLUMN_KEY, 1],
+            ["band", "ed_sat", 2],
+          ]),
+        ),
+      }),
+    );
+    expect(inputs).toEqual([
+      { itemId: "vip", quantity: 1, approvalIntent: "PENDING_REVIEW" },
+      {
+        itemId: "band",
+        eventDateId: "ed_sat",
+        quantity: 2,
+        approvalIntent: "PENDING_REVIEW",
+      },
+    ]);
+  });
+
+  it("never emits QUANTITY_COLUMN_KEY as an eventDateId", () => {
+    const inputs = quantitiesToAssignInputs(
+      buildItemAssignmentTable({
+        items: [eventItem("vip", "VIP", "Credential")],
+        selectedDateIds: [],
+        eventDateOptions: [SAT], // single-date event
+        source: stagedQuantitySource(qty([["vip", DEFAULT_COLUMN_KEY, 1]])),
+      }),
+    );
+    expect(
+      inputs.every((input) => input.eventDateId !== QUANTITY_COLUMN_KEY),
+    ).toBe(true);
+    expect(inputs).toEqual([
+      { itemId: "vip", quantity: 1, approvalIntent: "PENDING_REVIEW" },
+    ]);
   });
 });

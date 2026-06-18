@@ -47,6 +47,8 @@ export type ItemAssignmentTableLabels = {
   eventColumn: string;
   /** EVENT column subtitle, e.g. "No date". */
   eventColumnSub: string;
+  /** Single-date (and zero-date) quantity column header, e.g. "Quantity". */
+  quantityColumn: string;
   /** Date-specific row scope, e.g. "Date-specific". */
   itemDateSpecific: string;
   /** Tooltip for a show-day column header. */
@@ -124,6 +126,22 @@ type CellRenderer = (args: {
   saving: boolean;
 }) => ReactNode;
 
+/**
+ * The column a cell renders under, resolved by the cell's index within its row
+ * rather than by key. In single/zero-date "Quantity" mode the visible column key
+ * (`QUANTITY_COLUMN_KEY`) differs from the cell's semantic `columnKey`, so a
+ * key-equality lookup would miss; index alignment holds in every mode (cells are
+ * built 1:1 with columns).
+ */
+const getColumnForCell = (
+  table: ItemAssignmentTable,
+  row: ItemAssignmentRow,
+  cell: { columnKey: string },
+): ItemAssignmentColumn | undefined => {
+  const index = row.cells.findIndex((c) => c.columnKey === cell.columnKey);
+  return index >= 0 ? table.columns[index] : undefined;
+};
+
 // Memoized like ItemRow: headers depend only on their (stable) column + labels,
 // so opening/saving a cell — which re-renders the table shell — never rebuilds
 // the header band.
@@ -145,6 +163,17 @@ const ColumnHeader = memo(
           </span>
           <span className="font-normal text-or text-text-4">
             {labels.eventColumnSub}
+          </span>
+        </span>
+      );
+    }
+    if (column.kind === "quantity") {
+      // Single-date (and zero-date) events: one neutral quantity column with no
+      // date / no-date distinction (operationally everything is the one date).
+      return (
+        <span className="flex flex-col items-center leading-tight">
+          <span className="font-mono font-semibold text-or uppercase tracking-wide">
+            {labels.quantityColumn}
           </span>
         </span>
       );
@@ -206,10 +235,15 @@ const ItemRow = memo(
   }) => {
     // Muted secondary line: category + whether the item is date-specific or sits
     // on the EVENT (no-date) column. Explains why some cells are editable and
-    // others dashed.
-    const scope = row.supportsDates
-      ? labels.itemDateSpecific
-      : labels.eventColumn;
+    // others dashed. In single/zero-date "Quantity" mode there is no date /
+    // no-date distinction, so the scope suffix is dropped (category only).
+    const singleQuantity =
+      columns.length === 1 && columns[0]?.kind === "quantity";
+    const scope = singleQuantity
+      ? null
+      : row.supportsDates
+        ? labels.itemDateSpecific
+        : labels.eventColumn;
     const meta = [row.category, scope].filter(Boolean).join(" · ");
     const accessory = renderRowAccessory?.(row);
     return (
@@ -242,7 +276,9 @@ const ItemRow = memo(
           const columnLabel =
             column?.kind === "date"
               ? (column.date?.label ?? "")
-              : labels.eventColumn;
+              : column?.kind === "quantity"
+                ? labels.quantityColumn
+                : labels.eventColumn;
           return (
             <TableCell key={cell.columnKey} className={cellClass}>
               {column
@@ -392,13 +428,19 @@ export const AssignedItemsAllocationTable = (
   const openRow = openCell
     ? table.rows.find((candidate) => candidate.itemId === openCell.itemId)
     : undefined;
-  const openColumn = openCell
-    ? table.columns.find((candidate) => candidate.key === openCell.columnKey)
-    : undefined;
+  // Resolve by the cell's position within its row, not by key: in single/zero-date
+  // mode the visible column key (QUANTITY_COLUMN_KEY) differs from the cell's
+  // semantic key, so a key-equality lookup would miss.
+  const openColumn =
+    openCell && openRow
+      ? getColumnForCell(table, openRow, openCell)
+      : undefined;
   const openColumnLabel =
     openColumn?.kind === "date"
       ? (openColumn.date?.label ?? "")
-      : labels.eventColumn;
+      : openColumn?.kind === "quantity"
+        ? labels.quantityColumn
+        : labels.eventColumn;
 
   const matrix = (
     // Min width = sticky item column (13rem) + one fixed 5.5rem column each, so

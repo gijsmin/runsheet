@@ -238,3 +238,37 @@ describe("buildAssignedItemsAllocationMatrix — requested (stories)", () => {
     expect(matrix.statusTotals.requested).toBe(4);
   });
 });
+
+describe("buildAssignedItemsAllocationMatrix — single-date quantity column", () => {
+  it("collapses to one quantity column, mapping event-level + date allocations", () => {
+    const groups = groupAttendeeDetailItems([
+      src("vip-a1", "vip", "APPROVED", null),
+      ...range(3).map((i) => src(`meal-d1-a${i}`, "meal", "APPROVED", "d1")),
+    ]);
+    const matrix = buildAssignedItemsAllocationMatrix({
+      groups,
+      items: [VIP, MEAL],
+      eventDateOptions: [DAY1], // single-date event
+      selectedDateIds: ["d1"],
+    });
+
+    // One display-only quantity column (no EVENT/date split).
+    expect(matrix.table.columns).toHaveLength(1);
+    expect(matrix.table.columns[0]?.kind).toBe("quantity");
+
+    // Event-level allocation stays keyed by EVENT_COLUMN_KEY (eventDateId null).
+    expect(matrix.cells.get(cellKey("vip", EVENT_COLUMN_KEY))).toMatchObject({
+      eventDateId: null,
+      available: true,
+      total: 1,
+    });
+    // Date-specific allocation stays keyed by the single date id.
+    expect(matrix.cells.get(cellKey("meal", "d1"))).toMatchObject({
+      eventDateId: "d1",
+      available: true,
+      total: 3,
+    });
+    expect(matrix.table.itemCount).toBe(2);
+    expect(matrix.table.unitCount).toBe(4);
+  });
+});

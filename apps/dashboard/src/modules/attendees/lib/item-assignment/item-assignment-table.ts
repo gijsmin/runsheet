@@ -3,12 +3,18 @@
  * primitive behind the Create Attendee "Assigned items" matrix and the Attendee
  * Detail assigned-items matrix (and reusable for a future order-allocation table).
  *
- * Columns are an `EVENT` (no-date) column — present only when ≥1 non-date-specific
- * item exists — followed by the *selected* event dates in `eventDateOptions`
- * (chronological) order. Never unselected dates; never an all-event grid. An
- * `EVENT` cell is assignable only for non-date-specific items; a date cell only
- * for date-specific items available on that date. Other cells are unavailable
- * (rendered as a muted dash).
+ * For multi-date events, columns are an `EVENT` (no-date) column — present only
+ * when ≥1 non-date-specific item exists — followed by the *selected* event dates
+ * in `eventDateOptions` (chronological) order. Never unselected dates; never an
+ * all-event grid. An `EVENT` cell is assignable only for non-date-specific items;
+ * a date cell only for date-specific items available on that date. Other cells
+ * are unavailable (rendered as a muted dash).
+ *
+ * Single-date (and zero-date) events instead collapse to ONE display-only
+ * `Quantity` column: each row keeps a single semantically-keyed cell
+ * (`EVENT_COLUMN_KEY` for event-level items, the single date id for date-specific
+ * items), so wire mapping and allocation lookups are unchanged — only the visible
+ * column layout differs.
  *
  * The per-cell value (and optional status adornment) comes from a `source`
  * callback, so the staged-quantity create surface and the live-allocation detail
@@ -19,6 +25,7 @@ import type {
   AssignableItemOption,
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
+import { getEventDateMode } from "@/modules/attendees/lib/event-date-behavior";
 
 /**
  * Column key for the non-date-specific ("EVENT") column. Kept as the wire/map
@@ -29,6 +36,15 @@ export const EVENT_COLUMN_KEY = "default";
 
 /** Migration alias for {@link EVENT_COLUMN_KEY}; identical value. */
 export const DEFAULT_COLUMN_KEY = EVENT_COLUMN_KEY;
+
+/**
+ * Display-only column key for the single `Quantity` column rendered in
+ * single-date (and zero-date) events. It is NEVER a cell key: cells keep their
+ * semantic key (`EVENT_COLUMN_KEY` for event-level items, the date id for
+ * date-specific items), so this value can never be persisted or sent to the
+ * backend. The `"__…__"` form cannot collide with a real event-date id.
+ */
+export const QUANTITY_COLUMN_KEY = "__quantity__";
 
 /** Stable map key for one cell: `"{itemId}::{columnKey}"`. */
 export const cellKey = (itemId: string, columnKey: string): string =>
@@ -52,9 +68,9 @@ export type CellSource = (
 ) => { value: number; status?: CellAllocationStatus };
 
 export type ItemAssignmentColumn = {
-  /** `EVENT_COLUMN_KEY` or an event-date id. */
+  /** `EVENT_COLUMN_KEY`, an event-date id, or `QUANTITY_COLUMN_KEY`. */
   key: string;
-  kind: "event" | "date";
+  kind: "event" | "date" | "quantity";
   /** Present only for date columns (drives the SAT / 20 Jun header). */
   date?: EventDateOption;
 };
@@ -98,6 +114,9 @@ export const countedValue = (cell: ItemAssignmentCell): number =>
     ? cell.value
     : 0;
 
+/** One cell's column placement before the value/status is resolved. */
+type CellSpec = { columnKey: string; available: boolean };
+
 export const buildItemAssignmentTable = ({
   items,
   selectedDateIds,
@@ -109,18 +128,52 @@ export const buildItemAssignmentTable = ({
   eventDateOptions: readonly EventDateOption[];
   source: CellSource;
 }): ItemAssignmentTable => {
-  // Selected dates rendered in chronological (source) order; unknown/stale ids
-  // are dropped so a removed date never produces a column.
-  const selected = new Set(selectedDateIds);
-  const dateColumns = eventDateOptions.filter((date) => selected.has(date.id));
+  const mode = getEventDateMode(eventDateOptions);
 
-  // The EVENT column exists only when an item can sit on it — i.e. the caller
-  // must pass the full assignable-item list, not just the items already in play.
-  const hasEventItem = items.some((item) => !item.supportsDates);
-  const columns: ItemAssignmentColumn[] = [];
-  if (hasEventItem) columns.push({ key: EVENT_COLUMN_KEY, kind: "event" });
-  for (const date of dateColumns) {
-    columns.push({ key: date.id, kind: "date", date });
+  // Columns + the per-item cell layout depend on the event's date mode.
+  let columns: ItemAssignmentColumn[];
+  let cellSpecsFor: (item: AssignableItemOption) => CellSpec[];
+
+  if (mode.type === "multi") {
+    // Multi-date: EVENT (no-date) column + the *selected* dates (chronological
+    // order); unknown/stale ids are dropped so a removed date never produces a
+    // column. The EVENT column exists only when an item can sit on it.
+    const selected = new Set(selectedDateIds);
+    const dateColumns = eventDateOptions.filter((date) =>
+      selected.has(date.id),
+    );
+    const hasEventItem = items.some((item) => !item.supportsDates);
+    columns = [];
+    if (hasEventItem) columns.push({ key: EVENT_COLUMN_KEY, kind: "event" });
+    for (const date of dateColumns) {
+      columns.push({ key: date.id, kind: "date", date });
+    }
+    cellSpecsFor = (item) =>
+      columns.map((column) => ({
+        columnKey: column.key,
+        available:
+          column.kind === "event"
+            ? !item.supportsDates
+            : item.supportsDates &&
+              item.dates.some((date) => date.id === column.key),
+      }));
+  } else {
+    // Single/zero-date: ONE display-only `Quantity` column. Every row keeps a
+    // single semantically-keyed cell so the wire mapping + allocation lookups
+    // are unchanged — event-level items → EVENT_COLUMN_KEY (no eventDateId),
+    // date-specific items → the single date id. A date-specific item that does
+    // not support the single date (or a zero-date event) is unavailable.
+    const singleDateId = mode.type === "single" ? mode.dateId : null;
+    columns = [{ key: QUANTITY_COLUMN_KEY, kind: "quantity" }];
+    cellSpecsFor = (item) => {
+      if (!item.supportsDates) {
+        return [{ columnKey: EVENT_COLUMN_KEY, available: true }];
+      }
+      const available =
+        singleDateId !== null &&
+        item.dates.some((date) => date.id === singleDateId);
+      return [{ columnKey: singleDateId ?? EVENT_COLUMN_KEY, available }];
+    };
   }
 
   // Flat in configured order — item.sortOrder, then name, then id (matching the
@@ -137,18 +190,14 @@ export const buildItemAssignmentTable = ({
   let unitCount = 0;
 
   for (const item of orderedItems) {
-    const cells: ItemAssignmentCell[] = columns.map((column) => {
-      const available =
-        column.kind === "event"
-          ? !item.supportsDates
-          : item.supportsDates &&
-            item.dates.some((date) => date.id === column.key);
-      if (!available) {
-        return { columnKey: column.key, available: false, value: 0 };
+    // Cells stay aligned 1:1 with `columns` (single/zero mode → one of each).
+    const cells: ItemAssignmentCell[] = cellSpecsFor(item).map((spec) => {
+      if (!spec.available) {
+        return { columnKey: spec.columnKey, available: false, value: 0 };
       }
-      const resolved = source(item.id, column.key);
+      const resolved = source(item.id, spec.columnKey);
       return {
-        columnKey: column.key,
+        columnKey: spec.columnKey,
         available: true,
         value: resolved.value,
         ...(resolved.status === undefined ? {} : { status: resolved.status }),

@@ -23,6 +23,7 @@ const LABELS: ItemAssignmentTableLabels = {
   itemColumn: "Item",
   eventColumn: "Event",
   eventColumnSub: "No date",
+  quantityColumn: "Quantity",
   itemDateSpecific: "Date-specific",
   showDayTooltip: "Show day",
   eventDateTooltip: "Event date",
