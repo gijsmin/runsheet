@@ -1,8 +1,23 @@
 # design-sync notes — @runsheet/ui
 
-Syncs the **storied `@runsheet/ui` components** (the design-system surface) to
-claude.ai/design. Scope decided 2026-06-18: the 17 components that have stories
-in `feedback/`, `forms/`, `data-display/`, `layout/`, and `data-table/`.
+Syncs the storied `@runsheet/ui` components to claude.ai/design (project
+**Runsheet UI**, `projectId` in design-sync.config.json).
+
+Scope:
+- **First sync (2026-06-18):** 16 higher-level components (`feedback/`, `forms/`,
+  `data-display/`, `layout/`, `data-table/`).
+- **Expansion (2026-06-18):** the shadcn primitive layer (`components/ui/`) — 20
+  primitives + the `Sidebar` family + a `DashboardShell` Sidebar story. Stories
+  were AUTHORED for these (`components/ui/*.stories.tsx`, titled
+  `UI/Primitives/*`) since shadcn primitives shipped none; they double as repo
+  test coverage. Total: **37 components**.
+- **NOT synced — the real app shell** (`apps/dashboard` `SidebarNav`,
+  `WorkspaceSwitcher`, `DashboardTopbar`): investigated and rejected. They need a
+  live `RouterContextProvider` + `UrqlProvider` + `WorkspaceProvider` + i18n (the
+  `AppStoryProvider` chain) that can't exist in the design canvas, and a
+  claude.ai/design project has one bundle / one runtime. The bundleable
+  dashboard-layout equivalent is the `Sidebar` family + `DashboardShell` story +
+  the Workspace panes.
 
 ## Repo shape (why the setup is non-default)
 
@@ -64,6 +79,27 @@ When a story adds/changes an import, update the barrel.
   `DatePicker/Empty` — storybook ran the story's `play` (userEvent), so the
   reference shows a post-interaction state the static preview can't reproduce.
   Graded `close`; the component renders correctly.
+
+## Primitives + overlays (the components/ui layer)
+
+- **The barrel `export *`s every `components/ui/*` module** (ds-entry.tsx +
+  ui-shim/index.d.ts), so all 30 primitives + their sub-parts are on the global;
+  only the storied ~20 get cards. If a NEW primitive story imports a sibling not
+  yet exported, add its `export *` line to both files.
+- **Overlay primitives portal their open content** (Dialog, DropdownMenu,
+  Popover, Tooltip — same as ConfirmDialog). Each has: `cfg.overrides.<Name>`
+  `cardMode:"single"` + `viewport` + `skip` of ALL its storybook story ids, AND
+  an owned preview (`.design-sync/previews/<Name>.tsx`) that mounts the OPEN
+  overlay in a sized `position:relative` container so the single card captures
+  it. They're verified by their own card render (the storybook reference can't
+  be compared — portal → root empty). If upstream renames/adds overlay stories,
+  update the skip id lists.
+- **`Select`** keeps its closed-trigger stories graded normally; only its `Open`
+  story (`ui-primitives-select--open`) is skipped (portal menu).
+- **Owned previews import the component via the RELATIVE source path**
+  (`../../packages/ui/src/components/ui/<name>`), which `cfg.storyImports.shim`
+  redirects to the global — a bare `@runsheet/ui/...` specifier does NOT resolve
+  in the preview-compile context.
 
 ## Re-sync risks (watch-list)
 

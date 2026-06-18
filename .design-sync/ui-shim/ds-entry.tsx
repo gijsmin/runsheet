@@ -6,31 +6,24 @@
 // components and their stories compose, so esbuild builds `_ds_bundle.js` with
 // each name on `window.RunsheetUI.*`. The converter redirects a story's
 // relative imports (e.g. `../ui/button`) to the global, so anything a story
-// imports must be exported here. Keep in lockstep with ./index.d.ts and the
-// story imports under packages/ui/src/**.
+// imports must be exported here. Keep in lockstep with ./index.d.ts.
 
-// data-display
+// ── higher-level components (data-display / feedback / forms / layout) ──
 export { ImagePlaceholder } from "../../packages/ui/src/components/data-display/image-placeholder";
 export { PaymentCardBrandIcon } from "../../packages/ui/src/components/data-display/payment-card-brand-icon";
 export { SeededAvatar } from "../../packages/ui/src/components/data-display/seeded-avatar";
 export { StatusBadge } from "../../packages/ui/src/components/data-display/status-badge";
 export { StatusCircle } from "../../packages/ui/src/components/data-display/status-circle";
-
-// feedback
 export { AlertMessage } from "../../packages/ui/src/components/feedback/alert-message";
 export { ConfirmDialog } from "../../packages/ui/src/components/feedback/confirm-dialog";
 export { EmptyStateCard } from "../../packages/ui/src/components/feedback/empty-state-card";
 export { ErrorState } from "../../packages/ui/src/components/feedback/error-state";
 export { PendingState } from "../../packages/ui/src/components/feedback/pending-state";
-
-// forms
 export {
   ColorPicker,
   DEFAULT_COLOR_PICKER_PALETTE,
 } from "../../packages/ui/src/components/forms/colorpicker";
 export { DatePicker } from "../../packages/ui/src/components/forms/datepicker";
-
-// layout
 export {
   SettingsInlineStatus,
   SettingsPanel,
@@ -59,9 +52,36 @@ export {
   useDataTable,
 } from "../../packages/ui/src/data-table/index";
 
-// shadcn primitives composed directly by the stories
-export { Badge } from "../../packages/ui/src/components/ui/badge";
-export { Button } from "../../packages/ui/src/components/ui/button";
-export { Input } from "../../packages/ui/src/components/ui/input";
-export { SidebarProvider } from "../../packages/ui/src/components/ui/sidebar";
-export { Switch } from "../../packages/ui/src/components/ui/switch";
+// ── shadcn primitives (the whole components/ui layer) ──
+// export * per module so every primitive + its sub-parts land on the global,
+// covering both the storied set and any sibling primitive a story composes.
+export * from "../../packages/ui/src/components/ui/accordion";
+export * from "../../packages/ui/src/components/ui/avatar";
+export * from "../../packages/ui/src/components/ui/badge";
+export * from "../../packages/ui/src/components/ui/breadcrumb";
+export * from "../../packages/ui/src/components/ui/button";
+export * from "../../packages/ui/src/components/ui/calendar";
+export * from "../../packages/ui/src/components/ui/card";
+export * from "../../packages/ui/src/components/ui/checkbox";
+export * from "../../packages/ui/src/components/ui/combobox";
+export * from "../../packages/ui/src/components/ui/dialog";
+export * from "../../packages/ui/src/components/ui/dropdown-menu";
+export * from "../../packages/ui/src/components/ui/empty";
+export * from "../../packages/ui/src/components/ui/field";
+export * from "../../packages/ui/src/components/ui/input";
+export * from "../../packages/ui/src/components/ui/input-group";
+export * from "../../packages/ui/src/components/ui/kbd";
+export * from "../../packages/ui/src/components/ui/label";
+export * from "../../packages/ui/src/components/ui/popover";
+export * from "../../packages/ui/src/components/ui/progress";
+export * from "../../packages/ui/src/components/ui/select";
+export * from "../../packages/ui/src/components/ui/separator";
+export * from "../../packages/ui/src/components/ui/sheet";
+export * from "../../packages/ui/src/components/ui/sidebar";
+export * from "../../packages/ui/src/components/ui/skeleton";
+export * from "../../packages/ui/src/components/ui/spinner";
+export * from "../../packages/ui/src/components/ui/switch";
+export * from "../../packages/ui/src/components/ui/table";
+export * from "../../packages/ui/src/components/ui/tabs";
+export * from "../../packages/ui/src/components/ui/textarea";
+export * from "../../packages/ui/src/components/ui/tooltip";

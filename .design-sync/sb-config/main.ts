@@ -9,6 +9,7 @@ import baseConfig from "../../apps/dashboard/.storybook/main";
 const config = {
   ...baseConfig,
   stories: [
+    "../../packages/ui/src/components/ui/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../packages/ui/src/components/feedback/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../packages/ui/src/components/forms/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../packages/ui/src/components/data-display/*.stories.@(js|jsx|mjs|ts|tsx)",

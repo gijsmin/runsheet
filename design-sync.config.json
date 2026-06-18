@@ -29,6 +29,36 @@
         "ui-feedback-confirmdialog--with-custom-content",
         "ui-feedback-confirmdialog--no-cancel-button"
       ]
+    },
+    "Dialog": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "640x460",
+      "skip": [
+        "ui-primitives-dialog--default",
+        "ui-primitives-dialog--destructive"
+      ]
+    },
+    "DropdownMenu": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "420x360",
+      "skip": ["ui-primitives-dropdownmenu--default"]
+    },
+    "Popover": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "460x300",
+      "skip": ["ui-primitives-popover--default"]
+    },
+    "Tooltip": {
+      "cardMode": "single",
+      "primaryStory": "Default",
+      "viewport": "420x200",
+      "skip": ["ui-primitives-tooltip--default"]
+    },
+    "Select": {
+      "skip": ["ui-primitives-select--open"]
     }
   }
 }
