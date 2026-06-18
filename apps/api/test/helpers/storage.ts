@@ -125,6 +125,37 @@ export const pngBytes = (): Buffer =>
     "base64",
   );
 
+/** Minimal valid JPEG header (SOI + JFIF APP0) — detected as image/jpeg. */
+export const jpegBytes = (): Buffer =>
+  Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
+    0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+  ]);
+
+/** Minimal RIFF/WEBP container header — detected as image/webp. */
+export const webpBytes = (): Buffer =>
+  Buffer.concat([
+    Buffer.from("RIFF"),
+    Buffer.from([0x1a, 0x00, 0x00, 0x00]),
+    Buffer.from("WEBP"),
+    Buffer.from("VP8 "),
+    Buffer.from([0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+  ]);
+
+/** GIF89a header — a real image type, but not in the avatar/file allow-list. */
+export const gifBytes = (): Buffer =>
+  Buffer.from([
+    0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+    0x00,
+  ]);
+
+/** SVG markup — text, not an allowed binary image type. */
+export const svgBytes = (): Buffer =>
+  Buffer.from(
+    '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
+    "utf8",
+  );
+
 const normalizeMetadata = (metadata: StorageMetadata): StorageMetadata =>
   Object.fromEntries(
     Object.entries(metadata).map(([key, value]) => [key.toLowerCase(), value]),
