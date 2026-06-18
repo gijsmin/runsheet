@@ -41,7 +41,7 @@ export const createPasswordResetsRepository = (db: DbClient) => ({
       .where(
         and(
           eq(passwordResets.userId, args.userId),
-          isNull(passwordResets.usedAt),
+          isNull(passwordResets.consumedAt),
           isNull(passwordResets.supersededAt),
         ),
       )
@@ -59,19 +59,19 @@ export const createPasswordResetsRepository = (db: DbClient) => ({
       .then(([row]) => row ?? null),
 
   /** Atomically marks a valid reset row used, returning null for expired or already-consumed links. */
-  markUsedIfValidByTokenHash: (args: {
+  markConsumedIfValidByTokenHash: (args: {
     tokenHash: string;
-    usedAt: Date;
+    consumedAt: Date;
   }): Promise<PasswordReset | null> =>
     db
       .update(passwordResets)
-      .set({ usedAt: args.usedAt })
+      .set({ consumedAt: args.consumedAt })
       .where(
         and(
           eq(passwordResets.tokenHash, args.tokenHash),
-          isNull(passwordResets.usedAt),
+          isNull(passwordResets.consumedAt),
           isNull(passwordResets.supersededAt),
-          gt(passwordResets.expiresAt, args.usedAt),
+          gt(passwordResets.expiresAt, args.consumedAt),
         ),
       )
       .returning()

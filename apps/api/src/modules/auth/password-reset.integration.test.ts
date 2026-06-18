@@ -208,7 +208,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .select()
       .from(passwordResets)
       .where(eq(passwordResets.tokenHash, tokenHash));
-    expect(resetRow?.usedAt).not.toBeNull();
+    expect(resetRow?.consumedAt).not.toBeNull();
 
     const [updatedIdentity] = await testApp
       .getDb()
@@ -254,7 +254,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
             _case === "expired"
               ? new Date(Date.now() - 1_000)
               : new Date(Date.now() + 60_000),
-          usedAt: _case === "used" ? new Date() : null,
+          consumedAt: _case === "used" ? new Date() : null,
           supersededAt: _case === "superseded" ? new Date() : null,
         });
     }
@@ -299,7 +299,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .select()
       .from(passwordResets)
       .where(eq(passwordResets.tokenHash, tokenHash));
-    expect(resetRow?.usedAt).toBeNull();
+    expect(resetRow?.consumedAt).toBeNull();
   });
 
   it("resetPassword rejects an identical new password and leaves the token unconsumed", async () => {
@@ -332,7 +332,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .select()
       .from(passwordResets)
       .where(eq(passwordResets.tokenHash, tokenHash));
-    expect(resetRow?.usedAt).toBeNull();
+    expect(resetRow?.consumedAt).toBeNull();
   });
 
   it("resetPassword rejects when the password identity is missing and rolls back the token", async () => {
@@ -369,7 +369,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .select()
       .from(passwordResets)
       .where(eq(passwordResets.tokenHash, tokenHash));
-    expect(resetRow?.usedAt).toBeNull();
+    expect(resetRow?.consumedAt).toBeNull();
   });
 
   it("changePassword updates the password and revokes other sessions while keeping the current session", async () => {

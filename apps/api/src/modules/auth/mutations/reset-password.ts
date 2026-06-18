@@ -23,9 +23,9 @@ export const resetPasswordResolver: NonNullable<
   const emailOutboxIds: string[] = [];
 
   await ctx.db.transaction(async ({ repos }) => {
-    const reset = await repos.passwordResets.markUsedIfValidByTokenHash({
+    const reset = await repos.passwordResets.markConsumedIfValidByTokenHash({
       tokenHash,
-      usedAt: now,
+      consumedAt: now,
     });
     if (!reset) {
       throw new ApiError("INVALID_INPUT", INVALID_RESET_LINK_MESSAGE, {

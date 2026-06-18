@@ -38,28 +38,28 @@ describe("password reset token", () => {
     expect(
       isPasswordResetUsable({
         expiresAt: future,
-        usedAt: null,
+        consumedAt: null,
         supersededAt: null,
       }),
     ).toBe(true);
     expect(
       isPasswordResetUsable({
         expiresAt: past,
-        usedAt: null,
+        consumedAt: null,
         supersededAt: null,
       }),
     ).toBe(false);
     expect(
       isPasswordResetUsable({
         expiresAt: future,
-        usedAt: new Date(),
+        consumedAt: new Date(),
         supersededAt: null,
       }),
     ).toBe(false);
     expect(
       isPasswordResetUsable({
         expiresAt: future,
-        usedAt: null,
+        consumedAt: null,
         supersededAt: new Date(),
       }),
     ).toBe(false);
@@ -67,7 +67,7 @@ describe("password reset token", () => {
 
   it("treats expiresAt == now as expired (strict, not inclusive)", () => {
     const now = new Date("2026-06-01T12:00:00.000Z");
-    const row = { usedAt: null, supersededAt: null };
+    const row = { consumedAt: null, supersededAt: null };
 
     expect(isPasswordResetUsable({ ...row, expiresAt: now }, now)).toBe(false);
     expect(

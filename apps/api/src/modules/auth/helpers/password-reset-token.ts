@@ -7,11 +7,11 @@ export {
 export const isPasswordResetUsable = (
   row: {
     expiresAt: Date;
-    usedAt: Date | null;
+    consumedAt: Date | null;
     supersededAt: Date | null;
   },
   now = new Date(),
 ): boolean =>
-  row.usedAt === null &&
+  row.consumedAt === null &&
   row.supersededAt === null &&
   row.expiresAt.getTime() > now.getTime();

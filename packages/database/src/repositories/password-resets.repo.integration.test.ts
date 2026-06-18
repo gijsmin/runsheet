@@ -32,7 +32,7 @@ describeRepository("passwordResets repository", (ctx) => {
     expect(row.id).toBeTruthy();
     expect(row.userId).toBe(user.id);
     expect(row.tokenHash).toBe(hash);
-    expect(row.usedAt).toBeNull();
+    expect(row.consumedAt).toBeNull();
     expect(row.supersededAt).toBeNull();
     expect(row.createdAt).toBeInstanceOf(Date);
 
@@ -51,9 +51,9 @@ describeRepository("passwordResets repository", (ctx) => {
       tokenHash: tokenHash(),
       expiresAt: future,
     });
-    await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
+    await ctx.repos.passwordResets.markConsumedIfValidByTokenHash({
       tokenHash: used.tokenHash,
-      usedAt: new Date("2026-05-30T00:00:00.000Z"),
+      consumedAt: new Date("2026-05-30T00:00:00.000Z"),
     });
     // A second active row exists (the partial unique index only covers active rows).
     const active = await ctx.repos.passwordResets.create({
@@ -75,7 +75,7 @@ describeRepository("passwordResets repository", (ctx) => {
     const stillUsed = await ctx.repos.passwordResets.findByTokenHash(
       used.tokenHash,
     );
-    expect(stillUsed?.usedAt).not.toBeNull();
+    expect(stillUsed?.consumedAt).not.toBeNull();
     expect(stillUsed?.supersededAt).toBeNull();
 
     // No active rows remain, so a second sweep supersedes nothing.
@@ -95,12 +95,12 @@ describeRepository("passwordResets repository", (ctx) => {
       expiresAt: future,
     });
 
-    const used = await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
+    const used = await ctx.repos.passwordResets.markConsumedIfValidByTokenHash({
       tokenHash: row.tokenHash,
-      usedAt: new Date("2026-05-30T00:00:00.000Z"),
+      consumedAt: new Date("2026-05-30T00:00:00.000Z"),
     });
     expect(used?.id).toBe(row.id);
-    expect(used?.usedAt).not.toBeNull();
+    expect(used?.consumedAt).not.toBeNull();
   });
 
   it("does not mark an already-used row used again (single-use, no double-consume)", async () => {
@@ -110,14 +110,17 @@ describeRepository("passwordResets repository", (ctx) => {
       tokenHash: tokenHash(),
       expiresAt: future,
     });
-    const first = await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
-      tokenHash: row.tokenHash,
-      usedAt: new Date("2026-05-30T00:00:00.000Z"),
-    });
-    const second = await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
-      tokenHash: row.tokenHash,
-      usedAt: new Date("2026-05-30T00:01:00.000Z"),
-    });
+    const first = await ctx.repos.passwordResets.markConsumedIfValidByTokenHash(
+      {
+        tokenHash: row.tokenHash,
+        consumedAt: new Date("2026-05-30T00:00:00.000Z"),
+      },
+    );
+    const second =
+      await ctx.repos.passwordResets.markConsumedIfValidByTokenHash({
+        tokenHash: row.tokenHash,
+        consumedAt: new Date("2026-05-30T00:01:00.000Z"),
+      });
     expect(first).not.toBeNull();
     expect(second).toBeNull();
   });
@@ -135,9 +138,9 @@ describeRepository("passwordResets repository", (ctx) => {
     });
 
     expect(
-      await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
+      await ctx.repos.passwordResets.markConsumedIfValidByTokenHash({
         tokenHash: row.tokenHash,
-        usedAt: new Date("2026-05-30T00:00:00.000Z"),
+        consumedAt: new Date("2026-05-30T00:00:00.000Z"),
       }),
     ).toBeNull();
   });
@@ -151,18 +154,18 @@ describeRepository("passwordResets repository", (ctx) => {
     });
 
     expect(
-      await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
+      await ctx.repos.passwordResets.markConsumedIfValidByTokenHash({
         tokenHash: row.tokenHash,
-        usedAt: new Date("2026-05-30T00:00:00.000Z"),
+        consumedAt: new Date("2026-05-30T00:00:00.000Z"),
       }),
     ).toBeNull();
   });
 
   it("returns null when marking an unknown token hash used", async () => {
     expect(
-      await ctx.repos.passwordResets.markUsedIfValidByTokenHash({
+      await ctx.repos.passwordResets.markConsumedIfValidByTokenHash({
         tokenHash: tokenHash(),
-        usedAt: future,
+        consumedAt: future,
       }),
     ).toBeNull();
   });
@@ -210,7 +213,7 @@ describeRepository("passwordResets repository", (ctx) => {
         userId: user.id,
         tokenHash: tokenHash(),
         expiresAt: future,
-        usedAt: future,
+        consumedAt: future,
         supersededAt: future,
       }),
     ).rejects.toThrow();
