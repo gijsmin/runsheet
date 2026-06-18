@@ -1,8 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { EventDangerZoneSection } from "@/modules/events/components/event-danger-zone-section";
 import { EventDatesSettingsSection } from "@/modules/events/components/event-dates-settings-section";
-import { EventIdentitySettingsPanel } from "@/modules/events/components/event-general-settings/event-identity-settings-panel";
-import { EventStatusSection } from "@/modules/events/components/event-general-settings/event-status-section";
+import { EventBasicsSettingsForm } from "@/modules/events/components/event-general-settings/event-basics-settings-form";
 import type { ActiveEvent } from "@/modules/events/context/event-context";
 import type { useEventSettingsForm } from "@/modules/events/hooks/use-event-settings-form";
 
@@ -15,10 +14,11 @@ type EventGeneralSettingsViewProps = {
 };
 
 /**
- * Settings → General view. Renders the identity form, status section,
- * dates editor, and danger zone from resolved props. The matching
- * container `EventGeneralSettingsPage` owns the active event context,
- * the autosave form hook, navigation, and the slug-change dialog state.
+ * Settings → General view (v2 card layout). Renders the Event basics card
+ * (with an inline archived notice), the dates editor, and the danger zone from
+ * resolved props. The v1 read-only Status block is gone — current status lives
+ * on the `0024` shell header. The matching container `EventGeneralSettingsPage`
+ * owns the active event context, the autosave form hook, and navigation.
  */
 export const EventGeneralSettingsView = ({
   event,
@@ -41,20 +41,13 @@ export const EventGeneralSettingsView = ({
         </p>
       </header>
 
-      {isArchived ? (
-        <p className="mb-6 rounded-lg border border-border-1 bg-surface-2 px-3 py-2.5 text-text-2 text-xs">
-          {t("events.settings.general.status.archivedNotice")}
-        </p>
-      ) : null}
-
       <div className="flex flex-col gap-12">
-        <EventIdentitySettingsPanel
+        <EventBasicsSettingsForm
           disabled={disabled}
+          isArchived={isArchived}
           event={event}
           formState={formState}
         />
-
-        <EventStatusSection event={event} />
 
         <EventDatesSettingsSection
           eventId={event.id}

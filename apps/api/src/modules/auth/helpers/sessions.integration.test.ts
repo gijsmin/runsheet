@@ -2,7 +2,11 @@ import { authSessions } from "@runsheet/database";
 import { buildRegisterInput } from "@test/factories";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
-import { expectNoGraphQLErrors, injectGraphQL } from "@test/helpers/graphql";
+import {
+  expectNoGraphQLErrors,
+  injectGraphQL,
+  markEmailVerified,
+} from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 
@@ -25,15 +29,16 @@ const extractCookie = (setCookie: string[], name: string): string => {
   return pair;
 };
 
-const register = async (app: TestApp["app"], args: { userAgent: string }) => {
+const register = async (testApp: TestApp, args: { userAgent: string }) => {
   const input = buildRegisterInput();
   const res = await injectGraphQL<{ register: { success: boolean } }>({
-    app,
+    app: testApp.app,
     query: REGISTER_MUTATION,
     variables: { input },
     headers: { "user-agent": args.userAgent },
   });
   expectNoGraphQLErrors(res.body);
+  await markEmailVerified(testApp, input.email);
   return { input, setCookie: res.setCookie };
 };
 
@@ -46,7 +51,7 @@ describeWithTestApp("auth session metadata", (getTestApp) => {
   });
 
   it("records user-agent and IP metadata for sessions created by register", async () => {
-    await register(testApp.app, { userAgent: "RegisterBrowser/1.0" });
+    await register(testApp, { userAgent: "RegisterBrowser/1.0" });
 
     const [session] = await testApp.getDb().select().from(authSessions);
 
@@ -55,7 +60,7 @@ describeWithTestApp("auth session metadata", (getTestApp) => {
   });
 
   it("records user-agent and IP metadata for sessions created by login", async () => {
-    const { input } = await register(testApp.app, {
+    const { input } = await register(testApp, {
       userAgent: "InitialBrowser/1.0",
     });
 
@@ -79,7 +84,7 @@ describeWithTestApp("auth session metadata", (getTestApp) => {
   });
 
   it("preserves user-agent and IP metadata during refresh rotation", async () => {
-    const { setCookie } = await register(testApp.app, {
+    const { setCookie } = await register(testApp, {
       userAgent: "OriginalBrowser/1.0",
     });
     const refreshCookie = extractCookie(setCookie, "rs_refresh");

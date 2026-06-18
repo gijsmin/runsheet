@@ -8,12 +8,13 @@ import {
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   postGraphQL,
+  registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
- * Note + related-attendee sub-record coverage (spec 0029 §Validation Rules):
+ * Remark + related-attendee sub-record coverage (spec 0029 §Validation Rules):
  * remarks add/update/soft-delete; related add/remove enforcing same-event,
  * not-self, unique-pair, and the controlled `relationType` key set (a known key
  * is accepted, an unknown / free-text value is rejected).
@@ -23,25 +24,25 @@ const CREATE = /* GraphQL */ `
     createAttendee(eventId: $eventId, input: $input) { id }
   }
 `;
-const ADD_NOTE = /* GraphQL */ `
-  mutation AddNote($attendeeId: ID!, $input: CreateAttendeeRemarkInput!) {
+const ADD_REMARK = /* GraphQL */ `
+  mutation AddRemark($attendeeId: ID!, $input: CreateAttendeeRemarkInput!) {
     createAttendeeRemark(attendeeId: $attendeeId, input: $input) {
       id remarks { id body }
     }
   }
 `;
-const UPDATE_NOTE = /* GraphQL */ `
-  mutation UpdateNote($remarkId: ID!, $input: UpdateAttendeeRemarkInput!) {
+const UPDATE_REMARK = /* GraphQL */ `
+  mutation UpdateRemark($remarkId: ID!, $input: UpdateAttendeeRemarkInput!) {
     updateAttendeeRemark(remarkId: $remarkId, input: $input) { id remarks { id body } }
   }
 `;
-const DELETE_NOTE = /* GraphQL */ `
-  mutation DeleteNote($remarkId: ID!) {
+const DELETE_REMARK = /* GraphQL */ `
+  mutation DeleteRemark($remarkId: ID!) {
     deleteAttendeeRemark(remarkId: $remarkId) { id remarks { id body } }
   }
 `;
-const READ_NOTE_TITLES = /* GraphQL */ `
-  query ReadNoteTitles($id: ID!) {
+const READ_REMARK_TITLES = /* GraphQL */ `
+  query ReadRemarkTitles($id: ID!) {
     attendee(id: $id) { id remarks { id createdByTitle } }
   }
 `;
@@ -105,7 +106,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
       createAttendeeRemark: { remarks: RemarkRow[] };
     }>({
       app: testApp.app,
-      query: ADD_NOTE,
+      query: ADD_REMARK,
       variables: { attendeeId: id, input: { body: "  Allergic to nuts  " } },
       headers: fixture.owner.auth,
     });
@@ -119,7 +120,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
       updateAttendeeRemark: { remarks: RemarkRow[] };
     }>({
       app: testApp.app,
-      query: UPDATE_NOTE,
+      query: UPDATE_REMARK,
       variables: { remarkId, input: { body: "Updated remark" } },
       headers: fixture.owner.auth,
     });
@@ -132,7 +133,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
       deleteAttendeeRemark: { remarks: RemarkRow[] };
     }>({
       app: testApp.app,
-      query: DELETE_NOTE,
+      query: DELETE_REMARK,
       variables: { remarkId },
       headers: fixture.owner.auth,
     });
@@ -143,7 +144,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
     // A second delete on the now-missing remark is NOT_FOUND.
     const again = await postGraphQL({
       app: testApp.app,
-      query: DELETE_NOTE,
+      query: DELETE_REMARK,
       variables: { remarkId },
       headers: fixture.owner.auth,
     });
@@ -156,7 +157,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
       createAttendeeRemark: { remarks: RemarkRow[] };
     }>({
       app: testApp.app,
-      query: ADD_NOTE,
+      query: ADD_REMARK,
       variables: { attendeeId: id, input: { body: "Backstage briefing" } },
       headers: fixture.owner.auth,
     });
@@ -165,7 +166,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
     type TitleRow = { id: string; createdByTitle: string | null };
     const before = await postGraphQL<{ attendee: { remarks: TitleRow[] } }>({
       app: testApp.app,
-      query: READ_NOTE_TITLES,
+      query: READ_REMARK_TITLES,
       variables: { id },
       headers: fixture.owner.auth,
     });
@@ -185,7 +186,7 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
 
     const after = await postGraphQL<{ attendee: { remarks: TitleRow[] } }>({
       app: testApp.app,
-      query: READ_NOTE_TITLES,
+      query: READ_REMARK_TITLES,
       variables: { id },
       headers: fixture.owner.auth,
     });
@@ -193,11 +194,73 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
     expect(after.data?.attendee.remarks[0]?.createdByTitle).toBe("Stage Crew");
   });
 
+  it("nulls createdByTitle once the remark author is no longer an active member", async () => {
+    const id = await createAttendee("Author Departs");
+
+    // A second workspace member authors the remark, gets a title, then leaves.
+    const author = await registerGraphQLUser(testApp.app);
+    const viewerRole = await testApp.repos.roles.findByScopeAndKey({
+      scope: "workspace",
+      key: "viewer",
+    });
+    const membership = await testApp.repos.workspaceMemberships.create({
+      workspaceId: fixture.workspaceId,
+      userId: author.id,
+      roleId: viewerRole?.id ?? "",
+      status: "active",
+      joinedAt: new Date(),
+      invitedBy: null,
+    });
+    await testApp.repos.workspaceMemberships.updateTitle({
+      id: membership.id,
+      title: "Door Lead",
+    });
+    await testApp.repos.attendeeRemarks.create({
+      workspaceId: fixture.workspaceId,
+      eventId: fixture.eventId,
+      attendeeId: id,
+      body: "Left a remark before leaving",
+      createdByUserId: author.id,
+      updatedByUserId: author.id,
+    });
+
+    type TitleRow = { id: string; createdByTitle: string | null };
+    const whileActive = await postGraphQL<{
+      attendee: { remarks: TitleRow[] };
+    }>({
+      app: testApp.app,
+      query: READ_REMARK_TITLES,
+      variables: { id },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(whileActive);
+    expect(whileActive.data?.attendee.remarks[0]?.createdByTitle).toBe(
+      "Door Lead",
+    );
+
+    // The author leaves the workspace; their title must no longer resolve.
+    await testApp.repos.workspaceMemberships.markRemoved({
+      id: membership.id,
+      removedAt: new Date(),
+    });
+
+    const afterRemoval = await postGraphQL<{
+      attendee: { remarks: TitleRow[] };
+    }>({
+      app: testApp.app,
+      query: READ_REMARK_TITLES,
+      variables: { id },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(afterRemoval);
+    expect(afterRemoval.data?.attendee.remarks[0]?.createdByTitle).toBeNull();
+  });
+
   it("rejects an empty remark body with INVALID_INPUT", async () => {
     const id = await createAttendee("Empty Note");
     const body = await postGraphQL({
       app: testApp.app,
-      query: ADD_NOTE,
+      query: ADD_REMARK,
       variables: { attendeeId: id, input: { body: "   " } },
       headers: fixture.owner.auth,
     });

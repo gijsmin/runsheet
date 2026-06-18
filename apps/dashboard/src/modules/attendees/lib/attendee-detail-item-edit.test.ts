@@ -5,6 +5,8 @@ import {
   eligibleIdsForGroupAction,
   getAddableEventDates,
   getGroupActionAvailability,
+  issuableIdsForGroup,
+  issuedIdsForGroup,
   planAllocationQuantityChange,
   planAllocationsSave,
 } from "./attendee-detail-item-edit";
@@ -16,6 +18,12 @@ import type {
 type Status = "PENDING" | "APPROVED";
 
 const a = (id: string) => ({ id, status: "APPROVED" as const });
+/** Approved + issued copy (0035). */
+const ai = (id: string) => ({
+  id,
+  status: "APPROVED" as const,
+  issuedAt: "2026-06-20T10:00:00.000Z",
+});
 const p = (id: string) => ({ id, status: "PENDING" as const });
 const date = (id: string, label: string): EventDateOption => ({ id, label });
 
@@ -122,7 +130,7 @@ describe("getGroupActionAvailability", () => {
   it("exposes remove for manage permission, but no lifecycle actions without approve", () => {
     const availability = getGroupActionAvailability(
       groupOf(alloc([a("a1")], "d1"), alloc([a("a2")], "d2")),
-      { canManage: true, canApprove: false },
+      { canManage: true, canApprove: false, canIssue: false },
     );
     expect(availability).toMatchObject({
       canRemove: true,
@@ -136,7 +144,7 @@ describe("getGroupActionAvailability", () => {
   it("hides approve on a fully-approved group but allows decline/revoke", () => {
     const availability = getGroupActionAvailability(
       groupOf(alloc([a("a1")], "d1"), alloc([a("a2")], "d2")),
-      { canManage: false, canApprove: true },
+      { canManage: false, canApprove: true, canIssue: false },
     );
     expect(availability).toMatchObject({
       canRemove: false,
@@ -150,7 +158,7 @@ describe("getGroupActionAvailability", () => {
   it("exposes approve when any allocation has a pending copy", () => {
     const availability = getGroupActionAvailability(
       groupOf(alloc([a("a1")], "d1"), alloc([p("p1")], "d2")),
-      { canManage: false, canApprove: true },
+      { canManage: false, canApprove: true, canIssue: false },
     );
     expect(availability.canApprove).toBe(true);
   });
@@ -159,8 +167,47 @@ describe("getGroupActionAvailability", () => {
     const availability = getGroupActionAvailability(groupOf(alloc([a("a1")])), {
       canManage: false,
       canApprove: false,
+      canIssue: false,
     });
     expect(availability.hasAny).toBe(false);
+  });
+
+  it("exposes issue-remaining only with item.issue + an approved, not-yet-issued copy", () => {
+    const group = groupOf(alloc([a("a1"), ai("a2")], "d1"));
+    expect(
+      getGroupActionAvailability(group, {
+        canManage: false,
+        canApprove: false,
+        canIssue: true,
+      }).canIssueRemaining,
+    ).toBe(true);
+    // No item.issue → hidden.
+    expect(
+      getGroupActionAvailability(group, {
+        canManage: false,
+        canApprove: false,
+        canIssue: false,
+      }).canIssueRemaining,
+    ).toBe(false);
+    // All approved copies already issued → nothing left to issue.
+    expect(
+      getGroupActionAvailability(groupOf(alloc([ai("a1")], "d1")), {
+        canManage: false,
+        canApprove: false,
+        canIssue: true,
+      }).canIssueRemaining,
+    ).toBe(false);
+  });
+});
+
+describe("issuableIdsForGroup / issuedIdsForGroup", () => {
+  it("partitions approved copies into not-yet-issued vs issued across allocations", () => {
+    const group = groupOf(
+      alloc([a("a1"), ai("a2"), p("p1")], "d1"),
+      alloc([ai("a3")], "d2"),
+    );
+    expect(issuableIdsForGroup(group)).toEqual(["a1"]);
+    expect(issuedIdsForGroup(group)).toEqual(["a2", "a3"]);
   });
 });
 
@@ -325,6 +372,8 @@ describe("buildDraftAllocation", () => {
       count: 0,
       approvedCount: 0,
       pendingCount: 0,
+      issuedCount: 0,
+      issuableCount: 0,
       records: [],
     });
   });

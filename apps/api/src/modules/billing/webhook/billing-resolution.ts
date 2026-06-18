@@ -106,6 +106,8 @@ export const syncSubscription = (
     currentPeriodEnd: normalized.currentPeriodEnd,
     cancelAtPeriodEnd: normalized.cancelAtPeriodEnd,
     clearPending: options.clearPending ?? false,
+    // Stripe `event.created` is in seconds; gates stale out-of-order webhooks.
+    eventCreatedAt: new Date(ctx.event.created * 1000),
   });
 
 export const assertCustomerLinkage = (

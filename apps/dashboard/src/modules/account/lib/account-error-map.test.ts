@@ -98,13 +98,14 @@ describe("mapRequestEmailChangeError", () => {
     });
   });
 
-  it("routes INVALID_INPUT on newEmail with 'differ' message to sameAsCurrent", () => {
+  it("routes INVALID_INPUT on newEmail with details.code EMAIL_UNCHANGED to sameAsCurrent", () => {
     expect(
       mapRequestEmailChangeError(
         new AppError({
           code: "INVALID_INPUT",
-          message: "New email must differ from the current email",
+          message: "copy that must not be matched",
           path: ["newEmail"],
+          details: { code: "EMAIL_UNCHANGED" },
         }),
       ),
     ).toEqual({
@@ -113,7 +114,7 @@ describe("mapRequestEmailChangeError", () => {
     });
   });
 
-  it("routes INVALID_INPUT on newEmail with a generic message to invalidEmail", () => {
+  it("routes INVALID_INPUT on newEmail without that detail code to invalidEmail", () => {
     expect(
       mapRequestEmailChangeError(
         new AppError({

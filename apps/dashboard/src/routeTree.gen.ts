@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthVerifyEmailRequiredRouteImport } from './routes/_auth/verify-email-required'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
 import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
@@ -70,6 +71,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthVerifyEmailRequiredRoute = AuthVerifyEmailRequiredRouteImport.update({
+  id: '/verify-email-required',
+  path: '/verify-email-required',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
   id: '/verify-email',
@@ -350,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/verify-email-required': typeof AuthVerifyEmailRequiredRoute
   '/$workspaceSlug/settings': typeof AppWorkspaceSlugSettingsRouteRouteWithChildren
   '/$workspaceSlug/$': typeof AppWorkspaceSlugSplatRoute
   '/$workspaceSlug/activity': typeof AppWorkspaceSlugActivityRoute
@@ -397,6 +404,7 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/verify-email-required': typeof AuthVerifyEmailRequiredRoute
   '/$workspaceSlug/$': typeof AppWorkspaceSlugSplatRoute
   '/$workspaceSlug/activity': typeof AppWorkspaceSlugActivityRoute
   '/$workspaceSlug/closed': typeof AppWorkspaceSlugClosedRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
+  '/_auth/verify-email-required': typeof AuthVerifyEmailRequiredRoute
   '/_app/$workspaceSlug/settings': typeof AppWorkspaceSlugSettingsRouteRouteWithChildren
   '/_app/$workspaceSlug/$': typeof AppWorkspaceSlugSplatRoute
   '/_app/$workspaceSlug/activity': typeof AppWorkspaceSlugActivityRoute
@@ -495,6 +504,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/verify-email'
+    | '/verify-email-required'
     | '/$workspaceSlug/settings'
     | '/$workspaceSlug/$'
     | '/$workspaceSlug/activity'
@@ -542,6 +552,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/verify-email'
+    | '/verify-email-required'
     | '/$workspaceSlug/$'
     | '/$workspaceSlug/activity'
     | '/$workspaceSlug/closed'
@@ -589,6 +600,7 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/reset-password'
     | '/_auth/verify-email'
+    | '/_auth/verify-email-required'
     | '/_app/$workspaceSlug/settings'
     | '/_app/$workspaceSlug/$'
     | '/_app/$workspaceSlug/activity'
@@ -656,6 +668,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/verify-email-required': {
+      id: '/_auth/verify-email-required'
+      path: '/verify-email-required'
+      fullPath: '/verify-email-required'
+      preLoaderRoute: typeof AuthVerifyEmailRequiredRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/_auth/verify-email': {
       id: '/_auth/verify-email'
@@ -1141,6 +1160,7 @@ interface AuthRouteRouteChildren {
   AuthRegisterRoute: typeof AuthRegisterRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
+  AuthVerifyEmailRequiredRoute: typeof AuthVerifyEmailRequiredRoute
   AuthInviteTokenRoute: typeof AuthInviteTokenRoute
 }
 
@@ -1152,6 +1172,7 @@ const AuthRouteRouteChildren: AuthRouteRouteChildren = {
   AuthRegisterRoute: AuthRegisterRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
+  AuthVerifyEmailRequiredRoute: AuthVerifyEmailRequiredRoute,
   AuthInviteTokenRoute: AuthInviteTokenRoute,
 }
 

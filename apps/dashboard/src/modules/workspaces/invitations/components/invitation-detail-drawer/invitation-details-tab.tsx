@@ -24,7 +24,11 @@ import {
   buildGrantReplacementPayload,
   type GrantReplacementChange,
 } from "@/modules/workspaces/invitations/lib/build-grant-replacement-payload";
-import { classifyInviteError } from "@/modules/workspaces/invitations/lib/invite-error-map";
+import { filterNonStaleGrants } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
+import {
+  classifyInviteError,
+  mapRevokeInvitationError,
+} from "@/modules/workspaces/invitations/lib/invite-error-map";
 import type { WorkspaceInvitationRow } from "@/modules/workspaces/members/api/use-workspace-members";
 import { formatRelativeInviteTime } from "@/modules/workspaces/members/lib/format-invite";
 import { getWorkspaceRoleDescription } from "@/modules/workspaces/roles/lib/role-display";
@@ -65,11 +69,10 @@ export const InvitationDetailsTab = ({
     roleOptions.find((role) => role.id === invitation.role.id) ??
     invitation.role;
 
+  // Drop stale grants (deleted/archived event, deleted role) before building the
+  // full-replacement payload — re-submitting one would fail the entire resend.
   const currentInvitationGrants: readonly PendingInvitationGrantInput[] =
-    invitation.eventGrants.map((grant) => ({
-      eventId: grant.event.id,
-      roleId: grant.role.id,
-    }));
+    filterNonStaleGrants(invitation.eventGrants);
 
   const replaceInvitation = (input: {
     roleId?: string;
@@ -189,12 +192,23 @@ export const InvitationDetailsTab = ({
             confirmLabel={t("members.revokeInvitation.confirm")}
             confirmDisabled={revoking}
             onConfirm={() => {
-              void revokeWorkspaceInvitation(invitation.id).then(() => {
-                toast.success(t("members.revokeInvitation.success"));
-                setConfirmRevoke(false);
-                onRefetch();
-                onClose();
-              });
+              void revokeWorkspaceInvitation(invitation.id)
+                .then(() => {
+                  toast.success(t("members.revokeInvitation.success"));
+                  setError(null);
+                  setConfirmRevoke(false);
+                  onRefetch();
+                  onClose();
+                })
+                .catch((caught) => {
+                  // A rejected revoke previously went unhandled; surface it and
+                  // keep the dialog open (mirrors the resend path above).
+                  const messageKey = mapRevokeInvitationError(
+                    isAppError(caught) ? caught : null,
+                  );
+                  toast.error(t(messageKey));
+                  setError(t(messageKey));
+                });
             }}
           />
         </Dialog>

@@ -88,15 +88,17 @@ export const getWorkspaceLimitUsage = async (
   workspaceId: string,
 ): Promise<WorkspaceLimitUsage> => {
   const billing = await getWorkspaceBillingPlanState(repos, workspaceId);
-  const [activeEvents, workspaceUsers, largestGuestlists] = await Promise.all([
-    repos.events.countActiveForBillingUsage(workspaceId),
-    repos.workspaceMemberships.countActiveForBillingUsage(workspaceId),
-    repos.guestlists.countLargestActiveForWorkspace(workspaceId),
-  ]);
+  const [activeEvents, workspaceUsers, largestGuestlists, largestAttendees] =
+    await Promise.all([
+      repos.events.countActiveForBillingUsage(workspaceId),
+      repos.workspaceMemberships.countActiveForBillingUsage(workspaceId),
+      repos.guestlists.countLargestActiveForWorkspace(workspaceId),
+      repos.attendees.countLargestActiveForWorkspace(workspaceId),
+    ]);
   const counts = {
     activeEvents,
     workspaceUsers,
-    largestEventAttendees: 0,
+    largestEventAttendees: largestAttendees.count,
     largestEventGuestlists: largestGuestlists.count,
     largestEventPartnerOrders: 0,
   };

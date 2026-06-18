@@ -16,17 +16,40 @@ import {
 } from "./attendee-detail-page";
 import { ATTENDEE_DETAIL_SAMPLE } from "./attendee-detail-page-sample-data";
 
-/** Sample with no items / notes / related — exercises the empty-state cards. */
+/** Sample with no items / remarks / related — exercises the empty-state cards. */
 const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
   assignedItems: [],
-  notes: [],
+  remarks: [],
   related: [],
 };
 
 const EMPTY_HISTORY_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
   history: [],
+};
+
+/**
+ * Checked-in attendee: the server-derived lifecycle drives the header badge
+ * ("Checked in", info tone) and the read-only Check-in summary row (shown with
+ * `checkin.view`) carries the time + actor. No check-in action UI here — check-in
+ * is performed on a future dedicated page (spec 0035).
+ */
+const CHECKED_IN_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    status: "checked-in",
+    statusLabel: "Checked in",
+  },
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.flatMap((row) =>
+    row.key === "Status"
+      ? [
+          { key: "Status", value: "Checked in", status: "checked-in" as const },
+          { key: "Check-in", value: "Mar 14, 09:12 · Mara Klein" },
+        ]
+      : [row],
+  ),
 };
 
 const buildLongAssignedItem = (index: number): AssignedItemGroup => {
@@ -65,22 +88,29 @@ const LONG_ASSIGNED_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ),
 };
 
-/** Builds one date allocation with N approved + M pending synthetic copies. */
+/**
+ * Builds one date allocation with N approved + M pending synthetic copies. The
+ * first `issued` approved copies carry an `issuedAt` (0035) so the cell shows
+ * issued state + the Mark-not-issued affordance.
+ */
 const buildAllocation = (over: {
   itemId: string;
   eventDateId: string | null;
   label: string | null;
   approved: number;
   pending?: number;
+  issued?: number;
   startsAt?: string | null;
   isShowDay?: boolean;
 }): AssignedItemAllocation => {
   const pending = over.pending ?? 0;
+  const issued = Math.min(over.issued ?? 0, over.approved);
   const slug = over.eventDateId ?? "nd";
   const records = [
     ...Array.from({ length: over.approved }, (_, i) => ({
       id: `${over.itemId}-${slug}-a${i}`,
       status: "APPROVED" as const,
+      issuedAt: i < issued ? "2026-06-20T10:00:00.000Z" : null,
     })),
     ...Array.from({ length: pending }, (_, i) => ({
       id: `${over.itemId}-${slug}-p${i}`,
@@ -96,6 +126,8 @@ const buildAllocation = (over: {
     count: records.length,
     approvedCount: over.approved,
     pendingCount: pending,
+    issuedCount: issued,
+    issuableCount: over.approved - issued,
     records,
   };
 };
@@ -114,6 +146,14 @@ const buildGroup = (over: {
     0,
   );
   const pendingCount = over.allocations.reduce((s, a) => s + a.pendingCount, 0);
+  const issuedCount = over.allocations.reduce(
+    (s, a) => s + (a.issuedCount ?? 0),
+    0,
+  );
+  const issuableCount = over.allocations.reduce(
+    (s, a) => s + (a.issuableCount ?? 0),
+    0,
+  );
   return {
     groupKey: over.itemId,
     itemId: over.itemId,
@@ -124,6 +164,8 @@ const buildGroup = (over: {
     totalCount: approvedCount + pendingCount,
     approvedCount,
     pendingCount,
+    issuedCount,
+    issuableCount,
     status: pendingCount > 0 ? "pending" : "approved",
     allocations: over.allocations,
   };
@@ -294,6 +336,67 @@ const MANY_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
       ? {
           ...row,
           value: `${MANY_ITEMS_SUMMARY.items} items · ${MANY_ITEMS_SUMMARY.total} units`,
+        }
+      : row,
+  ),
+};
+
+// 0035 issuing: a VIP cell with approved-but-unissued copies (→ Issue) and a
+// Drink Tokens cell fully issued (→ Issued breakdown + Mark-not-issued).
+const ISSUING_ITEMS: AssignedItemGroup[] = [
+  buildGroup({
+    itemId: "vip",
+    name: "VIP Wristband",
+    category: "ACCESS",
+    icon: "wristband",
+    color: "#7C3AED",
+    allocations: [
+      buildAllocation({
+        itemId: "vip",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 3,
+        issued: 1,
+        startsAt: "2026-06-20T08:00:00.000Z",
+        isShowDay: true,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "drink",
+    name: "Drink Tokens",
+    category: "VOUCHER",
+    icon: "ticket",
+    color: "#F59E0B",
+    allocations: [
+      buildAllocation({
+        itemId: "drink",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 3,
+        issued: 3,
+        startsAt: "2026-06-20T08:00:00.000Z",
+        isShowDay: true,
+      }),
+    ],
+  }),
+];
+const ISSUING_SUMMARY = summarizeAttendeeDetailItems(ISSUING_ITEMS);
+const ISSUING_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    status: "approved",
+    statusLabel: "Approved",
+  },
+  assignedItems: ISSUING_ITEMS,
+  assignedItemsTotal: ISSUING_SUMMARY.total,
+  assignedItemsSummary: ISSUING_SUMMARY,
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
+    row.key === "Assigned items"
+      ? {
+          ...row,
+          value: `${ISSUING_SUMMARY.items} items · ${ISSUING_SUMMARY.total} units`,
         }
       : row,
   ),
@@ -529,6 +632,7 @@ const ITEM_DATE_OPTIONS: ReadonlyMap<string, readonly EventDateOption[]> =
 const MOCK_ITEM_EDITING = {
   canManage: true,
   canApprove: true,
+  canIssue: true,
   busyGroupKey: null,
   itemDateOptionsByItemId: ITEM_DATE_OPTIONS,
   onSaveAllocations: async () => true,
@@ -539,13 +643,15 @@ const MOCK_ITEM_EDITING = {
   onApproveRecords: async () => true,
   onDeclineRecords: async () => true,
   onRevokeRecords: async () => true,
+  onIssueRecords: async () => true,
+  onUndoIssueRecords: async () => true,
   onSetApprovedQuantity: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
 // Six internal remarks (> the overview cap of 5) → exercises "View all remarks".
 const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
-  notes: Array.from({ length: 6 }, (_, i) => ({
+  remarks: Array.from({ length: 6 }, (_, i) => ({
     id: `note-${i + 1}`,
     author: "Jonas Marik",
     initials: "JM",
@@ -563,7 +669,7 @@ const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
 // (mirrors the expected-design reference).
 const REMARKS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
-  notes: [
+  remarks: [
     {
       id: "remark-ana",
       author: "Ana Reyes",
@@ -600,17 +706,17 @@ const REMARKS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
 
 // No-op create+edit+delete context (Remarks tab) — exercises the composer and
 // per-card manage affordances without a live API.
-const MOCK_NOTES_EDITING = {
+const MOCK_REMARKS_EDITING = {
   canCreate: true,
   canManage: true,
   busy: false,
   onCreate: async () => true,
   onUpdate: async () => true,
   onDelete: async () => true,
-} satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
+} satisfies NonNullable<AttendeeDetailPageProps["remarksEditing"]>;
 
 /** Fresh create+edit+delete context with spies for interaction assertions. */
-const makeNotesEditing = () =>
+const makeRemarksEditing = () =>
   ({
     canCreate: true,
     canManage: true,
@@ -618,7 +724,7 @@ const makeNotesEditing = () =>
     onCreate: fn(async () => true),
     onUpdate: fn(async () => true),
     onDelete: fn(async () => true),
-  }) satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
+  }) satisfies NonNullable<AttendeeDetailPageProps["remarksEditing"]>;
 
 // Paginated history with more pages → Overview "View full history" + tab Load more.
 const MOCK_HISTORY_PAGING = {
@@ -875,6 +981,21 @@ export const Desktop: Story = {
 };
 
 /**
+ * Checked-in attendee — the derived lifecycle badge reads "Checked in" (info
+ * tone) and the read-only Check-in summary row shows when + by whom. Read-only:
+ * no check-in/undo affordance (spec 0035 defers the action to a future page).
+ */
+export const CheckedIn: Story = {
+  args: { data: CHECKED_IN_SAMPLE },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    // "Checked in" appears on the header badge + the Status summary row.
+    await expect(canvas.getAllByText("Checked in").length).toBeGreaterThan(0);
+    await expect(canvas.getByText("Mar 14, 09:12 · Mara Klein")).toBeVisible();
+  },
+};
+
+/**
  * Mobile single-column stack with the white sticky topbar and bottom action
  * bar (matches attendee-detail.mobile.png). 390px CSS width.
  */
@@ -1046,6 +1167,46 @@ export const EditableItems: Story = {
   },
 };
 
+/**
+ * Item issuing (0035): the VIP cell mixes approved-but-unissued copies (→ Issue)
+ * with an already-issued one (→ Issued breakdown + Mark-not-issued), all reached
+ * through the cell popover. Gated by `item.issue`. No check-in action UI here.
+ */
+export const ItemIssuing: Story = {
+  args: {
+    data: ISSUING_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(ISSUING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /VIP Wristband, Show Day 1/ }),
+    );
+    // One popover surfaces issue, undo-issue, and the issued breakdown.
+    await expect(await screen.findByText("Issue 2")).toBeVisible();
+    await expect(screen.getByText("Mark 1 not issued")).toBeVisible();
+    await expect(screen.getByText("Issued")).toBeVisible();
+  },
+};
+
+/** Same matrix without `item.issue` — the popover opens but offers no issuing actions. */
+export const ItemIssuingNoPermission: Story = {
+  args: {
+    data: ISSUING_SAMPLE,
+    itemEditing: { ...MOCK_ITEM_EDITING, canIssue: false },
+    ...matrixArgs(ISSUING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /VIP Wristband, Show Day 1/ }),
+    );
+    await expect(await screen.findByText("Approved quantity")).toBeVisible();
+    await expect(screen.queryByText("Issue 2")).toBeNull();
+  },
+};
+
 /** Hover affordances for item rows, editable custom fields, and related rows. */
 export const HoverStates: Story = {
   args: {
@@ -1199,8 +1360,8 @@ const REMARK_PLACEHOLDER = "Add an internal remark for the access team...";
 export const RemarksTab: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: MOCK_NOTES_EDITING,
+    defaultTab: "remarks",
+    remarksEditing: MOCK_REMARKS_EDITING,
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
@@ -1233,8 +1394,8 @@ export const RemarksTab: Story = {
 export const RemarksTabMany: Story = {
   args: {
     data: MANY_NOTES_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: MOCK_NOTES_EDITING,
+    defaultTab: "remarks",
+    remarksEditing: MOCK_REMARKS_EDITING,
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
@@ -1253,7 +1414,7 @@ export const RemarksTabMany: Story = {
  * submitting calls the create handler with the trimmed body and clears the draft.
  */
 export const RemarksComposer: Story = {
-  args: { defaultTab: "notes", notesEditing: makeNotesEditing() },
+  args: { defaultTab: "remarks", remarksEditing: makeRemarksEditing() },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, args }) => {
     const addButton = canvas.getByRole("button", { name: "Add remark" });
@@ -1265,7 +1426,7 @@ export const RemarksComposer: Story = {
     await expect(addButton).toBeEnabled();
     await userEvent.click(addButton);
     await waitFor(async () => {
-      await expect(args.notesEditing?.onCreate).toHaveBeenCalledWith(
+      await expect(args.remarksEditing?.onCreate).toHaveBeenCalledWith(
         "Gate code is 4471 for the North dock.",
       );
     });
@@ -1279,8 +1440,8 @@ export const RemarksComposer: Story = {
 export const RemarksEdit: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: makeNotesEditing(),
+    defaultTab: "remarks",
+    remarksEditing: makeRemarksEditing(),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, args }) => {
@@ -1294,7 +1455,7 @@ export const RemarksEdit: Story = {
     await userEvent.type(editor, "Updated: vegetarian, no nuts, no dairy.");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(async () => {
-      await expect(args.notesEditing?.onUpdate).toHaveBeenCalled();
+      await expect(args.remarksEditing?.onUpdate).toHaveBeenCalled();
     });
   },
 };
@@ -1303,8 +1464,8 @@ export const RemarksEdit: Story = {
 export const RemarksDelete: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: makeNotesEditing(),
+    defaultTab: "remarks",
+    remarksEditing: makeRemarksEditing(),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, args }) => {
@@ -1319,7 +1480,7 @@ export const RemarksDelete: Story = {
       await screen.findByRole("button", { name: "Delete remark" }),
     );
     await waitFor(async () => {
-      await expect(args.notesEditing?.onDelete).toHaveBeenCalled();
+      await expect(args.remarksEditing?.onDelete).toHaveBeenCalled();
     });
   },
 };
@@ -1328,8 +1489,8 @@ export const RemarksDelete: Story = {
 export const RemarksTabMobile: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: MOCK_NOTES_EDITING,
+    defaultTab: "remarks",
+    remarksEditing: MOCK_REMARKS_EDITING,
   },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvas }) => {
@@ -1533,7 +1694,7 @@ export const EmptyHistory: Story = {
 
 /** Remarks tab, read-only with no remarks — the muted "No remarks" card shows. */
 export const EmptyRemarksTab: Story = {
-  args: { data: EMPTY_SECTIONS_SAMPLE, defaultTab: "notes" },
+  args: { data: EMPTY_SECTIONS_SAMPLE, defaultTab: "remarks" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No remarks")).toBeVisible();

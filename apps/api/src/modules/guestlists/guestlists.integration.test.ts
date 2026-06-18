@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { activityLog } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import { activateGraphQLEvent, createGraphQLEvent } from "@test/helpers/events";
@@ -10,6 +11,7 @@ import {
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
@@ -56,6 +58,18 @@ const REORDER_GUESTLISTS = /* GraphQL */ `
       id
       sortOrder
     }
+  }
+`;
+
+const ARCHIVE_GUESTLIST = /* GraphQL */ `
+  mutation ArchiveGuestlist($guestlistId: ID!) {
+    archiveGuestlist(guestlistId: $guestlistId) { id status }
+  }
+`;
+
+const RESTORE_GUESTLIST = /* GraphQL */ `
+  mutation RestoreGuestlist($guestlistId: ID!) {
+    restoreGuestlist(guestlistId: $guestlistId) { id status }
   }
 `;
 
@@ -282,7 +296,190 @@ describeWithTestApp("guestlist resolvers", (getTestApp) => {
 
     expectGraphQLErrorCode(body, "FORBIDDEN");
   });
+
+  it("rejects cross-workspace reorderGuestlists with FORBIDDEN on an active event", async () => {
+    const userA = await registerGraphQLUser(testApp.app);
+    const userB = await registerGraphQLUser(testApp.app);
+    const workspaceB = await createGraphQLWorkspace(testApp.app, userB.auth);
+    const eventId = await createEvent(testApp, userB.auth, workspaceB);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: REORDER_GUESTLISTS,
+      variables: { eventId, input: { guestlistIds: [randomUUID()] } },
+      headers: userA.auth,
+    });
+
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("rejects cross-workspace reorderGuestlists with FORBIDDEN (not INVALID_INPUT) on an archived event", async () => {
+    const userA = await registerGraphQLUser(testApp.app);
+    const userB = await registerGraphQLUser(testApp.app);
+    const workspaceB = await createGraphQLWorkspace(testApp.app, userB.auth);
+    const eventId = await createEvent(testApp, userB.auth, workspaceB);
+    await createEventDate(testApp, userB.auth, eventId);
+    await activateGraphQLEvent(testApp.app, userB.auth, { eventId });
+
+    const archive = await postGraphQL({
+      app: testApp.app,
+      query: ARCHIVE_EVENT,
+      variables: { eventId },
+      headers: userB.auth,
+    });
+    expectNoGraphQLErrors(archive);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: REORDER_GUESTLISTS,
+      variables: { eventId, input: { guestlistIds: [randomUUID()] } },
+      headers: userA.auth,
+    });
+
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("rejects createGuestlist beyond the Free guestlists-per-event limit", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+    // Free allows 2 guestlists per event.
+    await createGuestlist(testApp, me.auth, eventId, "VIP");
+    await createGuestlist(testApp, me.auth, eventId, "General");
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_GUESTLIST,
+      variables: { eventId, input: { name: "Crew" } },
+      headers: me.auth,
+    });
+
+    expectGraphQLErrorCode(body, "PLAN_LIMIT_EXCEEDED");
+  });
+
+  it("rejects a duplicate guestlist name within an event but allows it across events", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    // Scale lifts the Free single-active-event limit so a second event exists.
+    await markWorkspaceScale(testApp, workspaceId);
+    const eventA = await createEvent(testApp, me.auth, workspaceId);
+    await createGuestlist(testApp, me.auth, eventA, "VIP");
+
+    const dup = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_GUESTLIST,
+      variables: { eventId: eventA, input: { name: "VIP" } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(dup, "CONFLICT");
+
+    const eventB = await createEvent(testApp, me.auth, workspaceId);
+    const other = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_GUESTLIST,
+      variables: { eventId: eventB, input: { name: "VIP" } },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(other);
+  });
+
+  it("rejects an explicit duplicate guestlist slug with SLUG_TAKEN", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+    const first = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_GUESTLIST,
+      variables: { eventId, input: { name: "VIP", slug: "list" } },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(first);
+
+    const dup = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_GUESTLIST,
+      variables: { eventId, input: { name: "General", slug: "list" } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(dup, "SLUG_TAKEN");
+  });
+
+  it("rejects reorderGuestlists with duplicate or unknown ids", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+    const vipId = await createGuestlist(testApp, me.auth, eventId, "VIP");
+    await createGuestlist(testApp, me.auth, eventId, "General");
+
+    const duplicate = await postGraphQL({
+      app: testApp.app,
+      query: REORDER_GUESTLISTS,
+      variables: { eventId, input: { guestlistIds: [vipId, vipId] } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(duplicate, "INVALID_INPUT");
+
+    const unknown = await postGraphQL({
+      app: testApp.app,
+      query: REORDER_GUESTLISTS,
+      variables: { eventId, input: { guestlistIds: [vipId, randomUUID()] } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(unknown, "INVALID_INPUT");
+  });
+
+  it("archiveGuestlist and restoreGuestlist are idempotent and do not duplicate activity", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+    const guestlistId = await createGuestlist(testApp, me.auth, eventId, "VIP");
+
+    const archive = async () =>
+      postGraphQL<{ archiveGuestlist: { status: string } }>({
+        app: testApp.app,
+        query: ARCHIVE_GUESTLIST,
+        variables: { guestlistId },
+        headers: me.auth,
+      });
+    const firstArchive = await archive();
+    const secondArchive = await archive();
+    expectNoGraphQLErrors(firstArchive);
+    expectNoGraphQLErrors(secondArchive);
+    expect(secondArchive.data?.archiveGuestlist.status).toBe("ARCHIVED");
+    expect(
+      await countActivity(testApp, "guestlist.archived", guestlistId),
+    ).toBe(1);
+
+    const restore = async () =>
+      postGraphQL<{ restoreGuestlist: { status: string } }>({
+        app: testApp.app,
+        query: RESTORE_GUESTLIST,
+        variables: { guestlistId },
+        headers: me.auth,
+      });
+    const firstRestore = await restore();
+    const secondRestore = await restore();
+    expectNoGraphQLErrors(firstRestore);
+    expectNoGraphQLErrors(secondRestore);
+    expect(secondRestore.data?.restoreGuestlist.status).toBe("ACTIVE");
+    expect(
+      await countActivity(testApp, "guestlist.restored", guestlistId),
+    ).toBe(1);
+  });
 });
+
+const countActivity = async (
+  testApp: TestApp,
+  type: string,
+  targetId: string,
+): Promise<number> => {
+  const rows = await testApp
+    .getDb()
+    .select({ id: activityLog.id })
+    .from(activityLog)
+    .where(and(eq(activityLog.type, type), eq(activityLog.targetId, targetId)));
+  return rows.length;
+};
 
 const createEvent = async (
   testApp: TestApp,

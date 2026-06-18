@@ -4,7 +4,6 @@ import { logger } from "@runsheet/observability";
 import { ApiError } from "@/core/errors/api-error";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
-import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventSettingsWritePermission } from "@/modules/events/helpers/permissions";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 import { recordFileDeleted } from "../activity";
@@ -73,9 +72,14 @@ const assertDeleteAuthorized = async (
   file: File,
 ): Promise<void> => {
   requireAuth(ctx);
+
+  // The uploader can always clean up their own file (active links are still
+  // guarded by the FILE_STILL_LINKED check in the caller).
+  if (file.uploadedBy === ctx.user.id) return;
+
+  // Authorize before touching event state; deletion is cleanup, not an edit, so
+  // archival is not enforced here (assertEventEditable is for setEventImage).
   if (file.kind === "event_image" && file.workspaceId && file.eventId) {
-    const event = await ctx.repos.events.findById(file.eventId);
-    assertEventEditable(event);
     await requireEventSettingsWritePermission(ctx, {
       workspaceId: file.workspaceId,
       eventId: file.eventId,
@@ -83,8 +87,6 @@ const assertDeleteAuthorized = async (
     });
     return;
   }
-
-  if (file.uploadedBy === ctx.user.id) return;
 
   if (file.status !== "uploaded") {
     throw new ApiError("FORBIDDEN", "Only the uploader can delete this file");

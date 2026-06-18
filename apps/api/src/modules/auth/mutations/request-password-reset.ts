@@ -7,6 +7,7 @@ import { parseInput } from "@/core/errors/validation";
 import { PASSWORD_RESET_TTL_MINUTES } from "../constants";
 import { normalizeEmail } from "../helpers/email";
 import { publishAuthEmailSendRequests } from "../helpers/email-publish";
+import { equalizePasswordTiming } from "../helpers/password";
 import {
   generatePasswordResetToken,
   hashPasswordResetToken,
@@ -30,6 +31,8 @@ export const requestPasswordResetResolver: NonNullable<
     await ctx.repos.authIdentities.findPasswordIdentityByEmail(email);
 
   if (!match?.identity.passwordHash) {
+    // Match the known-account path's argon2 latency (enumeration defense).
+    await equalizePasswordTiming();
     logger.info({
       event: "auth.password_reset_no_account",
       recipientHash,

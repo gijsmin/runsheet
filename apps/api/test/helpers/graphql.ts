@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { users } from "@runsheet/database";
+import { eq } from "drizzle-orm";
 import { expect } from "vitest";
 import { TEST_FIXTURE_PASSWORD } from "@/modules/auth/helpers/password";
 import type { TestApp } from "./app";
@@ -7,12 +9,21 @@ export interface GraphQLBody<T> {
   data?: T;
   errors?: Array<{
     message: string;
-    extensions?: { code?: string; path?: string[] };
+    extensions?: {
+      code?: string;
+      path?: string[];
+      details?: { code?: string } & Record<string, unknown>;
+    };
   }>;
 }
 
-/** Header bag forwarded by `registerGraphQLUser`. Tests spread it into `postGraphQL({ headers })`. */
-export type AuthHeaders = { cookie: string };
+/**
+ * Header bag forwarded by `registerGraphQLUser`. Tests spread it into
+ * `postGraphQL({ headers })`. Carries the `rs_csrf` cookie plus a matching
+ * `x-csrf-token` header so authenticated requests pass the CSRF preHandler once
+ * it flips to enforce mode (harmless in the current report-only mode).
+ */
+export type AuthHeaders = { cookie: string; "x-csrf-token": string };
 
 interface InjectResponse<T> {
   body: GraphQLBody<T>;
@@ -112,6 +123,18 @@ export const nextSyntheticIp = (): string => {
   return `10.${a}.${b}.${c}`;
 };
 
+/** Marks a user's email verified by address so they can pass the sign-in verification gate. */
+export const markEmailVerified = async (
+  testApp: TestApp,
+  email: string,
+): Promise<void> => {
+  await testApp
+    .getDb()
+    .update(users)
+    .set({ emailVerifiedAt: new Date() })
+    .where(eq(users.email, email.toLowerCase()));
+};
+
 /** Registers a unique test user and returns its id plus a cookie auth header to thread into subsequent requests. */
 export const registerGraphQLUser = async (
   app: TestApp["app"],
@@ -136,20 +159,24 @@ export const registerGraphQLUser = async (
   }
   const access = extractSetCookie(setCookie, "rs_access");
   const refresh = extractSetCookie(setCookie, "rs_refresh");
-  if (!access || !refresh) {
+  const csrf = extractSetCookie(setCookie, "rs_csrf");
+  if (!access || !refresh || !csrf) {
     throw new Error("registerGraphQLUser did not receive auth cookies");
   }
-  const cookie = `${access}; ${refresh}`;
+  const auth: AuthHeaders = {
+    cookie: `${access}; ${refresh}; ${csrf}`,
+    "x-csrf-token": csrf.slice(csrf.indexOf("=") + 1),
+  };
 
   const idBody = await postGraphQL<{ me: { id: string } }>({
     app,
     query: ME_QUERY,
-    headers: { cookie },
+    headers: auth,
   });
   expectNoGraphQLErrors(idBody);
   const id = idBody.data?.me.id;
   if (!id) throw new Error("registerGraphQLUser could not resolve user id");
-  return { id, auth: { cookie } };
+  return { id, auth };
 };
 
 const CREATE_WORKSPACE = /* GraphQL */ `
@@ -210,4 +237,17 @@ export const expectGraphQLErrorCode = (
   code: string,
 ): void => {
   expect(body.errors?.[0]?.extensions?.code).toBe(code);
+};
+
+/**
+ * Asserts the first GraphQL error exposes the stable `details.code` sub-code.
+ * `details` is masked in production unless the throw sets `exposeDetails: true`,
+ * so this also proves the sub-code survives masking (the test harness runs with
+ * `isDev = false`, matching production).
+ */
+export const expectGraphQLErrorDetailCode = (
+  body: GraphQLBody<unknown>,
+  detailCode: string,
+): void => {
+  expect(body.errors?.[0]?.extensions?.details?.code).toBe(detailCode);
 };

@@ -1,6 +1,6 @@
 {
-  "id": "7fdcfdde-339b-4d49-b8f2-cc7b18864b98",
-  "prevId": "dba2e65b-6a15-4138-b211-8a612fd47ddf",
+  "id": "6c578c0e-a154-411f-8f65-be49b286f18a",
+  "prevId": "0334901e-ff34-4376-9bcf-d712258770dc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -541,8 +541,118 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.attendee_notes": {
-      "name": "attendee_notes",
+    "public.attendee_dates": {
+      "name": "attendee_dates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attendee_id": {
+          "name": "attendee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_date_id": {
+          "name": "event_date_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "attendee_dates_attendee_event_date_unique": {
+          "name": "attendee_dates_attendee_event_date_unique",
+          "columns": [
+            {
+              "expression": "attendee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "attendee_dates_event_date_idx": {
+          "name": "attendee_dates_event_date_idx",
+          "columns": [
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "attendee_dates_workspace_id_workspaces_id_fk": {
+          "name": "attendee_dates_workspace_id_workspaces_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "workspaces",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "attendee_dates_attendee_id_attendees_id_fk": {
+          "name": "attendee_dates_attendee_id_attendees_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "attendees",
+          "columnsFrom": ["attendee_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "attendee_dates_event_date_id_event_dates_id_fk": {
+          "name": "attendee_dates_event_date_id_event_dates_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "event_dates",
+          "columnsFrom": ["event_date_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.attendee_remarks": {
+      "name": "attendee_remarks",
       "schema": "",
       "columns": {
         "id": {
@@ -610,8 +720,8 @@
         }
       },
       "indexes": {
-        "attendee_notes_attendee_deleted_idx": {
-          "name": "attendee_notes_attendee_deleted_idx",
+        "attendee_remarks_attendee_deleted_idx": {
+          "name": "attendee_remarks_attendee_deleted_idx",
           "columns": [
             {
               "expression": "attendee_id",
@@ -633,45 +743,45 @@
         }
       },
       "foreignKeys": {
-        "attendee_notes_workspace_id_workspaces_id_fk": {
-          "name": "attendee_notes_workspace_id_workspaces_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_workspace_id_workspaces_id_fk": {
+          "name": "attendee_remarks_workspace_id_workspaces_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "workspaces",
           "columnsFrom": ["workspace_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_event_id_events_id_fk": {
-          "name": "attendee_notes_event_id_events_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_event_id_events_id_fk": {
+          "name": "attendee_remarks_event_id_events_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "events",
           "columnsFrom": ["event_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_attendee_id_attendees_id_fk": {
-          "name": "attendee_notes_attendee_id_attendees_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_attendee_id_attendees_id_fk": {
+          "name": "attendee_remarks_attendee_id_attendees_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "attendees",
           "columnsFrom": ["attendee_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_created_by_user_id_users_id_fk": {
-          "name": "attendee_notes_created_by_user_id_users_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_created_by_user_id_users_id_fk": {
+          "name": "attendee_remarks_created_by_user_id_users_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": ["created_by_user_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "attendee_notes_updated_by_user_id_users_id_fk": {
-          "name": "attendee_notes_updated_by_user_id_users_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_updated_by_user_id_users_id_fk": {
+          "name": "attendee_remarks_updated_by_user_id_users_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": ["updated_by_user_id"],
           "columnsTo": ["id"],
@@ -1447,6 +1557,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'active'"
+        },
+        "activity_audit_visibility": {
+          "name": "activity_audit_visibility",
+          "type": "custom_field_activity_audit_visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'field_and_values'"
         },
         "created_by_user_id": {
           "name": "created_by_user_id",
@@ -5553,6 +5671,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "last_stripe_event_at": {
+          "name": "last_stripe_event_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "billing_email": {
           "name": "billing_email",
           "type": "text",
@@ -5947,6 +6071,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "title": {
+          "name": "title",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "invited_by": {
           "name": "invited_by",
           "type": "uuid",
@@ -6233,6 +6363,11 @@
       "name": "attendee_status",
       "schema": "public",
       "values": ["pending", "approved", "declined"]
+    },
+    "public.custom_field_activity_audit_visibility": {
+      "name": "custom_field_activity_audit_visibility",
+      "schema": "public",
+      "values": ["none", "field_only", "field_and_values"]
     },
     "public.custom_field_status": {
       "name": "custom_field_status",

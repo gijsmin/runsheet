@@ -11,8 +11,8 @@ const ALLOWED_AVATAR_MIME_TYPES = new Set([
 
 const ALLOWED_AVATAR_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
 
-/** Max bytes accepted client-side (matches helper copy "Max 4 MB"). */
-export const AVATAR_MAX_BYTES = 4 * 1024 * 1024;
+/** Max bytes accepted client-side; unified with the backend FILE_MAX_BYTES (5 MB). */
+export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 /** True when the file's MIME type is in the allow-list. */
 export const isAllowedAvatarMimeType = (file: File): boolean =>

@@ -14,11 +14,12 @@
 import { authExchange } from "@urql/exchange-auth";
 import { cacheExchange } from "@urql/exchange-graphcache";
 import { type Client, createClient, fetchExchange } from "urql";
-import { hasAuthRecoveryGraphQLError } from "@/lib/app-error";
+import { hasUnauthenticatedGraphQLError } from "@/lib/app-error";
 import {
   addCsrfHeaderToOperation,
   readCsrfCookieFromDocument,
 } from "@/lib/csrf";
+import { csrfRetryExchange } from "@/lib/csrf-retry-exchange";
 import { graphqlUrl, refreshUrl } from "@/lib/env";
 import { GRAPHQL_CACHE_KEYS, GRAPHQL_CACHE_UPDATES } from "@/lib/graphql-cache";
 
@@ -57,7 +58,9 @@ export const createDashboardUrqlClient = (): Client =>
         addAuthToOperation: (operation) =>
           addCsrfHeaderToOperation(operation, readCsrfCookieFromDocument()),
         willAuthError: () => false,
-        didAuthError: hasAuthRecoveryGraphQLError,
+        // Session recovery only. CSRF 403s are handled by csrfRetryExchange so
+        // a missing/stale token never triggers /auth/refresh or sign-out.
+        didAuthError: hasUnauthenticatedGraphQLError,
         refreshAuth: async () => {
           try {
             const res = await fetch(refreshUrl, {
@@ -70,6 +73,9 @@ export const createDashboardUrqlClient = (): Client =>
           }
         },
       })),
+      // Below authExchange so it sees fetch results first; re-bootstraps the
+      // CSRF token and replays once on CSRF_VALIDATION_FAILED.
+      csrfRetryExchange,
       fetchExchange,
     ],
     // POST every operation (queries + mutations). urql defaults to this; setting

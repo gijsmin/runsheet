@@ -49,7 +49,7 @@ describe("isAllowedAvatarFile", () => {
 });
 
 describe("isWithinAvatarSize", () => {
-  it("accepts files at the boundary (4 MB)", () => {
+  it("accepts files at the boundary (5 MB)", () => {
     expect(isWithinAvatarSize(makeFile(AVATAR_MAX_BYTES, "image/png"))).toBe(
       true,
     );

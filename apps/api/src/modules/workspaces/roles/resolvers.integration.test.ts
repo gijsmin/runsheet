@@ -1,4 +1,4 @@
-import { activityLog, users } from "@runsheet/database";
+import { activityLog, roles, users } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
@@ -9,13 +9,14 @@ import {
 import {
   createGraphQLWorkspace,
   expectGraphQLErrorCode,
+  expectGraphQLErrorDetailCode,
   expectNoGraphQLErrors,
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
 const ROLES_QUERY = /* GraphQL */ `
@@ -53,6 +54,12 @@ const UPDATE_ROLE = /* GraphQL */ `
 const DELETE_ROLE = /* GraphQL */ `
   mutation DR($roleId: ID!) {
     deleteRole(roleId: $roleId) { id isDeleted }
+  }
+`;
+
+const RESTORE_ROLE = /* GraphQL */ `
+  mutation RR($roleId: ID!) {
+    restoreRole(roleId: $roleId) { id isDeleted }
   }
 `;
 
@@ -233,6 +240,7 @@ describeWithTestApp("role resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(updateRes, "FORBIDDEN");
+    expectGraphQLErrorDetailCode(updateRes, "ROLE_IS_SYSTEM");
 
     const deleteRes = await postGraphQL({
       app: testApp.app,
@@ -241,6 +249,7 @@ describeWithTestApp("role resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(deleteRes, "FORBIDDEN");
+    expectGraphQLErrorDetailCode(deleteRes, "ROLE_IS_SYSTEM");
 
     const permsRes = await postGraphQL({
       app: testApp.app,
@@ -252,6 +261,100 @@ describeWithTestApp("role resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(permsRes, "FORBIDDEN");
+    expectGraphQLErrorDetailCode(permsRes, "ROLE_IS_SYSTEM");
+  });
+
+  const createCustomRole = async (
+    wsId: string,
+    auth: { cookie: string; "x-csrf-token": string },
+    name: string,
+  ): Promise<string> => {
+    const created = await postGraphQL<{ createRole: { id: string } }>({
+      app: testApp.app,
+      query: CREATE_ROLE,
+      variables: {
+        workspaceId: wsId,
+        input: { scope: "WORKSPACE", name, permissionKeys: ["workspace.view"] },
+      },
+      headers: auth,
+    });
+    return created.data?.createRole.id ?? "";
+  };
+
+  it("updateCustom repo guard refuses to edit a soft-deleted role", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const roleId = await createCustomRole(wsId, me.auth, "Editor");
+    await postGraphQL({
+      app: testApp.app,
+      query: DELETE_ROLE,
+      variables: { roleId },
+      headers: me.auth,
+    });
+
+    // The resolver guards `deletedAt` first; this asserts the repository WHERE
+    // (isNull(deletedAt)) is the defense-in-depth backstop for direct callers.
+    await expect(
+      testApp.repos.roles.updateCustom(roleId, { name: "Renamed" }),
+    ).rejects.toThrow();
+
+    const [row] = await testApp
+      .getDb()
+      .select()
+      .from(roles)
+      .where(eq(roles.id, roleId));
+    expect(row?.name).toBe("Editor");
+  });
+
+  it("restoreRole returns CONFLICT when an active same-name role exists", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const deletedId = await createCustomRole(wsId, me.auth, "Squad");
+    await postGraphQL({
+      app: testApp.app,
+      query: DELETE_ROLE,
+      variables: { roleId: deletedId },
+      headers: me.auth,
+    });
+    await createCustomRole(wsId, me.auth, "Squad");
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: RESTORE_ROLE,
+      variables: { roleId: deletedId },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(body, "CONFLICT");
+  });
+
+  it("restoreRole maps a concurrent same-name unique violation to CONFLICT, not 500", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const deletedId = await createCustomRole(wsId, me.auth, "Squad");
+    await postGraphQL({
+      app: testApp.app,
+      query: DELETE_ROLE,
+      variables: { roleId: deletedId },
+      headers: me.auth,
+    });
+    await createCustomRole(wsId, me.auth, "Squad");
+
+    // Simulate the race window: the pre-flight name check sees no active row,
+    // so clearDeletedAt's UPDATE hits the partial unique index directly.
+    const spy = vi
+      .spyOn(testApp.repos.roles, "findActiveByNameInWorkspaceAndScope")
+      .mockResolvedValue(null);
+    try {
+      const body = await postGraphQL({
+        app: testApp.app,
+        query: RESTORE_ROLE,
+        variables: { roleId: deletedId },
+        headers: me.auth,
+      });
+      expectGraphQLErrorCode(body, "CONFLICT");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("updateRole with only name preserves description (undefined-clears-field regression)", async () => {

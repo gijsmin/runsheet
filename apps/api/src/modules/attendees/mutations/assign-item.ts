@@ -6,7 +6,10 @@ import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
-import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import {
+  requireEventPermission,
+  resolveEventPermissions,
+} from "@/modules/events/helpers/permissions";
 import { recordAssignedItemCreated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
 import { resolveAssignableItem } from "../helpers/assign-eligibility";
@@ -22,11 +25,13 @@ import { toAttendeeParent } from "../mapper";
  * respects the item's date scoping).
  *
  * `quantity` (>=1) expands to N rows — one row = one unit. The new rows' status
- * is review-first: `approvalIntent` defaults to `PENDING_REVIEW` → `pending`,
- * and `APPROVED` → `approved` is allowed only when the caller also holds
- * `item.approve` (checked before any write, so a denied approve-intent assign
- * writes no rows and no activity). Each created row records `assigned_item.created`.
- * All rows + activity commit in one transaction.
+ * is permission-aware: when `approvalIntent` is omitted it defaults to `approved`
+ * if the caller holds `item.approve`, otherwise `pending`. An explicit intent
+ * always wins (`PENDING_REVIEW` → `pending`, `APPROVED` → `approved`). Creating
+ * `approved` rows (explicit or by default) requires `item.approve`, checked
+ * before any write, so a denied approve writes no rows and no activity. Each
+ * created row records `assigned_item.created`. All rows + activity commit in one
+ * transaction.
  */
 export const assignItemResolver: NonNullable<
   MutationResolvers["assignItem"]
@@ -46,16 +51,31 @@ export const assignItemResolver: NonNullable<
   const parsed = parseInput(assignItemInputSchema, input);
   const eventDateId = parsed.eventDateId ?? null;
   const actorUserId = ctx.user.id;
-  // `approvalIntent` is API language; map it to the stored status enum. Creating
-  // `approved` rows is an approval action, so it requires `item.approve` on top
-  // of `item.assign`. Enforced here, before the transaction, so a forbidden
-  // approve-intent assign never writes a row or an activity entry.
-  const status = parsed.approvalIntent === "APPROVED" ? "approved" : "pending";
-  if (status === "approved") {
-    await requireEventPermission(ctx, {
-      workspaceId,
-      eventId: event.id,
-      requiredKey: "item.approve",
+  // `approvalIntent` is API language; map it to the stored status enum. The
+  // default is permission-aware: a caller who can approve creates `approved`
+  // rows, everyone else creates review-first `pending` rows. An explicit intent
+  // overrides the default. The unioned workspace∪event permission set is
+  // resolved once (no throw) so the default branch can read `item.approve`.
+  const permissions = await resolveEventPermissions(ctx, {
+    workspaceId,
+    eventId: event.id,
+  });
+  const canApprove = permissions.has("item.approve");
+  const status =
+    parsed.approvalIntent === "APPROVED"
+      ? "approved"
+      : parsed.approvalIntent === "PENDING_REVIEW"
+        ? "pending"
+        : canApprove
+          ? "approved"
+          : "pending";
+  // Creating `approved` rows is an approval action, so it requires `item.approve`
+  // on top of `item.assign`. Only an explicit `APPROVED` intent can reach this
+  // branch without the permission (the default `approved` implies `canApprove`).
+  // Enforced before the transaction, so a forbidden approve writes nothing.
+  if (status === "approved" && !canApprove) {
+    throw new ApiError("FORBIDDEN", "Missing permission", {
+      details: { permission: "item.approve" },
     });
   }
 

@@ -40,7 +40,9 @@ export const createGuestlistResolver: NonNullable<
 
   const created = await ctx.db.transaction(async ({ repos }) => {
     await repos.guestlists.lockEventGuestlists(eventId);
-    assertPlanLimitAllowed(await canCreateGuestlist(repos, eventId));
+    assertPlanLimitAllowed(await canCreateGuestlist(repos, eventId), {
+      workspaceId: event.workspaceId,
+    });
 
     const slug =
       parsed.slug ??

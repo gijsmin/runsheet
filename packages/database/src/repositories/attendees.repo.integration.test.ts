@@ -276,6 +276,77 @@ describeRepository("attendee repositories", (ctx) => {
       await ctx.repos.attendees.countActiveByGuestlistIds({ guestlistIds: [] }),
     ).toEqual([]);
   });
+
+  it("counts active attendees in the largest non-archived event for a workspace", async () => {
+    const a = await seedEventWithGuestlist(ctx.db);
+    const base = {
+      workspaceId: a.workspaceId,
+      eventId: a.eventId,
+      guestlistId: a.guestlistId,
+    };
+    // Event A (active): 2 active + 1 soft-deleted (the deleted row is excluded).
+    await ctx.repos.attendees.create({
+      ...base,
+      displayNumber: 1,
+      name: "Ada",
+    });
+    await ctx.repos.attendees.create({
+      ...base,
+      displayNumber: 2,
+      name: "Grace",
+    });
+    const gone = await ctx.repos.attendees.create({
+      ...base,
+      displayNumber: 3,
+      name: "Gone",
+    });
+    await ctx.repos.attendees.softDelete({ id: gone.id });
+
+    // An archived event in the same workspace with MORE attendees must not win.
+    const [archived] = await ctx.db
+      .insert(events)
+      .values({
+        workspaceId: a.workspaceId,
+        name: "Archived",
+        slug: `archived-${randomUUID()}`,
+        timezone: "UTC",
+        status: "archived",
+        archivedAt: new Date(),
+      })
+      .returning();
+    const [archivedGuestlist] = await ctx.db
+      .insert(guestlists)
+      .values({
+        workspaceId: a.workspaceId,
+        eventId: archived?.id ?? "",
+        name: "Arch crew",
+        slug: `arch-crew-${randomUUID()}`,
+        codePrefix: "ARC",
+        sortOrder: 0,
+      })
+      .returning();
+    for (let i = 1; i <= 3; i += 1) {
+      await ctx.repos.attendees.create({
+        workspaceId: a.workspaceId,
+        eventId: archived?.id ?? "",
+        guestlistId: archivedGuestlist?.id ?? "",
+        displayNumber: i,
+        name: `Arch ${i}`,
+      });
+    }
+
+    expect(
+      await ctx.repos.attendees.countLargestActiveForWorkspace(a.workspaceId),
+    ).toEqual({ eventId: a.eventId, eventName: "Launch", count: 2 });
+  });
+
+  it("returns a zero count when the workspace has no active attendees", async () => {
+    const a = await seedEventWithGuestlist(ctx.db);
+
+    expect(
+      await ctx.repos.attendees.countLargestActiveForWorkspace(a.workspaceId),
+    ).toEqual({ eventId: a.eventId, eventName: "Launch", count: 0 });
+  });
 });
 
 const seedEventWithGuestlist = async (db: DbClient) => {

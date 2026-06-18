@@ -43,7 +43,9 @@ export const createEventResolver: NonNullable<
 
   const created = await ctx.db.transaction(async ({ repos }) => {
     await repos.workspaceMemberships.lockWorkspaceMemberships(workspaceId);
-    assertPlanLimitAllowed(await canCreateActiveEvent(repos, workspaceId));
+    assertPlanLimitAllowed(await canCreateActiveEvent(repos, workspaceId), {
+      workspaceId,
+    });
 
     const createFields: EventCreateFields = {
       workspaceId,

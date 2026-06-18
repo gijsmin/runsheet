@@ -7,6 +7,7 @@ import {
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
   injectGraphQL,
+  markEmailVerified,
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
@@ -39,15 +40,16 @@ const cookieHeader = (setCookie: string[]): string =>
     .filter(Boolean)
     .join("; ");
 
-const registerUser = async (app: TestApp["app"], userAgent = "Register") => {
+const registerUser = async (testApp: TestApp, userAgent = "Register") => {
   const input = buildRegisterInput();
   const res = await injectGraphQL<{ register: { success: boolean } }>({
-    app,
+    app: testApp.app,
     query: REGISTER_MUTATION,
     variables: { input },
     headers: { "user-agent": userAgent },
   });
   expectNoGraphQLErrors(res.body);
+  await markEmailVerified(testApp, input.email);
   return { input, cookie: cookieHeader(res.setCookie) };
 };
 
@@ -82,7 +84,7 @@ describeWithTestApp("revokeAllOtherSessions", (getTestApp) => {
   });
 
   it("revokes all active non-current sessions and preserves current", async () => {
-    const { input, cookie } = await registerUser(testApp.app, "Current");
+    const { input, cookie } = await registerUser(testApp, "Current");
     await loginUser(testApp.app, input, "Other 1");
     await loginUser(testApp.app, input, "Other 2");
     const [current] = await testApp
@@ -107,7 +109,7 @@ describeWithTestApp("revokeAllOtherSessions", (getTestApp) => {
   });
 
   it("returns zero when only the current session exists", async () => {
-    const { cookie } = await registerUser(testApp.app);
+    const { cookie } = await registerUser(testApp);
 
     const res = await revokeAllOtherSessions(testApp.app, cookie);
 
@@ -116,7 +118,7 @@ describeWithTestApp("revokeAllOtherSessions", (getTestApp) => {
   });
 
   it("excludes revoked and expired sessions from the count", async () => {
-    const { input, cookie } = await registerUser(testApp.app, "Current");
+    const { input, cookie } = await registerUser(testApp, "Current");
     await loginUser(testApp.app, input, "Active");
     const [current] = await testApp
       .getDb()
@@ -142,9 +144,9 @@ describeWithTestApp("revokeAllOtherSessions", (getTestApp) => {
   });
 
   it("does not touch another user's sessions", async () => {
-    const { input, cookie } = await registerUser(testApp.app, "Current");
+    const { input, cookie } = await registerUser(testApp, "Current");
     await loginUser(testApp.app, input, "Other");
-    await registerUser(testApp.app, "Foreign");
+    await registerUser(testApp, "Foreign");
     const [foreign] = await testApp
       .getDb()
       .select()

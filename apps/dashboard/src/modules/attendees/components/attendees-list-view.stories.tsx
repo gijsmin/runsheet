@@ -64,6 +64,9 @@ const makeAssignedItems = (
       status: "APPROVED",
       createdAt: NOW,
       updatedAt: NOW,
+      issuedAt: null,
+      issueSource: null,
+      issuedBy: null,
       createdBy: null,
       item: {
         ...item,

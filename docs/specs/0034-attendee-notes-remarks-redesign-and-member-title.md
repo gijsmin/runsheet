@@ -9,7 +9,12 @@
 
 ## Status
 
-in progress
+shipped
+
+Shipped via WP-17 (Verified 2026-06-18): the dashboard `notes`→`remarks` rename is
+complete end-to-end (visible labels, view-model identifiers, URL segment, hooks,
+helpers, permission constants) with the pre-rename `/notes` URL kept as a documented
+read-only parse alias; the same-day remark timestamp ships in the event timezone.
 
 ## Context
 
@@ -90,9 +95,11 @@ existing member activity type covers a generic update (documented gap).
 
 ## UI Notes
 
-- Visible product label is "Notes" (tab) / "Internal Notes" (section title).
-  "Remarks" is a legacy/API alias only, never shown. Code identifiers already use
-  `notes` / `attendeeNotes`.
+- Visible product label is "Remarks" (tab + section title), matching the
+  view-model identifiers and API vocabulary after the WP-17 rename. The pre-rename
+  `/notes` URL segment is kept as a documented read-only parse alias (shared links
+  still open the Remarks tab). The create-attendee "Internal note" composer keeps
+  its distinct `note` copy (it maps to a remark on submit).
 - Tab "Notes" carries an internal-only lock indicator + count.
 - Section header: "Internal Notes" + lock "Internal only" badge; right-aligned
   count ("3 notes" / "1 note" / "No notes"). View-only viewers see an inline

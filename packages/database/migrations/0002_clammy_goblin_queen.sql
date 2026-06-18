@@ -1,2 +1,0 @@
-CREATE TYPE "public"."custom_field_activity_audit_visibility" AS ENUM('none', 'field_only', 'field_and_values');--> statement-breakpoint
-ALTER TABLE "custom_fields" ADD COLUMN "activity_audit_visibility" "custom_field_activity_audit_visibility" DEFAULT 'field_and_values' NOT NULL;

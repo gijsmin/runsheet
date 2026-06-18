@@ -1,6 +1,6 @@
 {
-  "id": "ad5d877e-ea99-4d63-b9af-1ceb819c7c30",
-  "prevId": "7fdcfdde-339b-4d49-b8f2-cc7b18864b98",
+  "id": "6fdb438b-e384-4c9c-9c93-5a808da6ae74",
+  "prevId": "6c578c0e-a154-411f-8f65-be49b286f18a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -243,6 +243,32 @@
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_by_actor_type": {
+          "name": "issued_by_actor_type",
+          "type": "issued_by_actor_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_by_actor_id": {
+          "name": "issued_by_actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issue_source": {
+          "name": "issue_source",
+          "type": "issue_source",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -541,8 +567,118 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.attendee_notes": {
-      "name": "attendee_notes",
+    "public.attendee_dates": {
+      "name": "attendee_dates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attendee_id": {
+          "name": "attendee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_date_id": {
+          "name": "event_date_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "attendee_dates_attendee_event_date_unique": {
+          "name": "attendee_dates_attendee_event_date_unique",
+          "columns": [
+            {
+              "expression": "attendee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "attendee_dates_event_date_idx": {
+          "name": "attendee_dates_event_date_idx",
+          "columns": [
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "attendee_dates_workspace_id_workspaces_id_fk": {
+          "name": "attendee_dates_workspace_id_workspaces_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "workspaces",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "attendee_dates_attendee_id_attendees_id_fk": {
+          "name": "attendee_dates_attendee_id_attendees_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "attendees",
+          "columnsFrom": ["attendee_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "attendee_dates_event_date_id_event_dates_id_fk": {
+          "name": "attendee_dates_event_date_id_event_dates_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "event_dates",
+          "columnsFrom": ["event_date_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.attendee_remarks": {
+      "name": "attendee_remarks",
       "schema": "",
       "columns": {
         "id": {
@@ -610,8 +746,8 @@
         }
       },
       "indexes": {
-        "attendee_notes_attendee_deleted_idx": {
-          "name": "attendee_notes_attendee_deleted_idx",
+        "attendee_remarks_attendee_deleted_idx": {
+          "name": "attendee_remarks_attendee_deleted_idx",
           "columns": [
             {
               "expression": "attendee_id",
@@ -633,45 +769,45 @@
         }
       },
       "foreignKeys": {
-        "attendee_notes_workspace_id_workspaces_id_fk": {
-          "name": "attendee_notes_workspace_id_workspaces_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_workspace_id_workspaces_id_fk": {
+          "name": "attendee_remarks_workspace_id_workspaces_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "workspaces",
           "columnsFrom": ["workspace_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_event_id_events_id_fk": {
-          "name": "attendee_notes_event_id_events_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_event_id_events_id_fk": {
+          "name": "attendee_remarks_event_id_events_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "events",
           "columnsFrom": ["event_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_attendee_id_attendees_id_fk": {
-          "name": "attendee_notes_attendee_id_attendees_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_attendee_id_attendees_id_fk": {
+          "name": "attendee_remarks_attendee_id_attendees_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "attendees",
           "columnsFrom": ["attendee_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_created_by_user_id_users_id_fk": {
-          "name": "attendee_notes_created_by_user_id_users_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_created_by_user_id_users_id_fk": {
+          "name": "attendee_remarks_created_by_user_id_users_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": ["created_by_user_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "attendee_notes_updated_by_user_id_users_id_fk": {
-          "name": "attendee_notes_updated_by_user_id_users_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_updated_by_user_id_users_id_fk": {
+          "name": "attendee_remarks_updated_by_user_id_users_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": ["updated_by_user_id"],
           "columnsTo": ["id"],
@@ -1344,6 +1480,220 @@
           "value": "jsonb_typeof(\"billing_action_outbox\".\"payload\") = 'object'"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.check_ins": {
+      "name": "check_ins",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_date_id": {
+          "name": "event_date_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attendee_id": {
+          "name": "attendee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checked_in_at": {
+          "name": "checked_in_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "checked_in_by_actor_type": {
+          "name": "checked_in_by_actor_type",
+          "type": "issued_by_actor_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checked_in_by_actor_id": {
+          "name": "checked_in_by_actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "undone_at": {
+          "name": "undone_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "undone_by_actor_type": {
+          "name": "undone_by_actor_type",
+          "type": "issued_by_actor_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "undone_by_actor_id": {
+          "name": "undone_by_actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "check_ins_active_attendee_unique": {
+          "name": "check_ins_active_attendee_unique",
+          "columns": [
+            {
+              "expression": "attendee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"check_ins\".\"undone_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "check_ins_workspace_event_date_idx": {
+          "name": "check_ins_workspace_event_date_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "check_ins_attendee_idx": {
+          "name": "check_ins_attendee_idx",
+          "columns": [
+            {
+              "expression": "attendee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "check_ins_event_checked_in_idx": {
+          "name": "check_ins_event_checked_in_idx",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "checked_in_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "check_ins_workspace_id_workspaces_id_fk": {
+          "name": "check_ins_workspace_id_workspaces_id_fk",
+          "tableFrom": "check_ins",
+          "tableTo": "workspaces",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "check_ins_event_id_events_id_fk": {
+          "name": "check_ins_event_id_events_id_fk",
+          "tableFrom": "check_ins",
+          "tableTo": "events",
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "check_ins_event_date_id_event_dates_id_fk": {
+          "name": "check_ins_event_date_id_event_dates_id_fk",
+          "tableFrom": "check_ins",
+          "tableTo": "event_dates",
+          "columnsFrom": ["event_date_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "check_ins_attendee_id_attendees_id_fk": {
+          "name": "check_ins_attendee_id_attendees_id_fk",
+          "tableFrom": "check_ins",
+          "tableTo": "attendees",
+          "columnsFrom": ["attendee_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.custom_fields": {
@@ -5561,6 +5911,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "last_stripe_event_at": {
+          "name": "last_stripe_event_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "billing_email": {
           "name": "billing_email",
           "type": "text",
@@ -5955,6 +6311,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "title": {
+          "name": "title",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "invited_by": {
           "name": "invited_by",
           "type": "uuid",
@@ -6296,6 +6658,21 @@
       "name": "guestlist_status",
       "schema": "public",
       "values": ["active", "archived"]
+    },
+    "public.issue_source": {
+      "name": "issue_source",
+      "schema": "public",
+      "values": [
+        "check_in",
+        "internal",
+        "portal_download",
+        "briefing_page_download"
+      ]
+    },
+    "public.issued_by_actor_type": {
+      "name": "issued_by_actor_type",
+      "schema": "public",
+      "values": ["user", "system", "partner_contact"]
     },
     "public.item_applies_to_mode": {
       "name": "item_applies_to_mode",

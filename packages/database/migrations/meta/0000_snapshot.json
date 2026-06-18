@@ -1,5 +1,5 @@
 {
-  "id": "dba2e65b-6a15-4138-b211-8a612fd47ddf",
+  "id": "0334901e-ff34-4376-9bcf-d712258770dc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -541,8 +541,118 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.attendee_notes": {
-      "name": "attendee_notes",
+    "public.attendee_dates": {
+      "name": "attendee_dates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attendee_id": {
+          "name": "attendee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_date_id": {
+          "name": "event_date_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "attendee_dates_attendee_event_date_unique": {
+          "name": "attendee_dates_attendee_event_date_unique",
+          "columns": [
+            {
+              "expression": "attendee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "attendee_dates_event_date_idx": {
+          "name": "attendee_dates_event_date_idx",
+          "columns": [
+            {
+              "expression": "event_date_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "attendee_dates_workspace_id_workspaces_id_fk": {
+          "name": "attendee_dates_workspace_id_workspaces_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "workspaces",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "attendee_dates_attendee_id_attendees_id_fk": {
+          "name": "attendee_dates_attendee_id_attendees_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "attendees",
+          "columnsFrom": ["attendee_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "attendee_dates_event_date_id_event_dates_id_fk": {
+          "name": "attendee_dates_event_date_id_event_dates_id_fk",
+          "tableFrom": "attendee_dates",
+          "tableTo": "event_dates",
+          "columnsFrom": ["event_date_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.attendee_remarks": {
+      "name": "attendee_remarks",
       "schema": "",
       "columns": {
         "id": {
@@ -610,8 +720,8 @@
         }
       },
       "indexes": {
-        "attendee_notes_attendee_deleted_idx": {
-          "name": "attendee_notes_attendee_deleted_idx",
+        "attendee_remarks_attendee_deleted_idx": {
+          "name": "attendee_remarks_attendee_deleted_idx",
           "columns": [
             {
               "expression": "attendee_id",
@@ -633,45 +743,45 @@
         }
       },
       "foreignKeys": {
-        "attendee_notes_workspace_id_workspaces_id_fk": {
-          "name": "attendee_notes_workspace_id_workspaces_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_workspace_id_workspaces_id_fk": {
+          "name": "attendee_remarks_workspace_id_workspaces_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "workspaces",
           "columnsFrom": ["workspace_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_event_id_events_id_fk": {
-          "name": "attendee_notes_event_id_events_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_event_id_events_id_fk": {
+          "name": "attendee_remarks_event_id_events_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "events",
           "columnsFrom": ["event_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_attendee_id_attendees_id_fk": {
-          "name": "attendee_notes_attendee_id_attendees_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_attendee_id_attendees_id_fk": {
+          "name": "attendee_remarks_attendee_id_attendees_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "attendees",
           "columnsFrom": ["attendee_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_notes_created_by_user_id_users_id_fk": {
-          "name": "attendee_notes_created_by_user_id_users_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_created_by_user_id_users_id_fk": {
+          "name": "attendee_remarks_created_by_user_id_users_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": ["created_by_user_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "attendee_notes_updated_by_user_id_users_id_fk": {
-          "name": "attendee_notes_updated_by_user_id_users_id_fk",
-          "tableFrom": "attendee_notes",
+        "attendee_remarks_updated_by_user_id_users_id_fk": {
+          "name": "attendee_remarks_updated_by_user_id_users_id_fk",
+          "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": ["updated_by_user_id"],
           "columnsTo": ["id"],
@@ -1447,6 +1557,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'active'"
+        },
+        "activity_audit_visibility": {
+          "name": "activity_audit_visibility",
+          "type": "custom_field_activity_audit_visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'field_and_values'"
         },
         "created_by_user_id": {
           "name": "created_by_user_id",
@@ -4428,6 +4546,394 @@
       },
       "isRLSEnabled": false
     },
+    "public.partner_contacts": {
+      "name": "partner_contacts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "partner_id": {
+          "name": "partner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_name": {
+          "name": "first_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_name": {
+          "name": "last_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_primary": {
+          "name": "is_primary",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "status": {
+          "name": "status",
+          "type": "partner_contact_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "partner_contacts_partner_status_deleted_idx": {
+          "name": "partner_contacts_partner_status_deleted_idx",
+          "columns": [
+            {
+              "expression": "partner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "deleted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partner_contacts_one_primary": {
+          "name": "partner_contacts_one_primary",
+          "columns": [
+            {
+              "expression": "partner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"partner_contacts\".\"is_primary\" AND \"partner_contacts\".\"deleted_at\" IS NULL AND \"partner_contacts\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "partner_contacts_workspace_id_workspaces_id_fk": {
+          "name": "partner_contacts_workspace_id_workspaces_id_fk",
+          "tableFrom": "partner_contacts",
+          "tableTo": "workspaces",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "partner_contacts_partner_id_partners_id_fk": {
+          "name": "partner_contacts_partner_id_partners_id_fk",
+          "tableFrom": "partner_contacts",
+          "tableTo": "partners",
+          "columnsFrom": ["partner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "partner_contacts_created_by_user_id_users_id_fk": {
+          "name": "partner_contacts_created_by_user_id_users_id_fk",
+          "tableFrom": "partner_contacts",
+          "tableTo": "users",
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "partner_contacts_updated_by_user_id_users_id_fk": {
+          "name": "partner_contacts_updated_by_user_id_users_id_fk",
+          "tableFrom": "partner_contacts",
+          "tableTo": "users",
+          "columnsFrom": ["updated_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.partners": {
+      "name": "partners",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "partner_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "partner_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "website": {
+          "name": "website",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_domain": {
+          "name": "email_domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "partners_workspace_name_ci_unique": {
+          "name": "partners_workspace_name_ci_unique",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partners_workspace_status_deleted_idx": {
+          "name": "partners_workspace_status_deleted_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "deleted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "partners_workspace_id_workspaces_id_fk": {
+          "name": "partners_workspace_id_workspaces_id_fk",
+          "tableFrom": "partners",
+          "tableTo": "workspaces",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "partners_created_by_user_id_users_id_fk": {
+          "name": "partners_created_by_user_id_users_id_fk",
+          "tableFrom": "partners",
+          "tableTo": "users",
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "partners_updated_by_user_id_users_id_fk": {
+          "name": "partners_updated_by_user_id_users_id_fk",
+          "tableFrom": "partners",
+          "tableTo": "users",
+          "columnsFrom": ["updated_by_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.password_resets": {
       "name": "password_resets",
       "schema": "",
@@ -5559,6 +6065,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "title": {
+          "name": "title",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "invited_by": {
           "name": "invited_by",
           "type": "uuid",
@@ -5846,6 +6358,11 @@
       "schema": "public",
       "values": ["pending", "approved", "declined"]
     },
+    "public.custom_field_activity_audit_visibility": {
+      "name": "custom_field_activity_audit_visibility",
+      "schema": "public",
+      "values": ["none", "field_only", "field_and_values"]
+    },
     "public.custom_field_status": {
       "name": "custom_field_status",
       "schema": "public",
@@ -5927,6 +6444,32 @@
       "name": "item_status",
       "schema": "public",
       "values": ["active", "archived"]
+    },
+    "public.partner_contact_status": {
+      "name": "partner_contact_status",
+      "schema": "public",
+      "values": ["active", "archived"]
+    },
+    "public.partner_status": {
+      "name": "partner_status",
+      "schema": "public",
+      "values": ["active", "archived"]
+    },
+    "public.partner_type": {
+      "name": "partner_type",
+      "schema": "public",
+      "values": [
+        "artist",
+        "agency",
+        "crew_company",
+        "supplier",
+        "sponsor",
+        "press",
+        "security",
+        "hospitality",
+        "volunteer_organization",
+        "other"
+      ]
     },
     "public.role_scope": {
       "name": "role_scope",

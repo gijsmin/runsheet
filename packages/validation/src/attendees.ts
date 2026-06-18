@@ -12,6 +12,10 @@ export {
   assignItemInputSchema,
 } from "./attendees/assigned-items";
 export {
+  type CheckInAttendeeInput,
+  checkInAttendeeInputSchema,
+} from "./attendees/check-in";
+export {
   type AttendeeCustomFieldValueEntry,
   type AttendeeCustomFieldValueErrorCode,
   type AttendeeCustomFieldValueResult,

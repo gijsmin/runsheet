@@ -7,6 +7,8 @@ export {
   type AssignedItem,
   assignedItemStatusEnum,
   assignedItems,
+  issuedByActorTypeEnum,
+  issueSourceEnum,
   type NewAssignedItem,
 } from "./assigned-items";
 export {
@@ -49,6 +51,11 @@ export {
   type NewBillingActionOutbox,
 } from "./billing-action-outbox";
 export {
+  type CheckIn,
+  checkIns,
+  type NewCheckIn,
+} from "./check-ins";
+export {
   type CustomField,
   type CustomFieldDefaultValue,
   type CustomFieldOption,
@@ -58,12 +65,6 @@ export {
   customFieldTypeEnum,
   type NewCustomField,
 } from "./custom-fields";
-export {
-  type DomainEvent,
-  type DomainEventPayload,
-  domainEvents,
-  type NewDomainEvent,
-} from "./domain-events";
 export {
   type EmailChangeRequest,
   emailChangeRequests,

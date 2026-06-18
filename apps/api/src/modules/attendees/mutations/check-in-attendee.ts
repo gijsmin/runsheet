@@ -1,0 +1,111 @@
+import type { MutationResolvers } from "@generated/resolvers";
+import { checkInAttendeeInputSchema } from "@runsheet/validation";
+import { mapUniqueViolation } from "@/core/db/errors";
+import { ApiError } from "@/core/errors/api-error";
+import { parseInput } from "@/core/errors/validation";
+import { requireAuth } from "@/core/graphql/guards";
+import { assertEventEditable } from "@/modules/events/helpers/assertions";
+import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import { recordCheckInPerformed } from "../activity";
+import { requireAttendeeForMutation } from "../helpers/access";
+import { toAttendeeParent } from "../mapper";
+
+/**
+ * Performs a check-in (`checkin.perform`). The attendee must be Approved (Pending
+ * / Declined are rejected) and must have NO existing active check-in. The
+ * one-active-check-in invariant is enforced two ways: a row lock on the attendee
+ * + an under-lock pre-check that throws a named `CONFLICT`, and the partial
+ * unique index as the race backstop (a concurrent insert that slips the lock
+ * surfaces as a unique violation, mapped here to `CONFLICT`, never a 500). The
+ * optional `event_date_id` must belong to the attendee's own event. The check-in
+ * row + `checkin.performed` activity commit in one transaction.
+ */
+export const checkInAttendeeResolver: NonNullable<
+  MutationResolvers["checkInAttendee"]
+> = async (_parent, { attendeeId, input }, ctx) => {
+  requireAuth(ctx);
+  const { attendee, event, workspaceId } = await requireAttendeeForMutation(
+    ctx,
+    attendeeId,
+  );
+
+  await requireEventPermission(ctx, {
+    workspaceId,
+    eventId: event.id,
+    requiredKey: "checkin.perform",
+  });
+  assertEventEditable(event);
+
+  const parsed = parseInput(checkInAttendeeInputSchema, input);
+  const eventDateId = parsed.eventDateId ?? null;
+  const actorUserId = ctx.user.id;
+
+  // Same-event boundary: the FK to event_dates cannot express "same event as the
+  // attendee", so validate it here.
+  if (eventDateId) {
+    const date = await ctx.repos.eventDates.findById(eventDateId);
+    if (
+      !date ||
+      date.eventId !== event.id ||
+      date.workspaceId !== workspaceId
+    ) {
+      throw new ApiError(
+        "INVALID_INPUT",
+        "Event date is not part of this event",
+        {
+          path: ["eventDateId"],
+        },
+      );
+    }
+  }
+
+  try {
+    await ctx.db.transaction(async ({ repos }) => {
+      const locked = await repos.attendees.lockById(attendee.id);
+      if (!locked || locked.deletedAt !== null) {
+        throw new ApiError("NOT_FOUND", "Attendee not found");
+      }
+      if (locked.status !== "approved") {
+        throw new ApiError(
+          "INVALID_INPUT",
+          "Only approved attendees can be checked in",
+          { details: { status: locked.status } },
+        );
+      }
+      const active = await repos.checkIns.findActiveByAttendeeId(locked.id);
+      if (active) {
+        throw new ApiError(
+          "CONFLICT",
+          "Attendee already has an active check-in",
+        );
+      }
+      const created = await repos.checkIns.create({
+        workspaceId,
+        eventId: event.id,
+        attendeeId: locked.id,
+        eventDateId,
+        checkedInByActorType: "user",
+        checkedInByActorId: actorUserId,
+      });
+      await recordCheckInPerformed(repos, {
+        workspaceId,
+        eventId: event.id,
+        actorUserId,
+        attendeeId: locked.id,
+        checkInId: created.id,
+        eventDateId,
+      });
+    });
+  } catch (err) {
+    // Race backstop: the partial unique index turns a concurrent active insert
+    // into a unique violation; surface it as the same named CONFLICT.
+    const mapped = mapUniqueViolation(err, {
+      code: "CONFLICT",
+      message: "Attendee already has an active check-in",
+    });
+    if (mapped) throw mapped;
+    throw err;
+  }
+
+  return toAttendeeParent(attendee);
+};

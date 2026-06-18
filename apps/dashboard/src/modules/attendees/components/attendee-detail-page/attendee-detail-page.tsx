@@ -8,8 +8,8 @@ import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes"
 import type {
   AttendeeDetailDatesEditing,
   AttendeeDetailHistoryPaging,
-  AttendeeDetailNotesEditing,
   AttendeeDetailRelatedEditing,
+  AttendeeDetailRemarksEditing,
 } from "./attendee-detail-actions";
 import {
   AttendeeDetailContextBar,
@@ -59,8 +59,8 @@ export type AttendeeDetailPageProps = {
   datesEditing?: AttendeeDetailDatesEditing | undefined;
   /** Related-attendee add/edit/remove context; absent in Storybook → read-only. */
   relatedEditing?: AttendeeDetailRelatedEditing | undefined;
-  /** Notes composer context; absent in Storybook → read-only Notes tab. */
-  notesEditing?: AttendeeDetailNotesEditing | undefined;
+  /** Remarks composer context; absent in Storybook → read-only Remarks tab. */
+  remarksEditing?: AttendeeDetailRemarksEditing | undefined;
   /** History activity paging; absent in Storybook → no "Load more". */
   historyPaging?: AttendeeDetailHistoryPaging | undefined;
   /**
@@ -95,7 +95,7 @@ export const AttendeeDetailPage = ({
   eventDateIds = [],
   datesEditing,
   relatedEditing,
-  notesEditing,
+  remarksEditing,
   historyPaging,
   workspaceSlug = "",
   defaultFieldsExpanded = true,
@@ -112,11 +112,10 @@ export const AttendeeDetailPage = ({
 
   const tabs: AttendeeDetailTabDescriptor[] = [
     { id: "overview", label: t("attendees.detail.tabs.overview") },
-    // Tab id + URL segment stay "notes" (backward-compat); the UI label is "Remarks".
     {
-      id: "notes",
+      id: "remarks",
       label: t("attendees.detail.tabs.remarks"),
-      count: data.notes.length,
+      count: data.remarks.length,
     },
     { id: "history", label: t("attendees.detail.tabs.history") },
   ];
@@ -151,8 +150,8 @@ export const AttendeeDetailPage = ({
                 data={data}
                 expanded={expanded}
                 onToggleFields={() => setExpanded((value) => !value)}
-                onAddNote={() => selectTab("notes")}
-                onViewAllNotes={() => selectTab("notes")}
+                onAddRemark={() => selectTab("remarks")}
+                onViewAllRemarks={() => selectTab("remarks")}
                 onViewAllHistory={() => selectTab("history")}
                 historyTotal={historyPaging?.total ?? data.history.length}
                 workspaceSlug={workspaceSlug}
@@ -165,8 +164,8 @@ export const AttendeeDetailPage = ({
                 itemEditing={itemEditing}
               />
             ) : null}
-            {tab === "notes" ? (
-              <AttendeeRemarksTab data={data} notesEditing={notesEditing} />
+            {tab === "remarks" ? (
+              <AttendeeRemarksTab data={data} remarksEditing={remarksEditing} />
             ) : null}
             {tab === "history" ? (
               <AttendeeDetailHistoryPanel

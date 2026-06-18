@@ -45,10 +45,8 @@ export const buildCreateEventPayload = (
 
   const description = emptyToUndefined(state.description);
   const location = emptyToUndefined(state.location);
-  const slug = emptyToUndefined(state.slug);
   if (description) payload.description = description;
   if (location) payload.location = location;
-  if (slug) payload.slug = slug;
 
   if (state.items.length > 0) {
     payload.items = state.items.map((item) => {

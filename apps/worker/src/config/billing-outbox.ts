@@ -9,13 +9,25 @@ import {
   requireInProduction,
 } from "@runsheet/config";
 import { z } from "@runsheet/validation";
+import { OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS } from "./outbox-backstop";
 
-// Poll-interval / batch-size env vars were removed with the billing outbox
-// poller. The push handler still needs max attempts and a lease window so a
-// redelivered message can reclaim rows left `processing` by a crashed attempt.
+// Pub/Sub push is the primary path; the backstop poll interval below is the
+// low-frequency reconciliation fallback. The push handler still needs max
+// attempts and a lease window so a redelivered message can reclaim rows left
+// `processing` by a crashed attempt.
 export const billingOutboxFields = {
   BILLING_OUTBOX_WORKER_ENABLED: optionalBoolean,
   BILLING_OUTBOX_WORKER_INPROCESS: optionalBoolean,
+  // Durability backstop: a low-frequency reconciliation poller that dispatches
+  // committed `billing_action_outbox` rows a swallowed Pub/Sub publish
+  // stranded. On by default outside tests; gated by the billing outbox being
+  // enabled (needs Stripe). See config/outbox-backstop.ts.
+  BILLING_OUTBOX_BACKSTOP_ENABLED: optionalBoolean,
+  BILLING_OUTBOX_BACKSTOP_POLL_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS),
   BILLING_OUTBOX_WORKER_LEASE_SECONDS: z.coerce
     .number()
     .int()
@@ -30,7 +42,7 @@ export const billingOutboxFields = {
 
 type BillingOutboxEnv = InferFields<typeof billingOutboxFields>;
 
-/** Gates billing-config validation (Stripe required in prod for the push handler); off by default under test. The poller it once gated has been removed. */
+/** Gates billing-config validation (Stripe required in prod for the push handler) and the durability backstop poller; off by default under test. */
 const isBillingOutboxEnabled = (
   env: BillingOutboxEnv,
   ctx: ConfigContext,
@@ -41,8 +53,9 @@ const isBillingOutboxEnabled = (
 /**
  * Billing action outbox config for the push handler. Requires a Stripe secret
  * key in production when enabled (the format check itself lives in the stripe
- * slice). No poller is started — rows are processed via
- * `billing.action.requested.v1`.
+ * slice). Rows are processed via the `billing.action.requested.v1` push handler,
+ * with a low-frequency durability backstop poller (gated by
+ * `BILLING_OUTBOX_BACKSTOP_ENABLED`) recovering rows a swallowed publish stranded.
  */
 export function buildBillingOutbox(
   env: BillingOutboxEnv,
@@ -63,6 +76,12 @@ export function buildBillingOutbox(
       enabled,
       leaseSeconds: env.BILLING_OUTBOX_WORKER_LEASE_SECONDS,
       maxAttempts: env.BILLING_OUTBOX_WORKER_MAX_ATTEMPTS,
+      backstop: {
+        // Requires the billing outbox (and thus Stripe) to be enabled.
+        enabled:
+          enabled && (env.BILLING_OUTBOX_BACKSTOP_ENABLED ?? !ctx.isTest),
+        pollIntervalMs: env.BILLING_OUTBOX_BACKSTOP_POLL_INTERVAL_MS,
+      },
     },
   };
 }

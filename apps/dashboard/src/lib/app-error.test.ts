@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   AppError,
   coerceAppError,
+  getAppErrorDetailCode,
   getSafeAppErrorMessageKey,
-  hasAuthRecoveryGraphQLError,
   hasUnauthenticatedGraphQLError,
   isCsrfValidationFailedGraphQLError,
   isUnauthenticatedGraphQLError,
@@ -58,6 +58,38 @@ describe("getSafeAppErrorMessageKey", () => {
   });
 });
 
+describe("getAppErrorDetailCode", () => {
+  it("reads details.code from a coerced urql error", () => {
+    const error = coerceAppError(
+      new CombinedError({
+        graphQLErrors: [
+          {
+            message: "backend copy that must not be matched",
+            extensions: {
+              code: "FORBIDDEN",
+              details: { code: "LAST_OWNER_PROTECTED" },
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(getAppErrorDetailCode(error)).toBe("LAST_OWNER_PROTECTED");
+  });
+
+  it("returns undefined when details or its code is absent", () => {
+    expect(
+      getAppErrorDetailCode(new AppError({ code: "FORBIDDEN", message: "x" })),
+    ).toBeUndefined();
+    expect(
+      getAppErrorDetailCode(
+        new AppError({ code: "FORBIDDEN", message: "x", details: { foo: 1 } }),
+      ),
+    ).toBeUndefined();
+    expect(getAppErrorDetailCode(null)).toBeUndefined();
+  });
+});
+
 describe("auth recovery GraphQL error helpers", () => {
   it("detects both unauthenticated and csrf validation failures", () => {
     expect(
@@ -72,21 +104,6 @@ describe("auth recovery GraphQL error helpers", () => {
     ).toBe(true);
   });
 
-  it("treats csrf validation failures as auth-recovery errors", () => {
-    expect(
-      hasAuthRecoveryGraphQLError(
-        new CombinedError({
-          graphQLErrors: [
-            {
-              message: "csrf mismatch",
-              extensions: { code: "CSRF_VALIDATION_FAILED" },
-            },
-          ],
-        }),
-      ),
-    ).toBe(true);
-  });
-
   it("keeps unauthenticated detection scoped to unauthenticated errors", () => {
     const csrfError = new CombinedError({
       graphQLErrors: [
@@ -98,6 +115,5 @@ describe("auth recovery GraphQL error helpers", () => {
     });
 
     expect(hasUnauthenticatedGraphQLError(csrfError)).toBe(false);
-    expect(hasAuthRecoveryGraphQLError(csrfError)).toBe(true);
   });
 });

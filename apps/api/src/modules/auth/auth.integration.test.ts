@@ -130,6 +130,14 @@ describeWithTestApp("auth integration", (getTestApp) => {
     await truncateAll(testApp.getDb());
   });
 
+  const markEmailVerified = async (email: string): Promise<void> => {
+    await testApp
+      .getDb()
+      .update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(users.email, email.toLowerCase()));
+  };
+
   it("GET /auth/csrf bootstraps the csrf cookie for anonymous clients", async () => {
     const res = await testApp.app.inject({
       method: "GET",
@@ -248,6 +256,7 @@ describeWithTestApp("auth integration", (getTestApp) => {
   it("login succeeds and sets auth plus csrf cookies", async () => {
     const input = buildRegisterInput();
     await postGraphQL(testApp.app, REGISTER_MUTATION, { input });
+    await markEmailVerified(input.email);
     const { status, body, setCookie } = await postGraphQL<{
       login: { success: boolean };
     }>(testApp.app, LOGIN_MUTATION, {
@@ -259,6 +268,19 @@ describeWithTestApp("auth integration", (getTestApp) => {
     expect(extractCookie(setCookie, "rs_access")).not.toBeNull();
     expect(extractCookie(setCookie, CSRF_COOKIE_NAME)).not.toBeNull();
     expect(extractCookie(setCookie, "rs_refresh")).not.toBeNull();
+  });
+
+  it("login is blocked with EMAIL_NOT_VERIFIED for an unverified user and sets no cookies", async () => {
+    const input = buildRegisterInput();
+    await postGraphQL(testApp.app, REGISTER_MUTATION, { input });
+    const { body, setCookie } = await postGraphQL<{
+      login: { success: boolean };
+    }>(testApp.app, LOGIN_MUTATION, {
+      input: { email: input.email, password: input.password },
+    });
+    expect(body.errors?.[0]?.extensions?.code).toBe("EMAIL_NOT_VERIFIED");
+    expect(extractCookie(setCookie, "rs_access")).toBeNull();
+    expect(extractCookie(setCookie, "rs_refresh")).toBeNull();
   });
 
   it.each([

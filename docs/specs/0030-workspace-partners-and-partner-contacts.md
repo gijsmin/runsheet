@@ -2,10 +2,13 @@
 
 ## Status
 
-draft
+shipped
 
-Canonical status vocabulary per `docs/ai/SPEC_TEMPLATE.md`. An `## Approval Record`
-block is added on approval, matching `0026`/`0027`.
+The workspace partners + partner-contacts feature is live (the `apps/api/src/modules/partners`
+module: CRUD, contacts, restore, partner activity, permissions, with integration tests).
+Resolved decisions: the **broad partner-role matrix** is seeded as ratified, and the
+single-primary-contact rule is **at most one, zero allowed, no auto-promote**. (This spec
+is distinct from the held partner **orders** layer — 0032/WP-24.)
 
 ## Context
 

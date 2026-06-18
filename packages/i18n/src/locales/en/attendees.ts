@@ -3,6 +3,8 @@ export const attendees = {
     pending: "Pending review",
     approved: "Approved",
     declined: "Declined",
+    issued: "Issued",
+    checkedIn: "Checked in",
   },
   accessLimited: {
     title: "You can't view attendees",
@@ -97,6 +99,10 @@ export const attendees = {
       summaryLastUpdated: "Last updated",
       summaryAssignedItems: "Assigned items",
       summaryRemarks: "Remarks",
+      /** Check-in summary row (read-only; shown only with `checkin.view`). */
+      summaryCheckIn: "Check-in",
+      checkInNotCheckedIn: "Not checked in",
+      checkInWithActor: "{when} · {name}",
       /**
        * Attendee-date summary: shown only for multi-date events. The header meta
        * line composes the plural-safe `datesCount`/`showDaysCount` labels; the
@@ -176,6 +182,7 @@ export const attendees = {
       pending: "Pending review",
       approved: "Approved",
       requested: "Requested",
+      issued: "Issued",
     },
     quantityIncrease: "Increase quantity",
     quantityDecrease: "Decrease quantity",
@@ -202,11 +209,22 @@ export const attendees = {
       dateUnavailable: "This item is not available for the selected date.",
       guestlistUnavailable:
         "This item is not available for the selected guestlist.",
+      invalidTransition: "This item's status changed. Refresh and try again.",
     },
     removeSuccess: "Item removed.",
     approveSuccess: "Items approved.",
     declineSuccess: "Items declined.",
     revokeSuccess: "Items revoked.",
+    issueSuccess: "Item issued.",
+    undoIssueSuccess: "Marked as not issued.",
+    // --- Item issuing (0035) ---
+    issueCount: "Issue {count}",
+    issueRemaining: "Issue remaining ({count})",
+    undoIssueCount: "Mark {count} not issued",
+    undoIssueTitle: "Mark {name} as not issued?",
+    undoIssueDescription:
+      "This marks the issued {name} units in this cell as not issued. It's logged and reversible — you can re-issue them.",
+    undoIssueConfirm: "Mark not issued",
     // --- Allocation matrix ---
     /** Cell popover + bulk "approve all pending" action. */
     approvedQuantity: "Approved quantity",

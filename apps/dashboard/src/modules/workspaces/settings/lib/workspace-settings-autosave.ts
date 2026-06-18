@@ -39,11 +39,6 @@ type WorkspaceSettingsAutosaveInput = {
   savedValue: string;
 };
 
-type SlugConfirmationInput = {
-  draftSlug: string;
-  savedSlug: string;
-};
-
 /** Computes whether a workspace settings field should autosave and with which payload. */
 export const getWorkspaceSettingsAutosaveDecision = ({
   draftValue,
@@ -86,18 +81,4 @@ export const getWorkspaceSettingsAutosaveDecision = ({
     };
   }
   return { field, input: { slug: parsed.data }, kind: "save", value };
-};
-
-/** Returns true when a valid changed slug should ask for URL-change confirmation. */
-export const shouldOpenWorkspaceSlugChangeDialog = ({
-  draftSlug,
-  savedSlug,
-}: SlugConfirmationInput): boolean => {
-  const decision = getWorkspaceSettingsAutosaveDecision({
-    draftValue: draftSlug,
-    field: "slug",
-    savedValue: savedSlug,
-  });
-
-  return decision.kind === "save";
 };

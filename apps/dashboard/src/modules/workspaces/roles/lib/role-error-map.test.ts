@@ -7,6 +7,10 @@ import {
   mapUpdateRolePermissionsError,
 } from "./role-error-map";
 
+const detail = (code: string, override: Record<string, unknown> = {}) => ({
+  details: { code, ...override },
+});
+
 describe("role mutation error maps", () => {
   it("maps create and update role field errors", () => {
     expect(mapCreateRoleError({ code: "CONFLICT" }).field).toBe("name");
@@ -21,11 +25,26 @@ describe("role mutation error maps", () => {
     ).toBe("description");
   });
 
-  it("maps permission-set errors to form toasts and assigned-user links", () => {
+  it("maps permission-set errors by details.code, not message text", () => {
     expect(
       mapUpdateRolePermissionsError({
         code: "INVALID_INPUT",
-        message: "Permission key is not valid for this role scope",
+        ...detail("UNKNOWN_PERMISSION", { permission: "bogus" }),
+      }),
+    ).toMatchObject({
+      key: "roles.errors.rolePermissionKeyUnknown",
+      kind: "permission-warning",
+    });
+    expect(
+      mapUpdateRolePermissionsError({
+        code: "INVALID_INPUT",
+        ...detail("DUPLICATE_PERMISSION"),
+      }).key,
+    ).toBe("roles.errors.rolePermissionKeyDuplicate");
+    expect(
+      mapUpdateRolePermissionsError({
+        code: "INVALID_INPUT",
+        ...detail("CROSS_SCOPE_PERMISSION"),
       }),
     ).toMatchObject({
       key: "roles.errors.rolePermissionKeyWrongScope",
@@ -34,7 +53,7 @@ describe("role mutation error maps", () => {
     expect(
       mapUpdateRolePermissionsError({
         code: "INVALID_INPUT",
-        message: "Assigned roles must keep at least one permission",
+        ...detail("EMPTY_ASSIGNED_ROLE"),
       }),
     ).toMatchObject({
       key: "roles.errors.permissionsEmptyWithAssignments",
@@ -50,10 +69,12 @@ describe("role mutation error maps", () => {
       "roles.errors.roleNameConflictOnRestore",
     );
     expect(
-      mapUpdateRoleError({
-        code: "FORBIDDEN",
-        message: "System role cannot be modified",
-      }).key,
+      mapUpdateRoleError({ code: "FORBIDDEN", ...detail("ROLE_IS_SYSTEM") })
+        .key,
+    ).toBe("roles.errors.roleIsSystem");
+    expect(
+      mapDeleteRoleError({ code: "FORBIDDEN", ...detail("ROLE_IS_SYSTEM") })
+        .key,
     ).toBe("roles.errors.roleIsSystem");
   });
 
@@ -63,6 +84,9 @@ describe("role mutation error maps", () => {
     );
     expect(mapRestoreRoleError({ code: "UNKNOWN" }).key).toBe(
       "roles.errors.unknown",
+    );
+    expect(mapUpdateRolePermissionsError({ code: "FORBIDDEN" }).key).toBe(
+      "roles.errors.permissionDenied",
     );
   });
 });

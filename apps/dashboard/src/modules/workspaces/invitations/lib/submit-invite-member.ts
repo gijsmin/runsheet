@@ -65,12 +65,15 @@ export const submitInviteMember = async (args: {
     }
     const classification = classifyInviteError(appError);
     if (classification.level === "row") {
-      const last = args.draft[args.draft.length - 1];
+      // Place the error on the grant the backend rejected when it identifies it;
+      // otherwise fall back to the last draft row.
+      const fallback = args.draft[args.draft.length - 1];
+      const target = classification.targetGrant ?? fallback;
       args.onError({
         level: "row",
         row: {
-          eventId: last?.eventId ?? "",
-          roleId: last?.roleId ?? "",
+          eventId: target?.eventId ?? "",
+          roleId: target?.roleId ?? "",
           key: args.translateKey(classification.key),
         },
       });

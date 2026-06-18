@@ -2,9 +2,13 @@
 
 ## Status
 
-draft
+shipped
 
-(Not yet reviewed. Promote to `approved` only after explicit review. The v1 cut is already merged in the dashboard; the v2 revision documented here is the forward direction for Settings → General and has not yet shipped.)
+Shipped via WP-15 (Verified 2026-06-18): the v2 Settings → General redesign (Event
+basics + Dates cards, the v1 Status block removed, inline archived `AlertMessage`, and
+the reusable `EventBasics*` primitives reused by create-event) is live. Event lifecycle
+actions stay in the Settings danger zone (no shell-header menu). The only remaining P3
+follow-up is the page-head aggregate Saved/Saving tag (deferred, DIFF-006).
 
 ## Implementation Notes
 

@@ -15,7 +15,10 @@ export const assertCallerCanManageOwnerTarget = (
     args.targetCurrentRoleId === args.ownerRoleId ||
     args.targetNextRoleId === args.ownerRoleId;
   if (touchesOwner && args.callerRoleId !== args.ownerRoleId) {
-    throw new ApiError("FORBIDDEN", "Only Owner can manage Owner memberships");
+    throw new ApiError("FORBIDDEN", "Only Owner can manage Owner memberships", {
+      details: { code: "OWNER_TARGET_PROTECTED" },
+      exposeDetails: true,
+    });
   }
 };
 

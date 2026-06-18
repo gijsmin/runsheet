@@ -17,6 +17,7 @@ import {
   createActiveGraphQLEvent,
 } from "@test/helpers/events";
 import {
+  type AuthHeaders,
   createGraphQLWorkspaceRecord,
   expectGraphQLErrorCode,
   expectNoGraphQLErrors,
@@ -590,7 +591,7 @@ describeWithTestApp("workspace deactivation", (getTestApp) => {
 
 const createWorkspace = async (
   testApp: TestApp,
-  auth: { cookie: string },
+  auth: AuthHeaders,
   input: { name: string; slug?: string },
 ): Promise<{ id: string; slug: string }> => {
   return createGraphQLWorkspaceRecord(testApp.app, auth, input);
@@ -598,7 +599,7 @@ const createWorkspace = async (
 
 const deactivate = async (
   testApp: TestApp,
-  auth: { cookie: string },
+  auth: AuthHeaders,
   workspaceId: string,
 ): Promise<void> => {
   const body = await postGraphQL({

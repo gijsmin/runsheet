@@ -18,7 +18,6 @@ export type OAuthCookiePayload = {
 };
 
 export type OAuthFailureReason =
-  | "disabled"
   | "invalid_request"
   | "provider_error"
   | "missing_cookie"
@@ -28,8 +27,7 @@ export type OAuthFailureReason =
   | "token_exchange_failed"
   | "id_token_invalid"
   | "flow_rejected"
-  | "rate_limited"
-  | "unexpected";
+  | "rate_limited";
 
 export const isOAuthIntent = (value: unknown): value is OAuthIntent =>
   typeof value === "string" &&

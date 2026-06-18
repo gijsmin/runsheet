@@ -8,21 +8,28 @@ import {
 } from "@runsheet/ui/components/ui/select";
 import { RowActions } from "@/modules/events/components/row-actions";
 import { itemCategoryIcon } from "../lib/item-category-icon";
-import type { CreateEventDateRow, CreateEventItemRow } from "../types";
+import type {
+  CreateEventDateRow,
+  CreateEventGuestlistRow,
+  CreateEventItemRow,
+} from "../types";
 import { AppliesToControl } from "./applies-to-control";
+import { GuestlistTargetControl } from "./guestlist-target-control";
 
 type EventCreateItemRowProps = {
   row: CreateEventItemRow;
   dates: CreateEventDateRow[];
+  guestlists: CreateEventGuestlistRow[];
   onChange: (patch: Partial<CreateEventItemRow>) => void;
   onDuplicate: () => void;
   onRemove: () => void;
 };
 
-/** Editable item row: icon + name first, then category select, applies-to, actions. */
+/** Editable item row: icon + name first, then category, applies-to, guestlists, actions. */
 export const EventCreateItemRow = ({
   row,
   dates,
+  guestlists,
   onChange,
   onDuplicate,
   onRemove,
@@ -102,7 +109,15 @@ export const EventCreateItemRow = ({
           />
         </div>
 
-        <div className="md:order-4 md:ml-auto">
+        <div className="md:order-4 md:w-44">
+          <GuestlistTargetControl
+            guestlistRowIds={row.guestlistRowIds}
+            guestlists={guestlists}
+            onChange={onChange}
+          />
+        </div>
+
+        <div className="md:order-5 md:ml-auto">
           <RowActions
             onDuplicate={onDuplicate}
             onRemove={onRemove}

@@ -82,7 +82,7 @@ export const account = {
     avatar: {
       uploadButton: "Upload new",
       removeButton: "Remove",
-      helper: "PNG, JPG, or WebP. Max 4 MB.",
+      helper: "PNG, JPG, or WebP. Max 5 MB.",
       removeConfirm: {
         title: "Remove avatar?",
         body: "Remove your photo? You can upload a new one anytime.",
@@ -100,11 +100,6 @@ export const account = {
     },
     confirm: {
       label: "Confirm password",
-    },
-    signOutOtherSessions: {
-      label: "Sign out of other devices",
-      helper:
-        "Other active sessions are signed out after the password changes.",
     },
     submit: "Change password",
     submitting: "Changing password…",

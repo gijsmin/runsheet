@@ -9,10 +9,10 @@ import { requireAttendeeForMutation } from "../helpers/access";
 import { toAttendeeParent } from "../mapper";
 
 /**
- * Adds a free-text note to an attendee (`attendee.remarks.manage`). The body is
- * trimmed and 1-4000 chars. The note row and its `attendee.remark_added` activity
+ * Adds a free-text remark to an attendee (`attendee.remarks.manage`). The body is
+ * trimmed and 1-4000 chars. The remark row and its `attendee.remark_added` activity
  * commit in one transaction; the body NEVER enters activity metadata (only the
- * note id), per spec 0029 §Activity Log.
+ * remark id), per spec 0029 §Activity Log.
  */
 export const createAttendeeRemarkResolver: NonNullable<
   MutationResolvers["createAttendeeRemark"]
@@ -33,7 +33,7 @@ export const createAttendeeRemarkResolver: NonNullable<
   const parsed = parseInput(createAttendeeRemarkInputSchema, input);
 
   await ctx.db.transaction(async ({ repos }) => {
-    const note = await repos.attendeeRemarks.create({
+    const remark = await repos.attendeeRemarks.create({
       workspaceId,
       eventId: event.id,
       attendeeId: attendee.id,
@@ -46,7 +46,7 @@ export const createAttendeeRemarkResolver: NonNullable<
       eventId: event.id,
       actorUserId: ctx.user.id,
       attendeeId: attendee.id,
-      remarkId: note.id,
+      remarkId: remark.id,
     });
   });
 

@@ -1,9 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { Checkbox } from "@runsheet/ui/components/ui/checkbox";
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -95,30 +93,6 @@ export const PasswordTab = () => {
             id="account-confirm-password"
             label={t("account.password.confirm.label")}
             autoComplete="new-password"
-          />
-
-          <Controller
-            name="signOutOtherSessions"
-            control={form.control}
-            render={({ field }) => (
-              <Field orientation="horizontal" className="items-start">
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(checked) =>
-                    field.onChange(checked === true)
-                  }
-                  aria-describedby="account-sign-out-other-sessions-helper"
-                />
-                <FieldContent>
-                  <FieldLabel className="text-sm font-medium text-text-2">
-                    {t("account.password.signOutOtherSessions.label")}
-                  </FieldLabel>
-                  <FieldDescription id="account-sign-out-other-sessions-helper">
-                    {t("account.password.signOutOtherSessions.helper")}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-            )}
           />
         </FieldGroup>
 

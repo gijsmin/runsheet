@@ -1,4 +1,5 @@
 import { BillingLimitUsageError } from "@runsheet/billing/over-limit";
+import { logger } from "@runsheet/observability";
 import { ApiError } from "@/core/errors/api-error";
 import type { LimitViolation, ResourceKey } from "./limit-usage";
 
@@ -29,8 +30,18 @@ export const createPlanLimitExceededError = (
 
 export function assertPlanLimitAllowed(
   result: PlanLimitCheckResult,
+  context?: { workspaceId?: string },
 ): asserts result is { ok: true } {
   if (!result.ok) {
+    // AC15 structured signal (privacy-safe: resource + counts, no PII).
+    logger.info({
+      event: "billing.limit_rejected",
+      ...(context?.workspaceId ? { workspace_id: context.workspaceId } : {}),
+      resource: result.resource,
+      current: result.current,
+      limit: result.limit,
+      msg: "billing.limit_rejected",
+    });
     throw createPlanLimitExceededError(result);
   }
 }

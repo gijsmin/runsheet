@@ -25,3 +25,15 @@ export const hashPassword = (plain: string): Promise<string> =>
 
 export const verifyPassword = (hash: string, plain: string): Promise<boolean> =>
   argon2.verify(hash, plain);
+
+// A real argon2id hash with the same params as `hashPassword`; verifying against
+// it does equivalent work without matching any credential.
+const TIMING_EQUALIZER_HASH =
+  "$argon2id$v=19$m=65536,t=3,p=4$RkUiY/w/n4+MkG2yEUTJqw$ZRSdv9S4kr97i90nhtYA425M510QDkd4W7ZFkbpJYo0";
+
+/**
+ * Runs one argon2 verification so an enumeration-safe branch (e.g. an unknown
+ * account) takes comparable time to the real-credential branch. Result discarded.
+ */
+export const equalizePasswordTiming = (): Promise<boolean> =>
+  verifyPassword(TIMING_EQUALIZER_HASH, "timing-equalizer");

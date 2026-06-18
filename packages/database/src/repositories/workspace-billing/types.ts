@@ -21,6 +21,12 @@ export type SyncStripeSubscriptionInput = {
   cancelAtPeriodEnd: boolean;
   clearPending?: boolean;
   syncedAt?: Date;
+  /**
+   * Stripe `event.created` of the originating webhook. When set, the write is
+   * skipped if a newer event was already applied (out-of-order guard); when
+   * omitted (in-app changes), no recency check runs.
+   */
+  eventCreatedAt?: Date;
 };
 
 export type SetPendingPlanChangeInput = {

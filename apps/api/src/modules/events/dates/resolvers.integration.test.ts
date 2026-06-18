@@ -2,6 +2,7 @@ import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
   activateGraphQLEvent,
+  createActiveGraphQLEvent,
   createGraphQLEvent,
   removeGraphQLEventDate,
 } from "@test/helpers/events";
@@ -381,6 +382,94 @@ describeWithTestApp("event date resolvers", (getTestApp) => {
     expectNoGraphQLErrors(touching);
     expect(first.data?.createEventDate.id).toBeTruthy();
   });
+
+  it("createEventDate by a non-member returns FORBIDDEN on an active event", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const wsId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    const { id: eventId } = await createActiveGraphQLEvent(
+      testApp.app,
+      owner.auth,
+      { workspaceId: wsId },
+    );
+    const outsider = await registerGraphQLUser(testApp.app);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_EVENT_DATE,
+      variables: {
+        eventId,
+        input: { startsAt: iso(10 * HOUR), endsAt: iso(11 * HOUR) },
+      },
+      headers: outsider.auth,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("createEventDate by a non-member returns FORBIDDEN (not INVALID_INPUT) on an archived event", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const { eventId } = await seedArchivedEventWithDate(owner.auth);
+    const outsider = await registerGraphQLUser(testApp.app);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_EVENT_DATE,
+      variables: {
+        eventId,
+        input: { startsAt: iso(10 * HOUR), endsAt: iso(11 * HOUR) },
+      },
+      headers: outsider.auth,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("updateEventDate by a non-member returns FORBIDDEN (not INVALID_INPUT) on an archived event", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const { dateId } = await seedArchivedEventWithDate(owner.auth);
+    const outsider = await registerGraphQLUser(testApp.app);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_EVENT_DATE,
+      variables: { eventDateId: dateId, input: { name: "Probe" } },
+      headers: outsider.auth,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  it("removeEventDate by a non-member returns FORBIDDEN (not INVALID_INPUT) on an archived event", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const { dateId } = await seedArchivedEventWithDate(owner.auth);
+    const outsider = await registerGraphQLUser(testApp.app);
+
+    const body = await removeGraphQLEventDate(testApp.app, outsider.auth, {
+      eventDateId: dateId,
+    });
+    expectGraphQLErrorCode(body, "FORBIDDEN");
+  });
+
+  async function seedArchivedEventWithDate(
+    owner: AuthHeaders,
+  ): Promise<{ eventId: string; dateId: string }> {
+    const wsId = await createGraphQLWorkspace(testApp.app, owner);
+    const { id: eventId } = await createActiveGraphQLEvent(testApp.app, owner, {
+      workspaceId: wsId,
+    });
+    const list = await postGraphQL<{ eventDates: Array<{ id: string }> }>({
+      app: testApp.app,
+      query: EVENT_DATES_QUERY,
+      variables: { eventId },
+      headers: owner,
+    });
+    const dateId = list.data?.eventDates[0]?.id ?? "";
+    const archive = await postGraphQL({
+      app: testApp.app,
+      query: ARCHIVE_EVENT,
+      variables: { eventId },
+      headers: owner,
+    });
+    expectNoGraphQLErrors(archive);
+    return { eventId, dateId };
+  }
 });
 
 async function createDraftEvent(

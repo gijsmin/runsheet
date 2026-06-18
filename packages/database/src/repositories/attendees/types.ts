@@ -26,6 +26,13 @@ export type ListAttendeesFilter = {
   includeDeleted?: boolean;
 };
 
+/** Active-attendee count for the workspace's largest non-archived event. */
+export type LargestEventAttendeeCount = {
+  eventId: string | null;
+  eventName: string | null;
+  count: number;
+};
+
 /**
  * Deterministic keyset cursor for the grouped attendee listing. It encodes the
  * full `(statusOrder, displayNumber, id)` sort tuple so pagination is stable and

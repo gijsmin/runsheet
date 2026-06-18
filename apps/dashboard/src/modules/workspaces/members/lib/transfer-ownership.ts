@@ -12,13 +12,6 @@ export type TransferOwnershipPayload = {
   demoteCallerToRoleId: string;
 };
 
-type TransferVisibilityArgs = {
-  callerRoleKey?: string | null | undefined;
-  targetRoleKey?: string | null | undefined;
-  targetStatus?: string | null | undefined;
-  isSelf: boolean;
-};
-
 export type TransferOwnershipTarget = {
   id: string;
   status?: string | null | undefined;
@@ -29,21 +22,6 @@ export type TransferOwnershipTarget = {
     key?: string | null | undefined;
   };
 };
-
-/**
- * Mirrors the owner-only transfer affordance rules; backend authorization
- * remains the authority.
- */
-export const isTransferOwnershipVisible = ({
-  callerRoleKey,
-  targetRoleKey,
-  targetStatus,
-  isSelf,
-}: TransferVisibilityArgs): boolean =>
-  callerRoleKey === "owner" &&
-  (targetStatus === "active" || targetStatus === "ACTIVE") &&
-  targetRoleKey !== "owner" &&
-  !isSelf;
 
 /** Workspace settings transfer affordance is only available to current Owners. */
 export const shouldShowWorkspaceSettingsTransferOwnership = (

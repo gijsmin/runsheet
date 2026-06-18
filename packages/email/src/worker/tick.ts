@@ -147,7 +147,9 @@ export const sendClaimedEmailRow = async (
       });
     }
   };
-  if (!row.subject || !row.html || !row.text) {
+  // Null (not falsy) checks: a purged body sets these columns to NULL, while a
+  // legitimately empty string is a valid body and must not trip BODY_PURGED.
+  if (row.subject === null || row.html === null || row.text === null) {
     warnIfLeaseLost(
       await markFailed(deps.repos, {
         id: row.id,

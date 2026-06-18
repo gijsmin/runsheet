@@ -1,4 +1,15 @@
-import { and, asc, eq, inArray, isNotNull, lt, lte, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  or,
+} from "drizzle-orm";
 import type { BillingActionOutboxStatus } from "../enums";
 import { throwRepoInvariant } from "../errors";
 import {
@@ -315,6 +326,57 @@ export const createBillingActionOutboxRepository = (db: DbClient) => ({
       })
       .where(eq(billingActionOutbox.id, input.id))
       .then(() => undefined);
+  },
+
+  /** Lightweight stats for the outbox health/alerting endpoint. */
+  health: async (
+    failedSince: Date,
+  ): Promise<{
+    pendingCount: number;
+    processingCount: number;
+    failedRecentCount: number;
+    exhaustedCount: number;
+    oldestPendingAgeMs: number | null;
+  }> => {
+    const [pendingRow] = await db
+      .select({ value: count() })
+      .from(billingActionOutbox)
+      .where(eq(billingActionOutbox.status, "pending"));
+    const [processingRow] = await db
+      .select({ value: count() })
+      .from(billingActionOutbox)
+      .where(eq(billingActionOutbox.status, "processing"));
+    const [failedRow] = await db
+      .select({ value: count() })
+      .from(billingActionOutbox)
+      .where(
+        and(
+          eq(billingActionOutbox.status, "failed"),
+          gte(billingActionOutbox.updatedAt, failedSince),
+        ),
+      );
+    const [exhaustedRow] = await db
+      .select({ value: count() })
+      .from(billingActionOutbox)
+      .where(eq(billingActionOutbox.status, "exhausted"));
+    const [oldestRow] = await db
+      .select({ createdAt: billingActionOutbox.createdAt })
+      .from(billingActionOutbox)
+      .where(eq(billingActionOutbox.status, "pending"))
+      .orderBy(asc(billingActionOutbox.createdAt))
+      .limit(1);
+
+    const oldestPendingAgeMs = oldestRow
+      ? Date.now() - oldestRow.createdAt.getTime()
+      : null;
+
+    return {
+      pendingCount: Number(pendingRow?.value ?? 0),
+      processingCount: Number(processingRow?.value ?? 0),
+      failedRecentCount: Number(failedRow?.value ?? 0),
+      exhaustedCount: Number(exhaustedRow?.value ?? 0),
+      oldestPendingAgeMs,
+    };
   },
 
   /** For tests and operator-style assertions: lists rows in creation order. */

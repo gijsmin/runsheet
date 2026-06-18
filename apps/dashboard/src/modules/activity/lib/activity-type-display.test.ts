@@ -35,6 +35,21 @@ describe("activity type display", () => {
     expect(activityTypeIcon("assigned_item.removed")).toBe("unlink");
   });
 
+  it("labels and icons 0035 check-in + item-issuing activity types", () => {
+    expect(activityTypeLabel("assigned_item.issued")).toBe("Issued an item");
+    expect(activityTypeIcon("assigned_item.issued")).toBe("check");
+    expect(activityTypeLabel("assigned_item.issue_undone")).toBe(
+      "Marked an item not issued",
+    );
+    expect(activityTypeIcon("assigned_item.issue_undone")).toBe("rotate");
+    expect(activityTypeLabel("checkin.performed")).toBe(
+      "Checked in an attendee",
+    );
+    expect(activityTypeIcon("checkin.performed")).toBe("user-check");
+    expect(activityTypeLabel("checkin.undone")).toBe("Undid a check-in");
+    expect(activityTypeIcon("checkin.undone")).toBe("rotate");
+  });
+
   it("labels and icons 0030 partner activity types", () => {
     expect(activityTypeLabel("partner.created")).toBe("Created a partner");
     expect(activityTypeIcon("partner.created")).toBe("user-plus");

@@ -144,6 +144,81 @@ describeWithTestApp(
       );
     });
 
+    it("recomputes and clears over_limit on a checkout-completed upgrade", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(
+        testApp.app,
+        owner.auth,
+        "Checkout Upgrade Clears Over Limit",
+      );
+      // Simulate a Free workspace flagged over-limit before it upgrades.
+      await testApp.repos.workspaceBilling.setOverLimit({
+        workspaceId,
+        overLimit: true,
+      });
+      stripeClient.subscriptions.set(
+        "sub_checkout_upgrade",
+        buildSubscription({
+          id: "sub_checkout_upgrade",
+          customerId: "cus_checkout_upgrade",
+          priceId: env.stripe.priceIds.pro.yearly ?? "price_test_pro_yearly",
+          status: "active",
+        }),
+      );
+      const event = buildEvent(
+        "evt_checkout_upgrade",
+        "checkout.session.completed",
+        {
+          object: "checkout.session",
+          id: "cs_checkout_upgrade",
+          customer: "cus_checkout_upgrade",
+          subscription: "sub_checkout_upgrade",
+          metadata: { workspaceId, planKey: "pro", interval: "yearly" },
+        },
+      );
+
+      expect((await postSignedWebhook(testApp, event)).statusCode).toBe(200);
+
+      const billing =
+        await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId);
+      expect(billing?.planKey).toBe("pro");
+      expect(billing?.overLimit).toBe(false);
+    });
+
+    it("recomputes and clears over_limit on a subscription.created upgrade", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(
+        testApp.app,
+        owner.auth,
+        "Created Upgrade Clears Over Limit",
+      );
+      await testApp.repos.workspaceBilling.setStripeCustomerId({
+        workspaceId,
+        stripeCustomerId: "cus_created_upgrade",
+      });
+      await testApp.repos.workspaceBilling.setOverLimit({
+        workspaceId,
+        overLimit: true,
+      });
+      const event = buildEvent(
+        "evt_created_upgrade",
+        "customer.subscription.created",
+        buildSubscription({
+          id: "sub_created_upgrade",
+          customerId: "cus_created_upgrade",
+          priceId: env.stripe.priceIds.pro.monthly ?? "price_test_pro_monthly",
+          status: "active",
+        }),
+      );
+
+      expect((await postSignedWebhook(testApp, event)).statusCode).toBe(200);
+
+      const billing =
+        await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId);
+      expect(billing?.planKey).toBe("pro");
+      expect(billing?.overLimit).toBe(false);
+    });
+
     it("rejects missing or invalid signatures without creating trusted webhook rows", async () => {
       const event = buildEvent("evt_bad_signature", "customer.updated", {
         object: "customer",
@@ -450,6 +525,62 @@ describeWithTestApp(
         await expectBillingEmailTargetsOwner(testApp, row, owner.id);
         await expectBillingEmailIsSafe(row);
       }
+    });
+
+    it("ignores a stale out-of-order subscription event and keeps newer state", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(
+        testApp.app,
+        owner.auth,
+        "Out Of Order",
+      );
+      await testApp.repos.workspaceBilling.setStripeCustomerId({
+        workspaceId,
+        stripeCustomerId: "cus_ooo",
+      });
+
+      const nowSeconds = Math.floor(Date.parse("2026-06-18T12:00:00Z") / 1000);
+      // Event B (newer) lands first and sets scale/yearly/active.
+      const newer = {
+        ...buildEvent(
+          "evt_ooo_b",
+          "customer.subscription.updated",
+          buildSubscription({
+            id: "sub_ooo",
+            customerId: "cus_ooo",
+            priceId:
+              env.stripe.priceIds.scale.yearly ?? "price_test_scale_yearly",
+            status: "active",
+          }),
+        ),
+        created: nowSeconds,
+      };
+      expect((await postSignedWebhook(testApp, newer)).statusCode).toBe(200);
+
+      // Event A (older) arrives late carrying stale pro/monthly/past_due state.
+      const older = {
+        ...buildEvent(
+          "evt_ooo_a",
+          "customer.subscription.updated",
+          buildSubscription({
+            id: "sub_ooo",
+            customerId: "cus_ooo",
+            priceId:
+              env.stripe.priceIds.pro.monthly ?? "price_test_pro_monthly",
+            status: "past_due",
+          }),
+        ),
+        created: nowSeconds - 600,
+      };
+      expect((await postSignedWebhook(testApp, older)).statusCode).toBe(200);
+
+      const billing =
+        await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId);
+      expect(billing).toMatchObject({
+        planKey: "scale",
+        billingInterval: "yearly",
+        subscriptionStatus: "active",
+      });
     });
 
     it("does not clear pending fields until a scheduled target actually applies", async () => {

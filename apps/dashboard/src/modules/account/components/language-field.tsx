@@ -1,5 +1,9 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Field, FieldLabel } from "@runsheet/ui/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@runsheet/ui/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -21,6 +25,7 @@ type LanguageFieldProps = {
 export const LanguageField = ({ form }: LanguageFieldProps) => {
   const t = useTranslation();
   const fieldId = useId();
+  const helpId = `${fieldId}-help`;
 
   return (
     <Controller
@@ -37,7 +42,12 @@ export const LanguageField = ({ form }: LanguageFieldProps) => {
               if (next === "EN") field.onChange(next);
             }}
           >
-            <SelectTrigger id={fieldId} size="sm" className="w-full">
+            <SelectTrigger
+              id={fieldId}
+              size="sm"
+              className="w-full"
+              aria-describedby={helpId}
+            >
               <GlobeIcon aria-hidden="true" className="size-4 text-text-3" />
               <SelectValue placeholder={t("account.profile.language.label")}>
                 {t("account.profile.language.options.en")}
@@ -49,6 +59,9 @@ export const LanguageField = ({ form }: LanguageFieldProps) => {
               </SelectItem>
             </SelectContent>
           </Select>
+          <FieldDescription id={helpId}>
+            {t("account.profile.language.helper")}
+          </FieldDescription>
         </Field>
       )}
     />

@@ -2,13 +2,14 @@
 
 ## Status
 
-draft
+shipped
 
 The canonical status vocabulary is `draft`, `in review`, `approved`, `in progress`,
 `shipped`, `deferred`, `archived` (per `docs/ai/SPEC_TEMPLATE.md`). This spec is
-`draft`; the four intake Open Questions are now resolved (decisions recorded inline), so
-it is ready for human approval before task planning. An `## Approval Record` block is added
-on approval, matching `0026`/`0027`/`0029`/`0032`.
+`shipped`: the backend landed in WP-19 and the frontend (item-issuing UI + read-only
+lifecycle/check-in display) in WP-28, both Verified 2026-06-18. The four intake Open
+Questions were resolved inline. Implementation tracking:
+`docs/specs/validation/0000-implementation-progress.md` (WP-19, WP-28).
 
 ## Context
 
@@ -20,8 +21,10 @@ shipped in `0029`. `0029` explicitly deferred check-in records, undo, attendee-p
 state, and the assigned-item issuing columns (`issued_at`, `issued_by_*`, `issue_source`)
 to "future Check-in / Briefing specs"
 (`docs/specs/0029-attendees-custom-field-values-and-basic-item-assignment.md`
-§"Non-Goals / Out of Scope"). There is no `check_ins` table in
-`packages/database/src/schema/` today, and `assigned_items` carries no issuing state.
+§"Non-Goals / Out of Scope"). This spec completed that work: WP-19 shipped the
+`check_ins` table, the `assigned_items` issuing columns, the six mutations, the read
+surface, permissions, and activity; WP-28 shipped the frontend item-issuing UI and the
+read-only lifecycle/check-in display (both Verified 2026-06-18).
 
 This spec ships the **backend** for both check-in and item issuing in full — the
 `check_ins` record, the additive issuing columns on `assigned_items`, the mutations,
@@ -121,10 +124,10 @@ Attendee `status` remains `pending`/`approved`/`declined` (`docs/domains/attende
 
 ## Decisions Applied
 
-- **Backend-full / frontend-issuing-only slice.** Both backend flows ship; the frontend
-  ships issuing affordances plus a read-only derived lifecycle display on the existing
-  `0029` attendee-detail surface. The check-in action UI is a future dedicated page (see
-  Context, Non-Goals).
+- **Backend-full / frontend-issuing-only slice (implemented).** Both backend flows
+  shipped (WP-19); the frontend ships issuing affordances plus a read-only derived
+  lifecycle display on the existing `0029` attendee-detail surface (WP-28). The check-in
+  action UI is a future dedicated page (see Context, Non-Goals).
 - **Check-in is a record, not an attendee field, and is derived.** A new `check_ins`
   table holds check-in state; the attendee row is unchanged. Current check-in state is
   derived from the active (`undone_at IS NULL`) record (`docs/domains/check-in.md`
@@ -204,9 +207,11 @@ New table `check_ins` (`packages/database/src/schema/check-ins.ts`):
 - `id` (uuid pk), `workspace_id` (denormalized; matches event workspace), `event_id`
   (fk → events, ownership source, `onDelete: cascade`), `event_date_id` (nullable fk →
   event_dates, `onDelete: restrict`), `attendee_id` (fk → attendees, `onDelete: cascade`),
-  `checked_in_at` (timestamptz), `checked_in_by_user_id` (nullable fk → users,
-  `onDelete: set null`), `undone_at` (nullable timestamptz), `undone_by_user_id`
-  (nullable fk → users, `onDelete: set null`), `created_at`, `updated_at`.
+  `checked_in_at` (timestamptz), `checked_in_by_actor_type` / `checked_in_by_actor_id`
+  (polymorphic actor, **no FK** — reuses the issuing actor pattern; a `user`-typed actor
+  resolves at read time), `undone_at` (nullable timestamptz), `undone_by_actor_type` /
+  `undone_by_actor_id` (polymorphic actor, **no FK**), `created_at`, `updated_at`.
+  (WP-19 shipped polymorphic actor columns rather than the original `*_by_user_id` FKs.)
 - **No `deleted_at`** — undo is `undone_at`, not soft-delete (`docs/domains/check-in.md`
   §"Undo Check-in"). Fields follow `docs/domains/check-in.md` §"Data Model Notes" →
   "Check-in Record".

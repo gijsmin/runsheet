@@ -56,4 +56,35 @@ describeRepository("emailPreferences repository", (ctx) => {
       updatedAt: secondUpdatedAt,
     });
   });
+
+  it("upsertMany de-duplicates same-type entries in one batch (last value wins)", async () => {
+    const user = await ctx.repos.users.create({
+      email: "preferences-upsert-many@example.com",
+      firstName: "Preferences",
+    });
+
+    // Two entries for the same (userId, emailType): a single ON CONFLICT batch
+    // cannot affect the same row twice, so the repo must dedup before writing.
+    const result = await ctx.repos.emailPreferences.upsertMany([
+      {
+        userId: user.id,
+        emailType: "system.billing.payment_succeeded",
+        enabled: false,
+      },
+      {
+        userId: user.id,
+        emailType: "system.billing.payment_succeeded",
+        enabled: true,
+      },
+    ]);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ enabled: true });
+    await expect(
+      ctx.repos.emailPreferences.findByUserAndType({
+        userId: user.id,
+        emailType: "system.billing.payment_succeeded",
+      }),
+    ).resolves.toMatchObject({ enabled: true });
+  });
 });

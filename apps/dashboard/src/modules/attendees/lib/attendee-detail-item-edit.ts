@@ -23,10 +23,12 @@ import type {
   AssignedItemCopy,
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
-import type {
-  AssignedItemAllocation,
-  AssignedItemCopyRef,
-  AssignedItemGroup,
+import {
+  type AssignedItemAllocation,
+  type AssignedItemCopyRef,
+  type AssignedItemGroup,
+  isAssignedItemCopyIssuable,
+  isAssignedItemCopyIssued,
 } from "./attendee-detail-items";
 
 /** Permissions that gate the grouped-row quick actions. */
@@ -35,6 +37,8 @@ export type ItemEditPermissions = {
   canManage: boolean;
   /** `item.approve`: approve / decline / revoke. */
   canApprove: boolean;
+  /** `item.issue`: issue remaining (0035). */
+  canIssue: boolean;
 };
 
 /**
@@ -62,11 +66,31 @@ export const eligibleIdsForGroupAction = (
     action,
   );
 
+/** Approved, not-yet-issued copy ids across a group — the "issue remaining" targets (0035). */
+export const issuableIdsForGroup = (
+  group: Pick<AssignedItemGroup, "allocations">,
+): string[] =>
+  group.allocations
+    .flatMap((allocation) => allocation.records)
+    .filter(isAssignedItemCopyIssuable)
+    .map((record) => record.id);
+
+/** Issued copy ids across a group — the undo-issue targets (0035). */
+export const issuedIdsForGroup = (
+  group: Pick<AssignedItemGroup, "allocations">,
+): string[] =>
+  group.allocations
+    .flatMap((allocation) => allocation.records)
+    .filter(isAssignedItemCopyIssued)
+    .map((record) => record.id);
+
 export type GroupActionAvailability = {
   canApprove: boolean;
   canDecline: boolean;
   canRevoke: boolean;
   canRemove: boolean;
+  /** `item.issue` + at least one approved, not-yet-issued copy (0035). */
+  canIssueRemaining: boolean;
   /** True when at least one More-menu action is available — the menu hides otherwise. */
   hasAny: boolean;
 };
@@ -91,12 +115,16 @@ export const getGroupActionAvailability = (
     perms.canApprove && eligibleIdsForGroupAction(group, "decline").length > 0;
   const canRevoke =
     perms.canApprove && eligibleIdsForGroupAction(group, "revoke").length > 0;
+  const canIssueRemaining =
+    perms.canIssue && issuableIdsForGroup(group).length > 0;
   return {
     canApprove,
     canDecline,
     canRevoke,
     canRemove,
-    hasAny: canApprove || canDecline || canRevoke || canRemove,
+    canIssueRemaining,
+    hasAny:
+      canApprove || canDecline || canRevoke || canRemove || canIssueRemaining,
   };
 };
 
@@ -200,5 +228,7 @@ export const buildDraftAllocation = (
   count: 0,
   approvedCount: 0,
   pendingCount: 0,
+  issuedCount: 0,
+  issuableCount: 0,
   records: [],
 });

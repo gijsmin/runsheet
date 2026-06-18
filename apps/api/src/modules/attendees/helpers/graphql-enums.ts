@@ -1,4 +1,5 @@
 import type {
+  AssignedItemIssueSource as GraphQLAssignedItemIssueSource,
   AssignedItemStatus as GraphQLAssignedItemStatus,
   AttendeeSource as GraphQLAttendeeSource,
   AttendeeStatus as GraphQLAttendeeStatus,
@@ -7,6 +8,7 @@ import type {
   AssignedItemStatus,
   AttendeeSource,
   AttendeeStatus,
+  IssueSource,
 } from "@runsheet/database";
 
 export const toGqlAttendeeStatus = (
@@ -58,5 +60,20 @@ export const toGqlAssignedItemStatus = (
       return "DECLINED";
     case "revoked":
       return "REVOKED";
+  }
+};
+
+export const toGqlIssueSource = (
+  source: IssueSource,
+): GraphQLAssignedItemIssueSource => {
+  switch (source) {
+    case "check_in":
+      return "CHECK_IN";
+    case "internal":
+      return "INTERNAL";
+    case "portal_download":
+      return "PORTAL_DOWNLOAD";
+    case "briefing_page_download":
+      return "BRIEFING_PAGE_DOWNLOAD";
   }
 };

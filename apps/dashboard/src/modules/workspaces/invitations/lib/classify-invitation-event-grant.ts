@@ -51,3 +51,22 @@ export const classifyInvitationEventGrant = (
   if (isDeletedRole(grant.role)) return { kind: "stale-role-deleted" };
   return { kind: "valid" };
 };
+
+type IdentifiedGrant = {
+  event: EventLike & { id: string };
+  role: RoleLike & { id: string };
+};
+
+/**
+ * Reduces invitation event grants to the non-stale ones as bare
+ * `{ eventId, roleId }`. Stale grants (deleted/archived event, deleted role) are
+ * dropped so the drawer's revoke-and-resend full-replacement payload never
+ * re-submits a grant the backend validator would reject (which would fail the
+ * whole resend). Order is preserved.
+ */
+export const filterNonStaleGrants = (
+  grants: readonly IdentifiedGrant[],
+): { eventId: string; roleId: string }[] =>
+  grants
+    .filter((grant) => classifyInvitationEventGrant(grant).kind === "valid")
+    .map((grant) => ({ eventId: grant.event.id, roleId: grant.role.id }));

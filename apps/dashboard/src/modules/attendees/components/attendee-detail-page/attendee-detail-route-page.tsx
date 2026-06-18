@@ -6,8 +6,8 @@ import { useAttendeeAssignItemAction } from "@/modules/attendees/api/use-attende
 import { useAttendeeDatesAction } from "@/modules/attendees/api/use-attendee-dates-action";
 import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attendee-detail-item-actions";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
-import { useAttendeeNoteAction } from "@/modules/attendees/api/use-attendee-note-action";
 import { useAttendeeRelatedActions } from "@/modules/attendees/api/use-attendee-related-actions";
+import { useAttendeeRemarkAction } from "@/modules/attendees/api/use-attendee-remark-action";
 import { AddRelatedDialog } from "@/modules/attendees/components/attendee-related-section/add-related-dialog";
 import {
   toAssignableItemOption,
@@ -26,8 +26,8 @@ import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import type {
   AttendeeDetailDatesEditing,
   AttendeeDetailHistoryPaging,
-  AttendeeDetailNotesEditing,
   AttendeeDetailRelatedEditing,
+  AttendeeDetailRemarksEditing,
 } from "./attendee-detail-actions";
 import {
   type AttendeeDetailListContext,
@@ -120,7 +120,7 @@ export const AttendeeDetailRoutePage = ({
     [event.dates, event.timezone],
   );
 
-  // Detail-surface actions (assign item, related add/edit/remove, create note).
+  // Detail-surface actions (assign item, related add/edit/remove, create remark).
   // Hooks stay unconditional; the real attendee UUID + permission flags arrive
   // once `model.edit` resolves. A combined refetch refreshes record + activity.
   const assignAction = useAttendeeAssignItemAction({
@@ -135,7 +135,7 @@ export const AttendeeDetailRoutePage = ({
     canManage: model.edit?.canManageRelated ?? false,
     refetch: model.refetch,
   });
-  const noteAction = useAttendeeNoteAction({
+  const remarkAction = useAttendeeRemarkAction({
     attendeeId: model.edit?.attendeeId ?? "",
     refetch: model.refetch,
   });
@@ -224,6 +224,7 @@ export const AttendeeDetailRoutePage = ({
     ? {
         canManage: edit.canAssignItems,
         canApprove: edit.canApproveItems,
+        canIssue: edit.canIssueItems,
         busyGroupKey: itemActions.busyGroupKey,
         itemDateOptionsByItemId,
         onSaveAllocations: itemActions.saveAllocations,
@@ -234,6 +235,8 @@ export const AttendeeDetailRoutePage = ({
         onApproveRecords: itemActions.approveRecords,
         onDeclineRecords: itemActions.declineRecords,
         onRevokeRecords: itemActions.revokeRecords,
+        onIssueRecords: itemActions.issueRecords,
+        onUndoIssueRecords: itemActions.undoIssueRecords,
         onSetApprovedQuantity: itemActions.setApprovedQuantity,
       }
     : undefined;
@@ -260,15 +263,15 @@ export const AttendeeDetailRoutePage = ({
         },
       }
     : undefined;
-  const notesEditing: AttendeeDetailNotesEditing | undefined = edit
+  const remarksEditing: AttendeeDetailRemarksEditing | undefined = edit
     ? {
         // Create + edit + delete share the `attendee.remarks.manage` permission.
         canCreate: edit.canManageRemarks,
         canManage: edit.canManageRemarks,
-        busy: noteAction.busy,
-        onCreate: noteAction.createNote,
-        onUpdate: noteAction.updateNote,
-        onDelete: noteAction.deleteNote,
+        busy: remarkAction.busy,
+        onCreate: remarkAction.createRemark,
+        onUpdate: remarkAction.updateRemark,
+        onDelete: remarkAction.deleteRemark,
       }
     : undefined;
   const historyPaging: AttendeeDetailHistoryPaging = {
@@ -306,7 +309,7 @@ export const AttendeeDetailRoutePage = ({
         eventDateIds={edit?.eventDateIds ?? EMPTY_EVENT_DATE_IDS}
         datesEditing={datesEditing}
         relatedEditing={relatedEditing}
-        notesEditing={notesEditing}
+        remarksEditing={remarksEditing}
         historyPaging={historyPaging}
         defaultFieldsExpanded={false}
       />

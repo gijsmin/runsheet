@@ -36,6 +36,15 @@ export const loginResolver: NonNullable<MutationResolvers["login"]> = async (
     throw new ApiError("INVALID_CREDENTIALS", "Invalid email or password");
   }
 
+  // Email verification is required to sign in. The check runs only after a
+  // correct password so it never reveals account existence to anonymous callers.
+  if (result.user.emailVerifiedAt === null) {
+    throw new ApiError(
+      "EMAIL_NOT_VERIFIED",
+      "Verify your email address to sign in",
+    );
+  }
+
   const {
     raw: refreshRaw,
     expiresAt: refreshExpiresAt,

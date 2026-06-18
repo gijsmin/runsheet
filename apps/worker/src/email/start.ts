@@ -1,20 +1,25 @@
+import type { DbProvider, Repositories } from "@runsheet/database";
 import {
   createMailProvider,
   type MailProvider,
 } from "@runsheet/email/provider";
-import type { EmailWorkerConfig } from "@runsheet/email/worker";
+import {
+  createEmailWorker,
+  type EmailWorker,
+  type EmailWorkerConfig,
+} from "@runsheet/email/worker";
+import { logger } from "@runsheet/observability";
 
 export type WorkerEmailConfig = {
   provider: "resend" | "capture";
   resendApiKey: string | null;
+  backstop: { enabled: boolean; pollIntervalMs: number };
   worker: EmailWorkerConfig;
 };
 
 /**
- * Builds the worker's mail provider from config — used by the
- * `email.send.requested.v1` push handler. The in-process email poller was
- * removed (processing is push-only); the package-level `createEmailWorker`
- * remains in `@runsheet/email/worker` for tests / manual tooling only.
+ * Builds the worker's mail provider from config — shared by the
+ * `email.send.requested.v1` push handler and the durability backstop.
  */
 export const createWorkerMailProvider = (
   config: WorkerEmailConfig,
@@ -25,3 +30,28 @@ export const createWorkerMailProvider = (
         apiKey: config.resendApiKey ?? "",
       })
     : createMailProvider({ provider: "capture" });
+
+/**
+ * Starts the email outbox durability backstop: the in-process poller, run at a
+ * coarse `pollIntervalMs` so it reconciles `email_outbox` rows a swallowed
+ * Pub/Sub publish stranded without competing with the push handler. The poller
+ * claims via `FOR UPDATE SKIP LOCKED` and settles idempotently, so it cannot
+ * double-send rows the push path already delivered.
+ */
+export const startEmailOutboxBackstopWorker = (args: {
+  db: DbProvider;
+  repos: Repositories;
+  provider: MailProvider;
+  config: EmailWorkerConfig;
+  pollIntervalMs: number;
+}): EmailWorker => {
+  const worker = createEmailWorker({
+    db: args.db,
+    repos: args.repos,
+    provider: args.provider,
+    config: { ...args.config, workerPollIntervalMs: args.pollIntervalMs },
+    logger,
+  });
+  worker.start();
+  return worker;
+};

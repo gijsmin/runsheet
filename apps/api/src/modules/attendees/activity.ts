@@ -1,4 +1,8 @@
-import type { AssignedItemStatus, Repositories } from "@runsheet/database";
+import type {
+  AssignedItemStatus,
+  IssueSource,
+  Repositories,
+} from "@runsheet/database";
 import { recordActivity } from "@/core/activity/record";
 import type { ActivityType } from "@/core/activity/types";
 import type { CustomFieldAuditMetadata } from "./helpers/custom-field-audit";
@@ -11,7 +15,7 @@ type AttendeeActivityBase = {
 
 type AttendeeActivityType = Extract<
   ActivityType,
-  `attendee.${string}` | `assigned_item.${string}`
+  `attendee.${string}` | `assigned_item.${string}` | `checkin.${string}`
 >;
 
 type AttendeeActivityInput = AttendeeActivityBase & {
@@ -165,8 +169,8 @@ export const recordAttendeeRemarkAdded = (
   recordAttendeeActivity(repos, {
     ...args,
     type: "attendee.remark_added",
-    // Note body is free-text and is never recorded; only the note id.
-    metadata: { note_id: args.remarkId },
+    // Remark body is free-text and is never recorded; only the remark id.
+    metadata: { remark_id: args.remarkId },
   });
 
 export const recordAttendeeRemarkUpdated = (
@@ -176,7 +180,7 @@ export const recordAttendeeRemarkUpdated = (
   recordAttendeeActivity(repos, {
     ...args,
     type: "attendee.remark_updated",
-    metadata: { note_id: args.remarkId },
+    metadata: { remark_id: args.remarkId },
   });
 
 export const recordRelatedAttendeeAdded = (
@@ -316,3 +320,69 @@ export const recordAssignedItemRestored = (
   args: AssignedItemStatusActivityArgs,
 ): Promise<void> =>
   recordAssignedItemStatusChange(repos, "assigned_item.restored", args);
+
+/**
+ * Records `assigned_item.issued` (0035). Reuses the assigned-item snapshot plus
+ * the `issue_source`; the attendee-detail path always writes `internal`.
+ */
+export const recordAssignedItemIssued = (
+  repos: Repositories,
+  args: AttendeeActivityBase &
+    AssignedItemActivityFields & { issueSource: IssueSource },
+): Promise<void> =>
+  recordAttendeeActivity(repos, {
+    ...args,
+    type: "assigned_item.issued",
+    metadata: { ...assignedItemMetadata(args), issue_source: args.issueSource },
+  });
+
+/**
+ * Records `assigned_item.issue_undone` (0035). Distinct from
+ * `assigned_item.restored` (soft-delete restore): this clears issuing state and
+ * never touches `deleted_at` or the check-in record.
+ */
+export const recordAssignedItemIssueUndone = (
+  repos: Repositories,
+  args: AttendeeActivityBase & AssignedItemActivityFields,
+): Promise<void> =>
+  recordAttendeeActivity(repos, {
+    ...args,
+    type: "assigned_item.issue_undone",
+    metadata: assignedItemMetadata(args),
+  });
+
+/**
+ * Records `checkin.performed` (0035). Target is the attendee; metadata carries
+ * the check-in id and the selected event date (the date is captured here, not as
+ * a separate selection event).
+ */
+export const recordCheckInPerformed = (
+  repos: Repositories,
+  args: AttendeeActivityBase & {
+    attendeeId: string;
+    checkInId: string;
+    eventDateId: string | null;
+  },
+): Promise<void> =>
+  recordAttendeeActivity(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorUserId: args.actorUserId,
+    attendeeId: args.attendeeId,
+    type: "checkin.performed",
+    metadata: { check_in_id: args.checkInId, event_date_id: args.eventDateId },
+  });
+
+/** Records `checkin.undone` (0035); preserves history, never clears issued state. */
+export const recordCheckInUndone = (
+  repos: Repositories,
+  args: AttendeeActivityBase & { attendeeId: string; checkInId: string },
+): Promise<void> =>
+  recordAttendeeActivity(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorUserId: args.actorUserId,
+    attendeeId: args.attendeeId,
+    type: "checkin.undone",
+    metadata: { check_in_id: args.checkInId },
+  });

@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldLabel,
 } from "@runsheet/ui/components/ui/field";
@@ -20,7 +21,9 @@ export const NameFields = ({ form }: NameFieldsProps) => {
   const firstNameId = useId();
   const lastNameId = useId();
   const firstNameErrorId = `${firstNameId}-error`;
+  const firstNameHelpId = `${firstNameId}-help`;
   const lastNameErrorId = `${lastNameId}-error`;
+  const lastNameHelpId = `${lastNameId}-help`;
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -38,10 +41,16 @@ export const NameFields = ({ form }: NameFieldsProps) => {
               size="sm"
               autoComplete="given-name"
               aria-invalid={fieldState.invalid}
-              aria-describedby={
-                fieldState.error?.message ? firstNameErrorId : undefined
-              }
+              aria-describedby={[
+                firstNameHelpId,
+                fieldState.error?.message ? firstNameErrorId : null,
+              ]
+                .filter(Boolean)
+                .join(" ")}
             />
+            <FieldDescription id={firstNameHelpId}>
+              {t("account.profile.firstName.helper")}
+            </FieldDescription>
             {fieldState.error?.message ? (
               <FieldError id={firstNameErrorId}>
                 {fieldState.error.message}
@@ -65,10 +74,16 @@ export const NameFields = ({ form }: NameFieldsProps) => {
               size="sm"
               autoComplete="family-name"
               aria-invalid={fieldState.invalid}
-              aria-describedby={
-                fieldState.error?.message ? lastNameErrorId : undefined
-              }
+              aria-describedby={[
+                lastNameHelpId,
+                fieldState.error?.message ? lastNameErrorId : null,
+              ]
+                .filter(Boolean)
+                .join(" ")}
             />
+            <FieldDescription id={lastNameHelpId}>
+              {t("account.profile.lastName.helper")}
+            </FieldDescription>
             {fieldState.error?.message ? (
               <FieldError id={lastNameErrorId}>
                 {fieldState.error.message}

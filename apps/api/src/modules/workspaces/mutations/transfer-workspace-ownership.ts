@@ -194,10 +194,14 @@ async function validateTransferInputs(
     throw new ApiError(
       "INVALID_INPUT",
       "Cannot transfer ownership to yourself.",
+      { details: { code: "SELF_TRANSFER_TARGET" }, exposeDetails: true },
     );
   }
   if (target.roleId === args.ownerRole.id) {
-    throw new ApiError("INVALID_INPUT", "Member is already the Owner.");
+    throw new ApiError("INVALID_INPUT", "Member is already the Owner.", {
+      details: { code: "TARGET_ALREADY_OWNER" },
+      exposeDetails: true,
+    });
   }
 
   const demoteRole = await repos.roles.findActiveVisibleByIdForWorkspace({

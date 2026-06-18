@@ -12,7 +12,15 @@ import {
 import { activityLog } from "../../schema/activity-log";
 
 export type WorkspaceActivityCursor = {
-  createdAt: Date;
+  /**
+   * Full-precision UTC ISO-8601 timestamp (microseconds), e.g.
+   * `2026-05-15T12:00:00.000123Z`. A string, NOT a `Date`: the postgres.js
+   * driver truncates `timestamptz` to millisecond `Date`s, which silently
+   * dropped rows that share a millisecond but differ in microseconds. Old
+   * millisecond-only cursors remain valid `timestamptz` literals, so decoding
+   * stays backward-tolerant.
+   */
+  createdAt: string;
   id: string;
 };
 
@@ -53,15 +61,36 @@ type SerializedWorkspaceActivityCursor = {
   id?: unknown;
 };
 
+/**
+ * Raw, microsecond-precision UTC text for `created_at`, used to build a lossless
+ * keyset cursor. Read as text (not via the driver's millisecond `Date` parse) so
+ * the cursor preserves the full ordering of `timestamptz` (precision 6) values.
+ */
+export const activityCursorCreatedAtSql = sql<string>`to_char(${activityLog.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+/**
+ * Keyset condition resuming strictly after `(createdAt, id)` under
+ * `ORDER BY created_at DESC, id DESC`. Compares against the raw `created_at`
+ * column at full microsecond precision (the cursor carries a `timestamptz`
+ * literal), so no row sharing a millisecond is dropped.
+ */
+export const buildActivityKeysetCondition = (
+  cursor: WorkspaceActivityCursor,
+): SQL =>
+  or(
+    sql`${activityLog.createdAt} < ${cursor.createdAt}::timestamptz`,
+    and(
+      sql`${activityLog.createdAt} = ${cursor.createdAt}::timestamptz`,
+      lt(activityLog.id, cursor.id),
+    ),
+  ) as SQL;
+
 /** Encodes the workspace activity keyset cursor as opaque URL-safe base64. */
 export const encodeWorkspaceActivityCursor = (
   cursor: WorkspaceActivityCursor,
 ): string =>
   Buffer.from(
-    JSON.stringify({
-      createdAt: cursor.createdAt.toISOString(),
-      id: cursor.id,
-    }),
+    JSON.stringify({ createdAt: cursor.createdAt, id: cursor.id }),
     "utf8",
   ).toString("base64url");
 
@@ -73,11 +102,13 @@ export const decodeWorkspaceActivityCursor = (
     const parsed = JSON.parse(
       Buffer.from(cursor, "base64url").toString("utf8"),
     ) as SerializedWorkspaceActivityCursor;
-    if (typeof parsed.createdAt !== "string") return null;
+    if (typeof parsed.createdAt !== "string" || parsed.createdAt.length === 0)
+      return null;
     if (typeof parsed.id !== "string" || parsed.id.length === 0) return null;
-    const createdAt = new Date(parsed.createdAt);
-    if (Number.isNaN(createdAt.getTime())) return null;
-    return { createdAt, id: parsed.id };
+    // Validate the timestamp parses (tolerates old millisecond-only cursors)
+    // without truncating: the original full-precision string is carried through.
+    if (Number.isNaN(new Date(parsed.createdAt).getTime())) return null;
+    return { createdAt: parsed.createdAt, id: parsed.id };
   } catch {
     return null;
   }
@@ -157,13 +188,7 @@ const buildWorkspaceFeedWhereClauses = (
   if (args.cursor) {
     clauses.push({
       key: "created_at_id_cursor",
-      condition: or(
-        lt(activityLog.createdAt, args.cursor.createdAt),
-        and(
-          eq(activityLog.createdAt, args.cursor.createdAt),
-          lt(activityLog.id, args.cursor.id),
-        ),
-      ) as SQL,
+      condition: buildActivityKeysetCondition(args.cursor),
     });
   }
 

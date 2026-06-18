@@ -2,9 +2,14 @@
 
 ## Status
 
-in progress
+shipped
 
-Implementation started after explicit product direction in the Codex thread. The canonical status vocabulary is `draft`, `in review`, `approved`, `in progress`, `shipped`, `deferred`, `archived`; noncanonical review statuses are not used.
+Shipped: the atomic create-and-activate flow (event + dates + guestlists + items in one
+transaction, returning an ACTIVE event), the lifecycle actions in the Settings danger
+zone, and the per-item guestlist-targeting control (WP-16, Verified 2026-06-18) are all
+live. The dead `CreateEventFormState.slug` form state was removed in WP-21. The canonical
+status vocabulary is `draft`, `in review`, `approved`, `in progress`, `shipped`,
+`deferred`, `archived`.
 
 ## Context
 
@@ -96,7 +101,7 @@ Nested input shapes:
 
 - `CreateEventSetupDateInput`: `startsAt: DateTime!`, `endsAt: DateTime!`, `name: String`, `isShowDay: Boolean!`
 - `CreateEventSetupGuestlistInput`: `name: String!`, `description: String`, `color: String`
-- `CreateEventSetupItemInput`: `name: String!`, `description: String`, `category: ItemCategory!`, `appliesToMode: ItemAppliesToMode!`, `quantityLimit: Int`, `color: String`, `icon: String`, `eventDateIndices: [Int!]`, `guestlistIndices: [Int!]`
+- `CreateEventSetupItemInput`: `name: String!`, `description: String`, `category: ItemCategory!`, `appliesToMode: ItemAppliesToMode!`, `assignmentScope: ItemAssignmentScope`, `quantityLimitMode: ItemQuantityLimitMode`, `quantityLimit: Int`, `color: String`, `icon: String`, `eventDateIndices: [Int!]`, `guestlistIndices: [Int!]`
 
 Resolver behavior:
 

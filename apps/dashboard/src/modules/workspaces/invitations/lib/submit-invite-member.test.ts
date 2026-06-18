@@ -7,6 +7,8 @@ const translateKey = (key: TranslationKey) => key;
 const workspaceRoleId = "00000000-0000-4000-8000-000000000001";
 const eventId = "00000000-0000-4000-8000-000000000002";
 const eventRoleId = "00000000-0000-4000-8000-000000000003";
+const eventId2 = "00000000-0000-4000-8000-000000000004";
+const eventRoleId2 = "00000000-0000-4000-8000-000000000005";
 
 describe("submitInviteMember", () => {
   it("returns a form error and skips the mutation when input is invalid", async () => {
@@ -63,7 +65,7 @@ describe("submitInviteMember", () => {
     ]);
   });
 
-  it("maps row-level server errors to the last draft grant", async () => {
+  it("falls back to the last draft grant when the error omits the grant identity", async () => {
     const errors: unknown[] = [];
 
     await submitInviteMember({
@@ -90,6 +92,43 @@ describe("submitInviteMember", () => {
           eventId,
           roleId: eventRoleId,
           key: "members.eventAccess.errors.duplicate",
+        },
+      },
+    ]);
+  });
+
+  it("places the row error on the grant the backend identifies, not the last draft row", async () => {
+    const errors: unknown[] = [];
+
+    await submitInviteMember({
+      email: "ada@example.com",
+      roleId: workspaceRoleId,
+      // The offending grant is the FIRST row; the last row is a different grant.
+      draft: [
+        { eventId, roleId: eventRoleId },
+        { eventId: eventId2, roleId: eventRoleId2 },
+      ],
+      allEvents: false,
+      inviteWorkspaceMember: async () => {
+        throw new AppError({
+          code: "INVALID_INPUT",
+          message: "Event is archived",
+          details: { eventId, roleId: eventRoleId },
+        });
+      },
+      onError: (error) => errors.push(error),
+      onPlanLimitError: (error) => errors.push(error),
+      onSuccess: () => errors.push("success"),
+      translateKey,
+    });
+
+    expect(errors).toEqual([
+      {
+        level: "row",
+        row: {
+          eventId,
+          roleId: eventRoleId,
+          key: "members.eventAccess.errors.eventArchived",
         },
       },
     ]);

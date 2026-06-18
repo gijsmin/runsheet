@@ -24,7 +24,9 @@ export const restoreGuestlistResolver: NonNullable<
 
   const updated = await ctx.db.transaction(async ({ repos }) => {
     await repos.guestlists.lockEventGuestlists(guestlist.eventId);
-    assertPlanLimitAllowed(await canCreateGuestlist(repos, guestlist.eventId));
+    assertPlanLimitAllowed(await canCreateGuestlist(repos, guestlist.eventId), {
+      workspaceId: guestlist.workspaceId,
+    });
     const row = await repos.guestlists.setStatus({
       id: guestlistId,
       status: "active",

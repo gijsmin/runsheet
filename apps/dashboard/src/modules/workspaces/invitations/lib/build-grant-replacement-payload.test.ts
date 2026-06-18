@@ -75,23 +75,6 @@ describe("buildGrantReplacementPayload", () => {
     expect(result[1]).toEqual(B);
   });
 
-  it("passes stale grants through when not the target of the change", () => {
-    const stale = { eventId: "ev-deleted", roleId: "er-deleted" };
-    expect(
-      buildGrantReplacementPayload({
-        currentGrants: [stale, A],
-        change: { kind: "add", grant: B },
-      }),
-    ).toEqual([stale, A, B]);
-  });
-
-  it("explicit remove of a stale grant drops it", () => {
-    const stale = { eventId: "ev-deleted", roleId: "er-deleted" };
-    expect(
-      buildGrantReplacementPayload({
-        currentGrants: [stale, A],
-        change: { kind: "remove", eventId: "ev-deleted", roleId: "er-deleted" },
-      }),
-    ).toEqual([A]);
-  });
+  // Staleness is handled upstream by `filterNonStaleGrants` (see its test), so
+  // the builder receives only valid grants and stays staleness-agnostic.
 });

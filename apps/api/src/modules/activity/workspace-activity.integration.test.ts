@@ -12,7 +12,7 @@ import {
   registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { seedSystemData } from "@/modules/seed-data/system";
 
@@ -322,11 +322,124 @@ describeWithTestApp("workspaceActivity query", (getTestApp) => {
     // A non-member must not learn the workspace exists -> NOT_FOUND (anti-enumeration).
     expectGraphQLErrorCode(crossWorkspace, "NOT_FOUND");
   });
+
+  // --- WP-07: lossless cursor, first-page-only totalCount, auth-before-parse,
+  // actorUserIds validation. ---
+
+  it("paginates losslessly across rows sharing a millisecond (microsecond keyset)", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
+    await clearWorkspaceActivity(testApp, workspaceId);
+    // Three rows in the SAME millisecond but different microseconds. Inserted via
+    // raw SQL so the µs survive (a JS Date would truncate to ms). The old cursor
+    // encoded ms only and silently dropped the larger-µs rows from later pages.
+    const ids = [
+      "2a000000-0000-4000-8000-000000000001",
+      "2a000000-0000-4000-8000-000000000002",
+      "2a000000-0000-4000-8000-000000000003",
+    ];
+    await testApp.getDb().execute(sql`
+      INSERT INTO activity_log
+        (id, workspace_id, event_id, actor_type, actor_user_id, actor_label,
+         type, summary, target_type, target_id, metadata, created_at)
+      VALUES
+        (${ids[0]}, ${workspaceId}, NULL, 'user', ${owner.id}, 'Test Actor',
+         'workspace.micro_a', 'workspace.micro_a', 'workspace', ${workspaceId},
+         '{}'::jsonb, '2026-05-15 12:00:00.000111+00'),
+        (${ids[1]}, ${workspaceId}, NULL, 'user', ${owner.id}, 'Test Actor',
+         'workspace.micro_b', 'workspace.micro_b', 'workspace', ${workspaceId},
+         '{}'::jsonb, '2026-05-15 12:00:00.000222+00'),
+        (${ids[2]}, ${workspaceId}, NULL, 'user', ${owner.id}, 'Test Actor',
+         'workspace.micro_c', 'workspace.micro_c', 'workspace', ${workspaceId},
+         '{}'::jsonb, '2026-05-15 12:00:00.000333+00')
+    `);
+
+    const seen: string[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < 4; page++) {
+      const body: { data?: WorkspaceActivityResponse } =
+        await queryWorkspaceActivity(testApp, {
+          auth: owner.auth,
+          workspaceId,
+          first: 1,
+          after,
+        });
+      expectNoGraphQLErrors(body);
+      const edges = body.data?.workspaceActivity.edges ?? [];
+      if (edges.length === 0) break;
+      for (const edge of edges) seen.push(edge.node.id);
+      after = body.data?.workspaceActivity.pageInfo.endCursor ?? null;
+      if (body.data?.workspaceActivity.pageInfo.hasNextPage !== true) break;
+    }
+
+    // All three rows surface exactly once — none dropped despite the shared ms.
+    expect([...seen].sort()).toEqual([...ids].sort());
+  });
+
+  it("computes totalCount on the first page only and skips it on cursor pages", async () => {
+    const fixture = await createActivityFixture(testApp);
+
+    const firstPage = await queryWorkspaceActivity(testApp, {
+      auth: fixture.owner.auth,
+      workspaceId: fixture.workspaceId,
+      filter: { includeEventScoped: true },
+      first: 1,
+    });
+    expectNoGraphQLErrors(firstPage);
+    expect(firstPage.data?.workspaceActivity.totalCount).toBe(3);
+    const endCursor = firstPage.data?.workspaceActivity.pageInfo.endCursor;
+    if (typeof endCursor !== "string") {
+      throw new Error("expected workspace activity end cursor");
+    }
+
+    const secondPage = await queryWorkspaceActivity(testApp, {
+      auth: fixture.owner.auth,
+      workspaceId: fixture.workspaceId,
+      filter: { includeEventScoped: true },
+      first: 1,
+      after: endCursor,
+    });
+    expectNoGraphQLErrors(secondPage);
+    expect(secondPage.data?.workspaceActivity.totalCount).toBeNull();
+  });
+
+  it("rejects a non-UUID actorUserId filter with INVALID_INPUT", async () => {
+    const fixture = await createActivityFixture(testApp);
+    const body = await queryWorkspaceActivity(testApp, {
+      auth: fixture.owner.auth,
+      workspaceId: fixture.workspaceId,
+      filter: { actorUserIds: ["not-a-uuid"] },
+    });
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
+  it("rejects more than 50 actorUserIds with INVALID_INPUT", async () => {
+    const fixture = await createActivityFixture(testApp);
+    const tooMany = Array.from({ length: 51 }, () => randomUUID());
+    const body = await queryWorkspaceActivity(testApp, {
+      auth: fixture.owner.auth,
+      workspaceId: fixture.workspaceId,
+      filter: { actorUserIds: tooMany },
+    });
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
+  it("authorizes before parsing: a non-member sending a bad cursor gets NOT_FOUND", async () => {
+    const fixture = await createActivityFixture(testApp);
+    const stranger = await registerGraphQLUser(testApp.app);
+    const body = await queryWorkspaceActivity(testApp, {
+      auth: stranger.auth,
+      workspaceId: fixture.workspaceId,
+      after: "not-a-valid-cursor",
+    });
+    // Auth runs first, so a non-member never learns the cursor was malformed.
+    expectGraphQLErrorCode(body, "NOT_FOUND");
+  });
 });
 
 type WorkspaceActivityResponse = {
   workspaceActivity: {
-    totalCount: number;
+    totalCount: number | null;
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
     edges: Array<{
       cursor: string;

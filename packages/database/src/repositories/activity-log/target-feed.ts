@@ -1,8 +1,10 @@
-import { and, count, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, isNull } from "drizzle-orm";
 import { activityLog } from "../../schema/activity-log";
 import type { DbClient } from "../../types";
 import type { ActivityLogConnectionPage } from "../activity-log.repo";
 import {
+  activityCursorCreatedAtSql,
+  buildActivityKeysetCondition,
   encodeWorkspaceActivityCursor,
   type WorkspaceActivityCursor,
 } from "./workspace-feed";
@@ -37,20 +39,14 @@ export const createActivityLogTargetFeedRepository = (db: DbClient) => ({
       eq(activityLog.targetId, args.targetId),
     );
     const where = args.cursor
-      ? and(
-          scope,
-          or(
-            lt(activityLog.createdAt, args.cursor.createdAt),
-            and(
-              eq(activityLog.createdAt, args.cursor.createdAt),
-              lt(activityLog.id, args.cursor.id),
-            ),
-          ),
-        )
+      ? and(scope, buildActivityKeysetCondition(args.cursor))
       : scope;
 
     const rows = await db
-      .select()
+      .select({
+        ...getTableColumns(activityLog),
+        createdAtCursor: activityCursorCreatedAtSql,
+      })
       .from(activityLog)
       .where(where)
       .orderBy(desc(activityLog.createdAt), desc(activityLog.id))
@@ -62,11 +58,15 @@ export const createActivityLogTargetFeedRepository = (db: DbClient) => ({
 
     const pageRows = rows.slice(0, args.limit);
     const cursors = pageRows.map((row) =>
-      encodeWorkspaceActivityCursor({ createdAt: row.createdAt, id: row.id }),
+      encodeWorkspaceActivityCursor({
+        createdAt: row.createdAtCursor,
+        id: row.id,
+      }),
     );
+    const cleanRows = pageRows.map(({ createdAtCursor, ...row }) => row);
 
     return {
-      rows: pageRows,
+      rows: cleanRows,
       cursors,
       totalCount: Number(countRow?.value ?? 0),
       hasNextPage: rows.length > args.limit,

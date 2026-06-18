@@ -1,10 +1,22 @@
 import { createServer, type ServerResponse } from "node:http";
-import type { DbProvider } from "@runsheet/database";
+import type { DbProvider, Repositories } from "@runsheet/database";
 import { logger } from "@runsheet/observability";
 
 export type RuntimeStatus = {
   overLimitReconciliationWorker: boolean;
   pubsubPushServer: boolean;
+  emailOutboxBackstopWorker: boolean;
+  billingOutboxBackstopWorker: boolean;
+};
+
+/**
+ * Outbox stuck-row signal for alerting (oldest-queued age + queued/failed
+ * counts per outbox). Shapes are derived from the repo `health()` methods so
+ * they cannot drift.
+ */
+export type OutboxHealthSnapshot = {
+  email: Awaited<ReturnType<Repositories["emailOutbox"]["health"]>>;
+  billing: Awaited<ReturnType<Repositories["billingActionOutbox"]["health"]>>;
 };
 
 export type HealthServer = { stop: () => Promise<void> };
@@ -14,6 +26,10 @@ export type StartHealthServerArgs = {
   host: string;
   db: DbProvider;
   getStatus: () => RuntimeStatus;
+  // Optional outbox stuck-row stats for the `/outbox` alerting endpoint. Kept
+  // off the cheap `/health` liveness probe so a stats-query hiccup never flaps
+  // liveness.
+  getOutboxHealth?: () => Promise<OutboxHealthSnapshot>;
   // True once shutdown has begun; readiness then reports 503 so an orchestrator
   // stops routing to a draining worker (liveness stays 200 until exit).
   isDraining?: () => boolean;
@@ -36,6 +52,20 @@ export const startHealthServer = async (
     }
     if (path === "/health") {
       sendJson(res, 200, { status: "ok", runtimes: args.getStatus() });
+      return;
+    }
+    if (path === "/outbox") {
+      const getOutboxHealth = args.getOutboxHealth;
+      if (!getOutboxHealth) {
+        sendJson(res, 404, { error: "not_found" });
+        return;
+      }
+      getOutboxHealth()
+        .then((snapshot) => sendJson(res, 200, snapshot))
+        .catch((err: unknown) => {
+          logger.warn({ err, msg: "Worker outbox health probe failed" });
+          sendJson(res, 503, { status: "unavailable" });
+        });
       return;
     }
     if (path === "/ready") {

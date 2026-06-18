@@ -36,13 +36,13 @@ import {
   createBillingActionOutboxRepository,
 } from "./billing-action-outbox.repo";
 import {
+  type CheckInsRepository,
+  createCheckInsRepository,
+} from "./check-ins.repo";
+import {
   type CustomFieldsRepository,
   createCustomFieldsRepository,
 } from "./custom-fields.repo";
-import {
-  createDomainEventsRepository,
-  type DomainEventsRepository,
-} from "./domain-events.repo";
 import {
   createEmailChangeRequestsRepository,
   type EmailChangeRequestsRepository,
@@ -144,7 +144,7 @@ export type Repositories = {
   authIdentities: AuthIdentitiesRepository;
   authSessions: AuthSessionsRepository;
   billingActionOutbox: BillingActionOutboxRepository;
-  domainEvents: DomainEventsRepository;
+  checkIns: CheckInsRepository;
   emailChangeRequests: EmailChangeRequestsRepository;
   emailPreferences: EmailPreferencesRepository;
   emailOutbox: EmailOutboxRepository;
@@ -188,7 +188,7 @@ export const createRepositories = (db: DbClient): Repositories => ({
   authIdentities: createAuthIdentitiesRepository(db),
   authSessions: createAuthSessionsRepository(db),
   billingActionOutbox: createBillingActionOutboxRepository(db),
-  domainEvents: createDomainEventsRepository(db),
+  checkIns: createCheckInsRepository(db),
   emailChangeRequests: createEmailChangeRequestsRepository(db),
   emailPreferences: createEmailPreferencesRepository(db),
   emailOutbox: createEmailOutboxRepository(db),
@@ -253,16 +253,13 @@ export type {
   MarkBillingActionOutboxFailedInput,
 } from "./billing-action-outbox.repo";
 export type {
+  CreateCheckInInput,
+  UndoCheckInInput,
+} from "./check-ins.repo";
+export type {
   CreateCustomFieldInput,
   UpdateCustomFieldInput,
 } from "./custom-fields.repo";
-export type {
-  ClaimDomainEventsOptions,
-  FailDomainEventInput,
-  InsertDomainEventInput,
-  SettleDomainEventInput,
-} from "./domain-events.repo";
-export { createDomainEventsRepository } from "./domain-events.repo";
 export type {
   InsertQueuedInput,
   MarkFailedInput,

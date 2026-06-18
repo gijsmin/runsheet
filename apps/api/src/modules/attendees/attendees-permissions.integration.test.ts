@@ -37,7 +37,7 @@ const CREATE = /* GraphQL */ `
 const ATTENDEE = /* GraphQL */ `
   query A($id: ID!) { attendee(id: $id) { id } }
 `;
-const ATTENDEE_NOTES = /* GraphQL */ `
+const ATTENDEE_REMARKS = /* GraphQL */ `
   query AN($id: ID!) { attendee(id: $id) { id remarks { id } } }
 `;
 const ATTENDEE_RELATED = /* GraphQL */ `
@@ -213,23 +213,23 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
     expectGraphQLErrorCode(body, "FORBIDDEN");
   });
 
-  it("allows attendee.view but denies remarks/related/assigned-items/activity per-field for check-in staff", async () => {
+  it("allows attendee.view + assigned-items (item.view) but denies remarks/related/activity per-field for check-in staff", async () => {
     const viewer = await seedAttendeeViewer(testApp, fixture, "checkin_staff");
 
     // attendee.view succeeds.
     expectNoGraphQLErrors(await run(ATTENDEE, { id: attendeeId }, viewer.auth));
+    // Check-in staff now holds item.view (0035), so assigned-items resolve.
+    expectNoGraphQLErrors(
+      await run(ATTENDEE_ASSIGNED_ITEMS, { id: attendeeId }, viewer.auth),
+    );
 
-    // remarks.view / related.view / item.view / activity.view are not granted by check-in staff.
+    // remarks.view / related.view / activity.view are not granted by check-in staff.
     expectGraphQLErrorCode(
-      await run(ATTENDEE_NOTES, { id: attendeeId }, viewer.auth),
+      await run(ATTENDEE_REMARKS, { id: attendeeId }, viewer.auth),
       "FORBIDDEN",
     );
     expectGraphQLErrorCode(
       await run(ATTENDEE_RELATED, { id: attendeeId }, viewer.auth),
-      "FORBIDDEN",
-    );
-    expectGraphQLErrorCode(
-      await run(ATTENDEE_ASSIGNED_ITEMS, { id: attendeeId }, viewer.auth),
       "FORBIDDEN",
     );
     expectGraphQLErrorCode(
@@ -288,7 +288,7 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
   it("lets an event-manager viewer read remarks/related/assigned-items/activity", async () => {
     const viewer = await seedAttendeeViewer(testApp, fixture, "event_manager");
     expectNoGraphQLErrors(
-      await run(ATTENDEE_NOTES, { id: attendeeId }, viewer.auth),
+      await run(ATTENDEE_REMARKS, { id: attendeeId }, viewer.auth),
     );
     expectNoGraphQLErrors(
       await run(ATTENDEE_RELATED, { id: attendeeId }, viewer.auth),

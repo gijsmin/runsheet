@@ -97,7 +97,9 @@ export const inviteWorkspaceMemberResolver: NonNullable<
   const { invitation, deduped, emailOutboxId } = await ctx.db.transaction(
     async ({ repos }) => {
       await repos.workspaceMemberships.lockWorkspaceMemberships(workspaceId);
-      assertPlanLimitAllowed(await canInviteWorkspaceUser(repos, workspaceId));
+      assertPlanLimitAllowed(await canInviteWorkspaceUser(repos, workspaceId), {
+        workspaceId,
+      });
 
       const existing = await repos.workspaceInvitations.findActiveByEmail({
         workspaceId,

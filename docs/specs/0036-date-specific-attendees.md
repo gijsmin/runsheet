@@ -6,7 +6,12 @@ Link attendees to one or more event dates and scope item assignment to those dat
 
 ## Status
 
-approved
+shipped
+
+Shipped via WP-04 (Verified 2026-06-18): date-specific attendees, the active-only
+date-removal conflict check, and the sorted `dates_updated` activity metadata are live.
+The legacy backfill migration was obsoleted when the owner reset migrations to a fresh
+`0000` baseline (see Rollout/Migration Notes).
 
 ## Context
 
@@ -80,9 +85,10 @@ New table `attendee_dates` (`packages/database/src/schema/attendee-dates.ts`), m
   preflight (see API changes); full event deletion still cascades cleanly through the
   attendee cascade — identical to `item_dates`.
 
-Migrations: `0005_*` creates the table; `0006_backfill_attendee_dates.sql` is a custom,
-idempotent backfill (show-days-preferred; `ON CONFLICT DO NOTHING`; applies to all attendees
-regardless of `deleted_at`).
+Migrations: `attendee_dates` is part of the fresh `0000` baseline (the owner reset the
+migration history; see Rollout/Migration Notes). The originally-planned standalone
+backfill migration is obsolete — a fresh `db:push`/`db:seed` database has no
+un-backfilled legacy attendees.
 
 Repository `packages/database/src/repositories/attendee-dates.repo.ts`:
 `create`, `removeByAttendee`, `replaceForAttendee`, `createManyIgnoreConflicts` (seeding),
@@ -159,8 +165,11 @@ Authorization: reuses `attendee.create` / `attendee.update`; no new permission k
 
 ## Rollout/Migration Notes
 
-- `0006_backfill_attendee_dates.sql` backfills existing attendees (show-days-preferred,
-  idempotent). It must run after the `0005` create-table migration.
-- The create API now **requires** `eventDateIds` for multi-date events; the dashboard always
+- **Backfill obsolete (WP-04):** the legacy `attendee_dates` backfill is no longer part
+  of the rollout. The owner reset the migration history to a fresh `0000` baseline
+  (`db:reset` → `db:push` → `db:seed`), so there is no `0001→0006` legacy path with an
+  empty `0006` no-op and no un-backfilled legacy attendees. The baseline schema includes
+  `attendee_dates`; attendees are linked to show days (or all dates) at creation time.
+- The create API **requires** `eventDateIds` for multi-date events; the dashboard always
   sends them. Other internal callers must supply dates for multi-date events (single-date and
   zero-date events resolve automatically).

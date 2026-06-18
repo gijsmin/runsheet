@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_billing" ADD COLUMN "last_stripe_event_at" timestamp with time zone;

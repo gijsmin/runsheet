@@ -16,7 +16,9 @@ type SuccessKey =
   | "removeSuccess"
   | "approveSuccess"
   | "declineSuccess"
-  | "revokeSuccess";
+  | "revokeSuccess"
+  | "issueSuccess"
+  | "undoIssueSuccess";
 
 /**
  * Thin attendee-detail adapter that turns grouped-row quick edits into the real
@@ -225,6 +227,26 @@ export const useAttendeeDetailItemActions = ({
     [mutations, recordsAction],
   );
 
+  // Issue / undo-issue (0035), gated by `item.issue`. The cell popover passes its
+  // issuable/issued copy ids; the row menu passes the whole group's issuable ids
+  // ("issue remaining"). Both run through the shared records runner.
+  const issueRecords = useCallback(
+    (busyKey: string, ids: string[]) =>
+      recordsAction(busyKey, ids, mutations.issueAssignedItems, "issueSuccess"),
+    [mutations, recordsAction],
+  );
+
+  const undoIssueRecords = useCallback(
+    (busyKey: string, ids: string[]) =>
+      recordsAction(
+        busyKey,
+        ids,
+        mutations.undoIssueAssignedItems,
+        "undoIssueSuccess",
+      ),
+    [mutations, recordsAction],
+  );
+
   /**
    * Set one cell's APPROVED quantity to `target`. Increasing assigns new
    * `APPROVED` copies for that item/date; decreasing revokes the oldest approved
@@ -279,6 +301,8 @@ export const useAttendeeDetailItemActions = ({
     approveRecords,
     declineRecords,
     revokeRecords,
+    issueRecords,
+    undoIssueRecords,
     setApprovedQuantity,
   };
 };

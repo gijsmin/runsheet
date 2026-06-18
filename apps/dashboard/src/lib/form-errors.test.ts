@@ -39,6 +39,24 @@ describe("appErrorToFormError", () => {
     });
   });
 
+  it("maps an unverified email to the warning-toned sign-in alert", () => {
+    expect(
+      appErrorToFormError(
+        new AppError({
+          code: "EMAIL_NOT_VERIFIED",
+          message: "Verify your email",
+        }),
+        t,
+      ),
+    ).toEqual({
+      type: "EMAIL_NOT_VERIFIED",
+      title: "translated:auth.login.emailNotVerifiedTitle",
+      message: "translated:auth.login.emailNotVerifiedBody",
+      alertVariant: "warning",
+      errorCode: "EMAIL_NOT_VERIFIED",
+    });
+  });
+
   it("maps known field-facing codes to translated messages", () => {
     expect(
       appErrorToFormError(

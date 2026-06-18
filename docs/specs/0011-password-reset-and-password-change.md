@@ -141,10 +141,9 @@ registered password-identity account for password reset.
   active session for the user, including any current browser session, clears auth
   cookies defensively, and does not auto-login the user.
 - **Session invalidation on change.** `changePassword` always keeps the current
-  session alive. `signOutOtherSessions` is accepted for UI compatibility and
-  represents "Sign out of other devices"; whether omitted, true, or false, the
-  backend revokes every non-current active session after a successful password
-  change.
+  session alive and revokes every non-current active session after a successful
+  password change. The `signOutOtherSessions` toggle was removed (WP-08); the
+  backend always revokes non-current sessions.
 - **Rate limiting.** The existing Fastify rate-limit integration protects
   `Login`, `Register`, `RequestPasswordReset`, `ResetPassword`, `ChangePassword`,
   and refresh. GraphQL auth mutations are limited even when `operationName` is
@@ -206,7 +205,6 @@ input ResetPasswordInput {
 input ChangePasswordInput {
   currentPassword: String!
   newPassword: String!
-  signOutOtherSessions: Boolean
 }
 
 extend type Mutation {
@@ -363,8 +361,6 @@ Per [docs/ai/CONVENTIONS.md §Token and Code Conventions](../ai/CONVENTIONS.md):
 - `currentPassword`: non-empty string.
 - `newPassword`: passes the new-password strength check and must differ from
   `currentPassword`.
-- `signOutOtherSessions`: optional boolean accepted from the dashboard; the
-  backend always revokes non-current sessions and keeps the current session.
 
 New-password strength:
 
@@ -441,12 +437,10 @@ The `_auth` path segment is an internal route group, not part of public URLs.
 ### Account Password tab
 
 - Fields: Current password, New password, Confirm new password.
-- Checkbox label: "Sign out of other devices"; checked by default.
 - On success:
   - success toast "Password updated. Other devices were signed out."
   - user stays signed in on the current device.
-  - other sessions are revoked whether the checkbox was checked, unchecked, or
-    omitted by the client.
+  - other sessions are always revoked (no opt-out toggle).
 - Wrong current password shows an inline field error.
 
 ### Accessibility and mobile
@@ -493,8 +487,8 @@ Reuse the existing `@fastify/rate-limit` integration in the API.
 - Weak or identical new password rejects with no durable token consumption.
 - `changePassword` requires auth, a password identity, correct current password,
   and valid/different new password.
-- `changePassword` revokes non-current sessions and keeps the current session
-  active whether `signOutOtherSessions` is omitted, true, or false.
+- `changePassword` always revokes non-current sessions and keeps the current
+  session active.
 - Rate limiting returns HTTP 429 and GraphQL `RATE_LIMITED` for named and
   anonymous auth mutation documents.
 
@@ -513,8 +507,7 @@ Reuse the existing `@fastify/rate-limit` integration in the API.
   confirmation.
 - Reset form missing-token state, confirm mismatch, weak password, success state,
   and error mapping.
-- Change-password form state, default checked checkbox, current/new/confirm
-  validation, and error mapping.
+- Change-password form state, current/new/confirm validation, and error mapping.
 
 ### Manual preview checklist
 
@@ -525,8 +518,7 @@ Reuse the existing `@fastify/rate-limit` integration in the API.
   invalid-link state.
 - Successful reset signs out every existing session and requires login.
 - Account dialog opens with `?account=password` on desktop and mobile.
-- Change password signs out other devices but keeps current session, regardless
-  of whether the checkbox is checked or unchecked.
+- Change password always signs out other devices but keeps current session.
 - Wrong current password shows an inline error.
 - Logs, DB rows, and operation logs contain no raw token, reset URL, password,
   plaintext email body, token hash, or GraphQL variables.

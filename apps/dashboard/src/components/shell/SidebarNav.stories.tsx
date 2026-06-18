@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 import type { WorkspaceSection } from "@/components/shell/route-shell/types";
 import { SidebarNav } from "@/components/shell/sidebar-nav";
 import { createMockWorkspace } from "@/storybook/mocks/factories";
@@ -12,7 +13,7 @@ const fullWorkspace = createMockWorkspace({
     "workspace.billing.view",
     "workspace.billing.manage",
     "workspace.roles.view",
-    "workspace.activity.view",
+    "activity.view",
   ],
 });
 
@@ -49,7 +50,15 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const EventsActive: Story = {};
+export const EventsActive: Story = {
+  // Guards the `activity.view` permission key: the Activity nav item only
+  // renders when the workspace grants it.
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("link", { name: /Activity/i }),
+    ).toBeInTheDocument();
+  },
+};
 
 export const MembersActive: Story = {
   args: {

@@ -33,6 +33,12 @@ import type {
   FieldValue,
 } from "@/modules/attendees/lib/attendee-form-model";
 import {
+  type LifecycleTone,
+  lifecycleStageLabelKey,
+  lifecycleStageTone,
+} from "@/modules/attendees/lib/attendee-lifecycle-stage";
+import { formatRemarkTimestamp } from "@/modules/attendees/lib/attendee-remark-timestamp";
+import {
   isRelationTypeKey,
   relationTypeLabelKey,
 } from "@/modules/attendees/lib/relation-type";
@@ -46,7 +52,7 @@ import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists"
  * and the real-data adapter (`mapAttendeeDetailToViewModel`).
  */
 
-export type LifecycleTone = "pending" | "approved" | "declined" | "issued";
+export type { LifecycleTone };
 
 export type DetailField = {
   key: string;
@@ -84,12 +90,10 @@ export type RelatedAttendee = {
 };
 
 /**
- * One internal remark, in view-model form. Named `Note` (and surfaced under
- * `data.notes`) for backward-compat with the `/notes` route segment + existing
- * fixtures/tests; the UI copy is "Remarks". The optional fields drive the richer
+ * One internal remark, in view-model form. The optional fields drive the richer
  * remark card and are absent from the simplest fixtures.
  */
-export type Note = {
+export type Remark = {
   /** The remark id — also the edit/delete mutation target. */
   id: string;
   author: string;
@@ -137,7 +141,7 @@ export type AttendeeDetailData = {
   assignedItemsSummary: AssignedItemsSummary;
   summary: SummaryRow[];
   related: RelatedAttendee[];
-  notes: Note[];
+  remarks: Remark[];
   /** Full activity feed (History tab). The Overview "Latest history" shows the first 5. */
   history: readonly AttendeeHistoryRow[];
 };
@@ -173,6 +177,8 @@ export type AttendeeDetailItemEditing = {
   canManage: boolean;
   /** `item.approve`: approve / decline / revoke. */
   canApprove: boolean;
+  /** `item.issue`: issue / undo-issue (0035) — gates both directions. */
+  canIssue: boolean;
   /** Group key of the in-flight mutation, or null when idle. */
   busyGroupKey: string | null;
   /**
@@ -201,6 +207,13 @@ export type AttendeeDetailItemEditing = {
   onApproveRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   onDeclineRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   onRevokeRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  /**
+   * Issue / undo-issue explicit copy ids (0035). The cell popover passes its own
+   * issuable/issued copies; the row menu passes the group's issuable ids ("issue
+   * remaining"). `busyKey` is the triggering control's key. Gated by `canIssue`.
+   */
+  onIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  onUndoIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   /**
    * Set one cell's approved quantity to `target` (the popover stepper, called
    * debounced). Increasing assigns new approved copies; decreasing revokes the
@@ -239,6 +252,12 @@ export type AttendeeDetailViewModelInput = {
   /** Stored value per active field id (filled or empty). */
   storedById: ReadonlyMap<string, FieldValue>;
   /**
+   * Whether the viewer holds `checkin.view` — gates the read-only check-in row.
+   * Fail-closed: omitted/false hides the row (matches the backend nulling
+   * `activeCheckIn` without the key).
+   */
+  canViewCheckIn?: boolean | undefined;
+  /**
    * Most recent activity timestamp for this attendee (newest feed row), used to
    * keep "Last updated" honest: the record's own `updatedAt` only moves on
    * direct field edits, not on item/remark/related changes. Optional — the
@@ -266,10 +285,23 @@ const personInitials = (person: ViewerLike): string => {
   return person.email?.[0]?.toUpperCase() ?? "";
 };
 
-const lifecycleFromStatus = (status: string): LifecycleTone => {
-  if (status === "APPROVED") return "approved";
-  if (status === "DECLINED") return "declined";
-  return "pending";
+/**
+ * Read-only check-in value for the summary row: the localized check-in time
+ * (with the actor when known), or "Not checked in". Only ever called when the
+ * viewer holds `checkin.view` (the row is otherwise omitted).
+ */
+const formatCheckInValue = (
+  activeCheckIn: AttendeeDetailRecord["activeCheckIn"],
+  timeZone: string,
+): string => {
+  if (!activeCheckIn) {
+    return translate("attendees.detail.page.checkInNotCheckedIn");
+  }
+  const when = shortDateTime(activeCheckIn.checkedInAt, timeZone);
+  const by = personName(activeCheckIn.checkedInBy);
+  return by
+    ? translate("attendees.detail.page.checkInWithActor", { when, name: by })
+    : when;
 };
 
 const statusLabel = (status: string): string => {
@@ -327,12 +359,12 @@ const mapRelated = (record: AttendeeDetailRecord): RelatedAttendee[] =>
     };
   });
 
-const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
+const mapRemarks = (record: AttendeeDetailRecord, timeZone: string): Remark[] =>
   record.remarks.map((remark) => ({
     id: remark.id,
     author: personName(remark.createdBy),
     initials: personInitials(remark.createdBy),
-    when: shortDateTime(remark.createdAt, timeZone),
+    when: formatRemarkTimestamp(remark.createdAt, timeZone),
     body: remark.body,
     role: remark.createdByTitle ?? undefined,
     edited: remark.updatedAt !== remark.createdAt,
@@ -363,15 +395,27 @@ const mapSummary = (
   record: AttendeeDetailRecord,
   timeZone: string,
   assigned: AssignedItemsSummary,
-  notesCount: number,
+  remarksCount: number,
   lastUpdatedAt: string,
   dateSummary: AttendeeDateSummary,
+  canViewCheckIn: boolean,
 ): SummaryRow[] => [
   {
     key: translate("attendees.detail.page.summaryStatus"),
-    value: statusLabel(record.status),
-    status: lifecycleFromStatus(record.status),
+    // Derived lifecycle (incl. Issued/Checked-in) drives the status display so
+    // it stays consistent with the header badge; the backend computes precedence.
+    value: translate(lifecycleStageLabelKey(record.lifecycleStage)),
+    status: lifecycleStageTone(record.lifecycleStage),
   },
+  // Read-only check-in detail (time + actor), only when the viewer may see it.
+  ...(canViewCheckIn
+    ? [
+        {
+          key: translate("attendees.detail.page.summaryCheckIn"),
+          value: formatCheckInValue(record.activeCheckIn, timeZone),
+        },
+      ]
+    : []),
   {
     key: translate("attendees.detail.page.summaryList"),
     value: record.guestlist.name,
@@ -414,7 +458,7 @@ const mapSummary = (
   },
   {
     key: translate("attendees.detail.page.summaryRemarks"),
-    value: String(notesCount),
+    value: String(remarksCount),
   },
 ];
 
@@ -432,12 +476,13 @@ export const mapAttendeeDetailToViewModel = ({
   viewer,
   activeFields,
   storedById,
+  canViewCheckIn = false,
   latestActivityAt,
 }: AttendeeDetailViewModelInput): AttendeeDetailData => {
   const tz = event.timezone;
   const assignedItems = mapAssignedItems(record);
   const assignedItemsSummary = summarizeAttendeeDetailItems(assignedItems);
-  const notes = mapNotes(record, tz);
+  const remarks = mapRemarks(record, tz);
   const lastUpdatedAt = pickLatestIso(record.updatedAt, latestActivityAt);
   const dateSummary = summarizeAttendeeDates(record.eventDates, event.dates);
 
@@ -451,8 +496,8 @@ export const mapAttendeeDetailToViewModel = ({
       name: record.name,
       displayId: record.displayId,
       email: record.email ?? "",
-      status: lifecycleFromStatus(record.status),
-      statusLabel: statusLabel(record.status),
+      status: lifecycleStageTone(record.lifecycleStage),
+      statusLabel: translate(lifecycleStageLabelKey(record.lifecycleStage)),
       datesSummaryLabel: formatAttendeeDatesMeta(dateSummary) ?? undefined,
     },
     details: activeFields
@@ -468,12 +513,13 @@ export const mapAttendeeDetailToViewModel = ({
       record,
       tz,
       assignedItemsSummary,
-      notes.length,
+      remarks.length,
       lastUpdatedAt,
       dateSummary,
+      canViewCheckIn,
     ),
     related: mapRelated(record),
-    notes,
+    remarks,
     history: [],
   };
 };

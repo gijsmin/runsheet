@@ -8,27 +8,28 @@ const location = {
   search: {},
 };
 
+const authenticatedBootstrap = (
+  emailVerifiedAt: string | null,
+): Extract<AppBootstrapState, { status: "authenticated" }> => ({
+  status: "authenticated",
+  me: {
+    id: "usr_1",
+    email: "alex@example.com",
+    firstName: null,
+    lastName: null,
+    language: "EN",
+    timezone: null,
+    emailVerifiedAt,
+    googleIdentity: null,
+    avatar: null,
+    pendingEmailChange: null,
+  },
+  memberships: [],
+});
+
 describe("requireAuthenticatedRoute", () => {
-  it("returns authenticated route context for protected routes", () => {
-    const appBootstrap: Extract<
-      AppBootstrapState,
-      { status: "authenticated" }
-    > = {
-      status: "authenticated",
-      me: {
-        id: "usr_1",
-        email: "alex@example.com",
-        firstName: null,
-        lastName: null,
-        language: "EN",
-        timezone: null,
-        emailVerifiedAt: null,
-        googleIdentity: null,
-        avatar: null,
-        pendingEmailChange: null,
-      },
-      memberships: [],
-    };
+  it("returns authenticated route context for verified viewers", () => {
+    const appBootstrap = authenticatedBootstrap("2026-06-18T00:00:00.000Z");
 
     expect(
       requireAuthenticatedRoute({
@@ -36,5 +37,20 @@ describe("requireAuthenticatedRoute", () => {
         location,
       }),
     ).toEqual({ authenticatedApp: appBootstrap });
+  });
+
+  it("redirects authenticated viewers with an unverified email to the verify screen", () => {
+    const appBootstrap = authenticatedBootstrap(null);
+
+    let thrown: unknown;
+    try {
+      requireAuthenticatedRoute({ context: { appBootstrap }, location });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toMatchObject({
+      options: { href: "/verify-email-required" },
+    });
   });
 });

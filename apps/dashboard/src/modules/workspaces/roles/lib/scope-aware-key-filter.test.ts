@@ -23,6 +23,10 @@ const catalog = [
   { key: "item.restore", category: "items" },
   { key: "item.reorder", category: "items" },
   { key: "item.assign", category: "items" },
+  { key: "item.issue", category: "items" },
+  { key: "checkin.view", category: "checkin" },
+  { key: "checkin.perform", category: "checkin" },
+  { key: "checkin.undo", category: "checkin" },
   { key: "attendee.view", category: "attendees" },
   { key: "attendee.create", category: "attendees" },
   { key: "attendee.update", category: "attendees" },
@@ -68,6 +72,10 @@ describe("filterPermissionsForRoleScope", () => {
       "item.restore",
       "item.reorder",
       "item.assign",
+      "item.issue",
+      "checkin.view",
+      "checkin.perform",
+      "checkin.undo",
       "attendee.view",
       "attendee.create",
       "attendee.update",
@@ -105,6 +113,22 @@ describe("filterPermissionsForRoleScope", () => {
       "attendee.related.view",
       "attendee.related.manage",
       "attendee.activity.view",
+    ]) {
+      expect(eventKeys.has(key)).toBe(true);
+    }
+  });
+
+  it("exposes the 0035 check-in and item-issuing keys for event-scope roles", () => {
+    const eventKeys = new Set<string>(
+      filterPermissionsForRoleScope(catalog, "EVENT").map(
+        (permission) => permission.key,
+      ),
+    );
+    for (const key of [
+      "item.issue",
+      "checkin.view",
+      "checkin.perform",
+      "checkin.undo",
     ]) {
       expect(eventKeys.has(key)).toBe(true);
     }

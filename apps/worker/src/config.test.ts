@@ -10,6 +10,7 @@ import { billingOutboxFields } from "./config/billing-outbox";
 import { databaseFields } from "./config/database";
 import { emailWorkerFields } from "./config/email-worker";
 import { healthFields } from "./config/health";
+import { OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS } from "./config/outbox-backstop";
 import { overLimitFields } from "./config/over-limit";
 import { pubsubPushFields } from "./config/pubsub-push";
 import { stripeFields } from "./config/stripe";
@@ -48,6 +49,38 @@ describe("worker config", () => {
     expect(config.email.enabled).toBe(false);
     expect(config.billingOutbox.enabled).toBe(false);
     expect(config.overLimitReconciliation.enabled).toBe(false);
+    expect(config.email.backstop.enabled).toBe(false);
+    expect(config.billingOutbox.backstop.enabled).toBe(false);
+  });
+
+  it("enables the outbox durability backstops by default outside tests", async () => {
+    resetRelevantEnv();
+    process.env.NODE_ENV = "development";
+
+    const config = await importConfig();
+
+    expect(config.email.backstop).toEqual({
+      enabled: true,
+      pollIntervalMs: OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS,
+    });
+    expect(config.billingOutbox.backstop).toEqual({
+      enabled: true,
+      pollIntervalMs: OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS,
+    });
+  });
+
+  it("lets the backstop be disabled independently of the push handler", async () => {
+    resetRelevantEnv();
+    process.env.NODE_ENV = "development";
+    process.env.EMAIL_OUTBOX_BACKSTOP_ENABLED = "false";
+    process.env.BILLING_OUTBOX_BACKSTOP_ENABLED = "false";
+
+    const config = await importConfig();
+
+    expect(config.email.enabled).toBe(true);
+    expect(config.billingOutbox.enabled).toBe(true);
+    expect(config.email.backstop.enabled).toBe(false);
+    expect(config.billingOutbox.backstop.enabled).toBe(false);
   });
 
   it("uses legacy in-process false flags as disable overrides", async () => {

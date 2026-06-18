@@ -1,6 +1,7 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
+import { recomputeOverLimit } from "@/modules/billing/entitlements";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAttendeeDeleted } from "../activity";
@@ -71,6 +72,9 @@ export const deleteAttendeeResolver: NonNullable<
       actorUserId,
       attendeeId: attendee.id,
     });
+    // Count-decreasing path: recompute so a delete that drops usage back under
+    // the plan limit clears the over-limit flag instead of leaving it stale.
+    await recomputeOverLimit(repos, workspaceId);
     return row;
   });
 

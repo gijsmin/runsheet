@@ -11,12 +11,6 @@ export type WorkspaceSection =
   | "billing"
   | "unknown";
 
-export type RouteShellAction =
-  | { type: "createEvent" }
-  | { type: "createOrder" }
-  | { type: "createAttendee" }
-  | { type: "editEvent" };
-
 export type RouteShellCrumb = {
   label: string;
   to?: LinkProps["to"] | undefined;
@@ -28,7 +22,7 @@ export type RouteShellMatch = Pick<
   "id" | "loaderData" | "staticData" | "params"
 >;
 
-/** Context passed to route-shell metadata resolvers for title, breadcrumbs, and actions only. */
+/** Context passed to route-shell metadata resolvers for title and breadcrumbs only. */
 export type RouteShellResolverContext = {
   matches: readonly RouteShellMatch[];
   currentMatch: RouteShellMatch;
@@ -55,7 +49,6 @@ export type RouteShellConfig = {
   title?: RouteShellResolver<string> | undefined;
   documentTitle?: RouteShellResolver<string> | undefined;
   breadcrumbs?: RouteShellResolver<RouteShellCrumb[]> | undefined;
-  actions?: RouteShellResolver<RouteShellAction[]> | undefined;
   /** Declares the sidebar a route mounts under; defaults to the workspace sidebar. */
   sidebar?: SidebarVariant | undefined;
   /**
@@ -96,7 +89,6 @@ declare module "@tanstack/react-router" {
 }
 
 export type ResolvedRouteShell = {
-  actions: RouteShellAction[];
   breadcrumbs: RouteShellCrumb[];
   documentTitle: string;
   title: string;

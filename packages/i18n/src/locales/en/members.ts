@@ -51,10 +51,8 @@ export const members = {
     back: "Back to members",
     details: "Details",
     activity: "Activity",
-    actions: "Actions",
     joined: "Joined",
     invited: "Invited",
-    expires: "Expires",
     invitedBy: "Invited by",
     invitedMeta: "Invited {time}",
     joinedMeta: "Joined {date}",
@@ -64,8 +62,6 @@ export const members = {
     relativeDaysAgo: "{count} d ago",
     self: "You",
     invitationTitle: "Pending invitation",
-    invitationNoActivity:
-      "Invitation activity is not available in this milestone.",
   },
   invite: {
     button: "Invite member",

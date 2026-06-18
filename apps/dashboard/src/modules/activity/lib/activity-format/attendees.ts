@@ -166,6 +166,38 @@ export const formatAttendeeActivity = ({
         },
         tone: "green",
       };
+    case "assigned_item.issued":
+      return {
+        title: {
+          prefix: "issued",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
+        },
+        tone: "green",
+      };
+    case "assigned_item.issue_undone":
+      // Undo-issue is a reversible, logged correction (it never deletes the row
+      // or touches the check-in), so it reads neutral, not destructive.
+      return {
+        title: {
+          prefix: "marked",
+          subject: assignedItemLabel(metadata, { alwaysShowQuantity: false }),
+          suffix: " as not issued",
+        },
+        tone: "gray",
+      };
+    // Check-in is an attendee-lifecycle action (like approve/decline): the
+    // attendee is the subject. Issuing and check-in are independent, so undo
+    // never implies anything about issued items.
+    case "checkin.performed":
+      return {
+        title: { prefix: "checked in", subject: baseSubject },
+        tone: "green",
+      };
+    case "checkin.undone":
+      return {
+        title: { prefix: "undid check-in for", subject: baseSubject },
+        tone: "gray",
+      };
     default:
       return null;
   }

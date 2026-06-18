@@ -1,10 +1,11 @@
-import { count, desc } from "drizzle-orm";
+import { count, desc, getTableColumns } from "drizzle-orm";
 import type { ActivityLog } from "../schema/activity-log";
 import { activityLog } from "../schema/activity-log";
 import type { DbClient } from "../types";
 import { createActivityLogMemberFeedRepository } from "./activity-log/member-feed";
 import { createActivityLogTargetFeedRepository } from "./activity-log/target-feed";
 import {
+  activityCursorCreatedAtSql,
   buildWorkspaceFeedWhereCondition,
   encodeWorkspaceActivityCursor,
   type WorkspaceActivityCursor,
@@ -28,7 +29,8 @@ export type ListWorkspaceFeedArgs = {
 export type ActivityLogConnectionPage = {
   rows: ActivityLog[];
   cursors: string[];
-  totalCount: number;
+  /** Computed on the first page only; `null` on subsequent (cursor) pages. */
+  totalCount: number | null;
   hasNextPage: boolean;
   endCursor: string | null;
 };
@@ -50,35 +52,46 @@ export const createActivityLogRepository = (db: DbClient) => ({
       accessibleEventIds: args.accessibleEventIds,
       includeAllWorkspaceEvents: args.includeAllWorkspaceEvents,
     });
-    const countWhere = buildWorkspaceFeedWhereCondition({
-      workspaceId: args.workspaceId,
-      filter: args.filter,
-      cursor: null,
-      accessibleEventIds: args.accessibleEventIds,
-      includeAllWorkspaceEvents: args.includeAllWorkspaceEvents,
-    });
     const rows = await db
-      .select()
+      .select({
+        ...getTableColumns(activityLog),
+        createdAtCursor: activityCursorCreatedAtSql,
+      })
       .from(activityLog)
       .where(where)
       .orderBy(desc(activityLog.createdAt), desc(activityLog.id))
       .limit(args.limit + 1);
-    const [countRow] = await db
-      .select({ value: count() })
-      .from(activityLog)
-      .where(countWhere);
     const pageRows = rows.slice(0, args.limit);
     const cursors = pageRows.map((row) =>
       encodeWorkspaceActivityCursor({
-        createdAt: row.createdAt,
+        createdAt: row.createdAtCursor,
         id: row.id,
       }),
     );
+    const cleanRows = pageRows.map(({ createdAtCursor, ...row }) => row);
+
+    // `totalCount` is first-page-only: the COUNT(*) is skipped on cursor pages
+    // (the UI drives "load more" off `hasNextPage`), so it returns null there.
+    let totalCount: number | null = null;
+    if (args.cursor === null) {
+      const countWhere = buildWorkspaceFeedWhereCondition({
+        workspaceId: args.workspaceId,
+        filter: args.filter,
+        cursor: null,
+        accessibleEventIds: args.accessibleEventIds,
+        includeAllWorkspaceEvents: args.includeAllWorkspaceEvents,
+      });
+      const [countRow] = await db
+        .select({ value: count() })
+        .from(activityLog)
+        .where(countWhere);
+      totalCount = Number(countRow?.value ?? 0);
+    }
 
     return {
-      rows: pageRows,
+      rows: cleanRows,
       cursors,
-      totalCount: Number(countRow?.value ?? 0),
+      totalCount,
       hasNextPage: rows.length > args.limit,
       endCursor: cursors.at(-1) ?? null,
     };

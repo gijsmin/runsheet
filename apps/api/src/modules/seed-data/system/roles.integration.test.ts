@@ -18,7 +18,7 @@ import {
 import { seedSystemData } from "@/modules/seed-data/system";
 
 const SKIP = !getTestDatabaseUrl();
-// Full item set = definition keys + item.assign + item.approve.
+// Full item set = definition keys + item.assign + item.approve + item.issue.
 const ALL_ITEM_PERMISSION_KEYS: readonly PermissionKey[] = [
   "item.view",
   "item.create",
@@ -28,6 +28,7 @@ const ALL_ITEM_PERMISSION_KEYS: readonly PermissionKey[] = [
   "item.reorder",
   "item.assign",
   "item.approve",
+  "item.issue",
 ];
 
 const itemPermissionsOnly = (
@@ -42,6 +43,13 @@ const attendeePermissionsOnly = (
 ): string[] =>
   [...(permissions ?? [])]
     .filter((permission) => permission.startsWith("attendee."))
+    .sort();
+
+const checkinPermissionsOnly = (
+  permissions: readonly string[] | null | undefined,
+): string[] =>
+  [...(permissions ?? [])]
+    .filter((permission) => permission.startsWith("checkin."))
     .sort();
 
 const ALL_ATTENDEE_PERMISSION_KEYS: readonly PermissionKey[] = [
@@ -216,9 +224,10 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
         byScopeKey.get("event:guestlist_manager")?.permissions,
       ),
     ).toEqual(["item.approve", "item.assign"]);
+    // Check-in Staff gets item.view + item.issue (0035).
     expect(
       itemPermissionsOnly(byScopeKey.get("event:checkin_staff")?.permissions),
-    ).toEqual([]);
+    ).toEqual(["item.issue", "item.view"]);
     // Item Assigner gets item.assign + item.view, but NOT item.approve.
     expect(
       itemPermissionsOnly(byScopeKey.get("event:item_assigner")?.permissions),
@@ -284,6 +293,47 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
         byScopeKey.get("event:checkin_staff")?.permissions,
       ),
     ).toEqual(["attendee.view"]);
+  });
+
+  it("seeds checkin permissions per the 0035 role matrix", async () => {
+    await seedSystemData(db);
+    const rows = await db.select().from(roles).where(eq(roles.isSystem, true));
+    const byScopeKey = new Map(rows.map((r) => [`${r.scope}:${r.key}`, r]));
+    const allCheckinKeys = ["checkin.perform", "checkin.undo", "checkin.view"];
+
+    // Owner/Admin hold all checkin keys through the full catalog.
+    expect(
+      checkinPermissionsOnly(byScopeKey.get("workspace:owner")?.permissions),
+    ).toEqual(allCheckinKeys);
+    expect(
+      checkinPermissionsOnly(byScopeKey.get("workspace:admin")?.permissions),
+    ).toEqual(allCheckinKeys);
+    // Event Manager + Check-in Staff: all three checkin keys.
+    expect(
+      checkinPermissionsOnly(
+        byScopeKey.get("event:event_manager")?.permissions,
+      ),
+    ).toEqual(allCheckinKeys);
+    expect(
+      checkinPermissionsOnly(
+        byScopeKey.get("event:checkin_staff")?.permissions,
+      ),
+    ).toEqual(allCheckinKeys);
+    // Viewer: checkin.view only.
+    expect(
+      checkinPermissionsOnly(byScopeKey.get("event:viewer")?.permissions),
+    ).toEqual(["checkin.view"]);
+    // Guestlist Manager + Item Assigner: none of the checkin keys.
+    expect(
+      checkinPermissionsOnly(
+        byScopeKey.get("event:guestlist_manager")?.permissions,
+      ),
+    ).toEqual([]);
+    expect(
+      checkinPermissionsOnly(
+        byScopeKey.get("event:item_assigner")?.permissions,
+      ),
+    ).toEqual([]);
   });
 
   it("re-running is a no-op (same row count, same permissions, same updatedAt)", async () => {

@@ -36,9 +36,11 @@ type AttendeeDetailEditContext = {
   canAssignItems: boolean;
   /** `item.approve`: approve / decline / revoke grouped assigned items. */
   canApproveItems: boolean;
+  /** `item.issue`: issue / undo-issue assigned items (0035). */
+  canIssueItems: boolean;
   /** Add / edit / remove related attendees. */
   canManageRelated: boolean;
-  /** Create attendee notes (remarks). */
+  /** Create attendee remarks. */
   canManageRemarks: boolean;
 };
 
@@ -153,6 +155,7 @@ export const useAttendeeDetailPageModel = ({
       viewer,
       activeFields,
       storedById,
+      canViewCheckIn: permissions.canViewCheckIn,
       // The feed is newest-first, so the first row is the most recent activity —
       // it keeps "Last updated" honest when item/remark/related changes (which
       // don't bump the attendee record's `updatedAt`) are more recent.
@@ -169,6 +172,7 @@ export const useAttendeeDetailPageModel = ({
     viewer,
     activeFields,
     storedById,
+    permissions.canViewCheckIn,
     activity.rows,
   ]);
 
@@ -186,6 +190,7 @@ export const useAttendeeDetailPageModel = ({
             canDecline: permissions.canDecline && !isArchived,
             canAssignItems: permissions.canAssignItems && !isArchived,
             canApproveItems: permissions.canApproveItems && !isArchived,
+            canIssueItems: permissions.canIssueItems && !isArchived,
             canManageRelated: permissions.canManageRelated && !isArchived,
             canManageRemarks:
               permissions.canManageAttendeeRemarks && !isArchived,
@@ -206,7 +211,7 @@ export const useAttendeeDetailPageModel = ({
   const notFound = canView && !resolved.fetching && resolved.attendee === null;
   const error = Boolean(resolved.error || detail.error);
 
-  // Mutations on the detail surface (assign item, related, notes) also produce
+  // Mutations on the detail surface (assign item, related, remarks) also produce
   // activity, so a single refetch refreshes both the record and the feed.
   const refetch = useCallback(() => {
     detail.refetch();

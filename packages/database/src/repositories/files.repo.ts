@@ -121,15 +121,6 @@ export const createFilesRepository = (db: DbClient) => ({
       .returning()
       .then(([row]) => row ?? null),
 
-  /** Marks a file deleted when it has not already been product-deleted. */
-  markDeleted: (id: string, deletedAt = new Date()): Promise<File | null> =>
-    db
-      .update(files)
-      .set({ deletedAt, updatedAt: deletedAt })
-      .where(and(eq(files.id, id), isNull(files.deletedAt)))
-      .returning()
-      .then(([row]) => row ?? null),
-
   /** Marks a file deleted only when no active 0004 slot FK currently references it. */
   markDeletedIfUnreferenced: (
     id: string,

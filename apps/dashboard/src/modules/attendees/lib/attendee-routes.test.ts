@@ -51,9 +51,13 @@ describe("parseAttendeeDetailTab", () => {
   });
 
   it("maps the supported segments to tabs", () => {
-    expect(parseAttendeeDetailTab("notes")).toBe("notes");
+    expect(parseAttendeeDetailTab("remarks")).toBe("remarks");
     // `activity` is the URL segment for the History tab.
     expect(parseAttendeeDetailTab("activity")).toBe("history");
+  });
+
+  it("maps the legacy `notes` segment to the Remarks tab (backward-compat)", () => {
+    expect(parseAttendeeDetailTab("notes")).toBe("remarks");
   });
 
   it("falls back to overview for an unknown segment", () => {
@@ -74,8 +78,12 @@ describe("getAttendeeDetailTabSegment", () => {
     expect(getAttendeeDetailTabSegment("history")).toBe("activity");
   });
 
+  it("maps remarks to the remarks segment", () => {
+    expect(getAttendeeDetailTabSegment("remarks")).toBe("remarks");
+  });
+
   it("round-trips every tab through its segment", () => {
-    const tabs: AttendeeDetailTab[] = ["overview", "notes", "history"];
+    const tabs: AttendeeDetailTab[] = ["overview", "remarks", "history"];
     for (const tab of tabs) {
       expect(parseAttendeeDetailTab(getAttendeeDetailTabSegment(tab))).toBe(
         tab,

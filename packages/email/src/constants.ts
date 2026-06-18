@@ -24,6 +24,3 @@ export const MAIL_CANCELLED_BODY_RETENTION_MS = 3_600_000;
 
 /** Age after which never-processed queued mail items are cancelled. */
 export const MAIL_STALE_QUEUED_DAYS = 7;
-
-/** Collapse window for forgot-password emails. */
-export const MAIL_FORGOT_PASSWORD_COLLAPSE_SECONDS = 60;

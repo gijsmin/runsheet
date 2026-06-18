@@ -6,7 +6,7 @@ import { assertFound } from "@/core/errors/assertions";
 import { parseInput } from "@/core/errors/validation";
 import { recordEventDateUpdated } from "../dates/activity";
 import { toGraphQLEventDate } from "../dates/mapper";
-import { assertEventEditable } from "../helpers/assertions";
+import { assertEventEditable, assertEventExists } from "../helpers/assertions";
 import { buildEventDatePatch } from "../helpers/patches";
 import { requireEventSettingsWritePermission } from "../helpers/permissions";
 
@@ -18,13 +18,16 @@ export const updateEventDateResolver: NonNullable<
   assertFound(current, "Event date not found");
 
   const event = await ctx.repos.events.findById(current.eventId);
-  assertEventEditable(event);
+  // Authorize before the editability check so non-members can't probe archived state.
+  assertEventExists(event);
 
   const access = await requireEventSettingsWritePermission(ctx, {
     workspaceId: event.workspaceId,
     eventId: event.id,
     writePermission: "event.update",
   });
+
+  assertEventEditable(event);
 
   const parsed = parseInput(updateEventDateInputSchema, input);
   const patch = buildEventDatePatch(parsed);

@@ -77,14 +77,24 @@ describe("ActivityType", () => {
     }
   });
 
+  it("includes the 0035 check-in and item-issuing activity types", () => {
+    for (const type of [
+      "checkin.performed",
+      "checkin.undone",
+      "assigned_item.issued",
+      "assigned_item.issue_undone",
+    ] as const satisfies readonly ActivityType[]) {
+      expect(activityTypeValues).toContain(type);
+    }
+  });
+
   it("does not include deferred attendee/assigned-item activity types", () => {
-    // Request flow (order portal) and issuing (check-in) remain out of scope.
+    // The order-portal request + briefing flow remains out of scope.
     const deferred = [
       "attendee.submitted",
       "attendee.briefing_opened",
       "attendee.briefing_code_rotated",
       "assigned_item.requested",
-      "assigned_item.issued",
     ];
     for (const type of deferred) {
       expect(activityTypeValues).not.toContain(type);

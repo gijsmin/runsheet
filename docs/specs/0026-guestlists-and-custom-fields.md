@@ -2,11 +2,12 @@
 
 ## Status
 
-approved
+shipped
 
-Approved by the human reviewer on `2026-05-23T16:23:59Z`. Implementation may
-start from the task batch at
-`docs/tasks/0026-guestlists-and-custom-fields/`.
+Approved by the human reviewer on `2026-05-23T16:23:59Z` and shipped: guestlist +
+custom-field CRUD, reorder, permissions, and activity are live. Resolver-level
+plan-cap / uniqueness / reorder-negative / archive-restore-idempotency coverage was
+extended in WP-22.
 
 ## Approval Record
 

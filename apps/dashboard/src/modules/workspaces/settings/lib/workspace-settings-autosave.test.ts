@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getWorkspaceSettingsAutosaveDecision,
-  shouldOpenWorkspaceSlugChangeDialog,
-} from "@/modules/workspaces/settings/lib/workspace-settings-autosave";
+import { getWorkspaceSettingsAutosaveDecision } from "@/modules/workspaces/settings/lib/workspace-settings-autosave";
 
 describe("getWorkspaceSettingsAutosaveDecision", () => {
   it("does not autosave when the trimmed name equals the saved value", () => {
@@ -101,30 +98,5 @@ describe("getWorkspaceSettingsAutosaveDecision", () => {
       kind: "invalid",
       messageKey: "workspaceSettings.errors.slugReserved",
     });
-  });
-});
-
-describe("shouldOpenWorkspaceSlugChangeDialog", () => {
-  it("only opens for valid changed slugs", () => {
-    expect(
-      shouldOpenWorkspaceSlugChangeDialog({
-        draftSlug: "brightline-events",
-        savedSlug: "runsheet-hq",
-      }),
-    ).toBe(true);
-
-    expect(
-      shouldOpenWorkspaceSlugChangeDialog({
-        draftSlug: " runsheet-hq ",
-        savedSlug: "runsheet-hq",
-      }),
-    ).toBe(false);
-
-    expect(
-      shouldOpenWorkspaceSlugChangeDialog({
-        draftSlug: "Runsheet HQ",
-        savedSlug: "runsheet-hq",
-      }),
-    ).toBe(false);
   });
 });

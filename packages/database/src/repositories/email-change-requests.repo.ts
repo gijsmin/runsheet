@@ -1,4 +1,4 @@
-import { and, count, eq, gt, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { throwRepoInvariant } from "../errors";
 import {
   type EmailChangeRequest,
@@ -165,7 +165,6 @@ export const createEmailChangeRequestsRepository = (db: DbClient) => ({
       .where(
         and(
           eq(emailChangeRequests.requestedIp, args.requestedIp),
-          isNotNull(emailChangeRequests.requestedIp),
           gte(emailChangeRequests.createdAt, args.since),
         ),
       );

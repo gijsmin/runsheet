@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { PlanKey } from "@runsheet/billing";
 import type { Repositories } from "@runsheet/database";
-import { describe, expect, it } from "vitest";
+import { logger } from "@runsheet/observability";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/core/errors/api-error";
 import { toGraphQLError } from "@/core/errors/graphql-error";
 import { createPlanLimitExceededError } from "../errors";
@@ -23,6 +24,7 @@ type FakeReposOptions = {
   planKey?: PlanKey;
   activeEvents?: number;
   workspaceUsers?: number;
+  largestEventAttendees?: number;
   largestEventGuestlists?: number;
   eventGuestlists?: number;
 };
@@ -54,12 +56,23 @@ const fakeRepos = (options: FakeReposOptions = {}): Repositories =>
       }),
       countActiveForEvent: async () => options.eventGuestlists ?? 0,
     },
+    attendees: {
+      countLargestActiveForWorkspace: async () => ({
+        eventId,
+        eventName: "Test event",
+        count: options.largestEventAttendees ?? 0,
+      }),
+    },
     workspaceMemberships: {
       countActiveForBillingUsage: async () => options.workspaceUsers ?? 0,
     },
   }) as unknown as Repositories;
 
 describe("billing entitlements", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("builds one usage read model with current counts, limits, and violations", async () => {
     const usage = await getWorkspaceLimitUsage(
       fakeRepos({ activeEvents: 2, workspaceUsers: 2 }),
@@ -77,6 +90,51 @@ describe("billing entitlements", () => {
       { resource: "active_events", current: 2, limit: 1 },
       { resource: "workspace_users", current: 2, limit: 1 },
     ]);
+  });
+
+  it("logs billing.limit_rejected with workspace + resource when a limit is hit", () => {
+    const infoSpy = vi.spyOn(logger, "info").mockImplementation(() => logger);
+
+    expect(() =>
+      assertPlanLimitAllowed(
+        { ok: false, resource: "guestlists_per_event", current: 3, limit: 2 },
+        { workspaceId },
+      ),
+    ).toThrow(ApiError);
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "billing.limit_rejected",
+        workspace_id: workspaceId,
+        resource: "guestlists_per_event",
+        current: 3,
+        limit: 2,
+      }),
+    );
+  });
+
+  it("does not log billing.limit_rejected when the check passes", () => {
+    const infoSpy = vi.spyOn(logger, "info").mockImplementation(() => logger);
+
+    assertPlanLimitAllowed({ ok: true }, { workspaceId });
+
+    expect(infoSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ event: "billing.limit_rejected" }),
+    );
+  });
+
+  it("counts the largest event's attendees toward usage and flags the violation", async () => {
+    const usage = await getWorkspaceLimitUsage(
+      fakeRepos({ planKey: "free", largestEventAttendees: 51 }),
+      workspaceId,
+    );
+
+    expect(usage.counts.largestEventAttendees).toBe(51);
+    expect(usage.violations).toContainEqual({
+      resource: "attendees_per_event",
+      current: 51,
+      limit: 50,
+    });
   });
 
   it("wraps package limit-usage errors back into the canonical ApiError", async () => {

@@ -73,6 +73,7 @@ export const acceptWorkspaceInvitationForUser = async (
 
   assertPlanLimitAllowed(
     await canInviteWorkspaceUser(repos, invitation.workspaceId),
+    { workspaceId: invitation.workspaceId },
   );
 
   const accepted = await repos.workspaceInvitations.markAcceptedIfPending({

@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import {
+  BadgeCheckIcon,
   BanIcon,
   CheckIcon,
   MoreHorizontalIcon,
@@ -16,7 +17,10 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { getGroupActionAvailability } from "@/modules/attendees/lib/attendee-detail-item-edit";
+import {
+  getGroupActionAvailability,
+  issuableIdsForGroup,
+} from "@/modules/attendees/lib/attendee-detail-item-edit";
 import type {
   AssignedItemGroup,
   AttendeeDetailItemEditing,
@@ -43,6 +47,7 @@ export const AttendeeItemsMatrixRowMenu = ({
   const availability = getGroupActionAvailability(group, {
     canManage: editing.canManage,
     canApprove: editing.canApprove,
+    canIssue: editing.canIssue,
   });
   if (!availability.hasAny) return null;
   const busy = editing.busyGroupKey === group.groupKey;
@@ -93,6 +98,21 @@ export const AttendeeItemsMatrixRowMenu = ({
             >
               <BanIcon aria-hidden="true" />
               {t("attendees.items.revoke")}
+            </DropdownMenuItem>
+          ) : null}
+          {availability.canIssueRemaining ? (
+            <DropdownMenuItem
+              onClick={() => {
+                void editing.onIssueRecords(
+                  group.groupKey,
+                  issuableIdsForGroup(group),
+                );
+              }}
+            >
+              <BadgeCheckIcon aria-hidden="true" />
+              {t("attendees.items.issueRemaining", {
+                count: issuableIdsForGroup(group).length,
+              })}
             </DropdownMenuItem>
           ) : null}
           {availability.canRemove ? (

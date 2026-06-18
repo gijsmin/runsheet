@@ -2,6 +2,7 @@ import type { WorkspaceBilling } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { recordBillingPlanChanged } from "../../activity";
+import { recomputeOverLimit } from "../../entitlements";
 import { billingIntervalOrNull } from "../../helpers/coerce";
 import type {
   AppliedStripeChange,
@@ -57,6 +58,10 @@ export const persistSubscriptionPlanChange = (
         toInterval: args.targetInterval,
         effectiveAt: new Date(),
       });
+      // Recompute in the same tx so an immediate upgrade clears over-limit at
+      // once. The scheduled branch below leaves the current plan unchanged, so
+      // its recompute waits for the subscription.updated webhook that applies it.
+      await recomputeOverLimit(repos, args.workspaceId);
       return updated;
     }
 

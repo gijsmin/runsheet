@@ -17,7 +17,10 @@ export const updateRoleResolver: NonNullable<
   const role = await ctx.repos.roles.findById(roleId);
   assertFound(role, "Role not found");
   if (role.isSystem) {
-    throw new ApiError("FORBIDDEN", "System role cannot be modified");
+    throw new ApiError("FORBIDDEN", "System role cannot be modified", {
+      details: { code: "ROLE_IS_SYSTEM" },
+      exposeDetails: true,
+    });
   }
   if (role.deletedAt) {
     throw new ApiError("INVALID_INPUT", "Role is deleted");

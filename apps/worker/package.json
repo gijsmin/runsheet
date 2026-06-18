@@ -22,7 +22,6 @@
     "@runsheet/config": "workspace:*",
     "@runsheet/database": "workspace:*",
     "@runsheet/email": "workspace:*",
-    "@runsheet/events": "workspace:*",
     "@runsheet/observability": "workspace:*",
     "@runsheet/pubsub": "workspace:*",
     "@runsheet/validation": "workspace:*",

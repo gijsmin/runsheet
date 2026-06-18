@@ -18,6 +18,19 @@ export const AttendeeDetailFragment = graphql(
       source
       createdAt
       updatedAt
+      lifecycleStage
+      activeCheckIn {
+        id
+        checkedInAt
+        checkedInBy {
+          id
+          firstName
+          lastName
+        }
+        eventDate {
+          ...EventDateFields
+        }
+      }
       event {
         id
       }

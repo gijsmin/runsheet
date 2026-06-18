@@ -22,10 +22,11 @@ import { seedSystemData } from "@/modules/seed-data/system";
 /**
  * Assigned-item assign/remove coverage. Covers the eligibility matrix (deleted
  * item / scope excludes attendees / guestlist not targeted / wrong-event-or-out-
- * of-scope date), quantity -> N rows, soft-delete remove, and the review-first
- * approval intent: a plain assign creates `pending` rows; `approvalIntent:
- * APPROVED` creates `approved` rows but additionally requires `item.approve`, so
- * an assign-only caller is FORBIDDEN and writes nothing.
+ * of-scope date), quantity -> N rows, soft-delete remove, and the permission-aware
+ * approval default: a plain assign defaults to `approved` when the caller holds
+ * `item.approve` and `pending` otherwise; an explicit `approvalIntent` always
+ * wins, and `APPROVED` requires `item.approve`, so an assign-only caller is
+ * FORBIDDEN and writes nothing.
  */
 const CREATE = /* GraphQL */ `
   mutation Create($eventId: ID!, $input: CreateAttendeeInput!) {
@@ -137,19 +138,37 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
     return rows.filter((r) => r.type === "assigned_item.created").length;
   };
 
-  it("creates one pending row per unit by default (review-first)", async () => {
+  it("defaults to approved per unit when the caller can approve (permission-aware)", async () => {
+    // The Owner fixture holds `item.approve`, so an assign with no explicit
+    // `approvalIntent` defaults to `approved`.
     const body = await assign({ itemId: fixture.items.open.id, quantity: 3 });
     expectNoGraphQLErrors(body);
     const rows = body.data?.assignItem.assignedItems ?? [];
     expect(rows).toHaveLength(3);
-    expect(rows.every((r) => r.status === "PENDING")).toBe(true);
+    expect(rows.every((r) => r.status === "APPROVED")).toBe(true);
     expect(rows.every((r) => r.item.id === fixture.items.open.id)).toBe(true);
 
-    // Persisted rows confirm one row = one unit, all pending.
+    // Persisted rows confirm one row = one unit, all approved.
     const persisted = await testApp.repos.assignedItems.listByAttendeeIds({
       attendeeIds: [crewAttendeeId],
     });
     expect(persisted).toHaveLength(3);
+    expect(persisted.every((r) => r.status === "approved")).toBe(true);
+  });
+
+  it("honors an explicit PENDING_REVIEW intent even when the caller can approve", async () => {
+    // Explicit intent always wins over the permission-aware default, so an Owner
+    // (who could approve) can still create review-first `pending` rows.
+    const body = await assign({
+      itemId: fixture.items.open.id,
+      approvalIntent: "PENDING_REVIEW",
+    });
+    expectNoGraphQLErrors(body);
+    expect(body.data?.assignItem.assignedItems[0]?.status).toBe("PENDING");
+
+    const persisted = await testApp.repos.assignedItems.listByAttendeeIds({
+      attendeeIds: [crewAttendeeId],
+    });
     expect(persisted.every((r) => r.status === "pending")).toBe(true);
   });
 
@@ -182,7 +201,7 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
       expect(md.item_name).toBe("Wristband");
       expect(md.event_date_id).toBeNull();
       expect(md.event_date_label).toBeNull();
-      expect(md.status).toBe("pending");
+      expect(md.status).toBe("approved");
       expect(() => assertSafeActivityMetadata(md)).not.toThrow();
     }
   });
@@ -218,7 +237,9 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
     expect(persisted.every((r) => r.status === "approved")).toBe(true);
   });
 
-  it("lets an assign-only role create pending rows", async () => {
+  it("defaults to pending when an assign-only caller cannot approve (permission-aware)", async () => {
+    // `item_assigner` holds `item.assign` but not `item.approve`, so the
+    // permission-aware default is `pending`.
     const assigner = await seedAttendeeViewer(
       testApp,
       fixture,

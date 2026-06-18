@@ -1,7 +1,10 @@
 import { activityLog } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
-import { createGraphQLEvent } from "@test/helpers/events";
+import {
+  createActiveGraphQLEvent,
+  createGraphQLEvent,
+} from "@test/helpers/events";
 import {
   type AuthHeaders,
   createGraphQLWorkspace,
@@ -68,6 +71,12 @@ const SET_EVENT_IMAGE = /* GraphQL */ `
       id
       image { id }
     }
+  }
+`;
+
+const ARCHIVE_EVENT = /* GraphQL */ `
+  mutation ArchiveEvent($eventId: ID!) {
+    archiveEvent(eventId: $eventId) { id status }
   }
 `;
 
@@ -223,6 +232,34 @@ describeWithTestApp(
           "event.image_removed",
         ]),
       );
+    });
+
+    it("lets the uploader delete an unlinked event image after the event is archived", async () => {
+      const me = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+      const { id: eventId } = await createActiveGraphQLEvent(
+        testApp.app,
+        me.auth,
+        { workspaceId },
+      );
+      const fileId = await createUploadedFile(testApp, me.auth, {
+        kind: "EVENT_IMAGE",
+        eventId,
+      });
+
+      const archive = await postGraphQL({
+        app: testApp.app,
+        query: ARCHIVE_EVENT,
+        variables: { eventId },
+        headers: me.auth,
+      });
+      expectNoGraphQLErrors(archive);
+
+      // WP-09: the uploader authorizes before any editability check, so they can
+      // still clean up their own unlinked event image once the event is archived.
+      const deleteBody = await deleteFile(testApp, me.auth, fileId);
+      expectNoGraphQLErrors(deleteBody);
+      expect(deleteBody.data?.deleteFile.deletedAt).not.toBeNull();
     });
 
     it("rejects deleting linked files and terminally deletes unlinked files", async () => {

@@ -98,6 +98,66 @@ describe("assigned-item activity formatting", () => {
     expect(formatted.tone).toBe("gray");
     expect(formatted.icon).toBe("unlink");
   });
+
+  it("renders issued without a quantity for a single unit", () => {
+    const formatted = formatActivityRow(
+      row("assigned_item.issued", {
+        item_name: "VIP Wristband",
+        event_date_label: "Sun, Jun 21",
+        quantity: 1,
+        issue_source: "internal",
+      }),
+    );
+    expect(formatted.summary).toBe("issued VIP Wristband · Sun, Jun 21");
+    expect(formatted.tone).toBe("green");
+    expect(formatted.icon).toBe("check");
+  });
+
+  it("renders issue-undone as a neutral 'marked as not issued' correction", () => {
+    const formatted = formatActivityRow(
+      row("assigned_item.issue_undone", {
+        item_name: "Meal voucher",
+        event_date_label: null,
+        quantity: 1,
+      }),
+    );
+    expect(formatted.summary).toBe("marked Meal voucher as not issued");
+    expect(formatted.tone).toBe("gray");
+    expect(formatted.icon).toBe("rotate");
+  });
+});
+
+describe("attendee check-in activity formatting", () => {
+  const checkinRow = (
+    type: string,
+    metadata: Record<string, unknown>,
+  ): ActivityRowForDisplay => ({
+    type,
+    metadata,
+    summary: "CRW-42 · Lina Brandt",
+    createdAt: "2026-06-21T10:00:00.000Z",
+  });
+
+  it("names the checked-in attendee with a positive tone", () => {
+    const formatted = formatActivityRow(
+      checkinRow("checkin.performed", {
+        check_in_id: "chk-1",
+        event_date_id: "ed-1",
+      }),
+    );
+    expect(formatted.summary).toBe("checked in CRW-42 · Lina Brandt");
+    expect(formatted.tone).toBe("green");
+    expect(formatted.icon).toBe("user-check");
+  });
+
+  it("renders an undone check-in as a neutral reversal", () => {
+    const formatted = formatActivityRow(
+      checkinRow("checkin.undone", { check_in_id: "chk-1" }),
+    );
+    expect(formatted.summary).toBe("undid check-in for CRW-42 · Lina Brandt");
+    expect(formatted.tone).toBe("gray");
+    expect(formatted.icon).toBe("rotate");
+  });
 });
 
 describe("attendee remark activity formatting", () => {

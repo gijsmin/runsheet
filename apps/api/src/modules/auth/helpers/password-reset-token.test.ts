@@ -64,4 +64,23 @@ describe("password reset token", () => {
       }),
     ).toBe(false);
   });
+
+  it("treats expiresAt == now as expired (strict, not inclusive)", () => {
+    const now = new Date("2026-06-01T12:00:00.000Z");
+    const row = { usedAt: null, supersededAt: null };
+
+    expect(isPasswordResetUsable({ ...row, expiresAt: now }, now)).toBe(false);
+    expect(
+      isPasswordResetUsable(
+        { ...row, expiresAt: new Date(now.getTime() - 1) },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isPasswordResetUsable(
+        { ...row, expiresAt: new Date(now.getTime() + 1) },
+        now,
+      ),
+    ).toBe(true);
+  });
 });

@@ -12,6 +12,8 @@ export const mapAssignedItemMutationErrorKey = (
       return "attendees.items.errors.dateUnavailable";
     case "ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE":
       return "attendees.items.errors.guestlistUnavailable";
+    case "ASSIGNED_ITEM_INVALID_TRANSITION":
+      return "attendees.items.errors.invalidTransition";
     default:
       return "attendees.items.updateError";
   }

@@ -16,6 +16,7 @@ import {
   type AuthHeaders,
   createGraphQLWorkspace,
   expectGraphQLErrorCode,
+  expectGraphQLErrorDetailCode,
   expectNoGraphQLErrors,
   injectGraphQL,
   postGraphQL,
@@ -233,6 +234,7 @@ describeWithTestApp("workspace ownership flows", (getTestApp) => {
       expect(body.errors?.[0]?.message).toBe(
         "A workspace must always have at least one active Owner.",
       );
+      expectGraphQLErrorDetailCode(body, "LAST_OWNER_PROTECTED");
     });
   });
 
@@ -270,6 +272,7 @@ describeWithTestApp("workspace ownership flows", (getTestApp) => {
       expect(body.errors?.[0]?.message).toBe(
         "Only Owner can manage Owner memberships",
       );
+      expectGraphQLErrorDetailCode(body, "OWNER_TARGET_PROTECTED");
     });
 
     it("returns NOT_FOUND (enumeration safety) when caller has no active membership in workspaceId", async () => {
@@ -410,6 +413,7 @@ describeWithTestApp("workspace ownership flows", (getTestApp) => {
       expect(alreadyOwner.errors?.[0]?.message).toBe(
         "Member is already the Owner.",
       );
+      expectGraphQLErrorDetailCode(alreadyOwner, "TARGET_ALREADY_OWNER");
 
       const self = await transfer({
         auth: owner.auth,
@@ -421,6 +425,7 @@ describeWithTestApp("workspace ownership flows", (getTestApp) => {
       expect(self.errors?.[0]?.message).toBe(
         "Cannot transfer ownership to yourself.",
       );
+      expectGraphQLErrorDetailCode(self, "SELF_TRANSFER_TARGET");
     });
 
     it("rejects invalid demotion roles with the documented classification", async () => {

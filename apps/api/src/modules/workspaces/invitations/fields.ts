@@ -2,6 +2,7 @@ import type {
   WorkspaceInvitationEventGrantResolvers,
   WorkspaceInvitationResolvers,
 } from "@generated/resolvers";
+import type { GraphQLContext } from "@/core/graphql/context";
 import { loadRequired } from "@/core/graphql/loaders/required";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { toEventParent } from "@/modules/events/mapper";
@@ -10,6 +11,50 @@ import { workspaceRoleGrantsAllEvents } from "../members/constants";
 import { toGraphQLRole } from "../roles/mapper";
 import { toGraphQLWorkspace } from "../workspace/mapper";
 import { toWorkspaceInvitationEventGrantParent } from "./mapper";
+
+/**
+ * Counts the invitation's event grants that are NOT stale — i.e. would actually
+ * materialize on accept. Applies the staleness-relevant subset of the
+ * `materializeInvitationEventGrants` skip rules (hard-deleted event or role,
+ * soft-deleted or archived event, soft-deleted role), matching the frontend
+ * staleness classification, so the members-list badge reflects effective access
+ * rather than the raw stored grant count. Reuses the per-request DataLoaders (the
+ * `eventGrants` resolver loads the same ids, so this adds no extra round-trips).
+ */
+const countNonStaleEventGrants = async (
+  parent: { eventGrants: readonly { eventId: string; roleId: string }[] },
+  ctx: GraphQLContext,
+): Promise<number> => {
+  const grants = parent.eventGrants;
+  if (grants.length === 0) return 0;
+
+  const eventIds = Array.from(new Set(grants.map((grant) => grant.eventId)));
+  const roleIds = Array.from(new Set(grants.map((grant) => grant.roleId)));
+  const [events, roles] = await Promise.all([
+    Promise.all(eventIds.map((id) => ctx.loaders.eventById.load(id))),
+    Promise.all(roleIds.map((id) => ctx.loaders.roleById.load(id))),
+  ]);
+  const eventsById = new Map(
+    events
+      .filter((row): row is NonNullable<typeof row> => row !== null)
+      .map((row) => [row.id, row]),
+  );
+  const rolesById = new Map(
+    roles
+      .filter((row): row is NonNullable<typeof row> => row !== null)
+      .map((row) => [row.id, row]),
+  );
+
+  return grants.filter((grant) => {
+    const event = eventsById.get(grant.eventId);
+    const role = rolesById.get(grant.roleId);
+    if (!event || !role) return false; // hard-deleted event or role
+    if (event.deletedAt !== null) return false;
+    if (event.status === "archived") return false;
+    if (role.deletedAt !== null) return false;
+    return true;
+  }).length;
+};
 
 /**
  * Field resolvers for `WorkspaceInvitation`. The parent is
@@ -46,7 +91,7 @@ export const workspaceInvitationFieldResolvers: WorkspaceInvitationResolvers = {
     );
     return {
       allEvents: workspaceRoleGrantsAllEvents(role.permissions),
-      specificEventCount: parent.eventGrants.length,
+      specificEventCount: await countNonStaleEventGrants(parent, ctx),
     };
   },
   eventGrants: async (parent, _args, ctx) => {

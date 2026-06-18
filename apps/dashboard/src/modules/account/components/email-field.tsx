@@ -31,9 +31,10 @@ type Props = {
  * Editable email row. Dirty edits show the neutral verification notice and
  * suppress the verified badge and the pending-change banner. When pristine,
  * the verified badge renders and any active `pendingEmailChange` surfaces
- * inline with a cancel CTA. There is no "send verification" CTA — sign-in
- * already requires a verified email, so `viewer.emailVerifiedAt` is always
- * set in the dashboard.
+ * inline with a cancel CTA. There is no "send verification" CTA here — the
+ * `_app` route guard redirects unverified viewers to the verify-email screen,
+ * so `viewer.emailVerifiedAt` is normally set when this row renders; the badge
+ * still null-guards it defensively.
  */
 export const EmailField = ({ form, viewer }: Props) => {
   const t = useTranslation();

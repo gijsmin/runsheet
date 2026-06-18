@@ -10,10 +10,10 @@ import { seedSystemData } from "@/modules/seed-data/system";
  * Negative schema guarantees (spec 0029 §Non-Goals / §Token Handling; Task 15):
  * - the `attendees` table has NO `briefing_token_hash` column and no briefing /
  *   order-linkage columns (those belong to future Briefing / Orders specs);
- * - the `assigned_items` table exposes only the foundation columns (no issuing /
- *   download / order columns);
- * - the GraphQL SDL exposes no briefing/token output field and the AssignedItem
- *   type has no request/approve/decline/revoke/issue lifecycle surface.
+ * - the `assigned_items` table carries the 0035 issuing columns but still no
+ *   download / order columns (those belong to future Briefing / Orders specs);
+ * - the GraphQL SDL exposes no briefing/token output field, and the AssignedItem
+ *   type carries no order-request surface (the request flow stays out of scope).
  */
 
 const SCHEMA_DIR = path.resolve(__dirname, "../../../schema");
@@ -52,17 +52,20 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     }
   });
 
-  it("assigned_items table exposes only foundation columns (no issuing/download/order)", async () => {
+  it("assigned_items table carries the 0035 issuing columns but no download/order columns", async () => {
     const columns = await columnsOf("assigned_items");
     expect(columns.has("status")).toBe(true); // sanity
-    for (const forbidden of [
+    // Issuing columns are live as of 0035.
+    for (const present of [
       "issued_at",
       "issued_by_actor_type",
       "issued_by_actor_id",
       "issue_source",
-      "download_file_id",
-      "order_id",
     ]) {
+      expect(columns.has(present), present).toBe(true);
+    }
+    // Download (Briefing) and order (0032) linkage remain out of scope.
+    for (const forbidden of ["download_file_id", "order_id"]) {
       expect(columns.has(forbidden), forbidden).toBe(false);
     }
   });
@@ -70,31 +73,41 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
   it("the attendee SDL exposes no briefing/token output field", () => {
     const sdl = readSchema("attendee.schema.graphql");
     expect(sdl).toMatch(/type Attendee /);
-    expect(sdl.toLowerCase()).not.toContain("briefing");
+    // No briefing token / code / open-tracking / download-file output field. The
+    // BRIEFING_PAGE_DOWNLOAD issue-source enum value (0035, forward-compat,
+    // written by no path here) is the only permitted "briefing" mention.
+    expect(sdl).not.toMatch(
+      /briefingToken|briefingHash|briefingLastOpened|briefingOpenCount|briefingCode|downloadFile/i,
+    );
     expect(sdl.toLowerCase()).not.toContain("token");
     // Internal delete/order markers are not exposed either.
     expect(sdl).not.toContain("deletedAt");
     expect(sdl.toLowerCase()).not.toContain("orderid");
   });
 
-  it("the AssignedItem SDL type exposes status but no issuing/download fields", () => {
+  it("the AssignedItem SDL type exposes 0035 issuing fields but no download/order-request fields", () => {
     const sdl = readSchema("attendee.schema.graphql");
     const assignedItemBlock =
       sdl.slice(sdl.indexOf("type AssignedItem")).split("}")[0] ?? "";
     expect(assignedItemBlock).toContain("status");
-    // The approval lifecycle is carried by `status` + the approve/decline/
-    // revoke/restore mutations — the type itself still exposes no issuing,
-    // download, or order-request fields (those remain out of scope).
-    for (const forbidden of ["issued", "issue", "download", "request"]) {
+    // Issuing read fields are live as of 0035.
+    expect(assignedItemBlock).toContain("issuedAt");
+    expect(assignedItemBlock).toContain("issueSource");
+    expect(assignedItemBlock).toContain("issuedBy");
+    // Download (Briefing) and the order-request flow remain out of scope.
+    for (const forbidden of ["download", "request"]) {
       expect(assignedItemBlock.toLowerCase(), forbidden).not.toContain(
         forbidden,
       );
     }
-    // Approval-lifecycle mutations exist; issuing and order-request do not.
+    // Approval-lifecycle + 0035 issuing/check-in mutations exist; the
+    // order-request (`requestItem`) flow remains out of scope.
     expect(sdl).toMatch(
       /approveAssignedItems|declineAssignedItems|revokeAssignedItems|restoreAssignedItems/,
     );
-    expect(sdl).not.toMatch(/requestItem|issueAssignedItem/);
+    expect(sdl).toMatch(/issueAssignedItem/);
+    expect(sdl).toMatch(/checkInAttendee/);
+    expect(sdl).not.toMatch(/requestItem/);
   });
 
   it("CreateAttendeeInput / UpdateAttendeeInput accept no source/status/order fields", () => {

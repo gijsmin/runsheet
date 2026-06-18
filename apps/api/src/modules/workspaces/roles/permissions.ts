@@ -73,6 +73,7 @@ export const assertValidPermissionSet = (
             ? { permission: validation.permission }
             : {}),
         },
+        exposeDetails: true,
       },
     );
   }

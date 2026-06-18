@@ -3,6 +3,7 @@ import { fn } from "storybook/test";
 import { EventCreateItemsSection } from "@/modules/events/create-event/components/event-create-items-section";
 import {
   buildDateRow,
+  buildGuestlistRow,
   buildItemRow,
 } from "@/modules/events/create-event/test-builders";
 
@@ -23,11 +24,17 @@ const dates = [
   }),
 ];
 
+const guestlists = [
+  buildGuestlistRow({ id: "guestlist-guests", name: "Guests" }),
+  buildGuestlistRow({ id: "guestlist-crew", name: "Crew" }),
+];
+
 const meta = {
   title: "Dashboard/Events/CreateEvent/EventCreateItemsSection",
   component: EventCreateItemsSection,
   args: {
     dates,
+    guestlists,
     rows: [],
     onChange: fn(),
   },
@@ -74,6 +81,7 @@ export const WithItems: Story = {
         icon: "shirt",
         appliesToMode: "NOT_DATE_SPECIFIC",
         dateRowIds: [],
+        guestlistRowIds: ["guestlist-crew"],
       }),
     ],
   },

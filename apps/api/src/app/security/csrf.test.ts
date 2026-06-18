@@ -16,12 +16,14 @@ describe("csrf helpers", () => {
       "/auth/refresh",
       "/auth/logout",
       "/webhooks/stripe",
+      "/email/unsubscribe",
     ]);
     expect(EXEMPT_PREFIX_PATHS).toEqual([]);
 
     expect(isCsrfExempt("POST", "/auth/refresh?next=1")).toBe(true);
     expect(isCsrfExempt("POST", "/auth/logout")).toBe(true);
     expect(isCsrfExempt("POST", "/webhooks/stripe?pretty=1")).toBe(true);
+    expect(isCsrfExempt("POST", "/email/unsubscribe?token=abc")).toBe(true);
     expect(isCsrfExempt("POST", "/webhooks/stripe-trap")).toBe(false);
     expect(isCsrfExempt("POST", "/auth/csrf")).toBe(false);
     expect(isCsrfExempt("POST", "/auth/oauth/google/callback")).toBe(false);
@@ -43,8 +45,9 @@ describe("csrf prehandler", () => {
     vi.restoreAllMocks();
   });
 
-  it("logs report-only failures at debug and allows the request through", async () => {
+  it("logs report-only failures at debug, emits an info metric, and allows the request through", async () => {
     const debug = vi.fn();
+    const info = vi.fn();
     const reply = createReplyMock();
     const handler = buildCsrfPreHandler("report-only");
     const app = Fastify();
@@ -54,7 +57,7 @@ describe("csrf prehandler", () => {
       createRequestMock({
         method: "POST",
         url: "/graphql?op=Login",
-        log: { debug },
+        log: { debug, info },
       }),
       reply as never,
       vi.fn(),
@@ -71,6 +74,15 @@ describe("csrf prehandler", () => {
       has_origin: false,
       request_id: "req-report-only",
       enforced: false,
+    });
+    expect(info).toHaveBeenCalledWith({
+      event: "auth.csrf_report_only_failure",
+      msg: "auth.csrf_report_only_failure",
+      path: "/graphql",
+      method: "POST",
+      has_cookie: false,
+      has_header: false,
+      has_origin: false,
     });
     expect(reply.code).not.toHaveBeenCalled();
     expect(reply.send).not.toHaveBeenCalled();
@@ -216,6 +228,14 @@ describe("csrf prehandler", () => {
       (
         await app.inject({
           method: "POST",
+          url: "/email/unsubscribe?token=abc",
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
           url: "/webhooks/stripe-trap",
         })
       ).statusCode,
@@ -265,6 +285,7 @@ const buildHarness = async (mode: "report-only" | "enforce") => {
     ok: true,
     body: request.body,
   }));
+  app.post("/email/unsubscribe", async () => ({ ok: true }));
   app.post("/webhooks/stripe-trap", async () => ({ ok: true }));
 
   return app;
@@ -289,6 +310,7 @@ const createRequestMock = (args: {
   log?: {
     warn?: ReturnType<typeof vi.fn>;
     debug?: ReturnType<typeof vi.fn>;
+    info?: ReturnType<typeof vi.fn>;
   };
 }) =>
   ({
@@ -297,5 +319,5 @@ const createRequestMock = (args: {
     headers: args.headers ?? {},
     cookies: {},
     id: "req-report-only",
-    log: args.log ?? { warn: vi.fn(), debug: vi.fn() },
+    log: args.log ?? { warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
   }) as unknown as Parameters<ReturnType<typeof buildCsrfPreHandler>>[0];

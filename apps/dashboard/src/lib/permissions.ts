@@ -38,13 +38,15 @@ const ATTENDEE_RESTORE = "attendee.restore";
 const ATTENDEE_APPROVE = "attendee.approve";
 const ATTENDEE_DECLINE = "attendee.decline";
 const ATTENDEE_CHANGE_GUESTLIST = "attendee.change_guestlist";
-const ATTENDEE_NOTES_VIEW = "attendee.remarks.view";
-const ATTENDEE_NOTES_MANAGE = "attendee.remarks.manage";
+const ATTENDEE_REMARKS_VIEW = "attendee.remarks.view";
+const ATTENDEE_REMARKS_MANAGE = "attendee.remarks.manage";
 const ATTENDEE_RELATED_VIEW = "attendee.related.view";
 const ATTENDEE_RELATED_MANAGE = "attendee.related.manage";
 const ATTENDEE_ACTIVITY_VIEW = "attendee.activity.view";
 const ITEM_ASSIGN = "item.assign";
 const ITEM_APPROVE = "item.approve";
+const ITEM_ISSUE = "item.issue";
+const CHECKIN_VIEW = "checkin.view";
 const ACTIVITY_VIEW = "activity.view";
 const WORKSPACE_BILLING_VIEW = "workspace.billing.view";
 const WORKSPACE_BILLING_MANAGE = "workspace.billing.manage";
@@ -207,11 +209,11 @@ export const canChangeAttendeeGuestlist = (
 
 export const canViewAttendeeRemarks = (
   permissionKeys: readonly string[],
-): boolean => permissionKeys.includes(ATTENDEE_NOTES_VIEW);
+): boolean => permissionKeys.includes(ATTENDEE_REMARKS_VIEW);
 
 export const canManageAttendeeRemarks = (
   permissionKeys: readonly string[],
-): boolean => permissionKeys.includes(ATTENDEE_NOTES_MANAGE);
+): boolean => permissionKeys.includes(ATTENDEE_REMARKS_MANAGE);
 
 export const canViewRelated = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ATTENDEE_RELATED_VIEW);
@@ -228,6 +230,18 @@ export const canAssignItems = (permissionKeys: readonly string[]): boolean =>
 
 export const canApproveItems = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ITEM_APPROVE);
+
+/** `item.issue` — gates issuing AND undo-issuing assigned items (0035). */
+export const canIssueItems = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(ITEM_ISSUE);
+
+/**
+ * Gates the read-only check-in display (spec 0035 §UI Notes). The backend also
+ * gates `Attendee.activeCheckIn` / the `CHECKED_IN` lifecycle stage on this key,
+ * so this only controls whether the dashboard surfaces the check-in detail.
+ */
+export const canViewCheckIn = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(CHECKIN_VIEW);
 
 export const canViewWorkspaceRoles = (
   permissionKeys: readonly string[],

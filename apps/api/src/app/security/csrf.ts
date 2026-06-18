@@ -9,6 +9,9 @@ export const EXEMPT_EXACT_PATHS = [
   "/auth/refresh",
   "/auth/logout",
   "/webhooks/stripe",
+  // Unsubscribe is authenticated by its own signed token and is reachable from
+  // an email client that cannot carry the dashboard CSRF cookie/header.
+  "/email/unsubscribe",
 ] as const;
 export const EXEMPT_PREFIX_PATHS: string[] = [];
 
@@ -74,25 +77,44 @@ export const buildCsrfPreHandler = (
     const headerValue = request.headers[CSRF_HEADER_NAME];
     if (validateCsrfToken(cookieValue, headerValue)) return;
 
-    // In report-only mode the request still proceeds, so a failure is
+    const enforced = mode === "enforce";
+    const pathname = readPathname(request.url);
+    const hasCookie = cookieValue !== null;
+    const hasHeader = typeof headerValue === "string" && headerValue.length > 0;
+    const hasOrigin = typeof request.headers.origin === "string";
+
+    // In report-only mode the request still proceeds, so the detailed failure is
     // informational — keep it at `debug` to avoid warn-spam on every tokenless
     // request. A blocked request in enforce mode is a real `warn`.
-    const level = mode === "enforce" ? "warn" : "debug";
-    request.log[level]({
+    request.log[enforced ? "warn" : "debug"]({
       event: "auth.csrf_validation_failed",
       msg: "auth.csrf_validation_failed",
-      path: readPathname(request.url),
+      path: pathname,
       method: request.method,
-      has_cookie: cookieValue !== null,
-      has_header: typeof headerValue === "string" && headerValue.length > 0,
-      has_origin: typeof request.headers.origin === "string",
+      has_cookie: hasCookie,
+      has_header: hasHeader,
+      has_origin: hasOrigin,
       request_id: String(request.id),
-      enforced: mode === "enforce",
+      enforced,
     });
 
-    if (mode === "report-only") return;
+    if (!enforced) {
+      // Dedicated info-level metric so the report-only rollout window is
+      // observable in production (would-be-blocked traffic) without warn-spam.
+      // Privacy-safe fields only — never the token values.
+      request.log.info({
+        event: "auth.csrf_report_only_failure",
+        msg: "auth.csrf_report_only_failure",
+        path: pathname,
+        method: request.method,
+        has_cookie: hasCookie,
+        has_header: hasHeader,
+        has_origin: hasOrigin,
+      });
+      return;
+    }
 
-    if (readPathname(request.url) === "/graphql") {
+    if (pathname === "/graphql") {
       return sendGraphqlCsrfError(reply);
     }
 

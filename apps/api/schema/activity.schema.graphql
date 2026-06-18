@@ -22,7 +22,11 @@ type ActivityLogEntry {
 type ActivityConnection {
   edges: [ActivityEdge!]!
   pageInfo: PageInfo!
-  totalCount: Int!
+  """
+  Total matching rows. Computed on the first page only (no cursor); null on
+  subsequent pages, where clients drive "load more" off pageInfo.hasNextPage.
+  """
+  totalCount: Int
 }
 
 type ActivityEdge {

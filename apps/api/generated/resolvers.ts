@@ -1,6 +1,6 @@
 import type { GraphQLResolveInfo, GraphQLScalarType, GraphQLScalarTypeConfig } from 'graphql';
 import type { ActivityLogEntryParent } from '../src/modules/activity/mapper';
-import type { AttendeeParent, AttendeeConnectionParent, AttendeeCustomFieldValueParent, AttendeeRemarkParent, RelatedAttendeeParent, AssignedItemParent } from '../src/modules/attendees/mapper';
+import type { AttendeeParent, AttendeeConnectionParent, AttendeeCustomFieldValueParent, AttendeeRemarkParent, RelatedAttendeeParent, AssignedItemParent, CheckInParent } from '../src/modules/attendees/mapper';
 import type { FileParent } from '../src/modules/files/mapper';
 import type { WorkspaceParent } from '../src/modules/workspaces/workspace/mapper';
 import type { WorkspaceMemberParent } from '../src/modules/workspaces/members/mapper';
@@ -41,7 +41,11 @@ export type ActivityConnection = {
   __typename?: 'ActivityConnection';
   edges: Array<ActivityEdge>;
   pageInfo: PageInfo;
-  totalCount: Scalars['Int']['output'];
+  /**
+   * Total matching rows. Computed on the first page only (no cursor); null on
+   * subsequent pages, where clients drive "load more" off pageInfo.hasNextPage.
+   */
+  totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
 export type ActivityEdge = {
@@ -85,8 +89,10 @@ export type AssignItemApprovalIntent =
 
 export type AssignItemInput = {
   /**
-   * Status the new copies start with. Defaults to PENDING_REVIEW (review-first).
-   * APPROVED requires the item.approve permission in addition to item.assign.
+   * Status the new copies start with. When omitted, the default is permission-aware:
+   * APPROVED when the caller holds item.approve, otherwise PENDING_REVIEW. An
+   * explicit value always wins, and APPROVED requires the item.approve permission in
+   * addition to item.assign.
    */
   approvalIntent?: InputMaybe<AssignItemApprovalIntent>;
   eventDateId?: InputMaybe<Scalars['ID']['input']>;
@@ -100,10 +106,27 @@ export type AssignedItem = {
   createdBy?: Maybe<User>;
   eventDate?: Maybe<EventDate>;
   id: Scalars['ID']['output'];
+  /** Source of the issuance; null when the item is not issued. */
+  issueSource?: Maybe<AssignedItemIssueSource>;
+  /** Issuance timestamp (0035); null when the item is not issued. */
+  issuedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The user who issued the item, when the issuing actor was a user; else null. */
+  issuedBy?: Maybe<User>;
   item: Item;
   status: AssignedItemStatus;
   updatedAt: Scalars['DateTime']['output'];
 };
+
+/**
+ * Source of an item issuance (0035). The MVP writes only INTERNAL (attendee-detail
+ * issuing); CHECK_IN, PORTAL_DOWNLOAD, and BRIEFING_PAGE_DOWNLOAD are stored for
+ * forward-compat and written by other surfaces.
+ */
+export type AssignedItemIssueSource =
+  | 'BRIEFING_PAGE_DOWNLOAD'
+  | 'CHECK_IN'
+  | 'INTERNAL'
+  | 'PORTAL_DOWNLOAD';
 
 export type AssignedItemStatus =
   | 'APPROVED'
@@ -113,6 +136,11 @@ export type AssignedItemStatus =
 
 export type Attendee = {
   __typename?: 'Attendee';
+  /**
+   * Active (not-undone) check-in for this attendee, or null. Requires checkin.view;
+   * resolves null for viewers without it.
+   */
+  activeCheckIn?: Maybe<CheckIn>;
   assignedItems: Array<AssignedItem>;
   createdAt: Scalars['DateTime']['output'];
   customFieldValues: Array<AttendeeCustomFieldValue>;
@@ -131,6 +159,12 @@ export type Attendee = {
   eventDates: Array<EventDate>;
   guestlist: Guestlist;
   id: Scalars['ID']['output'];
+  /**
+   * Derived lifecycle stage (see AttendeeLifecycleStage). Reflects only the signals
+   * the viewer may see: check-in state requires checkin.view, issued state requires
+   * item read.
+   */
+  lifecycleStage: AttendeeLifecycleStage;
   name: Scalars['String']['output'];
   relatedAttendees: Array<RelatedAttendee>;
   remarks: Array<AttendeeRemark>;
@@ -164,6 +198,19 @@ export type AttendeeEdge = {
   cursor: Scalars['String']['output'];
   node: Attendee;
 };
+
+/**
+ * Derived attendee lifecycle stage (0035), computed server-side from status +
+ * active check-in + the per-item issued tally so clients never re-implement
+ * precedence: DECLINED > PENDING > CHECKED_IN > ISSUED (all issuable issued) >
+ * APPROVED. Never a stored status.
+ */
+export type AttendeeLifecycleStage =
+  | 'APPROVED'
+  | 'CHECKED_IN'
+  | 'DECLINED'
+  | 'ISSUED'
+  | 'PENDING';
 
 export type AttendeeRemark = {
   __typename?: 'AttendeeRemark';
@@ -239,7 +286,25 @@ export type CancelEmailChangePayload = {
 export type ChangePasswordInput = {
   currentPassword: Scalars['String']['input'];
   newPassword: Scalars['String']['input'];
-  signOutOtherSessions?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** A check-in record (0035). Active while it has not been undone. */
+export type CheckIn = {
+  __typename?: 'CheckIn';
+  checkedInAt: Scalars['DateTime']['output'];
+  /** The user who performed the check-in, when the actor was a user; else null. */
+  checkedInBy?: Maybe<User>;
+  /** The event date selected at check-in, if any. */
+  eventDate?: Maybe<EventDate>;
+  id: Scalars['ID']['output'];
+};
+
+export type CheckInAttendeeInput = {
+  /**
+   * Optional event date this check-in is recorded against. When given, it must be
+   * an event date of the attendee's own event.
+   */
+  eventDateId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type CheckoutSessionPayload = {
@@ -839,6 +904,7 @@ export type Mutation = {
   changeAttendeeGuestlist: Attendee;
   changePassword: SuccessResponse;
   changeWorkspaceSubscriptionPlan: WorkspaceBilling;
+  checkInAttendee: Attendee;
   completeFileUpload: File;
   /**
    * Completes an email change. Public (token-proven). Revokes all sessions and
@@ -869,6 +935,8 @@ export type Mutation = {
   disconnectGoogleIdentity: User;
   grantEventMembership: EventMembership;
   inviteWorkspaceMember: InviteWorkspaceMemberPayload;
+  issueAssignedItem: Attendee;
+  issueAssignedItems: Attendee;
   leaveWorkspace: SuccessResponse;
   login: SuccessResponse;
   logout: SuccessResponse;
@@ -913,6 +981,9 @@ export type Mutation = {
   setWorkspaceLogo: Workspace;
   startWorkspaceCheckout: CheckoutSessionPayload;
   transferWorkspaceOwnership: TransferWorkspaceOwnershipPayload;
+  undoAttendeeCheckIn: Attendee;
+  undoIssueAssignedItem: Attendee;
+  undoIssueAssignedItems: Attendee;
   updateAttendee: Attendee;
   updateAttendeeRemark: Attendee;
   updateCustomField: CustomField;
@@ -1020,6 +1091,12 @@ export type MutationChangeWorkspaceSubscriptionPlanArgs = {
   interval: BillingInterval;
   planKey: PlanKey;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationCheckInAttendeeArgs = {
+  attendeeId: Scalars['ID']['input'];
+  input: CheckInAttendeeInput;
 };
 
 
@@ -1152,6 +1229,16 @@ export type MutationGrantEventMembershipArgs = {
 export type MutationInviteWorkspaceMemberArgs = {
   input: InviteWorkspaceMemberInput;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationIssueAssignedItemArgs = {
+  assignedItemId: Scalars['ID']['input'];
+};
+
+
+export type MutationIssueAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
 };
 
 
@@ -1343,6 +1430,21 @@ export type MutationTransferWorkspaceOwnershipArgs = {
   demoteCallerToRoleId: Scalars['ID']['input'];
   targetMembershipId: Scalars['ID']['input'];
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationUndoAttendeeCheckInArgs = {
+  attendeeId: Scalars['ID']['input'];
+};
+
+
+export type MutationUndoIssueAssignedItemArgs = {
+  assignedItemId: Scalars['ID']['input'];
+};
+
+
+export type MutationUndoIssueAssignedItemsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
 };
 
 
@@ -2375,12 +2477,14 @@ export type ResolversTypes = {
   AssignItemApprovalIntent: AssignItemApprovalIntent;
   AssignItemInput: AssignItemInput;
   AssignedItem: ResolverTypeWrapper<AssignedItemParent>;
+  AssignedItemIssueSource: AssignedItemIssueSource;
   AssignedItemStatus: AssignedItemStatus;
   Attendee: ResolverTypeWrapper<AttendeeParent>;
   AttendeeConnection: ResolverTypeWrapper<AttendeeConnectionParent>;
   AttendeeCustomFieldValue: ResolverTypeWrapper<AttendeeCustomFieldValueParent>;
   AttendeeCustomFieldValueInput: AttendeeCustomFieldValueInput;
   AttendeeEdge: ResolverTypeWrapper<Omit<AttendeeEdge, 'node'> & { node: ResolversTypes['Attendee'] }>;
+  AttendeeLifecycleStage: AttendeeLifecycleStage;
   AttendeeRemark: ResolverTypeWrapper<AttendeeRemarkParent>;
   AttendeeSource: AttendeeSource;
   AttendeeStatus: AttendeeStatus;
@@ -2393,6 +2497,8 @@ export type ResolversTypes = {
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   CancelEmailChangePayload: ResolverTypeWrapper<Omit<CancelEmailChangePayload, 'user'> & { user: ResolversTypes['User'] }>;
   ChangePasswordInput: ChangePasswordInput;
+  CheckIn: ResolverTypeWrapper<CheckInParent>;
+  CheckInAttendeeInput: CheckInAttendeeInput;
   CheckoutSessionPayload: ResolverTypeWrapper<CheckoutSessionPayload>;
   ConfirmEmailChangePayload: ResolverTypeWrapper<Omit<ConfirmEmailChangePayload, 'user'> & { user: ResolversTypes['User'] }>;
   CreateAttendeeInput: CreateAttendeeInput;
@@ -2563,6 +2669,8 @@ export type ResolversParentTypes = {
   Boolean: Scalars['Boolean']['output'];
   CancelEmailChangePayload: Omit<CancelEmailChangePayload, 'user'> & { user: ResolversParentTypes['User'] };
   ChangePasswordInput: ChangePasswordInput;
+  CheckIn: CheckInParent;
+  CheckInAttendeeInput: CheckInAttendeeInput;
   CheckoutSessionPayload: CheckoutSessionPayload;
   ConfirmEmailChangePayload: Omit<ConfirmEmailChangePayload, 'user'> & { user: ResolversParentTypes['User'] };
   CreateAttendeeInput: CreateAttendeeInput;
@@ -2688,7 +2796,7 @@ export type ResolversParentTypes = {
 export type ActivityConnectionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['ActivityConnection'] = ResolversParentTypes['ActivityConnection']> = {
   edges?: Resolver<Array<ResolversTypes['ActivityEdge']>, ParentType, ContextType>;
   pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
-  totalCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  totalCount?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
 
 export type ActivityEdgeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['ActivityEdge'] = ResolversParentTypes['ActivityEdge']> = {
@@ -2719,12 +2827,16 @@ export type AssignedItemResolvers<ContextType = GraphQLContext, ParentType exten
   createdBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   eventDate?: Resolver<Maybe<ResolversTypes['EventDate']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  issueSource?: Resolver<Maybe<ResolversTypes['AssignedItemIssueSource']>, ParentType, ContextType>;
+  issuedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  issuedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   item?: Resolver<ResolversTypes['Item'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AssignedItemStatus'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
 
 export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Attendee'] = ResolversParentTypes['Attendee']> = {
+  activeCheckIn?: Resolver<Maybe<ResolversTypes['CheckIn']>, ParentType, ContextType>;
   assignedItems?: Resolver<Array<ResolversTypes['AssignedItem']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   customFieldValues?: Resolver<Array<ResolversTypes['AttendeeCustomFieldValue']>, ParentType, ContextType>;
@@ -2735,6 +2847,7 @@ export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends R
   eventDates?: Resolver<Array<ResolversTypes['EventDate']>, ParentType, ContextType>;
   guestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lifecycleStage?: Resolver<ResolversTypes['AttendeeLifecycleStage'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   relatedAttendees?: Resolver<Array<ResolversTypes['RelatedAttendee']>, ParentType, ContextType>;
   remarks?: Resolver<Array<ResolversTypes['AttendeeRemark']>, ParentType, ContextType>;
@@ -2799,6 +2912,13 @@ export type BillingPortalPayloadResolvers<ContextType = GraphQLContext, ParentTy
 
 export type CancelEmailChangePayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CancelEmailChangePayload'] = ResolversParentTypes['CancelEmailChangePayload']> = {
   user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+};
+
+export type CheckInResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckIn'] = ResolversParentTypes['CheckIn']> = {
+  checkedInAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  checkedInBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  eventDate?: Resolver<Maybe<ResolversTypes['EventDate']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export type CheckoutSessionPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckoutSessionPayload'] = ResolversParentTypes['CheckoutSessionPayload']> = {
@@ -3061,6 +3181,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   changeAttendeeGuestlist?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationChangeAttendeeGuestlistArgs, 'attendeeId' | 'guestlistId'>>;
   changePassword?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationChangePasswordArgs, 'input'>>;
   changeWorkspaceSubscriptionPlan?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<MutationChangeWorkspaceSubscriptionPlanArgs, 'interval' | 'planKey' | 'workspaceId'>>;
+  checkInAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationCheckInAttendeeArgs, 'attendeeId' | 'input'>>;
   completeFileUpload?: Resolver<ResolversTypes['File'], ParentType, ContextType, RequireFields<MutationCompleteFileUploadArgs, 'fileId'>>;
   confirmEmailChange?: Resolver<ResolversTypes['ConfirmEmailChangePayload'], ParentType, ContextType, RequireFields<MutationConfirmEmailChangeArgs, 'token'>>;
   createAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationCreateAttendeeArgs, 'eventId' | 'input'>>;
@@ -3086,6 +3207,8 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   disconnectGoogleIdentity?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
   grantEventMembership?: Resolver<ResolversTypes['EventMembership'], ParentType, ContextType, RequireFields<MutationGrantEventMembershipArgs, 'input'>>;
   inviteWorkspaceMember?: Resolver<ResolversTypes['InviteWorkspaceMemberPayload'], ParentType, ContextType, RequireFields<MutationInviteWorkspaceMemberArgs, 'input' | 'workspaceId'>>;
+  issueAssignedItem?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationIssueAssignedItemArgs, 'assignedItemId'>>;
+  issueAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationIssueAssignedItemsArgs, 'assignedItemIds'>>;
   leaveWorkspace?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationLeaveWorkspaceArgs, 'workspaceId'>>;
   login?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'input'>>;
   logout?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
@@ -3125,6 +3248,9 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   setWorkspaceLogo?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType, RequireFields<MutationSetWorkspaceLogoArgs, 'workspaceId'>>;
   startWorkspaceCheckout?: Resolver<ResolversTypes['CheckoutSessionPayload'], ParentType, ContextType, RequireFields<MutationStartWorkspaceCheckoutArgs, 'interval' | 'planKey' | 'workspaceId'>>;
   transferWorkspaceOwnership?: Resolver<ResolversTypes['TransferWorkspaceOwnershipPayload'], ParentType, ContextType, RequireFields<MutationTransferWorkspaceOwnershipArgs, 'demoteCallerToRoleId' | 'targetMembershipId' | 'workspaceId'>>;
+  undoAttendeeCheckIn?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUndoAttendeeCheckInArgs, 'attendeeId'>>;
+  undoIssueAssignedItem?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUndoIssueAssignedItemArgs, 'assignedItemId'>>;
+  undoIssueAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUndoIssueAssignedItemsArgs, 'assignedItemIds'>>;
   updateAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUpdateAttendeeArgs, 'attendeeId' | 'input'>>;
   updateAttendeeRemark?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationUpdateAttendeeRemarkArgs, 'input' | 'remarkId'>>;
   updateCustomField?: Resolver<ResolversTypes['CustomField'], ParentType, ContextType, RequireFields<MutationUpdateCustomFieldArgs, 'customFieldId' | 'input'>>;
@@ -3518,6 +3644,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   BillingPaymentMethod?: BillingPaymentMethodResolvers<ContextType>;
   BillingPortalPayload?: BillingPortalPayloadResolvers<ContextType>;
   CancelEmailChangePayload?: CancelEmailChangePayloadResolvers<ContextType>;
+  CheckIn?: CheckInResolvers<ContextType>;
   CheckoutSessionPayload?: CheckoutSessionPayloadResolvers<ContextType>;
   ConfirmEmailChangePayload?: ConfirmEmailChangePayloadResolvers<ContextType>;
   CreateFileUploadPayload?: CreateFileUploadPayloadResolvers<ContextType>;

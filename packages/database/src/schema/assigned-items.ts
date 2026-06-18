@@ -6,7 +6,11 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { assignedItemStatusValues } from "../enums";
+import {
+  assignedItemStatusValues,
+  issuedByActorTypeValues,
+  issueSourceValues,
+} from "../enums";
 import { attendees } from "./attendees";
 import { eventDates } from "./event-dates";
 import { events } from "./events";
@@ -19,7 +23,17 @@ export const assignedItemStatusEnum = pgEnum(
   assignedItemStatusValues,
 );
 
-// Internal assignment creates approved rows and removes them via soft-delete; issuing/download/order columns are intentionally absent.
+export const issueSourceEnum = pgEnum("issue_source", issueSourceValues);
+
+export const issuedByActorTypeEnum = pgEnum(
+  "issued_by_actor_type",
+  issuedByActorTypeValues,
+);
+
+// Internal assignment creates approved rows and removes them via soft-delete.
+// The issuing columns (issued_at / issued_by_* / issue_source) are live as of
+// 0035; order_id (owned by 0032) and download_file_id (Briefing/downloads)
+// remain reserved and intentionally absent.
 export const assignedItems = pgTable(
   "assigned_items",
   {
@@ -45,6 +59,13 @@ export const assignedItems = pgTable(
       (): AnyPgColumn => users.id,
       { onDelete: "set null" },
     ),
+    // Issuing state (0035). `issued_at IS NULL` means not issued; no backfill.
+    // The actor is polymorphic (user/system/partner_contact) so `issued_by_actor_id`
+    // carries no FK. Undo-issue clears all four back to NULL.
+    issuedAt: timestamp("issued_at", { withTimezone: true }),
+    issuedByActorType: issuedByActorTypeEnum("issued_by_actor_type"),
+    issuedByActorId: uuid("issued_by_actor_id"),
+    issueSource: issueSourceEnum("issue_source"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

@@ -62,6 +62,18 @@ export const resolveAttendeeEventDateIds = (args: {
   return orderedIds.filter((id) => requested.has(id));
 };
 
+/** Returns `ids` in canonical `(starts_at, name, id)` order, restricted to the event's dates. */
+export const orderEventDateIds = (
+  eventDates: readonly EventDate[],
+  ids: readonly string[],
+): string[] => {
+  const idSet = new Set(ids);
+  return [...eventDates]
+    .sort(compareEventDates)
+    .map((date) => date.id)
+    .filter((id) => idSet.has(id));
+};
+
 /** True when two id collections hold the same ids, ignoring order and duplicates. */
 export const sameEventDateIdSet = (
   a: readonly string[],

@@ -4,6 +4,7 @@ import type {
   AttendeeCustomFieldValueResolvers,
   AttendeeRemarkResolvers,
   AttendeeResolvers,
+  CheckInResolvers,
   RelatedAttendeeResolvers,
 } from "@generated/resolvers";
 import { formatAttendeeDisplayId } from "@runsheet/validation";
@@ -23,11 +24,13 @@ import { toGuestlistParent } from "@/modules/guestlists/mapper";
 import { toItemParent } from "@/modules/items/mapper";
 import { toUser } from "@/modules/users/mapper";
 import { toGqlAttendeeStatus } from "./helpers/graphql-enums";
+import { deriveLifecycleStage } from "./helpers/lifecycle-stage";
 import {
   toAssignedItemParent,
   toAttendeeCustomFieldValueParent,
   toAttendeeParent,
   toAttendeeRemarkParent,
+  toCheckInParent,
   toRelatedAttendeeParent,
 } from "./mapper";
 
@@ -165,6 +168,55 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
     }
     return rows.map(toAssignedItemParent);
   },
+  activeCheckIn: async (parent, _args, ctx) => {
+    const permissions = await resolveEventPermissions(ctx, {
+      workspaceId: parent.workspaceId,
+      eventId: parent.eventId,
+    });
+    if (!permissions.has("checkin.view")) return null;
+    const row = await ctx.loaders.activeCheckInByAttendeeId.load(parent.id);
+    if (!row) return null;
+    if (
+      row.workspaceId !== parent.workspaceId ||
+      row.eventId !== parent.eventId
+    ) {
+      throw new ApiError(
+        "INTERNAL_SERVER_ERROR",
+        "Check-in ownership mismatch",
+      );
+    }
+    return toCheckInParent(row);
+  },
+  lifecycleStage: async (parent, _args, ctx) => {
+    const permissions = await resolveEventPermissions(ctx, {
+      workspaceId: parent.workspaceId,
+      eventId: parent.eventId,
+    });
+    // Check-in state only contributes to the derived stage when the viewer may
+    // see it (checkin.view); issued state only when the viewer can read items.
+    const hasActiveCheckIn = permissions.has("checkin.view")
+      ? (await ctx.loaders.activeCheckInByAttendeeId.load(parent.id)) !== null
+      : false;
+    let issuableCount = 0;
+    let issuedCount = 0;
+    if (permissions.has("item.view") || permissions.has("item.assign")) {
+      const rows = await ctx.loaders.assignedItemsByAttendeeId.load(parent.id);
+      const issuable = rows.filter(
+        (row) =>
+          row.workspaceId === parent.workspaceId &&
+          row.eventId === parent.eventId &&
+          row.status === "approved",
+      );
+      issuableCount = issuable.length;
+      issuedCount = issuable.filter((row) => row.issuedAt !== null).length;
+    }
+    return deriveLifecycleStage({
+      status: parent.status,
+      hasActiveCheckIn,
+      issuableCount,
+      issuedCount,
+    });
+  },
 };
 
 export const attendeeConnectionFieldResolvers: AttendeeConnectionResolvers = {
@@ -208,7 +260,7 @@ export const attendeeRemarkFieldResolvers: AttendeeRemarkResolvers = {
     const row = await ctx.loaders.userById.load(parent.createdByUserId);
     return row ? toUser(toAuthUser(row)) : null;
   },
-  // Author's free-text workspace-member title, resolved at read time. The note
+  // Author's free-text workspace-member title, resolved at read time. The remark
   // is already gated by `attendee.remarks.view`, so this inherits that guard.
   createdByTitle: async (parent, _args, ctx) => {
     if (!parent.createdByUserId) return null;
@@ -279,5 +331,38 @@ export const assignedItemFieldResolvers: AssignedItemResolvers = {
     if (!parent.createdByUserId) return null;
     const row = await ctx.loaders.userById.load(parent.createdByUserId);
     return row ? toUser(toAuthUser(row)) : null;
+  },
+  issuedBy: async (parent, _args, ctx) => {
+    await requireAssignedItemReadPermission(ctx, parent);
+    if (parent.issuedByActorType !== "user" || !parent.issuedByActorId) {
+      return null;
+    }
+    const row = await ctx.loaders.userById.load(parent.issuedByActorId);
+    return row ? toUser(toAuthUser(row)) : null;
+  },
+};
+
+export const checkInFieldResolvers: CheckInResolvers = {
+  checkedInBy: async (parent, _args, ctx) => {
+    if (parent.checkedInByActorType !== "user" || !parent.checkedInByActorId) {
+      return null;
+    }
+    const row = await ctx.loaders.userById.load(parent.checkedInByActorId);
+    return row ? toUser(toAuthUser(row)) : null;
+  },
+  eventDate: async (parent, _args, ctx) => {
+    if (!parent.eventDateId) return null;
+    const date = await ctx.loaders.eventDateById.load(parent.eventDateId);
+    if (!date) return null;
+    if (
+      date.workspaceId !== parent.workspaceId ||
+      date.eventId !== parent.eventId
+    ) {
+      throw new ApiError(
+        "INTERNAL_SERVER_ERROR",
+        "Check-in date ownership mismatch",
+      );
+    }
+    return toGraphQLEventDate(date);
   },
 };

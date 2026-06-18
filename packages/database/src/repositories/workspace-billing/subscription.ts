@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, lte, or } from "drizzle-orm";
 import type { BillingSubscriptionStatus } from "../../enums";
 import { throwRepoInvariant } from "../../errors";
 import {
@@ -185,12 +185,27 @@ export const createWorkspaceBillingSubscriptionRepository = (db: DbClient) => ({
         return row;
       }),
 
-  /** Synchronizes local billing state from a verified Stripe subscription. */
-  syncStripeSubscription: (
+  /**
+   * Synchronizes local billing state from a verified Stripe subscription. When
+   * `eventCreatedAt` is supplied (webhook path), an event strictly older than
+   * the last applied `last_stripe_event_at` is ignored so a delayed
+   * out-of-order webhook cannot overwrite newer subscription state.
+   */
+  syncStripeSubscription: async (
     args: SyncStripeSubscriptionInput,
   ): Promise<WorkspaceBilling> => {
     const syncedAt = args.syncedAt ?? new Date();
-    return db
+    // Apply when no event has been recorded yet, or the incoming event is not
+    // strictly older than the last applied one. `event.created` is
+    // second-granular, so equal timestamps (distinct same-second events) still
+    // apply; the stripe_events idempotency table dedupes true replays.
+    const recencyGuard = args.eventCreatedAt
+      ? or(
+          isNull(workspaceBilling.lastStripeEventAt),
+          lte(workspaceBilling.lastStripeEventAt, args.eventCreatedAt),
+        )
+      : undefined;
+    const [row] = await db
       .update(workspaceBilling)
       .set({
         stripeCustomerId: args.stripeCustomerId,
@@ -202,6 +217,9 @@ export const createWorkspaceBillingSubscriptionRepository = (db: DbClient) => ({
         cancelAtPeriodEnd: args.cancelAtPeriodEnd,
         lastSyncedAt: syncedAt,
         updatedAt: syncedAt,
+        ...(args.eventCreatedAt
+          ? { lastStripeEventAt: args.eventCreatedAt }
+          : {}),
         ...(args.clearPending
           ? {
               pendingPlanKey: null,
@@ -211,18 +229,27 @@ export const createWorkspaceBillingSubscriptionRepository = (db: DbClient) => ({
             }
           : {}),
       })
-      .where(eq(workspaceBilling.workspaceId, args.workspaceId))
-      .returning()
-      .then(([row]) => {
-        if (!row) {
-          return throwRepoInvariant(
-            "workspaceBilling",
-            "syncStripeSubscription",
-            "update returned no rows",
-          );
-        }
-        return row;
-      });
+      .where(
+        and(eq(workspaceBilling.workspaceId, args.workspaceId), recencyGuard),
+      )
+      .returning();
+    if (row) return row;
+
+    // No row updated. With a recency guard this means a stale event was
+    // skipped — return the existing (newer) row unchanged. Without one, the
+    // billing row genuinely does not exist, which is an invariant violation.
+    if (args.eventCreatedAt) {
+      const [current] = await db
+        .select()
+        .from(workspaceBilling)
+        .where(eq(workspaceBilling.workspaceId, args.workspaceId));
+      if (current) return current;
+    }
+    return throwRepoInvariant(
+      "workspaceBilling",
+      "syncStripeSubscription",
+      "update returned no rows",
+    );
   },
 
   /** Clears paid subscription state after Stripe confirms subscription deletion. */

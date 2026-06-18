@@ -62,6 +62,8 @@ const RECORD = {
   name: "Ada Lovelace",
   email: "ada@example.com",
   status: "PENDING",
+  lifecycleStage: "PENDING",
+  activeCheckIn: null,
   source: null,
   createdAt: "2026-06-10T09:00:00.000Z",
   updatedAt: "2026-06-12T14:32:00.000Z",
@@ -316,6 +318,74 @@ describe("mapAttendeeDetailToViewModel", () => {
     expect(vm.event.mark).toBe("N");
   });
 
+  it("drives the header badge + status row from the derived lifecycle stage", () => {
+    const record = {
+      ...RECORD,
+      status: "APPROVED",
+      lifecycleStage: "CHECKED_IN",
+    } as unknown as AttendeeDetailRecord;
+    const result = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: "N", timezone: "UTC", dates: EVENT_DATES },
+      viewer: null,
+      activeFields: [],
+      storedById: STORED_BY_ID,
+    });
+    // Derived lifecycle (not the raw `status`) drives the badge tone + label.
+    expect(result.attendee.status).toBe("checked-in");
+    expect(result.attendee.statusLabel).toBe("Checked in");
+    const statusRow = result.summary.find((row) => row.key === "Status");
+    expect(statusRow).toMatchObject({
+      value: "Checked in",
+      status: "checked-in",
+    });
+  });
+
+  it("hides the check-in row without checkin.view (fail-closed)", () => {
+    const keys = vm.summary.map((row) => row.key);
+    expect(keys).not.toContain("Check-in");
+  });
+
+  it("shows the check-in time and actor with checkin.view", () => {
+    const record = {
+      ...RECORD,
+      lifecycleStage: "CHECKED_IN",
+      activeCheckIn: {
+        id: "chk-1",
+        checkedInAt: "2026-06-21T10:30:00.000Z",
+        checkedInBy: { id: "u9", firstName: "Mara", lastName: "Klein" },
+        eventDate: null,
+      },
+    } as unknown as AttendeeDetailRecord;
+    const result = mapAttendeeDetailToViewModel({
+      record,
+      event: { name: "N", timezone: "UTC", dates: EVENT_DATES },
+      viewer: null,
+      activeFields: [],
+      storedById: STORED_BY_ID,
+      canViewCheckIn: true,
+    });
+    const byKey = Object.fromEntries(
+      result.summary.map((row) => [row.key, row.value]),
+    );
+    expect(byKey["Check-in"]).toBe("Jun 21, 10:30 · Mara Klein");
+  });
+
+  it("shows 'Not checked in' when checkin.view but no active check-in", () => {
+    const result = mapAttendeeDetailToViewModel({
+      record: RECORD,
+      event: { name: "N", timezone: "UTC", dates: EVENT_DATES },
+      viewer: null,
+      activeFields: [],
+      storedById: STORED_BY_ID,
+      canViewCheckIn: true,
+    });
+    const byKey = Object.fromEntries(
+      result.summary.map((row) => [row.key, row.value]),
+    );
+    expect(byKey["Check-in"]).toBe("Not checked in");
+  });
+
   it("builds detail rows from all sticky/non-sticky active fields, incl. empty", () => {
     expect(vm.details).toEqual([
       { key: "Company", value: "Harder Agency", fieldId: "f-Company" },
@@ -446,8 +516,8 @@ describe("mapAttendeeDetailToViewModel", () => {
   });
 
   it("maps remarks (author, initials, body, avatar seed) — unedited, no role", () => {
-    expect(vm.notes).toHaveLength(1);
-    expect(vm.notes[0]).toMatchObject({
+    expect(vm.remarks).toHaveLength(1);
+    expect(vm.remarks[0]).toMatchObject({
       author: "Grace Hopper",
       initials: "GH",
       body: "Bringing the full kit.",
@@ -456,7 +526,7 @@ describe("mapAttendeeDetailToViewModel", () => {
       edited: false,
     });
     // No workspace title on this remark → role omitted.
-    expect(vm.notes[0]?.role).toBeUndefined();
+    expect(vm.remarks[0]?.role).toBeUndefined();
   });
 
   it("maps a remark's role (createdByTitle) + edited flag (updatedAt ≠ createdAt)", () => {
@@ -482,7 +552,10 @@ describe("mapAttendeeDetailToViewModel", () => {
       activeFields: ACTIVE_FIELDS,
       storedById: STORED_BY_ID,
     });
-    expect(result.notes[0]).toMatchObject({ role: "Production", edited: true });
+    expect(result.remarks[0]).toMatchObject({
+      role: "Production",
+      edited: true,
+    });
   });
 
   it("groups active items into item-first parents with date allocations, excluding declined/revoked", () => {
@@ -542,6 +615,9 @@ describe("mapAttendeeDetailToViewModel", () => {
       total: 6,
       approved: 5,
       pending: 1,
+      // No assigned item carries `issuedAt` in this fixture → all approved are issuable.
+      issued: 0,
+      issuable: 5,
     });
   });
 

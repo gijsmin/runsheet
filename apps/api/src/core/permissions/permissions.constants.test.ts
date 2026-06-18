@@ -15,11 +15,12 @@ const ITEM_DEFINITION_PERMISSION_KEYS: readonly PermissionKey[] = [
   "item.restore",
   "item.reorder",
 ];
-// Full item set = definition keys + item.assign + item.approve.
+// Full item set = definition keys + item.assign + item.approve + item.issue.
 const ALL_ITEM_PERMISSION_KEYS: readonly PermissionKey[] = [
   ...ITEM_DEFINITION_PERMISSION_KEYS,
   "item.assign",
   "item.approve",
+  "item.issue",
 ];
 
 const ALL_PARTNER_PERMISSION_KEYS: readonly PermissionKey[] = [
@@ -169,9 +170,11 @@ describe("Permission derivation", () => {
     expect(
       itemPermissionsOnly(eventRoles.get("guestlist_manager")?.permissions),
     ).toEqual(["item.approve", "item.assign"]);
+    // Check-in Staff can view + issue items (0035) but holds no item-definition
+    // or assign/approve keys.
     expect(
       itemPermissionsOnly(eventRoles.get("checkin_staff")?.permissions),
-    ).toEqual([]);
+    ).toEqual(["item.issue", "item.view"]);
     // Item Assigner can assign + view items but cannot approve them.
     expect(
       itemPermissionsOnly(eventRoles.get("item_assigner")?.permissions),
@@ -255,6 +258,54 @@ describe("Permission derivation", () => {
     expect(attendeeOnly(eventRoles.get("checkin_staff")?.permissions)).toEqual([
       "attendee.view",
     ]);
+  });
+
+  it("assigns checkin permissions per the 0035 role matrix", () => {
+    const workspaceRoles = new Map(
+      SYSTEM_WORKSPACE_ROLES.map((role) => [role.key, role]),
+    );
+    const eventRoles = new Map(
+      SYSTEM_EVENT_ROLES.map((role) => [role.key, role]),
+    );
+    const checkinOnly = (
+      permissions: readonly PermissionKey[] | undefined,
+    ): PermissionKey[] =>
+      [...(permissions ?? [])]
+        .filter((permission) => permission.startsWith("checkin."))
+        .sort();
+    const allCheckinKeys: readonly PermissionKey[] = [
+      "checkin.perform",
+      "checkin.undo",
+      "checkin.view",
+    ];
+
+    // checkin.* is event-eligible (gates the event-scoped check-in mutations).
+    for (const k of allCheckinKeys) expect(EVENT_PERMISSIONS).toContain(k);
+    // Owner/Admin hold every checkin key through the full catalog.
+    expect(checkinOnly(workspaceRoles.get("owner")?.permissions)).toEqual([
+      ...allCheckinKeys,
+    ]);
+    expect(checkinOnly(workspaceRoles.get("admin")?.permissions)).toEqual([
+      ...allCheckinKeys,
+    ]);
+    // Event Manager + Check-in Staff: all three checkin keys.
+    expect(checkinOnly(eventRoles.get("event_manager")?.permissions)).toEqual([
+      ...allCheckinKeys,
+    ]);
+    expect(checkinOnly(eventRoles.get("checkin_staff")?.permissions)).toEqual([
+      ...allCheckinKeys,
+    ]);
+    // Viewer: checkin.view only.
+    expect(checkinOnly(eventRoles.get("viewer")?.permissions)).toEqual([
+      "checkin.view",
+    ]);
+    // Guestlist Manager + Item Assigner: none of the checkin keys.
+    expect(
+      checkinOnly(eventRoles.get("guestlist_manager")?.permissions),
+    ).toEqual([]);
+    expect(checkinOnly(eventRoles.get("item_assigner")?.permissions)).toEqual(
+      [],
+    );
   });
 
   it("includes the 11 workspace-scoped partner permission keys in the catalog", () => {

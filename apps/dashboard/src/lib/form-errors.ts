@@ -69,6 +69,12 @@ export const appErrorToFormError = (
         title: t("auth.login.invalidCredentialsTitle"),
         errorCode: type,
       });
+    case "EMAIL_NOT_VERIFIED":
+      return formError(type, t("auth.login.emailNotVerifiedBody"), {
+        title: t("auth.login.emailNotVerifiedTitle"),
+        alertVariant: "warning",
+        errorCode: type,
+      });
     case "EMAIL_ALREADY_IN_USE":
       return formError(type, t("auth.register.emailAlreadyInUse"));
     case "SLUG_RESERVED":

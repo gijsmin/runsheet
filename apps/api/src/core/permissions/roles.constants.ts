@@ -52,6 +52,13 @@ const ALL_ITEM_PERMISSIONS: readonly PermissionKey[] = [
   "item.reorder",
 ];
 const READONLY_ITEM_PERMISSIONS: readonly PermissionKey[] = ["item.view"];
+// Check-in operational set (0035): view + perform + undo. `item.issue` (issuing +
+// undo-issuing) is granted explicitly alongside it where a role needs it.
+const ALL_CHECKIN_PERMISSIONS: readonly PermissionKey[] = [
+  "checkin.view",
+  "checkin.perform",
+  "checkin.undo",
+];
 // Full attendee management set: every attendee.* key + item.assign (0029 spec
 // §Permissions). Granted to Event Manager (Owner/Admin receive it through the
 // full catalog).
@@ -72,7 +79,7 @@ const ALL_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "item.assign",
   "item.approve",
 ];
-// Event Guestlist Manager subset: create/update/move + notes/related manage +
+// Event Guestlist Manager subset: create/update/move + remarks/related manage +
 // item.assign + item.approve, but NOT attendee approve/decline/delete/restore
 // (reserved to Event Manager / Owner / Admin per the matrix).
 const GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
@@ -183,6 +190,8 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       ...ALL_GUESTLIST_PERMISSIONS,
       ...ALL_ITEM_PERMISSIONS,
       ...ALL_ATTENDEE_PERMISSIONS,
+      ...ALL_CHECKIN_PERMISSIONS,
+      "item.issue",
     ],
   },
   {
@@ -202,7 +211,13 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
     key: "checkin_staff",
     name: "Check-in Staff",
     description: "",
-    permissions: ["event.view", "attendee.view"],
+    permissions: [
+      "event.view",
+      "attendee.view",
+      "item.view",
+      "item.issue",
+      ...ALL_CHECKIN_PERMISSIONS,
+    ],
   },
   // Item Assigner: can assign items (review-first → creates pending rows) but
   // CANNOT approve them. The minimal surrounding keys are what the dashboard
@@ -224,6 +239,7 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
     permissions: [
       "event.view",
       "event.activity.view",
+      "checkin.view",
       ...READONLY_GUESTLIST_PERMISSIONS,
       ...READONLY_ITEM_PERMISSIONS,
       ...READONLY_ATTENDEE_PERMISSIONS,

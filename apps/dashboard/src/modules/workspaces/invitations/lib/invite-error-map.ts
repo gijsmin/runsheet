@@ -4,10 +4,26 @@ import type { AppError } from "@/lib/app-error";
 export type InviteErrorClassification = {
   level: "row" | "form";
   key: TranslationKey;
+  /**
+   * The grant the backend rejected, when it surfaces `details.{eventId,roleId}`.
+   * Lets callers place a row error on the offending draft row instead of the
+   * last one. Absent for form-level errors or when the server omits the grant.
+   */
+  targetGrant?: { eventId: string; roleId: string };
 };
 
 type InviteErrorLike = Pick<AppError, "code" | "message"> & {
   details?: AppError["details"];
+};
+
+const extractTargetGrant = (
+  error: InviteErrorLike,
+): { eventId: string; roleId: string } | undefined => {
+  const eventId = error.details?.eventId;
+  const roleId = error.details?.roleId;
+  return typeof eventId === "string" && typeof roleId === "string"
+    ? { eventId, roleId }
+    : undefined;
 };
 
 const messageMatches = (
@@ -23,7 +39,7 @@ const messageMatches = (
  * localization key. Event-grant codes always classify as `row`; structural
  * email/role errors and toast fallbacks classify as `form`.
  */
-export const classifyInviteError = (
+const classifyInviteErrorKind = (
   error: InviteErrorLike | null | undefined,
 ): InviteErrorClassification => {
   if (!error) return { level: "form", key: "members.errors.generic" };
@@ -81,10 +97,35 @@ export const classifyInviteError = (
 };
 
 /**
- * Back-compat wrapper used by the legacy invite dialog flow that needs only a
- * translation key. New call sites should prefer `classifyInviteError` so they
- * can surface row-level errors next to the offending event-grant row.
+ * Classifies a server error from `inviteWorkspaceMember` and, for row-level
+ * grant errors, attaches the offending `targetGrant` (when the server surfaces
+ * `details.{eventId,roleId}`) so callers can place the error on the right row.
  */
-export const mapInviteError = (
-  error: Pick<AppError, "code" | "message"> | null | undefined,
-): TranslationKey => classifyInviteError(error).key;
+export const classifyInviteError = (
+  error: InviteErrorLike | null | undefined,
+): InviteErrorClassification => {
+  const base = classifyInviteErrorKind(error);
+  if (base.level !== "row" || !error) return base;
+  const targetGrant = extractTargetGrant(error);
+  return targetGrant ? { ...base, targetGrant } : base;
+};
+
+/**
+ * Maps a `revokeWorkspaceInvitation` failure to a localized `members.*` key.
+ * Code-keyed (no message matching) so backend copy edits cannot change it.
+ */
+export const mapRevokeInvitationError = (
+  error: Pick<AppError, "code"> | null | undefined,
+): TranslationKey => {
+  switch (error?.code) {
+    case "FORBIDDEN":
+      return "members.errors.permissionDenied";
+    case "INVITATION_NOT_FOUND":
+    case "INVITATION_REVOKED":
+    case "INVITATION_EXPIRED":
+    case "NOT_FOUND":
+      return "members.errors.invitationNotFound";
+    default:
+      return "members.errors.generic";
+  }
+};

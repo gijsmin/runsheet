@@ -6,7 +6,7 @@ import { type ResolvedAttendee, requireAttendeeForMutation } from "./access";
 /**
  * Sub-record mutation resolution helpers.
  *
- * Note and assigned-item mutations are keyed by the sub-record id, not the
+ * Remark and assigned-item mutations are keyed by the sub-record id, not the
  * attendee id, so they first load the sub-record, derive its `attendeeId`, and
  * THEN run the shared attendee -> event -> workspace ownership chain via
  * `requireAttendeeForMutation`. Workspace/event context is always derived from
@@ -19,33 +19,33 @@ import { type ResolvedAttendee, requireAttendeeForMutation } from "./access";
  */
 
 export type ResolvedAttendeeRemark = ResolvedAttendee & {
-  note: AttendeeRemark;
+  remark: AttendeeRemark;
 };
 
 /**
- * Loads an attendee note by id, resolves its owning attendee, and asserts the
- * full ownership chain. Soft-deleted notes are treated as missing.
+ * Loads an attendee remark by id, resolves its owning attendee, and asserts the
+ * full ownership chain. Soft-deleted remarks are treated as missing.
  */
 export const requireAttendeeRemarkForMutation = async (
   ctx: GraphQLContext,
   remarkId: string,
 ): Promise<ResolvedAttendeeRemark> => {
-  const note = await ctx.repos.attendeeRemarks.findById(remarkId);
-  if (!note || note.deletedAt !== null) {
-    throw new ApiError("NOT_FOUND", "Attendee note not found");
+  const remark = await ctx.repos.attendeeRemarks.findById(remarkId);
+  if (!remark || remark.deletedAt !== null) {
+    throw new ApiError("NOT_FOUND", "Attendee remark not found");
   }
 
-  const resolved = await requireAttendeeForMutation(ctx, note.attendeeId);
+  const resolved = await requireAttendeeForMutation(ctx, remark.attendeeId);
   if (
-    note.workspaceId !== resolved.workspaceId ||
-    note.eventId !== resolved.event.id
+    remark.workspaceId !== resolved.workspaceId ||
+    remark.eventId !== resolved.event.id
   ) {
     throw new ApiError(
       "INTERNAL_SERVER_ERROR",
-      "Attendee note ownership mismatch",
+      "Attendee remark ownership mismatch",
     );
   }
-  return { ...resolved, note };
+  return { ...resolved, remark };
 };
 
 export type ResolvedAssignedItem = ResolvedAttendee & {

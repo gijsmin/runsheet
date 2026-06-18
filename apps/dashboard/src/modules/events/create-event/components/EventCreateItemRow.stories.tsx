@@ -3,6 +3,7 @@ import { fn } from "storybook/test";
 import { EventCreateItemRow } from "@/modules/events/create-event/components/event-create-item-row";
 import {
   buildDateRow,
+  buildGuestlistRow,
   buildItemRow,
 } from "@/modules/events/create-event/test-builders";
 
@@ -23,12 +24,18 @@ const dates = [
   }),
 ];
 
+const guestlists = [
+  buildGuestlistRow({ id: "guestlist-guests", name: "Guests" }),
+  buildGuestlistRow({ id: "guestlist-crew", name: "Crew" }),
+];
+
 const meta = {
   title: "Dashboard/Events/CreateEvent/EventCreateItemRow",
   component: EventCreateItemRow,
   args: {
     row: buildItemRow({ dateRowIds: ["date-show"] }),
     dates,
+    guestlists,
     onChange: fn(),
     onDuplicate: fn(),
     onRemove: fn(),
@@ -85,6 +92,19 @@ export const LogisticsCategory: Story = {
       category: "LOGISTICS",
       icon: "parking-circle",
       dateRowIds: ["date-show"],
+    }),
+  },
+};
+
+export const TargetedGuestlist: Story = {
+  args: {
+    row: buildItemRow({
+      id: "item-crew-wristband",
+      name: "Crew wristband",
+      category: "ACCESS",
+      icon: "badge",
+      dateRowIds: ["date-show"],
+      guestlistRowIds: ["guestlist-crew"],
     }),
   },
 };

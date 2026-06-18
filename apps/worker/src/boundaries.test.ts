@@ -93,25 +93,38 @@ describe("runtime package boundaries", () => {
     expect(toRelative(violations)).toEqual([]);
   });
 
-  it("does not start any recurring outbox/relay poller from the worker runtime", () => {
+  it("does not start the dormant domain-event relay from the worker runtime", () => {
     const serverSource = readFileSync(
       resolve(repoRoot, "apps/worker/src/server.ts"),
       "utf8",
     );
-    // Pub/Sub push is the only automatic trigger. These poller/relay starters
-    // must not appear in the worker runtime entrypoint (the single-row processors
-    // they wrapped stay in the packages for the push handlers + manual tooling).
-    const bannedPollerStarts = [
-      "startEmailWorker",
-      "startBillingOutboxWorker",
-      "createDomainEventRelay",
-      "buildDispatcher",
-    ];
-    const present = bannedPollerStarts.filter((name) =>
+    // The `domain_events` relay has zero producers/consumers and is unrelated to
+    // the outbox durability backstop (decommissioned; physical removal is a
+    // WP-21 follow-up). It must not be wired into the worker runtime.
+    const bannedRelayStarts = ["createDomainEventRelay", "buildDispatcher"];
+    const present = bannedRelayStarts.filter((name) =>
       serverSource.includes(name),
     );
 
     expect(present).toEqual([]);
+  });
+
+  it("starts the outbox durability backstops from the worker runtime", () => {
+    const serverSource = readFileSync(
+      resolve(repoRoot, "apps/worker/src/server.ts"),
+      "utf8",
+    );
+    // Pub/Sub push is the primary trigger; the low-frequency backstops recover
+    // committed rows a swallowed publish stranded. Both must be wired in.
+    const requiredBackstopStarts = [
+      "startEmailOutboxBackstopWorker",
+      "startBillingOutboxBackstopWorker",
+    ];
+    const missing = requiredBackstopStarts.filter(
+      (name) => !serverSource.includes(name),
+    );
+
+    expect(missing).toEqual([]);
   });
 });
 
