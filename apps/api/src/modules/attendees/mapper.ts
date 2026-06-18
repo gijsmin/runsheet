@@ -1,4 +1,5 @@
 import type {
+  AssignedItemIssueSource as GraphQLAssignedItemIssueSource,
   AssignedItemStatus,
   AttendeeSource,
   AttendeeStatus,
@@ -8,6 +9,8 @@ import type {
   Attendee,
   AttendeeCustomFieldValue,
   AttendeeRemark,
+  CheckIn,
+  IssuedByActorType,
   ListAttendeesFilter,
   RelatedAttendee,
 } from "@runsheet/database";
@@ -15,6 +18,7 @@ import {
   toGqlAssignedItemStatus,
   toGqlAttendeeSource,
   toGqlAttendeeStatus,
+  toGqlIssueSource,
 } from "./helpers/graphql-enums";
 
 /**
@@ -137,6 +141,10 @@ export type AssignedItemParent = {
   itemId: string;
   eventDateId: string | null;
   status: AssignedItemStatus;
+  issuedAt: Date | null;
+  issueSource: GraphQLAssignedItemIssueSource | null;
+  issuedByActorType: IssuedByActorType | null;
+  issuedByActorId: string | null;
   createdByUserId: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -152,7 +160,32 @@ export const toAssignedItemParent = (
   itemId: row.itemId,
   eventDateId: row.eventDateId,
   status: toGqlAssignedItemStatus(row.status),
+  issuedAt: row.issuedAt,
+  issueSource: row.issueSource ? toGqlIssueSource(row.issueSource) : null,
+  issuedByActorType: row.issuedByActorType,
+  issuedByActorId: row.issuedByActorId,
   createdByUserId: row.createdByUserId,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
+});
+
+export type CheckInParent = {
+  id: string;
+  workspaceId: string;
+  eventId: string;
+  checkedInAt: Date;
+  checkedInByActorType: IssuedByActorType | null;
+  checkedInByActorId: string | null;
+  eventDateId: string | null;
+};
+
+/** Maps a check-in row into the CheckIn GraphQL parent shape. */
+export const toCheckInParent = (row: CheckIn): CheckInParent => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  eventId: row.eventId,
+  checkedInAt: row.checkedInAt,
+  checkedInByActorType: row.checkedInByActorType,
+  checkedInByActorId: row.checkedInByActorId,
+  eventDateId: row.eventDateId,
 });

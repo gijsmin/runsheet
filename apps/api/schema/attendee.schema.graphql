@@ -16,6 +16,32 @@ enum AssignedItemStatus {
   REVOKED
 }
 
+"""
+Source of an item issuance (0035). The MVP writes only INTERNAL (attendee-detail
+issuing); CHECK_IN, PORTAL_DOWNLOAD, and BRIEFING_PAGE_DOWNLOAD are stored for
+forward-compat and written by other surfaces.
+"""
+enum AssignedItemIssueSource {
+  CHECK_IN
+  INTERNAL
+  PORTAL_DOWNLOAD
+  BRIEFING_PAGE_DOWNLOAD
+}
+
+"""
+Derived attendee lifecycle stage (0035), computed server-side from status +
+active check-in + the per-item issued tally so clients never re-implement
+precedence: DECLINED > PENDING > CHECKED_IN > ISSUED (all issuable issued) >
+APPROVED. Never a stored status.
+"""
+enum AttendeeLifecycleStage {
+  PENDING
+  APPROVED
+  DECLINED
+  ISSUED
+  CHECKED_IN
+}
+
 type Attendee {
   id: ID!
   event: Event!
@@ -39,6 +65,17 @@ type Attendee {
   remarks: [AttendeeRemark!]!
   relatedAttendees: [RelatedAttendee!]!
   assignedItems: [AssignedItem!]!
+  """
+  Active (not-undone) check-in for this attendee, or null. Requires checkin.view;
+  resolves null for viewers without it.
+  """
+  activeCheckIn: CheckIn
+  """
+  Derived lifecycle stage (see AttendeeLifecycleStage). Reflects only the signals
+  the viewer may see: check-in state requires checkin.view, issued state requires
+  item read.
+  """
+  lifecycleStage: AttendeeLifecycleStage!
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -74,9 +111,25 @@ type AssignedItem {
   item: Item!
   eventDate: EventDate
   status: AssignedItemStatus!
+  """Issuance timestamp (0035); null when the item is not issued."""
+  issuedAt: DateTime
+  """Source of the issuance; null when the item is not issued."""
+  issueSource: AssignedItemIssueSource
+  """The user who issued the item, when the issuing actor was a user; else null."""
+  issuedBy: User
   createdBy: User
   createdAt: DateTime!
   updatedAt: DateTime!
+}
+
+"""A check-in record (0035). Active while it has not been undone."""
+type CheckIn {
+  id: ID!
+  checkedInAt: DateTime!
+  """The user who performed the check-in, when the actor was a user; else null."""
+  checkedInBy: User
+  """The event date selected at check-in, if any."""
+  eventDate: EventDate
 }
 
 type AttendeeStatusCount {

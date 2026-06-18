@@ -27,6 +27,7 @@ const config: CodegenConfig = {
           RelatedAttendee:
             "../src/modules/attendees/mapper#RelatedAttendeeParent",
           AssignedItem: "../src/modules/attendees/mapper#AssignedItemParent",
+          CheckIn: "../src/modules/attendees/mapper#CheckInParent",
           File: "../src/modules/files/mapper#FileParent",
           Workspace:
             "../src/modules/workspaces/workspace/mapper#WorkspaceParent",

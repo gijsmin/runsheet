@@ -69,9 +69,32 @@ type AssignedItem {
   createdBy: User
   eventDate: EventDate
   id: ID!
+
+  """Source of the issuance; null when the item is not issued."""
+  issueSource: AssignedItemIssueSource
+
+  """Issuance timestamp (0035); null when the item is not issued."""
+  issuedAt: DateTime
+
+  """
+  The user who issued the item, when the issuing actor was a user; else null.
+  """
+  issuedBy: User
   item: Item!
   status: AssignedItemStatus!
   updatedAt: DateTime!
+}
+
+"""
+Source of an item issuance (0035). The MVP writes only INTERNAL (attendee-detail
+issuing); CHECK_IN, PORTAL_DOWNLOAD, and BRIEFING_PAGE_DOWNLOAD are stored for
+forward-compat and written by other surfaces.
+"""
+enum AssignedItemIssueSource {
+  BRIEFING_PAGE_DOWNLOAD
+  CHECK_IN
+  INTERNAL
+  PORTAL_DOWNLOAD
 }
 
 enum AssignedItemStatus {
@@ -82,6 +105,11 @@ enum AssignedItemStatus {
 }
 
 type Attendee {
+  """
+  Active (not-undone) check-in for this attendee, or null. Requires checkin.view;
+  resolves null for viewers without it.
+  """
+  activeCheckIn: CheckIn
   assignedItems: [AssignedItem!]!
   createdAt: DateTime!
   customFieldValues: [AttendeeCustomFieldValue!]!
@@ -102,6 +130,13 @@ type Attendee {
   eventDates: [EventDate!]!
   guestlist: Guestlist!
   id: ID!
+
+  """
+  Derived lifecycle stage (see AttendeeLifecycleStage). Reflects only the signals
+  the viewer may see: check-in state requires checkin.view, issued state requires
+  item read.
+  """
+  lifecycleStage: AttendeeLifecycleStage!
   name: String!
   relatedAttendees: [RelatedAttendee!]!
   remarks: [AttendeeRemark!]!
@@ -131,6 +166,20 @@ input AttendeeCustomFieldValueInput {
 type AttendeeEdge {
   cursor: String!
   node: Attendee!
+}
+
+"""
+Derived attendee lifecycle stage (0035), computed server-side from status +
+active check-in + the per-item issued tally so clients never re-implement
+precedence: DECLINED > PENDING > CHECKED_IN > ISSUED (all issuable issued) >
+APPROVED. Never a stored status.
+"""
+enum AttendeeLifecycleStage {
+  APPROVED
+  CHECKED_IN
+  DECLINED
+  ISSUED
+  PENDING
 }
 
 type AttendeeRemark {
@@ -205,6 +254,20 @@ type CancelEmailChangePayload {
 input ChangePasswordInput {
   currentPassword: String!
   newPassword: String!
+}
+
+"""A check-in record (0035). Active while it has not been undone."""
+type CheckIn {
+  checkedInAt: DateTime!
+
+  """
+  The user who performed the check-in, when the actor was a user; else null.
+  """
+  checkedInBy: User
+
+  """The event date selected at check-in, if any."""
+  eventDate: EventDate
+  id: ID!
 }
 
 type CheckoutSessionPayload {

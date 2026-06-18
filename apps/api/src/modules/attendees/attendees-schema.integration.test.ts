@@ -73,27 +73,35 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
   it("the attendee SDL exposes no briefing/token output field", () => {
     const sdl = readSchema("attendee.schema.graphql");
     expect(sdl).toMatch(/type Attendee /);
-    expect(sdl.toLowerCase()).not.toContain("briefing");
+    // No briefing token / code / open-tracking / download-file output field. The
+    // BRIEFING_PAGE_DOWNLOAD issue-source enum value (0035, forward-compat,
+    // written by no path here) is the only permitted "briefing" mention.
+    expect(sdl).not.toMatch(
+      /briefingToken|briefingHash|briefingLastOpened|briefingOpenCount|briefingCode|downloadFile/i,
+    );
     expect(sdl.toLowerCase()).not.toContain("token");
     // Internal delete/order markers are not exposed either.
     expect(sdl).not.toContain("deletedAt");
     expect(sdl.toLowerCase()).not.toContain("orderid");
   });
 
-  it("the AssignedItem SDL type exposes status but no issuing/download fields", () => {
+  it("the AssignedItem SDL type exposes 0035 issuing fields but no download/order-request fields", () => {
     const sdl = readSchema("attendee.schema.graphql");
     const assignedItemBlock =
       sdl.slice(sdl.indexOf("type AssignedItem")).split("}")[0] ?? "";
     expect(assignedItemBlock).toContain("status");
-    // The approval lifecycle is carried by `status` + the approve/decline/
-    // revoke/restore mutations — the type itself still exposes no issuing,
-    // download, or order-request fields (those remain out of scope).
-    for (const forbidden of ["issued", "issue", "download", "request"]) {
+    // Issuing read fields are live as of 0035.
+    expect(assignedItemBlock).toContain("issuedAt");
+    expect(assignedItemBlock).toContain("issueSource");
+    expect(assignedItemBlock).toContain("issuedBy");
+    // Download (Briefing) and the order-request flow remain out of scope.
+    for (const forbidden of ["download", "request"]) {
       expect(assignedItemBlock.toLowerCase(), forbidden).not.toContain(
         forbidden,
       );
     }
-    // Approval-lifecycle mutations exist; issuing and order-request do not.
+    // Approval-lifecycle mutations exist; the order-request flow does not. The
+    // issuing mutations are asserted positively once they ship (mutation commit).
     expect(sdl).toMatch(
       /approveAssignedItems|declineAssignedItems|revokeAssignedItems|restoreAssignedItems/,
     );
