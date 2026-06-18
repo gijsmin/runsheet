@@ -161,6 +161,20 @@ describeWithTestApp("attendee event dates (spec 0036)", (getTestApp) => {
     ]);
   });
 
+  it("blocks emptying a multi-date attendee's dates (last-date removal)", async () => {
+    const created = await createVipAttendee({
+      eventDateIds: [day1(), day2()],
+    });
+    const attendeeId = created.data?.createAttendee.id ?? "";
+
+    // The UI prevents this client-side (minSelected=1); the resolver is the
+    // backstop — an empty set on a multi-date event is rejected on update too.
+    expectGraphQLErrorCode(
+      await updateAttendee(attendeeId, { eventDateIds: [] }),
+      "INVALID_INPUT",
+    );
+  });
+
   it("blocks removing a date that still has an assigned item pinned to it", async () => {
     const created = await createVipAttendee({
       eventDateIds: [day1(), day2()],
