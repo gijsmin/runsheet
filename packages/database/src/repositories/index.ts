@@ -36,6 +36,10 @@ import {
   createBillingActionOutboxRepository,
 } from "./billing-action-outbox.repo";
 import {
+  type CheckInsRepository,
+  createCheckInsRepository,
+} from "./check-ins.repo";
+import {
   type CustomFieldsRepository,
   createCustomFieldsRepository,
 } from "./custom-fields.repo";
@@ -144,6 +148,7 @@ export type Repositories = {
   authIdentities: AuthIdentitiesRepository;
   authSessions: AuthSessionsRepository;
   billingActionOutbox: BillingActionOutboxRepository;
+  checkIns: CheckInsRepository;
   domainEvents: DomainEventsRepository;
   emailChangeRequests: EmailChangeRequestsRepository;
   emailPreferences: EmailPreferencesRepository;
@@ -188,6 +193,7 @@ export const createRepositories = (db: DbClient): Repositories => ({
   authIdentities: createAuthIdentitiesRepository(db),
   authSessions: createAuthSessionsRepository(db),
   billingActionOutbox: createBillingActionOutboxRepository(db),
+  checkIns: createCheckInsRepository(db),
   domainEvents: createDomainEventsRepository(db),
   emailChangeRequests: createEmailChangeRequestsRepository(db),
   emailPreferences: createEmailPreferencesRepository(db),
@@ -228,6 +234,10 @@ export {
   encodeWorkspaceActivityCursor,
 } from "./activity-log/workspace-feed";
 export type { CreateAssignedItemInput } from "./assigned-items.repo";
+export type {
+  CreateCheckInInput,
+  UndoCheckInInput,
+} from "./check-ins.repo";
 export type { UpsertAttendeeCustomFieldValueInput } from "./attendee-custom-field-values.repo";
 export type {
   CreateAttendeeDateInput,

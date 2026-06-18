@@ -15,6 +15,13 @@
       "when": 1781769470847,
       "tag": "0001_exotic_masked_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1781786396979,
+      "tag": "0002_careful_odin",
+      "breakpoints": true
     }
   ]
 }

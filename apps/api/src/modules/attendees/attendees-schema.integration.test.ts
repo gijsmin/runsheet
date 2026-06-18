@@ -10,10 +10,10 @@ import { seedSystemData } from "@/modules/seed-data/system";
  * Negative schema guarantees (spec 0029 §Non-Goals / §Token Handling; Task 15):
  * - the `attendees` table has NO `briefing_token_hash` column and no briefing /
  *   order-linkage columns (those belong to future Briefing / Orders specs);
- * - the `assigned_items` table exposes only the foundation columns (no issuing /
- *   download / order columns);
- * - the GraphQL SDL exposes no briefing/token output field and the AssignedItem
- *   type has no request/approve/decline/revoke/issue lifecycle surface.
+ * - the `assigned_items` table carries the 0035 issuing columns but still no
+ *   download / order columns (those belong to future Briefing / Orders specs);
+ * - the GraphQL SDL exposes no briefing/token output field, and the AssignedItem
+ *   type carries no order-request surface (the request flow stays out of scope).
  */
 
 const SCHEMA_DIR = path.resolve(__dirname, "../../../schema");
@@ -52,17 +52,20 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     }
   });
 
-  it("assigned_items table exposes only foundation columns (no issuing/download/order)", async () => {
+  it("assigned_items table carries the 0035 issuing columns but no download/order columns", async () => {
     const columns = await columnsOf("assigned_items");
     expect(columns.has("status")).toBe(true); // sanity
-    for (const forbidden of [
+    // Issuing columns are live as of 0035.
+    for (const present of [
       "issued_at",
       "issued_by_actor_type",
       "issued_by_actor_id",
       "issue_source",
-      "download_file_id",
-      "order_id",
     ]) {
+      expect(columns.has(present), present).toBe(true);
+    }
+    // Download (Briefing) and order (0032) linkage remain out of scope.
+    for (const forbidden of ["download_file_id", "order_id"]) {
       expect(columns.has(forbidden), forbidden).toBe(false);
     }
   });

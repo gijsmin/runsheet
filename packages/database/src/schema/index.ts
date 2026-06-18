@@ -7,6 +7,8 @@ export {
   type AssignedItem,
   assignedItemStatusEnum,
   assignedItems,
+  issueSourceEnum,
+  issuedByActorTypeEnum,
   type NewAssignedItem,
 } from "./assigned-items";
 export {
@@ -48,6 +50,11 @@ export {
   billingActionOutbox,
   type NewBillingActionOutbox,
 } from "./billing-action-outbox";
+export {
+  type CheckIn,
+  checkIns,
+  type NewCheckIn,
+} from "./check-ins";
 export {
   type CustomField,
   type CustomFieldDefaultValue,

@@ -3,6 +3,12 @@ export {
   activityActorTypeValues,
 } from "./activity";
 export {
+  type IssueSource,
+  type IssuedByActorType,
+  issueSourceValues,
+  issuedByActorTypeValues,
+} from "./assigned-items";
+export {
   type AssignedItemStatus,
   type AttendeeSource,
   type AttendeeStatus,

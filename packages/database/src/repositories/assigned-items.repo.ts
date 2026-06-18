@@ -1,5 +1,9 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import type { AssignedItemStatus } from "../enums";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import type {
+  AssignedItemStatus,
+  IssueSource,
+  IssuedByActorType,
+} from "../enums";
 import { throwRepoInvariant } from "../errors";
 import {
   type AssignedItem,
@@ -108,6 +112,71 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .where(
         and(
           inArray(assignedItems.id, [...args.ids]),
+          isNull(assignedItems.deletedAt),
+        ),
+      )
+      .returning();
+  },
+
+  /**
+   * Issues a batch of assigned items (0035). Writes `issued_*` only on rows that
+   * are eligible at the DB level — approved, not yet issued, not soft-deleted —
+   * so an already-issued or ineligible row is silently skipped (a race backstop;
+   * the resolver pre-filters and reports skip counts). Returns the rows issued.
+   */
+  issueByIds: (args: {
+    ids: readonly string[];
+    issuedByActorType: IssuedByActorType;
+    issuedByActorId: string | null;
+    issueSource: IssueSource;
+    issuedAt?: Date;
+  }): Promise<AssignedItem[]> => {
+    if (args.ids.length === 0) return Promise.resolve([]);
+    const now = args.issuedAt ?? new Date();
+    return db
+      .update(assignedItems)
+      .set({
+        issuedAt: now,
+        issuedByActorType: args.issuedByActorType,
+        issuedByActorId: args.issuedByActorId,
+        issueSource: args.issueSource,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          inArray(assignedItems.id, [...args.ids]),
+          eq(assignedItems.status, "approved"),
+          isNull(assignedItems.issuedAt),
+          isNull(assignedItems.deletedAt),
+        ),
+      )
+      .returning();
+  },
+
+  /**
+   * Reverses issuing on a batch (0035): clears `issued_at`/`issued_by_*`/
+   * `issue_source` back to NULL on rows that are currently issued and not
+   * soft-deleted. Never deletes the row and never touches `check_ins`. Returns
+   * the rows reverted.
+   */
+  undoIssueByIds: (args: {
+    ids: readonly string[];
+    updatedAt?: Date;
+  }): Promise<AssignedItem[]> => {
+    if (args.ids.length === 0) return Promise.resolve([]);
+    return db
+      .update(assignedItems)
+      .set({
+        issuedAt: null,
+        issuedByActorType: null,
+        issuedByActorId: null,
+        issueSource: null,
+        updatedAt: args.updatedAt ?? new Date(),
+      })
+      .where(
+        and(
+          inArray(assignedItems.id, [...args.ids]),
+          isNotNull(assignedItems.issuedAt),
           isNull(assignedItems.deletedAt),
         ),
       )
