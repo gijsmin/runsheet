@@ -12,7 +12,6 @@ import {
   MailIcon,
   MenuIcon,
   MoreHorizontalIcon,
-  PlusIcon,
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -328,10 +327,6 @@ export const AttendeeDetailHeader = ({
             </Button>
           </>
         )}
-        <Button variant="outline" size="sm">
-          <PlusIcon className="size-3.5 text-text-3" aria-hidden="true" />
-          {t("attendees.items.assignItem")}
-        </Button>
         <Button
           variant="outline"
           size="icon-sm"
