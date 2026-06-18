@@ -49,6 +49,29 @@ describe("buildCreateEventPayload", () => {
     expect(payload.items?.[0]?.quantityLimit).toBe(100);
   });
 
+  it("maps a guestlist subset to the exact positional indices in selection order", () => {
+    const payload = buildCreateEventPayload(
+      buildCreateEventFormState({
+        name: "Event",
+        dates: [buildDateRow()],
+        guestlists: [
+          buildGuestlistRow({ id: "guest-a", name: "Guests" }),
+          buildGuestlistRow({ id: "guest-b", name: "Crew" }),
+          buildGuestlistRow({ id: "guest-c", name: "VIP" }),
+        ],
+        items: [
+          buildItemRow({
+            appliesToMode: "NOT_DATE_SPECIFIC",
+            dateRowIds: [],
+            guestlistRowIds: ["guest-c", "guest-a"],
+          }),
+        ],
+      }),
+    );
+
+    expect(payload.items?.[0]?.guestlistIndices).toEqual([2, 0]);
+  });
+
   it("omits guestlistIndices for all guestlists and omits items when empty", () => {
     const withoutItems = buildCreateEventPayload(
       buildCreateEventFormState({

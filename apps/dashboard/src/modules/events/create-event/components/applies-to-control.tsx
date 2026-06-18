@@ -6,6 +6,7 @@ import {
 } from "@runsheet/ui/components/ui/popover";
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { toggleDateTargeting } from "../lib/item-row-targeting";
 import type { CreateEventDateRow, CreateEventItemRow } from "../types";
 
 type AppliesToControlProps = {
@@ -37,16 +38,7 @@ export const AppliesToControl = ({
         .join(", ")
     : t("events.create.items.appliesTo.notDateSpecific");
 
-  const toggle = (id: string) => {
-    const nextIds = dateRowIds.includes(id)
-      ? dateRowIds.filter((existing) => existing !== id)
-      : [...dateRowIds, id];
-    onChange({
-      dateRowIds: nextIds,
-      appliesToMode:
-        nextIds.length > 0 ? "SPECIFIC_DATES" : "NOT_DATE_SPECIFIC",
-    });
-  };
+  const toggle = (id: string) => onChange(toggleDateTargeting(dateRowIds, id));
 
   return (
     <Popover>

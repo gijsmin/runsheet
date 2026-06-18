@@ -448,6 +448,27 @@ describeWithTestApp("event resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(duplicateGuestlistIndex, "INVALID_INPUT");
+
+    const outOfRangeGuestlistIndex = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_EVENT,
+      variables: {
+        workspaceId: wsId,
+        input: buildCreateEventInput({
+          slug: "out-of-range-guestlist-index",
+          items: [
+            {
+              name: "Ticket",
+              category: "ACCESS",
+              appliesToMode: "NOT_DATE_SPECIFIC",
+              guestlistIndices: [1],
+            },
+          ],
+        }),
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(outOfRangeGuestlistIndex, "INVALID_INPUT");
   });
 
   it("createEvent writes no item date rows for not-date-specific items and no guestlist rows for all-guestlist items", async () => {

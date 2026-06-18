@@ -95,6 +95,7 @@ export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
         />
         <EventCreateItemsSection
           dates={form.dates}
+          guestlists={form.guestlists}
           rows={form.items}
           onChange={(items) => patch({ items })}
         />

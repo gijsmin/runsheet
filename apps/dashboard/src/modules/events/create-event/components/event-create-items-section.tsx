@@ -2,13 +2,18 @@ import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { CopyIcon, TicketIcon } from "lucide-react";
 import { ChipButton } from "@/modules/events/components/chip-button";
 import { QuickAddTray } from "@/modules/events/components/quick-add-tray";
-import type { CreateEventDateRow, CreateEventItemRow } from "../types";
+import type {
+  CreateEventDateRow,
+  CreateEventGuestlistRow,
+  CreateEventItemRow,
+} from "../types";
 import { EventCreateItemRow } from "./event-create-item-row";
 import { SectionPill } from "./section-pill";
 import { SectionPlaceholderRow } from "./section-placeholder-row";
 
 type EventCreateItemsSectionProps = {
   dates: CreateEventDateRow[];
+  guestlists: CreateEventGuestlistRow[];
   rows: CreateEventItemRow[];
   onChange: (rows: CreateEventItemRow[]) => void;
 };
@@ -59,6 +64,7 @@ const makeId = (): string =>
 
 export const EventCreateItemsSection = ({
   dates,
+  guestlists,
   rows,
   onChange,
 }: EventCreateItemsSectionProps) => {
@@ -96,6 +102,7 @@ export const EventCreateItemsSection = ({
               key={row.id}
               row={row}
               dates={dates}
+              guestlists={guestlists}
               onChange={(patch) => updateRow(row.id, patch)}
               onDuplicate={() => onChange([...rows, { ...row, id: makeId() }])}
               onRemove={() =>

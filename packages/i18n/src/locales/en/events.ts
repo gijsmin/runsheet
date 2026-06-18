@@ -186,6 +186,7 @@ export const events = {
         nameAriaLabel: "Item name",
         iconAriaLabel: "Customize item icon",
         categoryAriaLabel: "Item category",
+        guestlistsAriaLabel: "Guestlist targeting",
         duplicateAriaLabel: "Duplicate item",
         removeAriaLabel: "Remove item",
       },
@@ -202,6 +203,10 @@ export const events = {
         notDateSpecific: "Not date-specific",
         pickDates: "Pick dates…",
         addDateFirst: "Add a date first.",
+      },
+      guestlists: {
+        allGuestlists: "All guestlists",
+        addGuestlistFirst: "Add a guestlist first.",
       },
     },
   },
