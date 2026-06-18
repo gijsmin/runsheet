@@ -27,7 +27,7 @@
 | WP-16 | create-event guestlist targeting | **Verified** | 2026-06-18 | per-item `GuestlistTargetControl` (popover multi-select; empty = all guestlists) writes `row.guestlistRowIds`; guestlists threaded page→section→row; pure `item-row-targeting` toggle helper (unit-tested) shared with `AppliesToControl`. Payload builder + backend validation/writes already supported it (no change needed); coverage hardened (exact-subset/order unit + out-of-range guestlist-index integration) |
 | WP-17 | Remarks rename + same-day timestamp | **Verified** | 2026-06-18 | full dashboard `notes→remarks` rename (view-model ids, URL segment w/ `notes` alias, hook, helpers, permission const names) + backend sweep (`note_id→remark_id`, JSDoc, mutation locals); same-day timestamp tz already wired; `createdByTitle`-null-when-author-removed test added |
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
-| WP-19 | 0035 check-in / issuing backend | **Partial** | 2026-06-18 | C1: `check_ins` table + `issue_source`/`issued_by_actor_type` enums + `assigned_items` issuing cols (migration `0002`); repo writes + tests + flipped DB-column guarantee. C2: `checkin.view/perform/undo` + `item.issue` keys + seeded roles + operational list; 4 activity types + wrappers; flipped activity-types + operational-keys tests. Dashboard role-editor allowlist deferred to WP-28 (not required by typegen/tests). C3: `CheckIn` type + `Attendee.activeCheckIn` (checkin.view-gated loader) + derived `Attendee.lifecycleStage` + `AssignedItem.issuedAt/issueSource/issuedBy`; codegen (`CheckIn`→`CheckInParent` mapper); lifecycle-precedence unit + read-surface integration; flipped AssignedItem-SDL guarantee + narrowed the briefing-token guarantee (BRIEFING_PAGE_DOWNLOAD enum is forward-compat); fixed `checkin_staff` per-field perm test (item.view lockstep from C2). C4: 6 mutations (`checkInAttendee`/`undoAttendeeCheckIn`, `issueAssignedItem(s)`/`undoIssueAssignedItem(s)`) — one-active CONFLICT (attendee row lock + partial-unique-index backstop mapped to CONFLICT), Pending/Declined rejection, same-event date boundary, grouped-skip, undo clears `issued_*`, orthogonality both directions, archived rejection, per-mutation permission, workspace isolation, activity + denylist; flipped the AssignedItem-SDL mutation guarantee. Final full-verification commit (C5) pending |
+| WP-19 | 0035 check-in / issuing backend | **Verified** | 2026-06-18 | C1: `check_ins` table + `issue_source`/`issued_by_actor_type` enums + `assigned_items` issuing cols (migration `0002`); repo writes + tests + flipped DB-column guarantee. C2: `checkin.view/perform/undo` + `item.issue` keys + seeded roles + operational list; 4 activity types + wrappers; flipped activity-types + operational-keys tests. Dashboard role-editor allowlist deferred to WP-28 (not required by typegen/tests). C3: `CheckIn` type + `Attendee.activeCheckIn` (checkin.view-gated loader) + derived `Attendee.lifecycleStage` + `AssignedItem.issuedAt/issueSource/issuedBy`; codegen (`CheckIn`→`CheckInParent` mapper); lifecycle-precedence unit + read-surface integration; flipped AssignedItem-SDL guarantee + narrowed the briefing-token guarantee (BRIEFING_PAGE_DOWNLOAD enum is forward-compat); fixed `checkin_staff` per-field perm test (item.view lockstep from C2). C4: 6 mutations (`checkInAttendee`/`undoAttendeeCheckIn`, `issueAssignedItem(s)`/`undoIssueAssignedItem(s)`) — one-active CONFLICT (attendee row lock + partial-unique-index backstop mapped to CONFLICT), Pending/Declined rejection, same-event date boundary, grouped-skip, undo clears `issued_*`, orthogonality both directions, archived rejection, per-mutation permission, workspace isolation, activity + denylist; flipped the AssignedItem-SDL mutation guarantee. Verified: typecheck 17/17, lint 16/16, source-boundaries (1583), api unit 561 + integration 639, validation 178, database unit 20 + integration 83, no codegen drift. Detailed section below. WP-28 frontend now unblocked |
 | WP-20 | Error-code mapping refactor | Not started | 2026-06-17 | — |
 | WP-21 | Dead-code cleanup sweep | Not started | 2026-06-17 | — |
 | WP-22 | Test-coverage uplift | **Partial** | 2026-06-18 | 0018 OAuth subset done (start/callback HTTP + oauth-states consume-once); broad uplift remains Not started |
@@ -36,9 +36,96 @@
 | WP-25 | External order portal (0033) | **Held** | 2026-06-17 | blocked by WP-24 |
 | WP-26 | Event templates (0031) | **Deferred** | 2026-06-17 | owner decision; forward-seam stays inert |
 | WP-27 | Dashboard CSP | Not started | 2026-06-17 | — |
-| WP-28 | 0035 check-in frontend | Not started | 2026-06-17 | blocked by WP-17, WP-19 |
+| WP-28 | 0035 check-in frontend | Not started | 2026-06-18 | **unblocked** — WP-17 + WP-19 both Verified; frontend (item-issuing UI + read-only lifecycle badge) not started. Picks up the deferred dashboard role-editor allowlist + activity-display copy for the new keys/types |
 
 ## Completed packages
+
+### WP-19 — 0035 check-in & item-issuing backend (Verified)
+
+The full backend slice for spec 0035, shipped backend/API-only (no 0035 frontend
+— that is WP-28). Four `feat(checkin)` commits + this docs commit.
+
+- **Persistence (C1, commit `26bbc83`):** new `check_ins` table — `id`,
+  `workspace_id`, `event_id`(cascade), `event_date_id`(restrict, nullable),
+  `attendee_id`(cascade), `checked_in_at`, polymorphic actor columns
+  (`checked_in_by_actor_type`/`_id`, `undone_by_actor_type`/`_id`, no FK),
+  `undone_at`, timestamps; **no `deleted_at`** (undo is the only reversal).
+  Partial unique index `(attendee_id) WHERE undone_at IS NULL` (one active
+  check-in) + workspace/event/date, attendee, and event/checked-in-at indexes.
+  New `issue_source` + `issued_by_actor_type` enums; additive nullable
+  `assigned_items` issuing columns (`issued_at`, `issued_by_actor_type`,
+  `issued_by_actor_id`, `issue_source`) — **no `order_id` / `download_file_id`**.
+  Migration `0002_careful_odin.sql` (additive, no backfill; `db:check` clean).
+  `check-ins.repo` (create / find-active / undo-active / list-active batch) +
+  `assigned-items.repo` issue/undo-issue writes (eligibility-guarded).
+  - **Deliberate deviation (recorded):** check-in actor columns are polymorphic
+    (`actor_type`/`actor_id`) per the WP-19 task brief, rather than spec 0035's
+    `checked_in_by_user_id` FK prose — internally consistent with the issuing
+    actor, reusing the `issued_by_actor_type` enum (the brief authorized exactly
+    two new enums). A `user`-typed actor resolves to a user at read time.
+- **Permissions + activity (C2, commit `631c004`):** new `checkin` permission
+  category (`checkin.view/perform/undo`) + `item.issue` in `items`; all four in
+  `OPERATIONAL_EVENT_PERMISSION_KEYS`. `item.issue` gates **both** issue and
+  undo-issue (Open-Q2). Seeded roles: Event Manager + Check-in Staff get all
+  four (Check-in Staff also gains `item.view`); Event Viewer gets `checkin.view`;
+  Owner/Admin via the full catalog; Guestlist Manager + Item Assigner get none.
+  4 activity types (`checkin.performed`, `checkin.undone`,
+  `assigned_item.issued`, `assigned_item.issue_undone`) + attendee-scoped
+  wrappers; metadata is denylist-safe.
+- **Read surface (C3, commit `e3c2d7d`):** `CheckIn` type; `Attendee.activeCheckIn`
+  (active-check-in DataLoader, gated by `checkin.view`); derived
+  `Attendee.lifecycleStage` (`PENDING|APPROVED|DECLINED|ISSUED|CHECKED_IN`, pure
+  precedence helper); `AssignedItem.issuedAt/issueSource/issuedBy`. Both
+  `lifecycleStage` and `activeCheckIn` reflect only the signals the viewer may
+  see (check-in → `checkin.view`; issued tally → item read), so neither leaks
+  state. `CheckIn`→`CheckInParent` codegen mapper.
+- **Mutations (C4, commit `a1b1137`):** `checkInAttendee`, `undoAttendeeCheckIn`,
+  `issueAssignedItem(s)`, `undoIssueAssignedItem(s)` — event-scoped auth, single
+  transaction + activity. **One active check-in** enforced by an attendee row
+  lock + under-lock pre-check (named `CONFLICT`) with the partial unique index as
+  the race backstop (a concurrent insert maps to `CONFLICT` via
+  `mapUniqueViolation`, never a 500). Pending/Declined rejected; same-event date
+  boundary; undo preserves history + idempotent + never clears issued state.
+  Single-issue rejects an ineligible row; grouped issue skips ineligible
+  (deterministic oldest-first); undo-issue clears `issued_*` and never touches
+  `check_ins`; forbidden writes write nothing.
+- **Behavior-pinning tests flipped in lockstep:** `attendees-schema.integration`
+  (assigned_items DB columns + AssignedItem-SDL issuing fields/mutations now
+  asserted present; `download`/`order`/`requestItem` stay absent; the
+  briefing-token guarantee narrowed to fields since `BRIEFING_PAGE_DOWNLOAD` is a
+  forward-compat enum value), `core/activity/types.test` (drop
+  `assigned_item.issued` from deferred + positive assertion for the 4 new types),
+  `operational-event-permissions.test` (4 keys added), `permissions.constants`
+  + `roles.integration` (checkin matrix + `item.issue`), and the
+  `checkin_staff` per-field permission test (`item.view` lockstep from C2).
+- **Files:** `packages/database/src/{enums/assigned-items.ts (new), enums/index.ts,
+  schema/check-ins.ts (new), schema/assigned-items.ts, schema/index.ts,
+  repositories/check-ins.repo.ts (new), repositories/assigned-items.repo.ts,
+  repositories/index.ts}` + migration `0002`; `packages/validation/src/{attendees/check-in.ts (new),
+  attendees.ts, index.ts, operational-event-permissions.ts(+test)}`;
+  `apps/api/{codegen.ts, schema/attendee.schema.graphql, generated/*}`;
+  `apps/api/src/core/{activity/types.ts(+test), graphql/loaders/{check-ins.ts (new),index.ts,types.ts},
+  permissions/{permissions.constants.ts(+test),roles.constants.ts}}`;
+  `apps/api/src/modules/attendees/{activity.ts, fields.ts, mapper.ts, resolvers.ts,
+  helpers/{graphql-enums.ts, lifecycle-stage.ts (new,+test), issue-eligibility.ts (new,+test),
+  assigned-item-issuing.ts (new)}, mutations/{check-in-attendee,undo-attendee-check-in,
+  issue-assigned-item,issue-assigned-items,undo-issue-assigned-item,undo-issue-assigned-items}.ts (new)}`
+  + `seed-data/system/roles.integration.test.ts`; `apps/dashboard/graphql-env.d.ts` (generated).
+  Tests added: `check-ins.repo.integration`, `check-in-read-surface.integration`,
+  `mutations/{check-in,item-issuing}.integration`, `helpers/{lifecycle-stage,issue-eligibility}.test`.
+- **Commands (final sweep):** `pnpm typecheck` (17/17) · `pnpm lint` (16/16) ·
+  `pnpm check:source-boundaries` (1583) · `pnpm --filter @runsheet/api codegen:check`
+  (no drift) · api unit (561) + integration (66 files / 639) · validation unit (178) ·
+  database unit (20) + integration (15 files / 83). Disposable PG on `:55432`
+  (`TEST_DATABASE_URL`). Commits `26bbc83`, `631c004`, `e3c2d7d`, `a1b1137` (+ this
+  docs commit); pushed to `chore/refactor`.
+- **Follow-ups (WP-28, frontend):** add the 4 new keys to the dashboard
+  role-permission-editor allowlist (`scope-aware-key-filter.ts`) and the
+  activity-display label/icon/formatter for the 4 new activity types — both
+  deferred here because neither is required by backend typegen or tests, and the
+  phase is backend/API-only. `gql.tada generate-output` crashes on cleanup under
+  Node 24 (pre-existing WP-02 issue); `graphql-env.d.ts` is regenerated before the
+  crash and validated via `tsc` + `codegen:check`.
 
 ### WP-15 — v2 Settings → General redesign (Verified)
 
@@ -271,7 +358,7 @@ database has no un-backfilled legacy attendees. The integration harness
 - **WP-07 member-feed cursor:** `activity-log/member-feed.ts` uses a separate numeric (ms) cursor with the same sub-millisecond truncation class of bug; not part of 0013/WP-07 (different spec/surface). Flag for a dedicated follow-up if member-activity pagination needs µs losslessness.
 - **WP-10 over-approval guard:** deferred to WP-24 — no allocation/limit model exists in the current assigned-item path. `ASSIGNED_ITEM_INVALID_TRANSITION` has no dashboard error-map entry yet (falls back to generic; the UI only sends eligible ids) — fold the mapping into WP-20.
 - **`login.ts` timing parity** — the password-login unknown-account path has the same enumeration timing gap as the reset path. Out of scope for WP-03 (not in its file list); flag for WP-02 / a dedicated auth-timing follow-up.
-- **Migrations not git-tracked:** `packages/database/migrations/**` is untracked (clean `git status` despite the reset + regen). If migrate-based deploys are used, the `0000` baseline should be committed.
+- **Migrations git-tracked:** `packages/database/migrations/**` is git-tracked — baseline `0000_many_iron_man`, billing `0001_exotic_masked_marvel`, and the 0035 `0002_careful_odin` are committed. Generation is `pnpm db:generate` (drizzle-kit, additive); only hand-editing migration SQL via the Edit/Write tools is fenced by `.claude/settings.json`.
 
 ## Blocked / deferred packages
 
@@ -279,19 +366,18 @@ database has no un-backfilled legacy attendees. The integration harness
 - **WP-25 External portal (0033) / `apps/external`** — Held; hard-blocked by WP-24.
 - **WP-26 Event templates (0031)** — Deferred (owner decision); `briefing_template_id` stays an inert forward-seam.
 - **WP-27 Dashboard CSP** — Not started (separate follow-up task).
-- **WP-28 0035 check-in frontend** — Not started; blocked by WP-17 (rename) and WP-19 (backend).
+- **WP-28 0035 check-in frontend** — Not started; **no longer blocked** (WP-17 + WP-19 both Verified). Scope = item-issuing UI + read-only derived lifecycle badge on the 0029 attendee-detail surface; also picks up the deferred dashboard role-editor allowlist + activity-display copy for the new `checkin.*`/`item.issue` keys and the 4 new activity types.
 
 ## Next recommended package
 
-**Phase 3 core-flow completion is done:** WP-13, WP-14, WP-15, WP-16, WP-17, WP-18 are
-all **Verified** (WP-15's deferred `EventBasicsCreateForm` extraction and WP-16's
-create-event per-item guestlist targeting both landed this batch; only the WP-15 P3
-page-head aggregate save tag remains as a non-blocking follow-up). The remaining
-backend-only Phase-3 item is **WP-19 (0035 check-in / item-issuing backend)** — a large
-vertical slice (tables, six mutations, permissions, activity, one-active-check-in guard,
-plus flipping the negative-guarantee tests in lockstep). After that, **Phase 4
-maintenance**: WP-20 (error-code mapping refactor — also picks up the deferred
-`ASSIGNED_ITEM_INVALID_TRANSITION` dashboard mapping), WP-21 (dead-code sweep incl. the
-WP-01 relay decommission + dead `CreateEventFormState.slug`), WP-22 (broad test uplift),
-WP-23 (docs sweep + spec status promotion, incl. 0025/0028/0029 reconciliations).
-WP-28 (0035 frontend) stays blocked until WP-19.
+**Phase 3 is complete:** WP-13 through WP-19 are all **Verified** — WP-19 (the 0035
+check-in / item-issuing backend) landed this batch as a large vertical slice (tables,
+two enums, six mutations, permissions, activity, the one-active-check-in guard, the
+read surface, and the flipped negative-guarantee tests). **Next: Phase 4 maintenance** —
+WP-20 (error-code mapping refactor — also picks up the deferred
+`ASSIGNED_ITEM_INVALID_TRANSITION` plus the new check-in/issuing dashboard error
+mappings), WP-21 (dead-code sweep incl. the WP-01 relay decommission + dead
+`CreateEventFormState.slug`), WP-22 (broad test uplift), WP-23 (docs sweep + spec
+status promotion, incl. 0025/0028/0029 + reconciling the 0035 spec prose to the
+polymorphic check-in actor columns shipped here). **WP-28 (0035 frontend) is now
+unblocked** and can proceed when scheduled.
