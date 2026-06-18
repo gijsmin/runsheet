@@ -38,8 +38,8 @@ const ATTENDEE_RESTORE = "attendee.restore";
 const ATTENDEE_APPROVE = "attendee.approve";
 const ATTENDEE_DECLINE = "attendee.decline";
 const ATTENDEE_CHANGE_GUESTLIST = "attendee.change_guestlist";
-const ATTENDEE_NOTES_VIEW = "attendee.remarks.view";
-const ATTENDEE_NOTES_MANAGE = "attendee.remarks.manage";
+const ATTENDEE_REMARKS_VIEW = "attendee.remarks.view";
+const ATTENDEE_REMARKS_MANAGE = "attendee.remarks.manage";
 const ATTENDEE_RELATED_VIEW = "attendee.related.view";
 const ATTENDEE_RELATED_MANAGE = "attendee.related.manage";
 const ATTENDEE_ACTIVITY_VIEW = "attendee.activity.view";
@@ -207,11 +207,11 @@ export const canChangeAttendeeGuestlist = (
 
 export const canViewAttendeeRemarks = (
   permissionKeys: readonly string[],
-): boolean => permissionKeys.includes(ATTENDEE_NOTES_VIEW);
+): boolean => permissionKeys.includes(ATTENDEE_REMARKS_VIEW);
 
 export const canManageAttendeeRemarks = (
   permissionKeys: readonly string[],
-): boolean => permissionKeys.includes(ATTENDEE_NOTES_MANAGE);
+): boolean => permissionKeys.includes(ATTENDEE_REMARKS_MANAGE);
 
 export const canViewRelated = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ATTENDEE_RELATED_VIEW);

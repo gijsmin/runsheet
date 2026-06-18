@@ -37,7 +37,7 @@ export type AttendeeDetailRelatedEditing = {
  * clear its draft or leave edit mode only when the change persisted. `busy` is
  * the shared in-flight flag (create/update/delete share one runner).
  */
-export type AttendeeDetailNotesEditing = {
+export type AttendeeDetailRemarksEditing = {
   canCreate: boolean;
   /** `attendee.remarks.manage` — reveals each card's edit/delete affordance. */
   canManage: boolean;

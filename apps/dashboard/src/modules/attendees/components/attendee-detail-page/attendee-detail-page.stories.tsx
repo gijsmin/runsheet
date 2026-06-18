@@ -16,11 +16,11 @@ import {
 } from "./attendee-detail-page";
 import { ATTENDEE_DETAIL_SAMPLE } from "./attendee-detail-page-sample-data";
 
-/** Sample with no items / notes / related — exercises the empty-state cards. */
+/** Sample with no items / remarks / related — exercises the empty-state cards. */
 const EMPTY_SECTIONS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
   assignedItems: [],
-  notes: [],
+  remarks: [],
   related: [],
 };
 
@@ -545,7 +545,7 @@ const MOCK_ITEM_EDITING = {
 // Six internal remarks (> the overview cap of 5) → exercises "View all remarks".
 const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
-  notes: Array.from({ length: 6 }, (_, i) => ({
+  remarks: Array.from({ length: 6 }, (_, i) => ({
     id: `note-${i + 1}`,
     author: "Jonas Marik",
     initials: "JM",
@@ -563,7 +563,7 @@ const MANY_NOTES_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
 // (mirrors the expected-design reference).
 const REMARKS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ...ATTENDEE_DETAIL_SAMPLE,
-  notes: [
+  remarks: [
     {
       id: "remark-ana",
       author: "Ana Reyes",
@@ -600,17 +600,17 @@ const REMARKS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
 
 // No-op create+edit+delete context (Remarks tab) — exercises the composer and
 // per-card manage affordances without a live API.
-const MOCK_NOTES_EDITING = {
+const MOCK_REMARKS_EDITING = {
   canCreate: true,
   canManage: true,
   busy: false,
   onCreate: async () => true,
   onUpdate: async () => true,
   onDelete: async () => true,
-} satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
+} satisfies NonNullable<AttendeeDetailPageProps["remarksEditing"]>;
 
 /** Fresh create+edit+delete context with spies for interaction assertions. */
-const makeNotesEditing = () =>
+const makeRemarksEditing = () =>
   ({
     canCreate: true,
     canManage: true,
@@ -618,7 +618,7 @@ const makeNotesEditing = () =>
     onCreate: fn(async () => true),
     onUpdate: fn(async () => true),
     onDelete: fn(async () => true),
-  }) satisfies NonNullable<AttendeeDetailPageProps["notesEditing"]>;
+  }) satisfies NonNullable<AttendeeDetailPageProps["remarksEditing"]>;
 
 // Paginated history with more pages → Overview "View full history" + tab Load more.
 const MOCK_HISTORY_PAGING = {
@@ -1199,8 +1199,8 @@ const REMARK_PLACEHOLDER = "Add an internal remark for the access team...";
 export const RemarksTab: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: MOCK_NOTES_EDITING,
+    defaultTab: "remarks",
+    remarksEditing: MOCK_REMARKS_EDITING,
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
@@ -1233,8 +1233,8 @@ export const RemarksTab: Story = {
 export const RemarksTabMany: Story = {
   args: {
     data: MANY_NOTES_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: MOCK_NOTES_EDITING,
+    defaultTab: "remarks",
+    remarksEditing: MOCK_REMARKS_EDITING,
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
@@ -1253,7 +1253,7 @@ export const RemarksTabMany: Story = {
  * submitting calls the create handler with the trimmed body and clears the draft.
  */
 export const RemarksComposer: Story = {
-  args: { defaultTab: "notes", notesEditing: makeNotesEditing() },
+  args: { defaultTab: "remarks", remarksEditing: makeRemarksEditing() },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, args }) => {
     const addButton = canvas.getByRole("button", { name: "Add remark" });
@@ -1265,7 +1265,7 @@ export const RemarksComposer: Story = {
     await expect(addButton).toBeEnabled();
     await userEvent.click(addButton);
     await waitFor(async () => {
-      await expect(args.notesEditing?.onCreate).toHaveBeenCalledWith(
+      await expect(args.remarksEditing?.onCreate).toHaveBeenCalledWith(
         "Gate code is 4471 for the North dock.",
       );
     });
@@ -1279,8 +1279,8 @@ export const RemarksComposer: Story = {
 export const RemarksEdit: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: makeNotesEditing(),
+    defaultTab: "remarks",
+    remarksEditing: makeRemarksEditing(),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, args }) => {
@@ -1294,7 +1294,7 @@ export const RemarksEdit: Story = {
     await userEvent.type(editor, "Updated: vegetarian, no nuts, no dairy.");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(async () => {
-      await expect(args.notesEditing?.onUpdate).toHaveBeenCalled();
+      await expect(args.remarksEditing?.onUpdate).toHaveBeenCalled();
     });
   },
 };
@@ -1303,8 +1303,8 @@ export const RemarksEdit: Story = {
 export const RemarksDelete: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: makeNotesEditing(),
+    defaultTab: "remarks",
+    remarksEditing: makeRemarksEditing(),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas, args }) => {
@@ -1319,7 +1319,7 @@ export const RemarksDelete: Story = {
       await screen.findByRole("button", { name: "Delete remark" }),
     );
     await waitFor(async () => {
-      await expect(args.notesEditing?.onDelete).toHaveBeenCalled();
+      await expect(args.remarksEditing?.onDelete).toHaveBeenCalled();
     });
   },
 };
@@ -1328,8 +1328,8 @@ export const RemarksDelete: Story = {
 export const RemarksTabMobile: Story = {
   args: {
     data: REMARKS_SAMPLE,
-    defaultTab: "notes",
-    notesEditing: MOCK_NOTES_EDITING,
+    defaultTab: "remarks",
+    remarksEditing: MOCK_REMARKS_EDITING,
   },
   parameters: MOBILE_VIEWPORT_PARAMETERS,
   play: async ({ canvas }) => {
@@ -1533,7 +1533,7 @@ export const EmptyHistory: Story = {
 
 /** Remarks tab, read-only with no remarks — the muted "No remarks" card shows. */
 export const EmptyRemarksTab: Story = {
-  args: { data: EMPTY_SECTIONS_SAMPLE, defaultTab: "notes" },
+  args: { data: EMPTY_SECTIONS_SAMPLE, defaultTab: "remarks" },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No remarks")).toBeVisible();

@@ -14,7 +14,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { isValidRemarkBody } from "@/modules/attendees/lib/attendee-remark-form";
-import type { Note } from "./attendee-detail-view-model";
+import type { Remark } from "./attendee-detail-view-model";
 
 /**
  * Per-card edit/delete capability injected by the Remarks tab (absent in the
@@ -34,14 +34,14 @@ export type RemarkCardEditing = {
  * right-aligned timestamp with an optional "Edited" pill, and the body with a
  * 3-line "Show more" clamp. Managers reveal an edit affordance on hover/focus;
  * editing swaps in a textarea with an inline Delete (confirmed) + Cancel + Save
- * footer. Presentational — all data is the `Note` view model, all actions are
+ * footer. Presentational — all data is the `Remark` view model, all actions are
  * injected.
  */
 export const AttendeeRemarkCard = ({
   remark,
   editing,
 }: {
-  remark: Note;
+  remark: Remark;
   editing?: RemarkCardEditing | undefined;
 }) => {
   const t = useTranslation();

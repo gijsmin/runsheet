@@ -190,9 +190,9 @@ export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
       meta: ["Mainstage Crew", "Production"],
     },
   ],
-  notes: [
+  remarks: [
     {
-      id: "note-1",
+      id: "remark-1",
       author: "Jonas Marik",
       initials: "JM",
       when: "Mar 13, 10:58",

@@ -165,8 +165,8 @@ export const recordAttendeeRemarkAdded = (
   recordAttendeeActivity(repos, {
     ...args,
     type: "attendee.remark_added",
-    // Note body is free-text and is never recorded; only the note id.
-    metadata: { note_id: args.remarkId },
+    // Remark body is free-text and is never recorded; only the remark id.
+    metadata: { remark_id: args.remarkId },
   });
 
 export const recordAttendeeRemarkUpdated = (
@@ -176,7 +176,7 @@ export const recordAttendeeRemarkUpdated = (
   recordAttendeeActivity(repos, {
     ...args,
     type: "attendee.remark_updated",
-    metadata: { note_id: args.remarkId },
+    metadata: { remark_id: args.remarkId },
   });
 
 export const recordRelatedAttendeeAdded = (

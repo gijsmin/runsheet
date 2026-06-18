@@ -19,7 +19,7 @@ export type AttendeeRemarksRepository = ReturnType<
 
 /** Repository factory for the `attendee_remarks` table. */
 export const createAttendeeRemarksRepository = (db: DbClient) => ({
-  /** Inserts one attendee note row. */
+  /** Inserts one attendee remark row. */
   create: (input: CreateAttendeeRemarkInput): Promise<AttendeeRemark> =>
     db
       .insert(attendeeRemarks)
@@ -36,7 +36,7 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
         return row;
       }),
 
-  /** Finds a note by id without filtering soft-deleted rows. */
+  /** Finds a remark by id without filtering soft-deleted rows. */
   findById: (id: string): Promise<AttendeeRemark | null> =>
     db
       .select()
@@ -45,7 +45,7 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
       .limit(1)
       .then(([row]) => row ?? null),
 
-  /** Lists notes for attendees, excluding soft-deleted rows by default. */
+  /** Lists remarks for attendees, excluding soft-deleted rows by default. */
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
     includeDeleted?: boolean;
@@ -62,7 +62,7 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
       .orderBy(asc(attendeeRemarks.attendeeId), asc(attendeeRemarks.createdAt));
   },
 
-  /** Updates a note body and optional updater id. */
+  /** Updates a remark body and optional updater id. */
   update: (args: {
     id: string;
     body: string;
@@ -90,7 +90,7 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
         return row;
       }),
 
-  /** Soft-deletes a note by stamping `deletedAt` and optional updater id. */
+  /** Soft-deletes a remark by stamping `deletedAt` and optional updater id. */
   softDelete: (args: {
     id: string;
     deletedAt?: Date;

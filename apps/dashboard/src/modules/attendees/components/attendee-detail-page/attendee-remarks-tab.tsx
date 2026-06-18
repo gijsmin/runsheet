@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { LockIcon } from "lucide-react";
 import { remarkCountLabel } from "@/modules/attendees/lib/attendee-remark-count";
-import type { AttendeeDetailNotesEditing } from "./attendee-detail-actions";
+import type { AttendeeDetailRemarksEditing } from "./attendee-detail-actions";
 import { Surface } from "./attendee-detail-page-blocks";
 import type { AttendeeDetailData } from "./attendee-detail-view-model";
 import {
@@ -27,28 +27,28 @@ const InternalOnlyPill = () => {
 /**
  * The Remarks tab body: an internal-only header (title + lock pill + right-aligned
  * count), the create composer (managers only), and one card per remark — or a
- * muted "No remarks" state when empty. Route segment stays `/notes`; the UI is
- * "Remarks". Presentational: data is the `Note` view model, actions are injected
- * via `notesEditing` (absent in Storybook → read-only).
+ * muted "No remarks" state when empty. Presentational: data is the `Remark` view
+ * model, actions are injected via `remarksEditing` (absent in Storybook →
+ * read-only).
  */
 export const AttendeeRemarksTab = ({
   data,
-  notesEditing,
+  remarksEditing,
 }: {
   data: AttendeeDetailData;
-  notesEditing?: AttendeeDetailNotesEditing | undefined;
+  remarksEditing?: AttendeeDetailRemarksEditing | undefined;
 }) => {
   const t = useTranslation();
-  const remarks = data.notes;
+  const remarks = data.remarks;
   const count = remarks.length;
   const countLabel = remarkCountLabel(count);
 
-  const cardEditing: RemarkCardEditing | undefined = notesEditing?.canManage
+  const cardEditing: RemarkCardEditing | undefined = remarksEditing?.canManage
     ? {
         canManage: true,
-        busy: notesEditing.busy,
-        onUpdate: notesEditing.onUpdate,
-        onDelete: notesEditing.onDelete,
+        busy: remarksEditing.busy,
+        onUpdate: remarksEditing.onUpdate,
+        onDelete: remarksEditing.onDelete,
       }
     : undefined;
 
@@ -67,15 +67,15 @@ export const AttendeeRemarksTab = ({
         ) : null}
       </header>
 
-      {notesEditing?.canCreate ? (
+      {remarksEditing?.canCreate ? (
         <AttendeeRemarkComposer
-          busy={notesEditing.busy}
-          onCreate={notesEditing.onCreate}
+          busy={remarksEditing.busy}
+          onCreate={remarksEditing.onCreate}
         />
       ) : null}
 
       {count === 0 ? (
-        notesEditing?.canCreate ? (
+        remarksEditing?.canCreate ? (
           <p className="mt-3 px-0.5 text-text-3 text-xs">
             {t("attendees.remarks.countNone")}
           </p>
@@ -98,7 +98,7 @@ export const AttendeeRemarksTab = ({
         </div>
       )}
 
-      {notesEditing && !notesEditing.canManage ? (
+      {remarksEditing && !remarksEditing.canManage ? (
         <p className="mt-3 px-0.5 text-text-4 text-xs">
           {t("attendees.remarks.viewOnlyNote")}
         </p>

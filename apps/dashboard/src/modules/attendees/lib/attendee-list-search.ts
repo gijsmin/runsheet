@@ -9,7 +9,7 @@ export type AttendeeStatusFilter = "all" | AttendeeStatusGroup;
  * `AttendeesFilter` (status excluded from facet counts server-side); the text
  * search also feeds the display-ID lookup (spec 0029 §UI Notes). The guestlist
  * scope is NOT a search param — it is the `{guestlistSlug}` path segment, so the
- * list/detail URL stays clean (`/attendees/crew/CRW-12/notes`).
+ * list/detail URL stays clean (`/attendees/crew/CRW-12/remarks`).
  */
 export type AttendeeListSearch = {
   search: string;

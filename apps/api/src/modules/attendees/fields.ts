@@ -208,7 +208,7 @@ export const attendeeRemarkFieldResolvers: AttendeeRemarkResolvers = {
     const row = await ctx.loaders.userById.load(parent.createdByUserId);
     return row ? toUser(toAuthUser(row)) : null;
   },
-  // Author's free-text workspace-member title, resolved at read time. The note
+  // Author's free-text workspace-member title, resolved at read time. The remark
   // is already gated by `attendee.remarks.view`, so this inherits that guard.
   createdByTitle: async (parent, _args, ctx) => {
     if (!parent.createdByUserId) return null;

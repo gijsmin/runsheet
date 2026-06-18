@@ -6,20 +6,20 @@ import { requireAttendeeRemarkForMutation } from "../helpers/references";
 import { toAttendeeParent } from "../mapper";
 
 /**
- * Soft-deletes an attendee note (`attendee.remarks.manage`; sets `deleted_at`, the
- * row is preserved). The note is resolved by id first, then its owning attendee
- * runs the shared ownership/permission/editable chain.
+ * Soft-deletes an attendee remark (`attendee.remarks.manage`; sets `deleted_at`,
+ * the row is preserved). The remark is resolved by id first, then its owning
+ * attendee runs the shared ownership/permission/editable chain.
  *
  * No activity is recorded: spec 0029 §Activity Log defines only
  * `attendee.remark_added` / `attendee.remark_updated` — there is NO
- * note-deleted/removed activity type, so this mutation intentionally records
+ * remark-deleted/removed activity type, so this mutation intentionally records
  * none.
  */
 export const deleteAttendeeRemarkResolver: NonNullable<
   MutationResolvers["deleteAttendeeRemark"]
 > = async (_parent, { remarkId }, ctx) => {
   requireAuth(ctx);
-  const { attendee, event, workspaceId, note } =
+  const { attendee, event, workspaceId, remark } =
     await requireAttendeeRemarkForMutation(ctx, remarkId);
 
   await requireEventPermission(ctx, {
@@ -30,7 +30,7 @@ export const deleteAttendeeRemarkResolver: NonNullable<
   assertEventEditable(event);
 
   await ctx.repos.attendeeRemarks.softDelete({
-    id: note.id,
+    id: remark.id,
     updatedByUserId: ctx.user.id,
   });
 

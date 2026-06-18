@@ -23,8 +23,8 @@ export const AttendeeDetailOverviewPanel = ({
   data,
   expanded,
   onToggleFields,
-  onAddNote,
-  onViewAllNotes,
+  onAddRemark,
+  onViewAllRemarks,
   onViewAllHistory,
   historyTotal,
   workspaceSlug,
@@ -39,8 +39,8 @@ export const AttendeeDetailOverviewPanel = ({
   data: AttendeeDetailData;
   expanded: boolean;
   onToggleFields: () => void;
-  onAddNote: () => void;
-  onViewAllNotes: () => void;
+  onAddRemark: () => void;
+  onViewAllRemarks: () => void;
   onViewAllHistory: () => void;
   historyTotal: number;
   /** Workspace slug for the shared activity rows (links; unused while scoped). */
@@ -85,8 +85,8 @@ export const AttendeeDetailOverviewPanel = ({
       />
       <LatestRemarksSection
         data={data}
-        onAddNote={onAddNote}
-        onViewAllNotes={onViewAllNotes}
+        onAddRemark={onAddRemark}
+        onViewAllRemarks={onViewAllRemarks}
         className="max-lg:order-6"
       />
     </div>

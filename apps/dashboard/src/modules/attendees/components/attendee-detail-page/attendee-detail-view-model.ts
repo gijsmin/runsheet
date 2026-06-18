@@ -85,12 +85,10 @@ export type RelatedAttendee = {
 };
 
 /**
- * One internal remark, in view-model form. Named `Note` (and surfaced under
- * `data.notes`) for backward-compat with the `/notes` route segment + existing
- * fixtures/tests; the UI copy is "Remarks". The optional fields drive the richer
+ * One internal remark, in view-model form. The optional fields drive the richer
  * remark card and are absent from the simplest fixtures.
  */
-export type Note = {
+export type Remark = {
   /** The remark id — also the edit/delete mutation target. */
   id: string;
   author: string;
@@ -138,7 +136,7 @@ export type AttendeeDetailData = {
   assignedItemsSummary: AssignedItemsSummary;
   summary: SummaryRow[];
   related: RelatedAttendee[];
-  notes: Note[];
+  remarks: Remark[];
   /** Full activity feed (History tab). The Overview "Latest history" shows the first 5. */
   history: readonly AttendeeHistoryRow[];
 };
@@ -328,7 +326,7 @@ const mapRelated = (record: AttendeeDetailRecord): RelatedAttendee[] =>
     };
   });
 
-const mapNotes = (record: AttendeeDetailRecord, timeZone: string): Note[] =>
+const mapRemarks = (record: AttendeeDetailRecord, timeZone: string): Remark[] =>
   record.remarks.map((remark) => ({
     id: remark.id,
     author: personName(remark.createdBy),
@@ -364,7 +362,7 @@ const mapSummary = (
   record: AttendeeDetailRecord,
   timeZone: string,
   assigned: AssignedItemsSummary,
-  notesCount: number,
+  remarksCount: number,
   lastUpdatedAt: string,
   dateSummary: AttendeeDateSummary,
 ): SummaryRow[] => [
@@ -415,7 +413,7 @@ const mapSummary = (
   },
   {
     key: translate("attendees.detail.page.summaryRemarks"),
-    value: String(notesCount),
+    value: String(remarksCount),
   },
 ];
 
@@ -438,7 +436,7 @@ export const mapAttendeeDetailToViewModel = ({
   const tz = event.timezone;
   const assignedItems = mapAssignedItems(record);
   const assignedItemsSummary = summarizeAttendeeDetailItems(assignedItems);
-  const notes = mapNotes(record, tz);
+  const remarks = mapRemarks(record, tz);
   const lastUpdatedAt = pickLatestIso(record.updatedAt, latestActivityAt);
   const dateSummary = summarizeAttendeeDates(record.eventDates, event.dates);
 
@@ -469,12 +467,12 @@ export const mapAttendeeDetailToViewModel = ({
       record,
       tz,
       assignedItemsSummary,
-      notes.length,
+      remarks.length,
       lastUpdatedAt,
       dateSummary,
     ),
     related: mapRelated(record),
-    notes,
+    remarks,
     history: [],
   };
 };

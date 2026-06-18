@@ -10,7 +10,7 @@ import { useAttendeeRemarkMutations } from "@/modules/attendees/api/use-attendee
  * resolves `true` on success so the composer clears its draft and a card leaves
  * edit mode only when the change persisted.
  */
-export const useAttendeeNoteAction = ({
+export const useAttendeeRemarkAction = ({
   attendeeId,
   refetch,
 }: {
@@ -50,7 +50,7 @@ export const useAttendeeNoteAction = ({
     [refetch, t],
   );
 
-  const createNote = useCallback(
+  const createRemark = useCallback(
     (body: string): Promise<boolean> =>
       run(
         () => mutations.createAttendeeRemark(attendeeId, { body }),
@@ -60,7 +60,7 @@ export const useAttendeeNoteAction = ({
     [attendeeId, mutations, run],
   );
 
-  const updateNote = useCallback(
+  const updateRemark = useCallback(
     (remarkId: string, body: string): Promise<boolean> =>
       run(
         () => mutations.updateAttendeeRemark(remarkId, { body }),
@@ -70,7 +70,7 @@ export const useAttendeeNoteAction = ({
     [mutations, run],
   );
 
-  const deleteNote = useCallback(
+  const deleteRemark = useCallback(
     (remarkId: string): Promise<boolean> =>
       run(
         () => mutations.deleteAttendeeRemark(remarkId),
@@ -80,5 +80,5 @@ export const useAttendeeNoteAction = ({
     [mutations, run],
   );
 
-  return { busy, createNote, updateNote, deleteNote };
+  return { busy, createRemark, updateRemark, deleteRemark };
 };

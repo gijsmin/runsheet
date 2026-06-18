@@ -446,8 +446,8 @@ describe("mapAttendeeDetailToViewModel", () => {
   });
 
   it("maps remarks (author, initials, body, avatar seed) — unedited, no role", () => {
-    expect(vm.notes).toHaveLength(1);
-    expect(vm.notes[0]).toMatchObject({
+    expect(vm.remarks).toHaveLength(1);
+    expect(vm.remarks[0]).toMatchObject({
       author: "Grace Hopper",
       initials: "GH",
       body: "Bringing the full kit.",
@@ -456,7 +456,7 @@ describe("mapAttendeeDetailToViewModel", () => {
       edited: false,
     });
     // No workspace title on this remark → role omitted.
-    expect(vm.notes[0]?.role).toBeUndefined();
+    expect(vm.remarks[0]?.role).toBeUndefined();
   });
 
   it("maps a remark's role (createdByTitle) + edited flag (updatedAt ≠ createdAt)", () => {
@@ -482,7 +482,10 @@ describe("mapAttendeeDetailToViewModel", () => {
       activeFields: ACTIVE_FIELDS,
       storedById: STORED_BY_ID,
     });
-    expect(result.notes[0]).toMatchObject({ role: "Production", edited: true });
+    expect(result.remarks[0]).toMatchObject({
+      role: "Production",
+      edited: true,
+    });
   });
 
   it("groups active items into item-first parents with date allocations, excluding declined/revoked", () => {

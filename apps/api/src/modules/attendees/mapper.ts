@@ -98,7 +98,7 @@ export type AttendeeRemarkParent = {
   updatedAt: Date;
 };
 
-/** Maps an attendee note row into the attendee note GraphQL parent shape. */
+/** Maps an attendee remark row into the attendee remark GraphQL parent shape. */
 export const toAttendeeRemarkParent = (
   row: AttendeeRemark,
 ): AttendeeRemarkParent => ({

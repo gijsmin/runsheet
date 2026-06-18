@@ -9,16 +9,16 @@ import { requireAttendeeRemarkForMutation } from "../helpers/references";
 import { toAttendeeParent } from "../mapper";
 
 /**
- * Edits an attendee note body (`attendee.remarks.manage`). The note is resolved by
- * id first, then its owning attendee runs the shared ownership/permission/editable
+ * Edits an attendee remark body (`attendee.remarks.manage`). The remark is resolved
+ * by id first, then its owning attendee runs the shared ownership/permission/editable
  * chain. The body update and `attendee.remark_updated` activity commit in one
- * transaction; the body NEVER enters metadata (only the note id).
+ * transaction; the body NEVER enters metadata (only the remark id).
  */
 export const updateAttendeeRemarkResolver: NonNullable<
   MutationResolvers["updateAttendeeRemark"]
 > = async (_parent, { remarkId, input }, ctx) => {
   requireAuth(ctx);
-  const { attendee, event, workspaceId, note } =
+  const { attendee, event, workspaceId, remark } =
     await requireAttendeeRemarkForMutation(ctx, remarkId);
 
   await requireEventPermission(ctx, {
@@ -32,7 +32,7 @@ export const updateAttendeeRemarkResolver: NonNullable<
 
   await ctx.db.transaction(async ({ repos }) => {
     await repos.attendeeRemarks.update({
-      id: note.id,
+      id: remark.id,
       body: parsed.body,
       updatedByUserId: ctx.user.id,
     });
@@ -41,7 +41,7 @@ export const updateAttendeeRemarkResolver: NonNullable<
       eventId: event.id,
       actorUserId: ctx.user.id,
       attendeeId: attendee.id,
-      remarkId: note.id,
+      remarkId: remark.id,
     });
   });
 

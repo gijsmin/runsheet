@@ -32,7 +32,7 @@ const SET_VALUES = /* GraphQL */ `
  * `{ old_display_value, new_display_value }`, and custom-field changes carry a
  * structured `audit` object whose display values honor the field's
  * `activity_audit_visibility` policy. Read access redacts custom-field values
- * unless the viewer has `guestlist.custom_fields.view`. Note bodies are never
+ * unless the viewer has `guestlist.custom_fields.view`. Remark bodies are never
  * audited, and every metadata blob still passes the denylist
  * (`assertSafeActivityMetadata`).
  */
@@ -123,14 +123,14 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
         { id },
       ),
     );
-    // Note add (body must never reach metadata).
-    const noteBody = await post<{
+    // Remark add (body must never reach metadata).
+    const remarkBody = await post<{
       createAttendeeRemark: { remarks: Array<{ id: string }> };
     }>(
       /* GraphQL */ "mutation N($id: ID!, $i: CreateAttendeeRemarkInput!) { createAttendeeRemark(attendeeId: $id, input: $i) { id remarks { id } } }",
       { id, i: { body: "Top secret medical remark" } },
     );
-    expectNoGraphQLErrors(noteBody);
+    expectNoGraphQLErrors(remarkBody);
     // Move Crew -> VIP (records attendee.moved_guestlist with display ids).
     expectNoGraphQLErrors(
       await post(
@@ -168,7 +168,7 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
       // Throws if any KEY matches the metadata denylist (token/hash/secret/url/...).
       expect(() => assertSafeActivityMetadata(row.metadata)).not.toThrow();
       const values = stringValues(row.metadata).join(" ");
-      // Note bodies are never audited (no value/marker for them).
+      // Remark bodies are never audited (no value/marker for them).
       expect(values).not.toContain("top secret medical remark");
     }
 

@@ -38,7 +38,7 @@ type AttendeeDetailEditContext = {
   canApproveItems: boolean;
   /** Add / edit / remove related attendees. */
   canManageRelated: boolean;
-  /** Create attendee notes (remarks). */
+  /** Create attendee remarks. */
   canManageRemarks: boolean;
 };
 
@@ -206,7 +206,7 @@ export const useAttendeeDetailPageModel = ({
   const notFound = canView && !resolved.fetching && resolved.attendee === null;
   const error = Boolean(resolved.error || detail.error);
 
-  // Mutations on the detail surface (assign item, related, notes) also produce
+  // Mutations on the detail surface (assign item, related, remarks) also produce
   // activity, so a single refetch refreshes both the record and the feed.
   const refetch = useCallback(() => {
     detail.refetch();

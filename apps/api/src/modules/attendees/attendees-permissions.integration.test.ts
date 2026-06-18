@@ -37,7 +37,7 @@ const CREATE = /* GraphQL */ `
 const ATTENDEE = /* GraphQL */ `
   query A($id: ID!) { attendee(id: $id) { id } }
 `;
-const ATTENDEE_NOTES = /* GraphQL */ `
+const ATTENDEE_REMARKS = /* GraphQL */ `
   query AN($id: ID!) { attendee(id: $id) { id remarks { id } } }
 `;
 const ATTENDEE_RELATED = /* GraphQL */ `
@@ -221,7 +221,7 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
 
     // remarks.view / related.view / item.view / activity.view are not granted by check-in staff.
     expectGraphQLErrorCode(
-      await run(ATTENDEE_NOTES, { id: attendeeId }, viewer.auth),
+      await run(ATTENDEE_REMARKS, { id: attendeeId }, viewer.auth),
       "FORBIDDEN",
     );
     expectGraphQLErrorCode(
@@ -288,7 +288,7 @@ describeWithTestApp("attendee permissions + isolation", (getTestApp) => {
   it("lets an event-manager viewer read remarks/related/assigned-items/activity", async () => {
     const viewer = await seedAttendeeViewer(testApp, fixture, "event_manager");
     expectNoGraphQLErrors(
-      await run(ATTENDEE_NOTES, { id: attendeeId }, viewer.auth),
+      await run(ATTENDEE_REMARKS, { id: attendeeId }, viewer.auth),
     );
     expectNoGraphQLErrors(
       await run(ATTENDEE_RELATED, { id: attendeeId }, viewer.auth),

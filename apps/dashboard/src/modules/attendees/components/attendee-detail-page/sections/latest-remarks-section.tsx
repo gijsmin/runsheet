@@ -4,18 +4,18 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import {
-  hasMoreNotes,
-  latestNotes,
+  hasMoreRemarks,
+  latestRemarks,
 } from "@/modules/attendees/lib/attendee-detail-overview";
 import { BlockHeader, SecLink, Surface } from "../attendee-detail-page-blocks";
-import type { AttendeeDetailData, Note } from "../attendee-detail-view-model";
+import type { AttendeeDetailData, Remark } from "../attendee-detail-view-model";
 import { EmptyState } from "./section-empty-state";
 
 /**
  * Compact remark row for the Overview "Latest remarks" preview — lighter than the
  * full Remarks-tab card (no role line, no edit affordance, 2-line body clamp).
  */
-const RemarkRow = ({ remark }: { remark: Note }) => (
+const RemarkRow = ({ remark }: { remark: Remark }) => (
   <div className="grid grid-cols-[24px_1fr] gap-2.5 px-3.5 py-3 [&+&]:border-border-1 [&+&]:border-t">
     <SeededAvatar
       name={remark.author || "—"}
@@ -38,32 +38,32 @@ const RemarkRow = ({ remark }: { remark: Note }) => (
 
 export const LatestRemarksSection = ({
   data,
-  onAddNote,
-  onViewAllNotes,
+  onAddRemark,
+  onViewAllRemarks,
   className,
 }: {
   data: AttendeeDetailData;
-  onAddNote: () => void;
-  onViewAllNotes: () => void;
+  onAddRemark: () => void;
+  onViewAllRemarks: () => void;
   className?: string;
 }) => {
   const t = useTranslation();
-  const remarks = latestNotes(data.notes);
+  const remarks = latestRemarks(data.remarks);
   return (
     <section className={cn("w-full min-w-0", className)}>
       <BlockHeader title={t("attendees.detail.page.latestRemarksTitle")} />
-      {data.notes.length === 0 ? (
+      {data.remarks.length === 0 ? (
         <EmptyState
           label={t("attendees.remarks.countNone")}
           actionLabel={t("attendees.remarks.add")}
-          onAction={onAddNote}
+          onAction={onAddRemark}
         />
       ) : (
         <Surface>
           <Button
             type="button"
             variant="ghost"
-            onClick={onAddNote}
+            onClick={onAddRemark}
             // Button base is `border border-transparent`, so `border-border-1`
             // colours all four sides — zero the other three to keep only the
             // bottom divider (matches the DetailsSection toggle pattern).
@@ -77,8 +77,8 @@ export const LatestRemarksSection = ({
           {remarks.map((remark) => (
             <RemarkRow key={remark.id} remark={remark} />
           ))}
-          {hasMoreNotes(data.notes.length) ? (
-            <SecLink onClick={onViewAllNotes}>
+          {hasMoreRemarks(data.remarks.length) ? (
+            <SecLink onClick={onViewAllRemarks}>
               {t("attendees.detail.page.viewAllRemarks")}
             </SecLink>
           ) : null}
