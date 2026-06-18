@@ -567,6 +567,47 @@ describeWithTestApp("email change", (getTestApp) => {
     expect(failures).toBe(1);
   });
 
+  it("confirmEmailChange maps a confirm-time unique violation to EMAIL_ALREADY_IN_USE, not 500", async () => {
+    const ownerA = await seedUserWithSession("owner-a@example.com");
+    const ownerB = await seedUserWithSession("owner-b@example.com");
+    // Both pending changes target the SAME new email. Their in-tx collision
+    // guards both read before either commits, so the loser's users.email UPDATE
+    // races the unique index — the backstop must map that 23505 to a typed
+    // EMAIL_ALREADY_IN_USE rather than letting it bubble as a raw 500.
+    await insertActiveRequest({
+      userId: ownerA.userId,
+      oldEmail: ownerA.email,
+      newEmail: "shared@example.com",
+      rawToken: VALID_TOKEN,
+      rawCancelToken: VALID_CANCEL_TOKEN,
+    });
+    await insertActiveRequest({
+      userId: ownerB.userId,
+      oldEmail: ownerB.email,
+      newEmail: "shared@example.com",
+      rawToken: SECOND_VALID_TOKEN,
+      rawCancelToken: "D".repeat(24),
+    });
+
+    const confirm = (token: string) =>
+      postGraphQL<{ confirmEmailChange: { user: { id: string } } }>({
+        app: testApp.app,
+        query: CONFIRM_EMAIL_CHANGE_MUTATION,
+        variables: { token },
+      });
+
+    const results = await Promise.all([
+      confirm(VALID_TOKEN),
+      confirm(SECOND_VALID_TOKEN),
+    ]);
+    const failures = results.filter((res) => !!res.errors);
+    expect(results.filter((res) => !res.errors)).toHaveLength(1);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.errors?.[0]?.extensions?.code).toBe(
+      "EMAIL_ALREADY_IN_USE",
+    );
+  });
+
   it("after a confirmed change, the cancel link returns INVALID_INPUT", async () => {
     const owner = await seedUserWithSession("owner@example.com");
     await insertActiveRequest({

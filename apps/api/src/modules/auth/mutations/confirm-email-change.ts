@@ -1,5 +1,6 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import { env } from "@/app/config";
+import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { toUser } from "@/modules/users/mapper";
@@ -54,7 +55,7 @@ export const confirmEmailChangeResolver: NonNullable<
   }
 
   const emailOutboxIds: string[] = [];
-  const result = await ctx.db.transaction(async ({ repos }) => {
+  const resultPromise = ctx.db.transaction(async ({ repos }) => {
     const lockedUser = await repos.users.lockById(row.userId);
     if (!lockedUser) return throwInvalidLink();
 
@@ -128,6 +129,19 @@ export const confirmEmailChangeResolver: NonNullable<
     }
 
     return { user: updatedUser, sessionsRevokedCount: activeSessions.length };
+  });
+  // The in-tx findByEmail guard is not race-safe: another account can claim the
+  // new email between the read and the users/auth_identities writes. Map the
+  // resulting unique violation to EMAIL_ALREADY_IN_USE (rolling back the tx, so
+  // the request row stays unconsumed) instead of a raw 500.
+  const result = await resultPromise.catch((err: unknown) => {
+    throw (
+      mapUniqueViolation(err, {
+        code: "EMAIL_ALREADY_IN_USE",
+        message: "Email already in use",
+        path: ["token"],
+      }) ?? err
+    );
   });
 
   await publishAuthEmailSendRequests({
