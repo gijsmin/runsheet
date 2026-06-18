@@ -30,10 +30,12 @@ a follow-up change rather than missing.
   - Urql client wires bootstrap fetch + header attachment
     (`apps/dashboard/src/lib/urql-client.ts`) with
     `urql-client.test.ts`.
-- Remaining gaps: `CSRF_MODE` remains `"report-only"` by design. The
-  enforce-mode flip is still blocked — see **Closeout verification
-  (2026-05-22)** below for what was verified locally and the two concrete
-  blockers that gate the flip.
+- Remaining gaps: `CSRF_MODE` remains `"report-only"` by design. Per the
+  **WP-11 update (2026-06-18)** below, the integration-harness and
+  unsubscribe-exemption prerequisites are now cleared (plus a dashboard
+  `csrfRetryExchange` re-bootstrap/replay); the enforce-mode flip is gated only on
+  blocker 1 (the production report-only monitoring window) and coordination with the
+  dashboard-CSP task (WP-27). The 2026-05-22 closeout below predates that update.
 
 ## Closeout verification (2026-05-22)
 
