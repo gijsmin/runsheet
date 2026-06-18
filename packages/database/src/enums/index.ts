@@ -3,10 +3,10 @@ export {
   activityActorTypeValues,
 } from "./activity";
 export {
-  type IssueSource,
   type IssuedByActorType,
-  issueSourceValues,
+  type IssueSource,
   issuedByActorTypeValues,
+  issueSourceValues,
 } from "./assigned-items";
 export {
   type AssignedItemStatus,

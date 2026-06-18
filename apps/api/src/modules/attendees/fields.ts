@@ -27,8 +27,8 @@ import { toGqlAttendeeStatus } from "./helpers/graphql-enums";
 import { deriveLifecycleStage } from "./helpers/lifecycle-stage";
 import {
   toAssignedItemParent,
-  toAttendeeParent,
   toAttendeeCustomFieldValueParent,
+  toAttendeeParent,
   toAttendeeRemarkParent,
   toCheckInParent,
   toRelatedAttendeeParent,

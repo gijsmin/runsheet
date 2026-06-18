@@ -8,8 +8,8 @@ import {
 } from "drizzle-orm/pg-core";
 import {
   assignedItemStatusValues,
-  issueSourceValues,
   issuedByActorTypeValues,
+  issueSourceValues,
 } from "../enums";
 import { attendees } from "./attendees";
 import { eventDates } from "./event-dates";

@@ -14,9 +14,5 @@
     ]
   },
   "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": [
-    "storybook",
-    "playwright",
-    "ado-storybook-mcp"
-  ]
+  "enabledMcpjsonServers": ["storybook", "playwright", "ado-storybook-mcp"]
 }

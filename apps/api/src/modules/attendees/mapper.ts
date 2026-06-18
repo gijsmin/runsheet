@@ -1,8 +1,8 @@
 import type {
-  AssignedItemIssueSource as GraphQLAssignedItemIssueSource,
   AssignedItemStatus,
   AttendeeSource,
   AttendeeStatus,
+  AssignedItemIssueSource as GraphQLAssignedItemIssueSource,
 } from "@generated/resolvers";
 import type {
   AssignedItem,

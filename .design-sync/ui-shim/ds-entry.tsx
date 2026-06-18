@@ -24,6 +24,12 @@ export {
   DEFAULT_COLOR_PICKER_PALETTE,
 } from "../../packages/ui/src/components/forms/colorpicker";
 export { DatePicker } from "../../packages/ui/src/components/forms/datepicker";
+export { AppShell } from "../../packages/ui/src/components/layout/app-shell";
+export {
+  AuthCard,
+  AuthLayout,
+  BrandMark,
+} from "../../packages/ui/src/components/layout/auth-layout";
 export {
   SettingsInlineStatus,
   SettingsPanel,
@@ -37,13 +43,6 @@ export {
   SettingsPanelRowLabel,
   SettingsPanelTitle,
 } from "../../packages/ui/src/components/layout/settings-panel";
-export { AppShell } from "../../packages/ui/src/components/layout/app-shell";
-export {
-  AuthCard,
-  AuthLayout,
-  BrandMark,
-} from "../../packages/ui/src/components/layout/auth-layout";
-export { WorkspacePaneTopbar } from "../../packages/ui/src/components/layout/workspace-topbar";
 export {
   WorkspaceMain,
   WorkspacePaneBody,
@@ -51,13 +50,7 @@ export {
   WorkspaceRoot,
   WorkspaceSide,
 } from "../../packages/ui/src/components/layout/workspace";
-
-// data-table (compound export + hook)
-export {
-  DataTable,
-  useDataTable,
-} from "../../packages/ui/src/data-table/index";
-
+export { WorkspacePaneTopbar } from "../../packages/ui/src/components/layout/workspace-topbar";
 // ── shadcn primitives (the whole components/ui layer) ──
 // export * per module so every primitive + its sub-parts land on the global,
 // covering both the storied set and any sibling primitive a story composes.
@@ -91,3 +84,8 @@ export * from "../../packages/ui/src/components/ui/table";
 export * from "../../packages/ui/src/components/ui/tabs";
 export * from "../../packages/ui/src/components/ui/textarea";
 export * from "../../packages/ui/src/components/ui/tooltip";
+// data-table (compound export + hook)
+export {
+  DataTable,
+  useDataTable,
+} from "../../packages/ui/src/data-table/index";

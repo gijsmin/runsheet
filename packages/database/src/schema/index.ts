@@ -7,8 +7,8 @@ export {
   type AssignedItem,
   assignedItemStatusEnum,
   assignedItems,
-  issueSourceEnum,
   issuedByActorTypeEnum,
+  issueSourceEnum,
   type NewAssignedItem,
 } from "./assigned-items";
 export {

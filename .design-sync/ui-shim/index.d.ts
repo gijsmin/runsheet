@@ -32,6 +32,12 @@ export {
   type DatePickerRangeProps,
   type DatePickerSingleProps,
 } from "./d/components/forms/datepicker";
+export { AppShell } from "./d/components/layout/app-shell";
+export {
+  AuthCard,
+  AuthLayout,
+  BrandMark,
+} from "./d/components/layout/auth-layout";
 export {
   SettingsInlineStatus,
   SettingsPanel,
@@ -45,13 +51,6 @@ export {
   SettingsPanelRowLabel,
   SettingsPanelTitle,
 } from "./d/components/layout/settings-panel";
-export { AppShell } from "./d/components/layout/app-shell";
-export {
-  AuthCard,
-  AuthLayout,
-  BrandMark,
-} from "./d/components/layout/auth-layout";
-export { WorkspacePaneTopbar } from "./d/components/layout/workspace-topbar";
 export {
   WorkspaceMain,
   WorkspacePaneBody,
@@ -59,8 +58,7 @@ export {
   WorkspaceRoot,
   WorkspaceSide,
 } from "./d/components/layout/workspace";
-export { DataTable, useDataTable } from "./d/data-table/index";
-
+export { WorkspacePaneTopbar } from "./d/components/layout/workspace-topbar";
 // ── shadcn primitives (the whole components/ui layer) ──
 export * from "./d/components/ui/accordion";
 export * from "./d/components/ui/avatar";
@@ -92,3 +90,4 @@ export * from "./d/components/ui/table";
 export * from "./d/components/ui/tabs";
 export * from "./d/components/ui/textarea";
 export * from "./d/components/ui/tooltip";
+export { DataTable, useDataTable } from "./d/data-table/index";

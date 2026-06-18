@@ -228,10 +228,6 @@ export {
   encodeWorkspaceActivityCursor,
 } from "./activity-log/workspace-feed";
 export type { CreateAssignedItemInput } from "./assigned-items.repo";
-export type {
-  CreateCheckInInput,
-  UndoCheckInInput,
-} from "./check-ins.repo";
 export type { UpsertAttendeeCustomFieldValueInput } from "./attendee-custom-field-values.repo";
 export type {
   CreateAttendeeDateInput,
@@ -256,6 +252,10 @@ export type {
   MarkBillingActionOutboxExhaustedInput,
   MarkBillingActionOutboxFailedInput,
 } from "./billing-action-outbox.repo";
+export type {
+  CreateCheckInInput,
+  UndoCheckInInput,
+} from "./check-ins.repo";
 export type {
   CreateCustomFieldInput,
   UpdateCustomFieldInput,

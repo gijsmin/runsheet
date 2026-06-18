@@ -28,15 +28,15 @@ import {
   type AttendeeStatusLabelKey,
   getAttendeeStatusLabelKey,
 } from "@/modules/attendees/lib/attendee-detail-status";
+import type {
+  CustomFieldValueEntry,
+  FieldValue,
+} from "@/modules/attendees/lib/attendee-form-model";
 import {
   type LifecycleTone,
   lifecycleStageLabelKey,
   lifecycleStageTone,
 } from "@/modules/attendees/lib/attendee-lifecycle-stage";
-import type {
-  CustomFieldValueEntry,
-  FieldValue,
-} from "@/modules/attendees/lib/attendee-form-model";
 import { formatRemarkTimestamp } from "@/modules/attendees/lib/attendee-remark-timestamp";
 import {
   isRelationTypeKey,
