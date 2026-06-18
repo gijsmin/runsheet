@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+> **📍 Migrated to Linear — historical reference (2026-06-18).** Remaining infra work is tracked in the **[Runsheet Production Readiness](https://linear.app/runsheet/initiative/runsheet-production-readiness-4aeecf7296c4)** initiative (Infrastructure, Deployment & Launch Readiness project: RUN-578/579/580/581/582/583). **The phase table below is stale:** infra Phases 1–4 and 7 are built; only Changesets (Phase 5) and the optional Pub/Sub migration (Phase 6) remain open. See [docs/MIGRATED-TO-LINEAR.md](../../docs/MIGRATED-TO-LINEAR.md).
+
 Phased build order so the docs don't read as "implement everything at once." **Each phase is independently shippable**
 and delivers value on its own. We are at **Phase 0**.
 

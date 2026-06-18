@@ -1,5 +1,7 @@
 # 0000 — Overall Validation Summary
 
+> **📍 Migrated to Linear — historical reference (2026-06-18).** The active roadmap now lives in the **[Runsheet Production Readiness](https://linear.app/runsheet/initiative/runsheet-production-readiness-4aeecf7296c4)** initiative; this file is retained as historical reference and is no longer the source of truth. Owner decisions here are reflected in the Linear issues. The discrete "Smaller decisions (2026-06-17)" list must still be written into the owning specs (WP-23 / RUN-577) before this file is removed. See [docs/MIGRATED-TO-LINEAR.md](../../MIGRATED-TO-LINEAR.md).
+
 Cross-cutting synthesis of the per-spec validation reports in this folder. Covers all **35 specs** (0001–0036; 0003 retired). Generated 2026-06-17.
 
 Each spec was deep-validated against its task directory (where one exists) and the **actual code + tests**, then every serious finding was **adversarially re-verified** against the source before inclusion. Test commands were run for real: `pnpm typecheck`/`lint`/`source-boundaries` ✅, unit (api 532 / dashboard 1449 / worker 32) ✅, `apps/api` integration 569/569 ✅, `packages/database` integration 74/74 ✅.

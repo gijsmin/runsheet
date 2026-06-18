@@ -1,5 +1,7 @@
 # Refactor Plan Summary
 
+> **📍 Migrated to Linear — historical reference (2026-06-18).** This refactor plan is tracked in the **[Runsheet Production Readiness](https://linear.app/runsheet/initiative/runsheet-production-readiness-4aeecf7296c4)** initiative (Code Quality & Infrastructure projects). The safe phases (0–3 + the Phase-4 supply-chain pins) were **already implemented on this branch**; only the high-blast-radius rollouts remain open (RUN-579/580/581/576/573). See [docs/MIGRATED-TO-LINEAR.md](../MIGRATED-TO-LINEAR.md).
+
 > **Second-pass review available.** An independent validation of this audit lives in
 > [`claude-review.md`](claude-review.md), [`claude-validation-matrix.md`](claude-validation-matrix.md),
 > [`claude-missed-opportunities.md`](claude-missed-opportunities.md), and

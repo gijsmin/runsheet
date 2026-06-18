@@ -1,5 +1,7 @@
 # Implementation Roadmap from Spec Validation
 
+> **📍 Migrated to Linear — historical reference (2026-06-18).** The active roadmap now lives in the **[Runsheet Production Readiness](https://linear.app/runsheet/initiative/runsheet-production-readiness-4aeecf7296c4)** initiative (WP-01…WP-28 → issues RUN-553…RUN-587); this file is retained as historical reference and is no longer the source of truth. See [docs/MIGRATED-TO-LINEAR.md](../../MIGRATED-TO-LINEAR.md) for the doc→Linear mapping. A few structural pieces (the 505-action "no-action" ledger, the documented-conflict provenance) are not yet in Linear — see that file's §C before deleting.
+
 > Generated 2026-06-17 from the validation pass in `docs/specs/validation/`. This
 > roadmap converts the validation output into a tracked, ordered execution plan.
 > It is **planning only** — no implementation code is changed by this document.

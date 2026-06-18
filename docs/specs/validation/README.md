@@ -1,5 +1,7 @@
 # Spec Validation — Index & Plan
 
+> **📍 Migrated to Linear — historical reference (2026-06-18).** This validation folder is a point-in-time snapshot; the active roadmap now lives in the **[Runsheet Production Readiness](https://linear.app/runsheet/initiative/runsheet-production-readiness-4aeecf7296c4)** initiative. See [docs/MIGRATED-TO-LINEAR.md](../../MIGRATED-TO-LINEAR.md) for the doc→Linear mapping and removal plan.
+
 This folder holds a per-spec validation report for every spec in
 [`docs/specs/`](../). Each report checks the spec against its task directory
 (where one exists) and the **actual implemented code**, and records

@@ -1,5 +1,7 @@
 # Spec & Task Status Audit
 
+> **📍 Superseded & migrated (2026-06-18).** This 2026-05-21 audit covered only specs 0001–0023 and is **superseded** by the later `docs/specs/validation/` pass and by Linear. The active roadmap lives in the **[Runsheet Production Readiness](https://linear.app/runsheet/initiative/runsheet-production-readiness-4aeecf7296c4)** initiative. See [docs/MIGRATED-TO-LINEAR.md](../MIGRATED-TO-LINEAR.md) — this file is safe to remove in the follow-up cleanup PR.
+
 **Audit date:** 2026-05-21
 **Audited by:** Claude Code, on behalf of the current Runsheet workspace owner.
 **Scope:** All specs in [docs/specs/](../specs/) and every task directory in
