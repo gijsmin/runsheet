@@ -45,6 +45,11 @@ export {
   BrandMark,
 } from "./d/components/layout/auth-layout";
 export {
+  DragHandle,
+  ReorderableItem,
+  ReorderableList,
+} from "./d/components/layout/reorderable-list";
+export {
   SettingsInlineStatus,
   SettingsPanel,
   SettingsPanelDescription,
@@ -58,6 +63,12 @@ export {
   SettingsPanelTitle,
 } from "./d/components/layout/settings-panel";
 export {
+  SummaryDivider,
+  SummaryPanel,
+  SummaryRow,
+  SummaryTotal,
+} from "./d/components/layout/summary-panel";
+export {
   WorkspaceMain,
   WorkspacePaneBody,
   WorkspacePaneFooter,
@@ -65,17 +76,6 @@ export {
   WorkspaceSide,
 } from "./d/components/layout/workspace";
 export { WorkspacePaneTopbar } from "./d/components/layout/workspace-topbar";
-export {
-  SummaryDivider,
-  SummaryPanel,
-  SummaryRow,
-  SummaryTotal,
-} from "./d/components/layout/summary-panel";
-export {
-  DragHandle,
-  ReorderableItem,
-  ReorderableList,
-} from "./d/components/layout/reorderable-list";
 // ── shadcn primitives (the whole components/ui layer) ──
 export * from "./d/components/ui/accordion";
 export * from "./d/components/ui/avatar";

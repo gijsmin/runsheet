@@ -33,6 +33,11 @@ export {
   BrandMark,
 } from "../../packages/ui/src/components/layout/auth-layout";
 export {
+  DragHandle,
+  ReorderableItem,
+  ReorderableList,
+} from "../../packages/ui/src/components/layout/reorderable-list";
+export {
   SettingsInlineStatus,
   SettingsPanel,
   SettingsPanelDescription,
@@ -46,6 +51,12 @@ export {
   SettingsPanelTitle,
 } from "../../packages/ui/src/components/layout/settings-panel";
 export {
+  SummaryDivider,
+  SummaryPanel,
+  SummaryRow,
+  SummaryTotal,
+} from "../../packages/ui/src/components/layout/summary-panel";
+export {
   WorkspaceMain,
   WorkspacePaneBody,
   WorkspacePaneFooter,
@@ -53,17 +64,6 @@ export {
   WorkspaceSide,
 } from "../../packages/ui/src/components/layout/workspace";
 export { WorkspacePaneTopbar } from "../../packages/ui/src/components/layout/workspace-topbar";
-export {
-  SummaryDivider,
-  SummaryPanel,
-  SummaryRow,
-  SummaryTotal,
-} from "../../packages/ui/src/components/layout/summary-panel";
-export {
-  DragHandle,
-  ReorderableItem,
-  ReorderableList,
-} from "../../packages/ui/src/components/layout/reorderable-list";
 // ── shadcn primitives (the whole components/ui layer) ──
 // export * per module so every primitive + its sub-parts land on the global,
 // covering both the storied set and any sibling primitive a story composes.
