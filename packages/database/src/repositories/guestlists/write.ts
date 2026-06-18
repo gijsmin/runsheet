@@ -22,14 +22,6 @@ export const createGuestlistWriteRepository = (db: DbClient) => ({
         return row;
       }),
 
-  createIfSlugAvailable: (input: CreateGuestlistInput) =>
-    db
-      .insert(guestlists)
-      .values(input)
-      .onConflictDoNothing({ target: [guestlists.eventId, guestlists.slug] })
-      .returning()
-      .then(([row]) => row ?? null),
-
   update: (id: string, input: UpdateGuestlistInput) => {
     const patch: Partial<NewGuestlist> = { updatedAt: new Date() };
     if (input.name !== undefined) patch.name = input.name;
