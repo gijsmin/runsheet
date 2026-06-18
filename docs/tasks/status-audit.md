@@ -1,5 +1,12 @@
 # Spec & Task Status Audit
 
+> **Superseded (2026-06-18, WP-23).** This 2026-05-21 audit covered only specs
+> 0001–0023. The current, authoritative implementation status — including the later
+> 0024–0036 slices and the WP-01…WP-28 roadmap work — lives in
+> [`docs/specs/validation/0000-implementation-progress.md`](../specs/validation/0000-implementation-progress.md).
+> Each spec's own `## Status` header is the per-spec source of truth. The snapshot
+> below is retained for history only.
+
 **Audit date:** 2026-05-21
 **Audited by:** Claude Code, on behalf of the current Runsheet workspace owner.
 **Scope:** All specs in [docs/specs/](../specs/) and every task directory in

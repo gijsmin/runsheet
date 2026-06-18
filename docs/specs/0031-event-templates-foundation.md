@@ -2,10 +2,13 @@
 
 ## Status
 
-draft
+deferred
 
-Canonical status vocabulary per `docs/ai/SPEC_TEMPLATE.md`. An `## Approval Record`
-block is added on approval, matching `0026`/`0027`.
+Deferred per the 2026-06-17 owner decision (roadmap WP-26): event templates are **not
+built**. The `guestlists.briefing_template_id` slot stays an **inert forward-seam** (do
+not close the FK or add a write path). When rescheduled, reads would gate on `event.view`
+(no dedicated `event.templates.view`), preview + variable validation are out of scope, and
+the `reusableTemplates` plan flag stays reserved.
 
 ## Context
 

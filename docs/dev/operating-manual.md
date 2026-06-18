@@ -25,7 +25,7 @@ This is the engineering reference for code structure, runtime conventions, comma
 - `pnpm storybook` — dashboard Storybook with restart-on-exit keepalive
 - `pnpm codegen` — runs API + dashboard codegen in order
 - `pnpm codegen:check` — regenerates committed generated artifacts and fails on drift
-- `pnpm typecheck` — runs `gql.tada check` then `tsc --noEmit`
+- `pnpm typecheck` — runs `gql.tada check` then `tsc --noEmit`. Note: under Node 24 the `gql.tada` CLI (`check:gql` / `generate-output`) crashes on cleanup (`TypeError: t.unref is not a function`) **after** it has validated with no GraphQL errors and regenerated `graphql-env.d.ts`; the documented workaround is to run `tsc` directly (and `codegen:check` for drift), which validates the gql.tada operations at the TS layer.
 - `pnpm build`
 - `pnpm test` / `pnpm test:unit` — unit and non-DB workspace tests
 - `pnpm test:integration` — DB-backed API integration tests; requires `TEST_DATABASE_URL`
@@ -42,7 +42,7 @@ This is the engineering reference for code structure, runtime conventions, comma
 
 ## 3. Monorepo overview
 
-- Apps: `@runsheet/api` (Fastify + GraphQL Yoga producer), `@runsheet/dashboard` (Vite + React + urql + gql.tada), `@runsheet/web` (TanStack Start static marketing site), `@runsheet/worker` (Pub/Sub push consumer for email/billing outbox rows plus scheduled over-limit reconciliation; domain-event relay code is present but dormant).
+- Apps: `@runsheet/api` (Fastify + GraphQL Yoga producer), `@runsheet/dashboard` (Vite + React + urql + gql.tada), `@runsheet/web` (TanStack Start static marketing site), `@runsheet/worker` (Pub/Sub push consumer for email/billing outbox rows plus scheduled over-limit reconciliation; low-frequency email/billing outbox reconciliation backstops run alongside push. The domain-event relay code was removed in WP-21; the dormant `domain_events` table remains until an owner-authored DROP migration).
 - Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`, `@runsheet/email`, `@runsheet/billing`, `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`, `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
 - Translation packages are split by surface: `@runsheet/i18n` is the English-only product-app/API-adjacent/email translator, while `@runsheet/i18n2` is the Paraglide localization package for `apps/web`. Do not migrate, rename, or add dashboard/email locales without a dedicated spec; see `docs/adr/0001-i18n-package-direction.md`.
 - Cross-package code goes through `@runsheet/<pkg>` workspace imports. Internal packages export from `src/index.ts`; never deep-import package internals.
