@@ -36,9 +36,100 @@
 | WP-25 | External order portal (0033) | **Held** | 2026-06-17 | blocked by WP-24 |
 | WP-26 | Event templates (0031) | **Deferred** | 2026-06-17 | owner decision; forward-seam stays inert |
 | WP-27 | Dashboard CSP | Not started | 2026-06-17 | — |
-| WP-28 | 0035 check-in frontend | Not started | 2026-06-18 | **unblocked** — WP-17 + WP-19 both Verified; frontend (item-issuing UI + read-only lifecycle badge) not started. Picks up the deferred dashboard role-editor allowlist + activity-display copy for the new keys/types |
+| WP-28 | 0035 check-in frontend | **Verified** | 2026-06-18 | item-issuing UI (issue / issue-remaining / mark-not-issued on the allocation matrix) + read-only lifecycle badge + read-only check-in display, per spec 0035 scope (**no check-in action UI** — perform/undo stay backend-only for a future dedicated check-in page, owner-confirmed). Role-editor allowlist + the 4 activity types' labels/icons/formatters landed. Detailed section below |
 
 ## Completed packages
+
+### WP-28 — 0035 check-in & item-issuing frontend (Verified)
+
+The dashboard frontend for spec 0035, consuming the WP-19 backend. Three
+`feat` commits + this docs commit, all dashboard/i18n-only (**no backend
+changes** — WP-19's read surface, mutations, permissions, and activity types
+were already in place; `apps/api`, schema, and `graphql-env.d.ts` are untouched).
+
+- **Scope (owner-confirmed, spec-aligned):** item-issuing UI + a read-only
+  derived lifecycle badge + a read-only check-in display. **No check-in action
+  UI** (perform/undo) on the attendee page — those mutations stay backend-only
+  for a future dedicated check-in page, exactly as spec 0035's scope-split and
+  roadmap WP-28 require. The phase brief's "Section B check-in actions" diverged
+  from the resolved spec; confirmed to follow the spec and not reopen it.
+- **Stale-spec note (followed code, per source-of-truth precedence):** spec
+  0035's UI Notes name `attendee-assigned-item-row.tsx` /
+  `attendee-assigned-item-expanded-editor.tsx`, which no longer exist. The live
+  attendee-detail items UI is the **allocation-matrix** family
+  (`components/item-assignment/{item-assignment-table,allocation-cell-popover}`,
+  `components/attendee-detail-page/{attendee-assigned-items-section,attendee-items-matrix-row-menu}`,
+  grouper `lib/attendee-detail-items.ts`); issuing affordances were built there.
+- **C1 — permission + activity metadata (commit `3f605c9`):** added
+  `checkin.view/perform/undo` + `item.issue` to the event-role permission
+  allowlist (`scope-aware-key-filter.ts`); added the 4 WP-19 activity types to
+  the dashboard display (`activity-type-display.ts` label+icon switches — all
+  icons already existed) and the attendee activity formatters
+  (`activity-format/attendees.ts`): `assigned_item.issued`/`issue_undone` reuse
+  the assigned-item snapshot label; `checkin.performed`/`undone` name the
+  attendee (like approve/decline). Generic `getSafeAppErrorMessageKey` /
+  `mapAssignedItemMutationErrorKey` cover the issuing errors — no new error-map
+  entries needed (so none added). Permission-copy/i18n catalog entries
+  intentionally **not** added: that copy map is partial (guestlists/billing/
+  partners already render via raw-key fallback), so adding checkin copy would be
+  inconsistent scope creep beyond the allowlist the brief + WP-19 follow-up named.
+- **C2 — read model + lifecycle badge + read-only check-in (commit `f4b4fc5`):**
+  fragments fetch `Attendee.lifecycleStage` + `activeCheckIn{…}` and
+  `AssignedItem.issuedAt/issueSource/issuedBy`. The header `StatusBadge` + the
+  summary status row now derive from the server-computed `lifecycleStage` (new
+  pure `attendee-lifecycle-stage.ts` tone+label helper; added the `checked-in`
+  tone to `STATUS_BADGE_TONE` + `STATUS_DOT`; `StatusCircle` already had it). A
+  read-only **Check-in** summary row (time + actor) is gated by `checkin.view`
+  and **fail-closed** (hidden when the viewer lacks the key, matching the backend
+  nulling `activeCheckIn`). No codegen run — the schema env already carried the
+  WP-19 types (verified), so only operation selections were added (typed at the
+  gql.tada TS layer).
+- **C3 — item-issuing actions (commit `b184595`):** the grouper exposes per-copy
+  `issuedAt` + `issued`/`issuable` counts (optional on the shape, populated by
+  the grouper; pure `isAssignedItemCopyIssued`/`Issuable` predicates +
+  `issuable/issuedIdsForGroup` helpers). New `IssueAssignedItems` /
+  `UndoIssueAssignedItems` plural mutations + api hook;
+  `AttendeeDetailItemEditing` gains `canIssue` + `onIssueRecords` /
+  `onUndoIssueRecords` (the cell popover passes its own issuable/issued copies,
+  the row menu passes the group's issuable ids → "issue remaining"). The cell
+  popover renders an **Issue** button (brand tone), a **Mark-not-issued** button
+  behind a destructive `ConfirmDialog` (per spec — reversible, logged, never
+  deletes the row), and an **Issued** breakdown row; the matrix row menu gains
+  **Issue remaining**. Gating + per-cell/group busy keys mirror
+  approve/decline/revoke; `item.issue` gates both directions. The frontend never
+  re-implements the state machine — it computes id sets and the backend re-checks.
+- **Tests/stories:** `scope-aware-key-filter` (4 keys + focused assertion);
+  `activity-type-display` + `activity-format/attendees` + `activity-feed`
+  (4 types: labels/icons/formatters/exhaustiveness) + 4 `ActivityRow` stories;
+  new `attendee-lifecycle-stage.test`; `attendee-detail-view-model.test`
+  (lifecycle badge from `lifecycleStage`, check-in row shown/hidden/value);
+  `attendees/lib/permissions.test` (`checkin.view`, `item.issue`);
+  `attendee-detail-items.test` (issued/issuable counts + summary) +
+  `attendee-detail-item-edit.test` (`canIssueRemaining`, issuable/issued group
+  helpers); `attendee-detail-page` stories `CheckedIn`, `ItemIssuing`
+  (issue+undo+issued breakdown, interaction), `ItemIssuingNoPermission`;
+  `item-assignment-table` popover stories pass the issuing props.
+- **Files:** `apps/dashboard/src/lib/permissions.ts`;
+  `apps/dashboard/src/graphql/{fragments/attendee-detail.ts,fragments/assigned-item.ts,mutations/assigned-item-issuing.ts (new)}`;
+  `apps/dashboard/src/modules/activity/lib/{activity-type-display.ts(+test),activity-format/attendees.ts(+test),activity-feed.test.ts}`
+  + `modules/activity/components/ActivityRow.stories.tsx`;
+  `apps/dashboard/src/modules/workspaces/roles/lib/scope-aware-key-filter.ts(+test)`;
+  `apps/dashboard/src/modules/attendees/{lib/{permissions.ts(+test),attendee-lifecycle-stage.ts (new,+test),attendee-detail-items.ts(+test),attendee-detail-item-edit.ts(+test)},api/{use-assigned-item-mutations.ts,use-attendee-detail-item-actions.ts},components/attendee-detail-page/{attendee-detail-view-model.ts(+test),use-attendee-detail-page-model.ts,attendee-detail-route-page.tsx,attendee-detail-header.tsx,attendee-assigned-items-section.tsx,attendee-items-matrix-row-menu.tsx,sections/summary-section.tsx,attendee-detail-page.stories.tsx},components/item-assignment/{allocation-cell-popover.tsx,item-assignment-table.stories.tsx}}`;
+  `packages/i18n/src/locales/en/attendees.ts`.
+- **Commands (final sweep):** dashboard unit (216 files / 1485) · storybook
+  `ActivityRow` (26) / `attendee-detail-page` (31, incl. `CheckedIn`/`ItemIssuing`/
+  `ItemIssuingNoPermission`) / `item-assignment-table` (12) · dashboard `tsc`
+  (app + tools, direct — `check:gql` still crashes on cleanup under Node 24, the
+  documented WP-02 issue; `tsc` validates the gql.tada operations) · `pnpm lint`
+  (16/16) · `pnpm check:source-boundaries` (1585) · `@runsheet/i18n` tsc. No
+  schema/env change ⇒ no codegen + no `graphql-env.d.ts` drift; no DB integration
+  (backend untouched). Commits `3f605c9`, `f4b4fc5`, `b184595` (+ this docs
+  commit); pushed to `chore/refactor`.
+- **0035 status:** with WP-19 (backend) + WP-28 (frontend) both Verified, spec
+  0035 is **end-to-end complete for its stated scope** (item-issuing UI +
+  read-only lifecycle/check-in display). The **check-in action page** (perform/
+  undo, search, stations, counts) remains a deliberately separate future spec
+  that consumes this backend.
 
 ### WP-19 — 0035 check-in & item-issuing backend (Verified)
 
