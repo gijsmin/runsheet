@@ -40,12 +40,12 @@
     "@runsheet/validation": "workspace:*",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-email": "^6.6.0",
-    "resend": "^6.12.4"
+    "react-email": "^6.6.3",
+    "resend": "^6.14.0"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
-    "@react-email/ui": "6.6.0",
+    "@react-email/ui": "6.6.3",
     "@types/node": "^25.9.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
