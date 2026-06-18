@@ -30,7 +30,7 @@
 | WP-19 | 0035 check-in / issuing backend | Not started | 2026-06-17 | — |
 | WP-20 | Error-code mapping refactor | Not started | 2026-06-17 | — |
 | WP-21 | Dead-code cleanup sweep | Not started | 2026-06-17 | — |
-| WP-22 | Test-coverage uplift | Not started | 2026-06-17 | — |
+| WP-22 | Test-coverage uplift | **Partial** | 2026-06-18 | 0018 OAuth subset done (start/callback HTTP + oauth-states consume-once); broad uplift remains Not started |
 | WP-23 | Docs sweep + spec status promotion | Not started | 2026-06-17 | — |
 | WP-24 | Partner orders layer (0032) | **Held** | 2026-06-17 | owner decision; not in scope |
 | WP-25 | External order portal (0033) | **Held** | 2026-06-17 | blocked by WP-24 |
@@ -58,6 +58,15 @@
 - **Tests:** `auth.integration.test.ts` (unverified login → `EMAIL_NOT_VERIFIED` + no cookies; verified login succeeds); `email-verification.integration.test.ts` (per-user resend rate-limit); `oauth/sign-in-flow.test.ts` (mark-verified on legacy unverified identity, no-op when verified); `auth-route-guards.test.ts` (unverified → redirect, verified → context); `form-errors.test.ts` (`EMAIL_NOT_VERIFIED` mapping); `VerifyEmailRequiredCard.stories.tsx`. Five session/reset auth suites updated to mark users verified before login (the gate now blocks unverified login).
 - **Commands:** api unit (537) · api integration (596, disposable PG `:55432`) · dashboard unit (1455) · storybook `VerifyEmailRequiredCard` (2) · `tsc` api/validation/i18n/dashboard · lint · `check:source-boundaries` (1569). Dashboard route tree regenerated (`tsr generate`); SDL unchanged so `graphql-env.d.ts` unchanged.
 - **Env note:** `gql.tada` CLI 1.9.1 crashes on cleanup under Node v24.13.0 (`t.unref is not a function`), so `check:gql` / `gql.tada generate-output` exit non-zero **after** validating with no GraphQL errors. Worked around by running `tsc` directly (gql.tada types operations at the TS layer). Pre-existing, unrelated to these changes.
+
+### WP-22 (partial) — 0018 Google OAuth route/repo coverage (Verified subset)
+
+- **Scope:** the high-value 0018 OAuth subset called out for this phase (because WP-02 touches OAuth sign-in). The broad WP-22 uplift across other specs remains **Not started**.
+- **Added** `apps/api/src/modules/auth/routes/google-oauth.integration.test.ts` (10 tests, `app.inject`):
+  - **start:** `intent=sign_in` creates a single-use `oauth_states` row + sets the `rs_oauth_state` cookie (HttpOnly, path-scoped) + 302s to `accounts.google.com`; `intent=link` without a session → `/oauth-error` and no state row; unknown intent → `/oauth-error`; `invitation_accept` with a malformed token → `/oauth-error`.
+  - **callback negatives (pre-exchange):** missing code/state, provider `error` param, missing cookie, and state mismatch all 302 to `/oauth-error`; state mismatch also clears the `rs_oauth_state` cookie.
+  - **oauth-states single-use:** `consumeByStateHash` succeeds once then returns null on replay; returns null when expired.
+- **Documented gap (token-exchange seam):** the full callback happy/flow paths (token exchange → ID-token verify → session issuance; verified-Google-email sets `email_verified_at`; unverified-email/local-account no-bypass) need `exchangeGoogleAuthorizationCode` + `verifyGoogleIdToken` mocked. Those are direct module imports with **no DI seam** in the route, and the integration harness has **no `vi.mock` precedent** (it injects storage/stripe/pubsub instead), so HTTP-level full-flow tests are deferred as the "substantial harness work" the phase brief said to bound. The flow logic itself is unit-covered: `oauth/sign-in-flow.test.ts` (incl. the WP-02 mark-verified branch), `oauth/invitation-accept-flow.test.ts`, `oauth/link-flow.test.ts`, and `oauth/google-token.test.ts` (JWKS-injected via `getKey`). Closing the HTTP-level gap likely means adding a DI seam for the Google client/token verifier (mirroring `createStorage`/`createBillingStripe`) — a follow-up for the full WP-22.
 
 ### WP-11 — CSRF enforce-flip prerequisites (Verified)
 
