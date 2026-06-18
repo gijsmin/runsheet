@@ -2,13 +2,12 @@
 
 ## Status
 
-approved
+shipped
 
-Previously approved by the human reviewer on `2026-05-23T21:05:24Z`, then
-reopened on `2026-05-24` for the product clarification that item definitions
-must include an optional item-wide quantity limit and guestlist targeting.
-The amended scope was re-approved by the human reviewer on
-`2026-05-24T07:30:17Z`.
+Approved on `2026-05-23T21:05:24Z`, reopened `2026-05-24` for the optional item-wide
+quantity limit + guestlist targeting, and re-approved `2026-05-24T07:30:17Z`. Shipped:
+item definitions (CRUD + reorder + date/guestlist targeting + per-date limits) are live.
+Full assignment/issuing lifecycle remains owned by `0032`/`0035`.
 
 ## Approval Record
 

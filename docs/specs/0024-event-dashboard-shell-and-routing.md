@@ -2,9 +2,11 @@
 
 ## Status
 
-ready-for-review
+shipped
 
-(Readiness clarifications applied. Promote to `approved` only after explicit review.)
+The event dashboard shell + slug routing, permission-gated navigation, and the
+not-found-safe missing/forbidden/soft-deleted handling are live; the surfaces that build
+on this shell (0025–0028, 0035) shipped on top of it.
 
 ## Implementation Deviations (active development)
 
