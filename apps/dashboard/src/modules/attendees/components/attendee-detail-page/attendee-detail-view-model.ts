@@ -177,6 +177,8 @@ export type AttendeeDetailItemEditing = {
   canManage: boolean;
   /** `item.approve`: approve / decline / revoke. */
   canApprove: boolean;
+  /** `item.issue`: issue / undo-issue (0035) — gates both directions. */
+  canIssue: boolean;
   /** Group key of the in-flight mutation, or null when idle. */
   busyGroupKey: string | null;
   /**
@@ -205,6 +207,13 @@ export type AttendeeDetailItemEditing = {
   onApproveRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   onDeclineRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   onRevokeRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  /**
+   * Issue / undo-issue explicit copy ids (0035). The cell popover passes its own
+   * issuable/issued copies; the row menu passes the group's issuable ids ("issue
+   * remaining"). `busyKey` is the triggering control's key. Gated by `canIssue`.
+   */
+  onIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
+  onUndoIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   /**
    * Set one cell's approved quantity to `target` (the popover stepper, called
    * debounced). Increasing assigns new approved copies; decreasing revokes the

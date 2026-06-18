@@ -182,6 +182,7 @@ export const attendees = {
       pending: "Pending review",
       approved: "Approved",
       requested: "Requested",
+      issued: "Issued",
     },
     quantityIncrease: "Increase quantity",
     quantityDecrease: "Decrease quantity",
@@ -213,6 +214,16 @@ export const attendees = {
     approveSuccess: "Items approved.",
     declineSuccess: "Items declined.",
     revokeSuccess: "Items revoked.",
+    issueSuccess: "Item issued.",
+    undoIssueSuccess: "Marked as not issued.",
+    // --- Item issuing (0035) ---
+    issueCount: "Issue {count}",
+    issueRemaining: "Issue remaining ({count})",
+    undoIssueCount: "Mark {count} not issued",
+    undoIssueTitle: "Mark {name} as not issued?",
+    undoIssueDescription:
+      "This marks the issued {name} units in this cell as not issued. It's logged and reversible — you can re-issue them.",
+    undoIssueConfirm: "Mark not issued",
     // --- Allocation matrix ---
     /** Cell popover + bulk "approve all pending" action. */
     approvedQuantity: "Approved quantity",

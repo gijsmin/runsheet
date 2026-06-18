@@ -45,6 +45,7 @@ const ATTENDEE_RELATED_MANAGE = "attendee.related.manage";
 const ATTENDEE_ACTIVITY_VIEW = "attendee.activity.view";
 const ITEM_ASSIGN = "item.assign";
 const ITEM_APPROVE = "item.approve";
+const ITEM_ISSUE = "item.issue";
 const CHECKIN_VIEW = "checkin.view";
 const ACTIVITY_VIEW = "activity.view";
 const WORKSPACE_BILLING_VIEW = "workspace.billing.view";
@@ -229,6 +230,10 @@ export const canAssignItems = (permissionKeys: readonly string[]): boolean =>
 
 export const canApproveItems = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(ITEM_APPROVE);
+
+/** `item.issue` — gates issuing AND undo-issuing assigned items (0035). */
+export const canIssueItems = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(ITEM_ISSUE);
 
 /**
  * Gates the read-only check-in display (spec 0035 §UI Notes). The backend also

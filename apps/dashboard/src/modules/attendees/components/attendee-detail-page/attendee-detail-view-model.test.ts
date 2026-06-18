@@ -615,6 +615,9 @@ describe("mapAttendeeDetailToViewModel", () => {
       total: 6,
       approved: 5,
       pending: 1,
+      // No assigned item carries `issuedAt` in this fixture → all approved are issuable.
+      issued: 0,
+      issuable: 5,
     });
   });
 

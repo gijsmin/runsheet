@@ -242,10 +242,13 @@ const DetailHarness = ({
           row={row}
           column={column}
           canApprove={canApprove}
+          canIssue={canApprove}
           busy={savingCellKey === cell.key}
           onApprove={() => {}}
           onDecline={() => {}}
           onRevoke={() => {}}
+          onIssue={() => {}}
+          onUndoIssue={() => {}}
           onSetApprovedQuantity={async (target) => {
             setSavingCellKey(cell.key);
             try {
@@ -540,11 +543,14 @@ const MobileSheetHarness = () => {
         row={row}
         column={column}
         canApprove
+        canIssue
         busy={false}
         requestedBySource="Partner order #1024"
         onApprove={() => {}}
         onDecline={() => {}}
         onRevoke={() => {}}
+        onIssue={() => {}}
+        onUndoIssue={() => {}}
         onSetApprovedQuantity={async () => true}
         onClose={() => setOpen(false)}
       />

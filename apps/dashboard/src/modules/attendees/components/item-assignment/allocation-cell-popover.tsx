@@ -1,18 +1,25 @@
 import { useTranslation } from "@runsheet/i18n";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import {
+  BadgeCheckIcon,
   BanIcon,
   CheckIcon,
   MinusIcon,
   PackageIcon,
   PlusIcon,
+  RotateCcwIcon,
   UserIcon,
   XIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
+import {
+  isAssignedItemCopyIssuable,
+  isAssignedItemCopyIssued,
+} from "@/modules/attendees/lib/attendee-detail-items";
 import type { AllocationCell } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
 import type {
   ItemAssignmentColumn,
@@ -47,7 +54,7 @@ const BreakdownRow = ({
   count,
   hollow,
 }: {
-  tone: "approved" | "pending" | "requested";
+  tone: "approved" | "pending" | "requested" | "issued";
   label: string;
   count: number;
   hollow?: boolean;
@@ -64,7 +71,11 @@ const BreakdownRow = ({
         <span
           className={cn(
             "size-2 shrink-0 rounded-full",
-            hollow ? "border-[1.5px] border-status-blue" : TONE_BG[tone],
+            hollow
+              ? "border-[1.5px] border-status-blue"
+              : tone === "issued"
+                ? "bg-brand"
+                : TONE_BG[tone],
           )}
           aria-hidden="true"
         />
@@ -117,11 +128,14 @@ export const AllocationCellPopover = ({
   row,
   column,
   canApprove,
+  canIssue,
   busy,
   requestedBySource,
   onApprove,
   onDecline,
   onRevoke,
+  onIssue,
+  onUndoIssue,
   onSetApprovedQuantity,
   onClose,
 }: {
@@ -129,12 +143,18 @@ export const AllocationCellPopover = ({
   row: Pick<ItemAssignmentRow, "name" | "icon" | "color">;
   column: ItemAssignmentColumn;
   canApprove: boolean;
+  /** `item.issue` — shows the Issue / Mark-not-issued actions (0035). */
+  canIssue: boolean;
   busy: boolean;
   /** "Partner order #1024" etc. (stories); live manual items pass nothing. */
   requestedBySource?: string | null | undefined;
   onApprove: (ids: string[]) => void;
   onDecline: (ids: string[]) => void;
   onRevoke: (ids: string[]) => void;
+  /** Issue this cell's approved, not-yet-issued copies (0035). */
+  onIssue: (ids: string[]) => void;
+  /** Mark this cell's issued copies as not issued (0035; reversible, logged). */
+  onUndoIssue: (ids: string[]) => void;
   /** Debounced, cell-scoped approved-quantity save. Resolves false on failure. */
   onSetApprovedQuantity: (target: number) => Promise<boolean>;
   onClose: () => void;
@@ -143,6 +163,15 @@ export const AllocationCellPopover = ({
   const { approved, pending, requested } = cell.breakdown;
   const pendingIds = idsByStatus(cell, "PENDING");
   const approvedIds = idsByStatus(cell, "APPROVED");
+  // Issue eligibility (0035): approved + not-yet-issued can be issued; issued
+  // copies can be marked not-issued. The backend re-checks; this only gates UI.
+  const issuableIds = cell.records
+    .filter(isAssignedItemCopyIssuable)
+    .map((record) => record.id);
+  const issuedIds = cell.records
+    .filter(isAssignedItemCopyIssued)
+    .map((record) => record.id);
+  const [undoIssueOpen, setUndoIssueOpen] = useState(false);
 
   // Local optimistic approved quantity; the server count is the source of truth.
   const serverApproved = approved;
@@ -179,7 +208,10 @@ export const AllocationCellPopover = ({
   const showApprove = canApprove && pending > 0;
   const showRevoke = canApprove && approved > 0;
   const showDecline = canApprove && (pending > 0 || requested > 0);
-  const hasActions = showApprove || showRevoke || showDecline;
+  const showIssue = canIssue && issuableIds.length > 0;
+  const showUndoIssue = canIssue && issuedIds.length > 0;
+  const hasActions =
+    showApprove || showRevoke || showDecline || showIssue || showUndoIssue;
   const hasContext =
     cell.records.length > 0 ||
     Boolean(requestedBySource) ||
@@ -250,6 +282,13 @@ export const AllocationCellPopover = ({
           count={requested}
           hollow
         />
+        {issuedIds.length > 0 ? (
+          <BreakdownRow
+            tone="issued"
+            label={t("attendees.items.status.issued")}
+            count={issuedIds.length}
+          />
+        ) : null}
       </div>
 
       {/* Approved-quantity stepper — one-line control; optimistic + debounced. */}
@@ -332,6 +371,31 @@ export const AllocationCellPopover = ({
               {t("attendees.items.approvePending", { count: pending })}
             </Button>
           ) : null}
+          {showIssue ? (
+            <Button
+              type="button"
+              size="sm"
+              className="w-full bg-brand text-white hover:bg-brand/90"
+              disabled={busy}
+              onClick={() => onIssue(issuableIds)}
+            >
+              <BadgeCheckIcon className="size-4" aria-hidden="true" />
+              {t("attendees.items.issueCount", { count: issuableIds.length })}
+            </Button>
+          ) : null}
+          {showUndoIssue ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              disabled={busy}
+              onClick={() => setUndoIssueOpen(true)}
+            >
+              <RotateCcwIcon className="size-4" aria-hidden="true" />
+              {t("attendees.items.undoIssueCount", { count: issuedIds.length })}
+            </Button>
+          ) : null}
           {showDecline || showRevoke ? (
             <div className="flex gap-2">
               {showDecline ? (
@@ -364,6 +428,23 @@ export const AllocationCellPopover = ({
           ) : null}
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={undoIssueOpen}
+        onOpenChange={setUndoIssueOpen}
+        tone="destructive"
+        title={t("attendees.items.undoIssueTitle", { name: row.name })}
+        description={t("attendees.items.undoIssueDescription", {
+          count: issuedIds.length,
+          name: row.name,
+        })}
+        confirmLabel={t("attendees.items.undoIssueConfirm")}
+        confirming={busy}
+        onConfirm={() => {
+          onUndoIssue(issuedIds);
+          setUndoIssueOpen(false);
+        }}
+      />
     </div>
   );
 };

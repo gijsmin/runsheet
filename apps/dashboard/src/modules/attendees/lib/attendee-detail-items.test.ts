@@ -14,6 +14,7 @@ const source = (over: {
   name?: string;
   category?: string | null;
   date?: { id: string; name: string; startsAt: string } | null;
+  issuedAt?: string | null;
 }): DetailItemSource => ({
   id: over.id,
   status: over.status ?? "APPROVED",
@@ -25,6 +26,7 @@ const source = (over: {
     icon: null,
   },
   eventDate: over.date ?? null,
+  issuedAt: over.issuedAt ?? null,
 });
 
 const DAY1 = {
@@ -227,6 +229,9 @@ describe("summarizeAttendeeDetailItems", () => {
       total: 3,
       approved: 2,
       pending: 1,
+      // No copy is issued → all approved copies are issuable.
+      issued: 0,
+      issuable: 2,
     });
   });
 
@@ -250,6 +255,39 @@ describe("summarizeAttendeeDetailItems", () => {
       total: 0,
       approved: 0,
       pending: 0,
+      issued: 0,
+      issuable: 0,
     });
+  });
+
+  it("sums issued vs issuable (approved, not-yet-issued) across groups (0035)", () => {
+    const issuedAt = "2026-06-20T10:00:00.000Z";
+    const groups = groupAttendeeDetailItems([
+      source({ id: "a1", status: "APPROVED", itemId: "drink", date: DAY1 }),
+      source({
+        id: "a2",
+        status: "APPROVED",
+        itemId: "drink",
+        date: DAY1,
+        issuedAt,
+      }),
+      source({ id: "a3", status: "PENDING", itemId: "meal", date: DAY1 }),
+      source({
+        id: "a4",
+        status: "APPROVED",
+        itemId: "meal",
+        date: DAY2,
+        issuedAt,
+      }),
+    ]);
+    const summary = summarizeAttendeeDetailItems(groups);
+    // 2 approved-issued (a2, a4) vs 1 approved-not-issued (a1); pending is neither.
+    expect(summary.issued).toBe(2);
+    expect(summary.issuable).toBe(1);
+
+    const drink = groups.find((g) => g.itemId === "drink");
+    expect(drink).toMatchObject({ issuedCount: 1, issuableCount: 1 });
+    const drinkDay1 = drink?.allocations[0];
+    expect(drinkDay1).toMatchObject({ issuedCount: 1, issuableCount: 1 });
   });
 });

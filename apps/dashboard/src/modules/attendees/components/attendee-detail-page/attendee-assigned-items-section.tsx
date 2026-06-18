@@ -93,6 +93,7 @@ export const AttendeeAssignedItemsSection = ({
 
   const canManage = itemEditing?.canManage ?? false;
   const canApprove = itemEditing?.canApprove ?? false;
+  const canIssue = itemEditing?.canIssue ?? false;
   // One mutation runs at a time; `busyGroupKey` holds whichever control (group
   // or cell) is in flight.
   const busyKey = itemEditing?.busyGroupKey ?? null;
@@ -161,6 +162,7 @@ export const AttendeeAssignedItemsSection = ({
         row={row}
         column={column}
         canApprove={canApprove}
+        canIssue={canIssue}
         busy={saving}
         onApprove={(ids) => {
           void itemEditing?.onApproveRecords(cell.key, ids);
@@ -170,6 +172,12 @@ export const AttendeeAssignedItemsSection = ({
         }}
         onRevoke={(ids) => {
           void itemEditing?.onRevokeRecords(cell.key, ids);
+        }}
+        onIssue={(ids) => {
+          void itemEditing?.onIssueRecords(cell.key, ids);
+        }}
+        onUndoIssue={(ids) => {
+          void itemEditing?.onUndoIssueRecords(cell.key, ids);
         }}
         onSetApprovedQuantity={(target) =>
           itemEditing
@@ -186,7 +194,7 @@ export const AttendeeAssignedItemsSection = ({
         onClose={() => setOpenCellKey(null)}
       />
     ),
-    [canApprove, itemEditing],
+    [canApprove, canIssue, itemEditing],
   );
 
   return (

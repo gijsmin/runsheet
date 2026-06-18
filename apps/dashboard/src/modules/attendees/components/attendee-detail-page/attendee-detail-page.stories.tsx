@@ -88,22 +88,29 @@ const LONG_ASSIGNED_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
   ),
 };
 
-/** Builds one date allocation with N approved + M pending synthetic copies. */
+/**
+ * Builds one date allocation with N approved + M pending synthetic copies. The
+ * first `issued` approved copies carry an `issuedAt` (0035) so the cell shows
+ * issued state + the Mark-not-issued affordance.
+ */
 const buildAllocation = (over: {
   itemId: string;
   eventDateId: string | null;
   label: string | null;
   approved: number;
   pending?: number;
+  issued?: number;
   startsAt?: string | null;
   isShowDay?: boolean;
 }): AssignedItemAllocation => {
   const pending = over.pending ?? 0;
+  const issued = Math.min(over.issued ?? 0, over.approved);
   const slug = over.eventDateId ?? "nd";
   const records = [
     ...Array.from({ length: over.approved }, (_, i) => ({
       id: `${over.itemId}-${slug}-a${i}`,
       status: "APPROVED" as const,
+      issuedAt: i < issued ? "2026-06-20T10:00:00.000Z" : null,
     })),
     ...Array.from({ length: pending }, (_, i) => ({
       id: `${over.itemId}-${slug}-p${i}`,
@@ -119,6 +126,8 @@ const buildAllocation = (over: {
     count: records.length,
     approvedCount: over.approved,
     pendingCount: pending,
+    issuedCount: issued,
+    issuableCount: over.approved - issued,
     records,
   };
 };
@@ -137,6 +146,14 @@ const buildGroup = (over: {
     0,
   );
   const pendingCount = over.allocations.reduce((s, a) => s + a.pendingCount, 0);
+  const issuedCount = over.allocations.reduce(
+    (s, a) => s + (a.issuedCount ?? 0),
+    0,
+  );
+  const issuableCount = over.allocations.reduce(
+    (s, a) => s + (a.issuableCount ?? 0),
+    0,
+  );
   return {
     groupKey: over.itemId,
     itemId: over.itemId,
@@ -147,6 +164,8 @@ const buildGroup = (over: {
     totalCount: approvedCount + pendingCount,
     approvedCount,
     pendingCount,
+    issuedCount,
+    issuableCount,
     status: pendingCount > 0 ? "pending" : "approved",
     allocations: over.allocations,
   };
@@ -317,6 +336,67 @@ const MANY_ITEMS_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
       ? {
           ...row,
           value: `${MANY_ITEMS_SUMMARY.items} items · ${MANY_ITEMS_SUMMARY.total} units`,
+        }
+      : row,
+  ),
+};
+
+// 0035 issuing: a VIP cell with approved-but-unissued copies (→ Issue) and a
+// Drink Tokens cell fully issued (→ Issued breakdown + Mark-not-issued).
+const ISSUING_ITEMS: AssignedItemGroup[] = [
+  buildGroup({
+    itemId: "vip",
+    name: "VIP Wristband",
+    category: "ACCESS",
+    icon: "wristband",
+    color: "#7C3AED",
+    allocations: [
+      buildAllocation({
+        itemId: "vip",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 3,
+        issued: 1,
+        startsAt: "2026-06-20T08:00:00.000Z",
+        isShowDay: true,
+      }),
+    ],
+  }),
+  buildGroup({
+    itemId: "drink",
+    name: "Drink Tokens",
+    category: "VOUCHER",
+    icon: "ticket",
+    color: "#F59E0B",
+    allocations: [
+      buildAllocation({
+        itemId: "drink",
+        eventDateId: "d1",
+        label: "Show Day 1",
+        approved: 3,
+        issued: 3,
+        startsAt: "2026-06-20T08:00:00.000Z",
+        isShowDay: true,
+      }),
+    ],
+  }),
+];
+const ISSUING_SUMMARY = summarizeAttendeeDetailItems(ISSUING_ITEMS);
+const ISSUING_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: {
+    ...ATTENDEE_DETAIL_SAMPLE.attendee,
+    status: "approved",
+    statusLabel: "Approved",
+  },
+  assignedItems: ISSUING_ITEMS,
+  assignedItemsTotal: ISSUING_SUMMARY.total,
+  assignedItemsSummary: ISSUING_SUMMARY,
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.map((row) =>
+    row.key === "Assigned items"
+      ? {
+          ...row,
+          value: `${ISSUING_SUMMARY.items} items · ${ISSUING_SUMMARY.total} units`,
         }
       : row,
   ),
@@ -552,6 +632,7 @@ const ITEM_DATE_OPTIONS: ReadonlyMap<string, readonly EventDateOption[]> =
 const MOCK_ITEM_EDITING = {
   canManage: true,
   canApprove: true,
+  canIssue: true,
   busyGroupKey: null,
   itemDateOptionsByItemId: ITEM_DATE_OPTIONS,
   onSaveAllocations: async () => true,
@@ -562,6 +643,8 @@ const MOCK_ITEM_EDITING = {
   onApproveRecords: async () => true,
   onDeclineRecords: async () => true,
   onRevokeRecords: async () => true,
+  onIssueRecords: async () => true,
+  onUndoIssueRecords: async () => true,
   onSetApprovedQuantity: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
@@ -1081,6 +1164,46 @@ export const EditableItems: Story = {
     await expect(await screen.findByText("Approved quantity")).toBeVisible();
     // The breakdown surfaces all three statuses, including the new Requested row.
     await expect(screen.getByText("Requested")).toBeVisible();
+  },
+};
+
+/**
+ * Item issuing (0035): the VIP cell mixes approved-but-unissued copies (→ Issue)
+ * with an already-issued one (→ Issued breakdown + Mark-not-issued), all reached
+ * through the cell popover. Gated by `item.issue`. No check-in action UI here.
+ */
+export const ItemIssuing: Story = {
+  args: {
+    data: ISSUING_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(ISSUING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /VIP Wristband, Show Day 1/ }),
+    );
+    // One popover surfaces issue, undo-issue, and the issued breakdown.
+    await expect(await screen.findByText("Issue 2")).toBeVisible();
+    await expect(screen.getByText("Mark 1 not issued")).toBeVisible();
+    await expect(screen.getByText("Issued")).toBeVisible();
+  },
+};
+
+/** Same matrix without `item.issue` — the popover opens but offers no issuing actions. */
+export const ItemIssuingNoPermission: Story = {
+  args: {
+    data: ISSUING_SAMPLE,
+    itemEditing: { ...MOCK_ITEM_EDITING, canIssue: false },
+    ...matrixArgs(ISSUING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /VIP Wristband, Show Day 1/ }),
+    );
+    await expect(await screen.findByText("Approved quantity")).toBeVisible();
+    await expect(screen.queryByText("Issue 2")).toBeNull();
   },
 };
 

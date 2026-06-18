@@ -6,6 +6,7 @@ import {
   canCreateAttendee,
   canDeclineAttendee,
   canDeleteAttendee,
+  canIssueItems,
   canManageAttendeeRemarks,
   canManageRelated,
   canRestoreAttendee,
@@ -46,6 +47,8 @@ export type AttendeePermissions = {
   canAssignItems: boolean;
   /** Approve/decline/revoke/restore assigned items — backend `item.approve`. */
   canApproveItems: boolean;
+  /** Issue + undo-issue assigned items — backend `item.issue` (0035). */
+  canIssueItems: boolean;
   /** Read-only check-in display (`checkin.view`); backend gates `activeCheckIn` too. */
   canViewCheckIn: boolean;
 };
@@ -74,5 +77,6 @@ export const getAttendeePermissions = (
     canViewItems(permissionKeys) || canAssignItems(permissionKeys),
   canAssignItems: canAssignItems(permissionKeys),
   canApproveItems: canApproveItems(permissionKeys),
+  canIssueItems: canIssueItems(permissionKeys),
   canViewCheckIn: canViewCheckIn(permissionKeys),
 });

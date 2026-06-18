@@ -2,6 +2,10 @@ import { useCallback } from "react";
 import { useMutation } from "urql";
 import { AssignItemMutation } from "@/graphql/mutations/assign-item";
 import {
+  IssueAssignedItemsMutation,
+  UndoIssueAssignedItemsMutation,
+} from "@/graphql/mutations/assigned-item-issuing";
+import {
   ApproveAssignedItemsMutation,
   DeclineAssignedItemsMutation,
   RestoreAssignedItemsMutation,
@@ -26,6 +30,10 @@ export const useAssignedItemMutations = () => {
   const [, declineAssignedItems] = useMutation(DeclineAssignedItemsMutation);
   const [, revokeAssignedItems] = useMutation(RevokeAssignedItemsMutation);
   const [, restoreAssignedItems] = useMutation(RestoreAssignedItemsMutation);
+  const [, issueAssignedItems] = useMutation(IssueAssignedItemsMutation);
+  const [, undoIssueAssignedItems] = useMutation(
+    UndoIssueAssignedItemsMutation,
+  );
 
   return {
     assignItem: useCallback(
@@ -69,6 +77,20 @@ export const useAssignedItemMutations = () => {
           unwrapMutationPayload((data) => data?.restoreAssignedItems),
         ),
       [restoreAssignedItems],
+    ),
+    issueAssignedItems: useCallback(
+      (assignedItemIds: string[]) =>
+        issueAssignedItems({ assignedItemIds }).then(
+          unwrapMutationPayload((data) => data?.issueAssignedItems),
+        ),
+      [issueAssignedItems],
+    ),
+    undoIssueAssignedItems: useCallback(
+      (assignedItemIds: string[]) =>
+        undoIssueAssignedItems({ assignedItemIds }).then(
+          unwrapMutationPayload((data) => data?.undoIssueAssignedItems),
+        ),
+      [undoIssueAssignedItems],
     ),
   };
 };

@@ -224,6 +224,7 @@ export const AttendeeDetailRoutePage = ({
     ? {
         canManage: edit.canAssignItems,
         canApprove: edit.canApproveItems,
+        canIssue: edit.canIssueItems,
         busyGroupKey: itemActions.busyGroupKey,
         itemDateOptionsByItemId,
         onSaveAllocations: itemActions.saveAllocations,
@@ -234,6 +235,8 @@ export const AttendeeDetailRoutePage = ({
         onApproveRecords: itemActions.approveRecords,
         onDeclineRecords: itemActions.declineRecords,
         onRevokeRecords: itemActions.revokeRecords,
+        onIssueRecords: itemActions.issueRecords,
+        onUndoIssueRecords: itemActions.undoIssueRecords,
         onSetApprovedQuantity: itemActions.setApprovedQuantity,
       }
     : undefined;

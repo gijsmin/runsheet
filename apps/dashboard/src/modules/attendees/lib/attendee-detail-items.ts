@@ -24,7 +24,22 @@ type ActiveAssignedItemStatus = "PENDING" | "APPROVED";
 export type AssignedItemCopyRef = {
   id: string;
   status: ActiveAssignedItemStatus;
+  /**
+   * Issued timestamp (0035); nullish = not issued. Only approved copies can be
+   * issued. Optional so the grouper's pre-0035 callers/fixtures stay valid.
+   */
+  issuedAt?: string | null;
 };
+
+/** A copy is issued once it carries an `issuedAt` (only approved copies can be). */
+export const isAssignedItemCopyIssued = (
+  record: Pick<AssignedItemCopyRef, "issuedAt">,
+): boolean => record.issuedAt != null;
+
+/** A copy is issuable when approved and not yet issued (0035 issue eligibility). */
+export const isAssignedItemCopyIssuable = (
+  record: AssignedItemCopyRef,
+): boolean => record.status === "APPROVED" && record.issuedAt == null;
 
 /**
  * Minimal shape the grouper needs from a raw assigned-item record. The real
@@ -47,6 +62,8 @@ export type DetailItemSource = {
     startsAt?: string | null;
     isShowDay?: boolean | null;
   } | null;
+  /** Issued timestamp (0035 `AssignedItem.issuedAt`); null/absent = not issued. */
+  issuedAt?: string | null;
   /**
    * Audit fields (optional — the live `AssignedItem` fragment carries them).
    * Feed the cell popover's "Last updated by {name} · {date}". The API has no
@@ -75,6 +92,10 @@ export type AssignedItemAllocation = {
   count: number;
   approvedCount: number;
   pendingCount: number;
+  /** Approved copies already issued (0035). Optional — populated by the grouper. */
+  issuedCount?: number;
+  /** Approved, not-yet-issued copies — the issue targets (0035). Optional — populated by the grouper. */
+  issuableCount?: number;
   /** Active copies in this allocation — the source of count + the edit/remove targets. */
   records: AssignedItemCopyRef[];
   /**
@@ -100,6 +121,10 @@ export type AssignedItemGroup = {
   totalCount: number;
   approvedCount: number;
   pendingCount: number;
+  /** Approved copies already issued across all allocations (0035). Optional — populated by the grouper. */
+  issuedCount?: number;
+  /** Approved, not-yet-issued copies — the issue targets (0035). Optional — populated by the grouper. */
+  issuableCount?: number;
   /** Headline tone: `approved` only when every allocation is fully approved. */
   status: "pending" | "approved";
   allocations: AssignedItemAllocation[];
@@ -130,6 +155,8 @@ type AllocationAccumulator = {
   records: AssignedItemCopyRef[];
   approvedCount: number;
   pendingCount: number;
+  issuedCount: number;
+  issuableCount: number;
   lastUpdatedAt: string | null;
   lastUpdatedBy: string | null;
 };
@@ -143,6 +170,8 @@ type GroupAccumulator = {
   allocations: Map<string, AllocationAccumulator>;
   approvedCount: number;
   pendingCount: number;
+  issuedCount: number;
+  issuableCount: number;
 };
 
 /** Nulls/empty sort last; ISO + names compare lexicographically (locale-stable). */
@@ -202,6 +231,8 @@ export const groupAttendeeDetailItems = (
         allocations: new Map(),
         approvedCount: 0,
         pendingCount: 0,
+        issuedCount: 0,
+        issuableCount: 0,
       };
       groups.set(itemId, group);
     }
@@ -217,16 +248,27 @@ export const groupAttendeeDetailItems = (
         records: [],
         approvedCount: 0,
         pendingCount: 0,
+        issuedCount: 0,
+        issuableCount: 0,
         lastUpdatedAt: null,
         lastUpdatedBy: null,
       };
       group.allocations.set(allocationKey, allocation);
     }
 
-    allocation.records.push({ id: record.id, status: record.status });
+    const issuedAt = record.issuedAt ?? null;
+    allocation.records.push({ id: record.id, status: record.status, issuedAt });
     if (record.status === "APPROVED") {
       allocation.approvedCount += 1;
       group.approvedCount += 1;
+      // Among approved copies, issued vs issuable (not-yet-issued) split (0035).
+      if (issuedAt !== null) {
+        allocation.issuedCount += 1;
+        group.issuedCount += 1;
+      } else {
+        allocation.issuableCount += 1;
+        group.issuableCount += 1;
+      }
     } else {
       allocation.pendingCount += 1;
       group.pendingCount += 1;
@@ -262,6 +304,8 @@ export const groupAttendeeDetailItems = (
             count: allocation.records.length,
             approvedCount: allocation.approvedCount,
             pendingCount: allocation.pendingCount,
+            issuedCount: allocation.issuedCount,
+            issuableCount: allocation.issuableCount,
             records: allocation.records,
             lastUpdatedAt: allocation.lastUpdatedAt,
             lastUpdatedBy: allocation.lastUpdatedBy,
@@ -277,6 +321,8 @@ export const groupAttendeeDetailItems = (
         totalCount: group.approvedCount + group.pendingCount,
         approvedCount: group.approvedCount,
         pendingCount: group.pendingCount,
+        issuedCount: group.issuedCount,
+        issuableCount: group.issuableCount,
         status: getAttendeeDetailItemStatus(group),
         allocations,
       };
@@ -291,6 +337,10 @@ export type AssignedItemsSummary = {
   total: number;
   approved: number;
   pending: number;
+  /** Approved copies already issued across all groups (0035). Optional — populated by the grouper. */
+  issued?: number;
+  /** Approved, not-yet-issued copies across all groups (0035). Optional — populated by the grouper. */
+  issuable?: number;
 };
 
 export const summarizeAttendeeDetailItems = (
@@ -302,6 +352,8 @@ export const summarizeAttendeeDetailItems = (
       total: acc.total + group.totalCount,
       approved: acc.approved + group.approvedCount,
       pending: acc.pending + group.pendingCount,
+      issued: (acc.issued ?? 0) + (group.issuedCount ?? 0),
+      issuable: (acc.issuable ?? 0) + (group.issuableCount ?? 0),
     }),
-    { items: 0, total: 0, approved: 0, pending: 0 },
+    { items: 0, total: 0, approved: 0, pending: 0, issued: 0, issuable: 0 },
   );
