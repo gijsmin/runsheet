@@ -256,6 +256,88 @@ describeRepository("billingActionOutbox repository", (ctx) => {
     expect(claimed?.lockedBy).toBe("worker-2");
   });
 
+  it("reports outbox health counts and the oldest pending age", async () => {
+    const workspace = await insertWorkspace();
+    const action = "cancel_subscription_at_period_end";
+    const claimAt = new Date("2026-05-20T10:05:00.000Z");
+
+    // One left pending (drives oldest-pending age + the stuck-queued signal).
+    await ctx.repos.billingActionOutbox.createPending({
+      workspaceId: workspace.id,
+      actionType: action,
+    });
+    // One held processing.
+    const processing = await ctx.repos.billingActionOutbox.createPending({
+      workspaceId: workspace.id,
+      actionType: action,
+      nextRetryAt: new Date("2026-05-20T10:00:00.000Z"),
+    });
+    await ctx.db.transaction(async (tx) =>
+      createRepositories(tx).billingActionOutbox.claimById(
+        "worker-1",
+        processing.id,
+        claimAt,
+      ),
+    );
+    // One recently failed.
+    const failed = await ctx.repos.billingActionOutbox.createPending({
+      workspaceId: workspace.id,
+      actionType: action,
+      nextRetryAt: new Date("2026-05-20T10:00:00.000Z"),
+    });
+    await ctx.db.transaction(async (tx) =>
+      createRepositories(tx).billingActionOutbox.claimById(
+        "worker-1",
+        failed.id,
+        claimAt,
+      ),
+    );
+    await ctx.repos.billingActionOutbox.markFailed({
+      id: failed.id,
+      attempts: 1,
+      nextRetryAt: new Date(claimAt.getTime() + 60_000),
+      lastErrorRedacted: "stripe error",
+      expectedLockedBy: "worker-1",
+    });
+    // One exhausted.
+    const exhausted = await ctx.repos.billingActionOutbox.createPending({
+      workspaceId: workspace.id,
+      actionType: action,
+      nextRetryAt: new Date("2026-05-20T10:00:00.000Z"),
+    });
+    await ctx.db.transaction(async (tx) =>
+      createRepositories(tx).billingActionOutbox.claimById(
+        "worker-1",
+        exhausted.id,
+        claimAt,
+      ),
+    );
+    await ctx.repos.billingActionOutbox.markExhausted({
+      id: exhausted.id,
+      attempts: 6,
+      lastErrorRedacted: "stripe error",
+      expectedLockedBy: "worker-1",
+    });
+
+    const health = await ctx.repos.billingActionOutbox.health(
+      new Date(Date.now() - 60_000),
+    );
+
+    expect(health.pendingCount).toBe(1);
+    expect(health.processingCount).toBe(1);
+    expect(health.failedRecentCount).toBe(1);
+    expect(health.exhaustedCount).toBe(1);
+    expect(health.oldestPendingAgeMs).not.toBeNull();
+    expect(health.oldestPendingAgeMs ?? -1).toBeGreaterThanOrEqual(0);
+  });
+
+  it("reports a null oldest pending age when nothing is pending", async () => {
+    const health = await ctx.repos.billingActionOutbox.health(new Date());
+
+    expect(health.pendingCount).toBe(0);
+    expect(health.oldestPendingAgeMs).toBeNull();
+  });
+
   const insertWorkspace = async () => {
     const [workspace] = await ctx.db
       .insert(workspaces)

@@ -2,6 +2,7 @@ import type { DbProvider } from "@runsheet/database";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   type HealthServer,
+  type OutboxHealthSnapshot,
   type RuntimeStatus,
   startHealthServer,
 } from "./health";
@@ -11,6 +12,22 @@ const STATUS: RuntimeStatus = {
   pubsubPushServer: false,
   emailOutboxBackstopWorker: true,
   billingOutboxBackstopWorker: true,
+};
+
+const OUTBOX_SNAPSHOT: OutboxHealthSnapshot = {
+  email: {
+    queuedCount: 2,
+    processingCount: 0,
+    failedRecentCount: 1,
+    oldestQueuedAgeMs: 4_000,
+  },
+  billing: {
+    pendingCount: 1,
+    processingCount: 0,
+    failedRecentCount: 0,
+    exhaustedCount: 0,
+    oldestPendingAgeMs: 9_000,
+  },
 };
 
 const createDb = (pingImpl: () => Promise<void>): DbProvider =>
@@ -59,5 +76,50 @@ describe("worker health server", () => {
     const ready = await fetch(`http://127.0.0.1:${port}/ready`);
     expect(ready.status).toBe(503);
     expect(await ready.json()).toEqual({ status: "not_ready" });
+  });
+
+  it("serves outbox health stats from /outbox", async () => {
+    const port = 39_519;
+    server = await startHealthServer({
+      port,
+      host: "127.0.0.1",
+      db: createDb(async () => {}),
+      getStatus: () => STATUS,
+      getOutboxHealth: async () => OUTBOX_SNAPSHOT,
+    });
+
+    const res = await fetch(`http://127.0.0.1:${port}/outbox`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(OUTBOX_SNAPSHOT);
+  });
+
+  it("reports 503 from /outbox when the stats query fails", async () => {
+    const port = 39_520;
+    server = await startHealthServer({
+      port,
+      host: "127.0.0.1",
+      db: createDb(async () => {}),
+      getStatus: () => STATUS,
+      getOutboxHealth: async () => {
+        throw new Error("stats query failed");
+      },
+    });
+
+    const res = await fetch(`http://127.0.0.1:${port}/outbox`);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: "unavailable" });
+  });
+
+  it("404s on /outbox when no stats provider is wired", async () => {
+    const port = 39_521;
+    server = await startHealthServer({
+      port,
+      host: "127.0.0.1",
+      db: createDb(async () => {}),
+      getStatus: () => STATUS,
+    });
+
+    const res = await fetch(`http://127.0.0.1:${port}/outbox`);
+    expect(res.status).toBe(404);
   });
 });

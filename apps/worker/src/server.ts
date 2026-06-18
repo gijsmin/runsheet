@@ -22,6 +22,9 @@ export type WorkerServerOptions = {
   shutdownObservability?: () => Promise<void>;
 };
 
+// Window for the "recently failed" outbox health counts surfaced at /outbox.
+const OUTBOX_HEALTH_FAILED_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /** Starts the worker's health, Pub/Sub push, backstop, and over-limit runtimes. */
 export const start = async (
   options: WorkerServerOptions = {},
@@ -85,6 +88,16 @@ export const start = async (
           emailOutboxBackstopWorker: emailOutboxBackstopWorker !== null,
           billingOutboxBackstopWorker: billingOutboxBackstopWorker !== null,
         }),
+        getOutboxHealth: async () => {
+          const failedSince = new Date(
+            Date.now() - OUTBOX_HEALTH_FAILED_WINDOW_MS,
+          );
+          const [email, billing] = await Promise.all([
+            repos.emailOutbox.health(failedSince),
+            repos.billingActionOutbox.health(failedSince),
+          ]);
+          return { email, billing };
+        },
       });
     }
 
