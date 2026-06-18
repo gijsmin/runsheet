@@ -32,6 +32,12 @@ export const workspaceBilling = pgTable(
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     overLimit: boolean("over_limit").notNull().default(false),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    // `event.created` of the last subscription-state webhook applied via
+    // `syncStripeSubscription`; gates out-of-order Stripe events from
+    // overwriting newer state. NULL until the first such webhook.
+    lastStripeEventAt: timestamp("last_stripe_event_at", {
+      withTimezone: true,
+    }),
     billingEmail: text("billing_email"),
     paymentMethodBrand: text("payment_method_brand"),
     paymentMethodLast4: text("payment_method_last4"),

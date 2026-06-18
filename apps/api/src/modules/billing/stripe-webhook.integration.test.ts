@@ -452,6 +452,62 @@ describeWithTestApp(
       }
     });
 
+    it("ignores a stale out-of-order subscription event and keeps newer state", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(
+        testApp.app,
+        owner.auth,
+        "Out Of Order",
+      );
+      await testApp.repos.workspaceBilling.setStripeCustomerId({
+        workspaceId,
+        stripeCustomerId: "cus_ooo",
+      });
+
+      const nowSeconds = Math.floor(Date.parse("2026-06-18T12:00:00Z") / 1000);
+      // Event B (newer) lands first and sets scale/yearly/active.
+      const newer = {
+        ...buildEvent(
+          "evt_ooo_b",
+          "customer.subscription.updated",
+          buildSubscription({
+            id: "sub_ooo",
+            customerId: "cus_ooo",
+            priceId:
+              env.stripe.priceIds.scale.yearly ?? "price_test_scale_yearly",
+            status: "active",
+          }),
+        ),
+        created: nowSeconds,
+      };
+      expect((await postSignedWebhook(testApp, newer)).statusCode).toBe(200);
+
+      // Event A (older) arrives late carrying stale pro/monthly/past_due state.
+      const older = {
+        ...buildEvent(
+          "evt_ooo_a",
+          "customer.subscription.updated",
+          buildSubscription({
+            id: "sub_ooo",
+            customerId: "cus_ooo",
+            priceId:
+              env.stripe.priceIds.pro.monthly ?? "price_test_pro_monthly",
+            status: "past_due",
+          }),
+        ),
+        created: nowSeconds - 600,
+      };
+      expect((await postSignedWebhook(testApp, older)).statusCode).toBe(200);
+
+      const billing =
+        await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId);
+      expect(billing).toMatchObject({
+        planKey: "scale",
+        billingInterval: "yearly",
+        subscriptionStatus: "active",
+      });
+    });
+
     it("does not clear pending fields until a scheduled target actually applies", async () => {
       const owner = await registerGraphQLUser(testApp.app);
       const workspaceId = await createGraphQLWorkspace(
