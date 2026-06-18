@@ -31,14 +31,87 @@
 | WP-20 | Error-code mapping refactor | **Verified** | 2026-06-18 | dashboard member/role/email-change mappers keyed on stable `details.code` (paired with `exposeDetails:true` throws); `ASSIGNED_ITEM_INVALID_TRANSITION` mapped; `restoreRole`/email-change-confirm unique violations → `CONFLICT`/`EMAIL_ALREADY_IN_USE`; `updateCustom` `isNull(deletedAt)` guard; revoke-invitation `.catch`. 4 commits |
 | WP-21 | Dead-code cleanup sweep | **Verified** | 2026-06-18 | broad per-spec sweep complete. Deleted dead code in 0002/0004/0005/0008/0014/0018/0023/0025/0026/0028 (+ earlier relay/`forgotPasswordCollapseSeconds`); wired owner-mandated 0009 helper copy + unified avatar limit at 5MB. Non-deletion refactors (dedup/type-narrowing/correctness) deferred with reasons. Forward seams preserved: `putObject`, `googleIdentity` null-guard, `CreateEventPayload.slug`, `timezone.unset`, `canSubmitOrder`, physical `domain_events` table. 6 new commits |
 | WP-22 | Test-coverage uplift | **Verified** | 2026-06-18 | high-value P1/security gaps landed: 0011 password-reset (repo suite + expiry boundary + reset edges), 0026 guestlist resolver (plan-cap/uniqueness/reorder-negative/archive-restore idempotency), 0004/0018 setUserAvatar flow + magic-byte mime (JPEG/WebP accept, GIF/SVG reject); 0018 OAuth subset (prior). Harness-heavy/lower-value gaps deferred with reasons (OAuth token-exchange HTTP flow, avatar-import fetch-mock, 0026 per-key permission matrix, cookie-clearing assertion). 3 new commits |
-| WP-23 | Docs sweep + spec status promotion | Not started | 2026-06-17 | — |
+| WP-23 | Docs sweep + spec status promotion | **Verified** | 2026-06-18 | reconciled implemented decisions across 0011 (signOutOtherSessions removed), 0021 (WP-11 prereqs cleared), 0029 (remarks keys + permission-aware assign default + check-in→0035), 0034 (remarks canonical), 0035 (polymorphic actor columns + shipped scope), 0036 (backfill obsolete); operating-manual (relay removed, Node-24 gql.tada workaround). Status promotions: 0024/0026/0027/0028/0030/0034/0035/0036→shipped, 0025→shipped (v2 General), 0031→deferred; status-audit superseded banner. Corrected stale investigation claims (0025 v2 + 0028 targeting ARE shipped per WP-15/WP-16). 5 commits |
 | WP-24 | Partner orders layer (0032) | **Held** | 2026-06-17 | owner decision; not in scope |
 | WP-25 | External order portal (0033) | **Held** | 2026-06-17 | blocked by WP-24 |
 | WP-26 | Event templates (0031) | **Deferred** | 2026-06-17 | owner decision; forward-seam stays inert |
-| WP-27 | Dashboard CSP | Not started | 2026-06-17 | — |
+| WP-27 | Dashboard CSP | **Blocked** | 2026-06-18 | blocked on owner deployment/security decisions: env-specific prod API + storage/CDN origins (`connect-src`/`img-src`), the inline-script/style `'unsafe-inline'`-vs-hash tradeoff in a static `_headers` file with no per-request nonce, Stripe-embed allowlisting, and the report-only→enforce rollout coordinated with the CSRF enforce flip (WP-11). API helmet runs `contentSecurityPolicy:false`; `docs/dev/auth.md` already says "Tracked separately." Exact questions in the section below |
 | WP-28 | 0035 check-in frontend | **Verified** | 2026-06-18 | item-issuing UI (issue / issue-remaining / mark-not-issued on the allocation matrix) + read-only lifecycle badge + read-only check-in display, per spec 0035 scope (**no check-in action UI** — perform/undo stay backend-only for a future dedicated check-in page, owner-confirmed). Role-editor allowlist + the 4 activity types' labels/icons/formatters landed. Detailed section below |
 
 ## Completed packages
+
+### WP-23 — Docs sweep + spec status promotion (Verified)
+
+Reconciled docs/specs with implemented code + resolved decisions. Investigation was
+adversarially curated — one area agent leaned on the pre-implementation validation files
+and produced **factually wrong** claims (0025 v2 General + 0028 guestlist-targeting
+"not shipped"); those were rejected because WP-15 and WP-16 are Verified. Each edit was
+grounded by reading the file + verifying against the progress tracker/code. Five docs
+commits.
+
+- **Auth + attendee specs (commit `51e113e`):** 0011 — `signOutOtherSessions` toggle
+  removed end-to-end (SDL, behavior, UI/checklist; always-revoke). 0035 — status
+  `draft→shipped`; intro + Decisions reflect WP-19/WP-28; **`check_ins` actor columns
+  documented as polymorphic** (`checked_in_by_actor_type`/`_id`, `undone_by_actor_*`),
+  not the original `*_by_user_id` FKs. 0034 — visible label is "Remarks" (verified via
+  i18n) with `/notes` as a read-only URL alias; status `→shipped`. 0029 — status
+  `→shipped`; check-in/issuing Non-Goals now point to 0035 (shipped); `attendee.notes.*`
+  → `attendee.remarks.*` (verified key strings); Check-in Staff seeded keys; the
+  assigned-item default reconciled to the **permission-aware** rule (approved with
+  `item.approve`, else pending; WP-18). 0036 — status `→shipped`; backfill obsolete
+  after the owner's fresh `0000` baseline (WP-04).
+- **Event + guestlist statuses (commit `c5c3457`):** 0024 `→shipped`; 0025 `→shipped`
+  (v2 General redesign live per WP-15, lifecycle in danger zone, page-head Saved tag
+  deferred); 0026 `→shipped`; 0027 `→shipped`; 0028 `→shipped` (atomic create +
+  guestlist-targeting per WP-16; dead `CreateEventFormState.slug` removed) + added
+  `assignmentScope`/`quantityLimitMode` to the `CreateEventSetupItemInput` listing
+  (verified against the SDL).
+- **Cross-cutting (commit `4aa80fc`):** operating-manual — domain-event relay code
+  removed (WP-21) + outbox push+backstop + the Node-24 `gql.tada` cleanup-crash
+  workaround note. 0030 `→shipped` (partners module is live; broad role matrix +
+  single-primary-allows-zero recorded; distinct from the held 0032 orders). 0031
+  `→deferred` (WP-26; `briefing_template_id` stays an inert forward-seam).
+  `docs/tasks/status-audit.md` — superseded banner pointing to this tracker (it covered
+  only 0001–0023; totals not recomputed — per-spec `## Status` headers are the source of
+  truth).
+- **0021 closeout (commit `390e4f9`):** the top-level "Remaining gaps" now points to the
+  WP-11 update — the integration-harness + unsubscribe-exemption prerequisites are
+  cleared; only the production monitoring window (+ WP-27 coordination) gates the flip.
+- **No edit needed:** 0017 was already reconciled by WP-02 (sign-in gate documented);
+  0016 was already `shipped`; the `pubsub-migration` doc was already reconciled by WP-01.
+- **Not chased (minor, low-value):** the 0027 Task-02 doc enum drift (missing `equipment`
+  in a task file) — task-doc cosmetic, left for a future pass.
+
+### WP-27 — Dashboard CSP (Blocked on owner decisions)
+
+Inspected per the roadmap. **Not implemented** — a correct production CSP requires owner
+deployment/security decisions, so per the WP-27 criteria it is recorded as blocked with
+the exact questions. Current state: `apps/dashboard/public/_headers` sets
+`X-Frame-Options`/`X-Content-Type-Options`/`Referrer-Policy` but **no CSP**; the API
+`@fastify/helmet` runs `contentSecurityPolicy:false` (`build-app.ts:46`); `docs/dev/auth.md`
+already says "No CSP … Tracked separately."
+
+Why it is blocked (not independent/low-risk):
+
+1. **Env-specific origins.** `connect-src` must list the production API origin(s)
+   (`VITE_API_URL` differs per deploy) and `img-src` the storage/CDN origin that serves
+   avatar/logo signed URLs. The static `_headers` file ships one policy for all deploys,
+   so the origin set must be decided (or the build templated per-env).
+2. **Inline script/style policy.** A static `_headers` file cannot emit per-request
+   nonces, so inline scripts/styles force `'unsafe-inline'` (a security tradeoff) unless
+   hashes are maintained — an owner policy call.
+3. **Third-party embeds.** Whether Stripe.js / billing embeds need
+   `script-src`/`frame-src`/`connect-src` allowlisting depends on the checkout
+   integration shape.
+4. **Rollout.** The roadmap stages CSP via report-only and ties the enforce step to the
+   CSRF enforce-flip monitoring window (WP-11) — an owner-coordinated rollout with a
+   report endpoint.
+
+Exact owner questions to unblock: (a) the canonical production API + storage/CDN origins
+(and whether staging differs); (b) accept `style-src 'unsafe-inline'` or invest in
+hashing; (c) the Stripe/embedded-iframe origins, if any; (d) the report-only→enforce
+rollout window + report-uri, coordinated with the CSRF flip and the helmet API surface.
+No code changed.
 
 ### WP-22 — Test-coverage uplift (Verified)
 
@@ -703,19 +776,28 @@ database has no un-backfilled legacy attendees. The integration harness
 - **WP-24 Partner orders (0032)** — Held (owner decision); blocks WP-25.
 - **WP-25 External portal (0033) / `apps/external`** — Held; hard-blocked by WP-24.
 - **WP-26 Event templates (0031)** — Deferred (owner decision); `briefing_template_id` stays an inert forward-seam.
-- **WP-27 Dashboard CSP** — Not started (separate follow-up task).
-- **WP-28 0035 check-in frontend** — Not started; **no longer blocked** (WP-17 + WP-19 both Verified). Scope = item-issuing UI + read-only derived lifecycle badge on the 0029 attendee-detail surface; also picks up the deferred dashboard role-editor allowlist + activity-display copy for the new `checkin.*`/`item.issue` keys and the 4 new activity types.
+- **WP-27 Dashboard CSP** — **Blocked** on owner deployment/security decisions (see the
+  WP-27 section above for the exact questions). No code changed; the API helmet keeps
+  `contentSecurityPolicy:false`.
+- **WP-28 0035 check-in frontend** — **Verified** (2026-06-18). Item-issuing UI +
+  read-only lifecycle/check-in display shipped; perform/undo stay backend-only for a
+  future dedicated check-in page.
 
-## Next recommended package
+## Roadmap completion
 
-**Phase 3 is complete:** WP-13 through WP-19 are all **Verified** — WP-19 (the 0035
-check-in / item-issuing backend) landed this batch as a large vertical slice (tables,
-two enums, six mutations, permissions, activity, the one-active-check-in guard, the
-read surface, and the flipped negative-guarantee tests). **Next: Phase 4 maintenance** —
-WP-20 (error-code mapping refactor — also picks up the deferred
-`ASSIGNED_ITEM_INVALID_TRANSITION` plus the new check-in/issuing dashboard error
-mappings), WP-21 (dead-code sweep incl. the WP-01 relay decommission + dead
-`CreateEventFormState.slug`), WP-22 (broad test uplift), WP-23 (docs sweep + spec
-status promotion, incl. 0025/0028/0029 + reconciling the 0035 spec prose to the
-polymorphic check-in actor columns shipped here). **WP-28 (0035 frontend) is now
-unblocked** and can proceed when scheduled.
+**All eligible roadmap packages are resolved.** WP-01 through WP-23 and WP-28 are
+**Verified**; WP-24/WP-25 are **Held** and WP-26 is **Deferred** (owner decisions);
+WP-27 (dashboard CSP) is **Blocked** on owner deployment/security decisions (exact
+questions recorded in the WP-27 section above). Phases 1–4 of the roadmap are complete.
+
+**Remaining owner actions:**
+
+- **WP-27 dashboard CSP** — answer the four blocking questions (prod API + storage/CDN
+  origins; inline-style `'unsafe-inline'`-vs-hash policy; Stripe/embed origins; the
+  report-only→enforce rollout + report-uri, coordinated with the CSRF flip).
+- **CSRF enforce flip** — gated on the production report-only monitoring window (WP-11
+  cleared the code prerequisites) and the WP-27 CSP work.
+- **`domain_events` table DROP** — owner-authored migration (the relay code is gone;
+  `migrations/**` is write-fenced).
+- **Held/deferred builds** — WP-24 partner orders (0032), WP-25 external portal (0033),
+  WP-26 event templates (0031) remain owner-gated, forward-seams preserved.
