@@ -25,7 +25,7 @@
 | WP-14 | Notifications tab copy wiring | **Verified** | 2026-06-17 | smallest-mapping copy (all 16 families), `upsertMany` dedup, dead `listForUserAndTypes` removed |
 | WP-15 | v2 Settings → General redesign | Not started | 2026-06-17 | — |
 | WP-16 | create-event guestlist targeting | Not started | 2026-06-17 | blocked by WP-15 |
-| WP-17 | Remarks rename + same-day timestamp | Not started | 2026-06-17 | **quick win only**: `formatRemarkTimestamp` wiring + timezone Verified; `notes→remarks` identifier/URL rename not started |
+| WP-17 | Remarks rename + same-day timestamp | **Verified** | 2026-06-18 | full dashboard `notes→remarks` rename (view-model ids, URL segment w/ `notes` alias, hook, helpers, permission const names) + backend sweep (`note_id→remark_id`, JSDoc, mutation locals); same-day timestamp tz already wired; `createdByTitle`-null-when-author-removed test added |
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | Not started | 2026-06-17 | — |
 | WP-20 | Error-code mapping refactor | Not started | 2026-06-17 | — |
@@ -39,6 +39,16 @@
 | WP-28 | 0035 check-in frontend | Not started | 2026-06-17 | blocked by WP-17, WP-19 |
 
 ## Completed packages
+
+### WP-17 — Remarks rename completion + same-day timestamp (Verified)
+
+- **Dashboard rename (end-to-end):** the attendee-detail view model dropped the legacy `notes` vocabulary — `Note`→`Remark`, `mapNotes`→`mapRemarks`, `data.notes`→`data.remarks`, `AttendeeDetailNotesEditing`→`AttendeeDetailRemarksEditing`, overview selectors `latestRemarks`/`hasMoreRemarks`/`OVERVIEW_REMARKS_CAP`, and the `use-attendee-remark-action` hook (`createRemark`/`updateRemark`/`deleteRemark`). Components, props (`remarksEditing`, `onAddRemark`, `onViewAllRemarks`), stories, sample data, and unit/route tests follow.
+- **URL segment:** the detail tab is now the canonical `remarks` segment (tab id + `SEGMENT_BY_TAB`). The pre-rename `notes` segment is kept as a **documented read-only parse alias** in `TAB_BY_SEGMENT` so links shared before the rename still open the Remarks tab (covered by a backward-compat route test). `{-$tab}` is param-based, so the generated route tree was unchanged.
+- **Backend/domain sweep:** `references.ts` (`ResolvedAttendeeRemark.note`→`.remark` + locals/errors), the three remark mutations (`note`→`remark` locals + JSDoc), `mapper.ts`/`fields.ts` JSDoc, `attendee-remarks.repo.ts` JSDoc, and the dashboard permission **const names** (`ATTENDEE_NOTES_*`→`ATTENDEE_REMARKS_*`; the permission key strings were already `attendee.remarks.*`). The legacy activity metadata key `note_id`→`remark_id` (write-only; no reader, so no lockstep consumer; the denylist is value-safety only). Remark test query consts (`ADD_NOTE`→`ADD_REMARK`, etc.) renamed.
+- **Timestamp:** `formatRemarkTimestamp` already renders same-day `Today · HH:mm` in the event timezone (WP-17 quick-win); its test covers same-day/other-day/timezone-boundary/custom-label. No further change needed.
+- **Intentionally preserved (documented):** the create-attendee **"Internal note"** composer keeps its `note` wording — it is distinct product copy that maps to a remark via `noteToRemarkInput`, and the roadmap scopes WP-17 to the detail-page surface ("avoid broad unrelated attendee refactors").
+- **Tests:** new `remarks-and-related.integration.test.ts` case — `createdByTitle` is null once the remark author is no longer an active workspace member (loader is active-only); updated `attendee-routes.test.ts` (canonical `remarks` + `notes` alias), `attendee-detail-overview.test.ts`, `attendee-detail-view-model.test.ts`.
+- **Commands:** dashboard attendee unit (404) · `AttendeeDetailPage` storybook (28) · api attendees unit (43) · integration remarks-and-related + attendee-activity + attendees-permissions (26, disposable PG `:55432`) · `tsc` api/database/dashboard · biome (30 changed files) · `check:source-boundaries` (1571). Commit `5d68413`; pushed to `chore/refactor`.
 
 ### WP-13 — 0010 email completion / first-workspace welcome email (Verified)
 
