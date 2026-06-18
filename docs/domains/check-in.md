@@ -66,11 +66,19 @@ Examples:
 
 The check-in interface should support selecting an event date so counts, item issuing, and operational context can be scoped to the correct day.
 
-Forward direction (not yet implemented): attendees now carry selected event dates
-(`attendee_dates`; see [Attendees domain](attendees.md) §"Attendee Event Dates").
-When check-in ships, "expected on a date" and per-date rosters/counts should derive
-from `attendee_dates`, and item issuing for a selected date should respect both the
-item's dates and the attendee's dates.
+Standardized contract (see [Event-date behavior](../product/event-date-behavior.md)). The
+check-in date is **single-select** — exactly one active date at all times, never a
+multi-select. A **single-date** event shows no date selector (all attendees/items are in
+scope). A **multi-date** event shows a required single-select active date; the default is
+computed by `getDefaultCheckInDateId`: (1) today's event date in the event timezone, else
+(2) the first upcoming show day, else (3) the first upcoming event date, else (4) the first
+event date. Per-date rosters/counts derive from `attendee_dates` (attendees filtered to those
+attending the active date; see [Attendees domain](attendees.md) §"Attendee Event Dates"), and
+item issuing for the active date respects both the item's dates and the attendee's dates.
+
+Operational implementation is deferred — the route is still a placeholder — but the pure
+default helper (`getDefaultCheckInDateId`) and this contract exist now; wiring the check-in UI
+is its own spec.
 
 ## Check-in Details
 
@@ -234,11 +242,14 @@ The user selects or confirms:
 - Event
 - Event date where applicable
 
-Event date selection is optional. Suggested defaults:
+Event date selection is required for multi-date events (single-select, exactly one active
+date) and hidden for single-date events. The default active date is computed by
+`getDefaultCheckInDateId` (see [Event-date behavior](../product/event-date-behavior.md)):
 
-- If today's date matches one event date, the UI preselects it.
-- If today's date matches multiple event dates, the UI prefers the first show day.
-- Single-date events can skip or hide the selector.
+- Today's event date in the event timezone (preferring a show day if several fall on today).
+- Else the first upcoming show day.
+- Else the first upcoming event date.
+- Else the first event date.
 
 Check-in has no stations in MVP.
 

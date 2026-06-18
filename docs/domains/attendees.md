@@ -113,6 +113,13 @@ event dates when the event has no show day. See [Items domain](items.md) for how
 item availability follows the attendee's selected dates, and the [Events
 domain](events.md) for the event-date model and show days.
 
+The assigned-items matrix follows the same mode: a **single-date** event collapses to
+one `Quantity` column (no date split), while a **multi-date** event shows the
+`EVENT / No date` column plus one column per selected attendee date. In multi-date
+events the UI prevents removing the last selected date, and the backend blocks removing
+a date that still has active assigned items (`ATTENDEE_DATE_HAS_ASSIGNED_ITEMS`). See
+[Event-date behavior](../product/event-date-behavior.md) for the full cross-surface rules.
+
 ## Attendee Field Requirement
 
 Field requirements are controlled by the guestlist.
