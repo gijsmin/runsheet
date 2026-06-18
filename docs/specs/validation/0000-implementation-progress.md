@@ -29,7 +29,7 @@
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | **Verified** | 2026-06-18 | C1: `check_ins` table + `issue_source`/`issued_by_actor_type` enums + `assigned_items` issuing cols (migration `0002`); repo writes + tests + flipped DB-column guarantee. C2: `checkin.view/perform/undo` + `item.issue` keys + seeded roles + operational list; 4 activity types + wrappers; flipped activity-types + operational-keys tests. Dashboard role-editor allowlist deferred to WP-28 (not required by typegen/tests). C3: `CheckIn` type + `Attendee.activeCheckIn` (checkin.view-gated loader) + derived `Attendee.lifecycleStage` + `AssignedItem.issuedAt/issueSource/issuedBy`; codegen (`CheckIn`→`CheckInParent` mapper); lifecycle-precedence unit + read-surface integration; flipped AssignedItem-SDL guarantee + narrowed the briefing-token guarantee (BRIEFING_PAGE_DOWNLOAD enum is forward-compat); fixed `checkin_staff` per-field perm test (item.view lockstep from C2). C4: 6 mutations (`checkInAttendee`/`undoAttendeeCheckIn`, `issueAssignedItem(s)`/`undoIssueAssignedItem(s)`) — one-active CONFLICT (attendee row lock + partial-unique-index backstop mapped to CONFLICT), Pending/Declined rejection, same-event date boundary, grouped-skip, undo clears `issued_*`, orthogonality both directions, archived rejection, per-mutation permission, workspace isolation, activity + denylist; flipped the AssignedItem-SDL mutation guarantee. Verified: typecheck 17/17, lint 16/16, source-boundaries (1583), api unit 561 + integration 639, validation 178, database unit 20 + integration 83, no codegen drift. Detailed section below. WP-28 frontend now unblocked |
 | WP-20 | Error-code mapping refactor | **Verified** | 2026-06-18 | dashboard member/role/email-change mappers keyed on stable `details.code` (paired with `exposeDetails:true` throws); `ASSIGNED_ITEM_INVALID_TRANSITION` mapped; `restoreRole`/email-change-confirm unique violations → `CONFLICT`/`EMAIL_ALREADY_IN_USE`; `updateCustom` `isNull(deletedAt)` guard; revoke-invitation `.catch`. 4 commits |
-| WP-21 | Dead-code cleanup sweep | **Partial** | 2026-06-18 | selected low-risk items done: domain-event relay decommissioned (worker `events/` + `@runsheet/events` pkg + DB `domain_events` schema/repo TS — table DROP stays owner-authored) and dead `forgotPasswordCollapseSeconds` config removed. Broader per-spec dead-code sweep (0002/0004/0005/0008/0014/0018/0023/0024/0025/0026/0028/0009) remains Not started. 2 commits |
+| WP-21 | Dead-code cleanup sweep | **Verified** | 2026-06-18 | broad per-spec sweep complete. Deleted dead code in 0002/0004/0005/0008/0014/0018/0023/0025/0026/0028 (+ earlier relay/`forgotPasswordCollapseSeconds`); wired owner-mandated 0009 helper copy + unified avatar limit at 5MB. Non-deletion refactors (dedup/type-narrowing/correctness) deferred with reasons. Forward seams preserved: `putObject`, `googleIdentity` null-guard, `CreateEventPayload.slug`, `timezone.unset`, `canSubmitOrder`, physical `domain_events` table. 6 new commits |
 | WP-22 | Test-coverage uplift | **Partial** | 2026-06-18 | 0018 OAuth subset done (start/callback HTTP + oauth-states consume-once); broad uplift remains Not started |
 | WP-23 | Docs sweep + spec status promotion | Not started | 2026-06-17 | — |
 | WP-24 | Partner orders layer (0032) | **Held** | 2026-06-17 | owner decision; not in scope |
@@ -40,10 +40,100 @@
 
 ## Completed packages
 
-### WP-21 (partial) — Selected dead-code cleanup (Verified subset)
+### WP-21 — Dead-code cleanup sweep (Verified)
 
-Only the WP-21 items now clearly unblocked and low-risk were taken this phase;
-the broad per-spec sweep is deferred.
+The broad per-spec sweep is complete. Each candidate (0002/0004/0005/0008/0009/
+0014/0018/0023/0024/0025/0026/0028) was investigated with repo-wide consumer
+searches and given a binary decision: delete (dead, no live consumer) or
+preserve/defer (forward seam, type-required, or non-deletion refactor).
+
+**Deleted this batch (dead code, evidence-confirmed):**
+
+- **0018 — `OAuthFailureReason` members `disabled` + `unexpected`** (commit
+  `3f61ef0`): `failOAuth` is only ever called with the 10 real reasons; the
+  OAuth-unavailable path uses a separate `"unavailable"|"failed"` reason in
+  `redirects.ts`. Type-only removal.
+- **0023 — redundant `isNotNull(requestedIp)`** (commit `3f61ef0`): in
+  `email-change-requests.repo` `countCreatedForIpSince`; the `eq(requestedIp)`
+  filter already implies non-null, so the query is unchanged. Dropped the now-unused
+  `isNotNull` import.
+- **0004 — `FilesRepository.markDeleted`** (commit `5418179`): zero callers;
+  `delete-file` uses `markDeletedIfUnreferenced` (adds the FK-reference guard).
+- **0026 — guestlists `createIfSlugAvailable`** (commit `5418179`): zero callers;
+  only the events and workspaces repos use their own slug-conflict inserts.
+- **0002 — `RouteShellAction` seam** (commit `1e2d425`): the `RouteShellActionButton`
+  always returned `null` and no route ever set `actions` (primary actions use the
+  `slots` mechanism). Removed the type, the `RouteShellConfig`/`ResolvedRouteShell`
+  fields, the resolver line, and the topbar map.
+- **0005 — `shouldOpenWorkspaceSlugChangeDialog`** + its test (commit `1e2d425`):
+  superseded by the `requiresConfirmation` gating in `useWorkspaceSettingsForm`.
+- **0008 — `mapInviteError` back-compat wrapper** + its test block (commit
+  `1e2d425`): all call sites use `classifyInviteError`.
+- **0014 — `isTransferOwnershipVisible`** + its type + test (commit `1e2d425`);
+  orphan `members.drawer.{actions,expires,invitationNoActivity}` i18n keys (commit
+  `60c173a`).
+- **0028 — dead `CreateEventFormState.slug`** form state (commit `1e2d425`): no UI
+  control ever set it. Kept `CreateEventPayload.slug` (mirrors the optional
+  `CreateEventInput.slug` API field).
+- **0025 — orphan `events.settings.general.status.{title,statusLabel}`** i18n keys
+  (commit `60c173a`): the `EventStatusSection` that read them was deleted by WP-15;
+  kept `status.archivedNotice` (still used by `event-basics-section`).
+
+**Wired this batch (owner-mandated, not deletions):**
+
+- **0009 — render profile field helper copy** (commit `12945c0`, Notes #9 / DIFF-5):
+  `profile.{firstName,lastName,language,timezone}.helper` now render as
+  `FieldDescription` under their fields (aria-describedby wired, mirroring the
+  `password-tab` pattern).
+- **0009 — unify avatar size limit at 5MB** (commit `c563fad`, resolved decision):
+  client `AVATAR_MAX_BYTES` raised 4MB→5MB to match the backend `FILE_MAX_BYTES`;
+  helper copy + boundary test updated.
+
+**Preserved (not dead / forward seam / type-required):**
+
+- **0018 `User.googleIdentity` email fallback** — `auth_identities.email` is a
+  NULLABLE column, so `identity.email ?? ctx.user.email` is type-required (the
+  GraphQL field is `email: String!`). Removing it would fail typecheck. NOT dead.
+- **0004 `putObject`** — intentional forward seam (spec 0004 L581: server-side
+  uploads for future report exports) and currently used by `avatar-import`. Keep.
+- **0028 `CreateEventPayload.slug`** — mirrors the optional `CreateEventInput.slug`
+  API input; kept as the API-contract seam (no current UI setter).
+- **0009 `profile.timezone.unset` ("Not set")** — Notes #9 says do not prune; no
+  current render site exists, so kept as a reserved label.
+- **`canSubmitOrder`**, the physical `domain_events` table (owner-authored DROP),
+  and the held/deferred order/portal/template seams — unchanged.
+
+**Deferred (non-deletion refactors — out of strict dead-code scope, with reasons):**
+dual `workspaceBySlug` fetch + hand-typed event query vars (0002, caching/type
+refactor); storage TTL/maxBytes/`metadataFromHeaders` dedup + `File.storageKey`
+serialization guard + `useFileUpload` state machine (0004); `WorkspaceSettingsRecord`
+cast→`IdentityWorkspace`, fragment over-fetch slim, reserved-slug validation
+unification (0005); `dedupeGrants` shared helper + enumeration-oracle reorder (0008);
+`LanguageField` enum-driven `onValueChange` + `useProfileForm` partial-success
+(0009); avatar failure-reason coarse enum (0018); distinct dev token secrets +
+action-token regex dedup + token-collision retry dedup (0023); `eventSlugForAttempt`
+visibility + `slug.ts` dedup (0024); no-content update diff + `code_prefix` suffix
+space + dense-ordering `sort_order` + reorder-flow dedup (0026); `quantityLimitMode`
+ternary extraction + `events/new` route guard (0028). Each is a behavior/structure
+refactor, not a removal; deferring keeps the sweep behavior-preserving (operating
+rule #5).
+
+**Already-resolved (verified, no action):** coming-soon scaffolding never existed in
+code (0009); post-transfer graphcache invalidation shipped in 0014; malformed
+cancel-token short-circuit already implemented (0023). Earlier WPs resolved
+`listForUserAndTypes` (WP-14), `signOutOtherSessions` (WP-08),
+`requestEmailVerification` (LIVE via WP-02), `formatRemarkTimestamp` (LIVE via WP-17).
+
+**Commands (this batch):** dashboard focused unit (5 files / 46: route-shell,
+workspace-settings-autosave, invite-error-map, transfer-ownership,
+create-event-payload) + avatar-file-validation (18) · database unit (20) · i18n
+unit (3) · `pnpm typecheck` (16/16; dashboard via direct `tsc` app+tools — the
+documented gql.tada Node-24 `check:gql` cleanup crash worked around) · `pnpm lint`
+(15/15) · `check:source-boundaries` (1583). The `isNotNull` removal is a provable
+query no-op, so no integration run was needed. Commits `3f61ef0`, `5418179`,
+`1e2d425`, `60c173a`, `c563fad`, `12945c0`; pushed to `chore/refactor`.
+
+### WP-21 first batch — relay + collapse config (recap)
 
 - **Domain-event relay decommissioned (commit `29f0a7e`):** WP-01 decided the
   dormant `domain_events` relay is removed, not activated. Verified zero live
@@ -67,29 +157,13 @@ the broad per-spec sweep is deferred.
   but never read. Removed the constant, its two re-exports
   (`@runsheet/email` index + worker index), the config type field + assignment,
   and the test fixture.
-- **Verified already-resolved by owning WPs (no action needed):**
-  `listForUserAndTypes` removed by WP-14; `signOutOtherSessions` removed by WP-08
-  (its negative-assertion test kept); `requestEmailVerification` is LIVE
-  (re-wired by WP-02 — resolver + dashboard hook/route); `formatRemarkTimestamp`
-  is LIVE (wired by WP-17).
-- **Preserved forward-seam (NOT removed):** `canSubmitOrder`
-  (`apps/api/src/modules/billing/entitlements/can-submit-order.ts`) — intentional
-  `@public` placeholder held until 0032 partner orders (WP-24) builds.
-- **Deferred (broader sweep, out of this phase's scope):** the per-spec dead-code
-  items — `RouteShellActionButton` (0002), `putObject`/`FilesRepository.markDeleted`
-  (0004), unused slug-change helper (0005), `mapInviteError` wrapper (0008),
-  transfer/drawer i18n + `isTransferOwnershipVisible` (0014),
-  `googleIdentity` email fallback + unused `OAuthFailureReason` members (0018),
-  redundant `isNotNull(requestedIp)` (0023), `eventSlugForAttempt` export
-  visibility (0024), orphan status i18n (0025), `createIfSlugAvailable` (0026),
-  `CreateEventFormState.slug` (0028), Coming-soon scaffolding + i18n prune (0009).
 - **Out of scope (write-fenced):** the physical `domain_events` table `DROP`
-  migration — owner-authored only.
-- **Commands:** api unit (108 / 562) · database unit (20) + integration
-  (14 / 77, disposable PG `:55432`) · worker unit (6 / 31, `boundaries` guard
-  green) · email unit (9 / 135) · `tsc` database/api/worker/billing/email
-  (pass) · `pnpm lint` (16/16) · `check:source-boundaries` (1583). Commits
-  `29f0a7e`, `20669db`; pushed to `chore/refactor`.
+  migration — owner-authored only (the broad sweep above keeps the table).
+- **Commands (first batch):** api unit (108 / 562) · database unit (20) +
+  integration (14 / 77, disposable PG `:55432`) · worker unit (6 / 31,
+  `boundaries` guard green) · email unit (9 / 135) · `tsc`
+  database/api/worker/billing/email (pass) · `pnpm lint` (16/16) ·
+  `check:source-boundaries` (1583). Commits `29f0a7e`, `20669db`.
 
 ### WP-20 — Error-code mapping refactor + correctness fixes (Verified)
 
