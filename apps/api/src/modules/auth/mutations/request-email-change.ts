@@ -85,7 +85,7 @@ export const requestEmailChangeResolver: NonNullable<
   const result = await ctx.db.transaction(async ({ repos }) => {
     await repos.emailChangeRequests.lockRequestRateLimitBuckets({
       userId: ctx.user.id,
-      requestedIp: ctx.request.ip,
+      ipAddress: ctx.request.ip,
     });
 
     const [userCount, ipCount] = await Promise.all([
@@ -94,7 +94,7 @@ export const requestEmailChangeResolver: NonNullable<
         since,
       }),
       repos.emailChangeRequests.countCreatedForIpSince({
-        requestedIp: ctx.request.ip,
+        ipAddress: ctx.request.ip,
         since,
       }),
     ]);
@@ -138,8 +138,8 @@ export const requestEmailChangeResolver: NonNullable<
           tokenHash: hashEmailChangeToken(rawToken),
           cancelTokenHash: hashEmailChangeCancelToken(rawCancelToken),
           expiresAt,
-          requestedIp: ctx.request.ip,
-          requestedUserAgent: readUserAgent(ctx.request.headers["user-agent"]),
+          ipAddress: ctx.request.ip,
+          userAgent: readUserAgent(ctx.request.headers["user-agent"]),
         });
       if (!row) continue;
 

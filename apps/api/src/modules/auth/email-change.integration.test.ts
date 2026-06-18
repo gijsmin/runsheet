@@ -160,8 +160,8 @@ describeWithTestApp("email change", (getTestApp) => {
       tokenHash: hashEmailChangeToken(args.rawToken),
       cancelTokenHash: hashEmailChangeCancelToken(args.rawCancelToken),
       expiresAt: args.expiresAt ?? new Date(Date.now() + 60 * 60_000),
-      requestedIp: "127.0.0.1",
-      requestedUserAgent: "test-agent",
+      ipAddress: "127.0.0.1",
+      userAgent: "test-agent",
     });
   };
 
@@ -287,7 +287,7 @@ describeWithTestApp("email change", (getTestApp) => {
         tokenHash: hashEmailChangeToken(String(i).repeat(24)),
         cancelTokenHash: hashEmailChangeCancelToken(`x${String(i).repeat(23)}`),
         expiresAt: new Date(Date.now() + 60 * 60_000),
-        requestedIp: "127.0.0.1",
+        ipAddress: "127.0.0.1",
         cancelledAt: new Date(),
       });
     }

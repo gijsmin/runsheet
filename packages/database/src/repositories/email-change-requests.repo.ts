@@ -156,7 +156,7 @@ export const createEmailChangeRequestsRepository = (db: DbClient) => ({
 
   /** Counts requests created from an IP since the given time. */
   countCreatedForIpSince: async (args: {
-    requestedIp: string;
+    ipAddress: string;
     since: Date;
   }): Promise<number> => {
     const [row] = await db
@@ -164,7 +164,7 @@ export const createEmailChangeRequestsRepository = (db: DbClient) => ({
       .from(emailChangeRequests)
       .where(
         and(
-          eq(emailChangeRequests.requestedIp, args.requestedIp),
+          eq(emailChangeRequests.ipAddress, args.ipAddress),
           gte(emailChangeRequests.createdAt, args.since),
         ),
       );
@@ -174,13 +174,13 @@ export const createEmailChangeRequestsRepository = (db: DbClient) => ({
   /** Serializes per-user and per-IP rate-limit checks via advisory locks. */
   lockRequestRateLimitBuckets: async (args: {
     userId: string;
-    requestedIp: string;
+    ipAddress: string;
   }): Promise<void> => {
     await db.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`email_change_request:user:${args.userId}`}, 0::bigint))`,
     );
     await db.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`email_change_request:ip:${args.requestedIp}`}, 0::bigint))`,
+      sql`select pg_advisory_xact_lock(hashtextextended(${`email_change_request:ip:${args.ipAddress}`}, 0::bigint))`,
     );
   },
 

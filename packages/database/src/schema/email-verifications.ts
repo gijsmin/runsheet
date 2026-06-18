@@ -19,10 +19,10 @@ export const emailVerifications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: varchar("token_hash", { length: 24 }).notNull(),
-    emailAtRequestTime: text("email_at_request_time").notNull(),
+    email: text("email").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    requestedIp: text("requested_ip"),
-    requestedUserAgent: text("requested_user_agent"),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
     consumedAt: timestamp("consumed_at", { withTimezone: true }),
     supersededAt: timestamp("superseded_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })

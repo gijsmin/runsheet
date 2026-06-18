@@ -25,7 +25,7 @@ describeRepository("passwordResets repository", (ctx) => {
     const row = await ctx.repos.passwordResets.create({
       userId: user.id,
       tokenHash: hash,
-      requestedIp: "203.0.113.4",
+      ipAddress: "203.0.113.4",
       expiresAt: future,
     });
 

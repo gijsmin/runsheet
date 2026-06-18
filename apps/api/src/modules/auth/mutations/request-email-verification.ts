@@ -37,7 +37,7 @@ export const requestEmailVerificationResolver: NonNullable<
   await ctx.db.transaction(async ({ repos }) => {
     await repos.emailVerifications.lockRequestRateLimitBuckets({
       userId: ctx.user.id,
-      requestedIp: ctx.request.ip,
+      ipAddress: ctx.request.ip,
     });
     const [userCount, ipCount] = await Promise.all([
       repos.emailVerifications.countCreatedForUserSince({
@@ -45,7 +45,7 @@ export const requestEmailVerificationResolver: NonNullable<
         since,
       }),
       repos.emailVerifications.countCreatedForIpSince({
-        requestedIp: ctx.request.ip,
+        ipAddress: ctx.request.ip,
         since,
       }),
     ]);
@@ -62,8 +62,8 @@ export const requestEmailVerificationResolver: NonNullable<
       emailConfig: env.email,
       dashboardOrigin,
       expiresAt: getEmailVerificationExpiresAt(now),
-      requestedIp: ctx.request.ip,
-      requestedUserAgent: readUserAgent(ctx.request.headers["user-agent"]),
+      ipAddress: ctx.request.ip,
+      userAgent: readUserAgent(ctx.request.headers["user-agent"]),
       supersededAt: now,
     });
     verificationEmailOutboxId = verification.emailOutboxId;

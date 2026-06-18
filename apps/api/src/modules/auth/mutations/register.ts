@@ -96,8 +96,8 @@ export const registerResolver: NonNullable<
         emailConfig: env.email,
         dashboardOrigin,
         expiresAt: getEmailVerificationExpiresAt(verificationNow),
-        requestedIp: null,
-        requestedUserAgent: null,
+        ipAddress: null,
+        userAgent: null,
         supersededAt: verificationNow,
       });
       verificationEmailOutboxId = verification.emailOutboxId;

@@ -82,7 +82,7 @@ describeWithTestApp("email verification", (getTestApp) => {
 
     const rows = await testApp.getDb().select().from(emailVerifications);
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.emailAtRequestTime).toBe(input.email.toLowerCase());
+    expect(rows[0]?.email).toBe(input.email.toLowerCase());
     expect(rows[0]?.consumedAt).toBeNull();
     expect(rows[0]?.supersededAt).toBeNull();
 
@@ -122,7 +122,7 @@ describeWithTestApp("email verification", (getTestApp) => {
   });
 
   it("requestEmailVerification rate-limits the per-user hourly quota", async () => {
-    // Only manual resends carry a requestedIp and count toward the per-user
+    // Only manual resends carry an ipAddress and count toward the per-user
     // 5/hour cap (registration's row has a null IP), so the sixth resend is
     // rejected. Each call lands on a fresh synthetic IP, isolating the per-user
     // limit from the per-IP limit.
@@ -326,7 +326,7 @@ describeWithTestApp("email verification", (getTestApp) => {
     ["expired", { expiresAt: new Date(Date.now() - 1_000) }],
     ["consumed", { consumedAt: new Date() }],
     ["superseded", { supersededAt: new Date() }],
-    ["email mismatch", { emailAtRequestTime: "old@example.com" }],
+    ["email mismatch", { email: "old@example.com" }],
   ])("verifyEmail rejects %s tokens with generic invalid input", async (_case, patch) => {
     const { input } = await registerUser(testApp.app);
     const user = await resetActiveTokenForUser(input.email, VALID_TOKEN);
@@ -389,10 +389,10 @@ describeWithTestApp("email verification", (getTestApp) => {
     await testApp.repos.emailVerifications.create({
       userId: user.id,
       tokenHash: hashEmailVerificationToken(rawToken),
-      emailAtRequestTime: normalizedEmail,
+      email: normalizedEmail,
       expiresAt: new Date(Date.now() + 60_000),
-      requestedIp: "127.0.0.1",
-      requestedUserAgent: "test-agent",
+      ipAddress: "127.0.0.1",
+      userAgent: "test-agent",
     });
     return user;
   };

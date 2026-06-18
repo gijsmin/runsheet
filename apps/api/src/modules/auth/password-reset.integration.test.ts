@@ -110,7 +110,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
       .values({
         userId: user!.id,
         tokenHash: hashPasswordResetToken("old-token"),
-        requestedIp: "203.0.113.20",
+        ipAddress: "203.0.113.20",
         expiresAt: new Date(Date.now() + 60_000),
       });
 
@@ -128,7 +128,7 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     expect(rows).toHaveLength(2);
     expect(rows.filter((row) => row.supersededAt === null)).toHaveLength(1);
     expect(rows.some((row) => row.supersededAt !== null)).toBe(true);
-    expect(rows.every((row) => row.requestedIp !== null)).toBe(true);
+    expect(rows.every((row) => row.ipAddress !== null)).toBe(true);
 
     // Registration also enqueues a verification email, so isolate the
     // password-reset email rather than asserting on the whole outbox.

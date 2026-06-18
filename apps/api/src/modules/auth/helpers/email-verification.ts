@@ -23,8 +23,8 @@ export type CreateEmailVerificationInput = {
   emailConfig: EmailConfig;
   dashboardOrigin: string;
   expiresAt: Date;
-  requestedIp?: string | null | undefined;
-  requestedUserAgent?: string | null | undefined;
+  ipAddress?: string | null | undefined;
+  userAgent?: string | null | undefined;
   supersededAt: Date;
 };
 
@@ -56,10 +56,10 @@ export const createEmailVerificationAndEnqueueEmail = async (
     const row = await repos.emailVerifications.createIgnoringTokenHashConflict({
       userId: args.user.id,
       tokenHash,
-      emailAtRequestTime: normalizeEmail(lockedUser.email),
+      email: normalizeEmail(lockedUser.email),
       expiresAt: args.expiresAt,
-      requestedIp: args.requestedIp ?? null,
-      requestedUserAgent: args.requestedUserAgent ?? null,
+      ipAddress: args.ipAddress ?? null,
+      userAgent: args.userAgent ?? null,
     });
     if (!row) continue;
 

@@ -33,7 +33,7 @@ export const verifyEmailResolver: NonNullable<
   const result = await ctx.db.transaction(async ({ repos }) => {
     const user = await repos.users.lockById(row.userId);
     if (!user) return throwInvalidLink();
-    if (normalizeEmail(user.email) !== row.emailAtRequestTime) {
+    if (normalizeEmail(user.email) !== row.email) {
       return throwInvalidLink();
     }
 

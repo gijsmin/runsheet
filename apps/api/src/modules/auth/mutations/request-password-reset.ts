@@ -63,7 +63,7 @@ export const requestPasswordResetResolver: NonNullable<
       await repos.passwordResets.create({
         userId: match.user.id,
         tokenHash,
-        requestedIp: ctx.request.ip,
+        ipAddress: ctx.request.ip,
         expiresAt,
       });
       const resetEmail = await enqueuePasswordResetEmail(repos, env.email, {

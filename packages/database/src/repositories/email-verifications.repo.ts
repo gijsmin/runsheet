@@ -99,7 +99,7 @@ export const createEmailVerificationsRepository = (db: DbClient) => ({
       .where(
         and(
           eq(emailVerifications.userId, args.userId),
-          isNotNull(emailVerifications.requestedIp),
+          isNotNull(emailVerifications.ipAddress),
           gte(emailVerifications.createdAt, args.since),
         ),
       );
@@ -108,7 +108,7 @@ export const createEmailVerificationsRepository = (db: DbClient) => ({
 
   /** Counts verification rows created from an IP since the given time. */
   countCreatedForIpSince: async (args: {
-    requestedIp: string;
+    ipAddress: string;
     since: Date;
   }): Promise<number> => {
     const [row] = await db
@@ -116,7 +116,7 @@ export const createEmailVerificationsRepository = (db: DbClient) => ({
       .from(emailVerifications)
       .where(
         and(
-          eq(emailVerifications.requestedIp, args.requestedIp),
+          eq(emailVerifications.ipAddress, args.ipAddress),
           gte(emailVerifications.createdAt, args.since),
         ),
       );
@@ -126,13 +126,13 @@ export const createEmailVerificationsRepository = (db: DbClient) => ({
   /** Serializes manual resend rate-limit checks for the user and IP buckets. */
   lockRequestRateLimitBuckets: async (args: {
     userId: string;
-    requestedIp: string;
+    ipAddress: string;
   }): Promise<void> => {
     await db.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`email_verification_request:user:${args.userId}`}, 0::bigint))`,
     );
     await db.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`email_verification_request:ip:${args.requestedIp}`}, 0::bigint))`,
+      sql`select pg_advisory_xact_lock(hashtextextended(${`email_verification_request:ip:${args.ipAddress}`}, 0::bigint))`,
     );
   },
 
