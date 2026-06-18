@@ -14,6 +14,7 @@ export { PaymentCardBrandIcon } from "../../packages/ui/src/components/data-disp
 export { SeededAvatar } from "../../packages/ui/src/components/data-display/seeded-avatar";
 export { StatusBadge } from "../../packages/ui/src/components/data-display/status-badge";
 export { StatusCircle } from "../../packages/ui/src/components/data-display/status-circle";
+export { Stepper } from "../../packages/ui/src/components/data-display/stepper";
 export { AlertMessage } from "../../packages/ui/src/components/feedback/alert-message";
 export { ConfirmDialog } from "../../packages/ui/src/components/feedback/confirm-dialog";
 export { EmptyStateCard } from "../../packages/ui/src/components/feedback/empty-state-card";
@@ -24,6 +25,7 @@ export {
   DEFAULT_COLOR_PICKER_PALETTE,
 } from "../../packages/ui/src/components/forms/colorpicker";
 export { DatePicker } from "../../packages/ui/src/components/forms/datepicker";
+export { QuantityStepper } from "../../packages/ui/src/components/forms/quantity-stepper";
 export { AppShell } from "../../packages/ui/src/components/layout/app-shell";
 export {
   AuthCard,
@@ -51,6 +53,17 @@ export {
   WorkspaceSide,
 } from "../../packages/ui/src/components/layout/workspace";
 export { WorkspacePaneTopbar } from "../../packages/ui/src/components/layout/workspace-topbar";
+export {
+  SummaryDivider,
+  SummaryPanel,
+  SummaryRow,
+  SummaryTotal,
+} from "../../packages/ui/src/components/layout/summary-panel";
+export {
+  DragHandle,
+  ReorderableItem,
+  ReorderableList,
+} from "../../packages/ui/src/components/layout/reorderable-list";
 // ── shadcn primitives (the whole components/ui layer) ──
 // export * per module so every primitive + its sub-parts land on the global,
 // covering both the storied set and any sibling primitive a story composes.

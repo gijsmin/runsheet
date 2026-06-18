@@ -18,6 +18,11 @@ export {
   type AttendeeStatus,
   StatusCircle,
 } from "./d/components/data-display/status-circle";
+export {
+  Stepper,
+  type StepperStep,
+  type StepperStepState,
+} from "./d/components/data-display/stepper";
 export { AlertMessage } from "./d/components/feedback/alert-message";
 export { ConfirmDialog } from "./d/components/feedback/confirm-dialog";
 export { EmptyStateCard } from "./d/components/feedback/empty-state-card";
@@ -32,6 +37,7 @@ export {
   type DatePickerRangeProps,
   type DatePickerSingleProps,
 } from "./d/components/forms/datepicker";
+export { QuantityStepper } from "./d/components/forms/quantity-stepper";
 export { AppShell } from "./d/components/layout/app-shell";
 export {
   AuthCard,
@@ -59,6 +65,17 @@ export {
   WorkspaceSide,
 } from "./d/components/layout/workspace";
 export { WorkspacePaneTopbar } from "./d/components/layout/workspace-topbar";
+export {
+  SummaryDivider,
+  SummaryPanel,
+  SummaryRow,
+  SummaryTotal,
+} from "./d/components/layout/summary-panel";
+export {
+  DragHandle,
+  ReorderableItem,
+  ReorderableList,
+} from "./d/components/layout/reorderable-list";
 // ── shadcn primitives (the whole components/ui layer) ──
 export * from "./d/components/ui/accordion";
 export * from "./d/components/ui/avatar";
