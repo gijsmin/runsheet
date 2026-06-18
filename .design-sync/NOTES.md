@@ -7,10 +7,21 @@ Scope:
 - **First sync (2026-06-18):** 16 higher-level components (`feedback/`, `forms/`,
   `data-display/`, `layout/`, `data-table/`).
 - **Expansion (2026-06-18):** the shadcn primitive layer (`components/ui/`) — 20
-  primitives + the `Sidebar` family + a `DashboardShell` Sidebar story. Stories
-  were AUTHORED for these (`components/ui/*.stories.tsx`, titled
-  `UI/Primitives/*`) since shadcn primitives shipped none; they double as repo
-  test coverage. Total: **37 components**.
+  primitives + the `Sidebar` family + a `DashboardShell` Sidebar story → 37.
+- **Expansion 2 (2026-06-18):** the remaining 9 primitives — `Accordion`,
+  `Breadcrumb`, `Calendar`, `Combobox`, `Empty`, `InputGroup`, `Kbd`, `Sheet`,
+  `Table`. Total: **46 components**. ALL 30 `components/ui` primitives now have
+  stories. Stories were AUTHORED (`components/ui/*.stories.tsx`, titled
+  `UI/Primitives/*`); they double as repo test coverage.
+- **Expansion 3 (2026-06-18):** two NEW layout components authored in
+  `@runsheet/ui/components/layout/` — `AuthLayout` (+ `AuthCard`, `BrandMark`)
+  and `AppShell` (Sidebar + inset). Copy-as-prop ports of the app's
+  i18n-coupled auth shell (`apps/dashboard/modules/auth`), so the DS layer stays
+  copy/router-agnostic; the auth tokens (`--container-auth-md/-wide`,
+  `--radius-auth-card`, `bg-auth-page`, `shadow-card-auth`, `--animate-fade-up`)
+  already live in `@runsheet/ui`. Total: **48 components**. `AppShell` uses
+  `cfg.overrides.AppShell.cardMode "single"` at `1280x720` (NO skip — it renders
+  in-root, no portal) so the full-width shell isn't cramped in a grid card.
 - **NOT synced — the real app shell** (`apps/dashboard` `SidebarNav`,
   `WorkspaceSwitcher`, `DashboardTopbar`): investigated and rejected. They need a
   live `RouterContextProvider` + `UrqlProvider` + `WorkspaceProvider` + i18n (the
@@ -87,7 +98,7 @@ When a story adds/changes an import, update the barrel.
   only the storied ~20 get cards. If a NEW primitive story imports a sibling not
   yet exported, add its `export *` line to both files.
 - **Overlay primitives portal their open content** (Dialog, DropdownMenu,
-  Popover, Tooltip — same as ConfirmDialog). Each has: `cfg.overrides.<Name>`
+  Popover, Tooltip, Combobox, Sheet — same as ConfirmDialog). Each has: `cfg.overrides.<Name>`
   `cardMode:"single"` + `viewport` + `skip` of ALL its storybook story ids, AND
   an owned preview (`.design-sync/previews/<Name>.tsx`) that mounts the OPEN
   overlay in a sized `position:relative` container so the single card captures

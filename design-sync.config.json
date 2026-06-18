@@ -59,6 +59,23 @@
     },
     "Select": {
       "skip": ["ui-primitives-select--open"]
+    },
+    "Sheet": {
+      "cardMode": "single",
+      "primaryStory": "EditAttendee",
+      "viewport": "640x520",
+      "skip": ["ui-primitives-sheet--edit-attendee"]
+    },
+    "Combobox": {
+      "cardMode": "single",
+      "primaryStory": "SingleSelect",
+      "viewport": "420x380",
+      "skip": ["ui-primitives-combobox--single-select"]
+    },
+    "AppShell": {
+      "cardMode": "single",
+      "primaryStory": "Dashboard",
+      "viewport": "1280x720"
     }
   }
 }

@@ -37,6 +37,12 @@ export {
   SettingsPanelRowLabel,
   SettingsPanelTitle,
 } from "../../packages/ui/src/components/layout/settings-panel";
+export { AppShell } from "../../packages/ui/src/components/layout/app-shell";
+export {
+  AuthCard,
+  AuthLayout,
+  BrandMark,
+} from "../../packages/ui/src/components/layout/auth-layout";
 export { WorkspacePaneTopbar } from "../../packages/ui/src/components/layout/workspace-topbar";
 export {
   WorkspaceMain,
