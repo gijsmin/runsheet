@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { env } from "@/app/config";
 import { recordBillingSubscriptionStarted } from "../../activity";
+import { recomputeOverLimit } from "../../entitlements";
 import { enqueueBillingSubscriptionStartedEmail } from "../../helpers/billing-emails";
 import { enqueueSyncBillingSummary } from "../../helpers/enqueue-sync-billing-summary";
 import {
@@ -49,6 +50,12 @@ export const handleCustomerSubscriptionCreated = async (
     billing.stripeSubscriptionId !== normalized.stripeSubscriptionId;
   await withWebhookStage("subscription_created.sync_subscription", () =>
     syncSubscription(ctx, billing, normalized),
+  );
+  // Recompute over-limit against the just-synced plan so the typical first
+  // upgrade clears the flag immediately instead of waiting for the next
+  // subscription.updated event or the hourly reconciliation job.
+  await withWebhookStage("subscription_created.recompute_over_limit", () =>
+    recomputeOverLimit(ctx.repos, billing.workspaceId),
   );
   const summaryRow = await trySummaryWebhookStage(
     ctx,

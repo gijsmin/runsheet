@@ -2,6 +2,7 @@ import { logger } from "@runsheet/observability";
 import type Stripe from "stripe";
 import { env } from "@/app/config";
 import { recordBillingSubscriptionStarted } from "../../activity";
+import { recomputeOverLimit } from "../../entitlements";
 import { enqueueBillingSubscriptionStartedEmail } from "../../helpers/billing-emails";
 import { enqueueSyncBillingSummary } from "../../helpers/enqueue-sync-billing-summary";
 import {
@@ -94,6 +95,12 @@ export const handleCheckoutSessionCompleted = async (
     billing.stripeSubscriptionId !== normalized.stripeSubscriptionId;
   await withWebhookStage("checkout.sync_subscription", () =>
     syncSubscription(ctx, billing, normalized),
+  );
+  // Recompute over-limit against the just-synced plan so a Checkout upgrade
+  // clears the flag immediately instead of waiting for subscription.updated or
+  // the hourly reconciliation job.
+  await withWebhookStage("checkout.recompute_over_limit", () =>
+    recomputeOverLimit(ctx.repos, billing.workspaceId),
   );
   const summaryRow = await trySummaryWebhookStage(
     ctx,

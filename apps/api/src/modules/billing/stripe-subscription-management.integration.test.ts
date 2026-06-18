@@ -211,6 +211,34 @@ describeWithTestApp(
       await expectActivityMetadataIsSafe(testApp);
     });
 
+    it("recomputes and clears over_limit on an immediate in-app upgrade", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createPaidWorkspace(testApp, owner, {
+        planKey: "pro",
+        interval: "monthly",
+      });
+      // Simulate the workspace flagged over-limit before the upgrade.
+      await testApp.repos.workspaceBilling.setOverLimit({
+        workspaceId,
+        overLimit: true,
+      });
+
+      const body = await postGraphQL<{
+        changeWorkspaceSubscriptionPlan: { planKey: string };
+      }>({
+        app: testApp.app,
+        query: CHANGE_PLAN,
+        variables: { workspaceId, planKey: "SCALE", interval: "YEARLY" },
+        headers: owner.auth,
+      });
+
+      expectNoGraphQLErrors(body);
+      const billing =
+        await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId);
+      expect(billing?.planKey).toBe("scale");
+      expect(billing?.overLimit).toBe(false);
+    });
+
     it("schedules Scale to Pro downgrade and keeps current plan unchanged", async () => {
       const owner = await registerGraphQLUser(testApp.app);
       const workspaceId = await createPaidWorkspace(testApp, owner, {
