@@ -23,8 +23,8 @@
 | WP-12 | Invitation event-grant staleness | **Verified** | 2026-06-17 | drawer stale-filter, backend non-stale `specificEventCount`, row-error targeting |
 | WP-13 | 0010 email completion / welcome email | **Verified** | 2026-06-18 | first-workspace `system.workspace_ready.v1` (best-effort, in-tx, post-commit publish); `existsAnyByUser`; purge guard null-checks; body-encryption + sensitive-enqueue tests |
 | WP-14 | Notifications tab copy wiring | **Verified** | 2026-06-17 | smallest-mapping copy (all 16 families), `upsertMany` dedup, dead `listForUserAndTypes` removed |
-| WP-15 | v2 Settings → General redesign | **Partial** | 2026-06-18 | v2 cards (basics + dates), v1 Status block removed, archived `AlertMessage` inlined in basics card, `EventBasicsSection`+`EventBasicsSettingsForm` extracted, lifecycle stays in danger zone, `updateEvent` field+dual-key tests. **Deferred:** `EventBasicsCreateForm` + presentational field-input decoupling (pair with WP-16) + page-head aggregate save tag (P3/DIFF-006) |
-| WP-16 | create-event guestlist targeting | Not started | 2026-06-18 | **deferred this phase** — WP-15 landed Partial; pair WP-16 with the deferred `EventBasicsCreateForm` + field-input decoupling. Scope: per-item guestlist multi-select → `row.guestlistRowIds`, payload builder writes exact `item_guestlists` subset, helper + subset tests |
+| WP-15 | v2 Settings → General redesign | **Verified** | 2026-06-18 | v2 cards, v1 Status block removed, inline archived alert; `EventBasicsSection` now parameterized (`title`/`description`) and reused by the new `EventBasicsCreateForm` (shared card + `SettingsPanelRow` primitives, draft-bound) so basics field rendering is no longer duplicated between Settings and Create; lifecycle stays in danger zone; `updateEvent` field+dual-key tests. **P3 follow-up (not a blocker):** page-head aggregate save tag (DIFF-006) |
+| WP-16 | create-event guestlist targeting | **Verified** | 2026-06-18 | per-item `GuestlistTargetControl` (popover multi-select; empty = all guestlists) writes `row.guestlistRowIds`; guestlists threaded page→section→row; pure `item-row-targeting` toggle helper (unit-tested) shared with `AppliesToControl`. Payload builder + backend validation/writes already supported it (no change needed); coverage hardened (exact-subset/order unit + out-of-range guestlist-index integration) |
 | WP-17 | Remarks rename + same-day timestamp | **Verified** | 2026-06-18 | full dashboard `notes→remarks` rename (view-model ids, URL segment w/ `notes` alias, hook, helpers, permission const names) + backend sweep (`note_id→remark_id`, JSDoc, mutation locals); same-day timestamp tz already wired; `createdByTitle`-null-when-author-removed test added |
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | Not started | 2026-06-17 | — |
@@ -40,18 +40,30 @@
 
 ## Completed packages
 
-### WP-15 — v2 Settings → General redesign (Partial)
+### WP-15 — v2 Settings → General redesign (Verified)
 
 - **v2 card layout:** the General view now renders the **Event basics** card + the **Dates** card + the **Danger zone**, dropping the v1 read-only **Status block** (`EventStatusSection` deleted; current status lives on the `0024` shell header) and the standalone archived-banner `<p>`. The archived notice is now an inline `AlertMessage` (warning tone) at the top of the Event basics card.
 - **Reusable primitive:** new presentational `EventBasicsSection` (`components/event-basics-section.tsx`) — card header + optional inline archived notice + field rows as `children`, with **no form/commit logic and no `mode` prop**, so the create-event flow can reuse the same card chrome. `EventIdentitySettingsPanel` → renamed `EventBasicsSettingsForm` (the settings wrapper that owns per-field autosave + the slug dialog and renders `EventBasicsSection`).
 - **Lifecycle stays in the Settings danger zone** (per roadmap Notes #7, which overrides the 0025 spec's "shell header" language — no shell-header lifecycle menu). `description`/`location` were already in the SDL + identity panel, so no backend/SDL change was needed (the roadmap's "doc selects only {id name}" was already resolved in code — only the **test** doc still did, now fixed).
 - **Backend tests (TEST-001/002):** `updateEvent` integration mutation doc extended to return `description`/`location`; added persist, clear-to-null, over-long (>2000 desc / >255 loc) → INVALID_INPUT, `event.updated` activity delta, and the dual-key gate matrix (custom event role with `event.update` but not `event.settings.manage` → FORBIDDEN; event viewer → FORBIDDEN).
-- **Deferred (precise follow-ups):**
-  - `EventBasicsCreateForm` + **presentational decoupling of the field inputs** (so create reuses the actual field UI, not just the card shell). The field rows are still bound to `useEventSettingsForm`; decoupling them into control-driven presentational inputs is best done **with WP-16** (the create flow is the consumer; building the wrapper now would be unused dead code). `EventBasicsSection`'s card chrome is already consumable.
+- **Deferred extraction — DONE (completion batch, commit `aee9415`):** `EventBasicsSection` is now parameterized (required `title`, optional `description`) instead of hard-coding the Settings copy, and the new `EventBasicsCreateForm` (`create-event/components/event-basics-create-form.tsx`) renders the create-event basics inside the shared `EventBasicsSection` card via the shared `SettingsPanelRow*` primitives (draft-bound, no autosave). This replaces the bespoke `EventCreateBasicsSection`/`BasicsRow` card so the basics field rendering is no longer duplicated between Settings and Create. The autosave `Controller` rows were intentionally **not** merged with the draft rows — forcing one presentational layer over two different commit models (per-field autosave vs buffered draft) would be a broad abstraction with no clear payoff (operating rule #5). Settings autosave, slug dialog, and danger-zone lifecycle are unchanged.
+  - Files (completion batch): parameterized `components/event-basics-section.tsx`; `components/event-general-settings/event-basics-settings-form.tsx` (passes `title`); new `create-event/components/event-basics-create-form.tsx` + renamed story `EventBasicsCreateForm.stories.tsx`; deleted `create-event/components/event-create-basics-section.tsx` + its story; `create-event/create-event-page.tsx`.
+  - Commands (completion batch): dashboard `tsc` (app+tools, gql.tada CLI cleanup-crash worked around per the WP-02 env note); `EventBasicsCreateForm` + `EventGeneralSettingsView` storybook (8); biome (5 files); `check:source-boundaries` (1573); `pnpm lint` (16/16).
+- **Remaining P3 follow-up (not a blocker):**
   - **Page-head aggregate "Saved/Saving" tag** (DIFF-006, P3) — would require lifting the dates `useEventDatesAutosave` status out of `EventDatesSettingsSection`; kept the existing per-card indicators (identity per-field `SettingsAutosaveStatus` + dates card-level `SettingsInlineStatus`).
-  - **Owner/Admin read-only open question** — not recorded in this tracker; the dual-key gate behavior is now test-pinned. Fold the spec-text reconciliation into WP-23.
-- **Files changed:** new `apps/dashboard/src/modules/events/components/event-basics-section.tsx`; renamed `event-general-settings/event-identity-settings-panel.tsx` → `event-basics-settings-form.tsx`; deleted `event-general-settings/event-status-section.tsx`; `event-general-settings-view.tsx`; `apps/api/src/modules/events/resolvers.integration.test.ts`.
-- **Commands:** dashboard events unit (238) · `EventGeneralSettingsView` storybook (5, incl. Archived) · events resolver integration (18, disposable PG `:55432`) · dashboard `tsc` · biome · `check:source-boundaries` (1571). Commits `83fa156` (tests), `586ae71` (v2 UI); pushed to `chore/refactor`.
+  - **Owner/Admin read-only open question** — the dual-key gate behavior is test-pinned; fold the spec-text reconciliation into WP-23.
+- **First batch — files changed:** new `apps/dashboard/src/modules/events/components/event-basics-section.tsx`; renamed `event-general-settings/event-identity-settings-panel.tsx` → `event-basics-settings-form.tsx`; deleted `event-general-settings/event-status-section.tsx`; `event-general-settings-view.tsx`; `apps/api/src/modules/events/resolvers.integration.test.ts`.
+- **First batch — commands:** dashboard events unit (238) · `EventGeneralSettingsView` storybook (5, incl. Archived) · events resolver integration (18, disposable PG `:55432`) · dashboard `tsc` · biome · `check:source-boundaries` (1571). Commits `83fa156` (tests), `586ae71` (v2 UI); pushed to `chore/refactor`.
+
+### WP-16 — create-event per-item guestlist targeting (Verified)
+
+- **Frontend control (the actual gap):** new `GuestlistTargetControl` (`create-event/components/guestlist-target-control.tsx`) — a popover multi-select analogous to the dates `AppliesToControl`. An empty selection means **all guestlists** (label "All guestlists", muted); selecting one or more writes `row.guestlistRowIds` and highlights the comma-joined names. Workspace guestlists are threaded `create-event-page` → `EventCreateItemsSection` → `EventCreateItemRow` → the control; the item row gained a 4th column (actions shift to `md:order-5`). Empty-guestlists state shows "Add a guestlist first." The trigger carries an `aria-label` (`events.create.items.row.guestlistsAriaLabel`).
+- **Shared targeting helper (0028 P2):** extracted a pure `create-event/lib/item-row-targeting.ts` — `toggleDateTargeting` (returns `{dateRowIds, appliesToMode}`) and `toggleGuestlistTargeting` (returns `{guestlistRowIds}`). `AppliesToControl` was refactored onto `toggleDateTargeting` (behavior unchanged), and the new control uses `toggleGuestlistTargeting`. Unit-tested (add/remove/order/empty for both).
+- **No payload or backend change needed (verified, not assumed):** `create-event-payload.ts` already maps `guestlistRowIds` → positional `guestlistIndices` (drops unknown ids, empty → omitted = all guestlists). The backend already validates `guestlistIndices` (`createEventSetupItemInputSchema`: non-negative ints, ≤250, dedupe, out-of-range → INVALID_INPUT) and writes the exact subset (`setup-rows.ts` `resolveIndexedIds` + `itemGuestlists.replaceForItem`, with a range-check backstop). The "resolver index re-validation backstop" open item resolves to **already present** — no change.
+- **i18n:** added `events.create.items.row.guestlistsAriaLabel`, `events.create.items.guestlists.allGuestlists`, and `events.create.items.guestlists.addGuestlistFirst` (en; en-only is the current repo state).
+- **Tests added/updated:** new `item-row-targeting.test.ts` (8); `create-event-payload.test.ts` +1 (exact subset → indices in selection order, e.g. `["guest-c","guest-a"]` → `[2,0]`); `resolvers.integration.test.ts` +1 case (out-of-range guestlist index → INVALID_INPUT, mirroring the date case). Existing exact-subset-write + all-guestlists + duplicate-index integration coverage was already present and stays green. New stories: `GuestlistTargetControl.stories.tsx`; `EventCreateItemRow`/`EventCreateItemsSection` stories pass `guestlists` and add a targeted-guestlist variant.
+- **Files changed:** new `guestlist-target-control.tsx`, `lib/item-row-targeting.ts`(+test), `GuestlistTargetControl.stories.tsx`; `applies-to-control.tsx`, `event-create-item-row.tsx`, `event-create-items-section.tsx`, `create-event-page.tsx`, `create-event-payload.test.ts`, `EventCreateItemRow.stories.tsx`, `EventCreateItemsSection.stories.tsx`; `packages/i18n/src/locales/en/events.ts`; `apps/api/src/modules/events/resolvers.integration.test.ts`.
+- **Commands:** dashboard unit `item-row-targeting`+`create-event-payload` (11) · storybook `GuestlistTargetControl`/`AppliesToControl`/`EventCreateItemRow`/`EventCreateItemsSection` (16) · events resolver integration (18, disposable PG `:55432`) · i18n `tsc` · dashboard `tsc` (app+tools) · biome (13 files) · `check:source-boundaries` (1573) · `pnpm lint` (16/16). Storybook screenshots captured for the items section (guestlist control) + basics create form. Commit `2cde8ab`; pushed to `chore/refactor`.
 
 ### WP-17 — Remarks rename completion + same-day timestamp (Verified)
 
@@ -271,14 +283,15 @@ database has no un-backfilled legacy attendees. The integration harness
 
 ## Next recommended package
 
-**Phase 3 core-flow completion is largely done:** WP-13 (welcome email) and WP-17
-(`notes→remarks`) are **Verified**; WP-15 (v2 Settings → General) is **Partial** — the
-v2 cards, Status-block removal, inline archived alert, `EventBasics*` extraction, and
-`updateEvent` tests shipped, but `EventBasicsCreateForm` + the presentational
-field-input decoupling and the page-head aggregate save tag are deferred. The next
-recommended package is **WP-16 paired with finishing WP-15's deferred extraction**:
-decouple the basics field inputs into control-driven presentational form, add
-`EventBasicsCreateForm`, then build create-event per-item guestlist targeting
-(`row.guestlistRowIds` → exact `item_guestlists` subset on create). Also still open:
-WP-19 (0035 check-in backend), WP-20 (error-code mapping), and Phase-4 maintenance
-including WP-21's relay decommission (decided in WP-01).
+**Phase 3 core-flow completion is done:** WP-13, WP-14, WP-15, WP-16, WP-17, WP-18 are
+all **Verified** (WP-15's deferred `EventBasicsCreateForm` extraction and WP-16's
+create-event per-item guestlist targeting both landed this batch; only the WP-15 P3
+page-head aggregate save tag remains as a non-blocking follow-up). The remaining
+backend-only Phase-3 item is **WP-19 (0035 check-in / item-issuing backend)** — a large
+vertical slice (tables, six mutations, permissions, activity, one-active-check-in guard,
+plus flipping the negative-guarantee tests in lockstep). After that, **Phase 4
+maintenance**: WP-20 (error-code mapping refactor — also picks up the deferred
+`ASSIGNED_ITEM_INVALID_TRANSITION` dashboard mapping), WP-21 (dead-code sweep incl. the
+WP-01 relay decommission + dead `CreateEventFormState.slug`), WP-22 (broad test uplift),
+WP-23 (docs sweep + spec status promotion, incl. 0025/0028/0029 reconciliations).
+WP-28 (0035 frontend) stays blocked until WP-19.
