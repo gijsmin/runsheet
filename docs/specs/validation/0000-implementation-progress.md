@@ -23,7 +23,7 @@
 | WP-12 | Invitation event-grant staleness | **Verified** | 2026-06-17 | drawer stale-filter, backend non-stale `specificEventCount`, row-error targeting |
 | WP-13 | 0010 email completion / welcome email | **Verified** | 2026-06-18 | first-workspace `system.workspace_ready.v1` (best-effort, in-tx, post-commit publish); `existsAnyByUser`; purge guard null-checks; body-encryption + sensitive-enqueue tests |
 | WP-14 | Notifications tab copy wiring | **Verified** | 2026-06-17 | smallest-mapping copy (all 16 families), `upsertMany` dedup, dead `listForUserAndTypes` removed |
-| WP-15 | v2 Settings → General redesign | Not started | 2026-06-17 | — |
+| WP-15 | v2 Settings → General redesign | **Partial** | 2026-06-18 | v2 cards (basics + dates), v1 Status block removed, archived `AlertMessage` inlined in basics card, `EventBasicsSection`+`EventBasicsSettingsForm` extracted, lifecycle stays in danger zone, `updateEvent` field+dual-key tests. **Deferred:** `EventBasicsCreateForm` + presentational field-input decoupling (pair with WP-16) + page-head aggregate save tag (P3/DIFF-006) |
 | WP-16 | create-event guestlist targeting | Not started | 2026-06-17 | blocked by WP-15 |
 | WP-17 | Remarks rename + same-day timestamp | **Verified** | 2026-06-18 | full dashboard `notes→remarks` rename (view-model ids, URL segment w/ `notes` alias, hook, helpers, permission const names) + backend sweep (`note_id→remark_id`, JSDoc, mutation locals); same-day timestamp tz already wired; `createdByTitle`-null-when-author-removed test added |
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
@@ -39,6 +39,19 @@
 | WP-28 | 0035 check-in frontend | Not started | 2026-06-17 | blocked by WP-17, WP-19 |
 
 ## Completed packages
+
+### WP-15 — v2 Settings → General redesign (Partial)
+
+- **v2 card layout:** the General view now renders the **Event basics** card + the **Dates** card + the **Danger zone**, dropping the v1 read-only **Status block** (`EventStatusSection` deleted; current status lives on the `0024` shell header) and the standalone archived-banner `<p>`. The archived notice is now an inline `AlertMessage` (warning tone) at the top of the Event basics card.
+- **Reusable primitive:** new presentational `EventBasicsSection` (`components/event-basics-section.tsx`) — card header + optional inline archived notice + field rows as `children`, with **no form/commit logic and no `mode` prop**, so the create-event flow can reuse the same card chrome. `EventIdentitySettingsPanel` → renamed `EventBasicsSettingsForm` (the settings wrapper that owns per-field autosave + the slug dialog and renders `EventBasicsSection`).
+- **Lifecycle stays in the Settings danger zone** (per roadmap Notes #7, which overrides the 0025 spec's "shell header" language — no shell-header lifecycle menu). `description`/`location` were already in the SDL + identity panel, so no backend/SDL change was needed (the roadmap's "doc selects only {id name}" was already resolved in code — only the **test** doc still did, now fixed).
+- **Backend tests (TEST-001/002):** `updateEvent` integration mutation doc extended to return `description`/`location`; added persist, clear-to-null, over-long (>2000 desc / >255 loc) → INVALID_INPUT, `event.updated` activity delta, and the dual-key gate matrix (custom event role with `event.update` but not `event.settings.manage` → FORBIDDEN; event viewer → FORBIDDEN).
+- **Deferred (precise follow-ups):**
+  - `EventBasicsCreateForm` + **presentational decoupling of the field inputs** (so create reuses the actual field UI, not just the card shell). The field rows are still bound to `useEventSettingsForm`; decoupling them into control-driven presentational inputs is best done **with WP-16** (the create flow is the consumer; building the wrapper now would be unused dead code). `EventBasicsSection`'s card chrome is already consumable.
+  - **Page-head aggregate "Saved/Saving" tag** (DIFF-006, P3) — would require lifting the dates `useEventDatesAutosave` status out of `EventDatesSettingsSection`; kept the existing per-card indicators (identity per-field `SettingsAutosaveStatus` + dates card-level `SettingsInlineStatus`).
+  - **Owner/Admin read-only open question** — not recorded in this tracker; the dual-key gate behavior is now test-pinned. Fold the spec-text reconciliation into WP-23.
+- **Files changed:** new `apps/dashboard/src/modules/events/components/event-basics-section.tsx`; renamed `event-general-settings/event-identity-settings-panel.tsx` → `event-basics-settings-form.tsx`; deleted `event-general-settings/event-status-section.tsx`; `event-general-settings-view.tsx`; `apps/api/src/modules/events/resolvers.integration.test.ts`.
+- **Commands:** dashboard events unit (238) · `EventGeneralSettingsView` storybook (5, incl. Archived) · events resolver integration (18, disposable PG `:55432`) · dashboard `tsc` · biome · `check:source-boundaries` (1571). Commits `83fa156` (tests), `586ae71` (v2 UI); pushed to `chore/refactor`.
 
 ### WP-17 — Remarks rename completion + same-day timestamp (Verified)
 
