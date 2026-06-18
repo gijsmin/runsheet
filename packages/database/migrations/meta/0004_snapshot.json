@@ -1,6 +1,6 @@
 {
-  "id": "cf8c662c-9c82-45e9-a920-f29b6c5ed903",
-  "prevId": "6fdb438b-e384-4c9c-9c93-5a808da6ae74",
+  "id": "40291b17-b456-4923-9cb5-41be6c0c29c6",
+  "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -252,8 +252,8 @@
           "notNull": true,
           "default": "'approved'"
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -266,7 +266,7 @@
         },
         "issued_by_actor_type": {
           "name": "issued_by_actor_type",
-          "type": "issued_by_actor_type",
+          "type": "actor_type",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -415,12 +415,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "assigned_items_created_by_user_id_users_id_fk": {
-          "name": "assigned_items_created_by_user_id_users_id_fk",
+        "assigned_items_created_by_users_id_fk": {
+          "name": "assigned_items_created_by_users_id_fk",
           "tableFrom": "assigned_items",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -476,14 +476,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -581,12 +581,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_custom_field_values_created_by_user_id_users_id_fk": {
-          "name": "attendee_custom_field_values_created_by_user_id_users_id_fk",
+        "attendee_custom_field_values_created_by_users_id_fk": {
+          "name": "attendee_custom_field_values_created_by_users_id_fk",
           "tableFrom": "attendee_custom_field_values",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -594,12 +594,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "attendee_custom_field_values_updated_by_user_id_users_id_fk": {
-          "name": "attendee_custom_field_values_updated_by_user_id_users_id_fk",
+        "attendee_custom_field_values_updated_by_users_id_fk": {
+          "name": "attendee_custom_field_values_updated_by_users_id_fk",
           "tableFrom": "attendee_custom_field_values",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -784,14 +784,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -880,12 +880,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "attendee_remarks_created_by_user_id_users_id_fk": {
-          "name": "attendee_remarks_created_by_user_id_users_id_fk",
+        "attendee_remarks_created_by_users_id_fk": {
+          "name": "attendee_remarks_created_by_users_id_fk",
           "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -893,12 +893,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "attendee_remarks_updated_by_user_id_users_id_fk": {
-          "name": "attendee_remarks_updated_by_user_id_users_id_fk",
+        "attendee_remarks_updated_by_users_id_fk": {
+          "name": "attendee_remarks_updated_by_users_id_fk",
           "tableFrom": "attendee_remarks",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -976,14 +976,14 @@
           "notNull": true,
           "default": "'approved'"
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1156,12 +1156,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "attendees_created_by_user_id_users_id_fk": {
-          "name": "attendees_created_by_user_id_users_id_fk",
+        "attendees_created_by_users_id_fk": {
+          "name": "attendees_created_by_users_id_fk",
           "tableFrom": "attendees",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -1169,12 +1169,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "attendees_updated_by_user_id_users_id_fk": {
-          "name": "attendees_updated_by_user_id_users_id_fk",
+        "attendees_updated_by_users_id_fk": {
+          "name": "attendees_updated_by_users_id_fk",
           "tableFrom": "attendees",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -1246,8 +1246,8 @@
         }
       },
       "indexes": {
-        "auth_identities_provider_account_idx": {
-          "name": "auth_identities_provider_account_idx",
+        "auth_identities_provider_account_unique": {
+          "name": "auth_identities_provider_account_unique",
           "columns": [
             {
               "expression": "provider",
@@ -1267,8 +1267,8 @@
           "method": "btree",
           "with": {}
         },
-        "auth_identities_user_provider_idx": {
-          "name": "auth_identities_user_provider_idx",
+        "auth_identities_user_provider_unique": {
+          "name": "auth_identities_user_provider_unique",
           "columns": [
             {
               "expression": "user_id",
@@ -1390,8 +1390,8 @@
         }
       },
       "indexes": {
-        "auth_sessions_refresh_token_hash_idx": {
-          "name": "auth_sessions_refresh_token_hash_idx",
+        "auth_sessions_refresh_token_hash_unique": {
+          "name": "auth_sessions_refresh_token_hash_unique",
           "columns": [
             {
               "expression": "refresh_token_hash",
@@ -1650,7 +1650,7 @@
         },
         "checked_in_by_actor_type": {
           "name": "checked_in_by_actor_type",
-          "type": "issued_by_actor_type",
+          "type": "actor_type",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -1669,7 +1669,7 @@
         },
         "undone_by_actor_type": {
           "name": "undone_by_actor_type",
-          "type": "issued_by_actor_type",
+          "type": "actor_type",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -1946,14 +1946,14 @@
           "notNull": true,
           "default": "'field_and_values'"
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -2111,12 +2111,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "custom_fields_created_by_user_id_users_id_fk": {
-          "name": "custom_fields_created_by_user_id_users_id_fk",
+        "custom_fields_created_by_users_id_fk": {
+          "name": "custom_fields_created_by_users_id_fk",
           "tableFrom": "custom_fields",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -2124,12 +2124,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "custom_fields_updated_by_user_id_users_id_fk": {
-          "name": "custom_fields_updated_by_user_id_users_id_fk",
+        "custom_fields_updated_by_users_id_fk": {
+          "name": "custom_fields_updated_by_users_id_fk",
           "tableFrom": "custom_fields",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -2235,8 +2235,8 @@
         }
       },
       "indexes": {
-        "email_change_requests_token_hash_idx": {
-          "name": "email_change_requests_token_hash_idx",
+        "email_change_requests_token_hash_unique": {
+          "name": "email_change_requests_token_hash_unique",
           "columns": [
             {
               "expression": "token_hash",
@@ -2250,8 +2250,8 @@
           "method": "btree",
           "with": {}
         },
-        "email_change_requests_cancel_token_hash_idx": {
-          "name": "email_change_requests_cancel_token_hash_idx",
+        "email_change_requests_cancel_token_hash_unique": {
+          "name": "email_change_requests_cancel_token_hash_unique",
           "columns": [
             {
               "expression": "cancel_token_hash",
@@ -2265,8 +2265,8 @@
           "method": "btree",
           "with": {}
         },
-        "email_change_requests_user_active_idx": {
-          "name": "email_change_requests_user_active_idx",
+        "email_change_requests_user_active_unique": {
+          "name": "email_change_requests_user_active_unique",
           "columns": [
             {
               "expression": "user_id",
@@ -2451,8 +2451,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "last_error_message_redacted": {
-          "name": "last_error_message_redacted",
+        "last_error_redacted": {
+          "name": "last_error_redacted",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -2553,8 +2553,8 @@
           "method": "btree",
           "with": {}
         },
-        "email_outbox_dedupe_idx": {
-          "name": "email_outbox_dedupe_idx",
+        "email_outbox_dedupe_unique": {
+          "name": "email_outbox_dedupe_unique",
           "columns": [
             {
               "expression": "dedupe_key",
@@ -2785,8 +2785,8 @@
         }
       },
       "indexes": {
-        "email_verifications_token_hash_idx": {
-          "name": "email_verifications_token_hash_idx",
+        "email_verifications_token_hash_unique": {
+          "name": "email_verifications_token_hash_unique",
           "columns": [
             {
               "expression": "token_hash",
@@ -2800,8 +2800,8 @@
           "method": "btree",
           "with": {}
         },
-        "email_verifications_user_active_idx": {
-          "name": "email_verifications_user_active_idx",
+        "email_verifications_user_active_unique": {
+          "name": "email_verifications_user_active_unique",
           "columns": [
             {
               "expression": "user_id",
@@ -3105,8 +3105,8 @@
         }
       },
       "indexes": {
-        "event_memberships_membership_event_role_idx": {
-          "name": "event_memberships_membership_event_role_idx",
+        "event_memberships_membership_event_role_unique": {
+          "name": "event_memberships_membership_event_role_unique",
           "columns": [
             {
               "expression": "workspace_membership_id",
@@ -3613,8 +3613,8 @@
         }
       },
       "indexes": {
-        "files_storage_identity_idx": {
-          "name": "files_storage_identity_idx",
+        "files_storage_identity_unique": {
+          "name": "files_storage_identity_unique",
           "columns": [
             {
               "expression": "storage_provider",
@@ -3921,14 +3921,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -4100,12 +4100,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "guestlists_created_by_user_id_users_id_fk": {
-          "name": "guestlists_created_by_user_id_users_id_fk",
+        "guestlists_created_by_users_id_fk": {
+          "name": "guestlists_created_by_users_id_fk",
           "tableFrom": "guestlists",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -4113,12 +4113,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "guestlists_updated_by_user_id_users_id_fk": {
-          "name": "guestlists_updated_by_user_id_users_id_fk",
+        "guestlists_updated_by_users_id_fk": {
+          "name": "guestlists_updated_by_users_id_fk",
           "tableFrom": "guestlists",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -4618,14 +4618,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -4743,12 +4743,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "items_created_by_user_id_users_id_fk": {
-          "name": "items_created_by_user_id_users_id_fk",
+        "items_created_by_users_id_fk": {
+          "name": "items_created_by_users_id_fk",
           "tableFrom": "items",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -4756,12 +4756,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "items_updated_by_user_id_users_id_fk": {
-          "name": "items_updated_by_user_id_users_id_fk",
+        "items_updated_by_users_id_fk": {
+          "name": "items_updated_by_users_id_fk",
           "tableFrom": "items",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -4862,8 +4862,8 @@
         }
       },
       "indexes": {
-        "oauth_states_provider_state_hash_idx": {
-          "name": "oauth_states_provider_state_hash_idx",
+        "oauth_states_provider_state_hash_unique": {
+          "name": "oauth_states_provider_state_hash_unique",
           "columns": [
             {
               "expression": "provider",
@@ -5024,14 +5024,14 @@
           "notNull": true,
           "default": "'active'"
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -5091,8 +5091,8 @@
           "method": "btree",
           "with": {}
         },
-        "partner_contacts_one_primary": {
-          "name": "partner_contacts_one_primary",
+        "partner_contacts_one_primary_unique": {
+          "name": "partner_contacts_one_primary_unique",
           "columns": [
             {
               "expression": "partner_id",
@@ -5135,12 +5135,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "partner_contacts_created_by_user_id_users_id_fk": {
-          "name": "partner_contacts_created_by_user_id_users_id_fk",
+        "partner_contacts_created_by_users_id_fk": {
+          "name": "partner_contacts_created_by_users_id_fk",
           "tableFrom": "partner_contacts",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -5148,12 +5148,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "partner_contacts_updated_by_user_id_users_id_fk": {
-          "name": "partner_contacts_updated_by_user_id_users_id_fk",
+        "partner_contacts_updated_by_users_id_fk": {
+          "name": "partner_contacts_updated_by_users_id_fk",
           "tableFrom": "partner_contacts",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -5230,14 +5230,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
+        "updated_by": {
+          "name": "updated_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -5333,12 +5333,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "partners_created_by_user_id_users_id_fk": {
-          "name": "partners_created_by_user_id_users_id_fk",
+        "partners_created_by_users_id_fk": {
+          "name": "partners_created_by_users_id_fk",
           "tableFrom": "partners",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -5346,12 +5346,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "partners_updated_by_user_id_users_id_fk": {
-          "name": "partners_updated_by_user_id_users_id_fk",
+        "partners_updated_by_users_id_fk": {
+          "name": "partners_updated_by_users_id_fk",
           "tableFrom": "partners",
           "tableTo": "users",
           "columnsFrom": [
-            "updated_by_user_id"
+            "updated_by"
           ],
           "columnsTo": [
             "id"
@@ -5401,8 +5401,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "used_at": {
-          "name": "used_at",
+        "consumed_at": {
+          "name": "consumed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -5422,8 +5422,8 @@
         }
       },
       "indexes": {
-        "password_resets_token_hash_idx": {
-          "name": "password_resets_token_hash_idx",
+        "password_resets_token_hash_unique": {
+          "name": "password_resets_token_hash_unique",
           "columns": [
             {
               "expression": "token_hash",
@@ -5437,8 +5437,8 @@
           "method": "btree",
           "with": {}
         },
-        "password_resets_user_active_idx": {
-          "name": "password_resets_user_active_idx",
+        "password_resets_user_active_unique": {
+          "name": "password_resets_user_active_unique",
           "columns": [
             {
               "expression": "user_id",
@@ -5448,7 +5448,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"password_resets\".\"used_at\" IS NULL AND \"password_resets\".\"superseded_at\" IS NULL",
+          "where": "\"password_resets\".\"consumed_at\" IS NULL AND \"password_resets\".\"superseded_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -5488,9 +5488,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "password_resets_used_or_superseded_check": {
-          "name": "password_resets_used_or_superseded_check",
-          "value": "\"password_resets\".\"used_at\" IS NULL OR \"password_resets\".\"superseded_at\" IS NULL"
+        "password_resets_consumed_or_superseded_check": {
+          "name": "password_resets_consumed_or_superseded_check",
+          "value": "\"password_resets\".\"consumed_at\" IS NULL OR \"password_resets\".\"superseded_at\" IS NULL"
         }
       },
       "isRLSEnabled": false
@@ -5536,8 +5536,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
+        "created_by": {
+          "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -5633,12 +5633,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "related_attendees_created_by_user_id_users_id_fk": {
-          "name": "related_attendees_created_by_user_id_users_id_fk",
+        "related_attendees_created_by_users_id_fk": {
+          "name": "related_attendees_created_by_users_id_fk",
           "tableFrom": "related_attendees",
           "tableTo": "users",
           "columnsFrom": [
-            "created_by_user_id"
+            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -5736,8 +5736,8 @@
         }
       },
       "indexes": {
-        "roles_system_scope_key_idx": {
-          "name": "roles_system_scope_key_idx",
+        "roles_system_scope_key_unique": {
+          "name": "roles_system_scope_key_unique",
           "columns": [
             {
               "expression": "scope",
@@ -5758,8 +5758,8 @@
           "method": "btree",
           "with": {}
         },
-        "roles_custom_workspace_scope_name_idx": {
-          "name": "roles_custom_workspace_scope_name_idx",
+        "roles_custom_workspace_scope_name_unique": {
+          "name": "roles_custom_workspace_scope_name_unique",
           "columns": [
             {
               "expression": "workspace_id",
@@ -5910,8 +5910,8 @@
         }
       },
       "indexes": {
-        "stripe_events_event_id_idx": {
-          "name": "stripe_events_event_id_idx",
+        "stripe_events_event_id_unique": {
+          "name": "stripe_events_event_id_unique",
           "columns": [
             {
               "expression": "stripe_event_id",
@@ -6030,8 +6030,8 @@
         }
       },
       "indexes": {
-        "users_email_idx": {
-          "name": "users_email_idx",
+        "users_email_unique": {
+          "name": "users_email_unique",
           "columns": [
             {
               "expression": "email",
@@ -6223,8 +6223,8 @@
         }
       },
       "indexes": {
-        "workspace_billing_stripe_customer_idx": {
-          "name": "workspace_billing_stripe_customer_idx",
+        "workspace_billing_stripe_customer_unique": {
+          "name": "workspace_billing_stripe_customer_unique",
           "columns": [
             {
               "expression": "stripe_customer_id",
@@ -6239,8 +6239,8 @@
           "method": "btree",
           "with": {}
         },
-        "workspace_billing_stripe_subscription_idx": {
-          "name": "workspace_billing_stripe_subscription_idx",
+        "workspace_billing_stripe_subscription_unique": {
+          "name": "workspace_billing_stripe_subscription_unique",
           "columns": [
             {
               "expression": "stripe_subscription_id",
@@ -6255,8 +6255,8 @@
           "method": "btree",
           "with": {}
         },
-        "workspace_billing_stripe_schedule_idx": {
-          "name": "workspace_billing_stripe_schedule_idx",
+        "workspace_billing_stripe_schedule_unique": {
+          "name": "workspace_billing_stripe_schedule_unique",
           "columns": [
             {
               "expression": "stripe_subscription_schedule_id",
@@ -6402,8 +6402,8 @@
         }
       },
       "indexes": {
-        "workspace_invitations_token_hash_idx": {
-          "name": "workspace_invitations_token_hash_idx",
+        "workspace_invitations_token_hash_unique": {
+          "name": "workspace_invitations_token_hash_unique",
           "columns": [
             {
               "expression": "token_hash",
@@ -6595,8 +6595,8 @@
         }
       },
       "indexes": {
-        "workspace_memberships_active_user_idx": {
-          "name": "workspace_memberships_active_user_idx",
+        "workspace_memberships_active_user_unique": {
+          "name": "workspace_memberships_active_user_unique",
           "columns": [
             {
               "expression": "workspace_id",
@@ -6805,8 +6805,8 @@
         }
       },
       "indexes": {
-        "workspaces_slug_idx": {
-          "name": "workspaces_slug_idx",
+        "workspaces_slug_unique": {
+          "name": "workspaces_slug_unique",
           "columns": [
             {
               "expression": "slug",
@@ -6857,6 +6857,15 @@
     }
   },
   "enums": {
+    "public.actor_type": {
+      "name": "actor_type",
+      "schema": "public",
+      "values": [
+        "user",
+        "system",
+        "partner_contact"
+      ]
+    },
     "public.assigned_item_status": {
       "name": "assigned_item_status",
       "schema": "public",
@@ -6978,15 +6987,6 @@
         "internal",
         "portal_download",
         "briefing_page_download"
-      ]
-    },
-    "public.issued_by_actor_type": {
-      "name": "issued_by_actor_type",
-      "schema": "public",
-      "values": [
-        "user",
-        "system",
-        "partner_contact"
       ]
     },
     "public.item_applies_to_mode": {
