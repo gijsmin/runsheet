@@ -2,12 +2,16 @@
 
 ## Status
 
-draft
+shipped
 
 The canonical status vocabulary is `draft`, `in review`, `approved`, `in progress`,
 `shipped`, `deferred`, `archived` (per `docs/ai/SPEC_TEMPLATE.md`). This spec is
-`draft` pending human review; an `## Approval Record` block is added on approval,
-matching `0026`/`0027`.
+`shipped` (the attendee foundation, custom-field values, and basic item assignment are
+live). Two later slices renamed/extended pieces of it: WP-17 (0034) renamed the internal
+"notes" feature to "remarks" end-to-end (table `attendee_remarks`, permission keys
+`attendee.remarks.*`, labels), and 0035 (WP-19/WP-28) added check-in and item issuing.
+Data-model prose below that still says `attendee_notes` predates the 0034 rename — see
+0034 for the canonical remarks naming.
 
 ## Context
 
@@ -64,11 +68,10 @@ specs.
   Briefing Pages spec owns the briefing code lifecycle (generation, hashing,
   rotation, exposure) and adds the columns + backfills/lazily-generates codes for
   attendees created before it ships. (See Open Questions.)
-- **Check-in** (records, undo, attendee-present state) — future Check-in spec
-  (`docs/domains/check-in.md`; `docs/domains/attendees.md` defers check-in record
-  fields).
-- **Item issuing and downloads** (`issued_at`, `issued_by_*`, `issue_source`,
-  `download_file_id`) — future Check-in / Briefing specs.
+- **Check-in** (records, undo, attendee-present state) — owned by `0035` (shipped
+  WP-19/WP-28); not added by this spec.
+- **Item issuing** (`issued_at`, `issued_by_*`, `issue_source`) — owned by `0035`
+  (shipped). **Downloads** (`download_file_id`) — future Briefing spec.
 - **Order portal submission** (`source = order_portal`, `attendee.submitted`) —
   `0033`.
 - **Item request/approve/decline/revoke lifecycle and allocation** — `0032`
@@ -157,9 +160,10 @@ specs.
   this slice needs**, with issuing/download columns deferred. The status enum
   stores the full domain set (`pending`, `approved`, `declined`, `revoked`) so
   later specs widen behavior **without a schema migration**, but this spec
-  exercises only: internal assign creates a row with status `approved` (internal
-  staff assignment is pre-approved, per `docs/domains/items.md` "Pending or
-  Approved based on product rules"), and **remove = soft-delete** (`deleted_at`;
+  exercises only: internal assign creates a row with a **permission-aware default
+  status** — `approved` when the assigner holds `item.approve`, else `pending`
+  (WP-18; per `docs/domains/items.md` "Pending or Approved based on product rules") —
+  and **remove = soft-delete** (`deleted_at`;
   `docs/domains/items.md` §"Removing Assigned Items": "revoking is usually safer
   than hard deletion"). Each assigned item is **one row = one unit**
   (`docs/domains/items.md` §"Assigned Item Invariants"); quantities are multiple
@@ -359,7 +363,7 @@ taken verbatim from `docs/domains/attendees.md` §"Permissions":
 - `attendee.view`, `attendee.create`, `attendee.update`, `attendee.delete`
   (soft), `attendee.restore`, `attendee.approve`, `attendee.decline`,
   `attendee.change_guestlist`
-- `attendee.notes.view`, `attendee.notes.manage`
+- `attendee.remarks.view`, `attendee.remarks.manage`
 - `attendee.related.view`, `attendee.related.manage`
 - `attendee.activity.view`
 - `item.assign` (gates internal assign **and** remove of not-yet-issued internal
@@ -376,13 +380,13 @@ Seeded role assignment (in `roles.constants.ts`, mirroring `0026`/`0027`):
 - Workspace Owner / Admin: all attendee keys + `item.assign` through the catalog.
 - Event Manager: all attendee keys + `item.assign`.
 - Event Guestlist Manager: `attendee.view/create/update/change_guestlist`,
-  `attendee.notes.view/manage`, `attendee.related.view/manage`,
+  `attendee.remarks.view/manage`, `attendee.related.view/manage`,
   `attendee.activity.view`, `item.assign`. Approve/decline/delete reserved to
   Event Manager / Workspace Owner / Workspace Admin.
-- Event Viewer: `attendee.view`, `attendee.notes.view`, `attendee.related.view`,
+- Event Viewer: `attendee.view`, `attendee.remarks.view`, `attendee.related.view`,
   `attendee.activity.view`.
-- Event Check-in Staff: `attendee.view` only in this spec (check-in/issuing keys
-  are future).
+- Event Check-in Staff: `attendee.view` here; `0035` (WP-19) additionally seeds
+  `item.view`, `checkin.view/perform/undo`, and `item.issue`.
 
 Attendee/value/note/related activity is event activity, visible through the
 existing `event.activity.view` permission plus the domain `attendee.activity.view`
@@ -508,9 +512,10 @@ Explicitly **not** emitted here: `attendee.submitted` (portal → `0033`),
 - Soft-delete: active → soft-deleted (`deleted_at` set) only when history-free;
   `restoreAttendee` clears `deleted_at`. Soft-deleted attendees are excluded from
   default lists.
-- Assigned item: created with status `approved` (internal assign); removed via
-  soft-delete (`deleted_at`). This spec does not transition through
-  `pending`/`declined`/`revoked` (reserved for `0032`); issued state is future.
+- Assigned item: created with a permission-aware default status (`approved` when the
+  assigner holds `item.approve`, else `pending`; WP-18); removed via soft-delete
+  (`deleted_at`). The `declined`/`revoked` transitions are reserved for `0032`; issued
+  state shipped in `0035`.
 - Mutations under an archived event are rejected by the existing
   `assertEventEditable` shell/API rule.
 
@@ -598,8 +603,9 @@ Explicitly **not** emitted here: `attendee.submitted` (portal → `0033`),
     for a field outside the current guestlist is rejected.
   - Notes add/update/soft-delete; related add/remove with same-event + self-link
     + duplicate rejection.
-  - `assign-item` creates rows (one per unit, status `approved`), enforces
-    item-same-event; `remove-assigned-item` soft-deletes; no issuing path exists.
+  - `assign-item` creates rows (one per unit; permission-aware default status —
+    `approved` with `item.approve`, else `pending`), enforces item-same-event;
+    `remove-assigned-item` soft-deletes.
   - Soft-delete blocked when the attendee has history (assigned item / activity);
     Decline path works instead; restore clears `deleted_at`.
   - **No `briefing_token_hash` column exists and no briefing code is generated**
