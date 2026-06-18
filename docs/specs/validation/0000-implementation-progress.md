@@ -24,7 +24,7 @@
 | WP-13 | 0010 email completion / welcome email | **Verified** | 2026-06-18 | first-workspace `system.workspace_ready.v1` (best-effort, in-tx, post-commit publish); `existsAnyByUser`; purge guard null-checks; body-encryption + sensitive-enqueue tests |
 | WP-14 | Notifications tab copy wiring | **Verified** | 2026-06-17 | smallest-mapping copy (all 16 families), `upsertMany` dedup, dead `listForUserAndTypes` removed |
 | WP-15 | v2 Settings → General redesign | **Partial** | 2026-06-18 | v2 cards (basics + dates), v1 Status block removed, archived `AlertMessage` inlined in basics card, `EventBasicsSection`+`EventBasicsSettingsForm` extracted, lifecycle stays in danger zone, `updateEvent` field+dual-key tests. **Deferred:** `EventBasicsCreateForm` + presentational field-input decoupling (pair with WP-16) + page-head aggregate save tag (P3/DIFF-006) |
-| WP-16 | create-event guestlist targeting | Not started | 2026-06-17 | blocked by WP-15 |
+| WP-16 | create-event guestlist targeting | Not started | 2026-06-18 | **deferred this phase** — WP-15 landed Partial; pair WP-16 with the deferred `EventBasicsCreateForm` + field-input decoupling. Scope: per-item guestlist multi-select → `row.guestlistRowIds`, payload builder writes exact `item_guestlists` subset, helper + subset tests |
 | WP-17 | Remarks rename + same-day timestamp | **Verified** | 2026-06-18 | full dashboard `notes→remarks` rename (view-model ids, URL segment w/ `notes` alias, hook, helpers, permission const names) + backend sweep (`note_id→remark_id`, JSDoc, mutation locals); same-day timestamp tz already wired; `createdByTitle`-null-when-author-removed test added |
 | WP-18 | Ratify permission-aware assign default | **Verified** | 2026-06-17 | `assignItem` default = approved when actor holds `item.approve`, else pending; explicit intent honored |
 | WP-19 | 0035 check-in / issuing backend | Not started | 2026-06-17 | — |
@@ -271,10 +271,14 @@ database has no un-backfilled legacy attendees. The integration harness
 
 ## Next recommended package
 
-**Phase 1 (production-safety hardening) is complete** — WP-01 through WP-12 are all
-Verified. The next highest-value work is Phase 3 core-flow completion, now unblocked:
-**WP-13** (welcome email — unblocked by WP-01's durable publish path), **WP-15** (v2
-Settings General — unblocks WP-16), and **WP-17** (full `notes→remarks` rename; the
-same-day timestamp quick win already shipped). Phase-4 maintenance includes **WP-21**'s
-deferred relay decommission (physically remove the `domain_events` relay + a migration
-to drop the table — decided in WP-01). Phase-2 **WP-11** is already Verified.
+**Phase 3 core-flow completion is largely done:** WP-13 (welcome email) and WP-17
+(`notes→remarks`) are **Verified**; WP-15 (v2 Settings → General) is **Partial** — the
+v2 cards, Status-block removal, inline archived alert, `EventBasics*` extraction, and
+`updateEvent` tests shipped, but `EventBasicsCreateForm` + the presentational
+field-input decoupling and the page-head aggregate save tag are deferred. The next
+recommended package is **WP-16 paired with finishing WP-15's deferred extraction**:
+decouple the basics field inputs into control-driven presentational form, add
+`EventBasicsCreateForm`, then build create-event per-item guestlist targeting
+(`row.guestlistRowIds` → exact `item_guestlists` subset on create). Also still open:
+WP-19 (0035 check-in backend), WP-20 (error-code mapping), and Phase-4 maintenance
+including WP-21's relay decommission (decided in WP-01).
