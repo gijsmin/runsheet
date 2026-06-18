@@ -455,9 +455,6 @@ importers:
       '@runsheet/email':
         specifier: workspace:*
         version: link:../../packages/email
-      '@runsheet/events':
-        specifier: workspace:*
-        version: link:../../packages/events
       '@runsheet/observability':
         specifier: workspace:*
         version: link:../../packages/observability
@@ -665,34 +662,6 @@ importers:
       tsx:
         specifier: ^4.22.4
         version: 4.22.4
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^4.1.9
-        version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@25.9.3)(@vitest/browser-playwright@4.1.9)(msw@2.14.6(@types/node@25.9.3)(typescript@6.0.3))(vite@8.0.16(@types/node@25.9.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
-
-  packages/events:
-    dependencies:
-      '@runsheet/database':
-        specifier: workspace:*
-        version: link:../database
-      '@runsheet/validation':
-        specifier: workspace:*
-        version: link:../validation
-    devDependencies:
-      '@runsheet/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
-      '@types/node':
-        specifier: ^25.9.3
-        version: 25.9.3
-      drizzle-orm:
-        specifier: ^0.45.2
-        version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.15.6)(kysely@0.28.17)(postgres@3.4.9)
-      postgres:
-        specifier: ^3.4.9
-        version: 3.4.9
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

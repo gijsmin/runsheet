@@ -1,7 +1,0 @@
-{
-  "extends": "@runsheet/tsconfig/node",
-  "compilerOptions": {
-    "tsBuildInfoFile": "./.tsbuildinfo"
-  },
-  "include": ["src"]
-}

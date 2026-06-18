@@ -44,10 +44,6 @@ import {
   createCustomFieldsRepository,
 } from "./custom-fields.repo";
 import {
-  createDomainEventsRepository,
-  type DomainEventsRepository,
-} from "./domain-events.repo";
-import {
   createEmailChangeRequestsRepository,
   type EmailChangeRequestsRepository,
 } from "./email-change-requests.repo";
@@ -149,7 +145,6 @@ export type Repositories = {
   authSessions: AuthSessionsRepository;
   billingActionOutbox: BillingActionOutboxRepository;
   checkIns: CheckInsRepository;
-  domainEvents: DomainEventsRepository;
   emailChangeRequests: EmailChangeRequestsRepository;
   emailPreferences: EmailPreferencesRepository;
   emailOutbox: EmailOutboxRepository;
@@ -194,7 +189,6 @@ export const createRepositories = (db: DbClient): Repositories => ({
   authSessions: createAuthSessionsRepository(db),
   billingActionOutbox: createBillingActionOutboxRepository(db),
   checkIns: createCheckInsRepository(db),
-  domainEvents: createDomainEventsRepository(db),
   emailChangeRequests: createEmailChangeRequestsRepository(db),
   emailPreferences: createEmailPreferencesRepository(db),
   emailOutbox: createEmailOutboxRepository(db),
@@ -266,13 +260,6 @@ export type {
   CreateCustomFieldInput,
   UpdateCustomFieldInput,
 } from "./custom-fields.repo";
-export type {
-  ClaimDomainEventsOptions,
-  FailDomainEventInput,
-  InsertDomainEventInput,
-  SettleDomainEventInput,
-} from "./domain-events.repo";
-export { createDomainEventsRepository } from "./domain-events.repo";
 export type {
   InsertQueuedInput,
   MarkFailedInput,

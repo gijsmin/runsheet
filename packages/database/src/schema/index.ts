@@ -66,12 +66,6 @@ export {
   type NewCustomField,
 } from "./custom-fields";
 export {
-  type DomainEvent,
-  type DomainEventPayload,
-  domainEvents,
-  type NewDomainEvent,
-} from "./domain-events";
-export {
   type EmailChangeRequest,
   emailChangeRequests,
   type NewEmailChangeRequest,
