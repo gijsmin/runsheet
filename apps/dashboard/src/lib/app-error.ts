@@ -142,16 +142,6 @@ export const hasUnauthenticatedGraphQLError = (
 ): boolean =>
   error?.graphQLErrors?.some((e) => isUnauthenticatedGraphQLError(e)) ?? false;
 
-/** Returns true when any GraphQL error should trigger auth recovery. */
-export const hasAuthRecoveryGraphQLError = (
-  error: GraphQLErrorCollection | null | undefined,
-): boolean =>
-  error?.graphQLErrors?.some(
-    (graphQLError) =>
-      isUnauthenticatedGraphQLError(graphQLError) ||
-      isCsrfValidationFailedGraphQLError(graphQLError),
-  ) ?? false;
-
 const resolveCombinedError = (
   input: ExtractAppErrorInput,
 ): CombinedError | null => {

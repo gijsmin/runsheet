@@ -4,7 +4,6 @@ import {
   AppError,
   coerceAppError,
   getSafeAppErrorMessageKey,
-  hasAuthRecoveryGraphQLError,
   hasUnauthenticatedGraphQLError,
   isCsrfValidationFailedGraphQLError,
   isUnauthenticatedGraphQLError,
@@ -72,21 +71,6 @@ describe("auth recovery GraphQL error helpers", () => {
     ).toBe(true);
   });
 
-  it("treats csrf validation failures as auth-recovery errors", () => {
-    expect(
-      hasAuthRecoveryGraphQLError(
-        new CombinedError({
-          graphQLErrors: [
-            {
-              message: "csrf mismatch",
-              extensions: { code: "CSRF_VALIDATION_FAILED" },
-            },
-          ],
-        }),
-      ),
-    ).toBe(true);
-  });
-
   it("keeps unauthenticated detection scoped to unauthenticated errors", () => {
     const csrfError = new CombinedError({
       graphQLErrors: [
@@ -98,6 +82,5 @@ describe("auth recovery GraphQL error helpers", () => {
     });
 
     expect(hasUnauthenticatedGraphQLError(csrfError)).toBe(false);
-    expect(hasAuthRecoveryGraphQLError(csrfError)).toBe(true);
   });
 });

@@ -110,6 +110,30 @@ When both are resolved, the flip itself is the one-line constant change to
 `"enforce"` plus the harness update; the enforce-mode behavior is already
 proven by `csrf.test.ts`.
 
+### WP-11 update (2026-06-18) — enforce prerequisites cleared
+
+`CSRF_MODE` stays `"report-only"` (the flip remains deferred, gated only on
+blocker 1's production monitoring window). The remaining prerequisites are now in
+place:
+
+- **Blocker 2 resolved.** `apps/api/test/helpers/graphql.ts` `registerGraphQLUser`
+  now threads `rs_csrf` in the cookie and a matching `x-csrf-token` header via
+  `AuthHeaders`, so the authenticated integration suite passes under enforce. The
+  full `apps/api` integration suite is green with the threading in place.
+- **Unsubscribe exemption (a latent third blocker).** `POST /email/unsubscribe`
+  is authenticated by its own signed token and is reached from an email client
+  with no dashboard CSRF cookie/header, so it would `403` under enforce. It is now
+  in `EXEMPT_EXACT_PATHS` (origin allow-list still applies). `csrf.test.ts` covers
+  the exemption.
+- **Report-only metric.** The prehandler emits a dedicated info-level
+  `auth.csrf_report_only_failure` event (privacy-safe fields only) alongside the
+  existing debug line, so the report-only window is observable for blocker 1.
+- **Pre-bootstrap edge self-heals.** A `CSRF_VALIDATION_FAILED` 403 is now handled
+  by `csrfRetryExchange` (dashboard), which re-bootstraps the token via
+  `ensureCsrfBootstrap` and replays the operation once (a context flag prevents
+  looping), independent of the session-recovery path. This covers the
+  anonymous pre-bootstrap `AppBootstrap` POST noted above.
+
 ## Context
 
 The dashboard ↔ API protocol currently relies on origin allow-list

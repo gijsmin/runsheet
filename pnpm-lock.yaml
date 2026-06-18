@@ -267,6 +267,9 @@ importers:
       urql:
         specifier: ^5.0.2
         version: 5.0.2(@urql/core@6.0.1(graphql@16.14.2))(react@19.2.7)
+      wonka:
+        specifier: ^6.3.6
+        version: 6.3.6
     devDependencies:
       '@runsheet/tsconfig':
         specifier: workspace:*
