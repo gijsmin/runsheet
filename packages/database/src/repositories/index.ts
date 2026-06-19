@@ -36,6 +36,10 @@ import {
   createBillingActionOutboxRepository,
 } from "./billing-action-outbox.repo";
 import {
+  type CheckInRosterRepository,
+  createCheckInRosterRepository,
+} from "./check-in-roster.repo";
+import {
   type CheckInsRepository,
   createCheckInsRepository,
 } from "./check-ins.repo";
@@ -144,6 +148,7 @@ export type Repositories = {
   authIdentities: AuthIdentitiesRepository;
   authSessions: AuthSessionsRepository;
   billingActionOutbox: BillingActionOutboxRepository;
+  checkInRoster: CheckInRosterRepository;
   checkIns: CheckInsRepository;
   emailChangeRequests: EmailChangeRequestsRepository;
   emailPreferences: EmailPreferencesRepository;
@@ -188,6 +193,7 @@ export const createRepositories = (db: DbClient): Repositories => ({
   authIdentities: createAuthIdentitiesRepository(db),
   authSessions: createAuthSessionsRepository(db),
   billingActionOutbox: createBillingActionOutboxRepository(db),
+  checkInRoster: createCheckInRosterRepository(db),
   checkIns: createCheckInsRepository(db),
   emailChangeRequests: createEmailChangeRequestsRepository(db),
   emailPreferences: createEmailPreferencesRepository(db),
@@ -252,6 +258,16 @@ export type {
   MarkBillingActionOutboxExhaustedInput,
   MarkBillingActionOutboxFailedInput,
 } from "./billing-action-outbox.repo";
+export type {
+  CheckInDateScopeValue,
+  CheckInRosterConnectionArgs,
+  CheckInRosterConnectionPage,
+  CheckInRosterFacetCounts,
+  CheckInRosterFilter,
+  CheckInRosterItemSummary,
+  CheckInStateFilterValue,
+} from "./check-in-roster.repo";
+export { parseDisplayNumberSearch } from "./check-in-roster.repo";
 export type {
   CreateCheckInInput,
   UndoCheckInInput,

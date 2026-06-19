@@ -11,6 +11,7 @@ import type {
   AttendeeCustomFieldValue,
   AttendeeRemark,
   CheckIn,
+  CheckInRosterFilter,
   ListAttendeesFilter,
   RelatedAttendee,
 } from "@runsheet/database";
@@ -71,6 +72,29 @@ export type AttendeeConnectionParent = {
 type AttendeeEdgeParent = {
   cursor: string;
   node: AttendeeParent;
+};
+
+/**
+ * Connection parent for `Event.checkInRoster`. Carries the scope + filter the
+ * `facets` field resolver re-checks/recomputes. Edges embed server-derived
+ * per-row counts (no full assigned-item rows); `node` is an `AttendeeParent`, so
+ * the standard `Attendee` field resolvers hydrate identity/guestlist/dates/
+ * activeCheckIn via their loaders.
+ */
+export type CheckInRosterConnectionParent = {
+  workspaceId: string;
+  eventId: string;
+  filter: CheckInRosterFilter;
+  edges: CheckInRosterEdgeParent[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  totalCount: number;
+};
+
+type CheckInRosterEdgeParent = {
+  cursor: string;
+  node: AttendeeParent;
+  remarkCount: number;
+  itemSummary: { assigned: number; issued: number; issuable: number };
 };
 
 export type AttendeeCustomFieldValueParent = {

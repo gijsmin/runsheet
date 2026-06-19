@@ -279,6 +279,87 @@ input CheckInAttendeeInput {
   eventDateId: ID
 }
 
+"""
+Active-date attendance filter for the check-in roster (the UI Showing chip).
+Ignored when no active eventDateId is supplied (e.g. single-date events).
+"""
+enum CheckInDateScope {
+  ATTENDING
+  EVERYONE
+  NOT_ATTENDING
+}
+
+type CheckInRosterConnection {
+  edges: [CheckInRosterEdge!]!
+  facets: CheckInRosterFacets!
+  pageInfo: PageInfo!
+
+  """
+  Fully-filtered result count (all filters, including the segment dimensions).
+  """
+  totalCount: Int!
+}
+
+type CheckInRosterEdge {
+  cursor: String!
+  itemSummary: CheckInRosterItemSummary!
+  node: Attendee!
+
+  """Count of non-deleted team remarks on this attendee."""
+  remarkCount: Int!
+}
+
+"""
+Facet counts for the current filter context. Each segment facet excludes its own
+dimension (the check-in-state facets ignore the active checkInState; the
+attendance facets ignore dateScope). total is the base count excluding both
+segment dimensions; the connection totalCount is the fully-filtered result.
+"""
+type CheckInRosterFacets {
+  attending: Int!
+  checkedIn: Int!
+  issues: Int!
+  notAttending: Int!
+  notCheckedIn: Int!
+  total: Int!
+}
+
+input CheckInRosterFilter {
+  checkInState: CheckInStateFilter
+  dateScope: CheckInDateScope
+
+  """
+  Active operational check-in date; scopes the attendance filter + item counts.
+  """
+  eventDateId: ID
+  guestlistId: ID
+  search: String
+  status: AttendeeStatus
+}
+
+"""
+Per-row item issue progress for the active check-in date (server-derived counts).
+"""
+type CheckInRosterItemSummary {
+  """Active (pending + approved) assigned copies valid for the active date."""
+  assigned: Int!
+
+  """Approved copies not yet issued (the issue targets)."""
+  issuable: Int!
+
+  """Approved copies already issued."""
+  issued: Int!
+}
+
+"""
+Status-strip filter for the check-in roster (the UI segment maps to this).
+"""
+enum CheckInStateFilter {
+  CHECKED_IN
+  ISSUES
+  NOT_CHECKED_IN
+}
+
 type CheckoutSessionPayload {
   checkoutUrl: String!
 }
@@ -514,6 +595,12 @@ input EmailPreferenceInput {
 type Event {
   archivedAt: DateTime
   attendees(after: String, filter: AttendeesFilter, first: Int): AttendeeConnection!
+
+  """
+  Server-filtered, cursor-paginated attendee roster for the live check-in
+  surface (0035). Requires checkin.view permission.
+  """
+  checkInRoster(after: String, filter: CheckInRosterFilter, first: Int): CheckInRosterConnection!
   createdAt: DateTime!
   dates: [EventDate!]!
 

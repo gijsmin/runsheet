@@ -1,6 +1,7 @@
 import type { EventResolvers } from "@generated/resolvers";
 import { loadRequired } from "@/core/graphql/loaders/required";
 import { eventAttendeesResolver } from "@/modules/attendees/queries/attendees";
+import { eventCheckInRosterResolver } from "@/modules/attendees/queries/check-in-roster";
 import { isUploadedVisibleFile } from "@/modules/files/helpers/visibility";
 import { toFileParent } from "@/modules/files/mapper";
 import { toItemRepoFilter } from "@/modules/items/helpers/filters";
@@ -50,5 +51,6 @@ export const eventFieldResolvers: EventResolvers = {
     return rows.map(toItemParent);
   },
   attendees: eventAttendeesResolver,
+  checkInRoster: eventCheckInRosterResolver,
   permissions: eventViewerPermissionsResolver,
 };

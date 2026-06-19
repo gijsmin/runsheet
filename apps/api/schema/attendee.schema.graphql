@@ -237,6 +237,93 @@ extend type Event {
   attendees(filter: AttendeesFilter, first: Int, after: String): AttendeeConnection!
 }
 
+# ───────── Check-in roster (0035 live check-in surface) ─────────
+# A server-filtered, cursor-paginated attendee roster for the live check-in page.
+# Distinct from Event.attendees: it adds check-in-state and active-date-attendance
+# filters plus check-in-specific facet counts, and its edges carry server-derived
+# per-row counts (remarks + active-date item issue progress) instead of full
+# assigned-item rows, so the query stays light at event scale (~10k attendees).
+
+"""Status-strip filter for the check-in roster (the UI segment maps to this)."""
+enum CheckInStateFilter {
+  CHECKED_IN
+  NOT_CHECKED_IN
+  ISSUES
+}
+
+"""
+Active-date attendance filter for the check-in roster (the UI Showing chip).
+Ignored when no active eventDateId is supplied (e.g. single-date events).
+"""
+enum CheckInDateScope {
+  EVERYONE
+  ATTENDING
+  NOT_ATTENDING
+}
+
+input CheckInRosterFilter {
+  search: String
+  guestlistId: ID
+  """Active operational check-in date; scopes the attendance filter + item counts."""
+  eventDateId: ID
+  status: AttendeeStatus
+  checkInState: CheckInStateFilter
+  dateScope: CheckInDateScope
+}
+
+"""Per-row item issue progress for the active check-in date (server-derived counts)."""
+type CheckInRosterItemSummary {
+  """Active (pending + approved) assigned copies valid for the active date."""
+  assigned: Int!
+  """Approved copies already issued."""
+  issued: Int!
+  """Approved copies not yet issued (the issue targets)."""
+  issuable: Int!
+}
+
+"""
+Facet counts for the current filter context. Each segment facet excludes its own
+dimension (the check-in-state facets ignore the active checkInState; the
+attendance facets ignore dateScope). total is the base count excluding both
+segment dimensions; the connection totalCount is the fully-filtered result.
+"""
+type CheckInRosterFacets {
+  total: Int!
+  checkedIn: Int!
+  notCheckedIn: Int!
+  issues: Int!
+  attending: Int!
+  notAttending: Int!
+}
+
+type CheckInRosterEdge {
+  node: Attendee!
+  cursor: String!
+  """Count of non-deleted team remarks on this attendee."""
+  remarkCount: Int!
+  itemSummary: CheckInRosterItemSummary!
+}
+
+type CheckInRosterConnection {
+  edges: [CheckInRosterEdge!]!
+  pageInfo: PageInfo!
+  """Fully-filtered result count (all filters, including the segment dimensions)."""
+  totalCount: Int!
+  facets: CheckInRosterFacets!
+}
+
+extend type Event {
+  """
+  Server-filtered, cursor-paginated attendee roster for the live check-in
+  surface (0035). Requires checkin.view permission.
+  """
+  checkInRoster(
+    filter: CheckInRosterFilter
+    first: Int
+    after: String
+  ): CheckInRosterConnection!
+}
+
 extend type Query {
   attendee(id: ID!): Attendee
   attendeeByDisplayNumber(eventId: ID!, displayNumber: Int!): Attendee

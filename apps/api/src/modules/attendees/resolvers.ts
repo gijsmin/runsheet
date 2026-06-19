@@ -10,6 +10,7 @@ import {
   attendeeFieldResolvers,
   attendeeRemarkFieldResolvers,
   checkInFieldResolvers,
+  checkInRosterConnectionFieldResolvers,
   relatedAttendeeFieldResolvers,
 } from "./fields";
 import { addRelatedAttendeeResolver } from "./mutations/add-related-attendee";
@@ -80,7 +81,8 @@ type AttendeeTypeKey =
   | "AttendeeRemark"
   | "RelatedAttendee"
   | "AssignedItem"
-  | "CheckIn";
+  | "CheckIn"
+  | "CheckInRosterConnection";
 
 export const attendeeQueryResolvers = {
   attendee: attendeeResolver,
@@ -124,4 +126,5 @@ export const attendeeTypeResolvers = {
   RelatedAttendee: relatedAttendeeFieldResolvers,
   AssignedItem: assignedItemFieldResolvers,
   CheckIn: checkInFieldResolvers,
+  CheckInRosterConnection: checkInRosterConnectionFieldResolvers,
 } satisfies Pick<Resolvers, AttendeeTypeKey>;

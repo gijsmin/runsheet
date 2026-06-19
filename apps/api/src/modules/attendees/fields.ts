@@ -5,6 +5,7 @@ import type {
   AttendeeRemarkResolvers,
   AttendeeResolvers,
   CheckInResolvers,
+  CheckInRosterConnectionResolvers,
   RelatedAttendeeResolvers,
 } from "@generated/resolvers";
 import { formatAttendeeDisplayId } from "@runsheet/validation";
@@ -236,6 +237,21 @@ export const attendeeConnectionFieldResolvers: AttendeeConnectionResolvers = {
     }));
   },
 };
+
+export const checkInRosterConnectionFieldResolvers: CheckInRosterConnectionResolvers =
+  {
+    facets: async (parent, _args, ctx) => {
+      await requireEventPermission(ctx, {
+        workspaceId: parent.workspaceId,
+        eventId: parent.eventId,
+        requiredKey: "checkin.view",
+      });
+      return ctx.repos.checkInRoster.countRosterFacets({
+        eventId: parent.eventId,
+        filter: parent.filter,
+      });
+    },
+  };
 
 export const attendeeCustomFieldValueFieldResolvers: AttendeeCustomFieldValueResolvers =
   {

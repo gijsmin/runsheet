@@ -28,6 +28,8 @@ const config: CodegenConfig = {
             "../src/modules/attendees/mapper#RelatedAttendeeParent",
           AssignedItem: "../src/modules/attendees/mapper#AssignedItemParent",
           CheckIn: "../src/modules/attendees/mapper#CheckInParent",
+          CheckInRosterConnection:
+            "../src/modules/attendees/mapper#CheckInRosterConnectionParent",
           File: "../src/modules/files/mapper#FileParent",
           Workspace:
             "../src/modules/workspaces/workspace/mapper#WorkspaceParent",

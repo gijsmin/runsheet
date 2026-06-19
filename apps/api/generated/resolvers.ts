@@ -1,6 +1,6 @@
 import type { GraphQLResolveInfo, GraphQLScalarType, GraphQLScalarTypeConfig } from 'graphql';
 import type { ActivityLogEntryParent } from '../src/modules/activity/mapper';
-import type { AttendeeParent, AttendeeConnectionParent, AttendeeCustomFieldValueParent, AttendeeRemarkParent, RelatedAttendeeParent, AssignedItemParent, CheckInParent } from '../src/modules/attendees/mapper';
+import type { AttendeeParent, AttendeeConnectionParent, AttendeeCustomFieldValueParent, AttendeeRemarkParent, RelatedAttendeeParent, AssignedItemParent, CheckInParent, CheckInRosterConnectionParent } from '../src/modules/attendees/mapper';
 import type { FileParent } from '../src/modules/files/mapper';
 import type { WorkspaceParent } from '../src/modules/workspaces/workspace/mapper';
 import type { WorkspaceMemberParent } from '../src/modules/workspaces/members/mapper';
@@ -307,6 +307,76 @@ export type CheckInAttendeeInput = {
   eventDateId?: InputMaybe<Scalars['ID']['input']>;
 };
 
+/**
+ * Active-date attendance filter for the check-in roster (the UI Showing chip).
+ * Ignored when no active eventDateId is supplied (e.g. single-date events).
+ */
+export type CheckInDateScope =
+  | 'ATTENDING'
+  | 'EVERYONE'
+  | 'NOT_ATTENDING';
+
+export type CheckInRosterConnection = {
+  __typename?: 'CheckInRosterConnection';
+  edges: Array<CheckInRosterEdge>;
+  facets: CheckInRosterFacets;
+  pageInfo: PageInfo;
+  /** Fully-filtered result count (all filters, including the segment dimensions). */
+  totalCount: Scalars['Int']['output'];
+};
+
+export type CheckInRosterEdge = {
+  __typename?: 'CheckInRosterEdge';
+  cursor: Scalars['String']['output'];
+  itemSummary: CheckInRosterItemSummary;
+  node: Attendee;
+  /** Count of non-deleted team remarks on this attendee. */
+  remarkCount: Scalars['Int']['output'];
+};
+
+/**
+ * Facet counts for the current filter context. Each segment facet excludes its own
+ * dimension (the check-in-state facets ignore the active checkInState; the
+ * attendance facets ignore dateScope). total is the base count excluding both
+ * segment dimensions; the connection totalCount is the fully-filtered result.
+ */
+export type CheckInRosterFacets = {
+  __typename?: 'CheckInRosterFacets';
+  attending: Scalars['Int']['output'];
+  checkedIn: Scalars['Int']['output'];
+  issues: Scalars['Int']['output'];
+  notAttending: Scalars['Int']['output'];
+  notCheckedIn: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type CheckInRosterFilter = {
+  checkInState?: InputMaybe<CheckInStateFilter>;
+  dateScope?: InputMaybe<CheckInDateScope>;
+  /** Active operational check-in date; scopes the attendance filter + item counts. */
+  eventDateId?: InputMaybe<Scalars['ID']['input']>;
+  guestlistId?: InputMaybe<Scalars['ID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<AttendeeStatus>;
+};
+
+/** Per-row item issue progress for the active check-in date (server-derived counts). */
+export type CheckInRosterItemSummary = {
+  __typename?: 'CheckInRosterItemSummary';
+  /** Active (pending + approved) assigned copies valid for the active date. */
+  assigned: Scalars['Int']['output'];
+  /** Approved copies not yet issued (the issue targets). */
+  issuable: Scalars['Int']['output'];
+  /** Approved copies already issued. */
+  issued: Scalars['Int']['output'];
+};
+
+/** Status-strip filter for the check-in roster (the UI segment maps to this). */
+export type CheckInStateFilter =
+  | 'CHECKED_IN'
+  | 'ISSUES'
+  | 'NOT_CHECKED_IN';
+
 export type CheckoutSessionPayload = {
   __typename?: 'CheckoutSessionPayload';
   checkoutUrl: Scalars['String']['output'];
@@ -544,6 +614,11 @@ export type Event = {
   __typename?: 'Event';
   archivedAt?: Maybe<Scalars['DateTime']['output']>;
   attendees: AttendeeConnection;
+  /**
+   * Server-filtered, cursor-paginated attendee roster for the live check-in
+   * surface (0035). Requires checkin.view permission.
+   */
+  checkInRoster: CheckInRosterConnection;
   createdAt: Scalars['DateTime']['output'];
   dates: Array<EventDate>;
   /**
@@ -571,6 +646,13 @@ export type Event = {
 export type EventAttendeesArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   filter?: InputMaybe<AttendeesFilter>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type EventCheckInRosterArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  filter?: InputMaybe<CheckInRosterFilter>;
   first?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -2499,6 +2581,13 @@ export type ResolversTypes = {
   ChangePasswordInput: ChangePasswordInput;
   CheckIn: ResolverTypeWrapper<CheckInParent>;
   CheckInAttendeeInput: CheckInAttendeeInput;
+  CheckInDateScope: CheckInDateScope;
+  CheckInRosterConnection: ResolverTypeWrapper<CheckInRosterConnectionParent>;
+  CheckInRosterEdge: ResolverTypeWrapper<Omit<CheckInRosterEdge, 'node'> & { node: ResolversTypes['Attendee'] }>;
+  CheckInRosterFacets: ResolverTypeWrapper<CheckInRosterFacets>;
+  CheckInRosterFilter: CheckInRosterFilter;
+  CheckInRosterItemSummary: ResolverTypeWrapper<CheckInRosterItemSummary>;
+  CheckInStateFilter: CheckInStateFilter;
   CheckoutSessionPayload: ResolverTypeWrapper<CheckoutSessionPayload>;
   ConfirmEmailChangePayload: ResolverTypeWrapper<Omit<ConfirmEmailChangePayload, 'user'> & { user: ResolversTypes['User'] }>;
   CreateAttendeeInput: CreateAttendeeInput;
@@ -2671,6 +2760,11 @@ export type ResolversParentTypes = {
   ChangePasswordInput: ChangePasswordInput;
   CheckIn: CheckInParent;
   CheckInAttendeeInput: CheckInAttendeeInput;
+  CheckInRosterConnection: CheckInRosterConnectionParent;
+  CheckInRosterEdge: Omit<CheckInRosterEdge, 'node'> & { node: ResolversParentTypes['Attendee'] };
+  CheckInRosterFacets: CheckInRosterFacets;
+  CheckInRosterFilter: CheckInRosterFilter;
+  CheckInRosterItemSummary: CheckInRosterItemSummary;
   CheckoutSessionPayload: CheckoutSessionPayload;
   ConfirmEmailChangePayload: Omit<ConfirmEmailChangePayload, 'user'> & { user: ResolversParentTypes['User'] };
   CreateAttendeeInput: CreateAttendeeInput;
@@ -2921,6 +3015,35 @@ export type CheckInResolvers<ContextType = GraphQLContext, ParentType extends Re
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
+export type CheckInRosterConnectionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckInRosterConnection'] = ResolversParentTypes['CheckInRosterConnection']> = {
+  edges?: Resolver<Array<ResolversTypes['CheckInRosterEdge']>, ParentType, ContextType>;
+  facets?: Resolver<ResolversTypes['CheckInRosterFacets'], ParentType, ContextType>;
+  pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
+  totalCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
+export type CheckInRosterEdgeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckInRosterEdge'] = ResolversParentTypes['CheckInRosterEdge']> = {
+  cursor?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  itemSummary?: Resolver<ResolversTypes['CheckInRosterItemSummary'], ParentType, ContextType>;
+  node?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType>;
+  remarkCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
+export type CheckInRosterFacetsResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckInRosterFacets'] = ResolversParentTypes['CheckInRosterFacets']> = {
+  attending?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  checkedIn?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  issues?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  notAttending?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  notCheckedIn?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
+export type CheckInRosterItemSummaryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckInRosterItemSummary'] = ResolversParentTypes['CheckInRosterItemSummary']> = {
+  assigned?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  issuable?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  issued?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
 export type CheckoutSessionPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['CheckoutSessionPayload'] = ResolversParentTypes['CheckoutSessionPayload']> = {
   checkoutUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
@@ -2980,6 +3103,7 @@ export type EmailPreferenceResolvers<ContextType = GraphQLContext, ParentType ex
 export type EventResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Event'] = ResolversParentTypes['Event']> = {
   archivedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
   attendees?: Resolver<ResolversTypes['AttendeeConnection'], ParentType, ContextType, Partial<EventAttendeesArgs>>;
+  checkInRoster?: Resolver<ResolversTypes['CheckInRosterConnection'], ParentType, ContextType, Partial<EventCheckInRosterArgs>>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   dates?: Resolver<Array<ResolversTypes['EventDate']>, ParentType, ContextType>;
   deletedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
@@ -3645,6 +3769,10 @@ export type Resolvers<ContextType = GraphQLContext> = {
   BillingPortalPayload?: BillingPortalPayloadResolvers<ContextType>;
   CancelEmailChangePayload?: CancelEmailChangePayloadResolvers<ContextType>;
   CheckIn?: CheckInResolvers<ContextType>;
+  CheckInRosterConnection?: CheckInRosterConnectionResolvers<ContextType>;
+  CheckInRosterEdge?: CheckInRosterEdgeResolvers<ContextType>;
+  CheckInRosterFacets?: CheckInRosterFacetsResolvers<ContextType>;
+  CheckInRosterItemSummary?: CheckInRosterItemSummaryResolvers<ContextType>;
   CheckoutSessionPayload?: CheckoutSessionPayloadResolvers<ContextType>;
   ConfirmEmailChangePayload?: ConfirmEmailChangePayloadResolvers<ContextType>;
   CreateFileUploadPayload?: CreateFileUploadPayloadResolvers<ContextType>;
