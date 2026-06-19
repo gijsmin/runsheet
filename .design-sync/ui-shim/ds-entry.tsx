@@ -32,6 +32,7 @@ export { InlineEditableSelect } from "../../packages/ui/src/components/forms/inl
 export { InlineEditableText } from "../../packages/ui/src/components/forms/inline-editable-text";
 export { InlineEditableValue } from "../../packages/ui/src/components/forms/inline-editable-value";
 export { SegmentedControl } from "../../packages/ui/src/components/forms/segmented-control";
+export { ToggleChip } from "../../packages/ui/src/components/forms/toggle-chip";
 export { AppShell } from "../../packages/ui/src/components/layout/app-shell";
 export {
   AuthCard,

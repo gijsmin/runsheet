@@ -54,6 +54,7 @@ export {
   SegmentedControl,
   type SegmentedControlOption,
 } from "./d/components/forms/segmented-control";
+export { ToggleChip } from "./d/components/forms/toggle-chip";
 export { AppShell } from "./d/components/layout/app-shell";
 export {
   AuthCard,
