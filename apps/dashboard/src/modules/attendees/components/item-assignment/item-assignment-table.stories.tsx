@@ -506,6 +506,13 @@ export const ReadOnly: Story = {
  */
 const MobileSheetHarness = () => {
   const [open, setOpen] = useState(true);
+  const showDay1: EventDateOption = {
+    id: "d1",
+    label: "Show Day 1",
+    weekday: "MON",
+    dayLabel: "Show Day 1",
+    isShowDay: true,
+  };
   const showDay2: EventDateOption = {
     id: "d2",
     label: "Show Day 2",
@@ -513,6 +520,8 @@ const MobileSheetHarness = () => {
     dayLabel: "Show Day 2",
     isShowDay: true,
   };
+  // Two event dates so this stays a multi-date matrix (a date column keyed "d2"),
+  // not the single-date Quantity collapse.
   const matrix = buildAssignedItemsAllocationMatrix({
     groups: [
       mkGroup("meal", "Meal Voucher", "Voucher", [
@@ -529,7 +538,7 @@ const MobileSheetHarness = () => {
       ]),
     ],
     items: [dateItem("meal", "Meal Voucher", "Voucher", [showDay2], 1)],
-    eventDateOptions: [showDay2],
+    eventDateOptions: [showDay1, showDay2],
     selectedDateIds: ["d2"],
     requestedByCell: new Map([[cellKey("meal", "d2"), 2]]),
   });
@@ -580,5 +589,39 @@ export const MobileCellSheet: Story = {
     // The close button dismisses the sheet.
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByText("Show Day 2")).toBeNull());
+  },
+};
+
+/**
+ * Single-date event (input): the matrix collapses to one display-only `Quantity`
+ * column — no EVENT/No date split and no date column header.
+ */
+export const SingleDateQuantity: Story = {
+  render: () => <CreateHarness dates={[SAT]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getAllByText("Quantity").length).toBeGreaterThan(0);
+    expect(canvas.queryByText("No date")).toBeNull();
+    expect(canvas.queryByText("Event")).toBeNull();
+    expect(canvas.queryByText("SAT")).toBeNull();
+  },
+};
+
+/**
+ * Single-date event (detail): a cell's column label is "Quantity", and opening it
+ * shows the breakdown — never a misleading "No date · Event".
+ */
+export const SingleDateDetailPopover: Story = {
+  render: () => <DetailHarness dates={[SAT]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: /Backstage wristband, Quantity/,
+      }),
+    );
+    // Popover portals to the body; header carries the Quantity scope, not a date.
+    await expect(await screen.findByText("Approved quantity")).toBeVisible();
+    expect(screen.queryByText("No date")).toBeNull();
   },
 };

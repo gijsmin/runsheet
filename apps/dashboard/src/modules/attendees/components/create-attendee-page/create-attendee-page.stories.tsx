@@ -279,6 +279,10 @@ export const Default: Story = {
     await expect(
       canvas.getAllByRole("button", { name: "Create attendee" })[0],
     ).toBeEnabled();
+    // Multi-date: the Attending dates section is shown and the matrix carries the
+    // EVENT (No date) column alongside the selected date columns.
+    expect(canvas.getAllByText("Attending dates").length).toBeGreaterThan(0);
+    expect(canvas.getAllByText("No date").length).toBeGreaterThan(0);
     // Selected attendee dates appear as table columns.
     expect(canvas.getAllByText("SAT").length).toBeGreaterThan(0);
     expect(canvas.getAllByText("SUN").length).toBeGreaterThan(0);
@@ -314,7 +318,7 @@ export const NoDates: Story = {
   },
 };
 
-/** Single-date event: the one date is auto-selected and shown read-only. */
+/** Single-date event: no date selection anywhere; the matrix is one Quantity column. */
 export const SingleDate: Story = {
   args: {
     eventDateOptions: [SAT],
@@ -325,8 +329,15 @@ export const SingleDate: Story = {
     initialName: "Lina Brandt",
   },
   play: async ({ canvas }) => {
-    // No Select all/Clear footer for a single date.
+    // Date selection is hidden everywhere — no Attending dates section and no
+    // draft-summary date row (the attendee implicitly attends the one date).
+    expect(canvas.queryByText("Attending dates")).toBeNull();
     expect(canvas.queryByRole("button", { name: "Select all" })).toBeNull();
+    // The matrix collapses to a single Quantity column: no EVENT/No date split,
+    // no date column header.
+    expect(canvas.getAllByText("Quantity").length).toBeGreaterThan(0);
+    expect(canvas.queryByText("No date")).toBeNull();
+    expect(canvas.queryByText("SAT")).toBeNull();
     await expect(
       canvas.getAllByRole("button", { name: "Create attendee" })[0],
     ).toBeEnabled();

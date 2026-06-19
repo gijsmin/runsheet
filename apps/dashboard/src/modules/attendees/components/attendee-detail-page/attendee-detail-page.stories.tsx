@@ -918,6 +918,55 @@ const AttendeeDetailDashboardShellFrame = (args: AttendeeDetailPageProps) => (
  * sample data — no API or routing. Verify Desktop and Mobile against the
  * reference screenshots.
  */
+/**
+ * Single-date event: every allocation is event-level or on the one date, so
+ * `matrixArgs` derives a single event date. The Attending dates section is hidden
+ * (attendance is implicit) and the Overview matrix collapses to one `Quantity`
+ * column.
+ */
+const SINGLE_DATE_SAMPLE: typeof ATTENDEE_DETAIL_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  assignedItems: [
+    buildGroup({
+      itemId: "vip",
+      name: "VIP credential",
+      category: "CREDENTIAL",
+      icon: "badge",
+      color: "#4F5BC4",
+      allocations: [
+        buildAllocation({
+          itemId: "vip",
+          eventDateId: null,
+          label: null,
+          approved: 1,
+        }),
+      ],
+    }),
+    buildGroup({
+      itemId: "meal",
+      name: "Meal voucher",
+      category: "VOUCHER",
+      icon: "ticket",
+      color: "#16A34A",
+      allocations: [
+        buildAllocation({
+          itemId: "meal",
+          eventDateId: "d1",
+          label: "Show Day 1",
+          approved: 2,
+          pending: 1,
+          isShowDay: true,
+          startsAt: "2026-06-20T08:00:00.000Z",
+        }),
+      ],
+    }),
+  ],
+  // No attending-dates record-summary row for a single-date event.
+  summary: ATTENDEE_DETAIL_SAMPLE.summary.filter(
+    (row) => row.key !== "Attending dates",
+  ),
+};
+
 const meta = {
   title: "Dashboard/Attendees/AttendeeDetailPage",
   component: AttendeeDetailPage,
@@ -1060,6 +1109,33 @@ export const AssignedItemsMatrix: Story = {
 };
 
 /**
+ * Single-date event: the Attending dates section is hidden (attendance is
+ * implicit) and the Overview matrix shows one `Quantity` column — no EVENT/No date
+ * split and no date column header.
+ */
+export const SingleDateOverview: Story = {
+  args: {
+    data: SINGLE_DATE_SAMPLE,
+    ...matrixArgs(SINGLE_DATE_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas, canvasElement }) => {
+    // No Attending dates section heading (single-date attendance is implicit).
+    expect(
+      canvas.queryByRole("heading", { name: "Attending dates" }),
+    ).toBeNull();
+    const section = canvasElement.querySelector<HTMLElement>("#assigned-items");
+    await expect(section).not.toBeNull();
+    if (!section) return;
+    const matrix = within(section);
+    // One Quantity column — no EVENT/No date split, no date column header.
+    await expect(matrix.getByText("Quantity")).toBeVisible();
+    expect(matrix.queryByText("No date")).toBeNull();
+    expect(matrix.queryByText("Show Day 1")).toBeNull();
+  },
+};
+
+/**
  * Many assigned copies on the Overview matrix: each item is a single row (Drink
  * Tokens once, not per date), non-date items sit on the EVENT (No date) column,
  * and the header carries the item/unit + status summary. Static — no API.
@@ -1181,7 +1257,7 @@ export const ItemIssuing: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await userEvent.click(
-      await canvas.findByRole("button", { name: /VIP Wristband, Show Day 1/ }),
+      await canvas.findByRole("button", { name: /VIP Wristband, Quantity/ }),
     );
     // One popover surfaces issue, undo-issue, and the issued breakdown.
     await expect(await screen.findByText("Issue 2")).toBeVisible();
@@ -1200,7 +1276,7 @@ export const ItemIssuingNoPermission: Story = {
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
     await userEvent.click(
-      await canvas.findByRole("button", { name: /VIP Wristband, Show Day 1/ }),
+      await canvas.findByRole("button", { name: /VIP Wristband, Quantity/ }),
     );
     await expect(await screen.findByText("Approved quantity")).toBeVisible();
     await expect(screen.queryByText("Issue 2")).toBeNull();
