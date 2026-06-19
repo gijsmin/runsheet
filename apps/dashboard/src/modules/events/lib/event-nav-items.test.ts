@@ -29,26 +29,24 @@ const settingsChildKeys = (permissions: string[]): string[] => {
 };
 
 describe("buildEventNavGroups", () => {
-  it("always shows the ungated placeholder sections for a bare viewer", () => {
-    expect(groupKeys([])).toEqual([
-      "primary",
-      "resources",
-      "operations",
-      "manage",
-    ]);
+  it("shows the ungated placeholder sections for a bare viewer", () => {
+    // Operations is fully gated (Check-in + Activity), so a bare viewer drops it.
+    expect(groupKeys([])).toEqual(["primary", "resources", "manage"]);
     expect(entryKeys([], "primary")).toEqual(["overview", "attendees"]);
     expect(entryKeys([], "resources")).toEqual(["briefings", "templates"]);
-    // Operations keeps Check-in even without activity permission.
-    expect(entryKeys([], "operations")).toEqual(["check-in"]);
+    expect(entryKeys([], "operations")).toEqual([]);
     // Manage keeps Reports even without any manage permission.
     expect(entryKeys([], "manage")).toEqual(["reports"]);
   });
 
-  it("reveals Activity only with event.activity.view", () => {
+  it("gates Check-in by checkin.view and Activity by event.activity.view", () => {
+    expect(entryKeys(["checkin.view"], "operations")).toEqual(["check-in"]);
     expect(entryKeys(["event.activity.view"], "operations")).toEqual([
-      "check-in",
       "activity",
     ]);
+    expect(
+      entryKeys(["checkin.view", "event.activity.view"], "operations"),
+    ).toEqual(["check-in", "activity"]);
   });
 
   it("reveals the Settings entry with event.settings.manage", () => {
