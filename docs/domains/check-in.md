@@ -76,9 +76,8 @@ event date. Per-date rosters/counts derive from `attendee_dates` (attendees filt
 attending the active date; see [Attendees domain](attendees.md) §"Attendee Event Dates"), and
 item issuing for the active date respects both the item's dates and the attendee's dates.
 
-Operational implementation is deferred — the route is still a placeholder — but the pure
-default helper (`getDefaultCheckInDateId`) and this contract exist now; wiring the check-in UI
-is its own spec.
+The operational check-in surface is implemented in the dashboard (see §"Dashboard
+implementation"); it consumes `getDefaultCheckInDateId` and this contract.
 
 ## Check-in Details
 
@@ -735,6 +734,59 @@ Check-in reporting should support:
 - Recently checked-in attendees
 
 Reports should respect workspace membership, event access, and permissions.
+
+## Dashboard implementation
+
+The live check-in surface is the two-pane page at
+`/$workspaceSlug/events/$eventSlug/check-in` (`apps/dashboard/src/modules/check-in`):
+a queue on the left and the selected-attendee workspace on the right (mobile shows
+the queue, then a full-screen detail).
+
+### Roster query (`Event.checkInRoster`)
+
+A dedicated server-filtered, cursor-paginated query (NOT the attendee list query)
+backs the queue, so it scales without preloading the roster. Filters: `search`
+(name / email / display id / guestlist name), `guestlistId`, `eventDateId` (active
+date), `status`, `checkInState` (`CHECKED_IN` / `NOT_CHECKED_IN` / `ISSUES`), and
+`dateScope` (`EVERYONE` / `ATTENDING` / `NOT_ATTENDING`). Rows are lightweight —
+identity + guestlist + the active check-in summary + server-derived remark and
+active-date item-progress counts (no full assigned-item rows; those load with the
+selected attendee's detail query). Keyset order is the grouped attendee order
+(status → display number → id), so pagination never skips or duplicates rows.
+
+**Facets.** `CheckInRosterConnection.facets` returns `total`, `checkedIn`,
+`notCheckedIn`, `issues`, `attending`, `notAttending` for the current filter
+context, each computed excluding its own dimension (check-in-state facets ignore
+the active `checkInState`; attendance facets ignore `dateScope`). `facets.total`
+excludes both segment dimensions; `connection.totalCount` is the fully-filtered
+result count. **"Issues"** = attendee not `APPROVED` (pending/declined) OR any
+active assigned item with status `REVOKED` — approved-but-unissued items are NOT
+issues.
+
+### UI ↔ API mapping + behavior
+
+- The UI status strip is the route `segment` param (`all|not-in|checked-in|issues`)
+  → `checkInState`; the "Showing" chip → `dateScope`. Stable list state (active
+  `date`, `q`, `segment`, `showing`, `guestlist`, `selected`) lives in the URL.
+- **Check-in is global (one active per attendee).** The record carries an optional
+  event date, but there is no per-date check-in state; `CHECKED_IN` means "has an
+  active check-in". The active date scopes the roster and item issuing; date-specific
+  check-in state is a future schema change. The UI never implies multiple per-date
+  check-ins — after check-in it shows "Checked in at HH:MM" with the recorded date
+  as metadata only.
+- **Pending = approve-first** (backend rejects checking in a pending attendee). With
+  approval permission the action bar offers "Approve & check in" (approve →
+  check in, two operations: if approval succeeds but check-in fails the attendee
+  stays approved); without it, a disabled "Needs approval first". Item issuing stays
+  disabled until approved.
+- **Off-active-date** (multi-date) muted in the queue + a warning + a secondary
+  "Check in anyway" — the backend accepts the active event date for any same-event
+  attendee, so this is a real check-in, not a faked override.
+- **Remarks** is the team-remark feed/composer (existing remark API; user-facing
+  copy stays "Remarks"). **Related attendees** rows select that attendee in-page.
+- **Recent activity** is a session-local strip (check-in / undo / issue / undo-issue
+  / remark performed this session); it is not a persisted event feed and starts
+  empty on reload.
 
 ## Open Questions
 
