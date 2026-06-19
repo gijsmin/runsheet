@@ -6,6 +6,7 @@ import {
   assignedItems as assignedItemsTable,
   attendeeCustomFieldValues as attendeeCustomFieldValuesTable,
   attendeeDates as attendeeDatesTable,
+  attendeeRemarks as attendeeRemarksTable,
   attendees as attendeesTable,
   type CustomFieldOption,
   customFields as customFieldsTable,
@@ -28,6 +29,7 @@ import {
   attendeeName,
   DRAFT_STATUS_WEIGHTS,
   pickDateRefs,
+  pickRemarkBodies,
   pickStatus,
   type StatusWeights,
   uniqueEmail,
@@ -292,6 +294,7 @@ export const seedEvent = async (
   const attendeeInfos: SeedAttendeeInfo[] = [];
   const valueRows: (typeof attendeeCustomFieldValuesTable.$inferInsert)[] = [];
   const dateLinkRows: (typeof attendeeDatesTable.$inferInsert)[] = [];
+  const remarkRows: (typeof attendeeRemarksTable.$inferInsert)[] = [];
   const bucketAttendeeIds: string[][] = Array.from(
     { length: BUCKETS },
     () => [],
@@ -365,6 +368,20 @@ export const seedEvent = async (
           updatedAt: at,
         });
       }
+      for (const body of pickRemarkBodies(faker)) {
+        const remarkAt = new Date(
+          Math.min(at.getTime() + 6 * 3_600_000, windowEndMs),
+        );
+        remarkRows.push({
+          workspaceId,
+          eventId: event.id,
+          attendeeId: attendee.id,
+          body,
+          createdBy: actor.userId,
+          createdAt: remarkAt,
+          updatedAt: remarkAt,
+        });
+      }
 
       await activity.attendeeCreated(ctx, {
         eventId: event.id,
@@ -410,6 +427,28 @@ export const seedEvent = async (
   }
   await insertChunked(db, attendeeDatesTable, dateLinkRows);
   await insertChunked(db, attendeeCustomFieldValuesTable, valueRows);
+
+  // Remarks (~75% of attendees), backdated, then surfaced in the activity feed.
+  for (let i = 0; i < remarkRows.length; i += CHUNK) {
+    const chunk = remarkRows.slice(i, i + CHUNK);
+    if (chunk.length === 0) continue;
+    const inserted = await db
+      .insert(attendeeRemarksTable)
+      .values(chunk)
+      .returning({
+        id: attendeeRemarksTable.id,
+        attendeeId: attendeeRemarksTable.attendeeId,
+        createdAt: attendeeRemarksTable.createdAt,
+      });
+    for (const remark of inserted) {
+      await activity.attendeeRemarkAdded(ctx, {
+        eventId: event.id,
+        attendeeId: remark.attendeeId,
+        remarkId: remark.id,
+        at: remark.createdAt,
+      });
+    }
+  }
 
   // --- Item assignments ----------------------------------------------------
   const assignmentRows = buildAssignmentRows(faker, {

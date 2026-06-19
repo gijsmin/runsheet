@@ -145,6 +145,19 @@ export const activity = {
       at: a.at,
     }),
 
+  attendeeRemarkAdded: (
+    ctx: SeedContext,
+    a: { eventId: string; attendeeId: string; remarkId: string; at?: Date },
+  ) =>
+    emit(ctx, {
+      eventId: a.eventId,
+      type: "attendee.remark_added",
+      targetType: "attendee",
+      targetId: a.attendeeId,
+      metadata: { remark_id: a.remarkId },
+      at: a.at,
+    }),
+
   attendeeStatusChanged: (
     ctx: SeedContext,
     a: {

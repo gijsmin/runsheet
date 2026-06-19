@@ -89,3 +89,29 @@ export const pickDateRefs = (
         : [faker.helpers.arrayElement([...shows])];
   }
 };
+
+/** Realistic, event-ops flavored remark bodies. */
+export const REMARK_BODIES = [
+  "Arriving late — after 20:00.",
+  "Allergic to nuts; catering flagged.",
+  "VIP — escort to the green room on arrival.",
+  "Needs accessible parking near the entrance.",
+  "Plus-one confirmed on the same guestlist.",
+  "Replacement for a cancelled guest.",
+  "Photographer — photo pass only, no video.",
+  "Has own radio; channel assigned.",
+  "Wheelchair access required.",
+  "Collecting wristbands for the whole crew.",
+  "ID check pending at the gate.",
+  "Leaving early on Sunday.",
+  "Contact the production lead on arrival.",
+  "Wristband reissued — original reported lost.",
+  "Dietary: vegetarian meal preference.",
+] as const;
+
+/** 0–2 distinct remark bodies for an attendee: ~75% receive at least one. */
+export const pickRemarkBodies = (faker: Faker): string[] => {
+  if (!faker.datatype.boolean({ probability: 0.75 })) return [];
+  const count = faker.datatype.boolean({ probability: 0.6 }) ? 1 : 2;
+  return faker.helpers.arrayElements([...REMARK_BODIES], count);
+};
