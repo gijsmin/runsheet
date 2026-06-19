@@ -146,28 +146,31 @@ const Stepper = ({
   max: number;
   onChange: (next: number) => void;
   disabled: boolean;
-}) => (
-  <div className="flex items-center rounded-md border border-border-2">
-    <button
-      type="button"
-      disabled={disabled || value <= 1}
-      onClick={() => onChange(value - 1)}
-      className="flex size-7 items-center justify-center text-text-2 disabled:opacity-40"
-      aria-label="Decrease quantity"
-    >
-      <MinusIcon className="size-3" />
-    </button>
-    <span className="min-w-5 text-center font-medium text-sm tabular-nums">
-      {value}
-    </span>
-    <button
-      type="button"
-      disabled={disabled || value >= max}
-      onClick={() => onChange(value + 1)}
-      className="flex size-7 items-center justify-center text-text-2 disabled:opacity-40"
-      aria-label="Increase quantity"
-    >
-      <PlusIcon className="size-3" />
-    </button>
-  </div>
-);
+}) => {
+  const t = useTranslation();
+  return (
+    <div className="flex items-center rounded-md border border-border-2">
+      <button
+        type="button"
+        disabled={disabled || value <= 1}
+        onClick={() => onChange(value - 1)}
+        className="flex size-7 items-center justify-center text-text-2 disabled:opacity-40"
+        aria-label={t("events.checkIn.items.decreaseQuantity")}
+      >
+        <MinusIcon className="size-3" />
+      </button>
+      <span className="min-w-5 text-center font-medium text-sm tabular-nums">
+        {value}
+      </span>
+      <button
+        type="button"
+        disabled={disabled || value >= max}
+        onClick={() => onChange(value + 1)}
+        className="flex size-7 items-center justify-center text-text-2 disabled:opacity-40"
+        aria-label={t("events.checkIn.items.increaseQuantity")}
+      >
+        <PlusIcon className="size-3" />
+      </button>
+    </div>
+  );
+};

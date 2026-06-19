@@ -541,6 +541,9 @@ export const events = {
       clear: "Clear search",
       hint: "/",
     },
+    dateSelector: {
+      label: "Active check-in date",
+    },
     progress: {
       checkedIn: "{checkedIn} / {total} checked in",
       issues: "{count} issues",
@@ -624,6 +627,8 @@ export const events = {
       otherDates: "{count} for other dates",
       scopeEventLevel: "Event-level",
       scopeActiveDate: "{date} only",
+      decreaseQuantity: "Decrease quantity",
+      increaseQuantity: "Increase quantity",
     },
     action: {
       checkIn: "Check in",
@@ -658,6 +663,7 @@ export const events = {
       showMore: "Show more",
       showLess: "Show less",
       openDetail: "Open attendee detail",
+      more: "More options",
     },
     recentActivity: {
       title: "Recent activity",

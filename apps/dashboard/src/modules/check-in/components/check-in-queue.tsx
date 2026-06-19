@@ -24,6 +24,8 @@ type Props = {
   facets: CheckInRosterFacets;
   guestlists: { id: string; name: string }[];
   rows: CheckInRowView[];
+  /** Fully-filtered match count (server) — the queue headline; not loaded rows. */
+  totalCount: number;
   selectedId: string | null;
   hasNextPage: boolean;
   loadingMore: boolean;
@@ -47,6 +49,7 @@ export const CheckInQueue = ({
   facets,
   guestlists,
   rows,
+  totalCount,
   selectedId,
   hasNextPage,
   loadingMore,
@@ -103,7 +106,7 @@ export const CheckInQueue = ({
 
       <div className="flex items-center justify-between px-4 py-2 text-text-3 text-xs">
         <span className="font-medium text-text-2">
-          {t("events.checkIn.queue.count", { count: rows.length })}
+          {t("events.checkIn.queue.count", { count: totalCount })}
         </span>
       </div>
 

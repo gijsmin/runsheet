@@ -55,13 +55,19 @@ export const useCheckInRoster = ({
   const [loadingMore, setLoadingMore] = useState(false);
   const requestIdRef = useRef(0);
   const endCursorRef = useRef<string | null>(null);
+  const loadingMoreRef = useRef(false);
   endCursorRef.current = endCursor;
 
   const enabled = Boolean(eventId) && !pause;
   const run = useCallback(
     async (mode: "initial" | "more") => {
       if (!enabled || !eventId) return;
-      if (mode === "more" && !endCursorRef.current) return;
+      if (mode === "more") {
+        // Guard against the scroll sentinel firing a second page while one is
+        // already in flight (a ref, since `run` is memoized and can't read state).
+        if (!endCursorRef.current || loadingMoreRef.current) return;
+        loadingMoreRef.current = true;
+      }
       requestIdRef.current += 1;
       const requestId = requestIdRef.current;
       mode === "more" ? setLoadingMore(true) : setFetching(true);
@@ -93,6 +99,7 @@ export const useCheckInRoster = ({
       } catch (caught) {
         if (requestId === requestIdRef.current) setError(caught);
       } finally {
+        if (mode === "more") loadingMoreRef.current = false;
         if (requestId === requestIdRef.current) {
           setFetching(false);
           setLoadingMore(false);
@@ -116,6 +123,9 @@ export const useCheckInRoster = ({
     // whenever the event or filters change.
   }, [enabled, run]);
 
+  const refetch = useCallback(() => run("initial"), [run]);
+  const loadMore = useCallback(() => run("more"), [run]);
+
   return {
     edges,
     facets,
@@ -124,8 +134,8 @@ export const useCheckInRoster = ({
     fetching,
     loadingMore,
     hasNextPage,
-    refetch: () => run("initial"),
-    loadMore: () => run("more"),
+    refetch,
+    loadMore,
   };
 };
 

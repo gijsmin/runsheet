@@ -202,11 +202,16 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
     attendeeId,
     refetch: refetchAll,
   });
+  // Stable reference so the assign hook's eligible-items memo (and the detail
+  // view-model that depends on it) don't rebuild every render.
+  const attendeeEventDateIds = useMemo(
+    () => detail.attendee?.eventDates.map((date) => date.id) ?? [],
+    [detail.attendee?.eventDates],
+  );
   const assignAction = useAttendeeAssignItemAction({
     attendeeId,
     guestlistId: detail.attendee?.guestlist.id ?? "",
-    attendeeEventDateIds:
-      detail.attendee?.eventDates.map((date) => date.id) ?? [],
+    attendeeEventDateIds,
     canAssign: perms.assign,
     refetch: refetchAll,
   });
@@ -306,7 +311,10 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
         ],
         overflowFields: (record.customFieldValues ?? []).map((field) => ({
           label: field.customField.label,
-          value: formatFieldValue(field.value),
+          value: formatFieldValue(
+            field.value,
+            t("attendees.fields.checkboxYes"),
+          ),
         })),
       },
       counts: {
@@ -462,6 +470,7 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
           facets={roster.facets}
           guestlists={guestlists}
           rows={rows}
+          totalCount={roster.totalCount}
           selectedId={selectedId}
           hasNextPage={roster.hasNextPage}
           loadingMore={roster.loadingMore}
@@ -509,10 +518,11 @@ const authorName = (
   return name || "Team";
 };
 
-const formatFieldValue = (value: unknown): string => {
+const formatFieldValue = (value: unknown, checkboxYes: string): string => {
   if (value == null) return "";
   if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  // Mirror the attendees surface: a checked box reads as the label, unchecked is blank.
+  if (typeof value === "boolean") return value ? checkboxYes : "";
   return String(value);
 };
 

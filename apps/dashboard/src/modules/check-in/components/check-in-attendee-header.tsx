@@ -66,7 +66,12 @@ export const CheckInAttendeeHeader = ({
         >
           <ExternalLinkIcon className="size-3.5" />
         </Button>
-        <Button variant="outline" size="icon-sm" aria-label="More" disabled>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label={t("events.checkIn.info.more")}
+          disabled
+        >
           <MoreHorizontalIcon className="size-3.5" />
         </Button>
       </div>
