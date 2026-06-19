@@ -35,25 +35,47 @@ const itemRecords = (issuedFirst: boolean) => [
   },
 ];
 
+/** Mixed: an event-level APPROVED (issuable) copy + a PENDING (item-locked) copy. */
+const mixedItemRecords: Parameters<typeof buildCheckInItems>[0] = [
+  {
+    id: "c1",
+    status: "APPROVED",
+    item: { id: "i1", name: "Crew wristband", icon: "wristband" },
+    eventDate: null,
+    issuedAt: null,
+  },
+  {
+    id: "c2",
+    status: "PENDING",
+    item: { id: "i2", name: "Radio handset", icon: "radio" },
+    eventDate: { id: DAY_2, startsAt: "2026-06-20T09:00:00Z" },
+    issuedAt: null,
+  },
+];
+
 const makeData = (overrides: {
   status?: CheckInAttendeeStatus;
   checkedInAt?: string | null;
   attending?: boolean;
   canApprove?: boolean;
+  single?: boolean;
+  records?: Parameters<typeof buildCheckInItems>[0];
 }): CheckInDetailData => {
   const status = overrides.status ?? "APPROVED";
   const attending = overrides.attending ?? true;
   const checkedInAt = overrides.checkedInAt ?? null;
-  const items = buildCheckInItems(itemRecords(checkedInAt !== null), {
-    activeDateId: DAY_2,
-    single: false,
-  });
+  const single = overrides.single ?? false;
+  const items = buildCheckInItems(
+    overrides.records ?? itemRecords(checkedInAt !== null),
+    { activeDateId: single ? null : DAY_2, single },
+  );
   return {
     attendee: {
       id: "a1",
       name: "Noah Jansen",
       displayId: "CRW-21",
       guestlistName: "Crew",
+      guestlistColor: "#5E6AD2",
       status,
     },
     detail: deriveCheckInState({
@@ -61,33 +83,35 @@ const makeData = (overrides: {
       checkedIn: checkedInAt !== null,
       checkedInAt,
       attendingActiveDate: attending,
-      single: false,
+      single,
       issuableCount: items.issuableTotal,
       permissions: {
         canApprove: overrides.canApprove ?? true,
         canIssueItems: true,
       },
     }),
-    single: false,
-    activeDateId: DAY_2,
+    single,
+    activeDateId: single ? null : DAY_2,
     activeDateLabel: "Show Day 2",
     timezone: TZ,
-    dateCards: [
-      {
-        id: "d1",
-        label: "Show Day 1",
-        attending: true,
-        checkedInAt: null,
-        isActive: false,
-      },
-      {
-        id: DAY_2,
-        label: "Show Day 2",
-        attending,
-        checkedInAt,
-        isActive: true,
-      },
-    ],
+    dateCards: single
+      ? []
+      : [
+          {
+            id: "d1",
+            label: "Show Day 1",
+            attending: true,
+            checkedInAt: null,
+            isActive: false,
+          },
+          {
+            id: DAY_2,
+            label: "Show Day 2",
+            attending,
+            checkedInAt,
+            isActive: true,
+          },
+        ],
     items,
     remarks: [
       {
@@ -159,7 +183,7 @@ const meta = {
   args: { permissions: PERMISSIONS, actions: actions() },
   decorators: [
     (Story) => (
-      <div className="flex h-[44rem] min-h-0 w-[40rem] max-w-full flex-col">
+      <div className="flex h-[44rem] min-h-0 w-[49rem] max-w-full flex-col">
         <Story />
       </div>
     ),
@@ -177,15 +201,30 @@ type Story = StoryObj<typeof meta>;
 /** Approved attendee, not yet checked in, with a partially-issuable item set. */
 export const Default: Story = { args: { data: makeData({}) } };
 
-/** Pending: blocked from a normal check-in; offers "Approve & check in". */
+/**
+ * Pending: check-in needs approval first ("Approve & check in"), surfaced as an
+ * "Approval pending" warning — NOT a hard lock. Item issuing follows each item's
+ * own status, so the approved copy stays issuable while the pending copy is locked.
+ */
 export const PendingApproval: Story = {
-  args: { data: makeData({ status: "PENDING" }) },
+  args: { data: makeData({ status: "PENDING", records: mixedItemRecords }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Approval required")).toBeVisible();
+    await expect(canvas.getByText("Approval pending")).toBeVisible();
     await expect(
       canvas.getByRole("button", { name: /approve & check in/i }),
     ).toBeEnabled();
+    // Pending no longer blocks issuing: the APPROVED copy is issuable…
+    await expect(
+      canvas.getByRole("button", { name: /^issue$/i }),
+    ).toBeEnabled();
+    // …while the item-level PENDING copy stays locked.
+    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
   },
+};
+
+/** Single-date event: no date selector/cards; the action reads simply "Check in". */
+export const SingleDate: Story = {
+  args: { data: makeData({ single: true }) },
 };
 
 /** Checked in: calm status bar with undo. */

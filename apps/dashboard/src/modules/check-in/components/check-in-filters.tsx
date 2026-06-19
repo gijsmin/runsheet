@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
+import { Kbd } from "@runsheet/ui/components/ui/kbd";
 import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-control";
 import {
   Select,
@@ -25,6 +26,8 @@ type Props = {
   onShowingChange: (showing: CheckInShowing) => void;
   showingCounts: { everyone: number; attending: number; notAttending: number };
   activeDateLabel: string;
+  /** Fully-filtered match count, shown as the list headline above the rows. */
+  totalCount: number;
   guestlists: { id: string; name: string }[];
   guestlistId: string | null;
   onGuestlistChange: (guestlistId: string | null) => void;
@@ -43,6 +46,7 @@ export const CheckInFilters = ({
   onShowingChange,
   showingCounts,
   activeDateLabel,
+  totalCount,
   guestlists,
   guestlistId,
   onGuestlistChange,
@@ -60,8 +64,11 @@ export const CheckInFilters = ({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={t("events.checkIn.search.placeholder")}
           aria-label={t("events.checkIn.search.placeholder")}
-          className="pl-8"
+          className="pr-9 pl-8"
         />
+        <Kbd className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-2.5 hidden sm:flex">
+          {t("events.checkIn.search.hint")}
+        </Kbd>
       </div>
 
       <SegmentedControl<CheckInSegment>
@@ -105,9 +112,19 @@ export const CheckInFilters = ({
         ]}
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 text-text-3 text-xs">
+        <span className="shrink-0 font-medium text-text-2 tabular-nums">
+          {totalCount}
+        </span>
         {!single && (
-          <div className="flex min-w-0 items-center gap-1.5 text-text-3 text-xs">
+          <>
+            <span className="text-text-4">·</span>
+            <span className="min-w-0 truncate">{activeDateLabel}</span>
+          </>
+        )}
+        <span className="flex-1" />
+        {!single && (
+          <div className="flex min-w-0 items-center gap-1.5">
             <span className="shrink-0">
               {t("events.checkIn.showing.label")}
             </span>
@@ -122,7 +139,19 @@ export const CheckInFilters = ({
                 className="h-7"
                 aria-label={t("events.checkIn.showing.label")}
               >
-                <SelectValue />
+                <SelectValue>
+                  {(value: string) =>
+                    value === "attending"
+                      ? t("events.checkIn.showing.attending", {
+                          date: activeDateLabel,
+                        })
+                      : value === "not-attending"
+                        ? t("events.checkIn.showing.notAttending", {
+                            date: activeDateLabel,
+                          })
+                        : t("events.checkIn.showing.everyone")
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="everyone">
@@ -145,7 +174,6 @@ export const CheckInFilters = ({
             </Select>
           </div>
         )}
-        <span className="flex-1" />
         {guestlists.length > 0 && (
           <Select
             value={guestlistId ?? GUESTLIST_ALL}
@@ -158,7 +186,14 @@ export const CheckInFilters = ({
               className="h-7"
               aria-label={t("events.checkIn.guestlist.label")}
             >
-              <SelectValue />
+              <SelectValue>
+                {(value: string) =>
+                  value === GUESTLIST_ALL
+                    ? t("events.checkIn.guestlist.all")
+                    : (guestlists.find((g) => g.id === value)?.name ??
+                      t("events.checkIn.guestlist.all"))
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={GUESTLIST_ALL}>

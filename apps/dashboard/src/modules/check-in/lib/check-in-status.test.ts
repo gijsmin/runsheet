@@ -35,24 +35,31 @@ describe("deriveCheckInState", () => {
     expect(state.canIssueItems).toBe(false);
   });
 
-  it("pending attendees require approval; issuing stays disabled", () => {
+  it("pending attendees require approval for check-in but can still issue items", () => {
     const withPermission = input({ status: "PENDING" });
     expect(withPermission.blocker).toEqual({
       kind: "pending",
       canApprove: true,
     });
     expect(withPermission.action).toEqual({ kind: "approve-and-check-in" });
-    expect(withPermission.canIssueItems).toBe(false);
+    // Issuing is NOT gated on attendee approval — it follows the issue permission.
+    expect(withPermission.canIssueItems).toBe(true);
 
-    const withoutPermission = input({
+    const withoutApproval = input({
       status: "PENDING",
       permissions: { canApprove: false, canIssueItems: true },
     });
-    expect(withoutPermission.action).toEqual({
+    expect(withoutApproval.action).toEqual({
       kind: "disabled",
       reason: "needs-approval",
     });
-    expect(withoutPermission.canIssueItems).toBe(false);
+    expect(withoutApproval.canIssueItems).toBe(true);
+
+    const withoutIssuePermission = input({
+      status: "PENDING",
+      permissions: { canApprove: true, canIssueItems: false },
+    });
+    expect(withoutIssuePermission.canIssueItems).toBe(false);
   });
 
   it("approved off-active-date attendees warn and offer check-in-anyway", () => {

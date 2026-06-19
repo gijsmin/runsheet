@@ -17,7 +17,7 @@ const edge = (overrides: {
     displayId: "CRW-1",
     name: "Ana Crew",
     status: overrides.status ?? "APPROVED",
-    guestlist: { name: "Crew" },
+    guestlist: { name: "Crew", color: "#5E6AD2" },
     eventDates: (overrides.dateIds ?? ["d1"]).map((id) => ({ id })),
     activeCheckIn:
       overrides.checkedInAt === undefined
@@ -69,5 +69,6 @@ describe("toCheckInRow", () => {
     expect(row.checkedInAt).toBe("2026-06-20T08:10:00Z");
     expect(row.items).toEqual({ assigned: 3, issued: 1, issuable: 2 });
     expect(row.remarkCount).toBe(2);
+    expect(row.guestlistColor).toBe("#5E6AD2");
   });
 });

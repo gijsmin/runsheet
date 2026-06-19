@@ -121,9 +121,9 @@ export const CheckInRemarksSection = ({
           </div>
         ) : (
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="w-full border-dashed"
+            className="w-full border border-border-2 border-dashed font-normal text-text-2"
             onClick={() => setAdding(true)}
           >
             <PlusIcon className="size-3.5" />

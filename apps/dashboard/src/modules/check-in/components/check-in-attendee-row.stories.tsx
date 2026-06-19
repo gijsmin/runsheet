@@ -8,6 +8,7 @@ const base: CheckInRowView = {
   displayId: "CRW-21",
   name: "Noah Jansen",
   guestlistName: "Crew",
+  guestlistColor: "#5E6AD2",
   status: "APPROVED",
   checkedIn: false,
   checkedInAt: null,
@@ -74,4 +75,21 @@ export const OffActiveDate: Story = {
 
 export const Declined: Story = {
   args: { row: { ...base, status: "DECLINED", muted: true } },
+};
+
+/** A different guestlist accent, and the brand fallback when no color is set. */
+export const GuestlistColors: Story = {
+  args: {
+    row: {
+      ...base,
+      name: "Sophie Bakker",
+      displayId: "ART-19",
+      guestlistName: "Artists",
+      guestlistColor: "#E0556B",
+    },
+  },
+};
+
+export const GuestlistColorFallback: Story = {
+  args: { row: { ...base, guestlistColor: null } },
 };

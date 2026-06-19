@@ -42,7 +42,7 @@ export const CheckInDateSelector = ({
             className={cn(
               "flex flex-col items-center gap-0.5 rounded-md px-2 py-1.5 transition-colors",
               active
-                ? "bg-background shadow-sm"
+                ? "bg-background shadow-sm ring-1 ring-brand/40 ring-inset"
                 : "text-text-3 hover:text-text-1",
               !date.isShowDay && !active && "text-text-3",
             )}
@@ -50,7 +50,7 @@ export const CheckInDateSelector = ({
             <span
               className={cn(
                 "text-[10px] uppercase tracking-wide",
-                active ? "text-text-2" : "text-text-3",
+                active ? "text-brand-soft-fg" : "text-text-3",
               )}
             >
               {eventDateLabel(

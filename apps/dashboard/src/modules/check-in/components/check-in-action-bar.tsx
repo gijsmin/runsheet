@@ -73,7 +73,7 @@ export const CheckInActionBar = ({
     return (
       <Button
         className="w-full"
-        size="lg"
+        size="default"
         onClick={onApproveAndCheckIn}
         disabled={busy || !canPerform}
       >
@@ -86,7 +86,7 @@ export const CheckInActionBar = ({
     return (
       <Button
         className="w-full border-status-orange/50 text-status-orange-fg hover:bg-status-orange-soft"
-        size="lg"
+        size="default"
         variant="outline"
         onClick={onCheckIn}
         disabled={busy || !canPerform}

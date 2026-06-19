@@ -22,13 +22,15 @@ export type DeriveCheckInStateInput = {
  * Derives the detail pane's blockers, warnings, primary action, and whether item
  * issuing is offered — faithful to the backend rules (0035):
  * - Declined → blocked; no check-in, no issuing.
- * - Pending → blocked ("Approval required"); offer "Approve & check in" only with
- *   approval permission, else a disabled "Needs approval first". Issuing stays off
- *   until approval succeeds.
+ * - Pending → a non-blocking "Approval pending" warning; offer "Approve & check
+ *   in" only with approval permission, else a disabled "Needs approval first".
+ *   Item issuing is NOT gated on attendee approval — issuing follows each item's
+ *   own status (the backend's `isIssuable` checks the assigned-item row, not the
+ *   attendee), so approved items stay issuable while the attendee is pending.
  * - Approved, off the active date (multi-date) → warn + a secondary "Check in
  *   anyway" (the backend accepts the active date for any same-event attendee).
  * - Approved with unissued items → a non-blocking "required items" warning.
- * Issuing is independent of check-in and allowed for any approved attendee.
+ * Issuing is independent of check-in for any attendee with the issue permission.
  */
 export const deriveCheckInState = (
   input: DeriveCheckInStateInput,
@@ -70,12 +72,16 @@ export const deriveCheckInState = (
     const action: CheckInAction = canApprove
       ? { kind: "approve-and-check-in" }
       : { kind: "disabled", reason: "needs-approval" };
+    // Pending blocks check-in (approve first), but NOT item issuing: approved
+    // items remain issuable — only item-level status (pending/revoked) locks a
+    // row. The single "Approval pending" card already covers issuable items, so
+    // skip the extra "required items" warning here to avoid stacked cards.
     return {
       ...base(input),
       blocker,
       warnings,
       action,
-      canIssueItems: false,
+      canIssueItems: input.permissions.canIssueItems,
     };
   }
 

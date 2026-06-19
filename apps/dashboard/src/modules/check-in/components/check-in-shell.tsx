@@ -60,7 +60,7 @@ export const CheckInShell = ({
       <div
         className={cn(
           WORKSPACE_PANE_SURFACE,
-          "w-[clamp(330px,32%,460px)] shrink-0",
+          "w-[clamp(400px,30%,440px)] shrink-0",
         )}
       >
         {queue}

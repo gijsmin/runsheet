@@ -41,8 +41,8 @@ export const CheckInAlerts = ({
     cards.push({
       key: "pending",
       tone: "warn",
-      title: t("events.checkIn.alerts.approvalRequired.title"),
-      body: t("events.checkIn.alerts.approvalRequired.body"),
+      title: t("events.checkIn.alerts.approvalPending.title"),
+      body: t("events.checkIn.alerts.approvalPending.body"),
     });
   }
   for (const warning of warnings) {

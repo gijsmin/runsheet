@@ -249,6 +249,7 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
         name: record.name,
         displayId: record.displayId,
         guestlistName: record.guestlist.name,
+        guestlistColor: record.guestlist.color,
         status: record.status,
       },
       detail: detailState,
@@ -456,6 +457,7 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
       queue={
         <CheckInQueue
           single={single}
+          eventName={event.name}
           dates={event.dates.map((date) => ({
             id: date.id,
             name: date.name,

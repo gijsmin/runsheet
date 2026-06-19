@@ -31,8 +31,10 @@ export const CheckInItemsSection = ({
   onAddExtra,
 }: Props) => {
   const t = useTranslation();
+  // "Done" = fully-issued rows. A locked (item-pending) row has issuable === 0 but
+  // issued === 0, so it must NOT count toward progress.
   const done = items.rows.filter(
-    (row) => row.assigned > 0 && row.issuable === 0,
+    (row) => row.issued > 0 && row.issuable === 0,
   ).length;
 
   return (

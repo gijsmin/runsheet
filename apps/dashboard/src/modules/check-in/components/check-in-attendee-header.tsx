@@ -16,6 +16,7 @@ type Props = {
   name: string;
   displayId: string;
   guestlistName: string;
+  guestlistColor: string | null;
   status: CheckInAttendeeStatus;
   detail: CheckInDetailState;
   timezone: string;
@@ -28,6 +29,7 @@ export const CheckInAttendeeHeader = ({
   name,
   displayId,
   guestlistName,
+  guestlistColor,
   status,
   detail,
   timezone,
@@ -45,7 +47,12 @@ export const CheckInAttendeeHeader = ({
           <span className="rounded-md border border-border-1 bg-background px-1.5 py-0.5 font-medium font-mono text-text-2 text-xs">
             {displayId}
           </span>
-          <span className="rounded-md border border-border-1 bg-background px-2 py-0.5 font-medium text-text-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-border-1 bg-background px-2 py-0.5 font-medium text-text-2 text-xs">
+            <span
+              aria-hidden
+              className="size-1.5 rounded-full"
+              style={{ backgroundColor: guestlistColor ?? "var(--brand)" }}
+            />
             {guestlistName}
           </span>
         </div>
@@ -95,7 +102,9 @@ const SummaryLine = ({
   ];
   if (counts.remarkCount > 0) {
     parts.push(
-      t("events.checkIn.summary.remarks", { count: counts.remarkCount }),
+      counts.remarkCount === 1
+        ? t("events.checkIn.summary.remarkOne", { count: counts.remarkCount })
+        : t("events.checkIn.summary.remarks", { count: counts.remarkCount }),
     );
   }
   if (counts.relatedCount > 0) {

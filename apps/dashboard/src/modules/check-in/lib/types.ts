@@ -18,6 +18,8 @@ export type CheckInRowView = {
   displayId: string;
   name: string;
   guestlistName: string;
+  /** Guestlist accent color (hex/CSS) for the row dot; null falls back to brand. */
+  guestlistColor: string | null;
   status: CheckInAttendeeStatus;
   checkedIn: boolean;
   /** Raw ISO timestamp of the active check-in, or null. */

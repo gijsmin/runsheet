@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { ChevronRightIcon } from "lucide-react";
 import type { Ref } from "react";
 import type { CheckInRosterFacets } from "../api/use-check-in-roster";
 import type { CheckInActivityEntry } from "../api/use-check-in-session-activity";
@@ -15,6 +16,8 @@ import { CheckInRecentActivity } from "./check-in-recent-activity";
 
 type Props = {
   single: boolean;
+  /** Event name shown in the local breadcrumb above the queue. */
+  eventName: string;
   dates: CheckInDateOption[];
   activeDateId: string | null;
   activeDateLabel: string;
@@ -40,6 +43,7 @@ type Props = {
 /** Left-pane queue: date selector, filters, progress, the list, recent activity. */
 export const CheckInQueue = ({
   single,
+  eventName,
   dates,
   activeDateId,
   activeDateLabel,
@@ -63,6 +67,14 @@ export const CheckInQueue = ({
   const t = useTranslation();
   return (
     <div className="flex h-full flex-col bg-surface-2">
+      <div className="flex shrink-0 items-center gap-1.5 border-border-1 border-b px-3 py-2.5 text-sm">
+        <span className="truncate text-text-3">{eventName}</span>
+        <ChevronRightIcon className="size-3.5 shrink-0 text-text-4" />
+        <span className="truncate font-semibold text-foreground">
+          {t("events.checkIn.title")}
+        </span>
+      </div>
+
       <div className="flex flex-col gap-3 border-border-1 border-b p-3">
         {!single && activeDateId && (
           <CheckInDateSelector
@@ -97,17 +109,12 @@ export const CheckInQueue = ({
             notAttending: facets.notAttending,
           }}
           activeDateLabel={activeDateLabel}
+          totalCount={totalCount}
           guestlists={guestlists}
           guestlistId={search.guestlist}
           onGuestlistChange={(guestlist) => onPatch({ guestlist })}
           searchRef={searchRef}
         />
-      </div>
-
-      <div className="flex items-center justify-between px-4 py-2 text-text-3 text-xs">
-        <span className="font-medium text-text-2">
-          {t("events.checkIn.queue.count", { count: totalCount })}
-        </span>
       </div>
 
       <CheckInAttendeeList

@@ -29,7 +29,7 @@ export const CheckInAttendeeRow = ({
       aria-pressed={selected}
       onClick={() => onSelect(row.id)}
       className={cn(
-        "relative flex w-full items-center gap-3 border-border-1 border-b px-4 py-2.5 text-left transition-colors",
+        "relative flex w-full items-center gap-3 border-border-1 border-b px-4 py-2 text-left transition-colors",
         "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-transparent",
         selected ? "bg-brand-soft before:bg-brand" : "hover:bg-hover",
         row.muted && !selected && "opacity-55",
@@ -37,7 +37,7 @@ export const CheckInAttendeeRow = ({
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium text-foreground text-sm">
+          <span className="truncate font-semibold text-foreground text-sm">
             {row.name}
           </span>
           <span className="shrink-0 rounded bg-surface-3 px-1.5 py-px font-medium font-mono text-[11px] text-text-2">
@@ -45,6 +45,11 @@ export const CheckInAttendeeRow = ({
           </span>
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-text-3 text-xs">
+          <span
+            aria-hidden
+            className="size-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: row.guestlistColor ?? "var(--brand)" }}
+          />
           <span className="truncate">{row.guestlistName}</span>
           <span className="text-text-4">·</span>
           <span>{statusLabel(t, row.status)}</span>

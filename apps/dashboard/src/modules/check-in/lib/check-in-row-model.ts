@@ -9,7 +9,7 @@ export type CheckInRosterEdgeInput = {
     displayId: string;
     name: string;
     status: CheckInAttendeeStatus;
-    guestlist: { name: string };
+    guestlist: { name: string; color: string | null };
     eventDates: ReadonlyArray<{ id: string }>;
     activeCheckIn: {
       checkedInAt: string;
@@ -39,6 +39,7 @@ export const toCheckInRow = (
     displayId: node.displayId,
     name: node.name,
     guestlistName: node.guestlist.name,
+    guestlistColor: node.guestlist.color,
     status: node.status,
     checkedIn,
     checkedInAt: node.activeCheckIn?.checkedInAt ?? null,

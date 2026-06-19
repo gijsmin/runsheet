@@ -565,7 +565,6 @@ export const events = {
       all: "All guestlists",
     },
     queue: {
-      count: "{count} attendees",
       sortRecent: "Recent",
       noMatches: "No matches",
       noMatchesBody: "Adjust filters or search a different term.",
@@ -586,6 +585,7 @@ export const events = {
       pending: "Pending approval",
       declined: "Access revoked",
       issued: "{issued}/{assigned} issued",
+      remarkOne: "{count} remark",
       remarks: "{count} remarks",
       related: "{count} related",
     },
@@ -594,9 +594,9 @@ export const events = {
       none: "—",
     },
     alerts: {
-      approvalRequired: {
-        title: "Approval required",
-        body: "This attendee must be approved before they can be checked in.",
+      approvalPending: {
+        title: "Approval pending",
+        body: "This attendee still needs approval. You can issue approved items, but check-in requires approval first.",
       },
       declined: {
         title: "Access revoked",

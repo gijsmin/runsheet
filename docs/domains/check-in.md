@@ -774,11 +774,15 @@ issues.
   check-in state is a future schema change. The UI never implies multiple per-date
   check-ins — after check-in it shows "Checked in at HH:MM" with the recorded date
   as metadata only.
-- **Pending = approve-first** (backend rejects checking in a pending attendee). With
-  approval permission the action bar offers "Approve & check in" (approve →
+- **Pending = approve-first for check-in only** (backend rejects checking in a pending
+  attendee). With approval permission the action bar offers "Approve & check in" (approve →
   check in, two operations: if approval succeeds but check-in fails the attendee
-  stays approved); without it, a disabled "Needs approval first". Item issuing stays
-  disabled until approved.
+  stays approved); without it, a disabled "Needs approval first". Pending surfaces as an
+  "Approval pending" warning, not a hard lock. **Item issuing is independent of attendee
+  approval** — it follows each assigned item's own status (the backend `isIssuable` predicate
+  checks the item row, not the attendee), so approved items stay issuable while the attendee
+  is pending; only item-level status (pending/revoked/declined/already-issued/out-of-date)
+  locks a row.
 - **Off-active-date** (multi-date) muted in the queue + a warning + a secondary
   "Check in anyway" — the backend accepts the active event date for any same-event
   attendee, so this is a real check-in, not a faked override.

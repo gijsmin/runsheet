@@ -40,12 +40,12 @@ export const CheckInItemRow = ({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 border-border-1 border-b px-3 py-2.5 last:border-b-0",
+        "flex items-center gap-3 border-border-1 border-b px-3 py-2 last:border-b-0",
         fullyIssued && "bg-status-green-soft/40",
       )}
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border-1 bg-surface-2 text-text-2">
-        <ItemGlyph icon={row.icon ?? undefined} className="size-4" />
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border-1 bg-surface-2 text-text-2">
+        <ItemGlyph icon={row.icon ?? undefined} className="size-3.5" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
