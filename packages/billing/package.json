@@ -25,11 +25,11 @@
     "@runsheet/database": "workspace:*",
     "@runsheet/observability": "workspace:*",
     "@runsheet/validation": "workspace:*",
-    "stripe": "^22.2.1"
+    "stripe": "^22.2.2"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
-    "@types/node": "^25.9.3",
+    "@types/node": "^26.0.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
   }
