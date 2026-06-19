@@ -54,6 +54,15 @@ Scope:
   SegmentedControl/Default (the play mutates state → storybook captures the
   post-interaction render; the component is correct). Ports are COPIES — the app
   keeps its i18n-coupled inline-edit; app call sites untouched.
+- **Expansion 6 (2026-06-19):** `ToggleChip` (`forms/`) — multi-select toggle
+  chip (checkbox square + optional mono-uppercase eyebrow + label, filled
+  brand-soft when selected), copy-as-prop port of the dashboard `DateChip`
+  (`event-date-selector.tsx`). For the attendee "Attending dates" row; compose
+  several in a flex-wrap row (the `AttendingDates` story reproduces it). Distinct
+  from `SegmentedControl` (exclusive). Only the chip was promoted — the >5-date
+  search grid + autosave selector stays app-specific. Total: **59 components**.
+  `Selected` story grades `close` (play() toggles it → storybook captures the
+  off state; component is correct).
 - **NOT synced — the real app shell** (`apps/dashboard` `SidebarNav`,
   `WorkspaceSwitcher`, `DashboardTopbar`): investigated and rejected. They need a
   live `RouterContextProvider` + `UrqlProvider` + `WorkspaceProvider` + i18n (the
