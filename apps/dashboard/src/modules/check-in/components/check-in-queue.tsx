@@ -67,7 +67,7 @@ export const CheckInQueue = ({
   const t = useTranslation();
   return (
     <div className="flex h-full flex-col bg-surface-2">
-      <div className="flex shrink-0 items-center gap-1.5 border-border-1 border-b px-3 py-2.5 text-sm">
+      <div className="flex shrink-0 items-center gap-1.5 border-border-1 border-b px-3 py-2.5 text-[13px]">
         <span className="truncate text-text-3">{eventName}</span>
         <ChevronRightIcon className="size-3.5 shrink-0 text-text-4" />
         <span className="truncate font-semibold text-foreground">

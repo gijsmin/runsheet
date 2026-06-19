@@ -12,7 +12,7 @@ export const CheckInProgress = ({ checkedIn, total, issues }: Props) => {
   const pct = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center text-xs">
+      <div className="flex items-center text-[11.5px]">
         <span className="text-text-2">
           {t("events.checkIn.progress.checkedIn", { checkedIn, total })}
         </span>

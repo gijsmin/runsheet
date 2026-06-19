@@ -49,7 +49,7 @@ export const CheckInDateSelector = ({
           >
             <span
               className={cn(
-                "text-[10px] uppercase tracking-wide",
+                "text-[9.5px] uppercase tracking-wide",
                 active ? "text-brand-soft-fg" : "text-text-3",
               )}
             >
@@ -60,7 +60,7 @@ export const CheckInDateSelector = ({
             </span>
             <span
               className={cn(
-                "font-medium text-xs",
+                "font-medium text-[12.5px]",
                 active ? "text-brand-soft-fg" : "text-text-2",
               )}
             >

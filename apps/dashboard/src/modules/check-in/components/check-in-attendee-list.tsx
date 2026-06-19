@@ -53,10 +53,10 @@ export const CheckInAttendeeList = ({
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
         <UsersIcon className="size-6 text-text-3" />
-        <p className="font-medium text-sm text-text-2">
+        <p className="font-medium text-[12.5px] text-text-2">
           {t("events.checkIn.queue.noMatches")}
         </p>
-        <p className="text-text-3 text-xs">
+        <p className="text-[11px] text-text-3">
           {t("events.checkIn.queue.noMatchesBody")}
         </p>
       </div>

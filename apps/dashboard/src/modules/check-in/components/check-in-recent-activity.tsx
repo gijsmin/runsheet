@@ -55,7 +55,7 @@ export const CheckInRecentActivity = ({
         </span>
         <span className="flex-1" />
         {latest && !open && (
-          <span className="max-w-[180px] truncate text-text-3 text-xs">
+          <span className="max-w-[180px] truncate text-[10.5px] text-text-3">
             {formatClock(new Date(latest.at).toISOString(), timezone)} ·{" "}
             {latest.text}
           </span>
@@ -70,7 +70,7 @@ export const CheckInRecentActivity = ({
       {open && (
         <div className="max-h-44 overflow-y-auto pb-1.5">
           {entries.length === 0 ? (
-            <p className="px-4 py-2 text-text-4 text-xs italic">
+            <p className="px-4 py-2 text-[10.5px] text-text-4 italic">
               {t("events.checkIn.recentActivity.empty")}
             </p>
           ) : (
@@ -79,7 +79,7 @@ export const CheckInRecentActivity = ({
               return (
                 <div
                   key={entry.id}
-                  className="flex items-center gap-2.5 px-4 py-1.5 text-xs"
+                  className="flex items-center gap-2.5 px-4 py-1.5 text-[11.5px]"
                 >
                   <Icon className="size-3.5 shrink-0 text-text-3" />
                   <span className="w-9 shrink-0 text-text-3 tabular-nums">
