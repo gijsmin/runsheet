@@ -2,6 +2,12 @@ packages:
   - "apps/*"
   - "packages/*"
 minimumReleaseAge: 0
+overrides:
+  # graphql-yoga (latest 5.x) and the graphql-tools runtime support graphql <=16,
+  # not the graphql 17 alpha. Pin the whole workspace to the latest graphql 16 so
+  # a single, consistent graphql instance is installed (fixes @skip/@include
+  # directive coercion crashing under graphql 17).
+  graphql: 16.14.2
 allowBuilds:
   '@sentry/cli': true
   argon2: true
