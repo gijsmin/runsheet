@@ -1,0 +1,72 @@
+/* ─────────────────────────────────────────────────────────────
+   Attendoor — Check-in Canvas v3
+   Two-pane operational command layout. Layered on attendees-canvas.css
+   + checkin-canvas-v2.css (reuses DaySelector, search, ResultRow, the
+   whole right-pane workspace, items, warnings, action). v3 adds the
+   2-pane shell, a LIGHTWEIGHT integrated filter bar (segmented + popover,
+   not a grid), a subtle progress line under the date selector, and the
+   queue header. All v3 surfaces are c3-*.
+   ───────────────────────────────────────────────────────────── */
+
+/* ───────── Two-pane workspace ───────── */
+.c3-main { padding: 12px 12px 12px 0; display: grid; grid-template-columns: 468px 1fr; gap: var(--desktop-gap); min-height: 0; min-width: 0; }
+.c3-main.tablet { grid-template-columns: 396px 1fr; }
+
+/* ───────── Left pane header (date + progress + search + filters) ───────── */
+.c3-head { padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 11px; border-bottom: 1px solid var(--border-1); background: var(--panel-bg); flex: 0 0 auto; }
+
+/* subtle progress line under the date selector (chosen stat treatment) */
+.c3-progline { display: flex; flex-direction: column; gap: 5px; }
+.c3-progline .r { display: flex; align-items: baseline; gap: 5px; font-size: 11px; color: var(--text-muted); }
+.c3-progline .r b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.c3-progline .r .grow { flex: 1; }
+.c3-progline .r .iss { color: var(--c2-warn); }
+.c3-progline .r .iss b { color: var(--c2-warn); }
+.c3-progline .meter { height: 3px; border-radius: 999px; background: rgba(0,0,0,0.07); overflow: hidden; }
+.c3-progline .meter .f { height: 100%; background: var(--accent-primary); border-radius: 999px; }
+
+/* lightweight filter bar */
+.c3-filterbar { display: flex; flex-direction: column; gap: 8px; }
+.c3-frow { display: flex; align-items: center; gap: 6px; }
+.c3-frow .grow { flex: 1; }
+/* filters popover trigger */
+.att .c3-fbtn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border-2); background: var(--panel-bg); color: var(--text-secondary); font-size: 12px; }
+.att .c3-fbtn:hover { border-color: var(--border-3); color: var(--text-primary); }
+.att .c3-fbtn.on { border-color: var(--accent-primary); background: var(--accent-soft); color: var(--accent-soft-fg); }
+.c3-fbtn .ic { color: var(--text-muted); }
+.c3-fbtn.on .ic { color: var(--accent-soft-fg); }
+.c3-fbtn .vc { display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: var(--accent-primary); color: #fff; font-size: 9.5px; font-weight: 600; }
+.c3-fchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+/* ───────── Queue header (count + sort) ───────── */
+.c3-qhead { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border-1); background: var(--panel-bg-2); flex: 0 0 auto; }
+.c3-qhead .t { font-size: 11px; color: var(--text-muted); }
+.c3-qhead .t b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.c3-qhead .grow { flex: 1; }
+.att .c3-sortbtn { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); padding: 3px 7px; border-radius: 5px; }
+.att .c3-sortbtn:hover { background: var(--hover); color: var(--text-primary); }
+
+/* ───────── Filter popover (reuses .pop primitives) ───────── */
+.c3-pop { position: absolute; z-index: 30; }
+.c3-pop .pop { min-width: 280px; }
+.c3-pop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+
+/* ───────── Empty-selection workspace ───────── */
+.c3-empty-ws { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; padding: 40px 28px; text-align: center; height: 100%; }
+.c3-empty-ws .ic { width: 56px; height: 56px; border-radius: 14px; background: var(--panel-bg-2); border: 1px solid var(--border-2); display: grid; place-items: center; color: var(--accent-soft-fg); }
+.c3-empty-ws .t { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.c3-empty-ws .s { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; max-width: 320px; }
+.c3-empty-ws .hints { display: flex; gap: 14px; margin-top: 4px; }
+.c3-empty-ws .hints .h { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+
+/* tiny preview of next-in-queue inside the empty workspace */
+.c3-next { width: 100%; max-width: 320px; margin-top: 8px; border: 1px solid var(--border-2); border-radius: 10px; overflow: hidden; background: var(--panel-bg); }
+.c3-next .nh { font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding: 8px 12px 4px; text-align: left; }
+
+/* ───────── Mobile (no third pane) ───────── */
+.c3-m-head { background: var(--panel-bg); border-bottom: 1px solid var(--border-1); flex: 0 0 auto; }
+.c3-m-row { display: flex; gap: 8px; padding: 8px 12px 0; }
+.c3-m-progline { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 11px; color: var(--text-muted); }
+.c3-m-progline .meter { flex: 1; height: 3px; border-radius: 999px; background: rgba(0,0,0,0.07); overflow: hidden; }
+.c3-m-progline .meter .f { height: 100%; background: var(--accent-primary); border-radius: 999px; }
+.c3-m-progline b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }

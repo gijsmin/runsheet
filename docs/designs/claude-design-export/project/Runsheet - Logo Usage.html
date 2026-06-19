@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Runsheet — Logo Usage Validation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:#0B0B0F; --nblk:#141418; --paper:#F4F4F6; --card:#FFFFFF; --line:rgba(0,0,0,0.07); --line-2:rgba(0,0,0,0.05);
+    --t1:#18181B; --t2:#5E5E63; --t3:#8A8A90; --accent:#5B5BD6; --accent-soft:#EEEEFB; --accent-fg:#4348A8; --gray-bg:#ECECEE; --dgray:#2B2B30;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace; --sans:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; }
+  body { font-family:var(--sans); background:var(--paper); color:var(--t1); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; letter-spacing:-0.006em; }
+  .label { font-family:var(--mono); text-transform:uppercase; letter-spacing:0.09em; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 40px; }
+
+  header.top { padding:58px 0 22px; }
+  .eyebrow { font-size:11px; color:var(--accent); margin:0 0 16px; }
+  header.top h1 { font-size:clamp(28px,4.4vw,40px); font-weight:700; letter-spacing:-0.03em; line-height:1.05; margin:0 0 14px; max-width:24ch; text-wrap:balance; }
+  header.top p { margin:0; font-size:15px; line-height:1.6; color:var(--t2); max-width:72ch; }
+
+  section.block { margin:36px 0 0; }
+  .blockhead { display:flex; align-items:baseline; gap:12px; border-top:1px solid var(--line); padding-top:22px; margin-bottom:16px; }
+  .blockhead .n { font-family:var(--mono); font-size:11px; color:var(--accent); }
+  .blockhead h3 { font-size:15px; font-weight:700; letter-spacing:-0.01em; margin:0; }
+  .blockhead .sub { font-family:var(--mono); font-size:10px; color:var(--t3); text-transform:uppercase; letter-spacing:0.05em; }
+
+  .row { display:flex; flex-wrap:wrap; gap:20px; }
+  .col { flex:1 1 340px; display:flex; flex-direction:column; gap:9px; }
+  .caption { font-family:var(--mono); font-size:8.5px; color:var(--t3); text-transform:uppercase; letter-spacing:0.05em; }
+  .caption.win { color:var(--accent); }
+
+  .lock { display:flex; align-items:center; }
+  .word { font-weight:700; letter-spacing:-0.035em; color:var(--ink); font-size:21px; }
+  .box { display:grid; place-items:center; }
+  .bordered { border:1px solid var(--line); }
+  .sh-sub { box-shadow:0 1px 3px rgba(0,0,0,0.12); }
+
+  .pill { display:inline-flex; align-items:center; font-family:var(--mono); font-size:9px; letter-spacing:0.09em; text-transform:uppercase; color:var(--accent-fg); background:var(--accent-soft); border-radius:6px; padding:4px 8px; }
+
+  /* generic device card */
+  .mock { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 10px 30px -18px rgba(0,0,0,0.30); }
+  .winbar { display:flex; align-items:center; gap:7px; padding:11px 14px; border-bottom:1px solid var(--line); background:#FAFAFB; }
+  .winbar i { width:10px; height:10px; border-radius:50%; background:#E2E2E5; display:inline-block; }
+  .winbar .addr { margin-left:10px; font-family:var(--mono); font-size:10px; color:var(--t3); background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 10px; }
+
+  /* website nav */
+  .nav { display:flex; align-items:center; justify-content:space-between; padding:16px 22px; }
+  .nav .links { display:flex; gap:22px; align-items:center; }
+  .nav .links span { font-size:13px; color:var(--t2); font-weight:500; }
+  .nav .cta { font-size:12.5px; font-weight:600; color:#fff; background:var(--ink); padding:8px 14px; border-radius:8px; }
+  .nav .cta.purple { background:var(--accent); }
+  .hero-strip { padding:30px 22px 36px; }
+  .hero-strip h4 { font-size:26px; font-weight:700; letter-spacing:-0.02em; margin:0 0 8px; }
+  .hero-strip p { font-size:13px; color:var(--t2); margin:0; max-width:46ch; line-height:1.55; }
+
+  /* email */
+  .email { background:#F1F1F3; padding:22px; }
+  .ecard { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .ehead { padding:20px 22px; border-bottom:1px solid var(--line-2); display:flex; align-items:center; flex-direction:column; gap:8px; }
+  .ehead.left { align-items:flex-start; }
+  .ebody { padding:22px; }
+  .ebody h5 { font-size:17px; font-weight:700; letter-spacing:-0.015em; margin:10px 0 8px; }
+  .ebody p { font-size:12.5px; color:var(--t2); line-height:1.55; margin:0 0 14px; }
+  .ebtn { display:inline-block; font-size:12.5px; font-weight:600; color:#fff; background:var(--ink); padding:9px 16px; border-radius:8px; }
+  .efoot { padding:14px 22px; border-top:1px solid var(--line-2); font-family:var(--mono); font-size:9px; color:var(--t3); }
+
+  /* product app */
+  .app { display:flex; height:300px; }
+  .sb { width:188px; border-right:1px solid var(--line); padding:16px 12px; display:flex; flex-direction:column; gap:6px; background:#FAFAFB; }
+  .sb.collapsed { width:62px; align-items:center; }
+  .sb .top { padding:6px 8px 14px; }
+  .sb .navi { display:flex; align-items:center; gap:10px; padding:8px 9px; border-radius:7px; font-size:12.5px; color:var(--t2); font-weight:500; }
+  .sb .navi.active { background:var(--gray-bg); color:var(--t1); }
+  .sb .navi .gl { width:15px; height:15px; border-radius:4px; background:currentColor; opacity:.55; flex:none; }
+  .sb.collapsed .navi { justify-content:center; padding:8px; }
+  .appmain { flex:1; padding:18px; }
+  .appmain .bar { height:30px; border-radius:7px; background:var(--gray-bg); width:55%; margin-bottom:14px; }
+  .appmain .blk { height:54px; border-radius:9px; background:#F4F4F6; margin-bottom:10px; }
+
+  /* auth */
+  .auth { background:#F1F1F3; padding:30px; display:flex; justify-content:center; }
+  .authcard { background:#fff; border:1px solid var(--line); border-radius:14px; padding:26px; width:300px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .authcard .fld { width:100%; height:38px; border:1px solid var(--line); border-radius:8px; background:#FAFAFB; }
+  .authcard .sbtn { width:100%; height:40px; border-radius:8px; background:var(--ink); color:#fff; font-size:13px; font-weight:600; display:grid; place-items:center; }
+
+  /* doc */
+  .doc { background:#fff; border:1px solid var(--line); border-radius:6px; padding:26px 28px; box-shadow:0 10px 30px -18px rgba(0,0,0,0.3); }
+  .doc .dhead { display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:16px; }
+  .doc .dhead .meta { font-family:var(--mono); font-size:9px; color:var(--t3); text-align:right; }
+  .doc .dline { height:9px; border-radius:3px; background:#EEE; margin-bottom:8px; }
+
+  /* icon contexts */
+  .ctx { display:flex; flex-direction:column; align-items:center; gap:9px; }
+  .ctx .cap { font-family:var(--mono); font-size:8px; color:var(--t3); text-transform:uppercase; letter-spacing:0.04em; }
+  .tab { display:flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); border-radius:8px 8px 0 0; padding:7px 12px 9px; }
+  .tab .tt { font-size:11px; color:var(--t2); }
+  .phone { width:74px; height:128px; border-radius:16px; background:linear-gradient(160deg,#3a3a42,#1b1b20); padding:12px 0; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:inset 0 1px 0 rgba(255,255,255,.12); }
+  .phone .dock { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:auto; padding:0 12px 4px; }
+  .phone .slot { width:22px; height:22px; border-radius:6px; background:rgba(255,255,255,.14); }
+  .avatar-row { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
+  .avatar-row .nm { font-size:12px; font-weight:600; }
+  .avatar-row .hd { font-size:10px; color:var(--t3); }
+
+  /* matrix */
+  .matrix { width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; border:1px solid var(--line); border-radius:13px; overflow:hidden; background:var(--card); }
+  .matrix th { text-align:left; font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:0.06em; color:var(--t3); padding:12px 16px; background:#FAFAFB; border-bottom:1px solid var(--line); }
+  .matrix td { padding:11px 16px; border-bottom:1px solid var(--line-2); color:var(--t2); }
+  .matrix tr:last-child td { border-bottom:none; }
+  .matrix td.k { color:var(--t1); font-weight:600; white-space:nowrap; }
+  .matrix .tagm { font-family:var(--mono); font-size:9px; padding:3px 7px; border-radius:5px; }
+  .tagm.nc { color:#1f6f44; background:#EAF6EE; }
+  .tagm.ct { color:#2a5784; background:#ECF3FB; }
+  .tagm.mo { color:#5e5e63; background:#EEE; }
+  .tagm.pu { color:var(--accent-fg); background:var(--accent-soft); }
+
+  .reco { display:flex; flex-wrap:wrap; gap:16px; margin-top:18px; }
+  .recocard { flex:1 1 250px; background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px 20px; }
+  .recocard h4 { font-size:12px; font-weight:700; margin:0 0 8px; letter-spacing:-0.01em; }
+  .recocard p { font-size:12px; line-height:1.55; color:var(--t2); margin:0; }
+  .recocard p b { color:var(--t1); font-weight:600; }
+
+  footer { padding:46px 0 80px; }
+  footer .r { border-top:1px solid var(--line); padding-top:20px; font-family:var(--mono); font-size:11px; color:var(--t3); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow label">Real-world usage validation</p>
+    <h1>Runsheet — the logo in context.</h1>
+    <p>The locked Run Rows system dropped into real product surfaces — email, web, app UI, auth, documents, icons — to validate which variant belongs where. No redesign; only placement, contrast, and recommendation.</p>
+  </header>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">01</span><h3>Transactional email header</h3><span class="sub">which lockup feels most trustworthy</span></div>
+    <div class="row" id="s1"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">02</span><h3>Website header</h3><span class="sub">no-container preferred</span></div>
+    <div class="row" id="s2"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">03</span><h3>Product app — sidebar</h3><span class="sub">expanded · container · collapsed</span></div>
+    <div class="row" id="s3"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">04</span><h3>Login / auth screen</h3><span class="sub">logo above the form</span></div>
+    <div class="row" id="s4"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">05</span><h3>PDF / document export</h3><span class="sub">no-container · container · monochrome</span></div>
+    <div class="row" id="s5"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">06</span><h3>Favicon · app icon · avatar</h3><span class="sub">container icon only</span></div>
+    <div class="row" id="s6"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">07</span><h3>Purple usage validation</h3><span class="sub">accent, not the default logo</span></div>
+    <div class="row" id="s7"></div>
+  </section>
+
+  <section class="block">
+    <div class="blockhead"><span class="n">08</span><h3>Usage rules</h3><span class="sub">what to use where</span></div>
+    <table class="matrix" id="s8"></table>
+    <div class="reco" id="s8r"></div>
+  </section>
+
+  <footer>
+    <div class="r"><span>Runsheet · event operations platform</span><span>Usage validation · no-container primary · container for icons</span></div>
+  </footer>
+</div>
+
+<script>
+const C = { wb:'#FFFFFF', bk:'#18181B', ink:'#0B0B0F', nblk:'#141418', dgray:'#2B2B30', gray:'#ECECEE', purp:'#5B5BD6', acc:'#7E7BF0' };
+const FILL = 0.58, S = 1.20, REC_N = -1;
+
+function mark({ s=1 } = {}) {
+  const inner =
+    `<rect x="5" y="7.6" width="3.6" height="17" rx="1.8" fill="currentColor"/>` +
+    `<rect x="11.5" y="7.6" width="15" height="4.4" rx="2.2" fill="currentColor"/>` +
+    `<rect x="11.5" y="14.3" width="11.5" height="4.4" rx="2.2" fill="currentColor"/>` +
+    `<rect x="11.5" y="21" width="8.5" height="4.4" rx="2.2" fill="currentColor"/>`;
+  const cx=16, cy=16.5, oy=-0.4;
+  return `<g transform="translate(${cx} ${cy+oy}) scale(${s}) translate(${-cx} ${-cy})">${inner}</g>`;
+}
+function svg(px, fg) { return `<svg viewBox="-2 -2 36 36" width="${px}" height="${px}" aria-hidden="true" style="color:${fg};display:block;overflow:visible">${mark()}</svg>`; }
+function tile(box, radius, bg, fg, { shadow='', cls='' } = {}) {
+  return `<div class="box ${shadow} ${cls}" style="width:${box}px;height:${box}px;border-radius:${radius}px;background:${bg};${cls==='bordered'?'border:1px solid var(--line);':''}">${svgInner(Math.round(box*FILL*S), fg, S)}</div>`;
+}
+function svgInner(px, fg, s) { return `<svg viewBox="-2 -2 36 36" width="${px}" height="${px}" aria-hidden="true" style="color:${fg};display:block;overflow:visible">${mark({s})}</svg>`; }
+function lockN(iconPx, fg, { margin=REC_N, wordPx=21, wordColor='var(--ink)' } = {}) {
+  return `<div class="lock">${svg(iconPx, fg)}<span class="word" style="margin-left:${margin}px;font-size:${wordPx}px;color:${wordColor}">Runsheet</span></div>`;
+}
+function lockC(tileBox, radius, bg, fg, { margin=8, wordPx=21, wordColor='var(--ink)', shadow='' } = {}) {
+  return `<div class="lock">${tile(tileBox, radius, bg, fg, {shadow})}<span class="word" style="margin-left:${margin}px;font-size:${wordPx}px;color:${wordColor}">Runsheet</span></div>`;
+}
+function col(html, cap, win){ return `<div class="col"><span class="caption${win?' win':''}">${cap}</span>${html}</div>`; }
+
+// ── 01 Email ──
+function emailCard(headerHTML, labelBelow){
+  return `<div class="mock"><div class="email"><div class="ecard">
+    <div class="ehead ${labelBelow?'':'left'}">${headerHTML}${labelBelow?'<span class="pill">Event operations</span>':''}</div>
+    <div class="ebody">
+      <span class="pill">Security update</span>
+      <h5>Your password was changed</h5>
+      <p>The password for your Runsheet account was just updated. If this was you, no action is needed.</p>
+      <span class="ebtn">Review account activity</span>
+    </div>
+    <div class="efoot">Runsheet B.V. · You're receiving this because you have an account.</div>
+  </div></div></div>`;
+}
+document.getElementById('s1').innerHTML =
+  col(emailCard(lockN(28,C.bk,{margin:-2,wordPx:20}), false), 'No-container header', true) +
+  col(emailCard(lockC(34,9,C.nblk,C.wb,{margin:8,wordPx:20}), false), 'Container header — recommended', true) +
+  col(emailCard(lockN(28,C.bk,{margin:-2,wordPx:20}), true), 'No-container + purple label') +
+  col(emailCard(lockC(34,9,C.nblk,C.wb,{margin:8,wordPx:20}), true), 'Container + purple label');
+
+// ── 02 Website header ──
+function siteWin(logoHTML, purpleCta){
+  return `<div class="mock">
+    <div class="winbar"><i></i><i></i><i></i><span class="addr">runsheet.com</span></div>
+    <div class="nav">${logoHTML}<div class="links"><span>Product</span><span>Pricing</span><span>Docs</span><span class="cta${purpleCta?' purple':''}">Get started</span></div></div>
+    <div class="hero-strip"><h4>Run every event like clockwork.</h4><p>Guest lists, crew, credentials and run-of-show — one operational layer for event-day execution.</p></div>
+  </div>`;
+}
+document.getElementById('s2').innerHTML =
+  col(siteWin(lockN(28,C.bk,{margin:-2,wordPx:20}), false), 'No-container — preferred', true) +
+  col(siteWin(lockC(34,9,C.ink,C.wb,{margin:8,wordPx:20}), false), 'Container lockup');
+
+// ── 03 Product app ──
+function appFrame(sidebar){
+  return `<div class="mock"><div class="app">${sidebar}
+    <div class="appmain"><div class="bar"></div><div class="blk"></div><div class="blk"></div><div class="blk" style="height:80px"></div></div>
+  </div></div>`;
+}
+const navItems = (collapsed)=>['Dashboard','Guests','Crew','Run-of-show','Access'].map((n,i)=>
+  `<div class="navi ${i===0?'active':''}"><span class="gl"></span>${collapsed?'':n}</div>`).join('');
+document.getElementById('s3').innerHTML =
+  col(appFrame(`<div class="sb"><div class="top">${lockN(26,C.bk,{margin:-2,wordPx:18})}</div>${navItems(false)}</div>`), 'No-container — preferred', true) +
+  col(appFrame(`<div class="sb"><div class="top">${lockC(30,8,C.ink,C.wb,{margin:7,wordPx:18})}</div>${navItems(false)}</div>`), 'Container lockup') +
+  col(appFrame(`<div class="sb collapsed"><div class="top" style="padding:6px 0 14px">${tile(34,9,C.nblk,C.wb,{})}</div>${navItems(true)}</div>`), 'Collapsed — icon only');
+
+// ── 04 Auth ──
+function authCard(logoHTML){
+  return `<div class="mock"><div class="auth"><div class="authcard">
+    ${logoHTML}
+    <div class="fld"></div><div class="fld"></div><div class="sbtn">Sign in</div>
+  </div></div></div>`;
+}
+document.getElementById('s4').innerHTML =
+  col(authCard(lockN(30,C.bk,{margin:-2,wordPx:22})), 'No-container', true) +
+  col(authCard(lockC(34,9,C.ink,C.wb,{margin:8,wordPx:22})), 'Container lockup') +
+  col(authCard(tile(46,12,C.nblk,C.wb,{shadow:'sh-sub'})), 'Icon-only above form');
+
+// ── 05 PDF / document ──
+function docCard(logoHTML){
+  return `<div class="mock" style="box-shadow:none;border:none;background:transparent"><div class="doc">
+    <div class="dhead">${logoHTML}<div class="meta">RUN-OF-SHOW<br>Northpoint · 14 Mar 2027</div></div>
+    <div class="dline" style="width:70%"></div><div class="dline" style="width:90%"></div><div class="dline" style="width:60%"></div>
+    <div class="dline" style="width:82%"></div><div class="dline" style="width:48%"></div>
+  </div></div>`;
+}
+document.getElementById('s5').innerHTML =
+  col(docCard(lockN(26,C.bk,{margin:-2,wordPx:19})), 'No-container', true) +
+  col(docCard(lockC(30,8,C.ink,C.wb,{margin:7,wordPx:19})), 'Container lockup') +
+  col(docCard(lockN(26,C.bk,{margin:-2,wordPx:19})), 'Monochrome (1-color)');
+
+// ── 06 Favicon / app / avatar ──
+document.getElementById('s6').innerHTML =
+  `<div class="ctx"><div class="tab">${tile(16,4,C.nblk,C.wb,{})}<span class="tt">Runsheet — Dashboard</span></div><span class="cap">Favicon · near-black</span></div>` +
+  `<div class="ctx"><div class="phone"><div style="margin-top:6px">${tile(40,10,C.nblk,C.wb,{})}</div><div class="dock"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div></div><span class="cap">App icon · near-black</span></div>` +
+  `<div class="ctx"><div class="avatar-row">${tile(34,9,C.purp,C.wb,{})}<div><div class="nm">Runsheet</div><div class="hd">@runsheet</div></div></div><span class="cap">Avatar · purple</span></div>` +
+  `<div class="ctx"><div class="avatar-row">${tile(34,9,C.gray,C.bk,{})}<div><div class="nm">Runsheet</div><div class="hd">workspace</div></div></div><span class="cap">Avatar · gray/black</span></div>` +
+  `<div class="ctx"><div class="avatar-row">${tile(34,9,C.gray,C.purp,{})}<div><div class="nm">Runsheet</div><div class="hd">accent</div></div></div><span class="cap">Avatar · gray/purple</span></div>`;
+
+// ── 07 Purple validation ──
+document.getElementById('s7').innerHTML =
+  col(`<div class="mock" style="padding:22px;display:flex;align-items:center;justify-content:center;min-height:96px"><span class="pill">Run-of-show update</span></div>`, 'Purple section label — OK', true) +
+  col(`<div class="mock" style="padding:22px;display:flex;align-items:center;justify-content:center;min-height:96px"><span style="font-size:13px;font-weight:600;color:#fff;background:var(--accent);padding:10px 18px;border-radius:9px">Create event</span></div>`, 'Purple CTA — OK', true) +
+  col(`<div class="mock" style="padding:22px;display:flex;align-items:center;justify-content:center;gap:16px;min-height:96px">${tile(46,12,C.purp,C.wb,{})}${tile(46,12,C.gray,C.purp,{})}</div>`, 'Purple icon-only — OK (marketing)', true) +
+  col(`<div class="mock" style="padding:22px;display:flex;align-items:center;justify-content:center;min-height:96px;position:relative">${lockN(30,C.purp,{margin:-2,wordPx:22,wordColor:'#18181B'})}<span style="position:absolute;bottom:10px;font-family:var(--mono);font-size:8px;color:#b4493f;letter-spacing:.06em">AVOID — purple mark in full logo</span></div>`, 'Purple full logo — avoid');
+
+// ── 08 Usage matrix ──
+const rows = [
+  ['Website header', 'No-container logo', 'nc'],
+  ['Product UI', 'No-container logo', 'nc'],
+  ['Collapsed product UI', 'Container icon only', 'ct'],
+  ['Transactional email', 'Container (secondary) lockup — more trustworthy at small header size', 'ct'],
+  ['Auth screens', 'No-container logo (icon-only also fine above form)', 'nc'],
+  ['Favicon', 'Container icon only', 'ct'],
+  ['App icon', 'Container icon only', 'ct'],
+  ['Social avatar', 'Container icon only', 'ct'],
+  ['PDF exports', 'Monochrome or no-container', 'mo'],
+  ['Marketing campaign', 'Purple icon allowed', 'pu'],
+  ['Default full logo', 'Black & white, no purple', 'mo'],
+];
+document.getElementById('s8').innerHTML =
+  `<thead><tr><th>Context</th><th>Recommended variant</th></tr></thead><tbody>` +
+  rows.map(([k,v,t])=>`<tr><td class="k">${k}</td><td><span class="tagm ${t}">${t==='nc'?'no-container':t==='ct'?'container':t==='mo'?'mono / b&w':'purple'}</span> &nbsp;${v}</td></tr>`).join('') +
+  `</tbody>`;
+
+document.getElementById('s8r').innerHTML = `
+  <div class="recocard"><h4>When to use no-container</h4><p>The <b>default everywhere a wordmark fits</b> — website headers, product UI, auth, documents. It's the primary brand lockup: lighter, more premium, reads as one unit at +10% spacing.</p></div>
+  <div class="recocard"><h4>When to use the container</h4><p>Whenever the mark stands <b>alone or must hold at tiny sizes</b> — favicon, app icon, avatar, collapsed sidebar. Also the <b>recommended transactional-email header</b>, where the boxed icon gives a trustworthy, recognizable anchor.</p></div>
+  <div class="recocard"><h4>When purple is allowed</h4><p>As an <b>accent</b>: section labels, CTAs, and icon-only variants for <b>marketing and brand surfaces</b> (purple or gray/purple container).</p></div>
+  <div class="recocard"><h4>When purple is avoided</h4><p><b>Never in the default full logo.</b> The primary mark + wordmark stays black on white (or white on dark). Purple is never required for recognition.</p></div>`;
+</script>
+</body>
+</html>

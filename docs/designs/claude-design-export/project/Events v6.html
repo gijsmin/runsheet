@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Events</title>
+<meta name="viewport" content="width=1440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sb-bg:      #F3F3F4;
+    --sb-hover:   #EBEBED;
+    --sb-active:  #E4E4E6;
+    --bg:         #FCFCFD;
+    --surface:    #FFFFFF;
+    --surface-2:  #FAFAFB;
+    --surface-3:  #F5F5F7;
+    --hover:      #F4F4F6;
+    --row-hover:  #F8F8FA;
+    --text-1:     #18181B;
+    --text-2:     #5A5A60;
+    --text-3:     #8A8A90;
+    --text-4:     #B2B2B7;
+    --border-1:   rgba(15,15,20,0.06);
+    --border-2:   rgba(15,15,20,0.09);
+    --border-3:   rgba(15,15,20,0.14);
+    --accent:         #5E6AD2;
+    --accent-soft:    #ECEDFB;
+    --accent-soft-fg: #4348A8;
+    --ok:        #15824B;
+    --ok-soft:   #E5F5EC;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); }
+  body {
+    font-family: var(--font-sans);
+    font-size: 13px; line-height: 1.45; letter-spacing: -0.005em;
+    color: var(--text-1);
+    font-feature-settings: 'cv11','ss01','ss03';
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  ::selection { background: var(--accent-soft); }
+  a { color: inherit; text-decoration: none; }
+
+  .app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; }
+
+  /* SIDEBAR */
+  .sb { background: var(--sb-bg); border-right: 1px solid var(--border-1); display: flex; flex-direction: column; padding: 8px 8px 0; user-select: none; }
+  .sb-org { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  .sb-org:hover { background: var(--sb-hover); }
+  .sb-mark { width: 22px; height: 22px; border-radius: 5px; background: #18181B; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 11.5px; letter-spacing: -0.02em; }
+  .sb-org-name { flex: 1; font-weight: 500; font-size: 13px; }
+  .sb-org-chev { color: var(--text-3); }
+  .sb-section { margin-top: 10px; }
+  .sb-section-h { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 11.5px; font-weight: 500; padding: 4px 8px; }
+  .sb-section-h .caret { color: var(--text-4); font-size: 9px; line-height: 1; }
+  .sb-link { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 13px; color: var(--text-1); cursor: pointer; }
+  .sb-link:hover { background: var(--sb-hover); }
+  .sb-link.active { background: var(--sb-active); font-weight: 500; }
+  .sb-link .ic { width: 14px; height: 14px; color: var(--text-2); flex: 0 0 14px; }
+  .sb-link.active .ic { color: var(--text-1); }
+  .sb-link .label { flex: 1; }
+  .sb-link .badge { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .sb-recent { margin: 2px 0 4px 14px; padding-left: 12px; position: relative; }
+  .sb-recent::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--border-3); }
+  .sb-recent .sb-link { padding: 4px 8px; font-size: 12.5px; }
+  .sb-recent .sb-link .dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; background: var(--text-4); }
+  .sb-recent .sb-link .dot.active { background: var(--ok); }
+  .sb-recent .sb-link .dot.upcoming { background: var(--accent); }
+  .sb-recent .sb-link .dot.draft { background: var(--text-4); }
+  .sb-recent .sb-link .dot.past { background: var(--text-3); }
+  .sb-spacer { flex: 1; }
+  .sb-foot { border-top: 1px solid var(--border-1); padding: 8px 4px 8px 12px; margin: 0 -8px; display: flex; align-items: center; gap: 8px; }
+  .sb-foot .av { width: 22px; height: 22px; border-radius: 50%; background: #F4D9B0; color: #8A5A12; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .sb-foot .nm { flex: 1; font-size: 13px; }
+  .sb-foot .more { color: var(--text-3); padding: 2px 6px; border-radius: 4px; }
+  .sb-foot .more:hover { background: var(--sb-hover); color: var(--text-1); }
+
+  /* MAIN */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+
+  .topbar {
+    height: 42px; border-bottom: 1px solid var(--border-1);
+    padding: 6px 14px; display: flex; align-items: center; gap: 8px;
+    background: var(--bg); flex: 0 0 auto;
+  }
+  .crumbs { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 13px; }
+  .crumb { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 5px; cursor: pointer; }
+  .crumb:hover { background: var(--hover); color: var(--text-1); }
+  .crumb.active { color: var(--text-1); font-weight: 500; }
+  .crumb-sep { color: var(--text-4); }
+  .topbar .grow { flex: 1; }
+  .icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 5px; color: var(--text-2); cursor: pointer; }
+  .icon-btn:hover { background: var(--hover); color: var(--text-1); }
+
+  .kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; background: var(--surface-3); border-radius: 4px; color: var(--text-3); font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--border-2); }
+
+  /* PAGE HEAD */
+  .page-head { padding: 24px 28px 16px; display: flex; align-items: center; gap: 16px; flex: 0 0 auto; }
+  .page-head .titles { flex: 1; min-width: 0; }
+  .page-head h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.2; }
+  .page-head .subtitle { margin-top: 4px; color: var(--text-3); font-size: 13px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-2); background: var(--surface);
+    font-size: 12.5px; font-weight: 500; color: var(--text-1);
+    line-height: 1; cursor: pointer; white-space: nowrap;
+    transition: background .1s, border-color .1s;
+  }
+  .btn:hover { background: var(--hover); border-color: var(--border-3); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #4F5AC0; border-color: #4F5AC0; }
+  .btn.primary:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn.subtle { background: transparent; border-color: var(--border-2); color: var(--text-2); }
+  .btn.subtle:hover { background: var(--hover); color: var(--text-1); border-color: var(--border-3); }
+  .btn .ic { width: 14px; height: 14px; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn.with-kbd { padding-right: 6px; gap: 8px; }
+  .kbd-on-dark { background: rgba(255,255,255,0.16); color: rgba(255,255,255,0.92); border-color: transparent; }
+
+  /* TOOLBAR */
+  .tbar {
+    background: var(--bg); padding: 0 28px 14px;
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap;
+  }
+  .tb-search { position: relative; flex: 0 1 320px; min-width: 240px; }
+  .tb-search .ic-l { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  .tb-search input {
+    width: 100%; height: 32px;
+    padding: 0 38px 0 32px;
+    border: 1px solid var(--border-2); border-radius: 7px;
+    background: var(--surface);
+    font-size: 12.5px; color: var(--text-1);
+    outline: none;
+    transition: border-color .1s, box-shadow .1s;
+  }
+  .tb-search input::placeholder { color: var(--text-4); }
+  .tb-search input:hover { border-color: var(--border-3); }
+  .tb-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tb-search .ic-r { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+
+  .tb-seg {
+    display: inline-flex; background: var(--surface);
+    border: 1px solid var(--border-2); border-radius: 7px;
+    padding: 2px; gap: 1px;
+  }
+  .tb-seg button {
+    height: 26px; padding: 0 11px; border-radius: 5px;
+    color: var(--text-2); font-size: 12px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    line-height: 1; white-space: nowrap; cursor: pointer;
+  }
+  .tb-seg button:hover { color: var(--text-1); background: var(--surface-3); }
+  .tb-seg button.on { background: var(--accent-soft); color: var(--accent-soft-fg); }
+  .tb-seg button .ct { color: var(--text-4); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .tb-seg button.on .ct { color: var(--accent-soft-fg); opacity: 0.7; }
+  .tb-seg button:hover .ct { color: var(--text-3); }
+
+  .tb-grow { flex: 1; min-width: 12px; }
+  .tb-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 11px; border-radius: 7px;
+    border: 1px solid var(--border-2); background: var(--surface);
+    color: var(--text-1); font-size: 12.5px; line-height: 1;
+    cursor: pointer; white-space: nowrap;
+  }
+  .tb-btn:hover { background: var(--hover); border-color: var(--border-3); }
+  .tb-btn .ic { color: var(--text-3); }
+  .tb-btn .ch { color: var(--text-4); margin-left: -2px; }
+
+  /* TABLE */
+  .list-wrap { flex: 1; min-height: 0; overflow: auto; padding: 0 28px 60px; }
+  .table {
+    border: 1px solid var(--border-1); border-radius: 10px;
+    overflow: hidden; background: var(--surface);
+  }
+  .grid-cols {
+    display: grid;
+    grid-template-columns:
+      minmax(240px, 2.4fr)  /* event */
+      minmax(150px, 1fr)    /* date */
+      minmax(160px, 1.2fr)  /* location */
+      100px                 /* status */
+      90px                  /* attendees */
+      90px                  /* updated */
+      28px;                 /* actions */
+    gap: 16px;
+    align-items: center;
+  }
+  .thead {
+    padding: 11px 18px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-1);
+    font-size: 10.5px; font-weight: 500;
+    color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .thead .th-sortable { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; transition: color .12s; }
+  .thead .th-sortable:hover { color: var(--text-1); }
+  .thead .th-sortable .so { color: var(--text-4); opacity: 0; transition: opacity .12s, transform .15s; }
+  .thead .th-sortable:hover .so { opacity: 0.6; }
+  .thead .th-sortable.on { color: var(--text-1); }
+  .thead .th-sortable.on .so { opacity: 1; color: var(--accent-soft-fg); }
+  .thead .th-sortable.on.desc .so { transform: scaleY(-1); }
+  .row {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border-1);
+    cursor: pointer;
+    transition: background .08s;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--row-hover); }
+
+  /* Event cell — thumb + name (+ optional sub) */
+  .ev-cell { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .ev-thumb {
+    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 7px;
+    overflow: hidden; position: relative;
+    background: var(--surface-3);
+    display: grid; place-items: center;
+    color: var(--text-2);
+    font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em;
+    box-shadow: inset 0 0 0 1px var(--border-1);
+  }
+  /* Image-bearing thumbs use soft branded gradients to stand in for real photos */
+  .ev-thumb.img-mainstage { background: linear-gradient(135deg, #4F4286 0%, #C75D9A 55%, #F2A65A 100%); }
+  .ev-thumb.img-summit    { background: linear-gradient(135deg, #133E6E 0%, #2B7FBF 55%, #6BC1E4 100%); }
+  .ev-thumb.img-dinner    { background: linear-gradient(135deg, #2C1E1A 0%, #6B3A2E 55%, #C9904A 100%); }
+  .ev-thumb.img-mainstage::after,
+  .ev-thumb.img-summit::after,
+  .ev-thumb.img-dinner::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(120% 80% at 70% 20%, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 60%);
+    pointer-events: none;
+  }
+  .ev-thumb.img-summit::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 35%;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.18) 100%);
+  }
+  /* Fallback thumbs: initials on muted bg */
+  .ev-thumb.fb {
+    background: linear-gradient(160deg, #F4F4F6 0%, #ECECEF 100%);
+    color: var(--text-2);
+  }
+  .ev-thumb.fb-cal {
+    background: var(--surface-2);
+    color: var(--text-3);
+  }
+  .ev-cell .ev-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  .ev-name {
+    font-size: 13.5px; font-weight: 600; color: var(--text-1);
+    letter-spacing: -0.005em; line-height: 1.3;
+    display: flex; align-items: center; gap: 7px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ev-name .row-chev {
+    color: var(--text-4);
+    opacity: 0;
+    transition: opacity .12s, transform .12s;
+    width: 12px; height: 12px; flex: 0 0 12px;
+  }
+  .row:hover .ev-name .row-chev { opacity: 0.7; transform: translateX(1px); }
+  .ev-sub {
+    font-size: 11.5px; color: var(--text-3); line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ev-sub .live-pip {
+    display: none;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ok); margin-right: 5px; vertical-align: 1px;
+    box-shadow: 0 0 0 3px rgba(21,130,75,0.18);
+  }
+
+  .cell-1 {
+    font-size: 12.5px; color: var(--text-1); line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell-1 .alt { color: var(--text-3); font-size: 11.5px; margin-top: 2px; font-variant-numeric: normal; }
+  .cell-mute { color: var(--text-3); }
+
+  /* Status badges — restrained */
+  .status {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 8px 2px 7px; border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 11px; font-weight: 500;
+    line-height: 1.5; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .status .d { width: 6px; height: 6px; border-radius: 50%; background: var(--text-4); flex: 0 0 6px; }
+  .status.draft { color: var(--text-2); }
+  .status.draft .d { background: var(--text-4); }
+  .status.upcoming { color: var(--accent-soft-fg); background: var(--accent-soft); }
+  .status.upcoming .d { background: var(--accent); }
+  .status.active { color: var(--ok); background: var(--ok-soft); }
+  .status.active .d { background: var(--ok); box-shadow: 0 0 0 3px rgba(21,130,75,0.18); }
+  .status.past { color: var(--text-3); background: var(--surface-3); }
+  .status.past .d { background: var(--text-4); }
+  .status.archived { color: var(--text-3); background: transparent; border-color: var(--border-2); border-style: dashed; }
+  .status.archived .d { background: var(--text-4); }
+
+  /* Compact progress: number + tiny bar */
+  .prog { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .prog-text {
+    display: flex; align-items: baseline; gap: 5px;
+    font-size: 12.5px; color: var(--text-1);
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .prog-text .num { font-weight: 600; }
+  .prog-text .den { color: var(--text-3); font-weight: 400; font-size: 11.5px; }
+  .prog-bar { height: 4px; border-radius: 999px; background: #ECECEF; overflow: hidden; }
+  .prog-bar .fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .prog-bar .fill.ok { background: var(--ok); }
+  .prog-empty { color: var(--text-4); font-size: 12.5px; }
+
+  .updated { color: var(--text-2); font-size: 12px; line-height: 1.3; }
+
+  /* Numeric attendees column */
+  .th-num, .cell-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cell-num { color: var(--text-1); font-size: 13px; font-weight: 500; padding-right: 4px; }
+  .cell-num.cell-mute { color: var(--text-4); font-weight: 400; }
+  .updated.past { color: var(--text-3); }
+
+  .row-actions { display: inline-flex; justify-content: flex-end; align-items: center; }
+  .row-actions .btn-mini {
+    width: 26px; height: 26px;
+    display: inline-grid; place-items: center;
+    border-radius: 5px;
+    color: var(--text-3);
+    border: 1px solid transparent; background: transparent;
+    cursor: pointer; opacity: 0;
+    transition: opacity .1s, background .1s;
+  }
+  .row:hover .row-actions .btn-mini, .row-actions .btn-mini.open { opacity: 1; }
+  .row-actions .btn-mini:hover { background: var(--surface-3); color: var(--text-1); border-color: var(--border-2); }
+
+  .menu {
+    position: absolute; z-index: 40;
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15,15,30,0.10), 0 2px 6px rgba(15,15,30,0.05);
+    padding: 4px; min-width: 180px;
+    display: none;
+  }
+  .menu.show { display: block; }
+  .menu .mi {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 5px;
+    font-size: 12.5px; color: var(--text-1); cursor: pointer;
+  }
+  .menu .mi .ic { color: var(--text-3); width: 14px; height: 14px; flex: 0 0 14px; }
+  .menu .mi:hover { background: var(--hover); }
+  .menu .mi-sep { height: 1px; background: var(--border-1); margin: 4px 2px; }
+  .menu .mi .kbd { margin-left: auto; }
+
+  /* Pagination */
+  .pager { display: flex; align-items: center; gap: 8px; padding: 18px 0 0; color: var(--text-3); font-size: 12px; }
+  .pager .grow { flex: 1; }
+  .pager .pages { display: inline-flex; align-items: center; gap: 4px; }
+  .pager .pg {
+    min-width: 28px; height: 28px; padding: 0 8px;
+    display: inline-grid; place-items: center;
+    border-radius: 6px;
+    border: 1px solid var(--border-2);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 12px; font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .pager .pg:hover:not(.disabled) { background: var(--hover); color: var(--text-1); border-color: var(--border-3); }
+  .pager .pg.on { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-soft-fg); }
+  .pager .pg.disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* EMPTY / NO-RESULTS */
+  .empty {
+    padding: 96px 28px 80px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    color: var(--text-2);
+  }
+  .empty .glyph {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-2);
+    display: grid; place-items: center;
+    color: var(--text-2); margin-bottom: 16px;
+  }
+  .empty h2 { font-size: 16px; font-weight: 600; color: var(--text-1); margin: 0 0 6px; letter-spacing: -0.01em; }
+  .empty p { margin: 0; color: var(--text-3); font-size: 13px; max-width: 360px; line-height: 1.55; }
+  .empty .actions { margin-top: 18px; display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  /* SKELETON */
+  .sk-bar {
+    height: 10px; border-radius: 4px; display: block;
+    background: linear-gradient(90deg, #ECECEF 0%, #F6F6F8 50%, #ECECEF 100%);
+    background-size: 200% 100%; animation: shine 1.4s linear infinite;
+  }
+  @keyframes shine { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+  /* TABLET */
+  .variant-banner {
+    margin: 0 28px 14px;
+    padding: 8px 12px;
+    background: var(--surface-2); border: 1px solid var(--border-2);
+    border-radius: 8px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--text-2);
+  }
+  .variant-banner b { color: var(--text-1); font-weight: 600; }
+  .variant-banner .grow { flex: 1; }
+
+  .tablet-frame {
+    margin: 0 auto 24px; width: 880px;
+    border: 1px solid var(--border-3); border-radius: 14px;
+    overflow: hidden; background: var(--surface);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.06);
+  }
+  .grid-cols-t {
+    display: grid;
+    grid-template-columns: minmax(240px,2fr) 150px 110px 80px 32px;
+    gap: 16px; align-items: center;
+    padding: 12px 18px;
+  }
+  .tablet-frame .ev-thumb { width: 36px; height: 36px; flex-basis: 36px; border-radius: 6px; font-size: 11.5px; }
+  .tablet-frame .thead-t {
+    background: var(--surface-2); border-bottom: 1px solid var(--border-1);
+    font-size: 10.5px; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: 0.05em; font-weight: 500;
+  }
+  .tablet-frame .row-t { border-bottom: 1px solid var(--border-1); cursor: pointer; }
+  .tablet-frame .row-t:last-child { border-bottom: 0; }
+  .tablet-frame .row-t:hover { background: var(--row-hover); }
+
+  /* MOBILE */
+  .mobile-frame {
+    margin: 0 auto 24px; width: 392px;
+    border: 1px solid var(--border-3); border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
+    background: var(--surface); overflow: hidden;
+    display: flex; flex-direction: column; height: 760px;
+  }
+  .mobile-frame .mhead {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border-1);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mobile-frame .mhead h2 { margin: 0; font-size: 18px; font-weight: 600; flex: 1; letter-spacing: -0.01em; }
+  .mobile-frame .mtools {
+    padding: 10px 16px 12px;
+    border-bottom: 1px solid var(--border-1);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .mobile-frame .mtools input {
+    width: 100%; height: 36px;
+    padding: 0 12px 0 34px;
+    border: 1px solid var(--border-2); border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 13px; outline: none;
+  }
+  .mobile-frame .mtools .msearch { position: relative; }
+  .mobile-frame .mtools .msearch .ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
+  .mobile-frame .mtools .scroll-pills {
+    display: flex; gap: 6px; overflow-x: auto;
+    margin: 0 -16px; padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .mobile-frame .mtools .scroll-pills::-webkit-scrollbar { display: none; }
+  .mobile-frame .mtools .pill {
+    flex-shrink: 0;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    font-size: 12px; color: var(--text-2);
+    background: var(--surface);
+    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .mobile-frame .mtools .pill.on { background: var(--accent-soft); color: var(--accent-soft-fg); border-color: var(--accent-soft); }
+  .mobile-frame .mtools .pill .ct { color: var(--text-4); font-size: 11px; }
+  .mobile-frame .mtools .pill.on .ct { color: var(--accent-soft-fg); opacity: 0.7; }
+  .mobile-frame .mlist { flex: 1; overflow: auto; padding: 4px 0 16px; }
+  .mobile-frame .mrow {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-1);
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    column-gap: 12px;
+    row-gap: 6px;
+    cursor: pointer;
+  }
+  .mobile-frame .mrow .ev-thumb { width: 44px; height: 44px; flex-basis: 44px; border-radius: 8px; font-size: 13px; grid-row: span 3; }
+  .mobile-frame .mrow:last-child { border-bottom: 0; }
+  .mobile-frame .mrow:active { background: var(--row-hover); }
+  .mobile-frame .mr-top {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mobile-frame .mr-top .nm {
+    font-size: 14px; font-weight: 600; color: var(--text-1);
+    letter-spacing: -0.005em; line-height: 1.3;
+    flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mobile-frame .mr-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-3);
+  }
+  .mobile-frame .mr-meta .sep { color: var(--text-4); }
+  .mobile-frame .mr-stats {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 4px;
+  }
+  .mobile-frame .mr-stats .stat {
+    font-size: 11.5px; color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .mobile-frame .mr-stats .stat b { color: var(--text-1); font-weight: 600; }
+  .mobile-frame .mr-stats .stat.muted b { color: var(--text-3); font-weight: 500; }
+  .mobile-frame .mr-stats .more {
+    margin-left: auto; color: var(--text-3);
+    width: 24px; height: 24px;
+    display: grid; place-items: center;
+    border-radius: 5px;
+  }
+
+  /* Tweaks */
+  .tweaks {
+    position: fixed; bottom: 16px; right: 16px;
+    width: 264px;
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.04);
+    z-index: 80; overflow: hidden;
+  }
+  .tweaks .h {
+    padding: 10px 12px; border-bottom: 1px solid var(--border-1);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600;
+  }
+  .tweaks .h .grow { flex: 1; }
+  .tweaks .body { padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .tweaks .lbl { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 500; }
+  .tweaks .opts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tweaks .opt {
+    padding: 5px 9px; border-radius: 5px;
+    border: 1px solid var(--border-2); background: var(--surface);
+    font-size: 11.5px; color: var(--text-2); cursor: pointer;
+  }
+  .tweaks .opt:hover { border-color: var(--border-3); color: var(--text-1); }
+  .tweaks .opt.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-events" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-templates" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 6.5h10M6.5 6.5V13" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-reports" viewBox="0 0 16 16"><path d="M3 13V6M7 13V3.5M11 13V8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 13.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-members" viewBox="0 0 16 16"><circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 9.6c1.6 0 3 .9 3.6 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-bell" viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 1 1 8 0V11l1 1.5H3L4 11Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10 10 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 6.4a1.6 1.6 0 1 1 2.4 1.4c-.5.3-.8.6-.8 1.2v.4M8 11.4h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-chev-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-dots" viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="ic-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="ic-sort" viewBox="0 0 16 16"><path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="ic-edit" viewBox="0 0 16 16"><path d="m3 13 1-3.5L11 3l2.5 2.5L6.5 12 3 13Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="9" height="9" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2H3.5A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="ic-archive" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="3" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 6v6.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V6M6.5 9h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-sparkles" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sb">
+    <div class="sb-org">
+      <div class="sb-mark">A</div>
+      <div class="sb-org-name">Attendoor HQ</div>
+      <svg class="sb-org-chev" width="14" height="14"><use href="#ic-chev-down"/></svg>
+    </div>
+    <div class="sb-section" style="margin-top: 6px;">
+      <a class="sb-link active"><svg class="ic"><use href="#ic-events"/></svg><span class="label">Events</span><span class="badge">6</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-templates"/></svg><span class="label">Templates</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-reports"/></svg><span class="label">Reports</span></a>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Recent events</div>
+      <div class="sb-recent">
+        <a class="sb-link"><span class="dot active"></span><span class="label">Mainstage Fest 2026</span></a>
+        <a class="sb-link"><span class="dot upcoming"></span><span class="label">Amsterdam Tech Summit</span></a>
+        <a class="sb-link"><span class="dot upcoming"></span><span class="label">Partner Dinner Rotterdam</span></a>
+        <a class="sb-link"><span class="dot draft"></span><span class="label">Product Launch Night</span></a>
+      </div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Workspace</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-members"/></svg><span class="label">Members</span><span class="badge">12</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-settings"/></svg><span class="label">Settings</span></a>
+    </div>
+    <div class="sb-spacer"></div>
+    <div class="sb-foot">
+      <div class="av">EM</div>
+      <div class="nm">Ellen Maas</div>
+      <button class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs">
+        <span class="crumb">
+          <svg width="13" height="13" style="color:var(--text-3)"><use href="#ic-events"/></svg>
+          Attendoor HQ
+        </span>
+        <svg class="crumb-sep" width="11" height="11"><use href="#ic-chev"/></svg>
+        <span class="crumb active">Events</span>
+      </div>
+      <div class="grow"></div>
+      <button class="icon-btn" title="Help"><svg width="15" height="15"><use href="#ic-help"/></svg></button>
+      <button class="icon-btn" title="Notifications"><svg width="15" height="15"><use href="#ic-bell"/></svg></button>
+    </div>
+
+    <div class="page-head">
+      <div class="titles">
+        <h1>Events</h1>
+        <div class="subtitle">Manage your events, attendees, and event details.</div>
+      </div>
+      <div class="actions">
+        <button class="btn primary with-kbd"><svg class="ic"><use href="#ic-plus"/></svg>Create event<span class="kbd kbd-on-dark">C</span></button>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="tbar">
+      <div class="tb-search">
+        <svg class="ic-l" width="14" height="14"><use href="#ic-search"/></svg>
+        <input id="searchInput" type="text" placeholder="Search events…"/>
+        <span class="ic-r"><span class="kbd">/</span></span>
+      </div>
+      <div class="tb-seg" role="tablist" aria-label="Status">
+        <button class="on" data-status="all">All <span class="ct">6</span></button>
+        <button data-status="draft">Draft <span class="ct">1</span></button>
+        <button data-status="upcoming">Upcoming <span class="ct">3</span></button>
+        <button data-status="active">Active <span class="ct">1</span></button>
+        <button data-status="past">Past <span class="ct">1</span></button>
+        <button data-status="archived">Archived <span class="ct">0</span></button>
+      </div>
+      <div class="tb-grow"></div>
+    </div>
+
+    <!-- VIEWS -->
+    <div class="list-wrap">
+
+      <!-- DEFAULT -->
+      <div data-view="default">
+        <div class="table">
+          <div class="thead grid-cols">
+            <div class="th-sortable">Event <svg class="so" width="10" height="10"><use href="#ic-chev-down"/></svg></div>
+            <div class="th-sortable on">Date <svg class="so" width="10" height="10" style="transform:scaleY(-1)"><use href="#ic-chev-down"/></svg></div>
+            <div class="th-sortable">Location <svg class="so" width="10" height="10"><use href="#ic-chev-down"/></svg></div>
+            <div class="th-sortable">Status <svg class="so" width="10" height="10"><use href="#ic-chev-down"/></svg></div>
+            <div class="th-sortable th-num">Attendees <svg class="so" width="10" height="10"><use href="#ic-chev-down"/></svg></div>
+            <div class="th-sortable">Updated <svg class="so" width="10" height="10"><use href="#ic-chev-down"/></svg></div>
+            <div></div>
+          </div>
+
+          <!-- 1. Mainstage Fest — Active -->
+          <div class="row grid-cols">
+            <div class="ev-cell">
+              <div class="ev-thumb img-mainstage" aria-hidden="true"></div>
+              <div class="ev-text">
+                <div class="ev-name">Mainstage Fest 2026<svg class="row-chev"><use href="#ic-chev"/></svg></div>
+                <div class="ev-sub">Multi-day event</div>
+              </div>
+            </div>
+            <div class="cell-1">Sat, May 9 · 14:00<div class="alt">Ends Sun, May 10 · 02:00</div></div>
+            <div class="cell-1 cell-mute">Floriade Park, Almere</div>
+            <div><span class="status active"><span class="d"></span>Active</span></div>
+            <div class="cell-num">2,400</div>
+            <div class="updated">2 min ago</div>
+            <div class="row-actions"><button class="btn-mini" data-menu aria-label="Row actions"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+
+          <!-- 2. Amsterdam Tech Summit — Upcoming -->
+          <div class="row grid-cols">
+            <div class="ev-cell">
+              <div class="ev-thumb img-summit" aria-hidden="true"></div>
+              <div class="ev-text">
+                <div class="ev-name">Amsterdam Tech Summit<svg class="row-chev"><use href="#ic-chev"/></svg></div>
+                <div class="ev-sub">Single-day event</div>
+              </div>
+            </div>
+            <div class="cell-1">Thu, May 14 · 09:00<div class="alt">Ends 18:00</div></div>
+            <div class="cell-1 cell-mute">RAI Amsterdam</div>
+            <div><span class="status upcoming"><span class="d"></span>Upcoming</span></div>
+            <div class="cell-num">2,400</div>
+            <div class="updated">1 h ago</div>
+            <div class="row-actions"><button class="btn-mini" data-menu aria-label="Row actions"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+
+          <!-- 3. Summer Festival Crew Briefing — Upcoming -->
+          <div class="row grid-cols">
+            <div class="ev-cell">
+              <div class="ev-thumb fb" aria-hidden="true">SF</div>
+              <div class="ev-text">
+                <div class="ev-name">Summer Festival Crew Briefing<svg class="row-chev"><use href="#ic-chev"/></svg></div>
+                <div class="ev-sub">Single-day event</div>
+              </div>
+            </div>
+            <div class="cell-1">Tue, May 19 · 10:00<div class="alt">Ends 13:00</div></div>
+            <div class="cell-1 cell-mute">HQ Studio 4, Utrecht</div>
+            <div><span class="status upcoming"><span class="d"></span>Upcoming</span></div>
+            <div class="cell-num">124</div>
+            <div class="updated">Yesterday</div>
+            <div class="row-actions"><button class="btn-mini" data-menu aria-label="Row actions"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+
+          <!-- 4. Partner Dinner Rotterdam — Upcoming -->
+          <div class="row grid-cols">
+            <div class="ev-cell">
+              <div class="ev-thumb img-dinner" aria-hidden="true"></div>
+              <div class="ev-text">
+                <div class="ev-name">Partner Dinner Rotterdam<svg class="row-chev"><use href="#ic-chev"/></svg></div>
+                <div class="ev-sub">Single-day event</div>
+              </div>
+            </div>
+            <div class="cell-1">Fri, May 22 · 19:30<div class="alt">Ends 23:00</div></div>
+            <div class="cell-1 cell-mute">De Kuip, Rotterdam</div>
+            <div><span class="status upcoming"><span class="d"></span>Upcoming</span></div>
+            <div class="cell-num">60</div>
+            <div class="updated">2 days ago</div>
+            <div class="row-actions"><button class="btn-mini" data-menu aria-label="Row actions"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+
+          <!-- 5. Product Launch Night — Draft -->
+          <div class="row grid-cols">
+            <div class="ev-cell">
+              <div class="ev-thumb fb" aria-hidden="true">PL</div>
+              <div class="ev-text">
+                <div class="ev-name">Product Launch Night<svg class="row-chev"><use href="#ic-chev"/></svg></div>
+                <div class="ev-sub">Draft</div>
+              </div>
+            </div>
+            <div class="cell-1">Wed, Jun 3 · 18:00<div class="alt">Ends 22:00</div></div>
+            <div class="cell-1 cell-mute">Westergas, Amsterdam</div>
+            <div><span class="status draft"><span class="d"></span>Draft</span></div>
+            <div class="cell-num cell-mute">—</div>
+            <div class="updated">3 days ago</div>
+            <div class="row-actions"><button class="btn-mini" data-menu aria-label="Row actions"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+
+          <!-- 6. Brand Refresh Roundtable — Past -->
+          <div class="row grid-cols">
+            <div class="ev-cell">
+              <div class="ev-thumb fb" style="opacity:0.75" aria-hidden="true">BR</div>
+              <div class="ev-text">
+                <div class="ev-name" style="color:var(--text-2)">Brand Refresh Roundtable<svg class="row-chev"><use href="#ic-chev"/></svg></div>
+                <div class="ev-sub">Single-day event</div>
+              </div>
+            </div>
+            <div class="cell-1" style="color:var(--text-2)">Fri, Apr 24 · 13:00<div class="alt">Ends 15:00</div></div>
+            <div class="cell-1 cell-mute">HQ Boardroom, Utrecht</div>
+            <div><span class="status past"><span class="d"></span>Past</span></div>
+            <div class="cell-num">24</div>
+            <div class="updated past">Apr 25</div>
+            <div class="row-actions"><button class="btn-mini" data-menu aria-label="Row actions"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+        </div>
+
+        <div class="pager">
+          <span>Showing <b style="color:var(--text-1)">6</b> of <b style="color:var(--text-1)">6</b> events</span>
+        </div>
+      </div>
+
+      <!-- EMPTY -->
+      <div data-view="empty" hidden>
+        <div class="empty">
+          <div class="glyph"><svg width="24" height="24"><use href="#ic-events"/></svg></div>
+          <h2>No events yet</h2>
+          <p>Create your first event to start managing attendees and event details.</p>
+          <div class="actions">
+            <button class="btn primary"><svg class="ic"><use href="#ic-plus"/></svg>Create event</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NO MATCHES -->
+      <div data-view="filtered" hidden>
+        <div class="empty">
+          <div class="glyph"><svg width="22" height="22"><use href="#ic-search"/></svg></div>
+          <h2>No events found</h2>
+          <p>Try adjusting your search or status filter.</p>
+          <div class="actions">
+            <button class="btn">Clear search</button>
+            <button class="btn">Reset filters</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOADING -->
+      <div data-view="loading" hidden>
+        <div class="table" id="skTable">
+          <div class="thead grid-cols">
+            <div><span class="sk-bar" style="width:50px; height:8px"></span></div>
+            <div><span class="sk-bar" style="width:50px; height:8px"></span></div>
+            <div><span class="sk-bar" style="width:60px; height:8px"></span></div>
+            <div><span class="sk-bar" style="width:40px; height:8px"></span></div>
+            <div><span class="sk-bar" style="width:55px; height:8px"></span></div>
+            <div><span class="sk-bar" style="width:50px; height:8px"></span></div>
+            <div></div>
+          </div>
+          <!-- skeleton rows injected by JS -->
+        </div>
+      </div>
+
+      <!-- TABLET -->
+      <div data-view="tablet" hidden>
+        <div class="variant-banner"><b>Tablet preview</b><span class="grow"></span><span>Updated hidden first; thumbnail, event, date, status and attendees remain.</span></div>
+        <div class="tablet-frame">
+          <div class="thead-t grid-cols-t">
+            <div>Event</div><div>Date</div><div>Status</div><div class="th-num">Attendees</div><div></div>
+          </div>
+          <div class="row-t grid-cols-t">
+            <div class="ev-cell"><div class="ev-thumb img-mainstage"></div><div class="ev-text"><div class="ev-name">Mainstage Fest 2026</div><div class="ev-sub">Multi-day event</div></div></div>
+            <div class="cell-1">Sat, May 9<div class="alt">→ May 10</div></div>
+            <div><span class="status active"><span class="d"></span>Active</span></div>
+            <div class="cell-num">2,400</div>
+            <div class="row-actions"><button class="btn-mini" style="opacity:1"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+          <div class="row-t grid-cols-t">
+            <div class="ev-cell"><div class="ev-thumb img-summit"></div><div class="ev-text"><div class="ev-name">Amsterdam Tech Summit</div><div class="ev-sub">Single-day event</div></div></div>
+            <div class="cell-1">Thu, May 14<div class="alt">09:00–18:00</div></div>
+            <div><span class="status upcoming"><span class="d"></span>Upcoming</span></div>
+            <div class="cell-num">2,400</div>
+            <div class="row-actions"><button class="btn-mini" style="opacity:1"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+          <div class="row-t grid-cols-t">
+            <div class="ev-cell"><div class="ev-thumb fb">SF</div><div class="ev-text"><div class="ev-name">Summer Festival Briefing</div><div class="ev-sub">Single-day event</div></div></div>
+            <div class="cell-1">Tue, May 19<div class="alt">10:00–13:00</div></div>
+            <div><span class="status upcoming"><span class="d"></span>Upcoming</span></div>
+            <div class="cell-num">124</div>
+            <div class="row-actions"><button class="btn-mini" style="opacity:1"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+          <div class="row-t grid-cols-t">
+            <div class="ev-cell"><div class="ev-thumb img-dinner"></div><div class="ev-text"><div class="ev-name">Partner Dinner Rotterdam</div><div class="ev-sub">Single-day event</div></div></div>
+            <div class="cell-1">Fri, May 22<div class="alt">19:30–23:00</div></div>
+            <div><span class="status upcoming"><span class="d"></span>Upcoming</span></div>
+            <div class="cell-num">60</div>
+            <div class="row-actions"><button class="btn-mini" style="opacity:1"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+          <div class="row-t grid-cols-t">
+            <div class="ev-cell"><div class="ev-thumb fb">PL</div><div class="ev-text"><div class="ev-name">Product Launch Night</div><div class="ev-sub">Draft</div></div></div>
+            <div class="cell-1">Wed, Jun 3<div class="alt">18:00–22:00</div></div>
+            <div><span class="status draft"><span class="d"></span>Draft</span></div>
+            <div class="cell-num cell-mute">—</div>
+            <div class="row-actions"><button class="btn-mini" style="opacity:1"><svg width="14" height="14"><use href="#ic-dots"/></svg></button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE -->
+      <div data-view="mobile" hidden>
+        <div class="variant-banner"><b>Mobile preview</b><span class="grow"></span><span>Stacked rows: thumbnail, name, status, date, location, attendees.</span></div>
+        <div class="mobile-frame">
+          <div class="mhead">
+            <h2>Events</h2>
+            <button class="btn primary sm"><svg class="ic"><use href="#ic-plus"/></svg>New</button>
+          </div>
+          <div class="mtools">
+            <div class="msearch"><svg class="ic" width="14" height="14"><use href="#ic-search"/></svg><input placeholder="Search events…"/></div>
+            <div class="scroll-pills">
+              <span class="pill on">All <span class="ct">6</span></span>
+              <span class="pill">Draft <span class="ct">1</span></span>
+              <span class="pill">Upcoming <span class="ct">3</span></span>
+              <span class="pill">Active <span class="ct">1</span></span>
+              <span class="pill">Past <span class="ct">1</span></span>
+              <span class="pill">Archived <span class="ct">0</span></span>
+            </div>
+          </div>
+          <div class="mlist">
+            <div class="mrow">
+              <div class="ev-thumb img-mainstage"></div>
+              <div class="mr-top">
+                <div class="nm">Mainstage Fest 2026</div>
+                <span class="status active"><span class="d"></span>Active</span>
+              </div>
+              <div class="mr-meta"><span>Sat, May 9 · 14:00</span><span class="sep">→</span><span>Sun, May 10 · 02:00</span></div>
+              <div class="mr-meta" style="margin-top:-2px"><span>Floriade Park, Almere</span></div>
+              <div class="mr-stats">
+                <span class="stat">Attendees <b>2,400</b></span>
+                <span class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></span>
+              </div>
+            </div>
+            <div class="mrow">
+              <div class="ev-thumb img-summit"></div>
+              <div class="mr-top">
+                <div class="nm">Amsterdam Tech Summit</div>
+                <span class="status upcoming"><span class="d"></span>Upcoming</span>
+              </div>
+              <div class="mr-meta"><span>Thu, May 14 · 09:00–18:00</span><span class="sep">·</span><span>RAI Amsterdam</span></div>
+              <div class="mr-stats">
+                <span class="stat">Attendees <b>2,400</b></span>
+                <span class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></span>
+              </div>
+            </div>
+            <div class="mrow">
+              <div class="ev-thumb fb">SF</div>
+              <div class="mr-top">
+                <div class="nm">Summer Festival Crew Briefing</div>
+                <span class="status upcoming"><span class="d"></span>Upcoming</span>
+              </div>
+              <div class="mr-meta"><span>Tue, May 19 · 10:00–13:00</span><span class="sep">·</span><span>HQ Studio 4</span></div>
+              <div class="mr-stats">
+                <span class="stat">Attendees <b>124</b></span>
+                <span class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></span>
+              </div>
+            </div>
+            <div class="mrow">
+              <div class="ev-thumb img-dinner"></div>
+              <div class="mr-top">
+                <div class="nm">Partner Dinner Rotterdam</div>
+                <span class="status upcoming"><span class="d"></span>Upcoming</span>
+              </div>
+              <div class="mr-meta"><span>Fri, May 22 · 19:30–23:00</span><span class="sep">·</span><span>De Kuip</span></div>
+              <div class="mr-stats">
+                <span class="stat">Attendees <b>60</b></span>
+                <span class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></span>
+              </div>
+            </div>
+            <div class="mrow">
+              <div class="ev-thumb fb">PL</div>
+              <div class="mr-top">
+                <div class="nm">Product Launch Night</div>
+                <span class="status draft"><span class="d"></span>Draft</span>
+              </div>
+              <div class="mr-meta"><span>Wed, Jun 3 · 18:00–22:00</span><span class="sep">·</span><span>Westergas, Amsterdam</span></div>
+              <div class="mr-stats">
+                <span class="stat muted">Attendees <b>—</b></span>
+                <span class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></span>
+              </div>
+            </div>
+            <div class="mrow">
+              <div class="ev-thumb fb" style="opacity:0.75">BR</div>
+              <div class="mr-top">
+                <div class="nm" style="color:var(--text-2)">Brand Refresh Roundtable</div>
+                <span class="status past"><span class="d"></span>Past</span>
+              </div>
+              <div class="mr-meta"><span>Fri, Apr 24 · 13:00–15:00</span><span class="sep">·</span><span>HQ Boardroom</span></div>
+              <div class="mr-stats">
+                <span class="stat">Attendees <b>24</b></span>
+                <span class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Floating row-actions menu -->
+<div class="menu" id="rowMenu">
+  <div class="mi"><svg class="ic"><use href="#ic-eye"/></svg>Open event<span class="kbd">↵</span></div>
+  <div class="mi"><svg class="ic"><use href="#ic-edit"/></svg>Edit details<span class="kbd">E</span></div>
+  <div class="mi"><svg class="ic"><use href="#ic-copy"/></svg>Duplicate</div>
+  <div class="mi-sep"></div>
+  <div class="mi"><svg class="ic"><use href="#ic-archive"/></svg>Archive</div>
+</div>
+
+<!-- TWEAKS -->
+<div class="tweaks" id="tweaks">
+  <div class="h">
+    <svg width="13" height="13" style="color:var(--text-3)"><use href="#ic-sparkles"/></svg>
+    <span>Page state</span>
+    <span class="grow"></span>
+    <button class="x icon-btn" style="width:22px;height:22px"><svg width="12" height="12"><use href="#ic-x"/></svg></button>
+  </div>
+  <div class="body">
+    <div>
+      <div class="lbl" style="margin-bottom:6px">View</div>
+      <div class="opts" id="stateOpts">
+        <button class="opt on" data-state="default">Default</button>
+        <button class="opt" data-state="empty">Empty</button>
+        <button class="opt" data-state="filtered">No results</button>
+        <button class="opt" data-state="loading">Loading</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl" style="margin-bottom:6px">Responsive</div>
+      <div class="opts" id="respOpts">
+        <button class="opt on" data-state="default">Desktop</button>
+        <button class="opt" data-state="tablet">Tablet</button>
+        <button class="opt" data-state="mobile">Mobile</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Build skeleton rows
+  (function(){
+    const t = document.getElementById('skTable');
+    if (!t) return;
+    const widths = ['62%','78%','55%','72%','60%','85%'];
+    let rows = '';
+    widths.forEach(w => {
+      rows += `
+        <div class="row grid-cols">
+          <div style="display:flex; align-items:center; gap:11px">
+            <span class="sk-bar" style="width:40px; height:40px; border-radius:7px; flex:0 0 40px"></span>
+            <span class="sk-bar" style="width:${w}; height:11px"></span>
+          </div>
+          <div><span class="sk-bar" style="width:80%; height:9px"></span></div>
+          <div><span class="sk-bar" style="width:75%; height:9px"></span></div>
+          <div><span class="sk-bar" style="width:70px; height:18px; border-radius:999px"></span></div>
+          <div style="text-align:right"><span class="sk-bar" style="width:50%; height:9px"></span></div>
+          <div><span class="sk-bar" style="width:60%; height:9px"></span></div>
+          <div></div>
+        </div>`;
+    });
+    t.insertAdjacentHTML('beforeend', rows);
+  })();
+
+  function setView(name) {
+    document.querySelectorAll('[data-view]').forEach(v => v.hidden = (v.dataset.view !== name));
+  }
+  document.querySelectorAll('#stateOpts .opt').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#stateOpts .opt').forEach(x => x.classList.remove('on'));
+      document.querySelectorAll('#respOpts .opt').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      document.querySelector('#respOpts .opt[data-state="default"]').classList.add('on');
+      setView(b.dataset.state);
+    });
+  });
+  document.querySelectorAll('#respOpts .opt').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#respOpts .opt').forEach(x => x.classList.remove('on'));
+      document.querySelectorAll('#stateOpts .opt').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      document.querySelector('#stateOpts .opt[data-state="default"]').classList.add('on');
+      setView(b.dataset.state);
+    });
+  });
+
+  // Status tabs
+  document.querySelectorAll('.tb-seg button').forEach(b => {
+    b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+    });
+  });
+
+  // Row menu
+  document.addEventListener('click', (e) => {
+    const dotsBtn = e.target.closest('.row-actions .btn-mini');
+    const menu = document.getElementById('rowMenu');
+    if (dotsBtn) {
+      e.stopPropagation();
+      const r = dotsBtn.getBoundingClientRect();
+      menu.style.top = (window.scrollY + r.bottom + 4) + 'px';
+      menu.style.left = (window.scrollX + r.right - 180) + 'px';
+      menu.classList.toggle('show');
+      dotsBtn.classList.toggle('open');
+      return;
+    }
+    if (!e.target.closest('.menu')) {
+      menu.classList.remove('show');
+      document.querySelectorAll('.row-actions .btn-mini.open').forEach(b => b.classList.remove('open'));
+    }
+  });
+
+  document.querySelector('#tweaks .x').addEventListener('click', () => {
+    document.getElementById('tweaks').style.display = 'none';
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      document.getElementById('searchInput').focus();
+    }
+  });
+</script>
+
+</body>
+</html>

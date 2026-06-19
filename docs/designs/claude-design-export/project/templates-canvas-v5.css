@@ -1,0 +1,117 @@
+/* ─────────────────────────────────────────────────────────────
+   Attendoor — Event Templates Canvas · v5 "scope clarity" layer
+   Additive on top of templates-canvas-v4.css. No overrides of v4
+   geometry — only the new availability-badge variants, expanded
+   variable-token states, smart-block availability markers, the
+   demoted toolbar Variable button, and small helper-copy styles.
+   Scoped to .att; reuses the existing palette + var tokens.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --render-fg: #8A5400;  --render-bg: #FBF0DD;   /* "Requires rendering" — order/amber family */
+  --na-fg:     #8C8C97;  --na-bg:     #EFEEEC;   /* "Not available for this type" — muted */
+}
+
+/* ═══════════ Availability badge — adds render + na to v4 now/future ═══════════ */
+.tpl4-avail.render { background:var(--render-bg); color:var(--render-fg); border:1px solid rgba(184,110,0,0.22); }
+.tpl4-avail.na     { background:var(--na-bg);     color:var(--na-fg);     border:1px solid rgba(140,140,151,0.26); }
+.tpl4-avail.render svg, .tpl4-avail.na svg { width:10px; height:10px; }
+
+/* per-item badge sitting on the right of an insert row */
+.tpl4-insert .ins-avail { flex:0 0 auto; height:16px; padding:0 6px; font-size:9px; }
+.tpl4-insert .ins-avail svg { width:9px; height:9px; }
+.tpl4-insert .ins-item.disabled .ins-name { color:var(--text-muted); }
+
+/* group head can carry a count + dominant marker */
+.tpl4-insert .ins-ghead .gcount { font-family:var(--font-mono); font-size:9.5px; color:var(--text-quiet); }
+
+/* footer explanation gets a touch more room for the longer copy */
+.tpl4-insert .ins-foot { flex-wrap:wrap; row-gap:6px; }
+.tpl4-insert .ins-foot .note { flex:1 1 100%; }
+
+/* ═══════════ Variable token — expanded states ═══════════ */
+/* future / unresolved — neutral, no destructive colour, subtle dotted underline */
+.tpl4-var.future {
+  background:var(--future-bg); color:var(--future-fg);
+  border:1px solid rgba(108,108,168,0.3); border-bottom-style:dashed;
+}
+.tpl4-var.future .vd { background:var(--future-fg); }
+.tpl4-var.future .vfut { display:inline-flex; align-items:center; }
+.tpl4-var.future .vfut svg { width:10px; height:10px; opacity:0.85; }
+
+/* missing context — neutral grey, dashed, with a small question glyph */
+.tpl4-var.missing {
+  background:var(--na-bg); color:var(--na-fg);
+  border:1px dashed rgba(140,140,151,0.5);
+}
+.tpl4-var.missing .vd { background:var(--na-fg); opacity:0.7; }
+
+/* deleted / unknown — severe: strikethrough + danger, this one IS destructive */
+.tpl4-var.unknown {
+  background:var(--danger-soft); color:var(--danger);
+  border:1px dashed rgba(200,54,45,0.5); text-decoration:line-through;
+}
+.tpl4-var.unknown .vd { display:none; }
+.tpl4-var.unknown svg { width:11px; height:11px; flex:0 0 11px; }
+
+/* token-states gallery layout */
+.tpl5-tokrow { display:grid; grid-template-columns:200px 1fr; gap:14px 22px; align-items:start; }
+.tpl5-tokrow .tk { display:flex; align-items:center; min-height:24px; }
+.tpl5-tokrow .tx { font-size:11.5px; color:var(--text-secondary); line-height:1.5; }
+.tpl5-tokrow .tx b { color:var(--text-primary); font-weight:600; }
+.tpl5-tokrow .tx .key { font-family:var(--font-mono); font-size:10.5px; color:var(--text-quiet); }
+
+/* helper copy line under variable surfaces */
+.tpl5-varhelp { display:flex; align-items:flex-start; gap:8px; padding:9px 11px; margin-top:10px;
+  background:var(--future-bg); border:1px solid rgba(108,108,168,0.22); border-radius:8px;
+  color:var(--future-fg); font-size:11px; line-height:1.5; }
+.tpl5-varhelp svg { flex:0 0 12px; margin-top:1px; }
+
+/* variable picker — append the storage/resolution helper at its foot */
+.tpl4-varpick .vp-foot { padding:9px 12px; border-top:1px solid var(--border-1); background:var(--panel-bg-2);
+  display:flex; align-items:flex-start; gap:7px; font-size:10.5px; color:var(--future-fg); line-height:1.5; flex:0 0 auto; }
+.tpl4-varpick .vp-foot svg { flex:0 0 12px; margin-top:1px; }
+
+/* ═══════════ Smart-block card — availability marker in the head ═══════════ */
+.tpl4-block .blk-avail { margin-left:2px; }
+/* a block whose data only resolves later gets a faint left rail in render/future tone */
+.tpl4-block[data-avail="render"]::before,
+.tpl4-block[data-avail="future"]::before {
+  content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+  background:var(--render-fg); opacity:0.5;
+}
+.tpl4-block[data-avail="future"]::before { background:var(--future-fg); }
+.tpl4-block[data-avail="now"]::before {
+  content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--mvp-fg); opacity:0.45;
+}
+/* configure is muted for not-yet-renderable blocks (still openable to show settings) */
+.tpl4-block[data-avail="render"] .blk-cfgbtn,
+.tpl4-block[data-avail="future"] .blk-cfgbtn { color:var(--text-muted); }
+
+/* availability note inside the block-settings pane (now vs render) */
+.tpl5-availbar { display:flex; align-items:flex-start; gap:9px; padding:10px 12px; border-radius:8px; font-size:11px; line-height:1.5; }
+.tpl5-availbar.now { background:var(--mvp-bg); border:1px solid rgba(21,130,75,0.2); color:var(--mvp-fg); }
+.tpl5-availbar.render { background:var(--render-bg); border:1px solid rgba(184,110,0,0.22); color:var(--render-fg); }
+.tpl5-availbar svg { flex:0 0 13px; margin-top:1px; }
+
+/* ═══════════ Toolbar — demoted Variable (future) ═══════════ */
+.tpl4-var-btn {
+  display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 9px;
+  border-radius:7px; border:1px solid var(--border-2); background:var(--panel-bg);
+  color:var(--text-muted); font-size:12.5px; font-weight:500; white-space:nowrap;
+}
+.tpl4-var-btn:hover { background:var(--hover); }
+.tpl4-var-btn svg.vico { width:14px; height:14px; }
+.tpl4-var-btn .ftag { display:inline-flex; align-items:center; height:15px; padding:0 5px; border-radius:999px;
+  background:var(--future-bg); color:var(--future-fg); font-size:8.5px; font-weight:700; letter-spacing:0.05em;
+  text-transform:uppercase; border:1px solid rgba(108,108,168,0.22); }
+.tpl4-var-btn.on { background:var(--future-bg); border-color:rgba(108,108,168,0.34); color:var(--future-fg); }
+
+/* identity-row saved-state, demoted to a quiet subtitle (de-duplicated from topbar) */
+.tpl3-idhead .state-strip .tpl5-quiet { font-size:12px; color:var(--text-quiet); }
+.tpl3-idhead .state-strip .tpl5-quiet .d { width:5px; height:5px; border-radius:50%; background:currentColor; display:inline-block; margin-right:5px; vertical-align:middle; opacity:0.6; }
+
+/* scope artboard — badge legend strip */
+.tpl5-badgelegend { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin-top:4px; }
+.tpl5-badgelegend .bl { display:flex; align-items:flex-start; gap:9px; }
+.tpl5-badgelegend .bl .body .t { font-size:12px; font-weight:600; margin-bottom:1px; }
+.tpl5-badgelegend .bl .body .d { font-size:11px; color:var(--text-secondary); line-height:1.45; }

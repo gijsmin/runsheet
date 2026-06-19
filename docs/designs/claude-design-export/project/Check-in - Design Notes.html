@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check-in — Design Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f0eee9; --paper:#fff; --ink:#1C1C1D; --sec:#5E5E5E; --muted:#8A8A8A; --quiet:#B0B0B0;
+    --b1:rgba(0,0,0,0.06); --b2:rgba(0,0,0,0.10); --accent:#5E6AD2; --accent-soft:#EBECFB; --accent-fg:#4348A8;
+    --warn:#B05E11; --warn-bg:#FBF2E4; --ok:#15824B; --ok-bg:#E7F2EC; --deny:#C8362D; --deny-bg:#FBECEA;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--bg);}
+  body{font-family:'Inter',-apple-system,system-ui,sans-serif;color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01';padding:48px 24px 96px;}
+  .wrap{max-width:760px;margin:0 auto;}
+  .eyebrow{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-fg);background:var(--accent-soft);display:inline-block;padding:4px 10px;border-radius:999px;margin-bottom:18px;}
+  h1{font-size:30px;font-weight:600;letter-spacing:-0.02em;margin:0 0 8px;}
+  .lead{font-size:15px;color:var(--sec);margin:0 0 12px;max-width:640px;}
+  .opena{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#fff;background:var(--accent);border:1px solid var(--accent);padding:8px 14px;border-radius:8px;text-decoration:none;margin-bottom:36px;}
+  .opena:hover{background:#4F5BC4;}
+  section{background:var(--paper);border:1px solid var(--b1);border-radius:14px;padding:24px 26px;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,20,30,0.03);}
+  h2{font-size:17px;font-weight:600;letter-spacing:-0.01em;margin:0 0 4px;display:flex;align-items:baseline;gap:10px;}
+  h2 .n{font-family:var(--mono);font-size:12px;color:var(--accent-fg);font-weight:600;}
+  section > p{font-size:13.5px;color:var(--sec);margin:8px 0 0;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+  .card{border:1px solid var(--b1);border-radius:10px;padding:13px 15px;background:#FCFCFD;}
+  .card .t{font-size:12.5px;font-weight:600;margin-bottom:3px;}
+  .card .d{font-size:12.5px;color:var(--sec);}
+  .card.accent{background:var(--accent-soft);border-color:transparent;}
+  .card.accent .t{color:var(--accent-fg);}
+  .pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:5px;background:#F4F4F6;color:var(--sec);}
+  .pill.req{background:var(--warn-bg);color:var(--warn);}
+  .pill.block{background:var(--deny-bg);color:var(--deny);}
+  ul{margin:12px 0 0;padding-left:18px;}
+  li{font-size:13.5px;color:var(--sec);margin:6px 0;}
+  li b{color:var(--ink);font-weight:600;}
+  .rule{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--b1);}
+  .rule:first-of-type{border-top:0;}
+  .rule .lab{flex:0 0 150px;font-size:12.5px;font-weight:600;}
+  .rule .val{font-size:12.5px;color:var(--sec);}
+  .foot{font-size:11.5px;color:var(--quiet);text-align:center;margin-top:32px;font-family:var(--mono);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="eyebrow">Runsheet · Check-in</span>
+  <h1>Check-in — design notes</h1>
+  <p class="lead">How the operational model works and why the layout is shaped the way it is. The page is built for one job: find the right person, verify scope, issue items, check them in — fast, with a low error rate. Deeper editing lives on the attendee detail page.</p>
+  <a class="opena" href="Check-in v1.html">Open the prototype →</a>
+
+  <section>
+    <h2><span class="n">01</span> Active check-in date vs attending dates</h2>
+    <p>These are two different things, and conflating them causes errors at the door.</p>
+    <div class="two">
+      <div class="card accent">
+        <div class="t">Active check-in date</div>
+        <div class="d">A single-select operational context. Staff work one date at a time. Changing it re-scopes the whole screen — list, stats, item validity and the primary action.</div>
+      </div>
+      <div class="card">
+        <div class="t">Attendee attending dates</div>
+        <div class="d">A property of the attendee — can be multiple days. Set on the attendee detail page, shown here read-only in the day strip and info block.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span> Single-date vs multi-date</h2>
+    <ul>
+      <li><b>Single-date events</b> drop the date selector and the scope filter entirely. Items show without date complexity. Less chrome, simpler decisions.</li>
+      <li><b>Multi-date events</b> show the active-date selector (Build-up · Show days · Build-off), a scope filter, and per-item date validity.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span> All attendees visible by default</h2>
+    <p>The list shows <b>everyone</b> by default. Attendees not attending the active date are <b>muted and labelled</b> (“Not attending Show Day 2”) rather than hidden — staff can still find anyone. A compact <span class="pill">Showing</span> filter narrows the view — <b>Everyone</b>, <b>Attending Show Day 2</b>, or <b>Not attending Show Day 2</b> — using the active date's name. The internal “scope” language is deliberately avoided in the UI; staff think in terms of who's attending.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span> The right panel is operational, not admin</h2>
+    <p>It answers four questions in order: is this the right person, are they allowed/in scope, what do I issue, can I check them in. The hierarchy follows that scan path:</p>
+    <ul>
+      <li>Identity + a one-line <b>summary</b> (state · issued · notes · related) → <b>warnings/blockers</b> → <b>items to issue</b> → attendee info → related → notes.</li>
+      <li>The primary <b>check-in action is sticky</b> at the bottom of the panel (mirroring mobile) so it stays reachable after reviewing items — content scrolls above it, the action never moves.</li>
+      <li>Full attendee fields are not editable here. A <b>Show more</b> reveals secondary fields; <b>Open attendee detail</b> links out for real admin work.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="n">05</span> Warnings allow, blockers prevent</h2>
+    <p>Two distinct concepts drive the action area:</p>
+    <div class="rule"><span class="lab">Warning</span><span class="val">Check-in is <b>allowed</b> with a notice — e.g. <b>pending approval</b> or a related attendee not yet in. The status is shown and recorded; the action stays available.</span></div>
+    <div class="rule"><span class="lab">Blocker</span><span class="val">Normal check-in is <b>prevented</b> — <b>declined accreditation</b> or <b>not attending the active date</b>. Out-of-scope offers a secondary <b>override</b> (logged); declined cannot proceed.</span></div>
+    <div class="rule"><span class="lab">Items</span><span class="val">Issuing is independent of check-in. A <b>revoked</b> or <b>pending</b> item can't be issued, but never blocks check-in on its own. Items can be handed over now or at the door.</span></div>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span> Item visibility rules</h2>
+    <ul>
+      <li><b>Event-level</b> items are valid on every date and always shown.</li>
+      <li><b>Date-specific</b> items show only when their date matches the active date; items for other dates collapse to a “N items for other dates” line so they aren’t mistakenly issued or double-counted.</li>
+      <li>Progress reads as <b>1 of 2 issued</b>; quantity items get a stepper and an <b>Issue N</b> action; “Issue all available” is a shortcut, secondary to the check-in action.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="n">07</span> Compact support surfaces</h2>
+    <div class="two">
+      <div class="card">
+        <div class="t">Notes</div>
+        <div class="d">A feed of team comments (author · time), not a single remark field. Below items; alerts highlight, ordinary notes stay quiet. Staff can add a note or quick-edit one inline — full management lives in attendee detail.</div>
+      </div>
+      <div class="card">
+        <div class="t">Recent activity</div>
+        <div class="d">A collapsible strip at the foot of the left pane. Shows the last check-ins, issues, undos and overrides — confidence after scanning, and a fast path to undo.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">08</span> Mobile</h2>
+    <ul>
+      <li>List is the first view; selecting opens a full-screen detail. The active-date selector and search stay pinned above the scrolling list.</li>
+      <li>Detail order: header → warning/scope → items → remarks → info, with a <b>sticky bottom check-in action</b>. Item controls are thumb-sized.</li>
+    </ul>
+  </section>
+
+  <div class="foot">Runsheet · Check-in · design notes</div>
+</div>
+</body>
+</html>

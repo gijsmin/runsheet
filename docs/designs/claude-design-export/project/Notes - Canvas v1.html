@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Attendee Notes / Remarks · Design Canvas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="attendees-canvas.css">
+<link rel="stylesheet" href="notes-canvas.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="attendees-canvas-components.jsx"></script>
+<script type="text/babel" src="attendees-canvas-frames-product.jsx"></script>
+<script type="text/babel" src="notes-canvas-components.jsx"></script>
+<script type="text/babel" src="notes-canvas-frames.jsx"></script>
+<script type="text/babel" src="notes-canvas-anatomy.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Overview */}
+    <DCSection id="overview" title="Notes / Remarks"
+      subtitle="An internal-only notes tab on the attendee detail view. Privacy model, permission matrix and the design principles behind it.">
+      <DCArtboard id="cover" label="Overview · model + permissions + principles" width={1180} height={920}>
+        <FrameNotesCover/>
+      </DCArtboard>
+      <DCPostIt top={40} left={1040} rotate={2}>
+        Built only from existing Attendoor parts. The single new idea is a calm “Internal only” lock — never a status colour.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · The new tab in context */}
+    <DCSection id="incontext" title="Attendee detail · the new tab"
+      subtitle="The full split workspace with “Notes / Remarks” selected. Attached to one attendee, with the internal-only signal on the tab and the section header.">
+      <DCArtboard id="hero" label="Desktop · split workspace · Notes / Remarks tab active" width={1440} height={900}>
+        <FrameNotesHero/>
+      </DCArtboard>
+      <DCPostIt top={120} left={1300} rotate={-1.5}>
+        Notes live alongside the pending-review workflow — the decision bar stays put; notes are just another tab on the same attendee.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 3 · Tab states */}
+    <DCSection id="states" title="Notes / Remarks · tab states"
+      subtitle="Editable, empty, read-only and edit-in-progress — each as the detail panel an employee actually sees.">
+      <DCArtboard id="s-editable" label="Editable · list + composer · notes:edit" width={580} height={800}>
+        <FrameNotesEditable/>
+      </DCArtboard>
+      <DCArtboard id="s-empty" label="Empty · first-note CTA · notes:edit" width={580} height={620}>
+        <FrameNotesEmpty/>
+      </DCArtboard>
+      <DCArtboard id="s-readonly" label="Read-only · controls removed · notes:read" width={580} height={640}>
+        <FrameNotesReadOnly/>
+      </DCArtboard>
+      <DCArtboard id="s-editing" label="Edit in progress · inline Save / Cancel" width={580} height={820}>
+        <FrameNotesEditing/>
+      </DCArtboard>
+      <DCPostIt top={40} left={2420} rotate={1.5}>
+        Read-only is its own intentional state — composer swapped for a notice, per-note menus gone. Not greyed-out buttons.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 4 · Scale */}
+    <DCSection id="scale" title="Longer remarks &amp; many notes"
+      subtitle="Truncation with “show more” for long notes; cards stack newest-first. No CRM timeline — just a calm, readable list.">
+      <DCArtboard id="l-scale" label="Long note clamped + 3 more · 4 total" width={580} height={1000}>
+        <FrameNotesScale/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 6 · Anatomy + spec */}
+    <DCSection id="anatomy" title="Anatomy &amp; component spec"
+      subtitle="Every new part in isolation, plus Storybook notes for the components to build.">
+      <DCArtboard id="anatomy" label="Anatomy · signals, NoteCard, composer, permission states, spec" width={1320} height={1860}>
+        <FrameNotesAnatomy/>
+      </DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

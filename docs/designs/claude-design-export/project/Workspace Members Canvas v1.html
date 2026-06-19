@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Workspace Members · Canvas v1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="items-canvas.css">
+<link rel="stylesheet" href="members-canvas.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="members-canvas-components.jsx"></script>
+<script type="text/babel" src="members-canvas-components-detail.jsx"></script>
+<script type="text/babel" src="members-canvas-frames-product.jsx"></script>
+<script type="text/babel" src="members-canvas-frames-gallery.jsx"></script>
+<script type="text/babel" src="members-canvas-frames-states.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Product screens */}
+    <DCSection id="product" title="Workspace Members · product screens"
+      subtitle="Members rebuilt as a full-width Workspace collection. List = one WorkspaceMain pane; selecting a member or inviting adds a WorkspaceSide sibling pane (never a drawer overlay).">
+      <DCArtboard id="a01" label="A01 · Desktop · Members list" width={1440} height={900}>
+        <FrameA01_DesktopList/>
+      </DCArtboard>
+      <DCArtboard id="a02" label="A02 · Desktop · Member selected (Viewer User)" width={1440} height={900}>
+        <FrameA02_MemberSelected/>
+      </DCArtboard>
+      <DCArtboard id="a03" label="A03 · Desktop · Invite member" width={1440} height={900}>
+        <FrameA03_InviteMember/>
+      </DCArtboard>
+      <DCArtboard id="a04" label="A04 · Desktop · Empty / no results" width={1440} height={900}>
+        <FrameA04_Empty/>
+      </DCArtboard>
+      <DCArtboard id="a05" label="A05 · Desktop · Pending invite selected" width={1440} height={900}>
+        <FrameA05_PendingSelected/>
+      </DCArtboard>
+      <DCPostIt top={48} left={1480} rotate={1.5} width={210}>
+        The pane itself is the surface. Main pane is full-width for the collection; the detail / invite pane is a capped sibling at minmax(440, 560) — no centered wrapper, no overlay, no nested card.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · Responsive */}
+    <DCSection id="responsive" title="Responsive screens"
+      subtitle="Tablet collapses the sidebar but keeps one pane; mobile renders exactly one pane at a time — list, detail or invite — each full-screen with a back action and sticky footer.">
+      <DCArtboard id="b01" label="B01 · Tablet · Members list" width={834} height={1112}>
+        <FrameB01_TabletList/>
+      </DCArtboard>
+      <DCArtboard id="b02" label="B02 · Tablet · Member detail" width={834} height={1112}>
+        <FrameB02_TabletDetail/>
+      </DCArtboard>
+      <DCArtboard id="b03" label="B03 · Mobile · Members list" width={390} height={844}>
+        <FrameB03_MobileList/>
+      </DCArtboard>
+      <DCArtboard id="b04" label="B04 · Mobile · Member detail" width={390} height={844}>
+        <FrameB04_MobileDetail/>
+      </DCArtboard>
+      <DCArtboard id="b05" label="B05 · Mobile · Invite member" width={390} height={844}>
+        <FrameB05_MobileInvite/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 3 · Component gallery */}
+    <DCSection id="gallery" title="Component gallery"
+      subtitle="Storybook-ready Members-specific components — purpose, variants, responsive / interaction / accessibility notes, and live examples. Generic Workspace shell components are omitted.">
+      <DCArtboard id="c01" label="C01 · MembersView"          width={1640} height={1160}><FrameC01_MembersView/></DCArtboard>
+      <DCArtboard id="c02" label="C02 · MembersToolbar"       width={940}  height={1220}><FrameC02_MembersToolbar/></DCArtboard>
+      <DCArtboard id="c03" label="C03 · MemberRow"            width={1040} height={1440}><FrameC03_MemberRow/></DCArtboard>
+      <DCArtboard id="c04" label="C04 · MemberRoleBadge"      width={1120} height={380}><FrameC04_RoleBadge/></DCArtboard>
+      <DCArtboard id="c05" label="C05 · MemberStatusBadge"    width={740}  height={380}><FrameC05_StatusBadge/></DCArtboard>
+      <DCArtboard id="c06" label="C06 · EventAccessSummary"   width={1180} height={420}><FrameC06_AccessSummary/></DCArtboard>
+      <DCArtboard id="c07" label="C07 · MemberDetailPanel"    width={1700} height={1400}><FrameC07_DetailPanel/></DCArtboard>
+      <DCArtboard id="c08" label="C08 · MemberDetailHeader"   width={620}  height={1020}><FrameC08_DetailHeader/></DCArtboard>
+      <DCArtboard id="c09" label="C09 · MemberDetailTabs"     width={520}  height={740}><FrameC09_DetailTabs/></DCArtboard>
+      <DCArtboard id="c10" label="C10 · WorkspaceRoleSection" width={640}  height={1200}><FrameC10_RoleSection/></DCArtboard>
+      <DCArtboard id="c11" label="C11 · EventAccessSection"   width={1560} height={960}><FrameC11_AccessSection/></DCArtboard>
+      <DCArtboard id="c12" label="C12 · InviteMemberPanel"    width={2060} height={960}><FrameC12_InvitePanel/></DCArtboard>
+      <DCArtboard id="c13" label="C13 · MemberActionBar"      width={620}  height={1340}><FrameC13_ActionBar/></DCArtboard>
+      <DCArtboard id="c14" label="C14 · MembersEmptyState"    width={1180} height={700}><FrameC14_EmptyState/></DCArtboard>
+      <DCArtboard id="c15" label="C15 · MembersSkeletonState" width={1340} height={1120}><FrameC15_Skeleton/></DCArtboard>
+    </DCSection>
+
+    {/* 4 · Interaction states */}
+    <DCSection id="interaction" title="Interaction states"
+      subtitle="Hover, selection, focus, filter popovers, in-detail dropdowns, grant flow, remove confirmation, invite validation, pending actions, and the mobile filter sheet.">
+      <DCArtboard id="d01" label="D01 · Members interaction states" width={1560} height={1760}>
+        <FrameD01_Interaction/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 5 · Design notes */}
+    <DCSection id="notes" title="Design tokens &amp; notes"
+      subtitle="The layout contract, tokens, represented states, and Storybook data hooks.">
+      <DCArtboard id="notes-impl" label="Implementation notes" width={1120} height={1320}>
+        <FrameNotes_Implementation/>
+      </DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

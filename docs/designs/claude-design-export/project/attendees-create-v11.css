@@ -1,0 +1,122 @@
+/* ─────────────────────────────────────────────────────────────
+   Attendoor — Create attendee v11
+   Lighter, compact "Initial items": summary rows by default with
+   one in-place edit state. No always-open add editor.
+   Extends canvas + create + v10 tokens. Reuses .date-bar, .qstep,
+   .sec-help, .ai-ic, .scope-tag, .add-card from earlier sheets.
+   ───────────────────────────────────────────────────────────── */
+
+/* ───────── Item list + lighter group labels ───────── */
+.ii-list { display: flex; flex-direction: column; gap: 6px; }
+.ii-grp-lbl {
+  display: flex; align-items: baseline; gap: 7px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--text-quiet);
+  margin: 8px 2px 1px;
+}
+.ii-grp-lbl:first-child { margin-top: 0; }
+.ii-grp-lbl .ct { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--text-quiet); font-weight: 500; }
+
+/* ───────── Compact summary row ───────── */
+.ii-row {
+  display: grid; grid-template-columns: 28px minmax(0,1fr) auto auto;
+  gap: 11px; align-items: center;
+  padding: 9px 11px; border: 1px solid var(--border-2);
+  border-radius: 10px; background: var(--panel-bg); position: relative;
+  transition: border-color .1s, background .1s;
+}
+.ii-row:hover { border-color: var(--border-3); }
+.ii-main { min-width: 0; }
+.ii-nm { font-size: 12.5px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ii-sum {
+  font-size: 11px; color: var(--text-muted); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.ii-sum .x { color: var(--text-quiet); padding: 0 5px; }
+.ii-sum .qn { color: var(--text-secondary); font-weight: 600; }
+
+.ii-edit-btn {
+  font-size: 11.5px; font-weight: 500; color: var(--text-secondary);
+  padding: 4px 11px; border: 1px solid var(--border-2); border-radius: 7px;
+  background: var(--panel-bg); cursor: pointer; white-space: nowrap;
+}
+.ii-edit-btn:hover { background: var(--hover); border-color: var(--border-3); color: var(--text-primary); }
+.ii-row .more { color: var(--text-muted); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; cursor: pointer; }
+.ii-row .more:hover { background: var(--hover); color: var(--text-primary); }
+
+/* ───────── In-place edit (replaces the row, visibly attached) ───────── */
+.ii-row.editing {
+  display: block; padding: 0; background: var(--panel-bg);
+  border-color: rgba(94,106,210,0.45); box-shadow: var(--focus-ring); overflow: hidden;
+}
+.ii-edit-head {
+  display: grid; grid-template-columns: 28px minmax(0,1fr) auto;
+  gap: 11px; align-items: center; padding: 10px 11px;
+  border-bottom: 1px solid var(--border-1); background: var(--panel-bg-2);
+}
+.ii-edit-head .eh-nm { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.ii-edit-head .eh-sub { font-size: 10.5px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px; }
+.ii-edit-head .eh-cat { font-size: 11px; color: var(--text-quiet); font-weight: 500; }
+
+.ii-edit-body { padding: 2px 11px; }
+.ii-qrow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 8px 0; }
+.ii-qrow + .ii-qrow { border-top: 1px solid var(--border-1); }
+.ii-qdate { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; min-width: 0; }
+.ii-qdate .dot { width: 5px; height: 5px; border-radius: 50%; background: #00B86C; align-self: center; flex: 0 0 5px; }
+.ii-qdate .dw { font-weight: 500; color: var(--text-primary); }
+.ii-qdate .dd { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.ii-gqrow { display: flex; align-items: center; gap: 11px; padding: 11px; }
+.ii-gqrow .lab { font-size: 12px; color: var(--text-secondary); }
+
+.ii-edit-foot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-top: 1px solid var(--border-1); background: var(--panel-bg-2);
+}
+.ii-edit-foot .grow { flex: 1; }
+
+/* ───────── Collapsed add row ───────── */
+.ii-add-row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 9px 12px; margin-top: 8px;
+  border: 1px dashed var(--border-3); border-radius: 10px;
+  background: var(--panel-bg); color: var(--text-secondary);
+  font-size: 12px; font-weight: 500; cursor: pointer; text-align: left;
+  transition: border-color .1s, color .1s, background .1s;
+}
+.ii-add-row:hover { border-color: rgba(94,106,210,0.5); color: var(--accent-soft-fg); background: var(--accent-soft); }
+.ii-add-row .pl { font-size: 15px; line-height: 1; color: var(--text-quiet); }
+.ii-add-row:hover .pl { color: var(--accent-soft-fg); }
+
+/* ───────── Staged summary under list ───────── */
+.ii-sumline {
+  margin-top: 11px; font-size: 11px; color: var(--text-quiet);
+  font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 7px;
+}
+.ii-sumline b { color: var(--text-secondary); font-weight: 600; }
+.ii-sumline .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-quiet); }
+
+/* ───────── Footer staged summary ───────── */
+.actbar .staged-sum { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.actbar .staged-sum b { color: var(--text-secondary); font-weight: 600; }
+
+/* ─────────────────────────────────────────────────────────────
+   Tinted canvas — scoped to the create pane only.
+   The panel surface, header and footer go #FAFAFB so that inputs,
+   chips, steppers and cards (all #FFFFFF) lift off the background.
+   Queue panel and detail page keep the global white surface.
+   ───────────────────────────────────────────────────────────── */
+.panel:has(.create-body) { background: #FAFAFB; }
+.panel:has(.create-body) .dp-head,
+.panel:has(.create-body) .actbar { background: #FAFAFB; }
+
+/* Containers that were #FAFAFB now flip to white so they still pop
+   against the tinted surface. */
+.panel:has(.create-body) .add-card,
+.panel:has(.create-body) .note-collapsed { background: #FFFFFF; }
+.panel:has(.create-body) .ii-row.editing .ii-edit-head,
+.panel:has(.create-body) .ii-row.editing .ii-edit-foot { background: #FFFFFF; }
+
+/* Keep the disabled / off assign-row subtly recessed against white. */
+.panel:has(.create-body) .assign-row.off { background: #FAFAFB; }

@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — New attendee · Mainstage Fest 2026 (v8)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Attendoor — Create attendee (dedicated full page) v3
+   Same dedicated page + Draft summary as v2, but Initial items
+   is now a quantity MATRIX: rows are items (grouped by type),
+   columns are General + the selected attendee dates. Quantities
+   are entered directly in cells; unavailable item/date combos are
+   dashed out. Attending dates stays a separate control and drives
+   which date columns appear.
+   ============================================================ */
+:root{
+  --sb-bg:#ECECEE; --sb-hover:#E3E3E5; --sb-active:#DCDCDF; --app-bg:#ECECEE;
+  --bg:#FAFAFB; --surface:#FFFFFF; --surface-2:#FAFAFB; --surface-3:#F6F6F7; --hover:#F4F4F6;
+  --panel-bg:#FBFBFC; --panel-border:rgba(0,0,0,0.07); --panel-radius:12px;
+  --panel-shadow:0 1px 2px rgba(20,20,30,0.04), 0 4px 16px rgba(20,20,30,0.04);
+  --text-1:#1C1C1D; --text-2:#5E5E5E; --text-3:#8A8A8A; --text-4:#B2B2B2;
+  --border-1:rgba(0,0,0,0.05); --border-2:rgba(0,0,0,0.075); --border-3:rgba(0,0,0,0.12);
+  --accent:#5E6AD2; --accent-hover:#4F5BC4; --accent-soft:#EDEEFB; --accent-soft-fg:#4348A8;
+  --focus-ring:0 0 0 3px var(--accent-soft);
+  --s-yellow:#F2C94C; --s-green:#00B86C; --s-red:#EB5757; --s-green-d:#0F6E40;
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --radius-sm:4px; --radius-md:6px; --radius-lg:8px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;background:var(--app-bg);}
+body{
+  font-family:var(--font-sans); font-size:13px; line-height:1.45; letter-spacing:-0.005em;
+  color:var(--text-1); font-feature-settings:'cv11','ss01','ss03'; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer;}
+a{color:inherit; text-decoration:none;}
+h1,h2,h3{margin:0; font-weight:inherit;}
+input,textarea{font:inherit;}
+::selection{background:var(--accent-soft);}
+svg{display:block;}
+
+/* APP SHELL */
+.app{display:grid; grid-template-columns:236px 1fr; height:100vh; background:var(--app-bg);}
+
+/* SIDEBAR */
+.sb{background:var(--app-bg); display:flex; flex-direction:column; padding:8px 8px 0; user-select:none; min-height:0; z-index:60;}
+.sb-event{display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:var(--radius-md); cursor:pointer;}
+.sb-event:hover{background:var(--sb-hover);}
+.ws-mark{width:22px; height:22px; border-radius:5px; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:600; font-size:12px;}
+.sb-event-name{flex:1; font-weight:500; font-size:13px; color:var(--text-1);}
+.sb-event-chev{color:var(--text-3);}
+.sb-section{margin-top:10px;}
+.sb-section-h{display:flex; align-items:center; gap:6px; color:var(--text-3); font-size:11.5px; font-weight:500; padding:4px 8px; cursor:pointer;}
+.sb-section-h .caret{color:var(--text-4); font-size:9px; line-height:1;}
+.sb-link{display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:var(--radius-md); font-size:13px; color:var(--text-1); cursor:pointer; line-height:1.45;}
+.sb-link:hover{background:var(--sb-hover);}
+.sb-link.active{background:var(--sb-active); font-weight:500;}
+.sb-link .ic{width:14px; height:14px; color:var(--text-2); flex:0 0 14px;}
+.sb-link.active .ic{color:var(--text-1);}
+.sb-link .label{flex:1;}
+.sb-link .badge{color:var(--text-3); font-size:11px; font-variant-numeric:tabular-nums;}
+.sb-link .chev{color:var(--text-3); transition:transform .12s;}
+.sb-link.muted-top{color:var(--text-3);} .sb-link.muted-top .ic{color:var(--text-3);}
+.sb-link.muted-top:hover{color:var(--text-2);} .sb-link.muted-top:hover .ic{color:var(--text-2);}
+.sb-sublist{margin:2px 0 4px 14px; padding-left:12px; position:relative;}
+.sb-sublist::before{content:""; position:absolute; left:0; top:4px; bottom:4px; width:1px; background:var(--border-3);}
+.sb-sublist .sb-link{padding:4px 8px; font-size:13px;}
+.sb-spacer{flex:1;}
+.sb-foot{border-top:1px solid var(--border-2); padding:8px 12px; margin:0 -8px; display:flex; align-items:center; gap:8px;}
+.sb-foot .av{width:22px; height:22px; border-radius:50%; background:#F4D9B0; color:#8A5A12; display:grid; place-items:center; font-size:11px; font-weight:600;}
+.sb-foot .nm{flex:1; font-size:13px;}
+.sb-foot .more{color:var(--text-3); padding:2px 6px; border-radius:4px;}
+.sb-foot .more:hover{background:var(--sb-hover); color:var(--text-1);}
+.sb-scrim{display:none;}
+
+/* MAIN + PANEL */
+.main{padding:12px 12px 12px 0; display:flex; flex-direction:column; min-width:0; min-height:0;}
+.panel{flex:1 1 auto; min-height:0; min-width:0; display:flex; flex-direction:column; background:var(--panel-bg); border:1px solid var(--panel-border); border-radius:var(--panel-radius); box-shadow:var(--panel-shadow); overflow:hidden;}
+
+/* Context bar */
+.ctxbar{flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:8px 16px; border-bottom:1px solid var(--border-1); background:var(--surface-2);}
+.menu-btn{display:none; width:30px; height:30px; place-items:center; border-radius:6px; color:var(--text-2);}
+.menu-btn:hover{background:var(--hover); color:var(--text-1);}
+.back-pill{display:inline-flex; align-items:center; gap:8px; height:28px; padding:0 12px 0 9px; border:1px solid var(--border-2); border-radius:999px; background:var(--surface); color:var(--text-1); font-size:12px; font-weight:500; white-space:nowrap; transition:background .1s, border-color .1s;}
+.back-pill:hover{background:var(--hover); border-color:var(--border-3);}
+.back-pill .ic{color:var(--text-3);}
+.ctxbar .grow{flex:1;}
+.ctx-hint{font-size:11.5px; color:var(--text-3); display:inline-flex; align-items:center; gap:6px; white-space:nowrap;}
+.ctx-hint .ic{color:var(--text-4);}
+
+/* Buttons */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 11px; border-radius:6px; border:1px solid var(--border-2); background:var(--surface); font-size:12.5px; font-weight:500; color:var(--text-1); line-height:1.3; transition:background .1s, border-color .1s; white-space:nowrap;}
+.btn:hover{background:var(--hover); border-color:var(--border-3);}
+.btn .ic{color:var(--text-3); display:inline-flex;}
+.btn:hover .ic{color:var(--text-2);}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+.btn.primary .ic{color:rgba(255,255,255,0.85);}
+.btn.primary:hover{background:var(--accent-hover); border-color:var(--accent-hover);}
+.btn.primary:hover .ic{color:#fff;}
+.btn.primary.disabled,.btn.primary:disabled{background:var(--accent); border-color:var(--accent); opacity:0.45; cursor:not-allowed;}
+.btn.ghost{border-color:transparent; background:transparent; color:var(--text-2);}
+.btn.ghost:hover{background:var(--hover); color:var(--text-1);}
+.btn.sm{padding:5px 9px; font-size:12px;}
+
+/* page scroll */
+.create-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; background:var(--bg);}
+.create-pad{max-width:1120px; margin:0 auto; padding:24px 36px 96px;}
+
+/* ---------- CREATE HEADER ---------- */
+.chead{display:flex; align-items:flex-start; gap:14px;}
+.chead-av{width:30px; height:30px; border-radius:7px; display:grid; place-items:center; flex:0 0 30px; margin-top:2px; background:var(--accent-soft); color:var(--accent-soft-fg); border:1px solid rgba(94,106,210,0.18);}
+.chead-main{min-width:0; flex:1 1 auto;}
+.chead-line{display:flex; align-items:center; gap:10px; flex-wrap:wrap; row-gap:7px;}
+.chead-title{font-size:19px; font-weight:600; letter-spacing:-0.02em; color:var(--text-1); line-height:1.15;}
+.draft-pill{display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 10px 0 8px; border-radius:999px; font-size:11.5px; font-weight:500; background:rgba(242,201,76,0.15); color:#8A6A1A; border:1px solid rgba(242,201,76,0.4); white-space:nowrap;}
+.draft-pill .d{width:6px; height:6px; border-radius:50%; background:var(--s-yellow);}
+.chead-sub{display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; row-gap:6px;}
+.chead-evt{display:inline-flex; align-items:center; gap:6px; color:var(--text-2); font-size:12.5px; white-space:nowrap;}
+.chead-evt .gdot{width:7px; height:7px; border-radius:50%; background:var(--accent);}
+.dot-sep{color:var(--text-4);}
+.list-pill{display:inline-flex; align-items:center; gap:5px; height:23px; padding:0 7px 0 9px; border:1px solid var(--border-2); border-radius:6px; background:var(--surface); color:var(--text-2); font-size:12px; font-weight:500; white-space:nowrap; transition:background .1s, border-color .1s, color .1s; position:relative;}
+.list-pill:hover{background:var(--hover); border-color:var(--border-3); color:var(--text-1);}
+.list-pill .chev{color:var(--text-4);}
+.list-pill:hover .chev{color:var(--text-3);}
+.chead-actions{display:flex; align-items:center; gap:6px; flex:0 0 auto;}
+
+/* dropdown for list */
+.gl-menu{position:absolute; top:30px; left:0; z-index:80; min-width:190px; background:var(--surface); border:1px solid var(--border-3); border-radius:9px; box-shadow:0 8px 28px rgba(20,20,30,0.16); padding:5px;}
+.gl-h{font-size:10.5px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-4); padding:6px 8px 4px;}
+.gl-item{display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:6px; font-size:12.5px; color:var(--text-1); cursor:pointer;}
+.gl-item:hover{background:var(--hover);}
+.gl-item .gck{width:14px; height:14px; color:transparent; flex:0 0 14px;}
+.gl-item.on .gck{color:var(--accent);}
+.gl-item .nm{flex:1;}
+.gl-item .ct{color:var(--text-4); font-size:11px; font-variant-numeric:tabular-nums;}
+
+/* ---------- 2-COLUMN LAYOUT ---------- */
+.layout{display:grid; grid-template-columns:minmax(0,1fr) 256px; gap:28px; margin-top:22px; align-items:start;}
+.col-main{min-width:0; display:flex; flex-direction:column; gap:26px;}
+.col-aside{min-width:0; display:flex; flex-direction:column; gap:18px; position:sticky; top:0;}
+
+/* ---------- BLOCK (title outside surface) ---------- */
+.block-h{display:flex; align-items:center; gap:8px; padding:0 2px 9px;}
+.block-title{font-size:12px; font-weight:600; color:var(--text-2); letter-spacing:0.01em; white-space:nowrap;}
+.block-title .req{color:#C8362D; font-weight:600; margin-left:2px;}
+.block-h .grow{flex:1;}
+.block-h .meta{font-size:11.5px; color:var(--text-3); white-space:nowrap;}
+.block-h .a{font-size:11.5px; font-weight:500; color:var(--accent-soft-fg); padding:3px 7px; border-radius:6px; white-space:nowrap;}
+.block-h .a:hover{background:var(--accent-soft);}
+.surface{border:1px solid var(--border-1); border-radius:var(--radius-lg); background:var(--surface); overflow:hidden;}
+.sec-help{display:flex; align-items:flex-start; gap:6px; font-size:11.5px; color:var(--text-3); line-height:1.5; margin:-2px 2px 11px;}
+.sec-help .ic{color:var(--text-4); flex:0 0 13px; margin-top:1px; display:inline-flex;}
+.sec-help b{color:var(--text-2); font-weight:500;}
+
+/* ---------- form fields ---------- */
+.cf-pad{padding:14px;}
+.cf-grid{display:grid; grid-template-columns:1fr 1fr; gap:13px 16px;}
+.cf-field{display:flex; flex-direction:column; gap:5px; min-width:0;}
+.cf-field.full{grid-column:1 / -1;}
+.cf-lbl{font-size:10.5px; color:var(--text-3); font-weight:500; letter-spacing:0.02em; text-transform:uppercase; display:flex; align-items:center; gap:5px;}
+.cf-lbl .req{color:#C8362D; text-transform:none; font-size:12px; line-height:1;}
+.cf-lbl .grow{flex:1;}
+.cf-lbl .rm{display:inline-flex; align-items:center; gap:3px; text-transform:none; letter-spacing:0; color:var(--text-4); padding:1px 4px; margin:-2px -4px -2px 0; border-radius:4px; cursor:pointer;}
+.cf-lbl .rm:hover{color:#C8362D; background:rgba(200,54,45,0.07);}
+.cf-input{display:flex; align-items:center; gap:7px; height:32px; padding:0 10px; border:1px solid var(--border-2); border-radius:7px; background:var(--surface); transition:border-color .12s, box-shadow .12s;}
+.cf-input:hover{border-color:var(--border-3);}
+.cf-input:focus-within{border-color:var(--accent); box-shadow:var(--focus-ring);}
+.cf-input.invalid{border-color:rgba(200,54,45,0.55);}
+.cf-input input{flex:1; border:0; outline:0; background:transparent; font-size:12.5px; color:var(--text-1); min-width:0;}
+.cf-input input::placeholder{color:var(--text-4);}
+.cf-input .ic{color:var(--text-3); flex:0 0 14px; display:inline-flex;}
+.cf-err{font-size:10.5px; color:#C8362D; display:inline-flex; align-items:center; gap:4px; margin-top:1px;}
+.cf-selwrap{position:relative;}
+.cf-select{display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; height:32px; padding:0 9px 0 10px; border:1px solid var(--border-2); border-radius:7px; background:var(--surface); font-size:12.5px; color:var(--text-1); cursor:pointer;}
+.cf-select:hover{border-color:var(--border-3); background:var(--hover);}
+.cf-select .v{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cf-select span:first-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cf-select.open{border-color:var(--accent); box-shadow:var(--focus-ring); background:var(--surface);}
+.cf-select.ph{color:var(--text-4);}
+.cf-select .ch{color:var(--text-3); flex:0 0 12px; display:inline-flex;}
+.cf-menu{position:absolute; top:36px; left:0; right:0; z-index:60; background:var(--surface); border:1px solid var(--border-3); border-radius:9px; box-shadow:0 8px 28px rgba(20,20,30,0.16); padding:5px; max-height:240px; overflow-y:auto;}
+.cf-mi{display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:6px; font-size:12.5px; color:var(--text-1); cursor:pointer;}
+.cf-mi:hover{background:var(--hover);}
+.cf-mi .ck{width:14px; height:14px; color:transparent; flex:0 0 14px;}
+.cf-mi.on .ck{color:var(--accent);}
+
+/* add-field chips */
+.addfield-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:11px 14px 13px; border-top:1px solid var(--border-1); background:var(--surface-2);}
+.addfield-row .lbl{font-size:11px; color:var(--text-3); margin-right:2px;}
+.field-chip{display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 10px 0 8px; border:1px dashed var(--border-3); border-radius:999px; background:var(--surface); color:var(--text-2); font-size:11.5px; font-weight:500; cursor:pointer; transition:border-color .1s, background .1s, color .1s;}
+.field-chip:hover{border-color:var(--accent); color:var(--accent-soft-fg); background:var(--accent-soft);}
+.field-chip .pl{font-size:13px; line-height:1; color:var(--text-4);}
+.field-chip:hover .pl{color:var(--accent-soft-fg);}
+
+/* ---------- attending dates ---------- */
+.date-bar{padding:13px 14px;}
+.date-pills{display:flex; flex-wrap:wrap; gap:7px;}
+.date-pill{display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 14px 0 11px; border:1px solid var(--border-2); border-radius:9px; background:var(--surface); color:var(--text-2); font-size:12.5px; cursor:pointer; transition:background .1s, border-color .1s, color .1s;}
+.date-pill:hover{border-color:var(--text-4); color:var(--text-1);}
+.date-pill .tick{width:15px; height:15px; border-radius:4px; flex:0 0 15px; border:1.5px solid var(--text-4); display:grid; place-items:center; color:transparent; transition:background .1s, border-color .1s;}
+.date-pill .tick svg{width:11px; height:11px;}
+.date-pill .dlab{display:inline-flex; align-items:baseline; gap:6px;}
+.date-pill .dlab .dw{font-weight:500; color:var(--text-2);}
+.date-pill .dlab .dd{color:var(--text-4); font-variant-numeric:tabular-nums;}
+.date-pill.on{background:var(--accent-soft); border-color:rgba(94,106,210,0.4); color:var(--accent-soft-fg);}
+.date-pill.on .tick{background:var(--accent); border-color:var(--accent); color:#fff;}
+.date-pill.on .dlab .dw{color:var(--accent-soft-fg);}
+.date-pill.on .dlab .dd{color:rgba(67,72,168,0.65);}
+.date-foot{display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:11px; border-top:1px solid var(--border-1);}
+.date-count{font-size:11.5px; color:var(--text-3); font-variant-numeric:tabular-nums;}
+.date-count b{color:var(--text-1); font-weight:600;}
+.date-foot .grow{flex:1;}
+.date-link{font-size:11.5px; font-weight:500; color:var(--accent-soft-fg); padding:3px 7px; border-radius:6px;}
+.date-link:hover{background:var(--accent-soft);}
+.date-link.quiet{color:var(--text-3);}
+.date-link.quiet:hover{background:var(--hover); color:var(--text-2);}
+
+/* ---------- initial items (quantity matrix) ---------- */
+.ii-tools{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px;}
+.ii-scopenote{font-size:11.5px; color:var(--text-4); white-space:nowrap;}
+.ii-search{display:flex; align-items:center; gap:7px; height:32px; padding:0 10px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); flex:1 1 220px; min-width:170px; max-width:300px; transition:border-color .12s, box-shadow .12s;}
+.ii-search:focus-within{border-color:var(--accent); box-shadow:var(--focus-ring);}
+.ii-search input{flex:1; border:0; outline:0; background:transparent; font-size:12.5px; color:var(--text-1); min-width:0;}
+.ii-search input::placeholder{color:var(--text-4);}
+.ii-search .ic{color:var(--text-3); flex:0 0 14px; display:inline-flex;}
+.ii-tools .grow{flex:1;}
+
+.grp-sel{position:relative;}
+.grp-btn{display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 9px 0 11px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); font-size:12px; font-weight:500; color:var(--text-1); white-space:nowrap;}
+.grp-btn:hover{background:var(--hover); border-color:var(--border-3);}
+.grp-btn .ch{color:var(--text-3); display:inline-flex;}
+.grp-menu{position:absolute; top:37px; right:0; z-index:60; min-width:184px; background:var(--surface); border:1px solid var(--border-3); border-radius:9px; box-shadow:0 8px 28px rgba(20,20,30,0.16); padding:5px;}
+.grp-menu .mi{display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:6px; font-size:12.5px; color:var(--text-1); cursor:pointer;}
+.grp-menu .mi:hover{background:var(--hover);}
+.grp-menu .mi .ck{width:14px; height:14px; color:transparent; flex:0 0 14px;}
+.grp-menu .mi.on .ck{color:var(--accent);}
+.grp-menu .mi .nm{flex:1;}
+.grp-menu .mi .ct{color:var(--text-4); font-size:11px; font-variant-numeric:tabular-nums;}
+
+/* light pill toggle (show all dates / hide empty) */
+.mx-toggle{display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 11px 0 9px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); font-size:12px; font-weight:500; color:var(--text-2); cursor:pointer; white-space:nowrap; transition:background .1s, border-color .1s, color .1s;}
+.mx-toggle:hover{border-color:var(--border-3); color:var(--text-1);}
+.mx-toggle.on{background:var(--accent-soft); border-color:rgba(94,106,210,0.4); color:var(--accent-soft-fg);}
+.mx-toggle .sw{width:25px; height:15px; border-radius:999px; background:var(--border-3); position:relative; transition:background .15s; flex:0 0 25px;}
+.mx-toggle .sw::after{content:""; position:absolute; top:2px; left:2px; width:11px; height:11px; border-radius:50%; background:#fff; transition:transform .15s; box-shadow:0 1px 2px rgba(0,0,0,0.25);}
+.mx-toggle.on .sw{background:var(--accent);}
+.mx-toggle.on .sw::after{transform:translateX(10px);}
+
+/* scope banner */
+.mx-scope{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--text-3); margin:-1px 1px 9px;}
+.mx-scope .ic{color:var(--text-4); flex:0 0 13px; display:inline-flex;}
+.mx-scope b{color:var(--text-2); font-weight:500;}
+
+/* the matrix table */
+.mx-wrap{border:1px solid var(--border-1); border-radius:var(--radius-lg); overflow:hidden; background:var(--surface);}
+.mx-scroll{overflow-x:auto;}
+.mx{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; table-layout:fixed;}
+.mx th, .mx td{padding:0; text-align:left; vertical-align:middle;}
+.mx thead th{position:sticky; top:0; z-index:3; background:var(--surface-3); border-bottom:1px solid var(--border-2); height:40px; font-size:10.5px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-2); white-space:nowrap;}
+.mx th.c-item{padding-left:13px;}
+.mx th.c-type{padding-left:2px;}
+.mx .c-item{min-width:200px;}
+.mx thead th.c-item{background:var(--surface-3);}
+.mx .c-type{padding-right:14px; width:108px; text-align:left;}
+.mx .c-q{width:92px; text-align:center;}
+.mx .c-q.gen{width:104px;}
+.mx th.c-q .dh{display:flex; flex-direction:column; align-items:center; line-height:1.2; gap:0;}
+.mx th.c-q .dh .dw{color:var(--text-2); font-size:10.5px; letter-spacing:0.04em; font-weight:600;}
+.mx th.c-q .dh .dd{color:var(--text-4); font-size:10px; font-weight:500; text-transform:none; letter-spacing:0; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.mx th.c-q.gen .dh .dw{color:var(--accent-soft-fg);}
+.mx th.c-q.seldate .dh .dw{color:var(--accent-soft-fg); display:inline-flex; align-items:center; gap:4px;}
+.mx th.c-q.seldate .dseldot{width:5px; height:5px; border-radius:50%; background:var(--accent); display:inline-block;}
+.mx .c-q, .mx .c-act{border-left:1px solid var(--border-1);}
+
+.mx tbody tr.grp td{padding:13px 13px 6px; }
+.mx tr.grp .glab{display:inline-flex; align-items:baseline; gap:7px; font-size:10.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-3);}
+.mx tr.grp .glab .ct{letter-spacing:0; font-weight:500; color:var(--text-4); font-variant-numeric:tabular-nums;}
+.mx tbody tr.grp:first-child td{padding-top:4px;}
+
+.mx tbody tr.row td{border-top:1px solid var(--border-1); height:50px;}
+.mx tbody tr.row:hover td{background:var(--hover);}
+.mx tbody tr.row:hover .c-item{background:var(--hover);}
+.mx tbody tr.row.empty td{background:transparent;}
+
+.mx-item{display:grid; grid-template-columns:30px minmax(0,1fr); gap:11px; align-items:center; padding:7px 14px 7px 13px;}
+.ai-ic{width:30px; height:30px; border-radius:7px; flex:0 0 30px; background:var(--surface-3); color:var(--text-2); display:grid; place-items:center; border:1px solid var(--border-1);}
+.ai-ic svg{width:15px; height:15px;}
+/* v4: neutral item icons — type signal lives in the Type column */
+.ai-ic.general, .ai-ic.date{background:var(--surface-3); color:var(--text-2); border-color:var(--border-1);}
+.mx-nm{font-size:12.5px; font-weight:500; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mx-desc{font-size:10.5px; color:var(--text-4); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+.scope-tag{display:inline-flex; align-items:center; height:19px; padding:0 8px; border-radius:999px; font-size:10px; font-weight:600; white-space:nowrap; letter-spacing:0.01em;}
+.scope-tag.general{background:var(--surface-3); color:var(--text-2);}
+.scope-tag.date{background:var(--accent-soft); color:var(--accent-soft-fg);}
+
+/* quantity cells — compact editable input pills */
+.qv{width:48px; height:31px; text-align:center; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); font-size:13px; color:var(--text-1); outline:0; cursor:text; font-variant-numeric:tabular-nums; -moz-appearance:textfield; transition:border-color .12s, box-shadow .12s, background .12s;}
+.qv::-webkit-outer-spin-button,.qv::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+.qv:hover{border-color:var(--accent); box-shadow:inset 0 0 0 1px rgba(94,106,210,0.12);}
+.qv:focus,.qv.qv-focus{border-color:var(--accent); box-shadow:var(--focus-ring); background:var(--surface);}
+.qv.zero{color:var(--text-4); font-weight:400; border-color:var(--border-1); background:var(--surface-2);}
+.qv.has{color:var(--text-1); font-weight:700; border-color:var(--border-3);}
+.qdash{display:inline-grid; place-items:center; width:100%; color:var(--border-3); font-size:13px; user-select:none;}
+
+/* matrix footer */
+.mx-foot{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px;}
+.mx-total{font-size:11.5px; color:var(--text-3); font-variant-numeric:tabular-nums;}
+.mx-total b{color:var(--text-1); font-weight:600;}
+.mx-total .nz{color:var(--text-4);}
+.mx-foot .grow{flex:1;}
+.mx-browse{font-size:11.5px; font-weight:500; color:var(--accent-soft-fg); padding:4px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:6px;}
+.mx-browse:hover{background:var(--accent-soft);}
+.mx-find{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:500; color:var(--text-3); padding:4px 9px; border-radius:6px;}
+.mx-find:hover{background:var(--hover); color:var(--text-1);}
+.mx-find svg{width:13px; height:13px;}
+.mx-browse svg{width:13px; height:13px;}
+.mx-emptynote{font-size:11.5px; color:var(--text-4); padding:14px; text-align:center;}
+
+
+/* row menu */
+.row-menu{position:absolute; top:30px; right:0; z-index:70; min-width:170px; background:var(--surface); border:1px solid var(--border-3); border-radius:9px; box-shadow:0 8px 28px rgba(20,20,30,0.16); padding:5px;}
+.row-menu .mi{display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:6px; font-size:12.5px; color:var(--text-1); cursor:pointer;}
+.row-menu .mi:hover{background:var(--hover);}
+.row-menu .mi svg{width:14px; height:14px; color:var(--text-3); flex:0 0 14px;}
+.row-menu .mi.danger{color:var(--s-red);} .row-menu .mi.danger svg{color:var(--s-red);}
+.row-menu .sep{height:1px; background:var(--border-1); margin:5px 4px;}
+
+/* ---------- related attendees ---------- */
+.rel-pad{padding:8px;}
+.rel-row{display:grid; grid-template-columns:30px minmax(0,1fr) auto auto; gap:11px; align-items:center; padding:9px 8px; border-radius:9px; position:relative;}
+.rel-row:hover{background:var(--surface-2);}
+.rel-av{width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:600; flex:0 0 30px; background:#DCEEFF; color:#2A5784;}
+.rel-main{min-width:0;}
+.rel-nm{font-size:12.5px; font-weight:500; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rel-meta{font-size:11px; color:var(--text-3); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rel-meta .x{color:var(--text-4); padding:0 5px;}
+.rel-relsel{display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 8px 0 10px; border:1px solid var(--border-2); border-radius:999px; background:var(--surface); color:var(--text-2); font-size:11.5px; font-weight:500; white-space:nowrap;}
+.rel-relsel:hover{background:var(--hover); border-color:var(--border-3); color:var(--text-1);}
+.rel-relsel .ch{color:var(--text-4);}
+.rel-add-row{display:flex; align-items:center; gap:8px; width:100%; padding:10px 10px; border-radius:9px; color:var(--text-2); font-size:12.5px; font-weight:500; cursor:pointer; border:1px dashed var(--border-3); margin:2px;}
+.rel-add-row:hover{border-color:rgba(94,106,210,0.5); color:var(--accent-soft-fg); background:var(--accent-soft);}
+.rel-add-row .pl{font-size:16px; line-height:1; color:var(--text-4);}
+.rel-add-row:hover .pl{color:var(--accent-soft-fg);}
+.rel-results{display:flex; flex-direction:column; gap:6px; margin-top:2px;}
+.rel-result{display:grid; grid-template-columns:28px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:8px 10px; border:1px solid var(--border-2); border-radius:9px; background:var(--surface); cursor:pointer;}
+.rel-result:hover{background:var(--hover); border-color:var(--border-3);}
+.rel-result .rav{width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:10.5px; font-weight:600; background:#DCEEFF; color:#2A5784;}
+.rel-result .nm{font-size:12.5px; font-weight:500; color:var(--text-1);}
+.rel-result .meta{font-size:11px; color:var(--text-3); margin-top:1px;}
+.rel-result .meta .sep{color:var(--text-4); padding:0 4px;}
+.rel-result .pl{color:var(--text-4);}
+
+/* ---------- internal note ---------- */
+.note-pad{padding:14px;}
+.note-collapsed{display:flex; align-items:center; gap:8px; padding:11px 12px; border:1px solid var(--border-2); border-radius:10px; background:var(--surface); color:var(--text-4); font-size:12.5px; cursor:text; width:100%; text-align:left;}
+.note-collapsed:hover{border-color:var(--border-3);}
+.note-area{width:100%; min-height:88px; padding:11px 12px; resize:vertical; border:1px solid var(--border-2); border-radius:10px; background:var(--surface); font-family:inherit; font-size:12.5px; line-height:1.55; color:var(--text-1); outline:0;}
+.note-area:focus{border-color:var(--accent); box-shadow:var(--focus-ring);}
+.note-foot{display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--text-3);}
+.note-foot svg{width:12px; height:12px; color:var(--text-4);}
+
+/* ---------- ASIDE PANELS ---------- */
+.summary{padding:4px 0;}
+.sum-row{display:grid; grid-template-columns:auto 1fr; align-items:center; gap:10px; padding:7px 14px; font-size:12px;}
+.sum-row + .sum-row{border-top:1px solid var(--border-1);}
+.sum-k{color:var(--text-3); white-space:nowrap;}
+.sum-v{color:var(--text-1); font-weight:500; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.sum-v.ok{display:inline-flex; align-items:center; gap:6px; justify-content:flex-end; color:var(--text-1);}
+.sum-v.ok svg{color:#3F8A5E;}
+.sum-v.ok svg{width:13px; height:13px;}
+
+/* ready-to-create chip */
+.ready-chip{display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 12px 0 9px; border-radius:999px; font-size:11.5px; font-weight:500; white-space:nowrap; background:rgba(0,184,108,0.10); color:#007944; border:1px solid rgba(0,184,108,0.3);}
+.ready-chip .d{width:7px; height:7px; border-radius:50%; background:var(--s-green);}
+.ready-chip.blocked{background:rgba(242,201,76,0.14); color:#8A6A1A; border-color:rgba(242,201,76,0.4);}
+.ready-chip.blocked .d{background:var(--s-yellow);}
+
+/* issues */
+.issues-clean{padding:11px 14px; display:flex; align-items:center; gap:9px; font-size:12px;}
+.issues-clean .ic{width:18px; height:18px; border-radius:50%; display:grid; place-items:center; flex:0 0 18px; background:rgba(0,184,108,0.12); color:#007944;}
+.issues-clean .ic svg{width:11px; height:11px;}
+.issues-clean .t{color:var(--text-1); font-weight:500;}
+.issue-list{display:none; flex-direction:column;}
+.issue-list.show{display:flex;}
+.issue-item{display:flex; align-items:flex-start; gap:9px; padding:9px 14px; font-size:11.5px; color:#8A6A1A; line-height:1.45;}
+.issue-item + .issue-item{border-top:1px solid var(--border-1);}
+.issue-item .wic{width:15px; height:15px; flex:0 0 15px; color:#B58A1A; margin-top:1px;}
+
+/* aside primary action */
+.create-card{padding:13px 14px;}
+.check-line{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-2); cursor:pointer; margin-bottom:11px;}
+.check-line input{width:15px; height:15px; accent-color:var(--accent); cursor:pointer;}
+.create-card .btn.primary{width:100%; height:34px;}
+
+/* toast */
+.toast{position:fixed; bottom:18px; left:50%; transform:translate(-50%,12px); background:#1C1C1D; color:#fff; padding:9px 15px; font-size:12.5px; border-radius:9px; box-shadow:0 6px 20px rgba(0,0,0,0.18); z-index:300; opacity:0; pointer-events:none; transition:opacity .15s, transform .2s; display:inline-flex; align-items:center; gap:9px;}
+.toast.show{opacity:1; transform:translate(-50%,0);}
+.toast .tk{width:16px; height:16px; border-radius:50%; background:var(--s-green); color:#fff; display:grid; place-items:center; flex:0 0 16px;}
+.toast .tk svg{width:11px; height:11px;}
+.toast b{font-weight:600;}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:1120px){
+  .layout{grid-template-columns:1fr; gap:26px;}
+  .col-aside{position:static; max-width:560px;}
+}
+@media (max-width:760px){
+  .mx .c-item{min-width:170px;}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;}
+  .main{padding:0;}
+  .panel{border-radius:0; border:none; box-shadow:none;}
+  .menu-btn{display:grid;}
+  .sb{position:fixed; left:0; top:0; bottom:0; width:248px; background:var(--app-bg); transform:translateX(-100%); transition:transform .22s ease; box-shadow:0 0 40px rgba(0,0,0,0.18); padding-top:10px;}
+  .sb.open{transform:none;}
+  .sb-scrim{display:block; position:fixed; inset:0; background:rgba(20,20,30,0.32); opacity:0; pointer-events:none; transition:opacity .2s; z-index:55;}
+  .sb-scrim.show{opacity:1; pointer-events:auto;}
+  .ctxbar{position:sticky; top:0; z-index:20; background:var(--surface); border-bottom:1px solid var(--border-2);}
+  .create-pad{padding:20px 16px 60px;}
+  .chead-actions .btn.hide-sm{display:none;}
+  .cf-grid{grid-template-columns:1fr;}
+}
+@media (max-width:430px){
+  .chead-title{font-size:18px;}
+}
+/* ===== v5 · search-and-add Initial items ===== */
+.ia-search{position:relative;}
+.ia-search .ii-search{max-width:none; width:100%; flex:1 1 auto;}
+.ia-suggest{margin-top:8px; border:1px solid var(--border-2); border-radius:var(--radius-lg); background:var(--surface); overflow:hidden; box-shadow:0 4px 18px rgba(20,20,30,0.06);}
+.ia-suggest .sg-head{padding:7px 12px; font-size:10px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-4); border-bottom:1px solid var(--border-1); background:var(--surface-2);}
+.sg-row{display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:11px; align-items:center; padding:9px 12px;}
+.sg-row + .sg-row{border-top:1px solid var(--border-1);}
+.sg-row:hover{background:var(--hover);}
+.sg-ic{width:28px; height:28px; border-radius:7px; background:var(--surface-3); color:var(--text-2); display:grid; place-items:center; border:1px solid var(--border-1);}
+.sg-nm{font-size:12.5px; font-weight:500; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.sg-meta{font-size:11px; color:var(--text-3); margin-top:1px;}
+.sg-add{display:inline-flex; align-items:center; gap:5px; height:27px; padding:0 11px 0 9px; border:1px solid var(--border-2); border-radius:7px; background:var(--surface); font-size:11.5px; font-weight:500; color:var(--accent-soft-fg); transition:background .1s, border-color .1s;}
+.sg-add:hover{background:var(--accent-soft); border-color:rgba(94,106,210,0.4);}
+.sg-added{display:inline-flex; align-items:center; gap:5px; height:27px; padding:0 10px; font-size:11.5px; font-weight:500; color:var(--text-4);}
+.sg-added svg{color:#3F8A5E;}
+.sg-empty{padding:13px 12px; font-size:11.5px; color:var(--text-4); text-align:center;}
+.ii-cap{display:flex; align-items:center; margin:13px 1px 8px;}
+.ii-adapt{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-4); margin:9px 2px 0;}
+.ii-adapt svg{color:var(--text-4); flex:0 0 12px;}
+.mx tbody tr.row.empty .mx-nm{color:var(--text-2);}
+.mx tbody tr.row.empty .ai-ic{opacity:0.7;}
+.mx .c-act{width:54px; text-align:center; padding:0 6px;}
+.mx-act{display:flex; align-items:center; justify-content:center;}
+.mx-act .more{display:grid; place-items:center; width:32px; height:32px; color:var(--text-4); border-radius:7px;}
+.mx-act .more:hover{background:var(--surface-3); color:var(--text-1);}
+.mx-act .more.del:hover{background:rgba(235,87,87,0.10); color:var(--s-red);}
+.ii-empty{padding:24px 14px; text-align:center; font-size:12px; color:var(--text-4);}
+</style>
+</head>
+<body data-screen-label="Create attendee · full page">
+
+<!-- ICON SPRITE -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ic-overview" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="ic-items" viewBox="0 0 16 16"><rect x="3" y="6.5" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="ic-briefings" viewBox="0 0 16 16"><path d="M3 4.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H6.5L4 13.3V4.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+<symbol id="ic-templates" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 6.5h10M6.5 6.5V13" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="ic-checkin" viewBox="0 0 16 16"><path d="M3.5 8.3 6.5 11l6-6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-activity" viewBox="0 0 16 16"><path d="M2 8.5h2.5L6 5l2.5 6.5L10 8h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-reports" viewBox="0 0 16 16"><path d="M3 13V6M7 13V3.5M11 13V8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 13.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-members" viewBox="0 0 16 16"><circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 9.6c1.6 0 3 .9 3.6 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-settings" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-chev-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-arrow-left" viewBox="0 0 16 16"><path d="M13 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-check" viewBox="0 0 16 16"><path d="m4 8.5 2.5 2.5L12 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="ic-dots" viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></symbol>
+<symbol id="ic-mail" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m3 5 5 4 5-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-calendar" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-cred" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="7.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 6.5h2.5M9.5 9h2.5M4 11h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="ic-wrist" viewBox="0 0 16 16"><rect x="2" y="6" width="12" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 4v2M11 4v2M5 10v2M11 10v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-fork" viewBox="0 0 16 16"><path d="M5 2v5M5 7H3.5M5 7h1.5M5 7v7M11 2v6h-1.5L10 14M11 8L11.5 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-shield" viewBox="0 0 16 16"><path d="M8 2 13 4v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4l5-2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+<symbol id="ic-pencil" viewBox="0 0 16 16"><path d="m3 13 1-3.5L11 3l2.5 2.5L6.5 12 3 13Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+<symbol id="ic-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5.3a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10 10 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-user-plus" viewBox="0 0 16 16"><circle cx="6.5" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.5-2 2.2-3 4.5-3s4 1 4.5 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12.5 3v4M10.5 5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-trash" viewBox="0 0 16 16"><path d="M3 5h10M5.5 5V3.5h5V5M4.5 5l.7 8a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9l.7-8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-user" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 13c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-bed" viewBox="0 0 16 16"><path d="M2 12V5M14 12V8H2M5.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="ic-car" viewBox="0 0 16 16"><path d="M3 11V8.5l1.5-3a1.5 1.5 0 0 1 1.4-1h4.2a1.5 1.5 0 0 1 1.4 1L13 8.5V11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><rect x="2" y="11" width="12" height="2.5" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="13" r="0.9" fill="currentColor"/><circle cx="11" cy="13" r="0.9" fill="currentColor"/></symbol>
+<symbol id="ic-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3l2 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="ic-plus-sq" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.5v5M5.5 8h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+<symbol id="ic-cup" viewBox="0 0 16 16"><path d="M4 4.5h8l-.7 7.7a1.5 1.5 0 0 1-1.5 1.3H6.2a1.5 1.5 0 0 1-1.5-1.3L4 4.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.3 7.5h7.4" stroke="currentColor" stroke-width="1.3"/></symbol>
+<symbol id="ic-shirt" viewBox="0 0 16 16"><path d="M6 2.6 8 4l2-1.4 3.4 1.9-1.4 2.4-1.5-.8V13a.8.8 0 0 1-.8.8H6.3A.8.8 0 0 1 5.5 13V6.1L4 6.9 2.6 4.5 6 2.6Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="ic-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="st-attendees" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="#00B86C" stroke-width="1.5"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sb" id="sidebar">
+    <div class="sb-event">
+      <div class="ws-mark">M</div>
+      <div class="sb-event-name">Mainstage Fest 2026</div>
+      <svg class="sb-event-chev" width="14" height="14"><use href="#ic-chev-down"/></svg>
+    </div>
+    <div class="sb-section" style="margin-top:4px">
+      <a class="sb-link muted-top" href="Events v6.html"><svg class="ic"><use href="#ic-arrow-left"/></svg><span class="label">Events</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-overview"/></svg><span class="label">Overview</span></a>
+      <a class="sb-link" aria-expanded="true">
+        <svg class="ic" style="color:#00B86C"><use href="#st-attendees"/></svg>
+        <span class="label">Attendees</span><span class="badge">340</span>
+        <svg class="chev" width="12" height="12" style="transform:rotate(90deg)"><use href="#ic-chev"/></svg>
+      </a>
+      <div class="sb-sublist">
+        <a class="sb-link active" href="Attendees - Guests v23.html"><span class="label">Guests</span><span class="badge">124</span></a>
+        <a class="sb-link"><span class="label">Crew</span><span class="badge">88</span></a>
+        <a class="sb-link"><span class="label">Artists</span><span class="badge">36</span></a>
+        <a class="sb-link"><span class="label">Press</span><span class="badge">12</span></a>
+        <a class="sb-link"><span class="label">Sponsors</span><span class="badge">24</span></a>
+        <a class="sb-link"><span class="label">Volunteers</span><span class="badge">56</span></a>
+      </div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Resources</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-items"/></svg><span class="label">Items</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-briefings"/></svg><span class="label">Briefings</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-templates"/></svg><span class="label">Templates</span></a>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Operations</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-checkin"/></svg><span class="label">Check-in</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-activity"/></svg><span class="label">Activity</span></a>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Manage</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-reports"/></svg><span class="label">Reports</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-members"/></svg><span class="label">Members</span><span class="badge">8</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-settings"/></svg><span class="label">Settings</span></a>
+    </div>
+    <div class="sb-spacer"></div>
+    <div class="sb-foot">
+      <div class="av">JM</div>
+      <div class="nm">Jonas Marik</div>
+      <button class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></button>
+    </div>
+  </aside>
+  <div class="sb-scrim" id="scrim"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="panel">
+      <!-- Context bar -->
+      <div class="ctxbar">
+        <button class="menu-btn" id="menuBtn" title="Menu"><svg width="16" height="16"><use href="#ic-menu"/></svg></button>
+        <a class="back-pill" href="Attendees - Guests v23.html">
+          <svg class="ic" width="13" height="13"><use href="#ic-arrow-left"/></svg>
+          <span>Back to Guests</span>
+        </a>
+        <div class="grow"></div>
+        <span class="ctx-hint"><svg class="ic" width="13" height="13"><use href="#ic-clock"/></svg>Draft autosaves as you go</span>
+      </div>
+
+      <!-- Scroll body -->
+      <div class="create-scroll" id="scroll">
+        <div class="create-pad">
+
+          <!-- ===== CREATE HEADER ===== -->
+          <header class="chead">
+            <div class="chead-av"><svg width="16" height="16"><use href="#ic-user-plus"/></svg></div>
+            <div class="chead-main">
+              <div class="chead-line">
+                <h1 class="chead-title">Create attendee</h1>
+                <span class="draft-pill"><span class="d"></span>Draft</span>
+              </div>
+              <div class="chead-sub">
+                <span class="chead-evt"><span class="gdot"></span>Mainstage Fest 2026</span>
+                <span class="dot-sep">·</span>
+                <button class="list-pill" id="listPill"><span class="lbl">Guests</span><svg class="chev" width="12" height="12"><use href="#ic-chev-down"/></svg></button>
+              </div>
+            </div>
+            <div class="chead-actions">
+              <button class="btn ghost hide-sm" data-toast="Discarded draft">Cancel</button>
+              <button class="btn hide-sm" id="saveDraft"><svg class="ic" width="13" height="13"><use href="#ic-clock"/></svg>Save draft</button>
+              <button class="btn primary" id="createTop"><svg class="ic" width="13" height="13"><use href="#ic-check"/></svg>Create attendee</button>
+            </div>
+          </header>
+
+          <!-- ===== 2-COLUMN LAYOUT ===== -->
+          <div class="layout">
+
+            <!-- MAIN COLUMN -->
+            <div class="col-main">
+
+              <!-- 1 · Identity -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Identity<span class="req">*</span></h2></div>
+                <div class="surface">
+                  <div class="cf-pad">
+                    <div class="cf-grid">
+                      <div class="cf-field">
+                        <label class="cf-lbl">Name <span class="req">*</span></label>
+                        <div class="cf-input"><input id="fName" value="Lina Brandt" placeholder="Full name" autocomplete="off" spellcheck="false"></div>
+                      </div>
+                      <div class="cf-field">
+                        <label class="cf-lbl">Email</label>
+                        <div class="cf-input" id="emailWrap"><span class="ic"><svg width="14" height="14"><use href="#ic-mail"/></svg></span><input id="fEmail" value="lina@harderagency.de" placeholder="name@example.com" type="email" spellcheck="false"></div>
+                        <span class="cf-err" id="emailErr" style="display:none"><svg width="11" height="11"><use href="#ic-x"/></svg>Enter a valid email address</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 2 · Attendee details -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Attendee details</h2><div class="grow"></div><span class="meta">Configured for <b id="detailsListLabel" style="color:var(--text-2);font-weight:500">Guests</b></span></div>
+                <div class="surface">
+                  <div class="cf-pad">
+                    <div class="cf-grid" id="detailGrid">
+                      <div class="cf-field">
+                        <label class="cf-lbl">Company</label>
+                        <div class="cf-input"><input value="Harder Agency" placeholder="—" spellcheck="false"></div>
+                      </div>
+                      <div class="cf-field">
+                        <label class="cf-lbl">Role</label>
+                        <div class="cf-input"><input value="Artist manager" placeholder="—" spellcheck="false"></div>
+                      </div>
+                      <div class="cf-field">
+                        <label class="cf-lbl">Arrival day</label>
+                        <div class="cf-selwrap"><button class="cf-select" data-select="arrival"><span class="v">Sat · Jun 20</span><span class="ch"><svg width="12" height="12"><use href="#ic-chev-down"/></svg></span></button></div>
+                      </div>
+                      <div class="cf-field">
+                        <label class="cf-lbl">Dietary notes</label>
+                        <div class="cf-input"><input value="Vegetarian" placeholder="—" spellcheck="false"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="addfield-row" id="addFieldRow">
+                    <span class="lbl">Add field</span>
+                    <button class="field-chip" data-field="Phone"><span class="pl">+</span>Phone</button>
+                    <button class="field-chip" data-field="Pronouns"><span class="pl">+</span>Pronouns</button>
+                    <button class="field-chip" data-field="T-shirt size"><span class="pl">+</span>T-shirt size</button>
+                    <button class="field-chip" data-field="Emergency contact"><span class="pl">+</span>Emergency contact</button>
+                    <button class="field-chip" data-field="Booking ref"><span class="pl">+</span>Booking ref</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 3 · Attending dates -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Attending dates</h2><div class="grow"></div><span class="meta">Items can only use selected dates.</span></div>
+                <div class="surface">
+                  <div class="date-bar">
+                    <div class="date-pills" id="datePills">
+                      <button class="date-pill" data-date="fri"><span class="tick"><svg><use href="#ic-check"/></svg></span><span class="dlab"><span class="dw">Fri</span><span class="dd">Jun 19</span></span></button>
+                      <button class="date-pill on" data-date="sat"><span class="tick"><svg><use href="#ic-check"/></svg></span><span class="dlab"><span class="dw">Sat</span><span class="dd">Jun 20</span></span></button>
+                      <button class="date-pill on" data-date="sun"><span class="tick"><svg><use href="#ic-check"/></svg></span><span class="dlab"><span class="dw">Sun</span><span class="dd">Jun 21</span></span></button>
+                    </div>
+                    <div class="date-foot">
+                      <span class="date-count"><b id="dateCount">2</b> of 3 selected</span>
+                      <div class="grow"></div>
+                      <button class="date-link" id="dateAll">Select all</button>
+                      <button class="date-link quiet" id="dateClear">Clear</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 4 · Initial items -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Initial items</h2><div class="grow"></div><span class="meta" id="iiHeadTotal"></span></div>
+                <div class="sec-help"><span>Enter quantities for default items or selected dates.</span></div>
+                <div class="ii-cap"><span class="ii-scopenote">Showing selected dates only</span></div>
+                <div class="mx-wrap"><div class="mx-scroll"><table class="mx" id="iiTable"></table></div></div>
+                <div class="mx-foot">
+                  <span class="mx-total" id="iiTotal"></span>
+                  <div class="grow"></div>
+                  <button class="mx-find" title="Search the full catalogue"><svg width="13" height="13"><use href="#ic-search"/></svg>Search catalogue</button>
+                  <button class="mx-browse">Browse full catalogue</button>
+                </div>
+              </section>
+
+              <!-- 5 · Related attendees -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Related attendees<span class="ct" id="relCt" style="color:var(--text-4);font-weight:500;margin-left:6px">1</span></h2></div>
+                <div class="surface">
+                  <div class="rel-pad" id="relList"></div>
+                  <div id="relAddMount"></div>
+                </div>
+              </section>
+
+              <!-- 6 · Internal note -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Internal note</h2><div class="grow"></div><span class="meta" style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="12" style="color:var(--text-4)"><use href="#ic-shield"/></svg>Team only</span></div>
+                <div class="surface">
+                  <div class="note-pad">
+                    <button class="note-collapsed" id="noteCollapsed">Add internal note…</button>
+                    <div id="noteOpen" style="display:none">
+                      <textarea class="note-area" id="noteArea" placeholder="Context for the access team — special handling, approvals, history…"></textarea>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+            </div>
+
+            <!-- ASIDE COLUMN -->
+            <aside class="col-aside">
+
+              <!-- Draft summary -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Draft summary</h2><div class="grow"></div><span class="ready-chip" id="readyChip"><span class="d"></span>Ready to create</span></div>
+                <div class="surface summary">
+                  <div class="sum-row"><span class="sum-k">Event</span><span class="sum-v">Mainstage Fest 2026</span></div>
+                  <div class="sum-row"><span class="sum-k">List</span><span class="sum-v" id="sumList">Guests</span></div>
+                  <div class="sum-row"><span class="sum-k">Attending dates</span><span class="sum-v" id="sumDates">2 of 3</span></div>
+                  <div class="sum-row"><span class="sum-k">Initial items</span><span class="sum-v" id="sumItems">3 items · 12 units</span></div>
+                  <div class="sum-row"><span class="sum-k">Related attendees</span><span class="sum-v" id="sumRel">1</span></div>
+                  <div class="sum-row"><span class="sum-k">Required fields</span><span class="sum-v ok" id="sumReq"><svg><use href="#ic-check"/></svg>Complete</span></div>
+                </div>
+              </section>
+
+              <!-- Issues -->
+              <section class="block">
+                <div class="block-h"><h2 class="block-title">Issues</h2></div>
+                <div class="surface">
+                  <div class="issues-clean" id="issuesClean">
+                    <span class="ic"><svg><use href="#ic-check"/></svg></span>
+                    <span class="t">No issues</span>
+                  </div>
+                  <div class="issue-list" id="issueList"></div>
+                </div>
+              </section>
+
+              <!-- Actions -->
+              <section class="block">
+                <div class="surface create-card">
+                  <label class="check-line"><input type="checkbox" id="addAnother"> Create another after saving</label>
+                  <button class="btn primary" id="createMain"><svg class="ic" width="13" height="13"><use href="#ic-check"/></svg><span id="createMainLabel">Create attendee</span></button>
+                </div>
+              </section>
+
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var $ = function(s,r){ return (r||document).querySelector(s); };
+  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  /* ---- toast ---- */
+  var toastEl = $('#toast'), toastT;
+  function toast(msg, success){
+    toastEl.innerHTML = (success ? '<span class="tk"><svg><use href="#ic-check"/></svg></span>' : '') + '<span>'+msg+'</span>';
+    toastEl.classList.add('show'); clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.classList.remove('show'); }, 2000);
+  }
+  $$('[data-toast]').forEach(function(el){ el.addEventListener('click', function(){ toast(el.getAttribute('data-toast')); }); });
+
+  /* ============================================================
+     EVENT DATA
+     ============================================================ */
+  var EVENT_DATES = [
+    { id:'fri', dw:'Fri', dd:'Jun 19' },
+    { id:'sat', dw:'Sat', dd:'Jun 20' },
+    { id:'sun', dw:'Sun', dd:'Jun 21' }
+  ];
+  function dateById(id){ return EVENT_DATES.filter(function(d){return d.id===id;})[0]; }
+  var selDates = ['sat','sun'];
+  function isSel(id){ return selDates.indexOf(id) > -1; }
+  function selOrdered(){ return EVENT_DATES.filter(function(d){return isSel(d.id);}); }
+
+  /* item categories, in display order */
+  var CATS = ['Credentials','Access','Vouchers','Merch'];
+
+  var RELATIONS = ['Plus-one','Manager','Driver','Assistant','Entourage','Family','Other'];
+  var LISTS = [['Guests',124],['Crew',88],['Artists',36],['Press',12],['Sponsors',24],['Volunteers',56]];
+  var curList = 'Guests';
+
+  /* relevant assignable items for the selected dates, grouped by category.
+     scope:'date' items split by day; everything else is a single Default qty. */
+  var items = [
+    { id:201, name:'VIP credential',      cat:'Credentials', meta:'Credential', icon:'ic-cred',  scope:'default', gen:1 },
+    { id:204, name:'Photo Pass',          cat:'Credentials', meta:'Credential', icon:'ic-eye',   scope:'default', gen:0 },
+    { id:202, name:'Backstage Wristband', cat:'Access',      meta:'Access',     icon:'ic-wrist', scope:'date',    perDate:{ fri:0, sat:2, sun:4 } },
+    { id:210, name:'Build-up Wristband',  cat:'Access',      meta:'Access',     icon:'ic-wrist', scope:'date',    perDate:{ fri:0, sat:0, sun:0 } },
+    { id:203, name:'Meal Voucher',        cat:'Vouchers',    meta:'Voucher',    icon:'ic-fork',  scope:'date',    perDate:{ fri:0, sat:2, sun:3 } },
+    { id:206, name:'Drink Token',         cat:'Vouchers',    meta:'Voucher',    icon:'ic-cup',   scope:'date',    perDate:{ fri:0, sat:0, sun:0 } },
+    { id:207, name:'Artist Merch Pack',   cat:'Merch',       meta:'Merch',      icon:'ic-shirt', scope:'default', gen:0 }
+  ];
+  var search = '';                      // filters the visible rows
+  var openMenu = null;                  // open row menu id (related attendees)
+  var DEMO_CELL = '202:sat';            // one cell shown pre-focused so editability is obvious
+
+  /* related attendees */
+  var related = [
+    { id:'AT-1247', name:'Marcus Brandt', email:'m.brandt@partners.fm', list:'Crew', relation:'Plus-one' }
+  ];
+  var relAdd = null;
+  var DIRECTORY = [
+    { id:'AT-1101', name:'Petra Voss', sec:'Artists · Stage manager' },
+    { id:'AT-1190', name:'Tomas Reiter', sec:'Crew · Lighting' },
+    { id:'AT-1247', name:'Marcus Brandt', sec:'Crew · Driver' },
+    { id:'AT-1322', name:'Aria Nakamura', sec:'Guests · Press lead' },
+    { id:'AT-1408', name:'Liam Fox', sec:'Sponsors · Account' }
+  ];
+
+  function initials(n){ return n.split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase(); }
+  function plural(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function ic(id, w){ w = w || 14; return '<svg width="'+w+'" height="'+w+'"><use href="#'+id+'"/></svg>'; }
+
+  /* ============================================================
+     INITIAL ITEMS — assignable item table (scoped to selected dates)
+     ============================================================ */
+  function itemById(id){ return items.filter(function(x){ return x.id===id; })[0]; }
+  function metaLine(it){ return it.meta + ' \u00b7 ' + (it.scope==='date' ? 'Date-specific' : 'Default'); }
+  function itemUnits(it){
+    if(it.scope==='date') return selDates.reduce(function(sum,k){ return sum + (it.perDate[k] || 0); }, 0);
+    return it.gen || 0;
+  }
+  function nonzeroItems(){ return items.filter(function(it){ return itemUnits(it) > 0; }); }
+  function totalUnits(){ return items.reduce(function(sum,it){ return sum + itemUnits(it); }, 0); }
+
+  function rowMatches(it){
+    if(!search.trim()) return true;
+    var hay = (it.name + ' ' + it.meta + ' ' + it.cat).toLowerCase();
+    return hay.indexOf(search.trim().toLowerCase()) > -1;
+  }
+
+  function qpill(it, key, isDef){
+    var val = isDef ? (it.gen||0) : (it.perDate[key]||0);
+    var k = it.id+':'+key;
+    var cls = 'qv ' + (val>0?'has':'zero') + (k===DEMO_CELL ? ' qv-focus' : '');
+    return '<td class="c-q'+(isDef?' divide':'')+'"><input class="'+cls+'" inputmode="numeric" value="'+val+'" data-q="'+k+'" aria-label="quantity"></td>';
+  }
+  function dashCell(isDef){ return '<td class="c-q'+(isDef?' divide':'')+'"><span class="qdash" title="Not available">\u2013</span></td>'; }
+
+  /* assignable item table — all relevant items, grouped; zero rows stay (lighter) */
+  function renderItems(){
+    var table = $('#iiTable');
+    var dates = selOrdered();
+    var span = 2 + dates.length;
+
+    var head = '<thead><tr><th class="c-item">Item</th>'
+      + '<th class="c-q gen divide"><span class="dh"><span class="dw">Default</span><span class="dd">No date</span></span></th>';
+    dates.forEach(function(d){
+      head += '<th class="c-q seldate"><span class="dh"><span class="dw"><span class="dseldot"></span>'+d.dw+'</span><span class="dd">'+d.dd+'</span></span></th>';
+    });
+    head += '</tr></thead>';
+
+    var body = '<tbody>', any = false;
+    CATS.forEach(function(cat){
+      var rows = items.filter(function(it){ return it.cat===cat && rowMatches(it); });
+      if(!rows.length) return;
+      any = true;
+      body += '<tr class="grp"><td colspan="'+span+'"><span class="glab">'+cat+' <span class="ct">'+rows.length+'</span></span></td></tr>';
+      rows.forEach(function(it){
+        var isDate = it.scope==='date', zero = itemUnits(it)===0;
+        body += '<tr class="row'+(zero?' empty':'')+'" data-r="'+it.id+'">'
+          + '<td class="c-item"><div class="mx-item"><span class="ai-ic">'+ic(it.icon,15)+'</span>'
+            + '<div style="min-width:0"><div class="mx-nm">'+it.name+'</div><div class="mx-desc">'+metaLine(it)+'</div></div></div></td>';
+        body += isDate ? dashCell(true) : qpill(it, '_gen', true);
+        dates.forEach(function(d){ body += isDate ? qpill(it, d.id, false) : dashCell(false); });
+        body += '</tr>';
+      });
+    });
+    body += '</tbody>';
+    table.innerHTML = any ? (head + body)
+      : (head + '<tbody><tr><td colspan="'+span+'"><div class="ii-empty">No items match your search.</div></td></tr></tbody>');
+    refreshTotals();
+  }
+
+  function refreshTotals(){
+    var n = nonzeroItems().length, units = totalUnits();
+    $('#iiTotal').innerHTML = n
+      ? '<b>'+n+'</b> '+(n===1?'item':'items')+' \u00b7 <b>'+units+'</b> '+(units===1?'unit':'units')+' staged'
+      : '<span class="nz">No quantities entered yet</span>';
+    $('#iiHeadTotal').textContent = n ? n+' '+(n===1?'item':'items')+' \u00b7 '+units+' units' : '';
+    updateAside();
+  }
+
+  function syncRowEmpty(it){
+    var tr = $('#iiTable tr[data-r="'+it.id+'"]'); if(tr) tr.classList.toggle('empty', itemUnits(it)===0);
+  }
+
+  /* quantity editing */
+  $('#iiTable').addEventListener('input', function(e){
+    var input = e.target.closest('.qv'); if(!input) return;
+    var p = input.getAttribute('data-q').split(':'); var it = itemById(parseInt(p[0],10)); if(!it) return;
+    var v = parseInt(input.value.replace(/[^0-9]/g,''),10); if(isNaN(v)) v = 0;
+    if(p[1]==='_gen') it.gen = v; else it.perDate[p[1]] = v;
+    input.classList.toggle('has', v>0); input.classList.toggle('zero', v<=0);
+    syncRowEmpty(it); refreshTotals();
+  });
+  $('#iiTable').addEventListener('focusout', function(e){
+    var input = e.target.closest && e.target.closest('.qv'); if(!input) return;
+    var clean = input.value.replace(/[^0-9]/g,''); input.value = clean === '' ? '0' : String(parseInt(clean,10));
+  });
+
+  /* catalogue access (no large search input by default) */
+  $('.mx-find').addEventListener('click', function(){ toast('Search catalogue — coming soon'); });
+  /* clear the static focus demo once the user interacts with a cell */
+  $('#iiTable').addEventListener('focusin', function(e){
+    if(e.target.closest('.qv')) $$('#iiTable .qv-focus').forEach(function(el){ el.classList.remove('qv-focus'); });
+  });
+
+  $('.mx-browse').addEventListener('click', function(){ toast('Opening full item catalogue…'); });
+
+  /* ============================================================
+     ATTENDING DATES
+     ============================================================ */
+  $('#datePills').addEventListener('click', function(e){
+    var p = e.target.closest('.date-pill'); if(!p) return;
+    var id = p.getAttribute('data-date');
+    if(isSel(id)) selDates = selDates.filter(function(x){return x!==id;});
+    else selDates = EVENT_DATES.filter(function(d){ return isSel(d.id)||d.id===id; }).map(function(d){return d.id;});
+    syncDates();
+  });
+  $('#dateAll').addEventListener('click', function(){ selDates = EVENT_DATES.map(function(d){return d.id;}); syncDates(); });
+  $('#dateClear').addEventListener('click', function(){ selDates = []; syncDates(); });
+  function syncDates(){
+    $$('#datePills .date-pill').forEach(function(p){ p.classList.toggle('on', isSel(p.getAttribute('data-date'))); });
+    $('#dateCount').textContent = selDates.length;
+    // per-date quantities are retained; the matrix simply shows columns for the selected dates.
+    renderItems();
+  }
+
+  /* ============================================================
+     RELATED ATTENDEES
+     ============================================================ */
+  function renderRelated(){
+    var mount = $('#relList');
+    var html = related.map(function(r){
+      return '<div class="rel-row" data-rel="'+r.id+'">'
+        + '<span class="rel-av">'+initials(r.name)+'</span>'
+        + '<div class="rel-main"><div class="rel-nm">'+r.name+'</div><div class="rel-meta">'+r.email+'<span class="x">·</span>'+r.list+'</div></div>'
+        + '<button class="rel-relsel" data-relcycle="'+r.id+'">'+r.relation+'<span class="ch">'+ic('ic-chev-down',12)+'</span></button>'
+        + '<button class="more" data-relmenu="'+r.id+'">'+ic('ic-dots',16)
+          + (openMenu==='rel:'+r.id ? '<div class="row-menu" data-rowmenu="rel:'+r.id+'"><div class="mi" data-relcycle="'+r.id+'">'+ic('ic-user')+' Change relation</div><div class="sep"></div><div class="mi danger" data-relremove="'+r.id+'">'+ic('ic-x')+' Remove relation</div></div>' : '')
+        + '</button>'
+        + '</div>';
+    }).join('');
+    if(related.length === 0) html = '<div style="font-size:12px;color:var(--text-4);padding:8px 8px">No related attendees linked yet.</div>';
+    mount.innerHTML = html;
+    $('#relCt').textContent = related.length;
+    renderRelAdd();
+    updateAside();
+  }
+  function renderRelAdd(){
+    var mount = $('#relAddMount');
+    if(!relAdd){ mount.innerHTML = '<button class="rel-add-row" id="relAddBtn"><span class="pl">+</span> Add relation</button>'; return; }
+    var taken = {}; related.forEach(function(r){ taken[r.id]=1; });
+    var matches = relAdd.query.trim() ? DIRECTORY.filter(function(a){ return !taken[a.id] && (a.name.toLowerCase().indexOf(relAdd.query.toLowerCase())>-1 || a.sec.toLowerCase().indexOf(relAdd.query.toLowerCase())>-1); }) : [];
+    var html = '<div class="add-card"><div class="ac-itemhead" style="grid-template-columns:1.5fr 1fr">'
+      + '<div class="cf-field" style="grid-column:auto"><label class="cf-lbl">Find attendee</label><div class="cf-input"><span class="ic">'+ic('ic-search')+'</span><input id="relSearch" placeholder="Search by name or role…" value="'+relAdd.query.replace(/"/g,'&quot;')+'"></div></div>'
+      + '<div class="cf-field" style="grid-column:auto"><label class="cf-lbl">Relation</label><div class="cf-selwrap"><button class="cf-select" data-relrelopen><span>'+relAdd.relation+'</span><span class="ch">'+ic('ic-chev-down',12)+'</span></button>'
+      + (relAdd.relopen ? '<div class="cf-menu">'+RELATIONS.map(function(r){return '<div class="cf-mi '+(r===relAdd.relation?'on':'')+'" data-relrel="'+r+'"><span class="ck">'+ic('ic-check')+'</span><span>'+r+'</span></div>';}).join('')+'</div>' : '')
+      + '</div></div></div>';
+    if(relAdd.query.trim() && !relAdd.pick){
+      if(matches.length){
+        html += '<div class="rel-results">'+matches.slice(0,4).map(function(a){
+          return '<button class="rel-result" data-relpick="'+a.id+'"><span class="rav">'+initials(a.name)+'</span><div><div class="nm">'+a.name+'</div><div class="meta">'+a.sec+'<span class="sep">·</span>'+a.id+'</div></div><span class="pl">'+ic('ic-plus')+'</span></button>';
+        }).join('')+'</div>';
+      } else {
+        html += '<div class="ai-locked" style="border-style:solid"><span class="ic">'+ic('ic-search',13)+'</span><span>No attendee found. Create them first, then link the relation here.</span></div>';
+      }
+    }
+    if(relAdd.pick){
+      var p = DIRECTORY.filter(function(a){return a.id===relAdd.pick;})[0];
+      html += '<div class="rel-result" style="cursor:default;border-color:rgba(94,106,210,0.4);background:var(--accent-soft)"><span class="rav">'+initials(p.name)+'</span><div><div class="nm">'+p.name+'</div><div class="meta">'+relAdd.relation+'<span class="sep">·</span>'+p.sec+'</div></div><button class="more" data-relclear style="opacity:1">'+ic('ic-x',14)+'</button></div>';
+    }
+    html += '<div class="ac-foot"><button class="btn ghost sm" data-reladdcancel>Cancel</button><span class="grow"></span><button class="btn primary sm '+(relAdd.pick?'':'disabled')+'" '+(relAdd.pick?'':'disabled')+' data-reladdcommit>Add relation</button></div></div>';
+    mount.innerHTML = html;
+    var s = $('#relSearch'); if(s){ s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+  }
+  $('#relList').addEventListener('click', function(e){
+    var cyc = e.target.closest('[data-relcycle]');
+    if(cyc){ var id = cyc.getAttribute('data-relcycle'); var r = related.filter(function(x){return x.id===id;})[0]; r.relation = RELATIONS[(RELATIONS.indexOf(r.relation)+1)%RELATIONS.length]; openMenu=null; renderRelated(); return; }
+    var mb = e.target.closest('[data-relmenu]');
+    if(mb){ var id2 = mb.getAttribute('data-relmenu'); openMenu = (openMenu==='rel:'+id2?null:'rel:'+id2); renderRelated(); e.stopPropagation(); return; }
+    var rr = e.target.closest('[data-relremove]');
+    if(rr){ var id3 = rr.getAttribute('data-relremove'); related = related.filter(function(x){return x.id!==id3;}); openMenu=null; renderRelated(); return; }
+  });
+  $('#relAddMount').addEventListener('click', function(e){
+    if(e.target.closest('#relAddBtn')){ relAdd = { query:'', pick:null, relation:'Plus-one' }; renderRelated(); return; }
+    if(e.target.closest('[data-relrelopen]')){ relAdd.relopen = !relAdd.relopen; renderRelated(); e.stopPropagation(); return; }
+    var rel = e.target.closest('[data-relrel]');
+    if(rel){ relAdd.relation = rel.getAttribute('data-relrel'); relAdd.relopen=false; renderRelated(); return; }
+    var pick = e.target.closest('[data-relpick]');
+    if(pick){ relAdd.pick = pick.getAttribute('data-relpick'); renderRelated(); return; }
+    if(e.target.closest('[data-relclear]')){ relAdd.pick=null; renderRelated(); return; }
+    if(e.target.closest('[data-reladdcancel]')){ relAdd=null; renderRelated(); return; }
+    if(e.target.closest('[data-reladdcommit]')){
+      if(!relAdd.pick) return;
+      var p = DIRECTORY.filter(function(a){return a.id===relAdd.pick;})[0];
+      related.push({ id:p.id, name:p.name, email:p.name.toLowerCase().replace(/[^a-z]+/g,'.')+'@partners.fm', list:p.sec.split('·')[0].trim(), relation:relAdd.relation });
+      relAdd=null; renderRelated(); toast('Relation linked');
+    }
+  });
+  $('#relAddMount').addEventListener('input', function(e){
+    if(e.target.id==='relSearch'){ relAdd.query = e.target.value; relAdd.pick=null; renderRelated(); }
+  });
+
+  /* ============================================================
+     NOTE
+     ============================================================ */
+  $('#noteCollapsed').addEventListener('click', function(){
+    $('#noteCollapsed').style.display='none'; $('#noteOpen').style.display='block';
+    var a = $('#noteArea'); a.focus();
+  });
+  $('#noteArea').addEventListener('blur', function(){
+    if(!$('#noteArea').value.trim()){ $('#noteOpen').style.display='none'; $('#noteCollapsed').style.display='flex'; }
+    updateAside();
+  });
+  $('#noteArea').addEventListener('input', updateAside);
+
+  /* ============================================================
+     LIST SELECTOR
+     ============================================================ */
+  var listPill = $('#listPill');
+  listPill.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(listPill.querySelector('.gl-menu')) return;
+    var menu = document.createElement('div'); menu.className='gl-menu';
+    menu.innerHTML = '<div class="gl-h">Add to guestlist</div>' + LISTS.map(function(l){
+      return '<div class="gl-item '+(l[0]===curList?'on':'')+'" data-list="'+l[0]+'"><span class="gck">'+ic('ic-check')+'</span><span class="nm">'+l[0]+'</span><span class="ct">'+l[1]+'</span></div>';
+    }).join('');
+    listPill.appendChild(menu);
+    menu.addEventListener('click', function(ev){
+      var it = ev.target.closest('[data-list]'); if(!it) return;
+      curList = it.getAttribute('data-list');
+      listPill.querySelector('.lbl').textContent = curList;
+      $('#sumList').textContent = curList;
+      $('#detailsListLabel').textContent = curList;
+      $('.back-pill span:last-child') && ($('.back-pill span:last-child').textContent = 'Back to '+curList);
+      menu.remove(); ev.stopPropagation();
+      toast('List set to '+curList);
+    });
+  });
+  document.addEventListener('mousedown', function(e){
+    var m = listPill.querySelector('.gl-menu');
+    if(m && !listPill.contains(e.target)) m.remove();
+  });
+
+  /* close cf-select menus on outside click */
+  document.addEventListener('mousedown', function(e){
+    if(relAdd && relAdd.relopen && !e.target.closest('[data-relrelopen]') && !e.target.closest('.cf-menu')){ relAdd.relopen=false; renderRelated(); }
+  });
+
+  /* arrival-day select (detail grid) */
+  $('#detailGrid').addEventListener('click', function(e){
+    var sel = e.target.closest('[data-select="arrival"]'); if(!sel) return;
+    var wrap = sel.closest('.cf-selwrap');
+    if(wrap.querySelector('.cf-menu')){ return; }
+    sel.classList.add('open');
+    var opts = ['Not set','Fri · Jun 19','Sat · Jun 20','Sun · Jun 21'];
+    var cur = sel.querySelector('.v').textContent;
+    var menu = document.createElement('div'); menu.className='cf-menu';
+    menu.innerHTML = opts.map(function(o){ return '<div class="cf-mi '+(o===cur?'on':'')+'" data-opt="'+o+'"><span class="ck">'+ic('ic-check')+'</span><span>'+o+'</span></div>'; }).join('');
+    wrap.appendChild(menu);
+    function close(){ sel.classList.remove('open'); menu.remove(); document.removeEventListener('mousedown', out); }
+    function out(ev){ if(!wrap.contains(ev.target)) close(); }
+    menu.addEventListener('click', function(ev){ var o = ev.target.closest('[data-opt]'); if(!o) return; sel.querySelector('.v').textContent = o.getAttribute('data-opt'); sel.classList.toggle('ph', o.getAttribute('data-opt')==='Not set'); close(); });
+    setTimeout(function(){ document.addEventListener('mousedown', out); }, 0);
+  });
+
+  /* add-field chips */
+  $('#addFieldRow').addEventListener('click', function(e){
+    var chip = e.target.closest('.field-chip'); if(!chip) return;
+    var label = chip.getAttribute('data-field');
+    var grid = $('#detailGrid');
+    var field = document.createElement('div'); field.className='cf-field';
+    field.innerHTML = '<label class="cf-lbl">'+label+'<span class="grow"></span><span class="rm" title="Remove field">'+ic('ic-x',10)+'Remove</span></label><div class="cf-input"><input placeholder="—" spellcheck="false" autofocus></div>';
+    grid.appendChild(field);
+    field.querySelector('input').focus();
+    field.querySelector('.rm').addEventListener('click', function(){ field.remove(); var c = document.createElement('button'); c.className='field-chip'; c.setAttribute('data-field',label); c.innerHTML='<span class="pl">+</span>'+label; $('#addFieldRow').appendChild(c); });
+    chip.remove();
+  });
+
+  /* ============================================================
+     VALIDATION + ASIDE (summary / progress / warnings)
+     ============================================================ */
+  function emailValid(){ var v = $('#fEmail').value.trim(); return !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v); }
+  function nameValid(){ return !!$('#fName').value.trim(); }
+  function canCreate(){ return nameValid() && emailValid(); }
+
+  function buildWarnings(){
+    var w = [];
+    if(!nameValid()) w.push('Name is required.');
+    if(!emailValid()) w.push('Enter a valid email address.');
+    if(selDates.length === 0) w.push('Select at least one attending date.');
+    return w;
+  }
+
+  function updateAside(){
+    // summary
+    $('#sumDates').textContent = selDates.length + ' of 3';
+    var nStaged = nonzeroItems().length;
+    var iLabel = nStaged + ' ' + (nStaged===1?'item':'items') + ' · ' + plural(totalUnits(),'unit');
+    $('#sumItems').textContent = nStaged ? iLabel : 'None';
+    $('#sumRel').textContent = related.length;
+    var req = $('#sumReq');
+    if(canCreate()){ req.className='sum-v ok'; req.innerHTML = ic('ic-check',13)+'Complete'; }
+    else { req.className='sum-v'; req.style.color='#B23838'; req.innerHTML='Incomplete'; }
+    // issues
+    var w = buildWarnings();
+    var chip = $('#readyChip');
+    if(w.length){
+      $('#issuesClean').style.display='none';
+      var il = $('#issueList'); il.className='issue-list show';
+      il.innerHTML = w.map(function(t){ return '<div class="issue-item"><svg class="wic" width="15" height="15"><use href="#ic-x"/></svg><span>'+t+'</span></div>'; }).join('');
+      chip.className = 'ready-chip blocked'; chip.innerHTML = '<span class="d"></span>'+w.length+' to resolve';
+    } else {
+      $('#issuesClean').style.display='flex';
+      $('#issueList').className='issue-list';
+      $('#issueList').innerHTML='';
+      chip.className = 'ready-chip'; chip.innerHTML = '<span class="d"></span>Ready to create';
+    }
+    // buttons enabled
+    [$('#createTop'),$('#createMain')].forEach(function(b){ b.classList.toggle('disabled', !canCreate()); b.disabled = !canCreate(); });
+  }
+
+  /* validation listeners */
+  $('#fName').addEventListener('input', updateAside);
+  $('#fEmail').addEventListener('input', function(){
+    var ok = emailValid(); $('#emailWrap').classList.toggle('invalid', !ok); $('#emailErr').style.display = ok ? 'none':'inline-flex'; updateAside();
+  });
+
+  /* create actions */
+  function doCreate(){
+    if(!canCreate()){ toast('Add a name to create the attendee.'); return; }
+    var another = $('#addAnother').checked;
+    toast('<b>'+($('#fName').value.trim())+'</b> created in '+curList+'.', true);
+  }
+  $('#createTop').addEventListener('click', doCreate);
+  $('#createMain').addEventListener('click', doCreate);
+  $('#addAnother').addEventListener('change', function(){
+    $('#createMainLabel').textContent = this.checked ? 'Create & add another' : 'Create attendee';
+  });
+  $('#saveDraft').addEventListener('click', function(){ toast('Draft saved', true); });
+
+  /* mobile sidebar */
+  var sb = $('#sidebar'), scrim = $('#scrim');
+  $('#menuBtn').addEventListener('click', function(){ sb.classList.add('open'); scrim.classList.add('show'); });
+  scrim.addEventListener('click', function(){ sb.classList.remove('open'); scrim.classList.remove('show'); });
+
+  /* initial render */
+  renderItems();
+  renderRelated();
+  updateAside();
+})();
+</script>
+</body>
+</html>

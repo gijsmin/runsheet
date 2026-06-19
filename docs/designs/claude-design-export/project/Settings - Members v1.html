@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Settings · Members · Summer Warehouse Festival</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Tokens — matched to event dashboard (Attendees Guests v23) */
+    --sb-bg:      #F3F3F4;
+    --sb-hover:   #EBEBED;
+    --sb-active:  #E4E4E6;
+    --bg:         #FCFCFD;
+    --surface:    #FFFFFF;
+    --surface-2:  #FAFAFB;
+    --surface-3:  #F5F5F7;
+    --hover:      #F4F4F6;
+    --row-hover:  #F8F8FA;
+
+    --text-1:     #18181B;
+    --text-2:     #5A5A60;
+    --text-3:     #8A8A90;
+    --text-4:     #B2B2B7;
+
+    --border-1:   rgba(15,15,20,0.06);
+    --border-2:   rgba(15,15,20,0.09);
+    --border-3:   rgba(15,15,20,0.14);
+    --border-4:   rgba(15,15,20,0.20);
+
+    --accent:         #5E6AD2;
+    --accent-hover:   #4F5BC4;
+    --accent-soft:    #ECEDFB;
+    --accent-soft-fg: #4348A8;
+
+    --ok:        #15824B;
+    --ok-soft:   #E5F5EC;
+    --warn:      #B86E00;
+    --warn-soft: #FBF1DD;
+    --danger:    #C8362D;
+    --danger-soft: #FBECEB;
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); }
+  body {
+    font-family: var(--font-sans);
+    font-size: 13px; line-height: 1.45; letter-spacing: -0.005em;
+    color: var(--text-1);
+    font-feature-settings: 'cv11','ss01','ss03';
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  ::selection { background: var(--accent-soft); }
+  a { color: inherit; text-decoration: none; }
+
+  .app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; }
+
+  /* ============================================================
+     SIDEBAR — event-scoped, Settings section expanded
+     ============================================================ */
+  .sb {
+    background: var(--sb-bg);
+    border-right: 1px solid var(--border-1);
+    display: flex; flex-direction: column;
+    padding: 8px 8px 0;
+    user-select: none;
+    overflow-y: auto;
+  }
+  .sb-event {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px;
+    cursor: pointer;
+  }
+  .sb-event:hover { background: var(--sb-hover); }
+  .ev-mark {
+    width: 22px; height: 22px; border-radius: 5px;
+    background: linear-gradient(135deg, #3E2D6A 0%, #B65F35 100%);
+    color: #fff;
+    display: grid; place-items: center;
+    font-weight: 600; font-size: 11px; letter-spacing: -0.02em;
+  }
+  .sb-event-name { flex: 1; font-weight: 500; font-size: 13px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-event-chev { color: var(--text-3); }
+
+  .sb-section { margin-top: 10px; }
+  .sb-section-h {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--text-3); font-size: 11.5px; font-weight: 500;
+    padding: 4px 8px;
+  }
+  .sb-section-h .caret { color: var(--text-4); font-size: 9px; line-height: 1; }
+
+  .sb-link {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px; border-radius: 6px;
+    font-size: 13px; color: var(--text-1);
+    cursor: pointer; line-height: 1.45;
+  }
+  .sb-link:hover { background: var(--sb-hover); }
+  .sb-link.active { background: var(--sb-active); font-weight: 500; }
+  .sb-link .ic { width: 14px; height: 14px; color: var(--text-2); flex: 0 0 14px; }
+  .sb-link.active .ic { color: var(--text-1); }
+  .sb-link .label { flex: 1; }
+  .sb-link .badge { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .sb-link .chev { color: var(--text-3); transition: transform .12s; width: 11px; height: 11px; }
+  .sb-link[aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+  .sb-link.muted-top { color: var(--text-3); }
+  .sb-link.muted-top .ic { color: var(--text-3); }
+  .sb-link.muted-top:hover { color: var(--text-2); }
+  .sb-link.muted-top:hover .ic { color: var(--text-2); }
+
+  .sb-sublist {
+    margin: 2px 0 4px 14px;
+    padding-left: 12px;
+    position: relative;
+  }
+  .sb-sublist::before {
+    content: ""; position: absolute;
+    left: 0; top: 4px; bottom: 4px;
+    width: 1px; background: var(--border-3);
+  }
+  .sb-sublist .sb-link { padding: 4px 8px; font-size: 13px; color: var(--text-2); }
+  .sb-sublist .sb-link:hover { color: var(--text-1); }
+  .sb-sublist .sb-link.active { color: var(--text-1); font-weight: 500; background: var(--sb-active); }
+
+  .sb-spacer { flex: 1; min-height: 12px; }
+  .sb-foot {
+    border-top: 1px solid var(--border-1);
+    padding: 8px 4px 8px 12px;
+    margin: 0 -8px;
+    display: flex; align-items: center; gap: 8px;
+    position: sticky; bottom: 0; background: var(--sb-bg);
+  }
+  .sb-foot .av {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #F4D9B0; color: #8A5A12;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 600;
+  }
+  .sb-foot .nm { flex: 1; font-size: 13px; }
+  .sb-foot .more { color: var(--text-3); padding: 2px 6px; border-radius: 4px; }
+  .sb-foot .more:hover { background: var(--sb-hover); color: var(--text-1); }
+
+  /* ============================================================
+     MAIN + TOPBAR
+     ============================================================ */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .topbar {
+    height: 42px; border-bottom: 1px solid var(--border-1);
+    padding: 6px 14px; display: flex; align-items: center; gap: 8px;
+    background: var(--bg); flex: 0 0 42px;
+  }
+  .crumbs { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 13px; }
+  .crumb { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 5px; cursor: pointer; }
+  .crumb:hover { background: var(--hover); color: var(--text-1); }
+  .crumb.active { color: var(--text-1); font-weight: 500; }
+  .crumb-sep { color: var(--text-4); }
+  .topbar .grow { flex: 1; }
+  .icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 5px; color: var(--text-2); cursor: pointer; }
+  .icon-btn:hover { background: var(--hover); color: var(--text-1); }
+
+  /* designer-only state switcher */
+  .state-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; padding: 0 4px 0 10px;
+    border: 1px dashed var(--border-3);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-3);
+    font-size: 11.5px;
+    cursor: pointer; position: relative;
+    white-space: nowrap;
+  }
+  .state-pill:hover { color: var(--text-1); border-color: var(--border-4); }
+  .state-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .state-pill select {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    appearance: none; border: 0; background: transparent;
+  }
+
+  /* ============================================================
+     PAGE
+     ============================================================ */
+  .scroll { flex: 1; min-height: 0; overflow: auto; }
+  .page {
+    width: 100%;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 48px 40px 80px;
+  }
+  .page-head {
+    display: flex; align-items: flex-start; gap: 24px;
+    margin: 0 0 28px;
+    flex-wrap: wrap;
+  }
+  .page-head .head-text { flex: 1; min-width: 0; }
+  .page-head h1 {
+    margin: 0 0 6px;
+    font-size: 22px; font-weight: 600;
+    letter-spacing: -0.02em; line-height: 1.2;
+  }
+  .page-head .sub {
+    color: var(--text-2); font-size: 13.5px; line-height: 1.55;
+    margin: 0;
+    max-width: 560px;
+    text-wrap: pretty;
+  }
+  .page-head .head-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  /* ============================================================
+     BUTTONS
+     ============================================================ */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 30px; padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-2);
+    background: var(--surface);
+    color: var(--text-1);
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; line-height: 1; white-space: nowrap;
+    transition: background .1s, border-color .1s, color .1s, opacity .1s, box-shadow .1s;
+  }
+  .btn:hover { background: var(--hover); border-color: var(--border-3); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--hover); color: var(--text-1); }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.primary[disabled],
+  .btn.primary.is-disabled {
+    background: var(--surface-3); color: var(--text-4);
+    border-color: var(--border-2); cursor: not-allowed; pointer-events: none;
+  }
+  .btn.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+  .btn.danger:hover { background: #B22F26; border-color: #B22F26; }
+  .btn.danger.is-disabled { opacity: 0.55; pointer-events: none; }
+  .btn .ic { width: 13px; height: 13px; }
+  .btn.sm { height: 26px; padding: 0 10px; font-size: 12.5px; border-radius: 5px; }
+
+  /* ============================================================
+     CARD
+     ============================================================ */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 16px 22px 14px;
+    display: flex; align-items: baseline; gap: 14px;
+    border-bottom: 1px solid var(--border-1);
+    flex-wrap: wrap;
+  }
+  .card-head .t {
+    font-size: 14px; font-weight: 600;
+    color: var(--text-1); letter-spacing: -0.005em;
+    margin: 0;
+  }
+  .card-head .helper {
+    font-size: 12.5px; color: var(--text-3); line-height: 1.5;
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+  }
+  .card-head .count {
+    margin-left: auto;
+    font-size: 11.5px; color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-2);
+  }
+
+  /* Card-top inline notice (read-only / archived) */
+  .inline-notice {
+    padding: 11px 22px;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border-1);
+  }
+  .inline-notice svg { width: 14px; height: 14px; color: var(--text-3); flex: 0 0 14px; }
+  .inline-notice.warn { background: var(--warn-soft); color: var(--warn); }
+  .inline-notice.warn svg { color: var(--warn); }
+  .inline-notice .grow { flex: 1; }
+  .inline-notice .lab { font-weight: 500; color: var(--text-1); }
+  .inline-notice.warn .lab { color: var(--warn); }
+  .inline-notice .x {
+    width: 22px; height: 22px; display: grid; place-items: center;
+    color: var(--text-3); border-radius: 4px;
+  }
+  .inline-notice .x:hover { background: var(--hover); color: var(--text-1); }
+
+  /* Inline error toast inside card (revoke failure etc) */
+  .card-inline-error {
+    padding: 11px 22px;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 12.5px;
+    border-bottom: 1px solid rgba(200,54,45,0.16);
+  }
+  .card-inline-error svg { width: 14px; height: 14px; flex: 0 0 14px; }
+  .card-inline-error .grow { flex: 1; }
+  .card-inline-error .lab { font-weight: 500; }
+  .card-inline-error .retry {
+    color: var(--danger); font-weight: 500;
+    padding: 2px 8px; border-radius: 4px;
+    border: 1px solid rgba(200,54,45,0.25);
+    background: rgba(255,255,255,0.6);
+    font-size: 11.5px;
+  }
+  .card-inline-error .retry:hover { background: #fff; }
+
+  /* ============================================================
+     MEMBER ROWS
+     ============================================================ */
+  .member-list { display: flex; flex-direction: column; }
+  .member-row {
+    padding: 14px 22px;
+    display: grid;
+    grid-template-columns:
+      [who]    minmax(0, 1.4fr)
+      [role]   160px
+      [grant]  minmax(0, 1fr)
+      [act]    32px;
+    column-gap: 18px;
+    align-items: center;
+    min-height: 64px;
+    transition: background .1s;
+  }
+  .member-row + .member-row { border-top: 1px solid var(--border-1); }
+  .member-row:hover { background: var(--row-hover); }
+
+  /* WHO */
+  .m-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .m-av {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #fff;
+    flex: 0 0 32px;
+    background: #95A2B3;
+  }
+  .m-av.c1 { background: #6B9CC6; color: #fff; }
+  .m-av.c2 { background: #D3A06B; color: #fff; }
+  .m-av.c3 { background: #8E7DB8; color: #fff; }
+  .m-av.c4 { background: #6BA38A; color: #fff; }
+  .m-av.c5 { background: #C77E9C; color: #fff; }
+  .m-av.c6 { background: #C8362D; color: #fff; }
+  .m-name-block { min-width: 0; }
+  .m-name {
+    font-size: 13px; font-weight: 500; color: var(--text-1);
+    line-height: 1.3;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .m-name .self {
+    font-size: 10.5px; font-weight: 500;
+    color: var(--text-3);
+    border: 1px solid var(--border-2);
+    background: var(--surface);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .m-email {
+    font-size: 12px; color: var(--text-3);
+    margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ROLE pill */
+  .role-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 22px; padding: 0 10px 0 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-2);
+    font-size: 11.5px; font-weight: 500;
+    color: var(--text-2);
+    white-space: nowrap;
+    width: max-content;
+    max-width: 100%;
+  }
+  .role-pill .sw { width: 6px; height: 6px; border-radius: 50%; background: var(--text-4); flex: 0 0 6px; }
+  .role-pill[data-role="manager"] {
+    color: var(--accent-soft-fg);
+    background: var(--accent-soft);
+    border-color: rgba(94,106,210,0.20);
+  }
+  .role-pill[data-role="manager"] .sw { background: var(--accent); }
+  .role-pill[data-role="checkin"] {
+    color: #2E6B47;
+    background: #ECF5EF;
+    border-color: rgba(46,107,71,0.22);
+  }
+  .role-pill[data-role="checkin"] .sw { background: #2E8154; }
+  .role-pill[data-role="viewer"] {
+    color: var(--text-2);
+    background: var(--surface-3);
+    border-color: var(--border-2);
+  }
+  .role-pill[data-role="viewer"] .sw { background: #95A2B3; }
+  .role-pill[data-role="editor"] {
+    color: #6B4C8C;
+    background: #F0EAF6;
+    border-color: rgba(107,76,140,0.22);
+  }
+  .role-pill[data-role="editor"] .sw { background: #8A6DAA; }
+
+  /* GRANT meta */
+  .m-grant {
+    font-size: 12px; color: var(--text-3);
+    line-height: 1.45; min-width: 0;
+  }
+  .m-grant .by { color: var(--text-2); }
+  .m-grant .date {
+    color: var(--text-3); font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* row action menu */
+  .row-act-wrap { position: relative; justify-self: end; }
+  .row-act-btn {
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 6px;
+    color: var(--text-3);
+    border: 1px solid transparent;
+    transition: background .1s, color .1s, border-color .1s;
+  }
+  .row-act-btn:hover, .row-act-btn[aria-expanded="true"] {
+    background: var(--hover);
+    color: var(--text-1);
+    border-color: var(--border-2);
+  }
+  .row-act-btn svg { width: 14px; height: 14px; }
+
+  .menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 8px;
+    box-shadow:
+      0 1px 2px rgba(15,15,20,0.04),
+      0 8px 24px rgba(15,15,20,0.08);
+    padding: 4px;
+    z-index: 30;
+    display: none;
+  }
+  .menu.show { display: block; }
+  .mi {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 5px;
+    font-size: 12.5px;
+    color: var(--text-1); cursor: pointer;
+  }
+  .mi:hover { background: var(--hover); }
+  .mi svg { width: 13px; height: 13px; color: var(--text-3); flex: 0 0 13px; }
+  .mi.danger { color: var(--danger); }
+  .mi.danger svg { color: var(--danger); }
+  .mi.danger:hover { background: var(--danger-soft); }
+  .mi.sep-top { border-top: 1px solid var(--border-1); margin-top: 4px; padding-top: 10px; }
+
+  /* ============================================================
+     EMPTY STATE
+     ============================================================ */
+  .empty {
+    padding: 48px 24px 56px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 14px;
+  }
+  .empty .ill {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-2);
+    display: grid; place-items: center;
+    color: var(--text-3);
+  }
+  .empty .ill svg { width: 20px; height: 20px; }
+  .empty .et {
+    font-size: 14px; font-weight: 600;
+    color: var(--text-1);
+    margin: 0;
+  }
+  .empty .ed {
+    font-size: 12.5px;
+    color: var(--text-3);
+    max-width: 380px;
+    line-height: 1.55;
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .empty .eb { margin-top: 4px; }
+
+  /* ============================================================
+     LOADING SKELETON
+     ============================================================ */
+  .skel { display: flex; flex-direction: column; }
+  .skel-row {
+    padding: 14px 22px;
+    display: grid;
+    grid-template-columns:
+      [who]   minmax(0, 1.4fr)
+      [role]  160px
+      [grant] minmax(0, 1fr)
+      [act]   32px;
+    column-gap: 18px;
+    align-items: center;
+    min-height: 64px;
+  }
+  .skel-row + .skel-row { border-top: 1px solid var(--border-1); }
+  .sk { display: block; background: linear-gradient(90deg, #EEEEF0 0%, #F5F5F7 50%, #EEEEF0 100%); background-size: 200% 100%; border-radius: 4px; animation: shimmer 1.4s linear infinite; }
+  .sk.circle { border-radius: 999px; }
+  @keyframes shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
+  .skel-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .skel-who .sk.circle { width: 32px; height: 32px; flex: 0 0 32px; }
+  .skel-who .lines { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+
+  /* ============================================================
+     STATE-DRIVEN VISIBILITY
+     Elements with data-states="..." are shown only when body's
+     data-state attribute matches one of the listed tokens.
+     ============================================================ */
+
+  /* ============================================================
+     MODALS
+     ============================================================ */
+  .scrim {
+    position: fixed; inset: 0;
+    background: rgba(20,20,26,0.32);
+    display: none;
+    align-items: flex-start; justify-content: center;
+    padding: 80px 16px 16px;
+    z-index: 80;
+    overflow-y: auto;
+  }
+  .scrim.show { display: flex; }
+
+  .dialog {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 12px;
+    box-shadow: 0 24px 48px rgba(15,15,20,0.18), 0 2px 6px rgba(15,15,20,0.08);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 96px);
+  }
+  .dlg-head {
+    padding: 18px 22px 4px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .dlg-head .dh-text { flex: 1; min-width: 0; }
+  .dlg-head h2 {
+    margin: 0 0 4px;
+    font-size: 15px; font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: -0.005em;
+  }
+  .dlg-head .desc {
+    margin: 0;
+    font-size: 12.5px; color: var(--text-3);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .dlg-head .x {
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    color: var(--text-3); border-radius: 6px;
+    flex: 0 0 26px;
+  }
+  .dlg-head .x:hover { background: var(--hover); color: var(--text-1); }
+
+  .dlg-body {
+    padding: 14px 22px 4px;
+    display: flex; flex-direction: column; gap: 14px;
+    overflow-y: auto;
+  }
+  .dlg-foot {
+    padding: 16px 22px 18px;
+    display: flex; align-items: center; gap: 8px;
+    justify-content: flex-end;
+    border-top: 1px solid var(--border-1);
+    margin-top: 8px;
+    background: var(--surface-2);
+  }
+  .dlg-foot .helper {
+    margin-right: auto;
+    font-size: 11.5px;
+    color: var(--text-3);
+    text-wrap: pretty;
+    line-height: 1.5;
+    max-width: 260px;
+  }
+  .dlg-foot .helper.inline-err {
+    color: var(--danger);
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 500;
+  }
+  .dlg-foot .helper.inline-err svg { width: 12px; height: 12px; flex: 0 0 12px; }
+
+  /* Form fields */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field .flab { font-size: 12px; font-weight: 500; color: var(--text-1); }
+  .field .fhelp { font-size: 11.5px; color: var(--text-3); line-height: 1.5; }
+  .field.is-error .combo,
+  .field.is-error .select-trigger { border-color: rgba(200,54,45,0.45); box-shadow: 0 0 0 3px rgba(200,54,45,0.10); }
+  .field .ferr {
+    font-size: 11.5px; color: var(--danger);
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 2px;
+  }
+  .field .ferr svg { width: 11px; height: 11px; flex: 0 0 11px; }
+
+  /* Combobox */
+  .combo {
+    position: relative;
+    border: 1px solid var(--border-2);
+    border-radius: 7px;
+    background: var(--surface);
+    transition: border-color .12s, box-shadow .12s;
+  }
+  .combo:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .combo .combo-input {
+    width: 100%;
+    height: 36px;
+    border: 0; outline: 0; background: transparent;
+    padding: 0 36px 0 36px;
+    font-size: 13px;
+    color: var(--text-1);
+    border-radius: 7px;
+  }
+  .combo .combo-input::placeholder { color: var(--text-4); }
+  .combo .combo-ic-l {
+    position: absolute; top: 50%; left: 11px; transform: translateY(-50%);
+    width: 14px; height: 14px; color: var(--text-3);
+    pointer-events: none;
+  }
+  .combo .combo-ic-r {
+    position: absolute; top: 50%; right: 11px; transform: translateY(-50%);
+    width: 12px; height: 12px; color: var(--text-3);
+    pointer-events: none;
+  }
+  /* Combobox selected token (when a member is picked) */
+  .combo.has-value .combo-input { display: none; }
+  .combo.has-value .combo-ic-l { display: none; }
+  .combo .selected-token {
+    display: none;
+    align-items: center; gap: 10px;
+    padding: 5px 36px 5px 6px;
+    height: 36px;
+  }
+  .combo.has-value .selected-token { display: flex; }
+  .combo .selected-token .m-av { width: 26px; height: 26px; flex: 0 0 26px; font-size: 10.5px; }
+  .combo .selected-token .nm { font-size: 13px; font-weight: 500; color: var(--text-1); }
+  .combo .selected-token .em { font-size: 11.5px; color: var(--text-3); margin-left: 2px; }
+  .combo .clear-btn {
+    position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+    width: 22px; height: 22px;
+    display: none; align-items: center; justify-content: center;
+    border-radius: 4px; color: var(--text-3);
+  }
+  .combo.has-value .clear-btn { display: inline-flex; }
+  .combo.has-value .combo-ic-r { display: none; }
+  .combo .clear-btn:hover { background: var(--hover); color: var(--text-1); }
+
+  .combo-pop {
+    display: none;
+    margin-top: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15,15,20,0.10), 0 1px 2px rgba(15,15,20,0.05);
+    padding: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .combo-pop.show { display: block; }
+  .combo-pop .opt {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .combo-pop .opt:hover, .combo-pop .opt[aria-selected="true"] { background: var(--hover); }
+  .combo-pop .opt .m-av { width: 26px; height: 26px; flex: 0 0 26px; font-size: 10.5px; }
+  .combo-pop .opt .meta { min-width: 0; flex: 1; }
+  .combo-pop .opt .nm { font-size: 13px; font-weight: 500; color: var(--text-1); line-height: 1.2; }
+  .combo-pop .opt .em { font-size: 11.5px; color: var(--text-3); }
+  .combo-pop .empty-opt { padding: 14px; text-align: center; color: var(--text-3); font-size: 12px; }
+
+  /* Select trigger (for role) */
+  .select-trigger {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 12px;
+    border: 1px solid var(--border-2);
+    border-radius: 7px;
+    background: var(--surface);
+    cursor: pointer; text-align: left;
+    transition: border-color .12s, box-shadow .12s;
+  }
+  .select-trigger:hover { border-color: var(--border-3); }
+  .select-trigger:focus, .select-trigger.open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: 0; }
+  .select-trigger .val { flex: 1; font-size: 13px; color: var(--text-1); }
+  .select-trigger .val.placeholder { color: var(--text-4); }
+  .select-trigger .ch { width: 12px; height: 12px; color: var(--text-3); }
+  .select-pop {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15,15,20,0.10), 0 1px 2px rgba(15,15,20,0.05);
+    padding: 4px;
+    z-index: 20;
+  }
+  .select-pop.show { display: block; }
+  .select-pop .opt {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .select-pop .opt:hover, .select-pop .opt[aria-selected="true"] { background: var(--hover); }
+  .select-pop .opt .role-pill { flex: 0 0 auto; margin-top: 1px; }
+  .select-pop .opt .rdesc {
+    font-size: 11.5px; color: var(--text-3); line-height: 1.45;
+    margin-top: 2px;
+    flex: 1; min-width: 0;
+  }
+  .select-pop .opt .nm-stack { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .select-pop .opt .nm-stack .pill-and-check { display: flex; align-items: center; gap: 6px; }
+  .select-pop .opt .pill-and-check .check {
+    margin-left: auto;
+    color: var(--accent);
+    opacity: 0;
+  }
+  .select-pop .opt[aria-selected="true"] .pill-and-check .check { opacity: 1; }
+
+  /* Change role: current member preview */
+  .target-mem {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-1);
+    border-radius: 8px;
+  }
+  .target-mem .m-av { width: 32px; height: 32px; flex: 0 0 32px; }
+  .target-mem .who { flex: 1; min-width: 0; }
+  .target-mem .who .nm { font-size: 13px; font-weight: 500; color: var(--text-1); }
+  .target-mem .who .em { font-size: 12px; color: var(--text-3); }
+  .target-mem .current-role { font-size: 11.5px; color: var(--text-3); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+
+  /* Destructive dialog adornment */
+  .danger-ic {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--danger-soft);
+    color: var(--danger);
+    display: grid; place-items: center;
+    flex: 0 0 32px;
+  }
+  .danger-ic svg { width: 16px; height: 16px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--text-1);
+    color: #fff;
+    font-size: 12.5px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15,15,20,0.22);
+    display: none;
+    align-items: center; gap: 10px;
+    z-index: 90;
+    max-width: 360px;
+  }
+  .toast.show { display: inline-flex; }
+  .toast svg { width: 13px; height: 13px; color: var(--danger); flex: 0 0 13px; }
+  .toast .dismiss { color: rgba(255,255,255,0.55); padding: 0 4px; cursor: pointer; }
+  .toast .dismiss:hover { color: #fff; }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 980px) {
+    .page { padding: 36px 28px 64px; }
+    .member-row {
+      grid-template-columns:
+        [who] minmax(0, 1.3fr)
+        [role] 140px
+        [grant] minmax(0, 1fr)
+        [act] 32px;
+      column-gap: 14px;
+    }
+  }
+
+  @media (max-width: 780px) {
+    .app { grid-template-columns: 1fr; }
+    .sb {
+      position: fixed; left: 0; top: 0; bottom: 0;
+      width: 260px; z-index: 60;
+      transform: translateX(-100%);
+      transition: transform .22s cubic-bezier(0.32,0.72,0.34,1);
+      box-shadow: 0 0 0 1px var(--border-2);
+    }
+    .sb.open { transform: translateX(0); }
+    .sb-toggle { display: inline-flex !important; }
+    .crumbs .crumb:not(.active):not(.last-2) { display: none; }
+    .crumbs .crumb-sep { display: none; }
+
+    .page { padding: 24px 16px 64px; max-width: none; }
+    .page-head h1 { font-size: 20px; }
+    .page-head .head-actions .btn { height: 36px; padding: 0 14px; font-size: 13.5px; }
+    .state-pill { display: none; }
+
+    .card-head { padding: 14px 16px; flex-wrap: wrap; }
+    .card-head .count { margin-left: 0; }
+
+    /* Stack rows into cards on mobile */
+    .member-row {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "who act"
+        "role role"
+        "grant grant";
+      row-gap: 10px;
+      padding: 16px;
+      min-height: 0;
+      align-items: start;
+    }
+    .member-row + .member-row { border-top: 1px solid var(--border-1); }
+    .m-who { grid-area: who; min-height: 44px; }
+    .row-act-wrap { grid-area: act; align-self: start; }
+    .role-pill-cell { grid-area: role; }
+    .m-grant { grid-area: grant; }
+    .row-act-btn { width: 44px; height: 44px; }
+    .row-act-btn svg { width: 16px; height: 16px; }
+    .m-grant .date { display: inline; margin-top: 0; margin-left: 6px; }
+    .m-grant .date::before { content: "· "; color: var(--text-4); }
+
+    .skel-row {
+      grid-template-columns: 1fr auto;
+      row-gap: 10px;
+      padding: 16px;
+      min-height: 0;
+    }
+
+    /* Dialogs become near full-screen sheets on mobile */
+    .scrim { padding: 16px; align-items: flex-end; }
+    .dialog { max-width: 100%; max-height: calc(100vh - 32px); }
+  }
+
+  @media (max-width: 420px) {
+    .dlg-foot { padding: 14px 16px 16px; flex-wrap: wrap; }
+    .dlg-foot .helper { max-width: 100%; flex-basis: 100%; margin-bottom: 4px; }
+  }
+
+  .sb-toggle {
+    display: none;
+    width: 32px; height: 32px;
+    align-items: center; justify-content: center;
+    border-radius: 6px;
+    color: var(--text-2);
+    margin-right: 2px;
+  }
+  .sb-toggle:hover { background: var(--hover); color: var(--text-1); }
+  .sb-toggle svg { width: 16px; height: 16px; }
+  .sb-scrim {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15,15,30,0.32);
+    z-index: 50;
+  }
+  .sb-scrim.show { display: block; }
+</style>
+</head>
+<body data-state="default">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-events" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11M5.5 1.5v2.5M10.5 1.5v2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-back" viewBox="0 0 16 16"><path d="m9 4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-overview" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h11" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-attendees" viewBox="0 0 16 16"><circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11.5" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 13c.4-1.2 1.4-2 2.6-2 .9 0 1.7.4 2.1 1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="ic-items" viewBox="0 0 16 16"><rect x="3" y="6.5" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-briefings" viewBox="0 0 16 16"><path d="M3 3h7l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 3v3h3M5 9h6M5 11.5h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-templates" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 6.5h10M6.5 6.5V13" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-checkin" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m5.5 8 2 2 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-activity" viewBox="0 0 16 16"><path d="M2 8.5h2.5L6 5l2.5 6.5L10 8h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-reports" viewBox="0 0 16 16"><path d="M3 13V6M7 13V3.5M11 13V8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 13.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-members" viewBox="0 0 16 16"><circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11.5" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10 13c.4-1.2 1.4-2 2.6-2 .9 0 1.7.4 2.1 1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 16 16"><path d="M8 1.5 3 3.5v4.2c0 3 2.2 5.6 5 6.3 2.8-.7 5-3.3 5-6.3V3.5L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-bell" viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 1 1 8 0V11l1 1.5H3L4 11Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-chev-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 6.4a1.6 1.6 0 1 1 2.4 1.4c-.5.3-.8.6-.8 1.2v.4M8 11.4h.01" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 16 16"><path d="m4 8.5 2.5 2.5L12 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-dots" viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="ic-edit" viewBox="0 0 16 16"><path d="m3 13 1-3.5L11 3l2.5 2.5L6.5 12 3 13Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-trash" viewBox="0 0 16 16"><path d="M3 5h10M5.5 5V3.5h5V5M4.5 5l.7 8a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9l.7-8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7v4M8 5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-warn" viewBox="0 0 16 16"><path d="M8 2 14 13H2L8 2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-shield-x" viewBox="0 0 16 16"><path d="M8 1.5 3 3.5v4.2c0 3 2.2 5.6 5 6.3 2.8-.7 5-3.3 5-6.3V3.5L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m6 6.5 4 4M10 6.5l-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <div class="sb-scrim" id="sbScrim"></div>
+
+  <!-- =================================================================
+       SIDEBAR — event-scoped, Settings expanded with Members active
+       ================================================================= -->
+  <aside class="sb" id="sb">
+    <div class="sb-event">
+      <span class="ev-mark">SW</span>
+      <span class="sb-event-name">Summer Warehouse Festival</span>
+      <svg class="sb-event-chev" width="11" height="11"><use href="#ic-chev-down"/></svg>
+    </div>
+
+    <div class="sb-section" style="margin-top: 4px;">
+      <a class="sb-link muted-top">
+        <svg class="ic"><use href="#ic-back"/></svg>
+        <span class="label">Events</span>
+      </a>
+      <a class="sb-link">
+        <svg class="ic"><use href="#ic-overview"/></svg>
+        <span class="label">Overview</span>
+      </a>
+      <a class="sb-link">
+        <svg class="ic"><use href="#ic-attendees"/></svg>
+        <span class="label">Attendees</span>
+        <span class="badge">412</span>
+      </a>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Resources</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-items"/></svg><span class="label">Items</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-briefings"/></svg><span class="label">Briefings</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-templates"/></svg><span class="label">Templates</span></a>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Operations</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-checkin"/></svg><span class="label">Check-in</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-activity"/></svg><span class="label">Activity</span></a>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Manage</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-reports"/></svg><span class="label">Reports</span></a>
+      <a class="sb-link" aria-expanded="true">
+        <svg class="ic"><use href="#ic-settings"/></svg>
+        <span class="label">Settings</span>
+        <svg class="chev"><use href="#ic-chev"/></svg>
+      </a>
+      <div class="sb-sublist">
+        <a class="sb-link"><span class="label">General</span></a>
+        <a class="sb-link active"><span class="label">Members</span><span class="badge">3</span></a>
+        <a class="sb-link"><span class="label">Roles &amp; permissions</span></a>
+        <a class="sb-link"><span class="label">Danger zone</span></a>
+      </div>
+    </div>
+
+    <div class="sb-spacer"></div>
+    <div class="sb-foot">
+      <div class="av">SV</div>
+      <div class="nm">Sophie de Vries</div>
+      <button class="more" aria-label="Account menu"><svg width="14" height="14"><use href="#ic-dots"/></svg></button>
+    </div>
+  </aside>
+
+  <!-- =================================================================
+       MAIN
+       ================================================================= -->
+  <main class="main">
+    <div class="topbar">
+      <button class="sb-toggle" id="sbToggle" aria-label="Open navigation">
+        <svg viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <div class="crumbs">
+        <span class="crumb"><svg width="13" height="13" style="color:var(--text-3)"><use href="#ic-events"/></svg>Events</span>
+        <svg class="crumb-sep" width="11" height="11"><use href="#ic-chev"/></svg>
+        <span class="crumb">Summer Warehouse Festival</span>
+        <svg class="crumb-sep" width="11" height="11"><use href="#ic-chev"/></svg>
+        <span class="crumb last-2">Settings</span>
+        <svg class="crumb-sep" width="11" height="11"><use href="#ic-chev"/></svg>
+        <span class="crumb active">Members</span>
+      </div>
+      <div class="grow"></div>
+      <span class="state-pill" title="Designer-only state switcher — not part of the product UI">
+        <span class="dot" id="stateDot"></span>
+        <span id="stateLabel">Default</span>
+        <svg width="10" height="10" style="color:var(--text-3)"><use href="#ic-chev-down"/></svg>
+        <select id="stateSelect" aria-label="Preview state">
+          <option value="default" selected>1 · Default (3 members)</option>
+          <option value="empty">2 · Empty state</option>
+          <option value="readonly">3 · Read-only (no manage permission)</option>
+          <option value="archived">4 · Archived event</option>
+          <option value="loading">5 · Loading skeleton</option>
+          <option value="row-error">6 · Revoke failure (inline error)</option>
+          <option value="dlg-add">7 · Dialog · Add member</option>
+          <option value="dlg-add-empty">8 · Dialog · Add member (empty form)</option>
+          <option value="dlg-add-dup">9 · Dialog · Add member (duplicate error)</option>
+          <option value="dlg-role">10 · Dialog · Change role</option>
+          <option value="dlg-revoke">11 · Dialog · Revoke access</option>
+        </select>
+      </span>
+      <button class="icon-btn" title="Help"><svg width="15" height="15"><use href="#ic-help"/></svg></button>
+      <button class="icon-btn" title="Notifications"><svg width="15" height="15"><use href="#ic-bell"/></svg></button>
+    </div>
+
+    <div class="scroll">
+      <div class="page">
+
+        <header class="page-head">
+          <div class="head-text">
+            <h1>Members</h1>
+            <p class="sub">Manage who has explicit access to this event and which event role they have.</p>
+          </div>
+          <div class="head-actions" data-states="default empty loading row-error">
+            <button class="btn primary" id="openAddBtn">
+              <svg class="ic"><use href="#ic-plus"/></svg>
+              Add member
+            </button>
+          </div>
+        </header>
+
+        <section class="card" id="memberCard">
+
+          <div class="card-head">
+            <h2 class="t">Event members</h2>
+            <p class="helper">These people have explicit roles for this event.</p>
+            <span class="count" data-states="default row-error"><span id="countLabel">3 members</span></span>
+          </div>
+
+          <!-- READ-ONLY NOTICE -->
+          <div class="inline-notice" data-states="readonly" style="display:none">
+            <svg><use href="#ic-eye"/></svg>
+            <div class="grow">
+              <span class="lab">View only.</span>
+              You can view event members, but you do not have permission to manage access.
+            </div>
+          </div>
+
+          <!-- ARCHIVED NOTICE -->
+          <div class="inline-notice warn" data-states="archived" style="display:none">
+            <svg><use href="#ic-warn"/></svg>
+            <div class="grow">
+              <span class="lab">Event archived.</span>
+              Membership cannot be changed while the event is archived. Restore the event to manage access.
+            </div>
+          </div>
+
+          <!-- INLINE ERROR (revoke failure) -->
+          <div class="card-inline-error" data-states="row-error" style="display:none">
+            <svg><use href="#ic-warn"/></svg>
+            <div class="grow">
+              <span class="lab">Could not revoke access for Noah Bakker.</span>
+              Your changes were not saved. Check your connection and try again.
+            </div>
+            <button class="retry">Retry</button>
+          </div>
+
+          <!-- ============= MEMBER LIST (default / readonly / archived / row-error) ============= -->
+          <div class="member-list" id="memberList" data-states="default readonly archived row-error">
+
+            <!-- Row · Emma -->
+            <div class="member-row" data-mid="emma">
+              <div class="m-who">
+                <div class="m-av c1">EJ</div>
+                <div class="m-name-block">
+                  <div class="m-name">Emma Jansen</div>
+                  <div class="m-email">emma@attendoor.test</div>
+                </div>
+              </div>
+              <div class="role-pill-cell">
+                <span class="role-pill" data-role="manager"><span class="sw"></span>Event manager</span>
+              </div>
+              <div class="m-grant">
+                <span class="by">Granted by Gijs Min</span>
+                <span class="date">12 May 2026</span>
+              </div>
+              <div class="row-act-wrap" data-states="default row-error">
+                <button class="row-act-btn" aria-label="Member actions" data-mid="emma">
+                  <svg><use href="#ic-dots"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row · Noah -->
+            <div class="member-row" data-mid="noah">
+              <div class="m-who">
+                <div class="m-av c2">NB</div>
+                <div class="m-name-block">
+                  <div class="m-name">Noah Bakker</div>
+                  <div class="m-email">noah@attendoor.test</div>
+                </div>
+              </div>
+              <div class="role-pill-cell">
+                <span class="role-pill" data-role="checkin"><span class="sw"></span>Check-in staff</span>
+              </div>
+              <div class="m-grant">
+                <span class="by">Granted by Emma Jansen</span>
+                <span class="date">14 May 2026</span>
+              </div>
+              <div class="row-act-wrap" data-states="default row-error">
+                <button class="row-act-btn" aria-label="Member actions" data-mid="noah">
+                  <svg><use href="#ic-dots"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row · Sophie -->
+            <div class="member-row" data-mid="sophie">
+              <div class="m-who">
+                <div class="m-av c3">SV</div>
+                <div class="m-name-block">
+                  <div class="m-name">Sophie de Vries <span class="self">You</span></div>
+                  <div class="m-email">sophie@attendoor.test</div>
+                </div>
+              </div>
+              <div class="role-pill-cell">
+                <span class="role-pill" data-role="viewer"><span class="sw"></span>Viewer</span>
+              </div>
+              <div class="m-grant">
+                <span class="by">Granted by Gijs Min</span>
+                <span class="date">18 May 2026</span>
+              </div>
+              <div class="row-act-wrap" data-states="default row-error">
+                <button class="row-act-btn" aria-label="Member actions" data-mid="sophie">
+                  <svg><use href="#ic-dots"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============= EMPTY STATE ============= -->
+          <div class="empty" data-states="empty" style="display:none">
+            <div class="ill"><svg><use href="#ic-members"/></svg></div>
+            <h3 class="et">No explicit event members</h3>
+            <p class="ed">Workspace owners and admins may already have access. Add members here when someone needs an event-specific role.</p>
+            <div class="eb">
+              <button class="btn primary sm" id="openAddBtnEmpty">
+                <svg class="ic"><use href="#ic-plus"/></svg>
+                Add member
+              </button>
+            </div>
+          </div>
+
+          <!-- ============= LOADING SKELETON ============= -->
+          <div class="skel" data-states="loading" style="display:none" aria-hidden="true">
+            <div class="skel-row">
+              <div class="skel-who">
+                <span class="sk circle"></span>
+                <div class="lines"><span class="sk" style="height:11px;width:140px"></span><span class="sk" style="height:9px;width:180px"></span></div>
+              </div>
+              <span class="sk" style="height:18px;width:118px;border-radius:999px"></span>
+              <div><span class="sk" style="height:9px;width:140px"></span><span class="sk" style="height:9px;width:90px;margin-top:6px"></span></div>
+              <span class="sk" style="height:18px;width:18px;justify-self:end"></span>
+            </div>
+            <div class="skel-row">
+              <div class="skel-who">
+                <span class="sk circle"></span>
+                <div class="lines"><span class="sk" style="height:11px;width:120px"></span><span class="sk" style="height:9px;width:170px"></span></div>
+              </div>
+              <span class="sk" style="height:18px;width:106px;border-radius:999px"></span>
+              <div><span class="sk" style="height:9px;width:120px"></span><span class="sk" style="height:9px;width:90px;margin-top:6px"></span></div>
+              <span class="sk" style="height:18px;width:18px;justify-self:end"></span>
+            </div>
+            <div class="skel-row">
+              <div class="skel-who">
+                <span class="sk circle"></span>
+                <div class="lines"><span class="sk" style="height:11px;width:160px"></span><span class="sk" style="height:9px;width:160px"></span></div>
+              </div>
+              <span class="sk" style="height:18px;width:76px;border-radius:999px"></span>
+              <div><span class="sk" style="height:9px;width:130px"></span><span class="sk" style="height:9px;width:90px;margin-top:6px"></span></div>
+              <span class="sk" style="height:18px;width:18px;justify-self:end"></span>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Helper note below the card -->
+        <p style="margin: 14px 4px 0; color: var(--text-3); font-size: 12px; line-height: 1.55; max-width: 560px;">
+          Workspace owners and admins may already have access through their workspace role and won't appear in this list.
+        </p>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- =================================================================
+     MODAL · ADD MEMBER
+     ================================================================= -->
+<div class="scrim" id="scrimAdd">
+  <div class="dialog" role="dialog" aria-labelledby="addTitle" aria-describedby="addDesc">
+    <div class="dlg-head">
+      <div class="dh-text">
+        <h2 id="addTitle">Add event member</h2>
+        <p class="desc" id="addDesc">Grant an existing workspace member access to this event.</p>
+      </div>
+      <button class="x" data-dlg-close aria-label="Close dialog"><svg width="13" height="13"><use href="#ic-x"/></svg></button>
+    </div>
+    <div class="dlg-body">
+
+      <div class="field" id="fieldWho">
+        <label class="flab" for="comboInput">Workspace member</label>
+        <div class="combo" id="combo">
+          <svg class="combo-ic-l"><use href="#ic-search"/></svg>
+          <input class="combo-input" id="comboInput" type="text" placeholder="Search workspace members…" autocomplete="off" />
+          <svg class="combo-ic-r"><use href="#ic-chev-down"/></svg>
+          <div class="selected-token" id="selectedToken">
+            <div class="m-av" id="selAv"></div>
+            <div><span class="nm" id="selNm"></span> <span class="em" id="selEm"></span></div>
+          </div>
+          <button class="clear-btn" id="comboClear" type="button" aria-label="Clear selection">
+            <svg width="12" height="12"><use href="#ic-x"/></svg>
+          </button>
+        </div>
+        <div class="combo-pop" id="comboPop"></div>
+        <div class="ferr" id="whoErr" style="display:none">
+          <svg><use href="#ic-warn"/></svg>
+          <span>Only active workspace members can be added.</span>
+        </div>
+      </div>
+
+      <div class="field" id="fieldRole">
+        <label class="flab">Event role</label>
+        <button type="button" class="select-trigger" id="roleTrigger" aria-haspopup="listbox" aria-expanded="false">
+          <span class="val placeholder" id="roleVal">Select an event role</span>
+          <svg class="ch"><use href="#ic-chev-down"/></svg>
+        </button>
+        <div class="select-pop" id="rolePop" role="listbox">
+          <div class="opt" data-role="manager" data-role-name="Event manager">
+            <span class="role-pill" data-role="manager"><span class="sw"></span>Event manager</span>
+            <div class="nm-stack">
+              <div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div>
+              <div class="rdesc">Full access to this event: settings, members, attendees, items, briefings.</div>
+            </div>
+          </div>
+          <div class="opt" data-role="checkin" data-role-name="Check-in staff">
+            <span class="role-pill" data-role="checkin"><span class="sw"></span>Check-in staff</span>
+            <div class="nm-stack">
+              <div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div>
+              <div class="rdesc">Check attendees in and out. Cannot edit settings.</div>
+            </div>
+          </div>
+          <div class="opt" data-role="editor" data-role-name="Briefing editor">
+            <span class="role-pill" data-role="editor"><span class="sw"></span>Briefing editor</span>
+            <div class="nm-stack">
+              <div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div>
+              <div class="rdesc">Edit briefings for this event. No attendee access.</div>
+            </div>
+          </div>
+          <div class="opt" data-role="viewer" data-role-name="Viewer">
+            <span class="role-pill" data-role="viewer"><span class="sw"></span>Viewer</span>
+            <div class="nm-stack">
+              <div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div>
+              <div class="rdesc">Read-only access to this event.</div>
+            </div>
+          </div>
+        </div>
+        <div class="ferr" id="roleErr" style="display:none">
+          <svg><use href="#ic-warn"/></svg>
+          <span>Choose an event role.</span>
+        </div>
+      </div>
+
+    </div>
+    <div class="dlg-foot">
+      <span class="helper" id="addHelper">Workspace owners and admins may already have access through their workspace role.</span>
+      <span class="helper inline-err" id="addInlineErr" style="display:none">
+        <svg><use href="#ic-warn"/></svg>
+        <span>This member already has that role for this event.</span>
+      </span>
+      <button class="btn ghost" data-dlg-close>Cancel</button>
+      <button class="btn primary is-disabled" id="addSubmit" disabled>Add member</button>
+    </div>
+  </div>
+</div>
+
+<!-- =================================================================
+     MODAL · CHANGE ROLE
+     ================================================================= -->
+<div class="scrim" id="scrimRole">
+  <div class="dialog" role="dialog" aria-labelledby="roleTitle">
+    <div class="dlg-head">
+      <div class="dh-text">
+        <h2 id="roleTitle">Change event role</h2>
+        <p class="desc">Update what this member can do in <b>Summer Warehouse Festival</b>.</p>
+      </div>
+      <button class="x" data-dlg-close aria-label="Close dialog"><svg width="13" height="13"><use href="#ic-x"/></svg></button>
+    </div>
+    <div class="dlg-body">
+
+      <div class="target-mem">
+        <div class="m-av c2" id="changeAv">NB</div>
+        <div class="who">
+          <div class="nm" id="changeNm">Noah Bakker</div>
+          <div class="em" id="changeEm">noah@attendoor.test</div>
+          <div class="current-role">
+            <span>Currently</span>
+            <span class="role-pill" data-role="checkin" id="changeCurRole"><span class="sw"></span>Check-in staff</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="flab">New event role</label>
+        <button type="button" class="select-trigger" id="roleTrigger2" aria-haspopup="listbox" aria-expanded="false">
+          <span class="val placeholder" id="roleVal2">Select an event role</span>
+          <svg class="ch"><use href="#ic-chev-down"/></svg>
+        </button>
+        <div class="select-pop" id="rolePop2" role="listbox">
+          <div class="opt" data-role="manager" data-role-name="Event manager">
+            <span class="role-pill" data-role="manager"><span class="sw"></span>Event manager</span>
+            <div class="nm-stack"><div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div><div class="rdesc">Full access to this event.</div></div>
+          </div>
+          <div class="opt" data-role="checkin" data-role-name="Check-in staff">
+            <span class="role-pill" data-role="checkin"><span class="sw"></span>Check-in staff</span>
+            <div class="nm-stack"><div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div><div class="rdesc">Check attendees in and out.</div></div>
+          </div>
+          <div class="opt" data-role="editor" data-role-name="Briefing editor">
+            <span class="role-pill" data-role="editor"><span class="sw"></span>Briefing editor</span>
+            <div class="nm-stack"><div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div><div class="rdesc">Edit briefings for this event.</div></div>
+          </div>
+          <div class="opt" data-role="viewer" data-role-name="Viewer">
+            <span class="role-pill" data-role="viewer"><span class="sw"></span>Viewer</span>
+            <div class="nm-stack"><div class="pill-and-check"><svg class="check" width="13" height="13"><use href="#ic-check"/></svg></div><div class="rdesc">Read-only access.</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="dlg-foot">
+      <button class="btn ghost" data-dlg-close>Cancel</button>
+      <button class="btn primary is-disabled" id="changeSubmit" disabled>Change role</button>
+    </div>
+  </div>
+</div>
+
+<!-- =================================================================
+     MODAL · REVOKE ACCESS
+     ================================================================= -->
+<div class="scrim" id="scrimRevoke">
+  <div class="dialog" role="alertdialog" aria-labelledby="revokeTitle" aria-describedby="revokeDesc">
+    <div class="dlg-head">
+      <div class="danger-ic"><svg><use href="#ic-shield-x"/></svg></div>
+      <div class="dh-text">
+        <h2 id="revokeTitle">Revoke event access?</h2>
+        <p class="desc" id="revokeDesc">This removes the member's explicit access to this event. Workspace-level access, if any, is not affected.</p>
+      </div>
+      <button class="x" data-dlg-close aria-label="Close dialog"><svg width="13" height="13"><use href="#ic-x"/></svg></button>
+    </div>
+    <div class="dlg-body">
+      <div class="target-mem">
+        <div class="m-av c2" id="revokeAv">NB</div>
+        <div class="who">
+          <div class="nm" id="revokeNm">Noah Bakker</div>
+          <div class="em" id="revokeEm">noah@attendoor.test</div>
+          <div class="current-role">
+            <span class="role-pill" data-role="checkin" id="revokeRole"><span class="sw"></span>Check-in staff</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn ghost" data-dlg-close>Cancel</button>
+      <button class="btn danger" id="revokeSubmit">Revoke access</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast (revoke failure) -->
+<div class="toast" id="toast">
+  <svg><use href="#ic-warn"/></svg>
+  <span>Could not revoke access. Please try again.</span>
+  <button class="dismiss" id="toastDismiss"><svg width="11" height="11"><use href="#ic-x"/></svg></button>
+</div>
+
+<script>
+  /* ============================================================
+     STATE-DRIVEN VISIBILITY
+     Mirrors the pattern from Create Event v13.
+     ============================================================ */
+  const root = document.body;
+  const stateSelect = document.getElementById('stateSelect');
+  const stateLabel  = document.getElementById('stateLabel');
+
+  // Map state token -> dialog scrim id to auto-open (and member to target)
+  const DIALOG_FOR = {
+    'dlg-add':        { scrim: 'scrimAdd',    prep: prepAddDefault },
+    'dlg-add-empty':  { scrim: 'scrimAdd',    prep: prepAddEmpty },
+    'dlg-add-dup':    { scrim: 'scrimAdd',    prep: prepAddDuplicate },
+    'dlg-role':       { scrim: 'scrimRole',   prep: prepRole },
+    'dlg-revoke':     { scrim: 'scrimRevoke', prep: prepRevoke },
+  };
+
+  function applyState(s) {
+    // close all scrims first
+    document.querySelectorAll('.scrim').forEach(el => el.classList.remove('show'));
+    document.getElementById('toast').classList.remove('show');
+
+    // For dialog states, we keep the underlying page in "default"
+    const effective = s in DIALOG_FOR ? 'default' : s;
+    root.setAttribute('data-state', effective);
+
+    // toggle [data-states] visibility
+    document.querySelectorAll('[data-states]').forEach(el => {
+      const tokens = el.getAttribute('data-states').split(/\s+/);
+      const show = tokens.includes(effective);
+      el.style.display = show ? '' : 'none';
+    });
+
+    // member count
+    document.getElementById('countLabel').textContent = '3 members';
+
+    // Update label
+    const opt = stateSelect.options[stateSelect.selectedIndex];
+    stateLabel.textContent = opt.text.replace(/^\d+\s·\s/, '');
+
+    // dialog?
+    if (s in DIALOG_FOR) {
+      const { scrim, prep } = DIALOG_FOR[s];
+      if (typeof prep === 'function') prep();
+      document.getElementById(scrim).classList.add('show');
+    }
+  }
+
+  stateSelect.addEventListener('change', e => applyState(e.target.value));
+
+  /* ============================================================
+     ROW ACTION MENUS — per-row "..." dropdown
+     ============================================================ */
+  const MEMBERS = {
+    emma:   { name: 'Emma Jansen',     email: 'emma@attendoor.test',   role: 'manager', roleName: 'Event manager',  av: 'EJ', color: 'c1' },
+    noah:   { name: 'Noah Bakker',     email: 'noah@attendoor.test',   role: 'checkin', roleName: 'Check-in staff', av: 'NB', color: 'c2' },
+    sophie: { name: 'Sophie de Vries', email: 'sophie@attendoor.test', role: 'viewer',  roleName: 'Viewer',         av: 'SV', color: 'c3' },
+  };
+
+  function buildRowMenu(mid, btn) {
+    closeAllRowMenus();
+    const menu = document.createElement('div');
+    menu.className = 'menu show';
+    menu.innerHTML = `
+      <div class="mi" data-act="change">
+        <svg><use href="#ic-edit"/></svg>
+        Change role
+      </div>
+      <div class="mi danger" data-act="revoke">
+        <svg><use href="#ic-shield-x"/></svg>
+        Revoke access
+      </div>
+    `;
+    btn.parentElement.appendChild(menu);
+    btn.setAttribute('aria-expanded', 'true');
+    menu.addEventListener('click', e => {
+      const mi = e.target.closest('.mi');
+      if (!mi) return;
+      closeAllRowMenus();
+      if (mi.dataset.act === 'change') openChangeFor(mid);
+      else if (mi.dataset.act === 'revoke') openRevokeFor(mid);
+    });
+  }
+  function closeAllRowMenus() {
+    document.querySelectorAll('.menu').forEach(m => m.remove());
+    document.querySelectorAll('.row-act-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded','false'));
+  }
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.row-act-btn');
+    if (btn) {
+      e.stopPropagation();
+      const mid = btn.dataset.mid;
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      closeAllRowMenus();
+      if (!open) buildRowMenu(mid, btn);
+      return;
+    }
+    if (!e.target.closest('.menu')) closeAllRowMenus();
+  });
+
+  /* ============================================================
+     OPEN HELPERS
+     ============================================================ */
+  function openChangeFor(mid) {
+    prepRole(mid);
+    document.getElementById('scrimRole').classList.add('show');
+  }
+  function openRevokeFor(mid) {
+    prepRevoke(mid);
+    document.getElementById('scrimRevoke').classList.add('show');
+  }
+  function openAddDialog() {
+    prepAddDefault();
+    document.getElementById('scrimAdd').classList.add('show');
+  }
+
+  document.getElementById('openAddBtn').addEventListener('click', openAddDialog);
+  document.getElementById('openAddBtnEmpty').addEventListener('click', openAddDialog);
+
+  /* Close handlers */
+  document.querySelectorAll('[data-dlg-close]').forEach(b => {
+    b.addEventListener('click', () => {
+      b.closest('.scrim').classList.remove('show');
+    });
+  });
+  document.querySelectorAll('.scrim').forEach(sc => {
+    sc.addEventListener('click', e => {
+      if (e.target === sc) sc.classList.remove('show');
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.scrim.show').forEach(s => s.classList.remove('show'));
+  });
+
+  /* ============================================================
+     ADD MEMBER DIALOG  — combobox + role select
+     ============================================================ */
+  const WORKSPACE = [
+    { id: 'lucas',  name: 'Lucas Smit',    email: 'lucas@attendoor.test',  av: 'LS', color: 'c4' },
+    { id: 'mila',   name: 'Mila Vos',      email: 'mila@attendoor.test',   av: 'MV', color: 'c5' },
+    { id: 'daan',   name: 'Daan Meijer',   email: 'daan@attendoor.test',   av: 'DM', color: 'c1' },
+    { id: 'lotte',  name: 'Lotte van Dijk',email: 'lotte@attendoor.test',  av: 'LD', color: 'c2' },
+    { id: 'sem',    name: 'Sem de Boer',   email: 'sem@attendoor.test',    av: 'SB', color: 'c3' },
+    { id: 'fenna',  name: 'Fenna Visser',  email: 'fenna@attendoor.test',  av: 'FV', color: 'c4' },
+  ];
+
+  const combo       = document.getElementById('combo');
+  const comboInput  = document.getElementById('comboInput');
+  const comboPop    = document.getElementById('comboPop');
+  const comboClear  = document.getElementById('comboClear');
+  const selAv       = document.getElementById('selAv');
+  const selNm       = document.getElementById('selNm');
+  const selEm       = document.getElementById('selEm');
+  const roleTrigger = document.getElementById('roleTrigger');
+  const rolePop     = document.getElementById('rolePop');
+  const roleVal     = document.getElementById('roleVal');
+  const addSubmit   = document.getElementById('addSubmit');
+  const addHelper   = document.getElementById('addHelper');
+  const addInlineErr= document.getElementById('addInlineErr');
+  const whoErr      = document.getElementById('whoErr');
+  const roleErr     = document.getElementById('roleErr');
+
+  let pickedMember = null;
+  let pickedRole   = null; // {role, name}
+
+  function renderComboPop(q) {
+    const ql = (q || '').toLowerCase().trim();
+    const matches = WORKSPACE.filter(m => !ql || m.name.toLowerCase().includes(ql) || m.email.toLowerCase().includes(ql));
+    comboPop.innerHTML = '';
+    if (!matches.length) {
+      comboPop.innerHTML = '<div class="empty-opt">No workspace members match.</div>';
+      return;
+    }
+    matches.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'opt';
+      el.setAttribute('role', 'option');
+      el.dataset.id = m.id;
+      el.innerHTML = `
+        <div class="m-av ${m.color}">${m.av}</div>
+        <div class="meta">
+          <div class="nm">${m.name}</div>
+          <div class="em">${m.email}</div>
+        </div>
+      `;
+      el.addEventListener('click', () => pickMember(m));
+      comboPop.appendChild(el);
+    });
+  }
+  function pickMember(m) {
+    pickedMember = m;
+    combo.classList.add('has-value');
+    selAv.className = 'm-av ' + m.color;
+    selAv.textContent = m.av;
+    selNm.textContent = m.name;
+    selEm.textContent = m.email;
+    comboPop.classList.remove('show');
+    whoErr.style.display = 'none';
+    document.getElementById('fieldWho').classList.remove('is-error');
+    updateAddCta();
+  }
+  function clearMember() {
+    pickedMember = null;
+    combo.classList.remove('has-value');
+    comboInput.value = '';
+    updateAddCta();
+  }
+  function pickRole(opt) {
+    pickedRole = { role: opt.dataset.role, name: opt.dataset.roleName };
+    roleVal.textContent = opt.dataset.roleName;
+    roleVal.classList.remove('placeholder');
+    rolePop.classList.remove('show');
+    roleTrigger.classList.remove('open');
+    roleTrigger.setAttribute('aria-expanded', 'false');
+    rolePop.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-selected', o === opt ? 'true' : 'false'));
+    roleErr.style.display = 'none';
+    document.getElementById('fieldRole').classList.remove('is-error');
+    updateAddCta();
+  }
+  function updateAddCta() {
+    const ok = !!pickedMember && !!pickedRole;
+    if (ok) {
+      addSubmit.classList.remove('is-disabled');
+      addSubmit.removeAttribute('disabled');
+    } else {
+      addSubmit.classList.add('is-disabled');
+      addSubmit.setAttribute('disabled','');
+    }
+  }
+
+  comboInput.addEventListener('focus', () => { renderComboPop(comboInput.value); comboPop.classList.add('show'); });
+  comboInput.addEventListener('input', () => { renderComboPop(comboInput.value); comboPop.classList.add('show'); });
+  comboClear.addEventListener('click', clearMember);
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#combo') && !e.target.closest('#comboPop')) comboPop.classList.remove('show');
+    if (!e.target.closest('#roleTrigger') && !e.target.closest('#rolePop')) {
+      rolePop.classList.remove('show');
+      roleTrigger.classList.remove('open');
+      roleTrigger.setAttribute('aria-expanded','false');
+    }
+    if (!e.target.closest('#roleTrigger2') && !e.target.closest('#rolePop2')) {
+      document.getElementById('rolePop2').classList.remove('show');
+      document.getElementById('roleTrigger2').classList.remove('open');
+    }
+  });
+  roleTrigger.addEventListener('click', () => {
+    const showing = rolePop.classList.toggle('show');
+    roleTrigger.classList.toggle('open', showing);
+    roleTrigger.setAttribute('aria-expanded', showing ? 'true' : 'false');
+  });
+  rolePop.querySelectorAll('.opt').forEach(o => o.addEventListener('click', () => pickRole(o)));
+
+  /* Change role dialog — role select */
+  const roleTrigger2 = document.getElementById('roleTrigger2');
+  const rolePop2     = document.getElementById('rolePop2');
+  const roleVal2     = document.getElementById('roleVal2');
+  const changeSubmit = document.getElementById('changeSubmit');
+  let pickedRole2 = null;
+  roleTrigger2.addEventListener('click', () => {
+    const showing = rolePop2.classList.toggle('show');
+    roleTrigger2.classList.toggle('open', showing);
+    roleTrigger2.setAttribute('aria-expanded', showing ? 'true' : 'false');
+  });
+  rolePop2.querySelectorAll('.opt').forEach(o => {
+    o.addEventListener('click', () => {
+      pickedRole2 = { role: o.dataset.role, name: o.dataset.roleName };
+      roleVal2.textContent = o.dataset.roleName;
+      roleVal2.classList.remove('placeholder');
+      rolePop2.classList.remove('show');
+      roleTrigger2.classList.remove('open');
+      rolePop2.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-selected', x === o ? 'true' : 'false'));
+      changeSubmit.classList.remove('is-disabled');
+      changeSubmit.removeAttribute('disabled');
+    });
+  });
+
+  /* ============================================================
+     PREP FUNCTIONS — set dialog content per state
+     ============================================================ */
+  function resetAddDialog() {
+    clearMember();
+    pickedRole = null;
+    roleVal.textContent = 'Select an event role';
+    roleVal.classList.add('placeholder');
+    rolePop.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-selected','false'));
+    addInlineErr.style.display = 'none';
+    addHelper.style.display = '';
+    whoErr.style.display = 'none';
+    roleErr.style.display = 'none';
+    document.getElementById('fieldWho').classList.remove('is-error');
+    document.getElementById('fieldRole').classList.remove('is-error');
+    addSubmit.classList.add('is-disabled');
+    addSubmit.setAttribute('disabled','');
+  }
+  function prepAddEmpty() {
+    resetAddDialog();
+  }
+  function prepAddDefault() {
+    resetAddDialog();
+    // Pre-select Lucas + Briefing editor so the dialog is shown filled and enabled
+    pickMember(WORKSPACE[0]);
+    const opt = rolePop.querySelector('[data-role="editor"]');
+    pickRole(opt);
+  }
+  function prepAddDuplicate() {
+    resetAddDialog();
+    // Pre-select Mila + Viewer; show duplicate error inline
+    pickMember(WORKSPACE[1]);
+    const opt = rolePop.querySelector('[data-role="viewer"]');
+    pickRole(opt);
+    addHelper.style.display = 'none';
+    addInlineErr.style.display = '';
+  }
+
+  function prepRole(mid) {
+    const m = MEMBERS[mid || 'noah'] || MEMBERS.noah;
+    document.getElementById('changeAv').className = 'm-av ' + m.color;
+    document.getElementById('changeAv').textContent = m.av;
+    document.getElementById('changeNm').textContent = m.name;
+    document.getElementById('changeEm').textContent = m.email;
+    const cur = document.getElementById('changeCurRole');
+    cur.setAttribute('data-role', m.role);
+    cur.innerHTML = `<span class="sw"></span>${m.roleName}`;
+    // reset role select
+    roleVal2.textContent = 'Select an event role';
+    roleVal2.classList.add('placeholder');
+    rolePop2.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-selected','false'));
+    changeSubmit.classList.add('is-disabled');
+    changeSubmit.setAttribute('disabled','');
+    pickedRole2 = null;
+  }
+
+  function prepRevoke(mid) {
+    const m = MEMBERS[mid || 'noah'] || MEMBERS.noah;
+    document.getElementById('revokeAv').className = 'm-av ' + m.color;
+    document.getElementById('revokeAv').textContent = m.av;
+    document.getElementById('revokeNm').textContent = m.name;
+    document.getElementById('revokeEm').textContent = m.email;
+    const r = document.getElementById('revokeRole');
+    r.setAttribute('data-role', m.role);
+    r.innerHTML = `<span class="sw"></span>${m.roleName}`;
+  }
+
+  /* MEMBERS helper for who/em (used by row av lookup) */
+  function memberFromAv(av) {
+    return Object.values(MEMBERS).find(m => m.av === av);
+  }
+
+  /* Submit handlers — prototype only */
+  document.getElementById('addSubmit').addEventListener('click', () => {
+    if (addSubmit.hasAttribute('disabled')) return;
+    document.getElementById('scrimAdd').classList.remove('show');
+  });
+  document.getElementById('changeSubmit').addEventListener('click', () => {
+    if (changeSubmit.hasAttribute('disabled')) return;
+    document.getElementById('scrimRole').classList.remove('show');
+  });
+  document.getElementById('revokeSubmit').addEventListener('click', () => {
+    document.getElementById('scrimRevoke').classList.remove('show');
+    // Surface a failure toast to demonstrate the failure path described in spec
+    if (Math.random() < 0.5) {
+      document.getElementById('toast').classList.add('show');
+      setTimeout(() => document.getElementById('toast').classList.remove('show'), 2400);
+    }
+  });
+  document.getElementById('toastDismiss').addEventListener('click', () => document.getElementById('toast').classList.remove('show'));
+
+  /* Mobile sidebar */
+  document.getElementById('sbToggle').addEventListener('click', () => {
+    document.getElementById('sb').classList.add('open');
+    document.getElementById('sbScrim').classList.add('show');
+  });
+  document.getElementById('sbScrim').addEventListener('click', () => {
+    document.getElementById('sb').classList.remove('open');
+    document.getElementById('sbScrim').classList.remove('show');
+  });
+
+  /* Init */
+  applyState('default');
+</script>
+</body>
+</html>

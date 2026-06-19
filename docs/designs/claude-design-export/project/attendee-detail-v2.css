@@ -1,0 +1,132 @@
+/* ============================================================
+   Runsheet — attendee detail v2 overrides
+   Loaded after attendee-detail.css. Tighter header, inline meta,
+   review action bar, actionable item rows.
+   ============================================================ */
+
+/* Tighter detail padding */
+.detail-pad { padding: 18px 28px 64px; }
+
+/* ---- Compact identity header ---- */
+.id2-block { display: flex; align-items: flex-start; gap: 13px; flex: 1; min-width: 0; }
+.id2-av {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+  flex: 0 0 42px;
+}
+.id2-main { min-width: 0; flex: 1; }
+.id2-line { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.id2-name { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-1); margin: 0; line-height: 1.1; }
+.id2-code {
+  font-family: var(--font-mono); font-size: 11px; white-space: nowrap;
+  color: var(--text-3); background: var(--surface-3);
+  border: 1px solid var(--border-1); padding: 1px 6px; border-radius: 5px;
+}
+.id2-meta { font-size: 12.5px; color: var(--text-2); margin-top: 5px; font-weight: 500; }
+.id2-foot {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 5px; font-size: 12px; color: var(--text-3);
+}
+.id2-contact { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.id2-contact .mut { color: var(--text-4); }
+.id2-tagsep { width: 1px; height: 12px; background: var(--border-2); }
+.tag2 {
+  display: inline-flex; align-items: center;
+  padding: 1px 7px; border-radius: 4px; white-space: nowrap;
+  background: var(--surface-3); color: var(--text-2);
+  font-size: 10.5px; font-weight: 500;
+}
+.tag2 + .tag2 { margin-left: 4px; }
+
+/* Header actions row alignment */
+.id-head { align-items: center; }
+
+/* ---- Review action bar — reason connected to decisions ---- */
+.review-bar {
+  display: grid; grid-template-columns: 18px 1fr auto;
+  gap: 12px; align-items: center;
+  margin-top: 16px; padding: 12px 14px;
+  border: 1px solid rgba(242,201,76,0.36);
+  border-radius: 10px;
+  background: rgba(242,201,76,0.07);
+}
+.review-bar.settled { border-color: rgba(0,184,108,0.28); background: rgba(0,184,108,0.05); }
+.review-bar .rb-ic { color: #B8901E; }
+.review-bar .rb-ic.ok { color: #1F8A5B; }
+.rb-text { min-width: 0; }
+.rb-why { font-size: 13px; color: var(--text-1); line-height: 1.45; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rb-flag {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 7px; white-space: nowrap;
+  border-radius: 4px; background: #F2C94C; color: #5A4708;
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.rb-meta { font-size: 11.5px; color: var(--text-3); margin-top: 5px; }
+.rb-meta b { color: var(--text-2); font-weight: 500; }
+.rb-meta .sep, .rb-why .sep { color: var(--text-4); padding: 0 6px; }
+.rb-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+/* ---- Tabs sit a touch tighter ---- */
+.dtabs { margin-top: 16px; }
+
+/* ---- Actionable item rows ---- */
+.itm2-list { border: 1px solid var(--border-1); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.card-b.flush .itm2-list { border: none; border-radius: 0; }
+.itm2-row {
+  display: grid; grid-template-columns: 28px 1fr auto;
+  gap: 11px; align-items: center;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-1);
+}
+.itm2-row:last-child { border-bottom: none; }
+.itm2-row:hover { background: var(--surface-2); }
+.itm2-ic {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: grid; place-items: center;
+  background: var(--surface-3); color: var(--text-2); flex: 0 0 28px;
+}
+.itm2-ic.cat-credential { background:#EDE9FE; color:#6D55E5; }
+.itm2-ic.cat-vehicle    { background:#DBEAFE; color:#2A6FDB; }
+.itm2-ic.cat-fb         { background:#FFE9D6; color:#B95B0F; }
+.itm2-main { min-width: 0; }
+.itm2-name { font-size: 13px; font-weight: 500; color: var(--text-1); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.itm2-name .itm2-q { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.itm2-meta { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.itm2-meta .sep { color: var(--text-4); padding: 0 5px; }
+.itm2-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 500; border: 1px solid transparent; white-space: nowrap;
+}
+.itm2-badge .d { width: 5px; height: 5px; border-radius: 50%; }
+.itm2-badge.pending  { background: rgba(242,201,76,0.14); color:#8A6A1A; } .itm2-badge.pending .d { background: var(--s-yellow); }
+.itm2-badge.approved { background: rgba(0,184,108,0.12); color:#0F6E40; } .itm2-badge.approved .d { background: var(--s-green); }
+.itm2-badge.issued   { background: var(--surface-3); color: var(--text-2); border-color: var(--border-2); } .itm2-badge.issued .d { background: var(--text-2); }
+.itm2-badge.declined { background: rgba(235,87,87,0.10); color:#B23838; } .itm2-badge.declined .d { background: var(--s-red); }
+.itm2-acts { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.itm2-acts .btn.sm { padding: 4px 11px; }
+
+/* ---- Lighter sub-header context bar (no state chip) ---- */
+.ctxbar.v2 { background: var(--panel-bg); }
+.pos-label .mut { color: var(--text-3); font-weight: 400; }
+
+/* Split toggle pill */
+.toggle-group {
+  display: inline-flex; align-items: center;
+  border: 1px solid var(--border-2); border-radius: 7px;
+  background: var(--surface); overflow: hidden; height: 28px;
+}
+.toggle-group a, .toggle-group button {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 100%; padding: 0 10px; font-size: 12px; color: var(--text-2);
+}
+.toggle-group a .ic, .toggle-group button .ic { color: var(--text-3); }
+.toggle-group a:hover, .toggle-group button:hover { background: var(--hover); color: var(--text-1); }
+.toggle-group .on { background: var(--surface-3); color: var(--text-1); font-weight: 500; }
+.toggle-group .on .ic { color: var(--text-2); }
+.toggle-group .div { width: 1px; align-self: stretch; background: var(--border-2); }
+
+@media (max-width: 1120px) {
+  .review-bar { grid-template-columns: 18px 1fr; }
+  .rb-actions { grid-column: 2; margin-top: 8px; }
+}

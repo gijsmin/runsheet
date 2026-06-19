@@ -1,0 +1,57 @@
+<div class="dcx-ab"><div class="dcx-ablabel"><span class="grip"><svg width="8" height="12" viewBox="0 0 9 13" fill="currentColor"><circle cx="2" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="2" cy="6.5" r="1.1"/><circle cx="7" cy="6.5" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></svg></span>M06 · Mobile preview mode</div><div class="dcx-card" style="width:390px;height:844px;"><div class="frame "><div class="mfr"><div class="mtop"><button class="mm"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3l-4 4 4 4"/></svg></button><div class="mev"><div class="mt-meta"><div class="a">Arrival &amp; access briefing</div><div class="b">Preview · attendee view</div></div></div><button class="mm"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 8s2.6-4.2 6.5-4.2S14.5 8 14.5 8s-2.6 4.2-6.5 4.2S1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.9"/></svg></button></div><div class="mpane"><div class="mcanvas preview canvas" style="border:0;"><article class="page">
+              <!-- header area -->
+              <div class="pg-head">
+                <span class="pg-avatar">SF</span>
+                <div class="h-meta">
+                  <div class="h-pills">
+                    <span class="var event"><i class="vd"></i>Event name</span>
+                    <span class="var event"><i class="vd"></i>Event date</span>
+                  </div>
+                  <span class="h-loc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 14s5-4 5-8a5 5 0 0 0-10 0c0 4 5 8 5 8Z" stroke-linejoin="round"/><circle cx="8" cy="6" r="1.7"/></svg>Riverside Park, North Gate</span>
+                </div>
+              </div>
+
+              <h1>Arrival &amp; access briefing</h1>
+
+              <p>Welcome to <span class="var event"><i class="vd"></i>Event name</span>. This briefing covers everything <span class="var guestlist"><i class="vd"></i>Guestlist name</span> need to arrive on site, collect a credential, and reach their area. Please read it fully before your call time.</p>
+
+              <div class="callout">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2 14.5 13.5h-13L8 2Z" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.01" stroke-linecap="round"/></svg>
+                <span><span class="ct">Bring photo ID.</span> Accreditation cannot release a credential without ID that matches your name.</span>
+              </div>
+
+              <h2>Your accreditation</h2>
+              <p>Hi <span class="var attendee"><i class="vd"></i>First name</span>, your credential is linked to <span class="var attendee"><i class="vd"></i>Email</span>. Collect it from the North Gate Accreditation cabin and bring photo ID that matches your name.</p>
+
+              <!-- Smart block · attendee table · SELECTED -->
+              <div class="block">
+                <div class="blk-head">
+                  <span class="blk-ico"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.4"/><path d="M2.2 6.4h11.6M6.4 6.4v6.4"/></svg></span>
+                  <div class="blk-meta">
+                    <div class="blk-title">Attendee table<span class="ctx"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6.5" r="2.3"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" stroke-linecap="round"/></svg>Guestlist</span><span class="avail"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3M8 11v3M2 8h3M11 8h3M4.3 4.3l2 2M9.7 9.7l2 2M11.7 4.3l-2 2M6.3 9.7l-2 2"/></svg>Requires rendering</span></div>
+                    <div class="blk-desc">Renders one row per attendee on the guestlist that selects this briefing.</div>
+                  </div>
+                  <div class="blk-actions">
+                    <button class="blk-cfgbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 2.4v1.4M8 12.2v1.4M3.4 3.4l1 1M11.6 11.6l1 1M2.4 8h1.4M12.2 8h1.4M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>Configure</button>
+                    <button class="blk-rm" aria-label="Remove block"><svg width="11" height="11" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 1.5l6 6M7.5 1.5l-6 6"/></svg></button>
+                  </div>
+                </div>
+                <div class="blk-body">
+                  <div class="blk-table">
+                    <div class="r h"><span class="c">Name</span><span class="c">Email</span><span class="c">Status</span></div>
+                    <div class="r"><span class="c">Lena Hart</span><span class="c">lena@crew.example</span><span class="c" style="color:var(--success);">Accredited</span></div>
+                    <div class="r"><span class="c">Theo Adler</span><span class="c">theo@crew.example</span><span class="c" style="color:var(--warn);">Pending</span></div>
+                    <div class="r ph"><span class="c">+ 94 more attendees resolve at render time</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <h2>What to bring</h2>
+              <ul>
+                <li>Photo ID (passport or driving licence).</li>
+                <li>Your accreditation reference from <span class="var event"><i class="vd"></i>Event contact email</span>.</li>
+                <li>Comfortable shoes — expect a short walk from the gate.</li>
+              </ul>
+
+              <p><a class="pg-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 3l4 1.5L13.5 3v8.5L10 13 6 11.5 2.5 13V4.5Z"/><path d="M6 3v8.5M10 4.5V13"/></svg>View site map &amp; directions</a></p>
+            </article></div></div></div></div></div></div>

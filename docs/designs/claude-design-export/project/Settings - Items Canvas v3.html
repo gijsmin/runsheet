@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Settings · Items · Canvas v3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="items-canvas.css">
+<link rel="stylesheet" href="items-canvas-v2.css">
+<link rel="stylesheet" href="items-canvas-v3.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="items-canvas-components.jsx"></script>
+<script type="text/babel" src="items-canvas-frames-product.jsx"></script>
+<script type="text/babel" src="items-canvas-frames-gallery.jsx"></script>
+<script type="text/babel" src="items-canvas-frames-states.jsx"></script>
+<script type="text/babel" src="items-canvas-v2-components.jsx"></script>
+<script type="text/babel" src="items-canvas-v2-frames-product.jsx"></script>
+<script type="text/babel" src="items-canvas-v2-frames-gallery.jsx"></script>
+<script type="text/babel" src="items-canvas-v3-components.jsx"></script>
+<script type="text/babel" src="items-canvas-v3-frames-product.jsx"></script>
+<script type="text/babel" src="items-canvas-v3-frames-gallery.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Cover */}
+    <DCSection id="cover" title="Items settings workspace · v3"
+      subtitle="Refinement pass. The editor panel itself is capped at ~680–760. The list canvas absorbs remaining width. Form fields fill the editor panel naturally.">
+      <DCArtboard id="cover-v3" label="Overview · v3 capped editor" width={1360} height={860}>
+        <FrameV3_Cover/>
+      </DCArtboard>
+      <DCPostIt top={48} left={1180}>
+        v3 inverts where the cap lives: the editor panel itself is the bounded object (760), not a wide container with a narrow inner form. List canvas absorbs the rest.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · Product screens · v3 */}
+    <DCSection id="product" title="Product screens · v3"
+      subtitle="A01–A08 refined to use the capped editor canvas. A09–A12 are wide / ultra-wide frames at 1920 and 2560.">
+      <DCArtboard id="a01-v3" label="A01 · Desktop · Items empty list" width={1440} height={900}>
+        <FrameV3_A01_EmptyList/>
+      </DCArtboard>
+      <DCArtboard id="a02-v3" label="A02 · Desktop · Items list (full-width wide rows)" width={1440} height={900}>
+        <FrameV3_A02_List/>
+      </DCArtboard>
+      <DCArtboard id="a03-v3" label="A03 · Desktop · Create new item · capped editor" width={1440} height={900}>
+        <FrameV3_A03_Create/>
+      </DCArtboard>
+      <DCArtboard id="a04-v3" label="A04 · Desktop · Edit existing · Details · capped" width={1440} height={900}>
+        <FrameV3_A04_Edit/>
+      </DCArtboard>
+      <DCArtboard id="a05-v3" label="A05 · Desktop · Edit existing · Rules · capped" width={1440} height={900}>
+        <FrameV3_A05_Rules/>
+      </DCArtboard>
+      <DCArtboard id="a06-v3" label="A06 · Desktop · Archived items · capped" width={1440} height={900}>
+        <FrameV3_A06_Archived/>
+      </DCArtboard>
+      <DCArtboard id="a07-v3" label="A07 · Desktop · Validation / errors" width={1440} height={900}>
+        <FrameV3_A07_Validation/>
+      </DCArtboard>
+      <DCArtboard id="a08-v3" label="A08 · Desktop · Unsaved changes" width={1440} height={900}>
+        <FrameV3_A08_Unsaved/>
+      </DCArtboard>
+
+      <DCArtboard id="a09-v3" label="A09 · Wide desktop · Items list only · 1920" width={1920} height={1080}>
+        <FrameV3_A09_WideList/>
+      </DCArtboard>
+      <DCArtboard id="a10-v3" label="A10 · Wide desktop · Create item · 1920" width={1920} height={1080}>
+        <FrameV3_A10_WideCreate/>
+      </DCArtboard>
+      <DCArtboard id="a11-v3" label="A11 · Wide desktop · Edit item · 1920" width={1920} height={1080}>
+        <FrameV3_A11_WideEdit/>
+      </DCArtboard>
+      <DCArtboard id="a12-v3" label="A12 · Ultra-wide · Edit item · 2560 · list absorbs width" width={2560} height={1440}>
+        <FrameV3_A12_UltraWide/>
+      </DCArtboard>
+
+      <DCPostIt top={48} left={1900} rotate={1}>
+        Editor panel = 760 cap at every desktop width. At 1920 the list widens; at 2560 the list takes most of the extra space. The right canvas always looks like a bounded editor, never a stretched container.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 3 · Responsive (preserved) */}
+    <DCSection id="responsive" title="Responsive screens"
+      subtitle="Tablet and mobile are unchanged from v1 — wide-screen refinement does not affect them.">
+      <DCArtboard id="b01" label="B01 · Tablet · Items list" width={834} height={1112}>
+        <FrameB01_TabletList/>
+      </DCArtboard>
+      <DCArtboard id="b02" label="B02 · Tablet · Item editor" width={834} height={1112}>
+        <FrameB02_TabletEditor/>
+      </DCArtboard>
+      <DCArtboard id="b03" label="B03 · Mobile · Items list" width={390} height={844}>
+        <FrameB03_MobileList/>
+      </DCArtboard>
+      <DCArtboard id="b04" label="B04 · Mobile · Create item" width={390} height={844}>
+        <FrameB04_MobileCreate/>
+      </DCArtboard>
+      <DCArtboard id="b05" label="B05 · Mobile · Edit item · Rules" width={390} height={844}>
+        <FrameB05_MobileRules/>
+      </DCArtboard>
+      <DCArtboard id="b06" label="B06 · Mobile · More actions sheet" width={390} height={844}>
+        <FrameB06_MobileMore/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 4 · Inventory */}
+    <DCSection id="inventory" title="Items component inventory"
+      subtitle="Item-specific components. v3 changes are documented in the variant frames below.">
+      <DCArtboard id="inventory" label="Inventory · 27 Items-specific components" width={1380} height={4400}>
+        <FrameItemsInventory/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 5 · Component variants · v3 */}
+    <DCSection id="variants-v3" title="Component variants · v3 capped-editor"
+      subtitle="Components updated in v3: workspace, list panel, editor panel, row density modes, action bar.">
+      <DCArtboard id="c33" label="C33 · ItemsWorkspaceLayout — v3" width={1860} height={2200}>
+        <FrameC33_WorkspaceLayoutV3/>
+      </DCArtboard>
+      <DCArtboard id="c34" label="C34 · ItemsListPanel — v3" width={1640} height={1700}>
+        <FrameC34_ListPanelV3/>
+      </DCArtboard>
+      <DCArtboard id="c35" label="C35 · ItemEditorPanel — v3 capped" width={1640} height={2200}>
+        <FrameC35_EditorPanelV3/>
+      </DCArtboard>
+      <DCArtboard id="c36" label="C36 · ItemRow — Compact / Wide density modes" width={1380} height={1500}>
+        <FrameC36_RowV3/>
+      </DCArtboard>
+      <DCArtboard id="c37" label="C37 · ItemActionBar — v3" width={1080} height={1080}>
+        <FrameC37_ActionBarV3/>
+      </DCArtboard>
+    </DCSection>
+
+    <DCSection id="variants" title="Component variants · unchanged atoms"
+      subtitle="Atoms that didn't change between v1 → v3 — color picker, icon picker, badges, validation, skeletons, etc.">
+      <DCArtboard id="c03" label="C03 · ItemsListHeader"             width={780}  height={780}><FrameC03_ListHeader/></DCArtboard>
+      <DCArtboard id="c04" label="C04 · ItemsSearchAndTabs"          width={780}  height={1180}><FrameC04_SearchAndTabs/></DCArtboard>
+      <DCArtboard id="c05" label="C05 · ItemsEmptyState"             width={1480} height={500}><FrameC05_Empty/></DCArtboard>
+      <DCArtboard id="c07" label="C07 · ItemStatusBadge"             width={1480} height={300}><FrameC07_StatusBadge/></DCArtboard>
+      <DCArtboard id="c08" label="C08 · ItemCategoryBadge"           width={1480} height={300}><FrameC08_CategoryBadge/></DCArtboard>
+      <DCArtboard id="c09" label="C09 · ItemIconPreview"             width={1280} height={320}><FrameC09_IconPreview/></DCArtboard>
+      <DCArtboard id="c10" label="C10 · ItemColorPicker"             width={780}  height={1380}><FrameC10_ColorPicker/></DCArtboard>
+      <DCArtboard id="c11" label="C11 · ItemIconPicker"              width={780}  height={1380}><FrameC11_IconPicker/></DCArtboard>
+      <DCArtboard id="c17" label="C17 · ItemLimitsSection"           width={780}  height={1700}><FrameC17_Limits/></DCArtboard>
+      <DCArtboard id="c18" label="C18 · ItemAvailabilitySection"     width={780}  height={1600}><FrameC18_Availability/></DCArtboard>
+      <DCArtboard id="c19" label="C19 · ItemAssignmentRulesSection"  width={780}  height={1900}><FrameC19_Assignment/></DCArtboard>
+      <DCArtboard id="c20" label="C20 · ItemVisibilitySection"       width={780}  height={1700}><FrameC20_Visibility/></DCArtboard>
+      <DCArtboard id="c22" label="C22 · ItemMoreActionsMenu"         width={1480} height={500}><FrameC22_MoreActions/></DCArtboard>
+      <DCArtboard id="c23" label="C23 · ItemValidationMessage"       width={780}  height={760}><FrameC23_Validation/></DCArtboard>
+      <DCArtboard id="c24" label="C24 · ItemsSkeletonState"          width={780}  height={1400}><FrameC24_Skeleton/></DCArtboard>
+    </DCSection>
+
+    {/* 6 · Interaction */}
+    <DCSection id="interaction" title="Interaction states"
+      subtitle="Hover, focus, selected, open, error variants. Unchanged.">
+      <DCArtboard id="d01" label="D01 · Items interaction states" width={1480} height={1900}>
+        <FrameD01_Interaction/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 7 · Empty + loading */}
+    <DCSection id="states" title="Empty &amp; loading states" subtitle="Unchanged.">
+      <DCArtboard id="e01" label="E01 · Items empty + loading" width={1480} height={1500}>
+        <FrameE01_States/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 8 · Tokens · v3 + v1 */}
+    <DCSection id="tokens" title="Design tokens"
+      subtitle="v3 tokens replace v2's workspace/editor sizing. Item-specific category and state tokens from v1 carry through.">
+      <DCArtboard id="f03" label="F03 · v3 capped-editor tokens" width={1240} height={2000}>
+        <FrameF03_TokensV3/>
+      </DCArtboard>
+      <DCArtboard id="f01" label="F01 · v1 Items tokens (carried through)" width={1240} height={2400}>
+        <FrameF01_Tokens/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 9 · Storybook notes */}
+    <DCSection id="storybook" title="Storybook notes"
+      subtitle="G03 documents the capped editor layout contract added in v3. G01 carries the per-component notes from v1.">
+      <DCArtboard id="g03" label="G03 · Capped editor layout contract" width={1240} height={2600}>
+        <FrameG03_CappedContract/>
+      </DCArtboard>
+      <DCArtboard id="g01" label="G01 · Items Storybook notes (v1, carried through)" width={1240} height={4800}>
+        <FrameG01_Storybook/>
+      </DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Attendees · Design Canvas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="attendees-canvas.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="attendees-canvas-components.jsx"></script>
+<script type="text/babel" src="attendees-canvas-frames-product.jsx"></script>
+<script type="text/babel" src="attendees-canvas-frames-gallery.jsx"></script>
+<script type="text/babel" src="attendees-canvas-frames-states.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Cover / overview */}
+    <DCSection id="cover" title="Attendees floating workspace"
+      subtitle="One panel when nothing is selected. Split workspace when an attendee is open. Mobile is two full-screen views with a back action.">
+      <DCArtboard id="cover" label="Overview · principles + state map" width={1360} height={760}>
+        <FrameCover/>
+      </DCArtboard>
+      <DCPostIt top={48} left={1180}>
+        Reference structure mirrors Billing &amp; Plans v4: large neutral canvas, labelled artboards, isolated components. Content is its own.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · Product screens */}
+    <DCSection id="product" title="Product screens"
+      subtitle="Clean Attendoor screens at full fidelity. No component labels on top — the gallery section below is where labels live.">
+      <DCArtboard id="a01" label="A01 · Desktop · List only · no selection" width={1440} height={900}>
+        <FrameA01_ListOnly/>
+      </DCArtboard>
+      <DCArtboard id="a02" label="A02 · Desktop · Split workspace · Lina Brandt selected" width={1440} height={900}>
+        <FrameA02_Split/>
+      </DCArtboard>
+      <DCArtboard id="a03" label="A03 · Desktop · Batch selection · 4 attendees checked" width={1440} height={900}>
+        <FrameA03_Batch/>
+      </DCArtboard>
+      <DCArtboard id="a04" label="A04 · Desktop · Empty search" width={1440} height={900}>
+        <FrameA04_EmptySearch/>
+      </DCArtboard>
+      <DCPostIt top={48} left={1320} rotate={1}>
+        List-only state uses the full panel width — right-side metadata cluster, dates, related-attendee pills. No skinny list floating in empty space.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 3 · Responsive screens */}
+    <DCSection id="responsive" title="Responsive screens"
+      subtitle="Tablet narrows the queue; mobile gives the list and detail their own full-screen views. Filters open as a bottom sheet.">
+      <DCArtboard id="b01" label="B01 · Tablet · List" width={834} height={1112}>
+        <FrameB01_TabletList/>
+      </DCArtboard>
+      <DCArtboard id="b02" label="B02 · Tablet · Detail sheet" width={834} height={1112}>
+        <FrameB02_TabletDetail/>
+      </DCArtboard>
+      <DCArtboard id="b03" label="B03 · Mobile · Attendee list" width={390} height={844}>
+        <FrameB03_MobileList/>
+      </DCArtboard>
+      <DCArtboard id="b04" label="B04 · Mobile · Attendee detail" width={390} height={844}>
+        <FrameB04_MobileDetail/>
+      </DCArtboard>
+      <DCArtboard id="b05" label="B05 · Mobile · Filters open" width={390} height={844}>
+        <FrameB05_MobileFilters/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 4 · Component inventory */}
+    <DCSection id="inventory" title="Component inventory"
+      subtitle="Visual roll-call of every major block. Each card shows the component's preview, key variants and where it's used.">
+      <DCArtboard id="inventory" label="Inventory · 20 components" width={1380} height={3000}>
+        <FrameInventory/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 5 · Component variants (C01–C18) */}
+    <DCSection id="variants" title="Component variants"
+      subtitle="Each frame is a Storybook canvas. Labels sit outside the component preview; the previews use the same CSS classes the product screens do.">
+      <DCArtboard id="c01" label="C01 · AppShell"          width={1100} height={700}><FrameC01_AppShell/></DCArtboard>
+      <DCArtboard id="c02" label="C02 · EventSidebar"      width={1320} height={520}><FrameC02_EventSidebar/></DCArtboard>
+      <DCArtboard id="c03" label="C03 · FloatingPanel"     width={1300} height={780}><FrameC03_FloatingPanel/></DCArtboard>
+      <DCArtboard id="c04" label="C04 · PanelTopbar"       width={820}  height={780}><FrameC04_PanelTopbar/></DCArtboard>
+      <DCArtboard id="c05" label="C05 · AttendeesToolbar"  width={840}  height={1180}><FrameC05_Toolbar/></DCArtboard>
+      <DCArtboard id="c06" label="C06 · FilterChip"        width={1180} height={420}><FrameC06_Chip/></DCArtboard>
+      <DCArtboard id="c07" label="C07 · AttendeeGroup"     width={820}  height={1500}><FrameC07_Group/></DCArtboard>
+      <DCArtboard id="c08" label="C08 · AttendeeRow"       width={820}  height={2300}><FrameC08_Row/></DCArtboard>
+      <DCArtboard id="c09" label="C09 · StatusBadge + StatusIcon" width={1280} height={460}><FrameC09_Status/></DCArtboard>
+      <DCArtboard id="c10" label="C10 · AttendeeDetailHeader" width={720} height={1400}><FrameC10_DetailHeader/></DCArtboard>
+      <DCArtboard id="c11" label="C11 · DetailTabs"        width={660}  height={720}><FrameC11_Tabs/></DCArtboard>
+      <DCArtboard id="c12" label="C12 · QuickFields"       width={560}  height={1650}><FrameC12_QuickFields/></DCArtboard>
+      <DCArtboard id="c13" label="C13 · AssignedItemsSection" width={560} height={1700}><FrameC13_AssignedItems/></DCArtboard>
+      <DCArtboard id="c14" label="C14 · AssignedItemRow"   width={620}  height={1600}><FrameC14_AssignedItemRow/></DCArtboard>
+      <DCArtboard id="c15" label="C15 · IssuedItemRow"     width={620}  height={1100}><FrameC15_IssuedItemRow/></DCArtboard>
+      <DCArtboard id="c16" label="C16 · DetailActionBar"   width={820}  height={1100}><FrameC16_ActionBar/></DCArtboard>
+      <DCArtboard id="c17" label="C17 · EmptyState"        width={1480} height={380}><FrameC17_Empty/></DCArtboard>
+      <DCArtboard id="c18" label="C18 · SkeletonState"     width={820}  height={1500}><FrameC18_Skeleton/></DCArtboard>
+    </DCSection>
+
+    {/* 6 · Interaction states */}
+    <DCSection id="interaction" title="Interaction states"
+      subtitle="Every hover/focus/selected/checked/open variant in one place. Realistic content — no placeholder lorem ipsum.">
+      <DCArtboard id="d01" label="D01 · Interaction states" width={1480} height={1900}>
+        <FrameD01_Interaction/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 7 · Empty + loading */}
+    <DCSection id="states" title="Empty &amp; loading states"
+      subtitle="Calm fallbacks and load placeholders that mirror the layout they replace.">
+      <DCArtboard id="e01" label="E01 · Empty + loading" width={1480} height={1700}>
+        <FrameE01_States/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 8 · Design tokens */}
+    <DCSection id="tokens" title="Design tokens"
+      subtitle="Every value the components consume, named the way Storybook stories will reference them.">
+      <DCArtboard id="f01" label="F01 · Design tokens" width={1240} height={2400}>
+        <FrameF01_Tokens/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 9 · Storybook implementation notes */}
+    <DCSection id="storybook" title="Storybook notes"
+      subtitle="One card per component — props, variants, states, responsive, sticky/scroll, keyboard, empty/loading, a11y.">
+      <DCArtboard id="g01" label="G01 · Storybook notes" width={1240} height={3600}>
+        <FrameG01_Storybook/>
+      </DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

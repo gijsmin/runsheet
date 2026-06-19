@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Settings · Event Templates · Canvas v5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="items-canvas.css">
+<link rel="stylesheet" href="items-canvas-v2.css">
+<link rel="stylesheet" href="items-canvas-v3.css">
+<link rel="stylesheet" href="templates-canvas.css">
+<link rel="stylesheet" href="templates-canvas-v2.css">
+<link rel="stylesheet" href="templates-canvas-v3.css">
+<link rel="stylesheet" href="templates-canvas-v4.css">
+<link rel="stylesheet" href="templates-canvas-v5.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="items-canvas-components.jsx"></script>
+<script type="text/babel" src="templates-components.jsx"></script>
+<script type="text/babel" src="templates-components-v2.jsx"></script>
+<script type="text/babel" src="templates-components-v3.jsx"></script>
+<script type="text/babel" src="templates-frames-v2.jsx"></script>
+<script type="text/babel" src="templates-frames-v3.jsx"></script>
+<script type="text/babel" src="templates-catalog-v5.jsx"></script>
+<script type="text/babel" src="templates-components-v5.jsx"></script>
+<script type="text/babel" src="templates-editor-v5.jsx"></script>
+<script type="text/babel" src="templates-frames-v5.jsx"></script>
+<script type="text/babel" src="templates-frames-v5-spec.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Cover — thesis + scope clarity */}
+    <DCSection id="cover" title="Event Templates · smart content editor · v5"
+      subtitle="Keeps v4’s two-pane direction and native Items-Canvas-v3 styling. v5 sharpens SCOPE: every insert row, smart block and variable carries a Now / Future / Requires-rendering / Not-available marker, so the editor is useful and future-compatible without pretending rendering, variables, forms, tables or previews work yet.">
+      <DCArtboard id="cover" label="Cover · thesis, native styling, why 2-pane" width={1360} height={1240}>
+        <Tpl4F_Cover/>
+      </DCArtboard>
+      <DCArtboard id="scope" label="Scope · now / render / future + 4 availability markers" width={1180} height={1200}>
+        <Tpl4F_Scope/>
+      </DCArtboard>
+      <DCPostIt top={48} left={2580}>
+        v5 = scope clarity. Insert stays the single primary entry. Variable is demoted to a Future shortcut. Every dynamic capability is honestly labelled so nothing looks like it already resolves.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · Overview */}
+    <DCSection id="overview" title="State 1 · Templates overview"
+      subtitle="Full-width browser in the Items-Canvas-v3 row language: search, status + type filters, summary chips, columns Template · Type · Status · Usage · Updated. Order templates show a dash for usage — never fake order usage. Clicking a row opens the focused editor.">
+      <DCArtboard id="ov-active" label="O01 · Active templates first" width={1440} height={900}>
+        <Tpl2Frame_Overview/>
+      </DCArtboard>
+      <DCArtboard id="ov-all" label="O02 · All · archived section muted" width={1440} height={900}>
+        <Tpl2Frame_OverviewAll/>
+      </DCArtboard>
+      <DCArtboard id="ov-readonly" label="O03 · View-only (no manage permission)" width={1440} height={900}>
+        <Tpl2Frame_OverviewReadOnly/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 3 · Focused 2-pane editor + contextual pane */}
+    <DCSection id="editor" title="State 2 · Focused 2-pane editor"
+      subtitle="Document column is primary. Right pane docks at ~384px and is CONTEXTUAL — template settings by default, selected-block settings when a smart block is chosen. Saved-state lives in the top bar; the identity row keeps only a quiet, de-duplicated cue.">
+      <DCArtboard id="ed-closed" label="E01 · Editor only · properties closed · saved" width={1440} height={900}>
+        <Tpl4F_EditorClosed/>
+      </DCArtboard>
+      <DCArtboard id="ed-template" label="E02 · Properties open · TEMPLATE settings · type locked" width={1440} height={900}>
+        <Tpl4F_EditorTemplate/>
+      </DCArtboard>
+      <DCArtboard id="ed-block-att" label="E03 · Block selected → BLOCK settings · attendee table (Requires rendering)" width={1440} height={900}>
+        <Tpl4F_EditorBlockAttendee/>
+      </DCArtboard>
+      <DCArtboard id="ed-block-ord" label="E04 · Order portal · order items selected → block settings" width={1440} height={900}>
+        <Tpl4F_EditorBlockOrder/>
+      </DCArtboard>
+      <DCArtboard id="ed-block-form" label="E05 · Order portal · partner form selected → block settings" width={1440} height={900}>
+        <Tpl4F_EditorBlockForm/>
+      </DCArtboard>
+      <DCPostIt top={48} left={7320} rotate={-1}>
+        Same pane, two modes. A breadcrumb (Template settings ‹ Attendee table) returns to template properties — and the pane states whether the block resolves now or with the rendering layer.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 4 · Smart insert */}
+    <DCSection id="insert" title="Smart insert system · scoped"
+      subtitle="Slash command · +-between-blocks · toolbar Insert — keyboard-first, searchable. Basic content & Media are Now; everything else is labelled Requires rendering or Future per row; wrong-type blocks read Not available. MVP-safe and future-ready states both shown.">
+      <DCArtboard id="ins-mvp" label="I01 · Insert · MVP-safe (basic + media now, rest gated)" width={1440} height={940}>
+        <Tpl4F_InsertMVP/>
+      </DCArtboard>
+      <DCArtboard id="ins-future" label="I02 · Insert · future-ready · order-portal filtered" width={1440} height={940}>
+        <Tpl4F_InsertFuture/>
+      </DCArtboard>
+      <DCArtboard id="ins-slash" label="I03 · Slash command inline" width={1440} height={940}>
+        <Tpl4F_Slash/>
+      </DCArtboard>
+      <DCArtboard id="ins-add" label="I04 · +-between-blocks affordance" width={1440} height={900}>
+        <Tpl4F_AddButton/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 5 · Variables */}
+    <DCSection id="variables" title="Variables · stored now, resolved later"
+      subtitle="Inline tokens that read like words; a context-aware picker filtered by template type, with a footer that states resolution is the future rendering layer. Toolbar Variable is a Future shortcut, never implying values resolve in the editor.">
+      <DCArtboard id="var-brief" label="V01 · Variable picker · briefing (event / guestlist / attendee)" width={1440} height={940}>
+        <Tpl4F_VarBriefing/>
+      </DCArtboard>
+      <DCArtboard id="var-portal" label="V02 · Variable picker · order portal (guestlist+attendee locked)" width={1440} height={940}>
+        <Tpl4F_VarPortal/>
+      </DCArtboard>
+      <DCArtboard id="var-tokens" label="V03 · Variable token states (valid · future · invalid · missing · unknown)" width={900} height={1080}>
+        <Tpl4F_VarTokens/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 6 · Smart blocks */}
+    <DCSection id="blocks" title="Smart blocks · availability-labelled"
+      subtitle="Non-text Tiptap nodes: title, context badge, availability marker, explanation, configure affordance, warning state, remove. Callout is static (Now); attendee table, order items, partner form, input, file upload Require rendering — plus the wrong-context warning.">
+      <DCArtboard id="blk-gallery" label="B01 · Smart block anatomy + availability per type" width={820} height={2160}>
+        <Tpl4F_BlockGallery/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 7 · Contextual right pane */}
+    <DCSection id="pane" title="Right pane · contextual"
+      subtitle="Template settings with nothing selected; block settings when a smart block is selected — with a breadcrumb back and a now/render availability note. Same docked pane on desktop, full-height sheet on mobile.">
+      <DCArtboard id="pane-switch" label="P01 · Template settings ↔ block settings" width={1380} height={1720}>
+        <Tpl4F_PaneSwitch/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 8 · Create flow */}
+    <DCSection id="create" title="Create flow"
+      subtitle="Focused create canvas — not a modal. Type cards → name → straight into an empty document. Smart insert filters its blocks and variables by the chosen type.">
+      <DCArtboard id="create-type" label="C01 · Choose type + name" width={1440} height={900}>
+        <Tpl3Frame_CreateType/>
+      </DCArtboard>
+      <DCArtboard id="create-named" label="C02 · Named · empty doc · ready to write" width={1440} height={900}>
+        <Tpl3Frame_CreateNamed/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 9 · Media */}
+    <DCSection id="media" title="Template media · file_id only"
+      subtitle="Neutral placeholder, file_id in muted mono, upload status (uploading / uploaded / failed). Never a permanent URL, storage key, or rendered image.">
+      <DCArtboard id="media" label="MD01 · Upload states" width={760} height={640}>
+        <Tpl2Frame_Media/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 10 · Archive · permissions · validation · dialog */}
+    <DCSection id="gated" title="Archive · permissions · validation · dialogs"
+      subtitle="Archive/restore separate from Save. Read-only, archived-template and archived-event states clearly gated — insert, variables, blocks and media upload all disabled. Validation is field-level inside the properties pane. Discard guard on exit with unsaved changes.">
+      <DCArtboard id="g-archived" label="G01 · Archived template · restore before edit" width={1440} height={900}>
+        <Tpl3Frame_Archived/>
+      </DCArtboard>
+      <DCArtboard id="g-readonly" label="G02 · No manage permission · view only" width={1440} height={900}>
+        <Tpl3Frame_ReadOnly/>
+      </DCArtboard>
+      <DCArtboard id="g-eventarch" label="G03 · Event archived · all mutations disabled" width={1440} height={900}>
+        <Tpl3Frame_EventArchived/>
+      </DCArtboard>
+      <DCArtboard id="g-validation" label="G04 · Validation · duplicate name + invalid JSON" width={1440} height={900}>
+        <Tpl3Frame_Validation/>
+      </DCArtboard>
+      <DCArtboard id="g-dialog" label="G05 · Discard unsaved changes dialog" width={1440} height={900}>
+        <Tpl3Frame_Dialog/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 11 · Overview states */}
+    <DCSection id="states" title="Empty · loading · filtered · error · not-found · access"
+      subtitle="Every overview & editor state the foundation enumerates, in the Items-Canvas-v3 language.">
+      <DCArtboard id="s-empty" label="S01 · Empty · create your first template" width={1280} height={860}>
+        <Tpl2Frame_Empty/>
+      </DCArtboard>
+      <DCArtboard id="s-loading" label="S02 · Loading · skeleton rows" width={1280} height={860}>
+        <Tpl2Frame_Loading/>
+      </DCArtboard>
+      <DCArtboard id="s-filtered" label="S03 · Filtered-empty · clear filters" width={1280} height={860}>
+        <Tpl2Frame_Filtered/>
+      </DCArtboard>
+      <DCArtboard id="s-error" label="S04 · Error · retry" width={1280} height={860}>
+        <Tpl2Frame_Error/>
+      </DCArtboard>
+      <DCArtboard id="s-access" label="S05 · Access-limited" width={1280} height={860}>
+        <Tpl2Frame_Access/>
+      </DCArtboard>
+      <DCArtboard id="s-notfound" label="S06 · Template not found" width={1440} height={900}>
+        <Tpl3Frame_NotFound/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 12 · Mobile */}
+    <DCSection id="mobile" title="Mobile · editor opens; settings & insert as sheets"
+      subtitle="The editor opens by default. Properties, the smart-insert menu and selected-block settings each open as a full-height sheet over a dimmed editor. Save / Cancel stay pinned and reachable.">
+      <DCArtboard id="m-overview" label="M01 · Templates overview" width={390} height={844}>
+        <Tpl3Frame_MobileOverview/>
+      </DCArtboard>
+      <DCArtboard id="m-editor" label="M02 · Editor · sheets closed" width={390} height={844}>
+        <Tpl3Frame_MobileEditor/>
+      </DCArtboard>
+      <DCArtboard id="m-props" label="M03 · Properties sheet" width={390} height={844}>
+        <Tpl3Frame_MobileSheet/>
+      </DCArtboard>
+      <DCArtboard id="m-insert" label="M04 · Smart insert sheet (scoped)" width={390} height={844}>
+        <Tpl4F_MobileInsert/>
+      </DCArtboard>
+      <DCArtboard id="m-block" label="M05 · Block settings sheet" width={390} height={844}>
+        <Tpl4F_MobileBlock/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 13 · Guestlist selector */}
+    <DCSection id="selector" title="Guestlist briefing-template selector"
+      subtitle="Lives in the guestlist editor. Only active briefing_page templates of this event. Searchable, clearable, with an unavailable state when a selected template is archived.">
+      <DCArtboard id="selector" label="GL01 · briefingTemplateId selector states" width={1080} height={760}>
+        <Tpl2Frame_GuestlistSelector/>
+      </DCArtboard>
+    </DCSection>
+
+    {/* 14 · Handoff */}
+    <DCSection id="handoff" title="Handoff · routes, components, i18n, scope"
+      subtitle="Route shape, the full component tree, i18n keys including the smart-system groups, the implementation checklist, and explicit non-goals.">
+      <DCArtboard id="routes" label="H01 · Routes + component tree" width={1340} height={1020}>
+        <Tpl4F_Routes/>
+      </DCArtboard>
+      <DCArtboard id="i18n" label="H02 · i18n key suggestions" width={1080} height={1000}>
+        <Tpl4F_I18n/>
+      </DCArtboard>
+      <DCArtboard id="checklist" label="H03 · Implementation checklist + non-goals" width={1280} height={980}>
+        <Tpl4F_Checklist/>
+      </DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

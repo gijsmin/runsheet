@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runsheet — Guests · Mainstage Fest 2026</title>
+<meta name="viewport" content="width=1440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="runsheet-shell.css">
+<style>
+  .tbar-row.chips-row { border-top: 1px solid var(--border-1); background: var(--surface-2); padding: 6px 12px; min-height: 36px; gap: 5px; }
+  .tbar-row.chips-row .lead { color: var(--text-3); font-size: 11.5px; margin-right: 2px; white-space: nowrap; }
+  .tbar-row.chips-row .summary { color: var(--text-3); font-size: 11.5px; margin-left: auto; white-space: nowrap; }
+  .tbar-row.chips-row .summary b { color: var(--text-1); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .clear-all { color: var(--text-2); font-size: 11.5px; padding: 4px 7px; border-radius: 5px; }
+  .clear-all:hover { background: var(--hover); color: var(--text-1); }
+  .row { text-decoration: none; color: inherit; }
+  .row .age { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body data-density="default">
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sb">
+    <div class="sb-event">
+      <div class="ws-mark">M</div>
+      <div class="sb-event-name">Mainstage Fest 2026</div>
+      <svg class="sb-event-chev" width="14" height="14"><use href="#ic-chev-down"/></svg>
+    </div>
+    <div class="sb-section" style="margin-top:4px">
+      <a class="sb-link muted-top" href="Events v6.html"><svg class="ic"><use href="#ic-back"/></svg><span class="label">Events</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-overview"/></svg><span class="label">Overview</span></a>
+      <a class="sb-link" aria-expanded="true">
+        <svg class="ic" style="color:#00B86C"><use href="#st-attendees"/></svg>
+        <span class="label">Attendees</span><span class="badge">412</span>
+        <svg class="chev" width="12" height="12" style="transform:rotate(90deg)"><use href="#ic-chev"/></svg>
+      </a>
+      <div class="sb-sublist">
+        <a class="sb-link"><span class="label">Crew</span><span class="badge">88</span></a>
+        <a class="sb-link active"><span class="label">Guests</span><span class="badge">124</span></a>
+        <a class="sb-link"><span class="label">Artists</span><span class="badge">36</span></a>
+        <a class="sb-link"><span class="label">Press</span><span class="badge">12</span></a>
+        <a class="sb-link"><span class="label">Sponsors</span><span class="badge">24</span></a>
+        <a class="sb-link"><span class="label">Volunteers</span><span class="badge">56</span></a>
+      </div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Resources</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-items"/></svg><span class="label">Items</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-briefings"/></svg><span class="label">Briefings</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-templates"/></svg><span class="label">Templates</span></a>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Operations</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-checkin"/></svg><span class="label">Check-in</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-activity"/></svg><span class="label">Activity</span></a>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h"><span class="caret">▾</span>Manage</div>
+      <a class="sb-link"><svg class="ic"><use href="#ic-reports"/></svg><span class="label">Reports</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-members"/></svg><span class="label">Members</span><span class="badge">8</span></a>
+      <a class="sb-link"><svg class="ic"><use href="#ic-settings"/></svg><span class="label">Settings</span></a>
+    </div>
+    <div class="sb-spacer"></div>
+    <div class="sb-foot">
+      <div class="av">JM</div>
+      <div class="nm">Jonas Marik</div>
+      <button class="more"><svg width="14" height="14"><use href="#ic-dots"/></svg></button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+   <div class="panel">
+    <div class="topbar">
+      <div class="crumbs">
+        <span class="crumb"><svg width="14" height="14" style="color:#95A2B3"><use href="#st-attendees"/></svg>Attendees</span>
+        <svg class="crumb-sep" width="12" height="12"><use href="#ic-chev"/></svg>
+        <span class="crumb active">Guests</span>
+      </div>
+      <div class="grow"></div>
+      <a class="btn sm ghost" href="Attendees - Split v1.html" title="Open split workspace">
+        <svg class="ic" width="14" height="14"><use href="#ic-split"/></svg>Split view
+      </a>
+      <button class="icon-btn"><svg width="15" height="15"><use href="#ic-bell"/></svg></button>
+      <button class="create-btn"><span class="plus"><svg width="13" height="13"><use href="#ic-plus"/></svg></span>Create<span class="kbd">C</span></button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="tbar">
+      <div class="tbar-row">
+        <div class="tb-search">
+          <span class="ic-l"><svg width="13" height="13"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m9 9 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+          <input type="text" placeholder="Search attendees, emails, IDs, company…" />
+          <span class="ic-r"><span class="kbd-slash">/</span></span>
+        </div>
+        <button class="tb-btn has-value"><svg class="ic" width="12" height="12"><use href="#ic-filter"/></svg>Filters<span class="v-count">2</span><svg class="ch" width="10" height="10"><use href="#ic-chev-down"/></svg></button>
+        <div style="flex:1"></div>
+        <button class="tb-btn"><svg class="ic" width="12" height="12"><use href="#ic-arrows-vert"/></svg>Sort<svg class="ch" width="10" height="10"><use href="#ic-chev-down"/></svg></button>
+        <button class="tb-btn">Group: <span style="color:var(--text-1);font-weight:500;margin-left:-2px">Status</span><svg class="ch" width="10" height="10"><use href="#ic-chev-down"/></svg></button>
+        <button class="tb-btn"><svg class="ic" width="12" height="12"><use href="#ic-display"/></svg>Display<svg class="ch" width="10" height="10"><use href="#ic-chev-down"/></svg></button>
+      </div>
+      <div class="tbar-row chips-row">
+        <span class="lead">Filtered by</span>
+        <span class="tb-chip"><span class="dot" style="background:var(--s-yellow)"></span>Pending review<button class="x"><svg width="9" height="9"><use href="#ic-x"/></svg></button></span>
+        <span class="tb-chip"><svg width="11" height="11" style="color:#6D55E5"><use href="#ic-vip"/></svg><span class="k">item</span>VIP credential<button class="x"><svg width="9" height="9"><use href="#ic-x"/></svg></button></span>
+        <button class="clear-all">Clear</button>
+        <span class="summary"><b>5</b> of 124 attendees</span>
+      </div>
+    </div>
+
+    <div class="list-wrap">
+      <div class="list" id="list">
+        <div class="group-head pending">
+          <button class="gh-caret"><svg width="10" height="10"><use href="#ic-chev-down"/></svg></button>
+          <svg width="14" height="14"><use href="#st-pending"/></svg>
+          <span class="nm">Pending review</span>
+          <span class="ct">5</span>
+          <span class="grow"></span>
+          <button class="add"><svg width="12" height="12"><use href="#ic-plus"/></svg></button>
+        </div>
+
+        <a class="row" href="Attendee Detail v1.html?id=priya" data-id="priya">
+          <span class="chk"></span><span class="id">AT-1244</span>
+          <span class="stat"><svg width="14" height="14"><use href="#st-pending"/></svg></span>
+          <span class="title"><span class="nm">Priya Nair</span><span class="sec">priya@northlightav.in</span></span>
+          <span class="row-end">
+            <span class="label"><span class="dot indigo"></span>VIP</span>
+            <span class="meta-pill"><span class="ic"><svg width="11" height="11"><use href="#ic-clock"/></svg></span>3d</span>
+            <span class="date">Mar 11</span>
+          </span>
+        </a>
+
+        <a class="row" href="Attendee Detail v1.html?id=lina" data-id="lina">
+          <span class="chk"></span><span class="id">AT-1248</span>
+          <span class="stat"><svg width="14" height="14"><use href="#st-pending"/></svg></span>
+          <span class="title"><span class="nm">Lina Brandt</span><span class="sec">Mainstage Crew · Stage Manager</span></span>
+          <span class="row-end">
+            <span class="label"><span class="dot indigo"></span>VIP</span>
+            <span class="label"><span class="dot orange"></span>Parking</span>
+            <span class="meta-pill"><svg width="11" height="11" style="color:var(--text-3)"><use href="#ic-link"/></svg>+1 related</span>
+            <span class="date">Mar 12</span>
+          </span>
+        </a>
+
+        <a class="row" href="Attendee Detail v1.html?id=hannah" data-id="hannah">
+          <span class="chk"></span><span class="id">AT-1251</span>
+          <span class="stat"><svg width="14" height="14"><use href="#st-pending"/></svg></span>
+          <span class="title"><span class="nm">Dr. Hannah Aelbrecht</span><span class="sec">hannah@a-architect.be</span></span>
+          <span class="row-end">
+            <span class="label"><span class="dot indigo"></span>VIP</span>
+            <span class="label"><span class="dot orange"></span>Parking</span>
+            <span class="meta-pill"><span class="ic"><svg width="11" height="11"><use href="#ic-clock"/></svg></span>2d</span>
+            <span class="date">Mar 13</span>
+          </span>
+        </a>
+
+        <a class="row" href="Attendee Detail v1.html?id=sebastian" data-id="sebastian">
+          <span class="chk"></span><span class="id">AT-1255</span>
+          <span class="stat"><svg width="14" height="14"><use href="#st-pending"/></svg></span>
+          <span class="title"><span class="nm">Sebastián Quiroga</span><span class="sec">+ 2 attendees · group</span></span>
+          <span class="row-end">
+            <span class="label"><span class="dot indigo"></span>VIP ×3</span>
+            <span class="meta-pill"><span class="ic"><svg width="11" height="11"><use href="#ic-clock"/></svg></span>2d</span>
+            <span class="date">Mar 13</span>
+          </span>
+        </a>
+
+        <a class="row" href="Attendee Detail v1.html?id=kofi" data-id="kofi">
+          <span class="chk"></span><span class="id">AT-1259</span>
+          <span class="stat"><svg width="14" height="14"><use href="#st-pending"/></svg></span>
+          <span class="title"><span class="nm">Kofi Asante</span><span class="sec">kofi@accra.records</span></span>
+          <span class="row-end">
+            <span class="label"><span class="dot indigo"></span>VIP</span>
+            <span class="label"><span class="dot orange"></span>Parking</span>
+            <span class="meta-pill"><span class="ic"><svg width="11" height="11"><use href="#ic-clock"/></svg></span>3d</span>
+            <span class="date">Mar 12</span>
+          </span>
+        </a>
+      </div>
+    </div>
+   </div>
+  </main>
+</div>
+
+<script src="runsheet-icons.js"></script>
+<script>
+(function () {
+  var list = document.getElementById('list');
+  // Restore scroll + highlight the attendee just viewed (list state preserved)
+  var last = sessionStorage.getItem('rs_attendee');
+  if (last) {
+    var r = list.querySelector('.row[data-id="' + last + '"]');
+    if (r) r.classList.add('active');
+  }
+  var sk = 'rs_list_scroll';
+  var saved = sessionStorage.getItem(sk);
+  if (saved) list.scrollTop = parseInt(saved, 10) || 0;
+  list.addEventListener('scroll', function () {
+    sessionStorage.setItem(sk, String(list.scrollTop));
+  });
+  // collapse groups (kept in list state)
+  document.querySelectorAll('.gh-caret').forEach(function (c) {
+    c.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      c.closest('.group-head').classList.toggle('collapsed');
+    });
+  });
+})();
+</script>
+</body>
+</html>

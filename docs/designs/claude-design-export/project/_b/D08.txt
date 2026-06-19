@@ -1,0 +1,41 @@
+<div class="dcx-ab"><div class="dcx-ablabel"><span class="grip"><svg width="8" height="12" viewBox="0 0 9 13" fill="currentColor"><circle cx="2" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="2" cy="6.5" r="1.1"/><circle cx="7" cy="6.5" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></svg></span>D08 · Empty · first-template state</div><div class="dcx-card" style="width:1440px;height:1024px;"><div class="frame "><div class="shell"><aside class="sb">
+    <div class="sb-event" title="Summer Warehouse Festival">
+      <span class="ws-mark">SW</span>
+      <span class="sb-event-name">Summer Warehouse Festival</span>
+      <span class="sb-event-chev"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4l2 2 2-2"/></svg></span>
+    </div>
+    <div class="sb-section" style="margin-top:4px;">
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4-4 4 4 4"/></svg></span><span class="label">Events</span></div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M2.5 6.5h11"/></svg></span><span class="label">Overview</span></div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6.5" r="2.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" stroke-linecap="round"/></svg></span><span class="label">Attendees</span><span class="badge">412</span></div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h">Resources</div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="6.5" width="10" height="7" rx="1.5"/><path d="M5.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5"/></svg></span><span class="label">Items</span></div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3h7l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M9 3v3h3M5 9h6M5 11h4" stroke-linecap="round"/></svg></span><span class="label">Briefings</span></div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h">Operations</div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="10" height="9" rx="1.5"/><path d="M6 8.5l1.6 1.6L11 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="label">Check-in</span></div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5h2.5L6 5l2.5 6.5L10 8.5h4"/></svg></span><span class="label">Activity</span></div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-section-h">Manage</div>
+      <div class="sb-link"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 13V6M7 13V3.5M11 13V8.5"/></svg></span><span class="label">Reports</span></div>
+      <div class="sb-link open" aria-expanded="true"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span><span class="label">Settings</span><span class="chev"><svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 1.5L6 4.5L3 7.5"/></svg></span></div>
+      <div class="sb-sublist">
+        <div class="sb-link"><span class="label">General</span></div>
+        <div class="sb-link"><span class="label">Guestlists</span><span class="badge">4</span></div>
+        <div class="sb-link"><span class="label">Items</span><span class="badge">8</span></div>
+        <div class="sb-link active"><span class="label">Templates</span><span class="badge">6</span></div>
+        <div class="sb-link"><span class="label">Members</span><span class="badge">3</span></div>
+        <div class="sb-link"><span class="label">Roles &amp; permissions</span></div>
+        <div class="sb-link"><span class="label">Danger zone</span></div>
+      </div>
+    </div>
+    <div class="sb-spacer"></div>
+    <div class="sb-foot">
+      <span class="av">SV</span>
+      <span class="nm">Sophie de Vries</span>
+    </div>
+  </aside><div class="main"><section class="ed"><div class="ed-topbar"><div class="crumbs"><span class="crumb">Templates</span><span class="crumb-sep"><svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 1.5L6 4.5L3 7.5"/></svg></span><span class="crumb active">Briefing pages</span></div><span class="grow"></span><div class="actions"><span class="savedot"><i class="d"></i>Saved</span><button class="btn sm"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 8s2.6-4.2 6.5-4.2S14.5 8 14.5 8s-2.6 4.2-6.5 4.2S1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>Preview</button><button class="btn sm"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.6M8 12.6v1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.6M12.6 8h1.6M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg>Properties</button><button class="btn sm danger"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="11" height="2.6" rx="0.6"/><path d="M3.6 6.1V12a1 1 0 0 0 1 1h6.8a1 1 0 0 0 1-1V6.1M6.5 8.8h3"/></svg>Archive</button><button class="icon-btn" aria-label="More actions"><svg width="13" height="13" viewBox="0 0 12 12" fill="currentColor"><circle cx="2.5" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="9.5" cy="6" r="1.1"/></svg></button></div></div><div class="ed-split"><div class="doc-col"><div class="empty"><span class="eico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3.5h9l5 5v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M14 3.5v5h5M8 13h8M8 16.5h6" stroke-linecap="round"/></svg></span><h3>Create your first briefing page</h3><p>Briefing pages tell attendees how to arrive, collect a credential, and reach their area. Start from a blank document or a starter layout — smart blocks resolve attendee data at view time.</p><div class="ebtns"><button class="btn">Start from starter</button><button class="btn primary"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>Blank briefing page</button></div></div></div></div></section></div></div></div></div></div>

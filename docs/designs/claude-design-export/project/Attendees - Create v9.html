@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Create attendee</title>
+<meta name="viewport" content="width=1440">
+<style>
+  :root {
+    --sb-bg:#F3F3F4; --sb-hover:#EBEBED; --sb-active:#E4E4E6;
+    --bg:#FCFCFD; --surface:#FFFFFF; --surface-2:#FAFAFB; --surface-3:#F7F7F8; --hover:#F4F4F6;
+    --text-1:#1C1C1D; --text-2:#5E5E5E; --text-3:#8A8A8A; --text-4:#B0B0B0;
+    --border-1:rgba(0,0,0,0.05); --border-2:rgba(0,0,0,0.07); --border-3:rgba(0,0,0,0.12);
+    --accent:#5E6AD2; --accent-hover:#4F5BC4; --accent-soft:#EBECFB; --accent-soft-fg:#4348A8;
+    --s-yellow:#F2C94C; --s-green:#00B86C; --s-red:#EB5757; --s-orange:#F2994A;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --drawer-w:680px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg)}
+  body{font-family:var(--font-sans);font-size:13px;line-height:1.45;letter-spacing:-0.005em;color:var(--text-1);font-feature-settings:'cv11','ss01','ss03';-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  input,textarea,select{font:inherit;color:inherit}
+  ::selection{background:var(--accent-soft)}
+
+  .app{display:grid;grid-template-columns:236px 1fr;height:100vh}
+
+  /* Sidebar */
+  .sb{background:var(--sb-bg);border-right:1px solid var(--border-1);display:flex;flex-direction:column;padding:8px 8px 0;user-select:none}
+  .sb-event{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px}
+  .ws-mark{width:22px;height:22px;border-radius:5px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px}
+  .sb-event-name{flex:1;font-weight:500;font-size:13px}
+  .sb-section{margin-top:10px}
+  .sb-section-h{display:flex;align-items:center;gap:6px;color:var(--text-3);font-size:11.5px;font-weight:500;padding:4px 8px}
+  .sb-link{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--text-1)}
+  .sb-link:hover{background:var(--sb-hover)}
+  .sb-link.active{background:var(--sb-active);font-weight:500}
+  .sb-link .ic{width:14px;height:14px;color:var(--text-2);flex:0 0 14px}
+  .sb-link.active .ic{color:var(--text-1)}
+  .sb-link .label{flex:1}
+  .sb-link .badge{color:var(--text-3);font-size:11px;font-variant-numeric:tabular-nums}
+  .sb-sublist{margin:2px 0 4px 14px;padding-left:12px;position:relative}
+  .sb-sublist::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1px;background:var(--border-3)}
+  .sb-sublist .sb-link{padding:4px 8px}
+  .sb-spacer{flex:1}
+
+  /* Main + topbar */
+  .main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+  .topbar{height:42px;border-bottom:1px solid var(--border-1);padding:6px 12px;display:flex;align-items:center;gap:8px;background:var(--bg)}
+  .crumbs{display:inline-flex;align-items:center;gap:8px;color:var(--text-2);font-size:13px}
+  .crumb{display:inline-flex;align-items:center;gap:6px;padding:3px 6px;border-radius:5px}
+  .crumb.active{color:var(--text-1);font-weight:500}
+  .crumb-sep{color:var(--text-4)}
+  .icon-btn{width:28px;height:28px;display:grid;place-items:center;border-radius:5px;color:var(--text-2)}
+  .icon-btn:hover{background:var(--hover);color:var(--text-1)}
+  .create-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--accent);font-size:12.5px;font-weight:500;color:#fff}
+  .create-btn.armed{box-shadow:0 0 0 3px var(--accent-soft)}
+  .kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;background:var(--surface-3);border-radius:4px;color:var(--text-2);font-family:var(--font-mono);font-size:10.5px}
+
+  /* Background list */
+  .listbg{flex:1;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+  .lbtbar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border-1);min-height:44px}
+  .lbtbar .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border-radius:6px;border:1px solid var(--border-2);background:var(--surface);color:var(--text-2);font-size:12.5px}
+  .lbtbar .ghost{color:var(--text-3);font-size:12.5px;padding:4px 8px;border-radius:5px}
+  .lblist{flex:1;overflow:hidden;padding:8px 12px}
+  .lbgroup{display:flex;align-items:center;gap:8px;padding:5px 8px;margin:6px 0 2px;border-radius:6px;font-size:12.5px;background:rgba(0,184,108,0.05)}
+  .lbgroup b{font-weight:500}
+  .lbgroup .ct{color:var(--text-3);font-variant-numeric:tabular-nums}
+  .lbrow{display:grid;grid-template-columns:14px 56px 1fr auto;gap:8px;align-items:center;padding:0 8px;height:38px;border-bottom:1px solid var(--border-1);font-size:12.5px}
+  .lbrow .chk{width:13px;height:13px;border:1.5px solid var(--text-4);border-radius:3px}
+  .lbrow .id{font-family:var(--font-mono);font-size:11.5px;color:var(--text-3)}
+  .lbrow .nm{font-weight:500}
+  .lbrow .sec{color:var(--text-3);font-size:11.5px;margin-left:8px}
+  .lbrow .end{color:var(--text-3);font-size:11px}
+
+  /* Drawer chrome */
+  .scrim{position:fixed;inset:0;background:rgba(15,15,20,0.16);z-index:80}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:var(--drawer-w);background:var(--surface);border-left:1px solid var(--border-1);box-shadow:-12px 0 32px rgba(20,20,30,0.10);z-index:90;display:flex;flex-direction:column;min-width:0}
+
+  /* Drawer header — compact */
+  .d-head{padding:12px 16px 11px;border-bottom:1px solid var(--border-1);display:flex;align-items:flex-start;gap:10px}
+  .d-head .grow{flex:1;min-width:0}
+  .d-title{font-size:14.5px;font-weight:600;color:var(--text-1);letter-spacing:-0.005em;line-height:1.2}
+  .d-context{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);margin-top:5px}
+  .d-context .dot{width:6px;height:6px;border-radius:50%;background:var(--s-green)}
+  .d-context .event-name{color:var(--text-2);font-weight:500}
+  .d-sub{font-size:11.5px;color:var(--text-3);margin-top:6px;line-height:1.45}
+  .d-head-actions{display:flex;align-items:center;gap:6px;margin-top:1px}
+
+  /* Guestlist dropdown — visible button */
+  .gl-wrap{position:relative;display:inline-block}
+  .gl-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 7px 0 9px;border:1px solid var(--border-2);border-radius:5px;background:var(--surface);font-size:12px;font-weight:500;color:var(--text-1);cursor:pointer;line-height:1}
+  .gl-pill:hover{background:var(--hover);border-color:var(--border-3)}
+  .gl-pill.open{background:var(--hover);border-color:var(--border-3)}
+  .gl-pill .ch{color:var(--text-3)}
+  .gl-menu{position:absolute;top:30px;left:0;min-width:200px;background:var(--surface);border:1px solid var(--border-2);border-radius:8px;box-shadow:0 8px 24px rgba(20,20,30,0.10);padding:4px;z-index:120}
+  .gl-menu .item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;font-size:12.5px;cursor:pointer;color:var(--text-1)}
+  .gl-menu .item:hover{background:var(--hover)}
+  .gl-menu .item .check{width:12px;height:12px;color:var(--accent);opacity:0;flex:0 0 12px}
+  .gl-menu .item.on .check{opacity:1}
+  .gl-menu .item .name{flex:1}
+  .gl-menu .item .ct{color:var(--text-3);font-variant-numeric:tabular-nums;font-size:11.5px}
+
+  /* Drawer body / sections */
+  .d-body{flex:1;overflow:auto;padding:6px 16px 18px}
+  .sec{padding:14px 0;border-bottom:1px solid var(--border-1)}
+  .sec:last-child{border-bottom:0}
+  .sec-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:11px;font-weight:500;color:var(--text-3);letter-spacing:0.04em;text-transform:uppercase}
+  .sec-h .grow{flex:1}
+  .sec-h .meta{font-size:10.5px;color:var(--text-4);font-weight:500;letter-spacing:0.02em;text-transform:none}
+  .sec-h .add-link{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--accent-soft-fg);font-weight:500;text-transform:none;letter-spacing:0;padding:2px 6px;margin:-2px -6px;border-radius:4px;cursor:pointer}
+  .sec-h .add-link:hover{background:var(--accent-soft)}
+
+  /* Disclosure rows for Optional */
+  .disc{display:flex;align-items:center;gap:10px;padding:10px 10px;border:1px solid var(--border-2);border-radius:7px;background:var(--surface);cursor:pointer;transition:background .08s}
+  .disc + .disc{margin-top:6px}
+  .disc:hover{background:var(--hover)}
+  .disc.open{background:var(--surface-2);border-color:var(--border-3)}
+  .disc .ic{color:var(--text-3);flex:0 0 14px}
+  .disc .nm{font-size:12.5px;font-weight:500;color:var(--text-1)}
+  .disc .desc{font-size:11px;color:var(--text-3);margin-top:1px}
+  .disc .grow{flex:1;min-width:0}
+  .disc .ct{font-size:11px;color:var(--text-3)}
+  .disc .ch{color:var(--text-3);transition:transform .15s}
+  .disc.open .ch{transform:rotate(90deg)}
+  .disc-body{padding:10px 4px 4px;display:none;animation:fadeIn .12s ease}
+  .disc-body.open{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+
+  /* Form controls */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field.full{grid-column:1/-1}
+  .lbl{font-size:11px;color:var(--text-3);font-weight:500;display:flex;align-items:center;gap:6px}
+  .lbl .req{color:var(--s-red)}
+  .input{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;border:1px solid var(--border-2);border-radius:6px;background:var(--surface);font-size:12.5px;color:var(--text-1);transition:border-color .1s, box-shadow .1s}
+  .input:hover{border-color:var(--border-3)}
+  .input:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .input input{flex:1;border:0;outline:0;background:transparent;font-size:12.5px;color:var(--text-1);min-width:0}
+  .input input::placeholder{color:var(--text-4)}
+  .input.invalid{border-color:rgba(235,87,87,0.55)}
+  .input .ic{color:var(--text-3);flex:0 0 13px}
+  .err{font-size:10.5px;color:var(--s-red);margin-top:1px;display:flex;align-items:center;gap:4px}
+  .select{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 9px;border:1px solid var(--border-2);border-radius:6px;background:var(--surface);font-size:12.5px;color:var(--text-1);justify-content:space-between;cursor:pointer;width:100%}
+  .select:hover{border-color:var(--border-3);background:var(--hover)}
+  .select .v{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .select .ch{color:var(--text-3);flex:0 0 12px}
+  .select.placeholder .v{color:var(--text-4)}
+
+  .helper-row{display:flex;align-items:flex-start;gap:6px;font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.45}
+  .helper-row .ic{color:var(--text-4);flex:0 0 12px;margin-top:1px}
+
+  /* Quick fields chips */
+  .qf-add{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;align-items:center}
+  .qf-add .lbl-inline{font-size:11px;color:var(--text-3);margin-right:2px}
+  .qf-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;border:1px dashed var(--border-3);color:var(--text-3);font-size:11px;cursor:pointer}
+  .qf-chip:hover{background:var(--hover);color:var(--text-1);border-color:var(--text-4);border-style:solid}
+  .qf-show-all{font-size:11px;color:var(--text-3);padding:2px 6px;border-radius:4px;cursor:pointer}
+  .qf-show-all:hover{background:var(--hover);color:var(--text-1)}
+
+  /* Items */
+  .items-list{display:flex;flex-direction:column;border:1px solid var(--border-2);border-radius:7px;overflow:hidden;background:var(--surface)}
+  /* Compact empty state — soft bordered row, not heavy dashed */
+  .empty-row{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border-2);border-radius:7px;background:var(--surface-2);color:var(--text-3);font-size:12px}
+  .empty-row .grow{flex:1}
+  .empty-row .add-inline{font-size:11.5px;color:var(--accent-soft-fg);font-weight:500;padding:2px 6px;border-radius:4px;cursor:pointer}
+  .empty-row .add-inline:hover{background:var(--accent-soft)}
+  .it-row{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border-1);position:relative}
+  .it-row:last-child{border-bottom:0}
+  .it-row:hover{background:var(--hover)}
+  .it-icon{width:24px;height:24px;border-radius:5px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-soft-fg)}
+  .it-icon.blue{background:#DCEEFF;color:#2A5784}
+  .it-name{font-size:12.5px;font-weight:500;line-height:1.25}
+  .it-name .q{font-variant-numeric:tabular-nums;margin-right:2px}
+  .it-meta{font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.3}
+  .it-meta .sep{color:var(--text-4);padding:0 4px}
+  .it-end{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .1s}
+  .it-row:hover .it-end,.it-row:focus-within .it-end,.it-row.menu-open .it-end{opacity:1}
+  .btn-mini{width:24px;height:24px;display:inline-grid;place-items:center;border-radius:5px;color:var(--text-3);background:transparent;border:1px solid transparent}
+  .btn-mini:hover{background:var(--surface);color:var(--text-1);border-color:var(--border-2)}
+  /* Row More menu */
+  .row-menu{position:absolute;top:32px;right:8px;min-width:140px;background:var(--surface);border:1px solid var(--border-2);border-radius:7px;box-shadow:0 8px 22px rgba(20,20,30,0.12);padding:4px;z-index:50}
+  .row-menu .item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;font-size:12px;color:var(--text-1);cursor:pointer}
+  .row-menu .item:hover{background:var(--hover)}
+  .row-menu .item.danger{color:var(--s-red)}
+  .row-menu .item.danger:hover{background:rgba(235,87,87,0.06)}
+
+  /* Item add inline */
+  .it-add{padding:11px;border:1px solid var(--border-2);background:var(--surface-2);border-radius:7px;display:flex;flex-direction:column;gap:9px;margin-top:6px}
+  .ia-grid{display:grid;grid-template-columns:1.8fr 0.6fr;gap:9px}
+  .ia-stepper{display:inline-flex;align-items:stretch;border:1px solid var(--border-2);border-radius:6px;background:var(--surface);overflow:hidden;height:30px;width:100%}
+  .ia-stepper button{flex:0 0 26px;color:var(--text-2)}
+  .ia-stepper button:hover{background:var(--hover);color:var(--text-1)}
+  .ia-stepper .v{flex:1;display:grid;place-items:center;font-size:12.5px;border-left:1px solid var(--border-1);border-right:1px solid var(--border-1);font-variant-numeric:tabular-nums}
+  .scope-pills{display:flex;flex-wrap:wrap;gap:4px}
+  .sp{display:inline-flex;align-items:center;height:24px;padding:0 10px;border:1px solid var(--border-2);border-radius:999px;background:var(--surface);color:var(--text-2);font-size:11.5px;cursor:pointer}
+  .sp:hover{border-color:var(--text-4);color:var(--text-1)}
+  .sp.on{background:var(--accent-soft);border-color:var(--accent-soft-fg);color:var(--accent-soft-fg);font-weight:500}
+  .ia-helper{display:flex;gap:6px;font-size:11px;color:var(--text-3);line-height:1.45}
+  .ia-helper .ic{color:var(--text-4);flex:0 0 12px;margin-top:1px}
+  .ia-helper b{color:var(--text-2);font-weight:500}
+  .ia-foot{display:flex;align-items:center;gap:6px;padding-top:8px;border-top:1px solid var(--border-1)}
+  .ia-foot .grow{flex:1}
+
+  /* Related attendees */
+  .rel-search-row{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+  .rel-results{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .rel-result{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border-2);border-radius:7px;background:var(--surface);cursor:pointer}
+  .rel-result:hover{background:var(--hover);border-color:var(--border-3)}
+  .rel-result .avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-soft-fg);display:grid;place-items:center;font-size:11px;font-weight:600}
+  .rel-result .nm{font-size:12.5px;font-weight:500}
+  .rel-result .meta{font-size:11px;color:var(--text-3);margin-top:1px}
+  .rel-result .meta .sep{color:var(--text-4);padding:0 4px}
+  .rel-result .grow{flex:1;min-width:0}
+
+  .rel-selected{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--accent-soft-fg);border-radius:7px;background:#F4F5FD;margin-top:10px}
+  .rel-selected .avatar{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid var(--accent-soft);color:var(--accent-soft-fg);display:grid;place-items:center;font-size:11px;font-weight:600}
+  .rel-selected .nm{font-size:12.5px;font-weight:500}
+  .rel-selected .meta{font-size:11px;color:var(--text-3);margin-top:1px}
+  .rel-selected .grow{flex:1;min-width:0}
+  .rel-selected .rel-mini-select{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 7px 0 9px;border:1px solid var(--border-2);border-radius:5px;background:var(--surface);font-size:11.5px;color:var(--text-1);cursor:pointer}
+  .rel-selected .rel-mini-select .ch{color:var(--text-3)}
+
+  .rel-added-list{display:flex;flex-direction:column;border:1px solid var(--border-2);border-radius:7px;overflow:hidden;background:var(--surface);margin-top:8px}
+  .rel-added-list:empty{display:none}
+  .rel-added{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border-1);position:relative}
+  .rel-added:last-child{border-bottom:0}
+  .rel-added:hover{background:var(--hover)}
+  .rel-added .avatar{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent-soft-fg);display:grid;place-items:center;font-size:10px;font-weight:600}
+  .rel-added .nm{font-size:12.5px;font-weight:500;line-height:1.25}
+  .rel-added .meta{font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.3}
+  .rel-added .meta .sep{color:var(--text-4);padding:0 4px}
+  .rel-added .meta b{color:var(--text-2);font-weight:500}
+  .rel-added .it-end{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .1s}
+  .rel-added:hover .it-end,.rel-added:focus-within .it-end,.rel-added.menu-open .it-end{opacity:1}
+
+  /* Search-result no-match — light, not dashed */
+  .rel-empty{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border:1px solid var(--border-2);border-radius:7px;background:var(--surface-2);margin-top:8px}
+  .rel-empty .t{font-size:12px;color:var(--text-2);font-weight:500}
+  .rel-empty .s{font-size:11px;color:var(--text-3)}
+
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:6px;border:1px solid var(--border-2);background:var(--surface);font-size:12.5px;font-weight:500;color:var(--text-1);line-height:1.3}
+  .btn:hover{background:var(--hover);border-color:var(--border-3)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+  .btn.primary[disabled]{opacity:0.5;cursor:not-allowed}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+  .btn.ghost:hover{background:var(--hover);color:var(--text-1)}
+  .btn.sm{padding:4px 10px;font-size:11.5px}
+  .btn.danger-ghost{color:var(--text-3)}
+  .btn.danger-ghost:hover{color:var(--s-red);background:rgba(235,87,87,0.06);border-color:transparent}
+
+  /* Footer */
+  .d-foot{flex:0 0 auto;border-top:1px solid var(--border-1);background:var(--surface);padding:10px 16px;display:flex;align-items:center;gap:10px}
+  .d-foot .grow{flex:1}
+  .d-foot .check-line{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:11.5px;cursor:pointer;user-select:none;padding:4px 6px;border-radius:4px}
+  .d-foot .check-line:hover{background:var(--hover);color:var(--text-1)}
+  .d-foot .check-line input{accent-color:var(--accent);margin:0}
+
+  /* Toast */
+  .toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%, 0);display:inline-flex;align-items:center;gap:8px;background:#1C1C1D;color:#fff;padding:8px 13px;font-size:12px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.18);z-index:120;opacity:0;pointer-events:none;transition:opacity .18s, transform .22s}
+  .toast.show{opacity:1;transform:translate(-50%, -8px)}
+  .toast .check{width:14px;height:14px;border-radius:50%;background:var(--s-green);color:#fff;display:grid;place-items:center}
+</style>
+</head>
+<body data-screen-label="Create attendee drawer">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-chev-d" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="ic-mail" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m3 5 5 4 5-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-phone" viewBox="0 0 16 16"><path d="M3 4c0-.6.4-1 1-1h1.7c.4 0 .8.3.9.7l.7 2.2c.1.4 0 .8-.3 1L6 7.7c.7 1.4 1.9 2.6 3.3 3.3l.8-1c.3-.3.7-.4 1-.3l2.2.7c.4.1.7.5.7.9V13c0 .6-.4 1-1 1H12C7 14 2 9 2 4Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-list" viewBox="0 0 16 16"><path d="M5 4.5h8M5 8h8M5 11.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3" cy="4.5" r="0.8" fill="currentColor"/><circle cx="3" cy="8" r="0.8" fill="currentColor"/><circle cx="3" cy="11.5" r="0.8" fill="currentColor"/></symbol>
+    <symbol id="ic-cred" viewBox="0 0 16 16"><rect x="2.5" y="4" width="11" height="8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 7h11" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="ic-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7v4M8 5.2v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ic-trash" viewBox="0 0 16 16"><path d="M3.5 5h9M6 5V3.5h4V5M5 5l.5 8h5L11 5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-warn" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5M8 10.5v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 16 16"><path d="m4 8.5 2.5 2.5L12 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-people" viewBox="0 0 16 16"><circle cx="6" cy="6.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 13c.6-2 2.2-3 4-3s3.4 1 4 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 9.6c1.6 0 3 .9 3.6 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-note" viewBox="0 0 16 16"><path d="M3 3.5C3 3.2 3.2 3 3.5 3H10l3 3v6.5c0 .3-.2.5-.5.5h-9c-.3 0-.5-.2-.5-.5V3.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 3v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10.2 10.2 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sb">
+    <div class="sb-event"><span class="ws-mark">M</span><span class="sb-event-name">Mainstage Fest 2026</span><svg width="12" height="12" style="color:var(--text-3)"><use href="#ic-chev-d"/></svg></div>
+    <div class="sb-section">
+      <div class="sb-section-h">Plan</div>
+      <div class="sb-link"><svg class="ic"><use href="#ic-list"/></svg><span class="label">Overview</span></div>
+      <div class="sb-link active"><svg class="ic"><use href="#ic-people"/></svg><span class="label">Attendees</span><span class="badge">1,284</span></div>
+      <div class="sb-sublist">
+        <div class="sb-link active"><span class="label">Guests</span><span class="badge">412</span></div>
+        <div class="sb-link"><span class="label">Crew</span><span class="badge">218</span></div>
+        <div class="sb-link"><span class="label">Press</span><span class="badge">96</span></div>
+        <div class="sb-link"><span class="label">VIPs</span><span class="badge">58</span></div>
+      </div>
+      <div class="sb-link"><svg class="ic"><use href="#ic-cred"/></svg><span class="label">Items</span></div>
+      <div class="sb-link"><svg class="ic"><use href="#ic-note"/></svg><span class="label">Briefings</span></div>
+      <div class="sb-link"><svg class="ic"><use href="#ic-check"/></svg><span class="label">Check-in</span></div>
+    </div>
+    <div class="sb-spacer"></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs">
+        <span class="crumb">Mainstage Fest 2026</span><span class="crumb-sep">/</span>
+        <span class="crumb">Attendees</span><span class="crumb-sep">/</span>
+        <span class="crumb active">Guests</span>
+      </div>
+      <div style="flex:1"></div>
+      <span style="color:var(--text-3);font-size:11px"><span class="kbd">C</span> Create</span>
+      <button class="create-btn armed"><svg width="13" height="13"><use href="#ic-plus"/></svg> Create</button>
+    </div>
+
+    <div class="listbg">
+      <div class="lbtbar">
+        <span class="pill">Guests · 412</span>
+        <span class="ghost">Search</span><span class="ghost">Filter</span>
+        <div style="flex:1"></div>
+        <span class="ghost">Sort</span><span class="ghost">Display</span>
+      </div>
+      <div class="lblist">
+        <div class="lbgroup"><b>Approved</b><span class="ct">· 312</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04129</span><span><b class="nm">Anya Petrova</b><span class="sec">anya@petrovastudio.com · Press</span></span><span class="end">Mar 14</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04128</span><span><b class="nm">Marcus Holloway</b><span class="sec">m.holloway@partners.fm · Manager</span></span><span class="end">Mar 14</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04127</span><span><b class="nm">Sofia Klein</b><span class="sec">sofia.klein@labelcollective.de · Guest</span></span><span class="end">Mar 14</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04126</span><span><b class="nm">Daniel Achebe</b><span class="sec">d.achebe@harderagency.de · Guest</span></span><span class="end">Mar 15</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04125</span><span><b class="nm">Pia Lindqvist</b><span class="sec">pia@northernstage.se · VIP</span></span><span class="end">Mar 14</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04124</span><span><b class="nm">Tomás Reyes</b><span class="sec">treyes@bookingcollective.es · Guest</span></span><span class="end">Mar 16</span></div>
+        <div class="lbrow"><span class="chk"></span><span class="id">G-04123</span><span><b class="nm">Hannah Becker</b><span class="sec">hannah.becker@residency.berlin · Guest</span></span><span class="end">Mar 14</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim"></div>
+
+<aside class="drawer" role="dialog" aria-label="Create attendee">
+  <header class="d-head">
+    <div class="grow">
+      <div class="d-title">Create attendee</div>
+      <div class="d-context">
+        <span class="dot"></span>
+        <span class="event-name">Mainstage Fest 2026</span>
+        <span class="gl-wrap">
+          <button class="gl-pill" id="glSelect" aria-haspopup="listbox">
+            <span class="v" id="glValue">Guests</span>
+            <svg class="ch" width="10" height="10"><use href="#ic-chev-d"/></svg>
+          </button>
+          <div class="gl-menu" id="glMenu" role="listbox" style="display:none">
+            <div class="item on" data-gl="Guests" data-ct="124"><svg class="check"><use href="#ic-check"/></svg><span class="name">Guests</span><span class="ct">124</span></div>
+            <div class="item" data-gl="Crew" data-ct="88"><svg class="check"><use href="#ic-check"/></svg><span class="name">Crew</span><span class="ct">88</span></div>
+            <div class="item" data-gl="Artists" data-ct="36"><svg class="check"><use href="#ic-check"/></svg><span class="name">Artists</span><span class="ct">36</span></div>
+            <div class="item" data-gl="Press" data-ct="12"><svg class="check"><use href="#ic-check"/></svg><span class="name">Press</span><span class="ct">12</span></div>
+            <div class="item" data-gl="Sponsors" data-ct="24"><svg class="check"><use href="#ic-check"/></svg><span class="name">Sponsors</span><span class="ct">24</span></div>
+            <div class="item" data-gl="Volunteers" data-ct="56"><svg class="check"><use href="#ic-check"/></svg><span class="name">Volunteers</span><span class="ct">56</span></div>
+          </div>
+        </span>
+      </div>
+      <div class="d-sub">Add a person to this guestlist. You can assign items and complete details later.</div>
+    </div>
+    <div class="d-head-actions">
+      <button class="icon-btn" id="closeBtn" title="Close (Esc)"><svg width="14" height="14"><use href="#ic-x"/></svg></button>
+    </div>
+  </header>
+
+  <div class="d-body" id="dBody">
+    <!-- Identity -->
+    <section class="sec">
+      <div class="sec-h"><span>Identity</span></div>
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl">First name <span class="req">*</span></label>
+          <div class="input"><input id="first" placeholder="Lina" autocomplete="off"/></div>
+          <div class="err" id="firstErr" style="display:none"><svg width="11" height="11"><use href="#ic-warn"/></svg> First name is required</div>
+        </div>
+        <div class="field">
+          <label class="lbl">Last name <span class="req">*</span></label>
+          <div class="input"><input id="last" placeholder="Brandt" autocomplete="off"/></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Email</label>
+          <div class="input"><svg class="ic"><use href="#ic-mail"/></svg><input id="email" placeholder="lina@harderagency.de"/></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Phone</label>
+          <div class="input"><svg class="ic"><use href="#ic-phone"/></svg><input id="phone" placeholder="—"/></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick fields -->
+    <section class="sec">
+      <div class="sec-h"><span>Quick fields</span><span class="grow"></span><span class="meta" id="qfMeta">Configured for Guests</span></div>
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl">Company</label>
+          <div class="input"><input id="company" placeholder="—"/></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Role</label>
+          <div class="input"><input id="role" placeholder="—"/></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Arrival day</label>
+          <button class="select placeholder" id="arrivalSel"><span class="v">Not set</span><svg class="ch" width="11" height="11"><use href="#ic-chev-d"/></svg></button>
+        </div>
+        <div class="field">
+          <label class="lbl">License plate</label>
+          <div class="input"><input id="plate" placeholder="—"/></div>
+        </div>
+        <div class="field full">
+          <label class="lbl">Dietary notes</label>
+          <div class="input"><input id="diet" placeholder="—"/></div>
+        </div>
+      </div>
+      <div class="qf-add">
+        <span class="lbl-inline">Add field</span>
+        <span class="qf-chip">+ Pronouns</span>
+        <span class="qf-chip">+ T-shirt size</span>
+        <span class="qf-chip">+ Emergency contact</span>
+        <span class="qf-chip">+ Booking ref</span>
+        <span style="flex:1"></span>
+        <span class="qf-show-all">Show all fields</span>
+      </div>
+    </section>
+
+    <!-- Assigned items -->
+    <section class="sec">
+      <div class="sec-h"><span>Assigned items</span><span class="grow"></span><span class="add-link" id="itemAddTrigger">+ Add item</span></div>
+      <div id="itemsBody"></div>
+    </section>
+
+    <!-- Related attendees -->
+    <section class="sec">
+      <div class="sec-h"><span>Related attendees</span><span class="grow"></span><span class="add-link" id="relAddTrigger">+ Add relation</span></div>
+      <div id="relBodyWrap">
+        <div class="rel-added-list" id="relAddedList"></div>
+        <div id="relEmpty" class="empty-row" style="display:none">
+          <span class="grow">No related attendees linked yet.</span>
+        </div>
+        <div class="it-add" id="relAddRow" style="display:none">
+          <div class="ia-grid" style="grid-template-columns:1.6fr 0.8fr">
+            <div class="field">
+              <label class="lbl">Find attendee</label>
+              <div class="input"><svg class="ic"><use href="#ic-search"/></svg><input id="relSearch" placeholder="Search existing attendee by name or email…"/></div>
+            </div>
+            <div class="field">
+              <label class="lbl">Relation</label>
+              <button class="select" id="relRelation"><span class="v">Plus-one</span><svg class="ch" width="11" height="11"><use href="#ic-chev-d"/></svg></button>
+            </div>
+          </div>
+          <div id="relSearchArea"></div>
+          <div class="ia-helper"><svg class="ic" width="12" height="12"><use href="#ic-info"/></svg><span>Related attendees are saved as separate attendees and linked to this one.</span></div>
+          <div class="ia-foot">
+            <button class="btn ghost sm" id="relAddCancel">Cancel</button>
+            <span class="grow"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Internal note -->
+    <section class="sec" style="border-bottom:0">
+      <div class="sec-h"><span>Internal note</span><span class="grow"></span><span class="meta">Visible to your team only</span></div>
+      <div id="noteCollapsed" class="empty-row" style="cursor:text">
+        <span class="grow" style="color:var(--text-4)">Add internal note…</span>
+      </div>
+      <textarea id="noteArea" style="display:none;height:auto;min-height:72px;padding:9px 10px;line-height:1.5;resize:vertical;width:100%;border:1px solid var(--border-2);border-radius:7px;background:var(--surface);font-size:12.5px;color:var(--text-1);outline:0;font-family:inherit" placeholder="Add an internal note for the guestlist team…"></textarea>
+    </section>
+  </div>
+
+  <footer class="d-foot">
+    <button class="btn ghost" id="cancelBtn">Cancel</button>
+    <span class="grow"></span>
+    <label class="check-line"><input type="checkbox" id="addAnother"> Create another after saving</label>
+    <button class="btn primary" id="primaryBtn" disabled>Create attendee</button>
+  </footer>
+</aside>
+
+<div class="toast" id="toast"><span class="check"><svg width="9" height="9"><use href="#ic-check"/></svg></span><span><b>Attendee created.</b></span></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+
+  // --- Guestlist dropdown ---
+  const glBtn = $("#glSelect");
+  const glMenu = $("#glMenu");
+  const glValue = $("#glValue");
+  const qfMeta = $("#qfMeta");
+
+  function setOpen(o){
+    glMenu.style.display = o ? "" : "none";
+    glBtn.classList.toggle("open", o);
+  }
+  glBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    setOpen(glMenu.style.display === "none");
+  });
+  document.addEventListener("click", () => {
+    setOpen(false);
+    document.querySelectorAll(".row-menu").forEach(m => m.remove());
+    document.querySelectorAll(".it-row.menu-open,.rel-added.menu-open").forEach(r => r.classList.remove("menu-open"));
+  });
+  glMenu.addEventListener("click", e => e.stopPropagation());
+  glMenu.querySelectorAll(".item").forEach(it => {
+    it.addEventListener("click", () => {
+      glMenu.querySelectorAll(".item").forEach(x => x.classList.toggle("on", x === it));
+      const v = it.dataset.gl;
+      glValue.textContent = v;
+      qfMeta.textContent = "Configured for " + v;
+      setOpen(false);
+    });
+  });
+
+  // --- Related attendees section toggle ---
+  const relAddTrigger = $("#relAddTrigger");
+  const relAddRow = $("#relAddRow");
+  const relAddCancel = $("#relAddCancel");
+  function openRelAdd(){
+    relAddRow.style.display = "";
+    setTimeout(() => relSearch.focus(), 0);
+  }
+  function closeRelAdd(){
+    relAddRow.style.display = "none";
+    relSearch.value = "";
+    selectedCandidate = null;
+    renderSearch();
+  }
+  relAddTrigger.addEventListener("click", openRelAdd);
+  relAddCancel.addEventListener("click", closeRelAdd);
+
+  // --- Related attendees: search, select, add, remove ---
+  const ATTENDEES = [
+    { id: "A-04019", name: "Marcus Brandt", email: "marcus.b@gmail.com", list: "Guests", status: "Pending review" },
+    { id: "A-04020", name: "Marcus Holloway", email: "m.holloway@partners.fm", list: "Guests", status: "Approved" },
+    { id: "A-03891", name: "Sofia Klein", email: "sofia.klein@labelcollective.de", list: "Guests", status: "Approved" },
+    { id: "A-03727", name: "Daniel Achebe", email: "d.achebe@harderagency.de", list: "Guests", status: "Approved" },
+    { id: "A-03612", name: "Pia Lindqvist", email: "pia@northernstage.se", list: "VIPs", status: "Approved" }
+  ];
+
+  const relSearch = $("#relSearch");
+  const relSearchArea = $("#relSearchArea");
+  const relAddedList = $("#relAddedList");
+  const relEmpty = $("#relEmpty");
+  const relRelationBtn = $("#relRelation");
+
+  let currentRelation = "Plus-one";
+  let selectedCandidate = null; // {id,name,email,list,status}
+  const added = [
+    { id: "A-03891", name: "Sofia Klein", email: "sofia.klein@labelcollective.de", list: "Guests", status: "Approved", relation: "Assistant" }
+  ]; // [{...attendee, relation}]
+  const RELATIONS = ["Plus-one","Manager","Driver","Assistant","Entourage","Crew member","Other"];
+
+  function initials(n){ return n.split(" ").map(p => p[0]||"").slice(0,2).join("").toUpperCase(); }
+
+  function cycleRelation(){
+    const i = RELATIONS.indexOf(currentRelation);
+    currentRelation = RELATIONS[(i+1) % RELATIONS.length];
+    relRelationBtn.querySelector(".v").textContent = currentRelation;
+  }
+  relRelationBtn.addEventListener("click", cycleRelation);
+
+  function renderSearch(){
+    const q = relSearch.value.trim().toLowerCase();
+    relSearchArea.innerHTML = "";
+    if(!q){ return; }
+
+    // Selected (added) attendees should not appear again
+    const taken = new Set(added.map(a => a.id));
+    const matches = ATTENDEES.filter(a => !taken.has(a.id) && (a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q)));
+
+    if(selectedCandidate){
+      const a = selectedCandidate;
+      const el = document.createElement("div");
+      el.className = "rel-selected";
+      el.innerHTML = `
+        <div class="avatar">${initials(a.name)}</div>
+        <div class="grow">
+          <div class="nm">${a.name}</div>
+          <div class="meta">${a.email}</div>
+        </div>
+        <span style="font-size:11px;color:var(--text-3)">Relation</span>
+        <button class="rel-mini-select" id="relSelRelation"><span>${currentRelation}</span><svg class="ch" width="10" height="10"><use href="#ic-chev-d"/></svg></button>
+        <button class="btn primary sm" id="relAddBtn">Add relation</button>
+        <button class="btn-mini" id="relClearSel" title="Clear"><svg width="11" height="11"><use href="#ic-x"/></svg></button>
+      `;
+      relSearchArea.appendChild(el);
+      el.querySelector("#relAddBtn").addEventListener("click", () => {
+        added.push({ ...selectedCandidate, relation: currentRelation });
+        selectedCandidate = null;
+        relSearch.value = "";
+        relAddRow.style.display = "none";
+        renderSearch(); renderAdded();
+      });
+      el.querySelector("#relClearSel").addEventListener("click", () => {
+        selectedCandidate = null;
+        renderSearch();
+      });
+      el.querySelector("#relSelRelation").addEventListener("click", () => {
+        cycleRelation();
+        el.querySelector("#relSelRelation span").textContent = currentRelation;
+      });
+      return;
+    }
+
+    if(!matches.length){
+      const empty = document.createElement("div");
+      empty.className = "rel-empty";
+      empty.innerHTML = `
+        <div class="t">No attendee found</div>
+        <div class="s">Create the attendee first, then link them here.</div>
+      `;
+      relSearchArea.appendChild(empty);
+      return;
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "rel-results";
+    matches.slice(0,4).forEach(a => {
+      const r = document.createElement("div");
+      r.className = "rel-result";
+      r.innerHTML = `
+        <div class="avatar">${initials(a.name)}</div>
+        <div class="grow">
+          <div class="nm">${a.name}</div>
+          <div class="meta">${a.email}<span class="sep">·</span>${a.list}<span class="sep">·</span>${a.status}</div>
+        </div>
+      `;
+      r.addEventListener("click", () => { selectedCandidate = a; renderSearch(); });
+      wrap.appendChild(r);
+    });
+    relSearchArea.appendChild(wrap);
+  }
+
+  function renderAdded(){
+    relAddedList.innerHTML = "";
+    added.forEach((a, idx) => {
+      const el = document.createElement("div");
+      el.className = "rel-added";
+      el.innerHTML = `
+        <div class="avatar">${initials(a.name)}</div>
+        <div>
+          <div class="nm">${a.name}</div>
+          <div class="meta"><b>${a.relation}</b><span class="sep">·</span>${a.email}<span class="sep">·</span>Existing attendee</div>
+        </div>
+        <div class="it-end">
+          <button class="btn-mini" data-rel-more="${idx}" title="More"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg></button>
+        </div>
+      `;
+      el.querySelector("[data-rel-more]").addEventListener("click", e => {
+        e.stopPropagation();
+        document.querySelectorAll(".row-menu").forEach(m => m.remove());
+        document.querySelectorAll(".it-row.menu-open,.rel-added.menu-open").forEach(r => r.classList.remove("menu-open"));
+        const menu = document.createElement("div");
+        menu.className = "row-menu";
+        menu.innerHTML = `<div class="item danger" data-act="remove">Remove relation</div>`;
+        el.appendChild(menu);
+        el.classList.add("menu-open");
+        menu.querySelector("[data-act=remove]").addEventListener("click", () => {
+          added.splice(idx,1);
+          renderAdded(); renderSearch();
+        });
+      });
+      relAddedList.appendChild(el);
+    });
+    if(relEmpty){
+      const showEmpty = added.length === 0 && relAddRow.style.display === "none";
+      relEmpty.style.display = showEmpty ? "flex" : "none";
+    }
+  }
+
+  relSearch.addEventListener("input", () => {
+    selectedCandidate = null;
+    renderSearch();
+  });
+
+  // --- Items ---
+  const items = [{kind:"cred", name:"VIP credential", q:1, scope:"Whole event"}];
+  let addOpen = false;
+  let addItem = { name: "Parking pass", q: 2, scope: "Mar 14" };
+  const SCOPES = ["Whole event","Mar 14","Mar 15","Mar 16"];
+
+  function renderItems(){
+    const body = $("#itemsBody");
+    let html = "";
+    if(!items.length && !addOpen){
+      html += `<div class="empty-row"><span class="grow">No items assigned yet.</span></div>`;
+    }
+    if(items.length){
+      html += `<div class="items-list">`;
+      items.forEach((it, i) => {
+        html += `<div class="it-row">
+          <div class="it-icon"><svg width="12" height="12"><use href="#ic-cred"/></svg></div>
+          <div>
+            <div class="it-name"><span class="q">${it.q}×</span> ${it.name}</div>
+            <div class="it-meta">Credential<span class="sep">·</span>${it.scope}<span class="sep">·</span>Approved<span class="sep">·</span>Not issued</div>
+          </div>
+          <div class="it-end">
+            <button class="btn-mini" data-edit="${i}" title="Edit"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5 13.5 4.5 5 13H3v-2L11.5 2.5Z"/></svg></button>
+            <button class="btn-mini" data-more="${i}" title="More"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg></button>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+    if(addOpen){
+      const valid = !!addItem.name && addItem.q > 0 && !!addItem.scope;
+      html += `<div class="it-add">
+        <div class="ia-grid">
+          <div class="field">
+            <label class="lbl">Item</label>
+            <button class="select ${addItem.name?'':'placeholder'}" id="iaItem"><span class="v">${addItem.name || "Select item"}</span><svg class="ch" width="11" height="11"><use href="#ic-chev-d"/></svg></button>
+          </div>
+          <div class="field">
+            <label class="lbl">Quantity</label>
+            <div class="ia-stepper"><button id="iaMinus">−</button><span class="v">${addItem.q}</span><button id="iaPlus">+</button></div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl">Scope</label>
+          <div class="scope-pills">
+            ${SCOPES.map(s => `<span class="sp ${addItem.scope===s?'on':''}" data-scope="${s}">${s}</span>`).join("")}
+          </div>
+        </div>
+        <div class="ia-helper"><svg class="ic" width="12" height="12"><use href="#ic-info"/></svg><span>Creates <b>${addItem.q} ${addItem.name||"item"}${addItem.q>1?'s':''}</b> for <b>${addItem.scope||"—"}</b>. Items added manually are approved by default.</span></div>
+        <div class="ia-foot">
+          <button class="btn ghost sm" id="iaCancel">Cancel</button>
+          <span class="grow"></span>
+          <button class="btn primary sm" id="iaAdd" ${valid?'':'disabled'}>Add item</button>
+        </div>
+      </div>`;
+    }
+    body.innerHTML = html;
+
+    body.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => {
+      // Edit in create mode: open a quick-edit no-op for this prototype
+      const t = $("#toast");
+      t.querySelector("span:last-child").innerHTML = `<b>Editing item.</b>`;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1200);
+    }));
+    body.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      const idx = parseInt(b.dataset.more,10);
+      const row = b.closest(".it-row");
+      // close any other open menus
+      document.querySelectorAll(".row-menu").forEach(m => m.remove());
+      document.querySelectorAll(".it-row.menu-open,.rel-added.menu-open").forEach(r => r.classList.remove("menu-open"));
+      const menu = document.createElement("div");
+      menu.className = "row-menu";
+      menu.innerHTML = `<div class="item danger" data-act="remove">Remove</div>`;
+      row.appendChild(menu);
+      row.classList.add("menu-open");
+      menu.querySelector("[data-act=remove]").addEventListener("click", () => {
+        items.splice(idx, 1);
+        renderItems();
+      });
+    }));
+    if(addOpen){
+      document.getElementById("iaCancel").addEventListener("click", () => { addOpen = false; renderItems(); });
+      document.getElementById("iaPlus").addEventListener("click", () => { addItem.q++; renderItems(); });
+      document.getElementById("iaMinus").addEventListener("click", () => { if(addItem.q>1) addItem.q--; renderItems(); });
+      body.querySelectorAll(".sp").forEach(p => p.addEventListener("click", () => {
+        addItem.scope = p.dataset.scope; renderItems();
+      }));
+      document.getElementById("iaAdd").addEventListener("click", () => {
+        items.push({ kind:"cred", name: addItem.name, q: addItem.q, scope: addItem.scope });
+        addOpen = false; renderItems();
+      });
+    }
+  }
+  function openAdd(){ addOpen = true; renderItems(); }
+  $("#itemAddTrigger").addEventListener("click", openAdd);
+
+  // --- Validation ---
+  const first = $("#first"), last = $("#last"), email = $("#email"), primary = $("#primaryBtn");
+  function validate(){
+    const fOk = first.value.trim();
+    const lOk = last.value.trim();
+    const eOk = !email.value.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim());
+    primary.disabled = !(fOk && lOk && eOk);
+  }
+  [first,last,email].forEach(i => i.addEventListener("input", validate));
+
+  // --- Footer ---
+  $("#cancelBtn").addEventListener("click", () => { /* close in a real app */ });
+  $("#closeBtn").addEventListener("click", () => { /* close in a real app */ });
+  $("#addAnother").addEventListener("change", e => {
+    primary.textContent = e.target.checked ? "Create & add another" : "Create attendee";
+  });
+
+  primary.addEventListener("click", () => {
+    if(primary.disabled) return;
+    const t = $("#toast");
+    t.querySelector("span:last-child").innerHTML = `<b>Attendee created.</b>`;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 1600);
+    if($("#addAnother").checked){
+      first.value = ""; last.value = ""; email.value = ""; $("#phone").value = "";
+      $("#company").value = ""; $("#role").value = ""; $("#plate").value = ""; $("#diet").value = "";
+      items.length = 0; addOpen = false;
+      added.length = 0; selectedCandidate = null; relSearch.value = "";
+      $("#noteArea").value = "";
+      $("#noteArea").style.display = "none";
+      $("#noteCollapsed").style.display = "flex";
+      renderItems(); renderAdded(); renderSearch();
+      first.focus();
+    }
+    validate();
+  });
+
+  // Internal note — collapsed one-line, expands on focus
+  const noteCollapsed = $("#noteCollapsed");
+  const noteArea = $("#noteArea");
+  if(noteCollapsed && noteArea){
+    noteCollapsed.addEventListener("click", () => {
+      noteCollapsed.style.display = "none";
+      noteArea.style.display = "block";
+      setTimeout(() => noteArea.focus(), 0);
+    });
+    noteArea.addEventListener("blur", () => {
+      if(!noteArea.value.trim()){
+        noteArea.style.display = "none";
+        noteCollapsed.style.display = "flex";
+      }
+    });
+  }
+
+  // Init
+  renderItems();
+  renderAdded();
+  renderSearch();
+  validate();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+/* ─────────────────────────────────────────────────────────────
+   Attendoor — Event Templates Canvas · v3 "adaptive 2-pane editor"
+   Builds on items-canvas.css / v2 / v3 + templates-canvas.css + v2.
+
+   CHANGE vs v2 (which floated properties in an OVERLAY slide-over):
+   the focused editor is now an ADAPTIVE 2-PANE layout.
+     · Main pane  — the Tiptap document, primary, owns most width.
+     · Right pane — properties, usage, style, actions. DOCKED, ~384px,
+                    reflows the editor (it does not overlay it).
+                    Has a clean CLOSED state (editor full width).
+     · Mobile     — the same properties become a full-height SHEET,
+                    closed by default; Save stays reachable below.
+   Overview is unchanged from v2; only the editor surface changes here.
+   Reuses v1/v2 document, toolbar, media, badges, fields. Scoped to .att.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --tpl3-props-width:   384px;   /* docked right pane (spec: 360–420) */
+  --tpl3-doc-measure:   700px;   /* calm, centered reading column */
+  --tpl3-editor-pad:    32px;
+  --tpl3-canvas-pad:    22px;
+}
+
+/* ═══════════ Editor route shell ═══════════ */
+.shell.tpl3 { grid-template-columns: var(--sidebar-width) minmax(0,1fr); }
+.shell.tpl3 .main {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+  padding: 12px 12px 12px 0;
+  min-width: 0;
+  position: relative;
+}
+
+/* The focused editor panel — a single bounded card that splits internally */
+.tpl3-editor {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 1px 2px rgba(20,20,30,0.05), 0 8px 24px -14px rgba(20,20,30,0.14), 0 1px 0 rgba(255,255,255,0.6) inset;
+  display: flex; flex-direction: column;
+  min-height: 0; min-width: 0; overflow: hidden;
+}
+
+/* ── Top action / breadcrumb row (spans the whole panel) ── */
+.tpl3-topbar { display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 12px; border-bottom: 1px solid var(--border-1); background: var(--panel-bg); flex: 0 0 auto; min-height: 48px; }
+.tpl3-topbar .grow { flex: 1; }
+.tpl3-topbar .actions { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.tpl3-back { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 8px; border-radius: 7px; border: 1px solid var(--border-2); background: var(--panel-bg); font-size: 12.5px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+.tpl3-back:hover { background: var(--hover); color: var(--text-primary); border-color: var(--border-3); }
+.tpl3-back svg { width: 13px; height: 13px; }
+.tpl3-topbar .crumbs { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 12.5px; min-width: 0; }
+.tpl3-topbar .crumb { padding: 3px 6px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.tpl3-topbar .crumb.active { color: var(--text-primary); font-weight: 500; }
+.tpl3-topbar .crumb-sep { color: var(--text-quiet); display: inline-flex; }
+
+/* properties toggle button (lives in topbar) */
+.tpl3-prop-btn { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border: 1px solid var(--border-2); border-radius: 7px; background: var(--panel-bg); font-size: 12.5px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+.tpl3-prop-btn:hover { background: var(--hover); border-color: var(--border-3); }
+.tpl3-prop-btn.on { background: var(--accent-soft); border-color: rgba(94,106,210,0.32); color: var(--accent-soft-fg); }
+.tpl3-prop-btn svg { width: 14px; height: 14px; }
+.tpl3-prop-btn .pchev { color: currentColor; opacity: 0.7; display: inline-flex; transition: transform .15s; }
+.tpl3-prop-btn.on .pchev { transform: rotate(180deg); }
+
+/* full-width banner under topbar (read-only / archived notices) */
+.tpl3-banner { padding: 11px var(--tpl3-editor-pad); border-bottom: 1px solid var(--border-1); background: var(--panel-bg-2); flex: 0 0 auto; }
+
+/* ═══════════ The adaptive split ═══════════ */
+.tpl3-split { flex: 1 1 auto; display: flex; min-height: 0; min-width: 0; }
+
+/* main editor column — flexes to absorb width, document stays calm/centered */
+.tpl3-doc-col { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* identity header (compact — metadata never dominates) */
+.tpl3-idhead { padding: 16px var(--tpl3-editor-pad) 14px; display: flex; align-items: flex-start; gap: 13px; border-bottom: 1px solid var(--border-1); flex: 0 0 auto; }
+.tpl3-idhead .tpl-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in oklab, var(--tpl-c,var(--accent-primary)) 12%, var(--panel-bg)); color: var(--tpl-c,var(--accent-primary)); border: 1px solid color-mix(in oklab, var(--tpl-c,var(--accent-primary)) 22%, transparent); flex: 0 0 36px; }
+.tpl3-idhead .tpl-ico svg { width: 18px; height: 18px; }
+.tpl3-idhead .meta { flex: 1; min-width: 0; }
+.tpl3-idhead .nm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tpl3-name-input { font-size: 18px; font-weight: 600; letter-spacing: -0.018em; color: var(--text-primary); border: 1px solid transparent; border-radius: 7px; padding: 3px 9px; margin: -3px -9px; background: transparent; outline: 0; min-width: 160px; max-width: 100%; }
+.tpl3-name-input:hover { background: var(--panel-bg-2); }
+.tpl3-name-input:focus { background: var(--panel-bg); border-color: var(--accent-primary); box-shadow: var(--focus-ring); }
+.tpl3-name-static { font-size: 18px; font-weight: 600; letter-spacing: -0.018em; }
+.tpl3-idhead .state-strip { margin-top: 7px; display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: var(--text-muted); flex-wrap: wrap; }
+.tpl3-idhead .state-strip .dot { color: var(--text-quiet); }
+
+/* document column inherits v1 toolbar / doc / save bar, re-padded for the column */
+.tpl3-doc-col .tpl-rt-toolbar { padding-left: var(--tpl3-editor-pad); padding-right: var(--tpl3-editor-pad); }
+.tpl3-doc-col .tpl-doc { max-width: var(--tpl3-doc-measure); margin: 0 auto; padding-left: var(--tpl3-editor-pad); padding-right: var(--tpl3-editor-pad); }
+.tpl3-doc-col .tpl-savebar { padding-left: var(--tpl3-editor-pad); padding-right: var(--tpl3-editor-pad); }
+.tpl3-doc-col .tpl2-create-wrap { padding-left: var(--tpl3-editor-pad); padding-right: var(--tpl3-editor-pad); }
+
+/* ═══════════ Docked properties pane ═══════════ */
+.tpl3-props {
+  flex: 0 0 var(--tpl3-props-width);
+  width: var(--tpl3-props-width);
+  min-width: 0;
+  border-left: 1px solid var(--border-1);
+  background: var(--panel-bg);
+  display: flex; flex-direction: column;
+  min-height: 0; overflow: hidden;
+}
+.tpl3-props-head { display: flex; align-items: center; gap: 8px; padding: 13px 12px 13px 18px; border-bottom: 1px solid var(--border-1); flex: 0 0 auto; min-height: 48px; }
+.tpl3-props-head .t { font-size: 13px; font-weight: 600; flex: 1; letter-spacing: -0.005em; }
+.tpl3-props-head .close { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--text-muted); border: 1px solid transparent; }
+.tpl3-props-head .close:hover { background: var(--hover); color: var(--text-primary); }
+.tpl3-props-body { flex: 1 1 auto; overflow: auto; min-height: 0; }
+
+/* reuse the v2 drawer section/field styling inside the docked pane */
+.tpl3-props-body .tpl2-dsec { padding: 16px 18px; border-bottom: 1px solid var(--border-1); }
+.tpl3-props-body .tpl2-dsec:last-child { border-bottom: 0; }
+
+/* ═══════════ Cover diagram tiles (adaptive 2-pane) ═══════════ */
+.tpl3-diag-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.tpl3-diag { background: #fff; border: 1px solid var(--border-2); border-radius: 12px; padding: 15px 16px 17px; flex: 1 1 280px; min-width: 250px; }
+.tpl3-diag .lbl { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-soft-fg); font-weight: 600; letter-spacing: 0.04em; margin-bottom: 6px; }
+.tpl3-diag .ttl { font-size: 13px; font-weight: 600; margin-bottom: 13px; }
+.tpl3-diag .stack { display: flex; align-items: stretch; gap: 7px; height: 100px; }
+.tpl3-diag .box { display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: 11px; color: var(--text-secondary); border: 1px solid var(--border-2); background: var(--panel-bg-2); text-align: center; padding: 0 6px; }
+.tpl3-diag .box.sb { flex: 0 0 30px; background: #EAEAEE; }
+.tpl3-diag .box.full { flex: 1; background: #fff; }
+.tpl3-diag .box.editor { flex: 1; background: #EEF0FB; border-color: rgba(94,106,210,0.3); color: var(--accent-soft-fg); font-weight: 500; }
+.tpl3-diag .box.props { flex: 0 0 96px; background: #FAFAFB; }
+.tpl3-diag .box.phone { width: 60px; margin: 0 auto; border-radius: 12px; flex: 0 0 60px; flex-direction: column; gap: 4px; padding: 8px 5px; }
+.tpl3-diag .box.phone .pe { width: 100%; flex: 1; border-radius: 4px; background: #EEF0FB; border: 1px solid rgba(94,106,210,0.25); }
+.tpl3-diag .box.phone .ps { width: 100%; height: 26px; border-radius: 5px 5px 4px 4px; background: #fff; border: 1px solid var(--border-2); }
+
+/* ═══════════ Mobile shell (editor + properties sheet) ═══════════ */
+.tpl3-m-toolbar { display: flex; align-items: center; gap: 4px; padding: 7px 10px; border-bottom: 1px solid var(--border-1); background: color-mix(in oklab, var(--panel-bg) 92%, transparent); overflow-x: auto; flex: 0 0 auto; }
+.tpl3-m-toolbar::-webkit-scrollbar { height: 0; }
+.tpl3-m-toolbar .tpl-block-select { flex: 0 0 auto; height: 34px; }
+.tpl3-m-toolbar .tpl-tb-btn { width: 34px; height: 34px; flex: 0 0 auto; }
+.tpl3-m-toolbar .tpl-tb-btn.wide { width: auto; }
+.tpl3-m-idhead { padding: 14px 16px 12px; display: flex; align-items: flex-start; gap: 11px; border-bottom: 1px solid var(--border-1); flex: 0 0 auto; }
+.tpl3-m-idhead .tpl-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in oklab, var(--tpl-c,var(--accent-primary)) 12%, var(--panel-bg)); color: var(--tpl-c,var(--accent-primary)); border: 1px solid color-mix(in oklab, var(--tpl-c,var(--accent-primary)) 22%, transparent); flex: 0 0 34px; }
+.tpl3-m-idhead .tpl-ico svg { width: 17px; height: 17px; }
+.tpl3-m-idhead .meta { flex: 1; min-width: 0; }
+.tpl3-m-idhead .nm { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.tpl3-m-idhead .state-strip { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); flex-wrap: wrap; }
+.tpl3-m-idhead .state-strip .dot { color: var(--text-quiet); }
+.tpl3-m-doc { flex: 1 1 auto; overflow: auto; min-height: 0; background: var(--panel-bg); padding: 22px 18px 60px; }
+.tpl3-m-doc .tpl-doc { max-width: none; margin: 0; padding: 0; }
+.tpl3-m-doc .tpl-doc h1 { font-size: 23px; }
+.tpl3-m-doc .tpl-doc h2 { font-size: 18px; }
+.tpl3-m-doc .tpl-doc p, .tpl3-m-doc .tpl-doc li, .tpl3-m-doc .tpl-doc blockquote { font-size: 14.5px; }
+
+/* mobile properties trigger pill in the top bar */
+.tpl3-m-propbtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--panel-bg); font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
+.tpl3-m-propbtn svg { width: 14px; height: 14px; }
+
+/* full-height properties sheet */
+.tpl3-m-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 46px; background: var(--panel-bg); border-top-left-radius: 16px; border-top-right-radius: 16px; box-shadow: 0 -12px 34px rgba(0,0,0,0.16); display: flex; flex-direction: column; z-index: 20; }
+.tpl3-m-sheet .handle { width: 38px; height: 4px; background: rgba(0,0,0,0.16); border-radius: 999px; margin: 8px auto 4px; flex: 0 0 auto; }
+.tpl3-m-sheet .sheet-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px 18px; border-bottom: 1px solid var(--border-1); flex: 0 0 auto; }
+.tpl3-m-sheet .sheet-head .t { font-size: 15px; font-weight: 600; flex: 1; }
+.tpl3-m-sheet .sheet-head .close { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--text-muted); border: 1px solid var(--border-2); }
+.tpl3-m-sheet .sheet-body { flex: 1 1 auto; overflow: auto; min-height: 0; }
+.tpl3-m-scrim { position: absolute; inset: 0; background: rgba(22,22,30,0.28); z-index: 19; }
+
+/* mobile field sizing inside the sheet (touch targets) */
+.tpl3-m-sheet .tpl2-iinput { height: 42px; }
+.tpl3-m-sheet .tpl2-itype { height: 42px; }
+.tpl3-m-sheet .tpl2-itextarea { min-height: 84px; }

@@ -1,0 +1,313 @@
+/* ─────────────────────────────────────────────────────────────
+   Attendoor — Workspace Partners Canvas · v1
+   Loaded AFTER items-canvas.css + members-canvas.css.
+   Reuses the .att shell, sidebar, .panel, .ptop, .btn, tokens,
+   the mbr-* drawer / toolbar / form / empty / skeleton language,
+   and adds only Partners-specific pieces:
+     • the 8-column partners data table grid
+     • partner type pills (8 types)
+     • the square partner-logo tile
+     • the contacts list (primary marker, archived muting)
+     • the access-limited surface
+
+   Layout contract (identical to Members):
+   - Partners is a collection page → WorkspaceMain pane is FULL WIDTH.
+   - Selecting a partner / creating / editing adds a WorkspaceSide
+     sibling pane (the "drawer"), never an overlay.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  /* Partner type tints — harmonised with the items category palette
+     (muted, low-chroma). fg on bg ≥ AA for the pill label sizes. */
+  --ptn-agency-fg:      #5347A8;  --ptn-agency-bg:      #EFEBFB;  --ptn-agency-bd: rgba(83,71,168,0.20);
+  --ptn-crew-fg:        #1E5C7E;  --ptn-crew-bg:        #E4F1F8;  --ptn-crew-bd:   rgba(30,92,126,0.20);
+  --ptn-security-fg:    #3C4A6B;  --ptn-security-bg:    #EAEDF6;  --ptn-security-bd: rgba(60,74,107,0.20);
+  --ptn-press-fg:       #B86E00;  --ptn-press-bg:       #FDF1E0;  --ptn-press-bd:  rgba(184,110,0,0.22);
+  --ptn-hospitality-fg: #9C2B49;  --ptn-hospitality-bg: #FBE9EE;  --ptn-hospitality-bd: rgba(156,43,73,0.18);
+  --ptn-supplier-fg:    #1E7A6E;  --ptn-supplier-bg:    #E2F1EF;  --ptn-supplier-bd: rgba(30,122,110,0.20);
+  --ptn-sponsor-fg:     #8A5A12;  --ptn-sponsor-bg:     #F6ECD9;  --ptn-sponsor-bd: rgba(138,90,18,0.20);
+  --ptn-other-fg:       #5A5A60;  --ptn-other-bg:       #F1F1F3;  --ptn-other-bd:  rgba(0,0,0,0.10);
+}
+
+/* ───────── Partners shell (mirror of .shell.mbr) ───────── */
+.shell.ptn { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+.shell.ptn .main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mbr-workspace-gap);
+  padding: 12px 12px 12px 0;
+  min-width: 0;
+}
+.shell.ptn[data-mode="detail"] .main,
+.shell.ptn[data-mode="create"] .main {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(var(--mbr-side-min), var(--mbr-side-max));
+}
+
+/* ───────── Partners table grid (8 columns) ─────────
+   Partner · Type · Primary contact · Contacts · Website · Status · Updated · ⋯ */
+.ptn-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(210px, 2.1fr)   /* partner */
+    minmax(104px, 0.7fr)   /* type */
+    minmax(150px, 1.3fr)   /* primary contact */
+    62px                   /* contacts count */
+    minmax(132px, 1fr)     /* website / domain */
+    minmax(92px, 0.6fr)    /* status */
+    minmax(96px, 0.6fr)    /* last updated */
+    40px;                  /* actions */
+  column-gap: 14px;
+  align-items: center;
+}
+.ptn-thead.mbr-thead { padding-left: 18px; padding-right: 16px; }
+.ptn-row.mbr-row { padding-left: 18px; padding-right: 16px; }
+
+/* partner identity cell */
+.ptn-id { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.ptn-id .txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ptn-id .nm {
+  font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ptn-id .dm {
+  font-size: 11.5px; color: var(--text-muted); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.mbr-row.archived { opacity: 0.6; }
+.mbr-row.archived .ptn-id .nm { color: var(--text-secondary); }
+
+/* cells */
+.ptn-cell { min-width: 0; }
+.ptn-cell.end { justify-self: end; }
+.ptn-cell .tnum { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 12.5px; }
+.ptn-cell .muted { color: var(--text-quiet); }
+.ptn-link {
+  font-size: 12.5px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 5px;
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.ptn-link .ic { color: var(--text-quiet); flex: 0 0 auto; display: inline-flex; }
+.ptn-link .t { overflow: hidden; text-overflow: ellipsis; }
+.ptn-updated { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* primary-contact mini cell */
+.ptn-pc { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ptn-pc .txt { min-width: 0; line-height: 1.3; }
+.ptn-pc .nm { font-size: 12.5px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptn-pc .ro { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptn-pc.none .nm { color: var(--text-quiet); }
+
+/* contacts count chip */
+.ptn-count {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 20px; padding: 0 8px; border-radius: 999px;
+  background: var(--panel-bg-3); border: 1px solid var(--border-1);
+  color: var(--text-secondary); font-size: 11.5px; font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Partner logo tile ───────── */
+.ptn-logo {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: grid; place-items: center;
+  color: #fff; font-weight: 600; font-size: 12.5px; letter-spacing: -0.01em;
+  flex: 0 0 34px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+}
+.ptn-logo.sm { width: 26px; height: 26px; font-size: 10px; border-radius: 6px; flex: 0 0 26px; }
+.ptn-logo.lg { width: 44px; height: 44px; font-size: 15px; border-radius: 10px; flex: 0 0 44px; }
+.ptn-logo.agency      { background: linear-gradient(135deg, #6E5BD8, #4F4286); }
+.ptn-logo.crew        { background: linear-gradient(135deg, #2B7FBF, #1E5C7E); }
+.ptn-logo.security    { background: linear-gradient(135deg, #4F77B0, #3C4A6B); }
+.ptn-logo.press       { background: linear-gradient(135deg, #E2A661, #B45309); }
+.ptn-logo.hospitality { background: linear-gradient(135deg, #C75D9A, #9C2B49); }
+.ptn-logo.supplier    { background: linear-gradient(135deg, #5DBF95, #1E7A6E); }
+.ptn-logo.sponsor     { background: linear-gradient(135deg, #C9904A, #8A5A12); }
+.ptn-logo.other       { background: linear-gradient(135deg, #9A9AA0, #5A5A60); }
+
+/* ───────── Partner type pill ───────── */
+.ptn-type {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 21px; padding: 0 9px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 500; line-height: 1; white-space: nowrap;
+  border: 1px solid transparent;
+}
+.ptn-type .d { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: 0 0 6px; }
+.ptn-type.agency      { background: var(--ptn-agency-bg);      color: var(--ptn-agency-fg);      border-color: var(--ptn-agency-bd); }
+.ptn-type.crew        { background: var(--ptn-crew-bg);        color: var(--ptn-crew-fg);        border-color: var(--ptn-crew-bd); }
+.ptn-type.security    { background: var(--ptn-security-bg);    color: var(--ptn-security-fg);    border-color: var(--ptn-security-bd); }
+.ptn-type.press       { background: var(--ptn-press-bg);       color: var(--ptn-press-fg);       border-color: var(--ptn-press-bd); }
+.ptn-type.hospitality { background: var(--ptn-hospitality-bg); color: var(--ptn-hospitality-fg); border-color: var(--ptn-hospitality-bd); }
+.ptn-type.supplier    { background: var(--ptn-supplier-bg);    color: var(--ptn-supplier-fg);    border-color: var(--ptn-supplier-bd); }
+.ptn-type.sponsor     { background: var(--ptn-sponsor-bg);     color: var(--ptn-sponsor-fg);     border-color: var(--ptn-sponsor-bd); }
+.ptn-type.other       { background: var(--ptn-other-bg);       color: var(--ptn-other-fg);       border-color: var(--ptn-other-bd); }
+
+/* ───────── Status badge (Active / Archived) — reuses .mbr-status base ───────── */
+.mbr-status.archived { color: var(--text-muted); border-style: dashed; border-color: var(--border-3); }
+.mbr-status.archived .d { background: var(--text-quiet); box-shadow: none; }
+
+/* ───────── Drawer: primary-contact summary in header ───────── */
+.ptn-head-pc {
+  margin-top: 9px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 10px 5px 6px; border-radius: 999px;
+  background: var(--panel-bg-2); border: 1px solid var(--border-1);
+}
+.ptn-head-pc .txt { line-height: 1.25; min-width: 0; }
+.ptn-head-pc .nm { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.ptn-head-pc .ro { font-size: 10.5px; color: var(--text-muted); }
+.ptn-head-pc.none {
+  background: transparent; border-style: dashed; border-color: var(--border-2);
+  color: var(--text-muted); font-size: 11.5px; padding: 5px 11px; gap: 6px;
+}
+
+/* ───────── Contacts list (drawer) ───────── */
+.ptn-contacts { padding: 12px 18px 4px; display: flex; flex-direction: column; gap: 8px; }
+.ptn-contact {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 12px; border: 1px solid var(--border-2); border-radius: 10px;
+  background: var(--panel-bg); position: relative;
+}
+.ptn-contact.primary { border-color: rgba(94,106,210,0.34); background: color-mix(in oklab, var(--accent-soft) 42%, var(--panel-bg)); }
+.ptn-contact.archived { opacity: 0.66; background: var(--panel-bg-2); }
+.ptn-contact .body { flex: 1; min-width: 0; line-height: 1.35; }
+.ptn-contact .l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ptn-contact .nm { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptn-contact .ro { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+.ptn-contact .cmeta { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.ptn-contact .cmeta .item { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-secondary); min-width: 0; }
+.ptn-contact .cmeta .item .ic { color: var(--text-quiet); flex: 0 0 auto; display: inline-flex; }
+.ptn-contact .cmeta .item .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptn-contact .cmeta .sep { color: var(--text-quiet); }
+.ptn-contact .cact { flex: 0 0 auto; align-self: flex-start; }
+.ptn-contact .cact .ra {
+  width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px;
+  color: var(--text-muted); border: 1px solid transparent;
+}
+.ptn-contact .cact .ra:hover { background: var(--hover); color: var(--text-primary); border-color: var(--border-2); }
+
+/* primary badge on a contact */
+.ptn-primary-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 19px; padding: 0 8px 0 6px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-soft-fg);
+  border: 1px solid rgba(94,106,210,0.22);
+  font-size: 10.5px; font-weight: 600; flex: 0 0 auto;
+}
+.ptn-primary-badge .ic { width: 10px; height: 10px; display: inline-flex; }
+
+.ptn-contact-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 19px; padding: 0 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 500; border: 1px solid var(--border-2);
+  color: var(--text-muted); flex: 0 0 auto;
+}
+.ptn-contact-status.archived { border-style: dashed; }
+
+/* contacts empty (no contacts) */
+.ptn-contacts-empty { padding: 26px 16px; text-align: center; }
+.ptn-contacts-empty .t { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.ptn-contacts-empty .d { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; max-width: 280px; margin: 4px auto 0; }
+.ptn-contacts-empty .btn { margin-top: 12px; }
+
+/* no-primary inline note within contacts tab */
+.ptn-noprimary-note {
+  display: flex; align-items: flex-start; gap: 8px;
+  margin: 0 18px 10px; padding: 9px 11px;
+  background: var(--panel-bg-2); border: 1px solid var(--border-1); border-radius: 8px;
+  font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;
+}
+.ptn-noprimary-note .ic { color: var(--text-muted); flex: 0 0 13px; margin-top: 1px; display: inline-flex; }
+
+/* contacts tab header strip (add contact button row) */
+.ptn-contacts-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 18px 4px;
+}
+.ptn-contacts-bar .lbl { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; flex: 1; }
+
+/* ───────── Access-limited surface ───────── */
+.ptn-locked {
+  flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
+  padding: 48px 24px;
+}
+.ptn-locked .inner {
+  max-width: 420px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.ptn-locked .glyph {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--panel-bg-2); border: 1px solid var(--border-2);
+  display: grid; place-items: center; color: var(--text-muted); margin-bottom: 10px;
+}
+.ptn-locked h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
+.ptn-locked p { margin: 4px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+.ptn-locked .who {
+  margin-top: 14px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 9px; background: var(--panel-bg-2); border: 1px solid var(--border-1);
+  font-size: 12px; color: var(--text-secondary);
+}
+.ptn-locked .who .ic { color: var(--text-quiet); display: inline-flex; }
+.ptn-locked .acts { margin-top: 14px; display: inline-flex; gap: 8px; }
+
+/* ───────── Table-level error state ───────── */
+.ptn-error {
+  flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
+  padding: 48px 24px;
+}
+.ptn-error .inner { max-width: 380px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ptn-error .glyph {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--danger-soft); border: 1px solid rgba(200,54,45,0.20);
+  display: grid; place-items: center; color: var(--danger); margin-bottom: 10px;
+}
+.ptn-error h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.ptn-error p { margin: 4px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+.ptn-error .acts { margin-top: 14px; }
+.ptn-error .code { margin-top: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-quiet); }
+
+/* ───────── Permission comparison cards ───────── */
+.ptn-perm-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; }
+.ptn-perm-card {
+  flex: 1 1 300px; min-width: 280px; background: #fff;
+  border: 1px solid var(--border-2); border-radius: 12px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.ptn-perm-card .ph {
+  padding: 12px 14px; border-bottom: 1px solid var(--border-1); background: var(--panel-bg-2);
+  display: flex; align-items: center; gap: 9px;
+}
+.ptn-perm-card .ph .badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+}
+.ptn-perm-card .ph .badge.full { background: var(--success-soft); color: var(--success); }
+.ptn-perm-card .ph .badge.view { background: var(--accent-soft); color: var(--accent-soft-fg); }
+.ptn-perm-card .ph .badge.none { background: var(--panel-bg-3); color: var(--text-muted); }
+.ptn-perm-card .ph .perm { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--text-quiet); }
+.ptn-perm-card .pstage { background: var(--app-bg); height: 232px; overflow: hidden; }
+.ptn-perm-card .pnote { padding: 11px 14px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-1); }
+.ptn-perm-card .pnote b { color: var(--text-primary); font-weight: 600; }
+
+/* disabled / hidden affordance helpers */
+.is-hidden-aff { visibility: hidden; }
+.mbr-invite-btn.disabled, .btn.disabled { pointer-events: none; }
+.ptn-rowact .ra.locked { color: var(--text-quiet); }
+
+/* ───────── Interaction-state helpers (reuse istate-card) ───────── */
+.ptn-menu-demo { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 100%; }
+
+/* ───────── Status-tab count chips ───────── */
+.mbr-seg button .sc {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 15px; padding: 0 5px; margin-left: 5px;
+  border-radius: 999px; background: var(--panel-bg-3); border: 1px solid var(--border-1);
+  font-size: 10.5px; font-weight: 600; color: var(--text-muted);
+  font-variant-numeric: tabular-nums; vertical-align: middle;
+}
+.mbr-seg button.on .sc { background: var(--accent-soft); border-color: rgba(94,106,210,0.20); color: var(--accent-soft-fg); }
+
+/* ───────── Contacts tab footnote (archive helper) ───────── */
+.ptn-contacts-foot {
+  padding: 10px 18px 14px; margin-top: 2px;
+  font-size: 11px; color: var(--text-quiet); line-height: 1.5;
+}

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Billing &amp; Plans</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="billing-shared-v4.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="billing-components-v4.jsx"></script>
+<script type="text/babel" src="billing-frames-1-v4.jsx"></script>
+<script type="text/babel" src="billing-frames-2-v4.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Pricing */}
+    <DCSection id="pricing" title="Plans & pricing" subtitle="Inside Settings. Plan-state aware CTAs — Current plan / Upgrade to … / Switch to … / Contact us.">
+      <DCArtboard id="pricing-desktop" label="Desktop · current = Pro · yearly" width={1360} height={2100}>
+        <FramePricingDesktop />
+      </DCArtboard>
+      <DCArtboard id="pricing-monthly" label="Desktop · current = Free · monthly" width={1360} height={2100}>
+        <FramePricingMonthly />
+      </DCArtboard>
+      <DCArtboard id="pricing-mobile" label="Mobile · current = Pro" width={390} height={2000}>
+        <MobilePricing currentPlan="pro" audience="authenticated" />
+      </DCArtboard>
+      <DCArtboard id="pricing-mobile-free" label="Mobile · current = Free" width={390} height={2000}>
+        <MobilePricing currentPlan="free" audience="authenticated" />
+      </DCArtboard>
+      <DCPostIt top={48} left={1180}>
+        Every authenticated workspace has a plan — at minimum Free. The "Current plan" badge always wins over "Most popular".
+      </DCPostIt>
+      <DCPostIt top={260} left={1180} rotate={2}>
+        CTAs: Switch to Free / Current plan (disabled) / Upgrade to Scale / Contact us. The Switch button opens the change-plan modal with the over-limit warning.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · Workspace > Billing */}
+    <DCSection id="billing-settings" title="Workspace Settings · Billing" subtitle="Free hides the Stripe portal entirely. Read-only disables every action. Past-due uses 'Next retry' and surfaces the failed invoice.">
+      <DCArtboard id="billing-active" label="Active · Pro · yearly" width={1360} height={1500}>
+        <FrameBillingActive />
+      </DCArtboard>
+      <DCArtboard id="billing-scale" label="Active · Scale · yearly" width={1360} height={1500}>
+        <FrameBillingScale />
+      </DCArtboard>
+      <DCArtboard id="billing-free" label="Free · no Stripe customer · calm upgrade banner" width={1360} height={1500}>
+        <FrameBillingFree />
+      </DCArtboard>
+      <DCArtboard id="billing-past-due" label="Past-due · 'Next retry' + failed invoice row" width={1360} height={1650}>
+        <FrameBillingPastDue />
+      </DCArtboard>
+      <DCArtboard id="billing-over-limit" label="Pro over-limit · only the over row is red" width={1360} height={1650}>
+        <FrameBillingOverLimit />
+      </DCArtboard>
+      <DCArtboard id="billing-readonly" label="Read-only · all actions disabled" width={1360} height={1500}>
+        <FrameBillingReadonly />
+      </DCArtboard>
+      <DCArtboard id="billing-stripe-error" label="Stripe portal error · retry inline" width={1360} height={1650}>
+        <FrameBillingStripeError />
+      </DCArtboard>
+      <DCArtboard id="billing-loading" label="Loading skeleton" width={1360} height={1500}>
+        <FrameBillingLoading />
+      </DCArtboard>
+    </DCSection>
+
+    {/* 3 · Change plan */}
+    <DCSection id="change-plan" title="Change plan flow" subtitle="Every authenticated workspace has a plan — at minimum Free. Action button copy mirrors the actual flow.">
+      <DCArtboard id="change-plan-free-upgrade" label="Free → Pro · 'Continue to checkout'" width={1360} height={1100}>
+        <FrameChangePlanFreeUpgrade />
+      </DCArtboard>
+      <DCArtboard id="change-plan-upgrade" label="Pro → Scale · 'Continue to checkout'" width={1360} height={1100}>
+        <FrameChangePlan />
+      </DCArtboard>
+      <DCArtboard id="change-plan-downgrade" label="Pro → Free · 'Schedule downgrade'" width={1360} height={1100}>
+        <FrameChangePlanDowngrade />
+      </DCArtboard>
+      <DCArtboard id="change-plan-enterprise" label="Pro → Enterprise · 'Contact us'" width={1360} height={1100}>
+        <FrameChangePlanEnterprise />
+      </DCArtboard>
+      <DCArtboard id="change-plan-mobile-upgrade" label="Mobile · upgrade · Pro → Scale" width={390} height={950}>
+        <FrameMobileChangePlan />
+      </DCArtboard>
+      <DCArtboard id="change-plan-mobile-downgrade" label="Mobile · downgrade · Pro → Free" width={390} height={1050}>
+        <FrameMobileChangePlanDowngrade />
+      </DCArtboard>
+    </DCSection>
+
+    {/* 4 · Success */}
+    <DCSection id="success" title="Billing success" subtitle="Safer amount-paid wording. Pending variant for when Stripe webhook hasn't synced yet.">
+      <DCArtboard id="success-desktop" label="Desktop · confirmed" width={1360} height={820}>
+        <FrameSuccessDesktop />
+      </DCArtboard>
+      <DCArtboard id="success-pending" label="Desktop · pending webhook" width={1360} height={820}>
+        <FrameSuccessPending />
+      </DCArtboard>
+      <DCArtboard id="success-mobile" label="Mobile · confirmed" width={390} height={760}>
+        <FrameMobileSuccess />
+      </DCArtboard>
+    </DCSection>
+
+    {/* 5 · Mobile billing */}
+    <DCSection id="mobile-billing" title="Mobile · Billing settings" subtitle="Same states as desktop. 'Limit reached' chip only on the rows actually at 100%.">
+      <DCArtboard id="m-billing-active" label="Active · Pro" width={390} height={1320}>
+        <FrameMobileBillingActive />
+      </DCArtboard>
+      <DCArtboard id="m-billing-scale" label="Active · Scale" width={390} height={1320}>
+        <FrameMobileBillingScale />
+      </DCArtboard>
+      <DCArtboard id="m-billing-free" label="Free" width={390} height={1320}>
+        <FrameMobileBillingFree />
+      </DCArtboard>
+      <DCArtboard id="m-billing-past-due" label="Past-due" width={390} height={1400}>
+        <FrameMobileBillingPastDue />
+      </DCArtboard>
+      <DCArtboard id="m-billing-over-limit" label="Over-limit · Upgrade to Scale" width={390} height={1400}>
+        <FrameMobileBillingOverLimit />
+      </DCArtboard>
+      <DCArtboard id="m-billing-readonly" label="Read-only viewer · disabled actions" width={390} height={1320}>
+        <FrameMobileBillingReadonly />
+      </DCArtboard>
+    </DCSection>
+
+    {/* 6 · Component inventory */}
+    <DCSection id="inventory" title="Component inventory" subtitle="Reusable building blocks. Every piece reuses existing Attendoor tokens.">
+      <DCArtboard id="inventory" label="Reusable components" width={800} height={2700}>
+        <FrameComponentInventory />
+      </DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

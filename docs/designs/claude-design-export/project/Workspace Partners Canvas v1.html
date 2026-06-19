@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Workspace Partners · Canvas v1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="items-canvas.css">
+<link rel="stylesheet" href="members-canvas.css">
+<link rel="stylesheet" href="partners-canvas.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="partners-canvas-components.jsx"></script>
+<script type="text/babel" src="partners-canvas-components-detail.jsx"></script>
+<script type="text/babel" src="partners-canvas-frames-product.jsx"></script>
+<script type="text/babel" src="partners-canvas-frames-extra.jsx"></script>
+
+<script type="text/babel">
+const App = () => (
+  <DesignCanvas>
+
+    {/* 1 · Product screens */}
+    <DCSection id="product" title="Workspace Partners · product screens"
+      subtitle="Partners as a full-width Workspace collection. The list is one WorkspaceMain pane; selecting a partner, creating, or editing adds a WorkspaceSide pane (the drawer) — a sibling pane, never an overlay.">
+      <DCArtboard id="p01" label="P01 · Partners list · Active" width={1440} height={900}><FrameP01_List/></DCArtboard>
+      <DCArtboard id="p02" label="P02 · Detail · Details tab" width={1440} height={900}><FrameP02_Details/></DCArtboard>
+      <DCArtboard id="p03" label="P03 · Detail · Contacts tab" width={1440} height={900}><FrameP03_Contacts/></DCArtboard>
+      <DCArtboard id="p08" label="P08 · Detail · Contacts · no primary" width={1440} height={900}><FrameP08_NoPrimary/></DCArtboard>
+      <DCArtboard id="p04" label="P04 · Detail · Activity tab" width={1440} height={900}><FrameP04_Activity/></DCArtboard>
+      <DCArtboard id="p05" label="P05 · Create partner" width={1440} height={900}><FrameP05_Create/></DCArtboard>
+      <DCArtboard id="p06" label="P06 · Edit partner" width={1440} height={900}><FrameP06_Edit/></DCArtboard>
+      <DCArtboard id="p07" label="P07 · Archived tab · restore" width={1440} height={900}><FrameP07_Archived/></DCArtboard>
+      <DCPostIt top={48} left={1480} rotate={1.5} width={220}>
+        Main pane is full-width for the collection. The drawer is a capped sibling pane at minmax(440, 560) — selected row stays visible, no dimmed background. Header carries the type + status badges and the primary-contact summary.
+      </DCPostIt>
+      <DCPostIt top={300} left={1480} rotate={-1} width={220} tone="amber">
+        Read-only Details / Contacts / Activity have no Cancel/Save bar — the sticky footer appears only in the edit and create forms.
+      </DCPostIt>
+      <DCPostIt top={540} left={1480} rotate={1} width={220} tone="blue">
+        Future: Partner Orders can add an Orders tab or “View partner orders” action once the Partner Orders module exists. Not built here — partner orders are out of scope for this module.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 2 · Forms & validation */}
+    <DCSection id="forms" title="Create, edit &amp; contact forms"
+      subtitle="The drawer in form mode. Partner create/edit shares one field set; contacts use a compact form. Optional fields are labelled; required fields validate inline.">
+      <DCArtboard id="f01" label="F01 · Create partner · type open" width={560} height={812}><FrameF01_CreateType/></DCArtboard>
+      <DCArtboard id="f02" label="F02 · Create partner · name required" width={560} height={812}><FrameF02_CreateError/></DCArtboard>
+      <DCArtboard id="f03" label="F03 · Add contact · set primary" width={560} height={812}><FrameF03_AddContact/></DCArtboard>
+      <DCArtboard id="f04" label="F04 · Edit contact · validation" width={560} height={812}><FrameF04_EditContactError/></DCArtboard>
+      <DCPostIt top={40} left={2320} rotate={-1.5} width={210}>
+        Setting primary is a normal toggle, never destructive. Archiving a partner or contact is destructive-styled but reversible — nothing is hard-deleted.
+      </DCPostIt>
+    </DCSection>
+
+    {/* 3 · States */}
+    <DCSection id="states" title="Empty, error &amp; loading states"
+      subtitle="Every list state the page can land in: nothing yet, filtered to nothing, failed to load, no access, and loading.">
+      <DCArtboard id="s01" label="S01 · Empty · no partners" width={1440} height={900}><FrameS01_Empty/></DCArtboard>
+      <DCArtboard id="s02" label="S02 · Filtered-empty" width={1440} height={900}><FrameS02_FilteredEmpty/></DCArtboard>
+      <DCArtboard id="s03" label="S03 · Error · retry" width={1440} height={900}><FrameS03_Error/></DCArtboard>
+      <DCArtboard id="s04" label="S04 · Access-limited" width={1440} height={900}><FrameS04_AccessLimited/></DCArtboard>
+      <DCArtboard id="s05" label="S05 · Loading skeleton" width={1440} height={900}><FrameS05_Loading/></DCArtboard>
+    </DCSection>
+
+    {/* 4 · Permission-aware affordances */}
+    <DCSection id="permissions" title="Permission-aware affordances"
+      subtitle="Full access · view-only · no access — compared side by side.">
+      <DCArtboard id="pm01" label="PM01 · Access comparison" width={1500} height={620}><FramePM_Permissions/></DCArtboard>
+    </DCSection>
+
+    {/* 5 · Interaction states */}
+    <DCSection id="interaction" title="Interaction states"
+      subtitle="Row states, status tabs, type filter, row + contact action menus, archive / restore confirmations, and primary-contact behaviour.">
+      <DCArtboard id="ix01" label="IX01 · Partners interaction states" width={1560} height={1820}><FrameIX_Interaction/></DCArtboard>
+    </DCSection>
+
+    {/* 6 · Component gallery */}
+    <DCSection id="gallery" title="Component gallery"
+      subtitle="Partners-specific atoms — type pills, status badges, the logo tile, primary marker, contact card, and partner row.">
+      <DCArtboard id="gal01" label="GAL01 · Partners atoms" width={1180} height={1180}><FrameGAL_Atoms/></DCArtboard>
+    </DCSection>
+
+  </DesignCanvas>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendoor — Assigned Items · Grouped Canvas v12</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="items-canvas-v12.css">
+</head>
+<body class="items-canvas">
+
+<div class="cv">
+  <div class="cv-head">
+    <span class="cv-eyebrow">ATTENDOOR · ATTENDEES · ITEMS REDESIGN · V12 · GROUPED BY ITEM</span>
+    <h1>Grouped item &amp; accreditation rows</h1>
+    <p>A redesign of the Items tab for <b>Lina Brandt · AT-1248</b>. The list now groups <b>by item / accreditation</b> instead of repeating one flat row per date. A collapsed group row shows the item, its category and location, total quantity, how many dates it spans, a single status, and <b>allocation preview chips</b> — so a 20-date meal voucher is one calm row, not twenty. Expanding a group reveals its allocations as compact nested rows attached to the parent, and editing is scoped to that one group with per-allocation quantity steppers, a saving state, and an issued-quantity guard. Everything else — attendee header, tabs, search/filter toolbar, approval bar, type, color, spacing — is unchanged from v11.</p>
+  </div>
+  <div id="cv-root"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="items-render-v10.js"></script>
+<script src="items-artboards-v12.js"></script>
+<script src="items-canvas-v12.js"></script>
+
+</body>
+</html>
