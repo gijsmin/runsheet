@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import type { AssignedItemStatus, ActorType, IssueSource } from "../enums";
+import type { ActorType, AssignedItemStatus, IssueSource } from "../enums";
 import { throwRepoInvariant } from "../errors";
 import {
   type AssignedItem,

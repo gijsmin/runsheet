@@ -1,8 +1,8 @@
-import type { Role } from "@runsheet/database";
 import {
   PERMISSION_CATALOG,
   type PermissionCatalogEntry,
-} from "@/core/permissions";
+} from "@runsheet/auth/permissions";
+import type { Role } from "@runsheet/database";
 import { toGqlRoleScope } from "../helpers/graphql-enums";
 
 const CATALOG_BY_KEY: ReadonlyMap<string, PermissionCatalogEntry> = new Map(

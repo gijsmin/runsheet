@@ -23,7 +23,7 @@
     "db:generate": "pnpm --filter @runsheet/database db:generate",
     "db:check": "pnpm --filter @runsheet/database db:check",
     "db:migrate": "pnpm --filter @runsheet/database db:migrate",
-    "db:seed": "pnpm --filter @runsheet/api db:seed",
+    "db:seed": "pnpm --filter @runsheet/database db:seed",
     "db:push": "pnpm --filter @runsheet/database db:push",
     "db:reset": "pnpm db:reset:schema && pnpm db:push && pnpm db:seed",
     "db:reset:schema": "pnpm --filter @runsheet/database db:reset:schema",

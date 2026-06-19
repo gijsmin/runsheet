@@ -73,9 +73,7 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
       .set({
         body: args.body,
         updatedAt: new Date(),
-        ...(args.updatedBy !== undefined
-          ? { updatedBy: args.updatedBy }
-          : {}),
+        ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(attendeeRemarks.id, args.id))
       .returning()
@@ -101,9 +99,7 @@ export const createAttendeeRemarksRepository = (db: DbClient) => ({
       .set({
         deletedAt: args.deletedAt ?? new Date(),
         updatedAt: new Date(),
-        ...(args.updatedBy !== undefined
-          ? { updatedBy: args.updatedBy }
-          : {}),
+        ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(attendeeRemarks.id, args.id))
       .returning()

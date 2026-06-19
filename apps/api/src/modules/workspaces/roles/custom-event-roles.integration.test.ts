@@ -1,4 +1,5 @@
 import { roles } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
@@ -15,7 +16,6 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const CREATE_ROLE_MUTATION = /* GraphQL */ `
   mutation CreateRole($workspaceId: ID!, $input: CreateRoleInput!) {

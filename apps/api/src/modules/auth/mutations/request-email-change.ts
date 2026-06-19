@@ -1,4 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { normalizeEmail } from "@runsheet/auth/hashing";
 import { logger } from "@runsheet/observability";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
@@ -8,7 +9,6 @@ import {
   EMAIL_CHANGE_REQUESTS_PER_USER_PER_DAY,
   EMAIL_CHANGE_TTL_HOURS,
 } from "../constants";
-import { normalizeEmail } from "../helpers/email";
 import {
   generateEmailChangeCancelToken,
   hashEmailChangeCancelToken,

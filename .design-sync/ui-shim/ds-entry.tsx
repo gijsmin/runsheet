@@ -27,10 +27,10 @@ export {
   DEFAULT_COLOR_PICKER_PALETTE,
 } from "../../packages/ui/src/components/forms/colorpicker";
 export { DatePicker } from "../../packages/ui/src/components/forms/datepicker";
-export { QuantityStepper } from "../../packages/ui/src/components/forms/quantity-stepper";
 export { InlineEditableSelect } from "../../packages/ui/src/components/forms/inline-editable-select";
 export { InlineEditableText } from "../../packages/ui/src/components/forms/inline-editable-text";
 export { InlineEditableValue } from "../../packages/ui/src/components/forms/inline-editable-value";
+export { QuantityStepper } from "../../packages/ui/src/components/forms/quantity-stepper";
 export { SegmentedControl } from "../../packages/ui/src/components/forms/segmented-control";
 export { ToggleChip } from "../../packages/ui/src/components/forms/toggle-chip";
 export { AppShell } from "../../packages/ui/src/components/layout/app-shell";

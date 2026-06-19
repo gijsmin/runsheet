@@ -1,3 +1,4 @@
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -6,7 +7,6 @@ import {
 import { truncateAll } from "@test/helpers/db";
 import { expectNoGraphQLErrors, postGraphQL } from "@test/helpers/graphql";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * Attendee read-path coverage (spec 0029 §Test Plan; Tasks 06/06a). Proves:

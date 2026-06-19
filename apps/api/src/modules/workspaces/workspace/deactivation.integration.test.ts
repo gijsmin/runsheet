@@ -1,3 +1,4 @@
+import { hashInvitationToken, normalizeEmail } from "@runsheet/auth/hashing";
 import type { Db } from "@runsheet/database";
 import {
   activityLog,
@@ -10,6 +11,7 @@ import {
   workspaceMemberships,
   workspaces,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -28,9 +30,7 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { normalizeEmail } from "@/modules/auth/helpers/email";
-import { seedSystemData } from "@/modules/seed-data/system";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
+import { env } from "@/app/config";
 
 const DEACTIVATE_WORKSPACE = /* GraphQL */ `
   mutation Deactivate($workspaceId: ID!, $input: DeactivateWorkspaceInput) {
@@ -647,7 +647,7 @@ const insertInvitationWithToken = async (
       email: normalizeEmail(args.email),
       roleId: args.roleId,
       invitedBy: args.invitedBy,
-      tokenHash: hashInvitationToken(args.rawToken),
+      tokenHash: hashInvitationToken(args.rawToken, env.TOKEN_SECRET),
       expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
       eventGrants: [],
     })

@@ -6,6 +6,7 @@ import {
   workspaceInvitations,
   workspaceMemberships,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import {
   expectNoSensitiveActivityMetadata,
   listActivityForWorkspace,
@@ -25,7 +26,6 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const LEAVE_WORKSPACE = /* GraphQL */ `
   mutation LeaveWorkspace($workspaceId: ID!) {

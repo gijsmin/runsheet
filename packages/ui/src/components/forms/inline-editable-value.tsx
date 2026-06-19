@@ -15,9 +15,9 @@ import { cn } from "../../lib/utils";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
+import { InlineError } from "./inline-edit-shell";
 import { InlineEditTrigger } from "./inline-edit-trigger";
 import type { InlineValidator } from "./inline-edit-types";
-import { InlineError } from "./inline-edit-shell";
 import { useInlineEdit } from "./use-inline-edit";
 
 export type InlineEditableValueProps<TValue = string | null> = {

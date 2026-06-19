@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { TEST_FIXTURE_PASSWORD } from "@runsheet/auth/hashing";
 import { users } from "@runsheet/database";
 import { eq } from "drizzle-orm";
 import { expect } from "vitest";
-import { TEST_FIXTURE_PASSWORD } from "@/modules/auth/helpers/password";
 import type { TestApp } from "./app";
 
 export interface GraphQLBody<T> {

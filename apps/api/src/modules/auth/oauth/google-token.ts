@@ -1,6 +1,6 @@
+import { normalizeEmail } from "@runsheet/auth/hashing";
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
 import { env } from "@/app/config";
-import { normalizeEmail } from "../helpers/email";
 import type { GoogleIdentityClaims } from "./types";
 
 const GOOGLE_JWKS = createRemoteJWKSet(

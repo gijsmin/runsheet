@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./seed": "./src/seed/index.ts",
+    "./seed/system": "./src/seed/system/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -16,6 +18,7 @@
     "db:check": "drizzle-kit check --config drizzle.config.ts",
     "db:push": "drizzle-kit push",
     "db:reset:schema": "node ./reset.ts",
+    "db:seed": "tsx ./seed.ts",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "lint": "biome lint .",
@@ -24,6 +27,8 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
+    "@runsheet/auth": "workspace:*",
+    "@runsheet/validation": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.9"
   },
@@ -31,7 +36,9 @@
     "@runsheet/config": "workspace:*",
     "@runsheet/tsconfig": "workspace:*",
     "@types/node": "^24.0.0",
+    "@faker-js/faker": "^9.4.0",
     "drizzle-kit": "^0.31.10",
+    "tsx": "^4.22.4",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
   }

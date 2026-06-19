@@ -1,3 +1,4 @@
+import * as passwordHelpers from "@runsheet/auth/hashing";
 import {
   authIdentities,
   authSessions,
@@ -17,7 +18,6 @@ import {
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 import { env } from "@/app/config";
-import * as passwordHelpers from "@/modules/auth/helpers/password";
 import { hashPasswordResetToken } from "@/modules/auth/helpers/password-reset-token";
 import { signAccessToken } from "@/modules/auth/helpers/tokens";
 

@@ -6,6 +6,7 @@ import {
   items,
   roles,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -43,7 +44,6 @@ import {
 import { insertTestMembership } from "@test/helpers/workspaces";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 describeWithTestApp("item resolvers", (getTestApp) => {
   let testApp: TestApp;

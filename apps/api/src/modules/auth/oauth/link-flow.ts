@@ -1,3 +1,4 @@
+import { normalizeEmail } from "@runsheet/auth/hashing";
 import type { OAuthState } from "@runsheet/database";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
 import type { AppContext } from "@/app/app-context";
@@ -5,7 +6,6 @@ import { env } from "@/app/config";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
 import { AUTH_PROVIDER_GOOGLE } from "../constants";
-import { normalizeEmail } from "../helpers/email";
 import { enqueueGoogleIdentityLinkedEmail } from "../helpers/security-email";
 import type { AuthSessionContext, AuthUser } from "../types";
 import { assertGoogleEmailVerified } from "./oauth-claims";

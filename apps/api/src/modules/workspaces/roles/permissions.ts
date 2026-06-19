@@ -1,10 +1,10 @@
-import { ApiError } from "@/core/errors/api-error";
 import {
   ASSIGNABLE_WORKSPACE_PERMISSIONS,
   EVENT_PERMISSIONS,
   PERMISSION_KEYS,
   type RoleScope,
-} from "@/core/permissions";
+} from "@runsheet/auth/permissions";
+import { ApiError } from "@/core/errors/api-error";
 
 export type ValidatePermissionSetArgs = {
   scope: RoleScope;

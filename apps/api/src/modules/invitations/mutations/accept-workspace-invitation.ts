@@ -1,10 +1,10 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { hashInvitationToken, normalizeEmail } from "@runsheet/auth/hashing";
 import { acceptWorkspaceInvitationInputSchema } from "@runsheet/validation";
+import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
-import { normalizeEmail } from "@/modules/auth/helpers/email";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
 import { toWorkspaceMembershipParent } from "@/modules/workspaces/memberships/mapper";
 import {
   acceptWorkspaceInvitationForUser,
@@ -25,7 +25,7 @@ export const acceptWorkspaceInvitationResolver: NonNullable<
   requireAuth(ctx);
   const parsed = parseInput(acceptWorkspaceInvitationInputSchema, input);
 
-  const tokenHash = hashInvitationToken(parsed.token);
+  const tokenHash = hashInvitationToken(parsed.token, env.TOKEN_SECRET);
   const invitation =
     await ctx.repos.workspaceInvitations.findByTokenHash(tokenHash);
   if (!invitation) {

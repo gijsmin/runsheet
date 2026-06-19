@@ -1,3 +1,4 @@
+import { hashInvitationToken } from "@runsheet/auth/hashing";
 import type { Db } from "@runsheet/database";
 import {
   eventMemberships,
@@ -6,6 +7,7 @@ import {
   workspaceMemberships,
   workspaces,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
@@ -18,8 +20,7 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
+import { env } from "@/app/config";
 
 const CREATE_WORKSPACE = /* GraphQL */ `
   mutation CW($input: CreateWorkspaceInput!) {
@@ -116,7 +117,7 @@ describeWithTestApp("concurrency hardening", (getTestApp) => {
     const rawToken = "concurrency-test-token-a";
     await db
       .update(workspaceInvitations)
-      .set({ tokenHash: hashInvitationToken(rawToken) })
+      .set({ tokenHash: hashInvitationToken(rawToken, env.TOKEN_SECRET) })
       .where(eq(workspaceInvitations.id, invitationId));
 
     const [first, second] = await Promise.all([

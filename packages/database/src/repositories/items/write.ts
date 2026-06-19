@@ -85,9 +85,7 @@ export const createItemsWriteRepository = (db: DbClient) => ({
         status: "archived",
         archivedAt: args.archivedAt ?? new Date(),
         updatedAt: new Date(),
-        ...(args.updatedBy !== undefined
-          ? { updatedBy: args.updatedBy }
-          : {}),
+        ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(items.id, args.id))
       .returning()
@@ -103,10 +101,7 @@ export const createItemsWriteRepository = (db: DbClient) => ({
       }),
 
   /** Restores an archived item definition and appends it to the active sibling order. */
-  restore: (args: {
-    id: string;
-    updatedBy?: string | null;
-  }): Promise<Item> =>
+  restore: (args: { id: string; updatedBy?: string | null }): Promise<Item> =>
     db
       .select({ eventId: items.eventId })
       .from(items)

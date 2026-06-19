@@ -1,4 +1,5 @@
 import { events } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import { createGraphQLEvent } from "@test/helpers/events";
@@ -11,7 +12,6 @@ import {
 } from "@test/helpers/graphql";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const PLAN_CATALOG = /* GraphQL */ `
   query PlanCatalog {

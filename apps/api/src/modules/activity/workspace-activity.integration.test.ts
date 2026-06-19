@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Role } from "@runsheet/database";
 import { activityLog, roles } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import { insertTestEventMembership } from "@test/helpers/events";
@@ -14,7 +15,6 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const WORKSPACE_ACTIVITY_QUERY = /* GraphQL */ `
   query WorkspaceActivity(

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { activityLog, eventDates } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -14,7 +15,6 @@ import {
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * Date-specific attendees (spec 0036): attendee_dates capture, the per-event

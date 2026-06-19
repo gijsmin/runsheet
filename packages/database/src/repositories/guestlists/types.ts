@@ -8,11 +8,7 @@ export type CreateGuestlistInput = Pick<
   Partial<
     Pick<
       NewGuestlist,
-      | "description"
-      | "color"
-      | "briefingTemplateId"
-      | "createdBy"
-      | "updatedBy"
+      "description" | "color" | "briefingTemplateId" | "createdBy" | "updatedBy"
     >
   >;
 

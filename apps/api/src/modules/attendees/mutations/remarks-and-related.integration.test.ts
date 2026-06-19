@@ -1,3 +1,4 @@
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -11,7 +12,6 @@ import {
   registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * Remark + related-attendee sub-record coverage (spec 0029 §Validation Rules):

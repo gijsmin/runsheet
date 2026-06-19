@@ -6,17 +6,11 @@ export type CreateAttendeeInput = Pick<
   "workspaceId" | "eventId" | "guestlistId" | "displayNumber" | "name"
 > &
   Partial<
-    Pick<
-      NewAttendee,
-      "source" | "email" | "status" | "createdBy" | "updatedBy"
-    >
+    Pick<NewAttendee, "source" | "email" | "status" | "createdBy" | "updatedBy">
   >;
 
 export type UpdateAttendeeInput = Partial<
-  Pick<
-    NewAttendee,
-    "guestlistId" | "name" | "email" | "status" | "updatedBy"
-  >
+  Pick<NewAttendee, "guestlistId" | "name" | "email" | "status" | "updatedBy">
 >;
 
 export type ListAttendeesFilter = {

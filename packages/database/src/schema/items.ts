@@ -60,14 +60,12 @@ export const items = pgTable(
     status: itemStatusEnum("status").notNull().default("active"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    createdBy: uuid("created_by").references(
-      (): AnyPgColumn => users.id,
-      { onDelete: "set null" },
-    ),
-    updatedBy: uuid("updated_by").references(
-      (): AnyPgColumn => users.id,
-      { onDelete: "set null" },
-    ),
+    createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
+    updatedBy: uuid("updated_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

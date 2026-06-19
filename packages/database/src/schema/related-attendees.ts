@@ -30,10 +30,9 @@ export const relatedAttendees = pgTable(
       .notNull()
       .references((): AnyPgColumn => attendees.id, { onDelete: "cascade" }),
     relationType: text("relation_type"),
-    createdBy: uuid("created_by").references(
-      (): AnyPgColumn => users.id,
-      { onDelete: "set null" },
-    ),
+    createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

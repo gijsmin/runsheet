@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { attendees as attendeesTable } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -14,7 +15,6 @@ import {
   registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * Soft-delete matrix + restore constraints (spec 0029 §State Transitions /

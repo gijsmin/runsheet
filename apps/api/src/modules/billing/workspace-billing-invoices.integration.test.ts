@@ -10,6 +10,7 @@ import type {
   UpdateStripeSubscriptionScheduleInput,
 } from "@runsheet/billing/stripe-client";
 import { activityLog } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -23,7 +24,6 @@ import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const BILLING_INVOICES = /* GraphQL */ `
   query BillingInvoices($workspaceId: ID!, $first: Int, $after: String) {

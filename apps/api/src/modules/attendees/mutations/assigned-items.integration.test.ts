@@ -2,6 +2,7 @@ import {
   activityLog,
   assignedItems as assignedItemsTable,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -17,7 +18,6 @@ import {
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { assertSafeActivityMetadata } from "@/core/activity/metadata";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * Assigned-item assign/remove coverage. Covers the eligibility matrix (deleted

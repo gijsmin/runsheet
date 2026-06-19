@@ -6,13 +6,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import type { InlineSelectOption, InlineValidator } from "./inline-edit-types";
 import {
   InlineEditableField,
   InlineError,
   ReadValueButton,
   StaticValue,
 } from "./inline-edit-shell";
+import type { InlineSelectOption, InlineValidator } from "./inline-edit-types";
 import { useInlineEdit } from "./use-inline-edit";
 
 type InlineEditableSelectProps = {

@@ -1,4 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { hashPassword, normalizeEmail } from "@runsheet/auth/hashing";
 import { logger } from "@runsheet/observability";
 import { registerInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
@@ -11,14 +12,12 @@ import {
   setCsrfCookie,
   setRefreshCookie,
 } from "../helpers/cookies";
-import { normalizeEmail } from "../helpers/email";
 import { publishAuthEmailSendRequests } from "../helpers/email-publish";
 import {
   createEmailVerificationAndEnqueueEmail,
   getEmailVerificationExpiresAt,
   logEmailVerificationRequested,
 } from "../helpers/email-verification";
-import { hashPassword } from "../helpers/password";
 import { issueSession } from "../helpers/sessions";
 import { generateCsrfToken, signAccessToken } from "../helpers/tokens";
 
@@ -28,7 +27,9 @@ export const registerResolver: NonNullable<
 > = async (_parent, { input }, ctx) => {
   const parsed = parseInput(registerInputSchema, input);
   const email = normalizeEmail(parsed.email);
-  const passwordHash = await hashPassword(parsed.password);
+  const passwordHash = await hashPassword(parsed.password, {
+    isTest: env.isTest,
+  });
 
   let sessionResult: {
     user: {

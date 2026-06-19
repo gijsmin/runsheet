@@ -11,6 +11,7 @@ import type {
 } from "@runsheet/billing/stripe-client";
 import type { EmailOutbox } from "@runsheet/database";
 import { activityLog } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { decryptOutboxBody } from "@runsheet/email/outbox/body-encryption";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
@@ -26,7 +27,6 @@ import { sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { beforeEach, expect, it } from "vitest";
 import { env } from "@/app/config";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const CHANGE_PLAN = /* GraphQL */ `
   mutation ChangePlan(

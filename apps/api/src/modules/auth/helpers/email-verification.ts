@@ -1,10 +1,10 @@
+import { normalizeEmail } from "@runsheet/auth/hashing";
 import type { EmailVerification, Repositories, User } from "@runsheet/database";
 import { buildRecipientHash } from "@runsheet/email/redaction";
 import { logger } from "@runsheet/observability";
 import { env } from "@/app/config";
 import type { EmailConfig } from "@/modules/email/config";
 import { EMAIL_VERIFICATION_TTL_HOURS } from "../constants";
-import { normalizeEmail } from "./email";
 import {
   generateEmailVerificationToken,
   hashEmailVerificationToken,

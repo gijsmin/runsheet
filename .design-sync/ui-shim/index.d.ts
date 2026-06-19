@@ -42,14 +42,14 @@ export {
   type DatePickerRangeProps,
   type DatePickerSingleProps,
 } from "./d/components/forms/datepicker";
-export { QuantityStepper } from "./d/components/forms/quantity-stepper";
-export { InlineEditableSelect } from "./d/components/forms/inline-editable-select";
 export { type InlineValidator } from "./d/components/forms/inline-edit-types";
+export { InlineEditableSelect } from "./d/components/forms/inline-editable-select";
 export { InlineEditableText } from "./d/components/forms/inline-editable-text";
 export {
   InlineEditableValue,
   type InlineEditableValueProps,
 } from "./d/components/forms/inline-editable-value";
+export { QuantityStepper } from "./d/components/forms/quantity-stepper";
 export {
   SegmentedControl,
   type SegmentedControlOption,

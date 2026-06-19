@@ -1,9 +1,9 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { normalizeEmail } from "@runsheet/auth/hashing";
 import { logger } from "@runsheet/observability";
 import { ApiError } from "@/core/errors/api-error";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { toUser } from "@/modules/users/mapper";
-import { normalizeEmail } from "../helpers/email";
 import {
   hashEmailVerificationToken,
   isEmailVerificationTokenFormat,

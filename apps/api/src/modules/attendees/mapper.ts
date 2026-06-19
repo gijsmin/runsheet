@@ -5,12 +5,12 @@ import type {
   AssignedItemIssueSource as GraphQLAssignedItemIssueSource,
 } from "@generated/resolvers";
 import type {
+  ActorType,
   AssignedItem,
   Attendee,
   AttendeeCustomFieldValue,
   AttendeeRemark,
   CheckIn,
-  ActorType,
   ListAttendeesFilter,
   RelatedAttendee,
 } from "@runsheet/database";

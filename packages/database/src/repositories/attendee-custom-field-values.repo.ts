@@ -13,9 +13,7 @@ export type UpsertAttendeeCustomFieldValueInput = Pick<
   "workspaceId" | "eventId" | "attendeeId" | "customFieldId"
 > & {
   value: AttendeeCustomFieldValueData;
-} & Partial<
-    Pick<NewAttendeeCustomFieldValue, "createdBy" | "updatedBy">
-  >;
+} & Partial<Pick<NewAttendeeCustomFieldValue, "createdBy" | "updatedBy">>;
 
 export type AttendeeCustomFieldValuesRepository = ReturnType<
   typeof createAttendeeCustomFieldValuesRepository

@@ -1,6 +1,6 @@
+import type { PermissionKey } from "@runsheet/auth/permissions";
 import type { Role } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
-import type { PermissionKey } from "@/core/permissions";
 import type { MembershipAccess } from "../members/access";
 
 const OWNER_ONLY_ASSIGNMENT_PERMISSIONS: ReadonlySet<PermissionKey> = new Set([

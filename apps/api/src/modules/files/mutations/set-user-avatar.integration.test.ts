@@ -1,3 +1,4 @@
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -9,7 +10,6 @@ import {
 } from "@test/helpers/graphql";
 import { createInMemoryStorageProvider, pngBytes } from "@test/helpers/storage";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const storage = createInMemoryStorageProvider();
 

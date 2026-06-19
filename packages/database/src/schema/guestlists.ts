@@ -39,14 +39,12 @@ export const guestlists = pgTable(
     status: guestlistStatusEnum("status").notNull().default("active"),
     // Reserved for briefing templates; currently output-only and intentionally has no FK.
     briefingTemplateId: uuid("briefing_template_id"),
-    createdBy: uuid("created_by").references(
-      (): AnyPgColumn => users.id,
-      { onDelete: "set null" },
-    ),
-    updatedBy: uuid("updated_by").references(
-      (): AnyPgColumn => users.id,
-      { onDelete: "set null" },
-    ),
+    createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
+    updatedBy: uuid("updated_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })

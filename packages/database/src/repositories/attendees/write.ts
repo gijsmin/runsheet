@@ -58,9 +58,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .set({
         deletedAt: args.deletedAt ?? new Date(),
         updatedAt: new Date(),
-        ...(args.updatedBy !== undefined
-          ? { updatedBy: args.updatedBy }
-          : {}),
+        ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(attendees.id, args.id))
       .returning()
@@ -84,9 +82,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .set({
         deletedAt: null,
         updatedAt: new Date(),
-        ...(args.updatedBy !== undefined
-          ? { updatedBy: args.updatedBy }
-          : {}),
+        ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(attendees.id, args.id))
       .returning()

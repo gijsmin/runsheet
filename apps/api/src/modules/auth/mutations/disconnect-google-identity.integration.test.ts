@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { activityLog, authIdentities, emailOutbox } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 import { AUTH_PROVIDER_GOOGLE, AUTH_PROVIDER_PASSWORD } from "../constants";
 
 const DISCONNECT_GOOGLE = /* GraphQL */ `

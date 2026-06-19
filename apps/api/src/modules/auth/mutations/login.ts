@@ -1,4 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { normalizeEmail, verifyPassword } from "@runsheet/auth/hashing";
 import { loginInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
@@ -9,8 +10,6 @@ import {
   setCsrfCookie,
   setRefreshCookie,
 } from "../helpers/cookies";
-import { normalizeEmail } from "../helpers/email";
-import { verifyPassword } from "../helpers/password";
 import { issueSession } from "../helpers/sessions";
 import { generateCsrfToken, signAccessToken } from "../helpers/tokens";
 

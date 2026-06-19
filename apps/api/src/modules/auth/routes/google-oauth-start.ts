@@ -1,10 +1,10 @@
-import type { FastifyPluginAsync } from "fastify";
-import type { AppContext } from "@/app/app-context";
-import { env } from "@/app/config";
 import {
   hashInvitationToken,
   isInvitationTokenFormat,
-} from "@/modules/workspaces/invitations/token";
+} from "@runsheet/auth/hashing";
+import type { FastifyPluginAsync } from "fastify";
+import type { AppContext } from "@/app/app-context";
+import { env } from "@/app/config";
 import { AUTH_PROVIDER_GOOGLE, AUTH_RATE_LIMIT_PER_MINUTE } from "../constants";
 import { setOAuthCookie } from "../oauth/cookie";
 import { createGoogleAuthorizationUrl } from "../oauth/google-client";
@@ -81,7 +81,7 @@ export const googleOAuthStartRoute: FastifyPluginAsync<
         userId: intent === "link" ? currentAuth?.user.id : null,
         invitationTokenHash:
           intent === "invitation_accept"
-            ? hashInvitationToken(invitationToken)
+            ? hashInvitationToken(invitationToken, env.TOKEN_SECRET)
             : null,
         redirectPath,
         expiresAt,

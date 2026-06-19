@@ -1,5 +1,5 @@
 import type { QueryResolvers } from "@generated/resolvers";
-import { PERMISSION_CATALOG } from "@/core/permissions";
+import { PERMISSION_CATALOG } from "@runsheet/auth/permissions";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 
 /** Returns the global permission catalog after verifying workspace access. */

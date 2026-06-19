@@ -4,8 +4,8 @@ export {
 } from "./activity";
 export {
   type ActorType,
-  type IssueSource,
   actorTypeValues,
+  type IssueSource,
   issueSourceValues,
 } from "./assigned-items";
 export {

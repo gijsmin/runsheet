@@ -1,3 +1,4 @@
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -14,7 +15,6 @@ import {
 } from "@test/helpers/graphql";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { beforeEach, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * Permission + workspace/event isolation coverage (spec 0029 §Test Plan; Tasks

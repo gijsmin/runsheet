@@ -9,13 +9,13 @@ import {
 import { cn } from "../../lib/utils";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
-import type { InlineValidator } from "./inline-edit-types";
 import {
   InlineEditableField,
   InlineError,
   ReadValueButton,
   StaticValue,
 } from "./inline-edit-shell";
+import type { InlineValidator } from "./inline-edit-types";
 import { useInlineEdit } from "./use-inline-edit";
 
 /**

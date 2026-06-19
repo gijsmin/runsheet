@@ -1,4 +1,5 @@
 import { activityLog } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import {
   expectNoSensitiveActivityMetadata,
   listActivityForWorkspace,
@@ -20,7 +21,6 @@ import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import type { ActivityType } from "@/core/activity/types";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const UPDATE_WORKSPACE = /* GraphQL */ `
   mutation UpdateWorkspace($workspaceId: ID!, $input: UpdateWorkspaceInput!) {

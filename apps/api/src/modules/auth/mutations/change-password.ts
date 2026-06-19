@@ -1,4 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { hashPassword, verifyPassword } from "@runsheet/auth/hashing";
 import { logger } from "@runsheet/observability";
 import { changePasswordInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
@@ -6,7 +7,6 @@ import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { publishAuthEmailSendRequests } from "../helpers/email-publish";
-import { hashPassword, verifyPassword } from "../helpers/password";
 import { enqueuePasswordChangedEmail } from "../helpers/security-email";
 
 /** Changes the signed-in user's password and keeps the current session active. */
@@ -47,7 +47,9 @@ export const changePasswordResolver: NonNullable<
   }
 
   const now = new Date();
-  const passwordHash = await hashPassword(parsed.newPassword);
+  const passwordHash = await hashPassword(parsed.newPassword, {
+    isTest: env.isTest,
+  });
   const dashboardOrigin = env.dashboardOrigins[0] ?? "http://localhost:3300";
   const emailOutboxIds: string[] = [];
 

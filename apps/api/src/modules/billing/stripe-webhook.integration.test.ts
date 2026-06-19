@@ -16,6 +16,7 @@ import {
   billingActionOutbox,
   workspaceBilling,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { decryptOutboxBody } from "@runsheet/email/outbox/body-encryption";
 import { logger } from "@runsheet/observability";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
@@ -28,7 +29,6 @@ import { sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { env } from "@/app/config";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const WEBHOOK_SECRET = "whsec_test-secret";
 

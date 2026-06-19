@@ -2,7 +2,8 @@ import type { QueryResolvers } from "@generated/resolvers";
 import {
   hashInvitationToken,
   isInvitationTokenFormat,
-} from "@/modules/workspaces/invitations/token";
+} from "@runsheet/auth/hashing";
+import { env } from "@/app/config";
 import { toWorkspaceInvitationPreviewParent } from "../mapper";
 
 /**
@@ -15,7 +16,7 @@ export const invitationByTokenResolver: NonNullable<
 > = async (_parent, { token }, ctx) => {
   if (!isInvitationTokenFormat(token)) return null;
 
-  const tokenHash = hashInvitationToken(token);
+  const tokenHash = hashInvitationToken(token, env.TOKEN_SECRET);
   const invitation =
     await ctx.repos.workspaceInvitations.findByTokenHash(tokenHash);
   if (!invitation) return null;

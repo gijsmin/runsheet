@@ -52,10 +52,9 @@ export const assignedItems = pgTable(
       { onDelete: "restrict" },
     ),
     status: assignedItemStatusEnum("status").notNull().default("approved"),
-    createdBy: uuid("created_by").references(
-      (): AnyPgColumn => users.id,
-      { onDelete: "set null" },
-    ),
+    createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
     // Issuing state (0035). `issued_at IS NULL` means not issued; no backfill.
     // The actor is polymorphic (user/system/partner_contact) so `issued_by_actor_id`
     // carries no FK. Undo-issue clears all four back to NULL.

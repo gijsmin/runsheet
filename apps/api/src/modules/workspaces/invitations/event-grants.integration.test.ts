@@ -6,6 +6,7 @@ import {
   workspaceInvitations,
   workspaceMemberships,
 } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
@@ -26,7 +27,6 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 // These GraphQL+Postgres flows create several users, workspaces, events, and
 // grants; under the full integration suite they can exceed Vitest's 5s default.

@@ -1,5 +1,7 @@
+import { hashInvitationToken } from "@runsheet/auth/hashing";
 import type { Db } from "@runsheet/database";
 import { events, users, workspaceMemberships } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { markWorkspacePro } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
@@ -20,8 +22,7 @@ import {
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
+import { env } from "@/app/config";
 
 const CREATE_EVENT = /* GraphQL */ `
   mutation CreateEvent($workspaceId: ID!, $input: CreateEventInput!) {
@@ -150,7 +151,7 @@ describeWithTestApp("plan limit enforcement", (getTestApp) => {
       email: await fetchUserEmail(testApp.getDb(), invitee.id),
       roleId: viewerRole.id,
       invitedBy: owner.id,
-      tokenHash: hashInvitationToken(token),
+      tokenHash: hashInvitationToken(token, env.TOKEN_SECRET),
       expiresAt: new Date(Date.now() + 86_400_000),
     });
 
@@ -559,7 +560,7 @@ async function createInvitation(
     email: await fetchUserEmail(testApp.getDb(), args.inviteeUserId),
     roleId: args.roleId,
     invitedBy: args.ownerUserId,
-    tokenHash: hashInvitationToken(args.token),
+    tokenHash: hashInvitationToken(args.token, env.TOKEN_SECRET),
     expiresAt: new Date(Date.now() + 86_400_000),
   });
 }

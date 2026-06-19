@@ -1,3 +1,4 @@
+import { hashPassword } from "@runsheet/auth/hashing";
 import {
   authIdentities,
   authSessions,
@@ -22,7 +23,6 @@ import {
 } from "@/modules/auth/constants";
 import { hashEmailChangeCancelToken } from "@/modules/auth/helpers/email-change-cancel-token";
 import { hashEmailChangeToken } from "@/modules/auth/helpers/email-change-token";
-import { hashPassword } from "@/modules/auth/helpers/password";
 import { signAccessToken } from "@/modules/auth/helpers/tokens";
 
 /**
@@ -117,7 +117,7 @@ describeWithTestApp("email change", (getTestApp) => {
       firstName: "Test",
       lastName: "User",
     });
-    const passwordHash = await hashPassword(password);
+    const passwordHash = await hashPassword(password, { isTest: env.isTest });
     await testApp.repos.authIdentities.create({
       userId: user.id,
       provider: "password",

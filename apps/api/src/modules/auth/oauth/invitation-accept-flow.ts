@@ -1,3 +1,4 @@
+import { normalizeEmail } from "@runsheet/auth/hashing";
 import type { OAuthState } from "@runsheet/database";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
 import type { AppContext } from "@/app/app-context";
@@ -8,7 +9,6 @@ import {
   assertWorkspaceInvitationCanBeAccepted,
 } from "@/modules/invitations/helpers/accept-workspace-invitation";
 import { AUTH_PROVIDER_GOOGLE } from "../constants";
-import { normalizeEmail } from "../helpers/email";
 import { enqueueGoogleIdentityLinkedEmail } from "../helpers/security-email";
 import { issueSession } from "../helpers/sessions";
 import { assertGoogleEmailVerified } from "./oauth-claims";

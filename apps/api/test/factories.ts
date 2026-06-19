@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { TEST_FIXTURE_PASSWORD } from "@/modules/auth/helpers/password";
+import { TEST_FIXTURE_PASSWORD } from "@runsheet/auth/hashing";
 
 export interface RegisteredFixture {
   email: string;

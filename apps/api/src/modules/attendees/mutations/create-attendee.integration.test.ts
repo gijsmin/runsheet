@@ -1,4 +1,5 @@
 import { activityLog, attendees as attendeesTable } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -13,7 +14,6 @@ import {
 } from "@test/helpers/graphql";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 /**
  * `createAttendee` resolver/GraphQL-layer coverage (spec 0029 Test Plan: create

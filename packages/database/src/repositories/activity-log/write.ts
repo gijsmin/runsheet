@@ -12,7 +12,10 @@ export type InsertActivityInput = Pick<
   "workspaceId" | "actorType" | "type" | "summary" | "targetType" | "targetId"
 > &
   Partial<
-    Pick<NewActivityLog, "eventId" | "actorUserId" | "actorLabel" | "metadata">
+    Pick<
+      NewActivityLog,
+      "eventId" | "actorUserId" | "actorLabel" | "metadata" | "createdAt"
+    >
   >;
 
 export const createActivityLogWriteRepository = (db: DbClient) => ({
@@ -31,6 +34,8 @@ export const createActivityLogWriteRepository = (db: DbClient) => ({
         targetType: input.targetType,
         targetId: input.targetId,
         metadata: input.metadata ?? {},
+        // Seeding backdates the feed; omitted in normal use -> DB default (now()).
+        ...(input.createdAt ? { createdAt: input.createdAt } : {}),
       })
       .returning()
       .then(([row]) => {

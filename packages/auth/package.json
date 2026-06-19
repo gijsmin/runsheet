@@ -1,0 +1,30 @@
+{
+  "name": "@runsheet/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./permissions": "./src/permissions/index.ts",
+    "./hashing": "./src/hashing/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "lint:fix:unsafe": "biome lint --write --unsafe .",
+    "format:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@runsheet/validation": "workspace:*",
+    "argon2": "^0.44.0"
+  },
+  "devDependencies": {
+    "@runsheet/tsconfig": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  }
+}

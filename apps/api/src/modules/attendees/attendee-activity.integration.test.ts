@@ -1,4 +1,5 @@
 import { activityLog, customFields } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -17,7 +18,6 @@ import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, asc, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { assertSafeActivityMetadata } from "@/core/activity/metadata";
-import { seedSystemData } from "@/modules/seed-data/system";
 
 const SET_VALUES = /* GraphQL */ `
   mutation S($id: ID!, $i: SetAttendeeCustomFieldValuesInput!) {

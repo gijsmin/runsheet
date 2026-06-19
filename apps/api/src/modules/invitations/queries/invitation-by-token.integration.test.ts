@@ -1,5 +1,7 @@
+import { hashInvitationToken, normalizeEmail } from "@runsheet/auth/hashing";
 import type { Db } from "@runsheet/database";
 import { workspaceInvitations } from "@runsheet/database";
+import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -10,9 +12,7 @@ import {
 } from "@test/helpers/graphql";
 import { getSystemRole } from "@test/helpers/workspaces";
 import { beforeEach, expect, it } from "vitest";
-import { normalizeEmail } from "@/modules/auth/helpers/email";
-import { seedSystemData } from "@/modules/seed-data/system";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
+import { env } from "@/app/config";
 
 const INVITATION_BY_TOKEN = /* GraphQL */ `
   query I($token: String!) {
@@ -43,7 +43,7 @@ const seedInvitation = async (
     email: normalizeEmail(args.email),
     roleId: args.roleId,
     invitedBy: args.invitedBy,
-    tokenHash: hashInvitationToken(args.rawToken),
+    tokenHash: hashInvitationToken(args.rawToken, env.TOKEN_SECRET),
     expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
   });
 };
@@ -125,7 +125,9 @@ describeWithTestApp("invitationByToken", (getTestApp) => {
     const serialized = JSON.stringify(body);
     expect(serialized).not.toMatch(/secret-preview-token/);
     expect(serialized).not.toMatch(/tokenHash/i);
-    expect(serialized).not.toMatch(hashInvitationToken(rawToken));
+    expect(serialized).not.toMatch(
+      hashInvitationToken(rawToken, env.TOKEN_SECRET),
+    );
   });
 
   it("rejects queries that try to select admin-only fields (acceptedAt) via the preview type", async () => {

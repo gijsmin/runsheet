@@ -14,7 +14,6 @@
     "test:watch": "vitest --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:all": "pnpm test && pnpm test:integration",
-    "db:seed": "tsx ./seed.ts",
     "billing:backfill-summary": "tsx ./src/modules/billing/scripts/backfill-billing-summary.ts",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
@@ -22,6 +21,7 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
+    "@runsheet/auth": "workspace:*",
     "@runsheet/billing": "workspace:*",
     "@runsheet/config": "workspace:*",
     "@runsheet/database": "workspace:*",
@@ -55,7 +55,6 @@
     "@sentry/node": "^10.58.0",
     "@sentry/opentelemetry": "^10.58.0",
     "arctic": "^3.7.0",
-    "argon2": "^0.44.0",
     "dataloader": "^2.2.3",
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.8.5",

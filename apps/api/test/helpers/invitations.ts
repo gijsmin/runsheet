@@ -1,8 +1,8 @@
+import { hashInvitationToken, normalizeEmail } from "@runsheet/auth/hashing";
 import type { Db, WorkspaceInvitationEventGrant } from "@runsheet/database";
 import { activityLog, users, workspaceInvitations } from "@runsheet/database";
 import { and, eq } from "drizzle-orm";
-import { normalizeEmail } from "@/modules/auth/helpers/email";
-import { hashInvitationToken } from "@/modules/workspaces/invitations/token";
+import { env } from "@/app/config";
 
 export const INVITE_WORKSPACE_MEMBER_MUTATION = /* GraphQL */ `
   mutation Invite($workspaceId: ID!, $input: InviteWorkspaceMemberInput!) {
@@ -83,7 +83,7 @@ export const insertInvitationWithToken = async (
       email: normalizeEmail(args.email),
       roleId: args.roleId,
       invitedBy: args.invitedBy,
-      tokenHash: hashInvitationToken(args.rawToken),
+      tokenHash: hashInvitationToken(args.rawToken, env.TOKEN_SECRET),
       expiresAt:
         args.expiresAt ?? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
       acceptedAt: args.acceptedAt ?? null,

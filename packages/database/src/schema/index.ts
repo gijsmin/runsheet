@@ -5,9 +5,9 @@ export {
 } from "./activity-log";
 export {
   type AssignedItem,
+  actorTypeEnum,
   assignedItemStatusEnum,
   assignedItems,
-  actorTypeEnum,
   issueSourceEnum,
   type NewAssignedItem,
 } from "./assigned-items";

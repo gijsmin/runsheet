@@ -1,13 +1,12 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { equalizePasswordTiming, normalizeEmail } from "@runsheet/auth/hashing";
 import { buildRecipientHash } from "@runsheet/email/redaction";
 import { logger } from "@runsheet/observability";
 import { requestPasswordResetInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
 import { parseInput } from "@/core/errors/validation";
 import { PASSWORD_RESET_TTL_MINUTES } from "../constants";
-import { normalizeEmail } from "../helpers/email";
 import { publishAuthEmailSendRequests } from "../helpers/email-publish";
-import { equalizePasswordTiming } from "../helpers/password";
 import {
   generatePasswordResetToken,
   hashPasswordResetToken,

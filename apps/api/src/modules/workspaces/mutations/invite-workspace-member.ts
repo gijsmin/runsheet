@@ -1,11 +1,16 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import {
+  generateInvitationToken,
+  hashInvitationToken,
+  INVITATION_EXPIRY_DAYS,
+  normalizeEmail,
+} from "@runsheet/auth/hashing";
 import type { Repositories, Role } from "@runsheet/database";
 import { buildInviteUrl } from "@runsheet/email/build-url";
 import { inviteWorkspaceMemberInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
-import { normalizeEmail } from "@/modules/auth/helpers/email";
 import {
   assertPlanLimitAllowed,
   canInviteWorkspaceUser,
@@ -19,14 +24,9 @@ import {
   recordWorkspaceInvitationRevoked,
   recordWorkspaceMemberInvited,
 } from "../invitations/activity";
-import { INVITATION_EXPIRY_DAYS } from "../invitations/constants";
 import { validateInvitationEventGrants } from "../invitations/event-grants";
 import { toWorkspaceInvitationParent } from "../invitations/mapper";
 import { publishWorkspaceMemberInvited } from "../invitations/publish-invited-event";
-import {
-  generateInvitationToken,
-  hashInvitationToken,
-} from "../invitations/token";
 import { assertCallerCanAssignOwnerRole } from "../members/owner-target";
 import { assertCallerCanAssignWorkspaceRole } from "../roles/assignability";
 
@@ -89,7 +89,7 @@ export const inviteWorkspaceMemberResolver: NonNullable<
     now.getTime() + INVITATION_EXPIRY_DAYS * MS_PER_DAY,
   );
   const rawToken = generateInvitationToken();
-  const tokenHash = hashInvitationToken(rawToken);
+  const tokenHash = hashInvitationToken(rawToken, env.TOKEN_SECRET);
   const dashboardOrigin = env.dashboardOrigins[0] ?? "http://localhost:3300";
   const inviteUrl = buildInviteUrl(dashboardOrigin, rawToken);
   const inviterName = buildInviterName(inviter);

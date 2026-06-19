@@ -1,6 +1,6 @@
+import { SYSTEM_WORKSPACE_ROLES } from "@runsheet/auth/permissions";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/core/errors/api-error";
-import { SYSTEM_WORKSPACE_ROLES } from "@/core/permissions";
 import {
   assertValidPermissionSet,
   validatePermissionSet,

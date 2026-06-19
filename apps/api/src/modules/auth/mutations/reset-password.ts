@@ -1,4 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { hashPassword, verifyPassword } from "@runsheet/auth/hashing";
 import { logger } from "@runsheet/observability";
 import { resetPasswordInputSchema } from "@runsheet/validation";
 import { env } from "@/app/config";
@@ -6,7 +7,6 @@ import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { clearAccessCookie, clearRefreshCookie } from "../helpers/cookies";
 import { publishAuthEmailSendRequests } from "../helpers/email-publish";
-import { hashPassword, verifyPassword } from "../helpers/password";
 import { hashPasswordResetToken } from "../helpers/password-reset-token";
 import { enqueuePasswordChangedEmail } from "../helpers/security-email";
 
@@ -48,7 +48,9 @@ export const resetPasswordResolver: NonNullable<
       });
     }
 
-    const passwordHash = await hashPassword(parsed.newPassword);
+    const passwordHash = await hashPassword(parsed.newPassword, {
+      isTest: env.isTest,
+    });
     await repos.authIdentities.updatePasswordHash({
       id: identity.id,
       passwordHash,

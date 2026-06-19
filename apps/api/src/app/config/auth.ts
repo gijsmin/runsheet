@@ -1,11 +1,10 @@
+import { DEV_DEFAULT_TOKEN_SECRET } from "@runsheet/auth/hashing";
 import {
   type ConfigContext,
   type InferFields,
   optionalNonEmptyString,
   validateProductionSecret,
 } from "@runsheet/config";
-
-const DEV_DEFAULT_TOKEN_SECRET = "dev-only-insecure-secret-change-me-now-32";
 
 export const authFields = {
   TOKEN_SECRET: optionalNonEmptyString,

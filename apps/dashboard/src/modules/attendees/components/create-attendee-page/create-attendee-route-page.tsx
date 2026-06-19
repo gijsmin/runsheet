@@ -17,10 +17,6 @@ import {
   toEventDateOptions,
 } from "@/modules/attendees/lib/assigned-items-display";
 import { getActiveCustomFields } from "@/modules/attendees/lib/attendee-form-model";
-import {
-  getDefaultAttendeeEventDateIds,
-  getEventDateMode,
-} from "@/modules/attendees/lib/event-date-behavior";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
 import {
   ALL_GUESTLISTS_SLUG,
@@ -28,6 +24,10 @@ import {
   ATTENDEES_LIST_TO,
 } from "@/modules/attendees/lib/attendee-routes";
 import { filterAttendeeAssignableItems } from "@/modules/attendees/lib/eligible-items";
+import {
+  getDefaultAttendeeEventDateIds,
+  getEventDateMode,
+} from "@/modules/attendees/lib/event-date-behavior";
 import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";

@@ -1,0 +1,595 @@
+import { randomUUID } from "node:crypto";
+import { toWorkspaceSlugBase } from "@runsheet/validation";
+import { inArray } from "drizzle-orm";
+import {
+  type AssignedItemStatus,
+  assignedItems as assignedItemsTable,
+  attendeeCustomFieldValues as attendeeCustomFieldValuesTable,
+  attendeeDates as attendeeDatesTable,
+  attendees as attendeesTable,
+  type CustomFieldOption,
+  customFields as customFieldsTable,
+  eventDates as eventDatesTable,
+  events as eventsTable,
+  guestlists as guestlistsTable,
+  type ItemQuantityLimitMode,
+  items as itemsTable,
+} from "../../index";
+import { activity } from "./activity";
+import {
+  type AssignmentRow,
+  buildAssignmentRows,
+  type SeedAttendeeInfo,
+  type SeedItemInfo,
+} from "./assignments";
+import {
+  ACTIVE_STATUS_WEIGHTS,
+  ARCHIVED_STATUS_WEIGHTS,
+  attendeeName,
+  DRAFT_STATUS_WEIGHTS,
+  pickDateRefs,
+  pickStatus,
+  type StatusWeights,
+  uniqueEmail,
+} from "./attendees";
+import { backdate } from "./backdate";
+import type {
+  CustomFieldBlueprint,
+  EventBlueprint,
+  ItemBlueprint,
+} from "./blueprint";
+import type { SeedContext } from "./context";
+import { generateCustomFieldValue } from "./custom-values";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const BUCKETS = 8;
+
+const toOptions = (
+  values: readonly string[] | undefined,
+): CustomFieldOption[] | undefined =>
+  values?.map((value, sortOrder) => ({ value, label: value, sortOrder }));
+
+const quantityFor = (
+  limit: ItemBlueprint["limit"],
+): { mode: ItemQuantityLimitMode; total?: number } =>
+  limit.mode === "total"
+    ? { mode: "total", total: limit.total }
+    : { mode: limit.mode };
+
+const bucketTime = (startMs: number, endMs: number, b: number): Date =>
+  new Date(startMs + ((endMs - startMs) * b) / Math.max(1, BUCKETS - 1));
+
+/** Builds one event end-to-end from its blueprint: dates, guestlists + custom
+ * fields, items (with date/guestlist wiring + limits), attendees + custom-field
+ * values, item assignments, and a backdated activity feed. Idempotent: skips an
+ * event whose slug already exists in the workspace. */
+export const seedEvent = async (
+  ctx: SeedContext,
+  bp: EventBlueprint,
+): Promise<void> => {
+  const { db, repos, clock, faker, workspaceId, actor } = ctx;
+  faker.seed(hashRef(bp.ref));
+
+  const slug = toWorkspaceSlugBase(bp.name);
+  const existing = await repos.events.findNonDeletedByWorkspaceAndSlug({
+    workspaceId,
+    slug,
+  });
+  if (existing) return;
+
+  // --- Event ---------------------------------------------------------------
+  const createdAt = clock.set(
+    new Date(Date.now() - bp.createdDaysAgo * DAY_MS),
+  );
+  const event = await repos.events.create({
+    workspaceId,
+    name: bp.name,
+    slug,
+    timezone: bp.timezone,
+    status: bp.status,
+    createdBy: actor.userId,
+    ...(bp.location ? { location: bp.location } : {}),
+  });
+  await backdate(db, eventsTable, [event.id], createdAt);
+  if (bp.status === "archived" && bp.archivedDaysAgo !== undefined) {
+    const archivedAt = new Date(Date.now() - bp.archivedDaysAgo * DAY_MS);
+    await db
+      .update(eventsTable)
+      .set({ archivedAt })
+      .where(inArray(eventsTable.id, [event.id]));
+  }
+  await activity.eventCreated(ctx, { eventId: event.id, name: bp.name });
+
+  // --- Event dates ---------------------------------------------------------
+  clock.advance({ days: 1 });
+  const dateIdByRef = new Map<string, string>();
+  for (const date of bp.dates) {
+    const at = clock.advance({ hours: 1 });
+    const row = await repos.eventDates.create({
+      workspaceId,
+      eventId: event.id,
+      startsAt: date.startsAt,
+      endsAt: date.endsAt,
+      name: date.name,
+      isShowDay: date.isShowDay,
+      createdBy: actor.userId,
+    });
+    dateIdByRef.set(date.ref, row.id);
+    await backdate(db, eventDatesTable, [row.id], at);
+    await activity.eventDateCreated(ctx, {
+      eventId: event.id,
+      eventDateId: row.id,
+      name: date.name,
+      startsAt: date.startsAt,
+      endsAt: date.endsAt,
+      isShowDay: date.isShowDay,
+    });
+  }
+  const allDateIds = [...dateIdByRef.values()];
+  const showDateRefs = bp.dates.filter((d) => d.isShowDay).map((d) => d.ref);
+
+  // --- Guestlists + custom fields -----------------------------------------
+  clock.advance({ days: 1 });
+  const guestlistIdByRef = new Map<string, string>();
+  const fieldsByGuestlistId = new Map<
+    string,
+    Array<{ id: string; bp: CustomFieldBlueprint }>
+  >();
+  let guestlistSort = 0;
+  for (const gl of bp.guestlists) {
+    const at = clock.advance({ hours: 2 });
+    const guestlist = await repos.guestlists.create({
+      workspaceId,
+      eventId: event.id,
+      name: gl.name,
+      slug: toWorkspaceSlugBase(gl.name),
+      codePrefix: gl.codePrefix,
+      sortOrder: guestlistSort++,
+      color: gl.color,
+      createdBy: actor.userId,
+    });
+    guestlistIdByRef.set(gl.ref, guestlist.id);
+    await backdate(db, guestlistsTable, [guestlist.id], at);
+    await activity.guestlistCreated(ctx, {
+      eventId: event.id,
+      guestlistId: guestlist.id,
+      name: gl.name,
+    });
+
+    const fields = [...bp.customFields, ...(gl.extraCustomFields ?? [])];
+    const created: Array<{ id: string; bp: CustomFieldBlueprint }> = [];
+    let fieldSort = 0;
+    for (const field of fields) {
+      const fieldAt = clock.advance({ minutes: 20 });
+      const options = toOptions(field.options);
+      const row = await repos.customFields.create({
+        workspaceId,
+        eventId: event.id,
+        guestlistId: guestlist.id,
+        label: field.label,
+        key: field.key,
+        type: field.type,
+        sortOrder: fieldSort++,
+        createdBy: actor.userId,
+        ...(field.required ? { required: field.required } : {}),
+        ...(field.sticky ? { sticky: field.sticky } : {}),
+        ...(field.portalEditable
+          ? { portalEditable: field.portalEditable }
+          : {}),
+        ...(options ? { options } : {}),
+      });
+      created.push({ id: row.id, bp: field });
+      await backdate(db, customFieldsTable, [row.id], fieldAt);
+      await activity.customFieldCreated(ctx, {
+        eventId: event.id,
+        guestlistId: guestlist.id,
+        customFieldId: row.id,
+        label: field.label,
+      });
+    }
+    fieldsByGuestlistId.set(guestlist.id, created);
+  }
+
+  // --- Items (with date / guestlist wiring + limits) -----------------------
+  clock.advance({ days: 1 });
+  const itemsByName = new Map<string, SeedItemInfo>();
+  for (const item of bp.items) {
+    const at = clock.advance({ hours: 3 });
+    const appliesToMode =
+      item.dates === "none" ? "not_date_specific" : "specific_dates";
+    const quantity = quantityFor(item.limit);
+    const created = await repos.items.create({
+      workspaceId,
+      eventId: event.id,
+      name: item.name,
+      category: item.category,
+      appliesToMode,
+      assignmentScope: item.assignmentScope,
+      quantityLimitMode: quantity.mode,
+      createdBy: actor.userId,
+      ...(quantity.total !== undefined
+        ? { quantityLimit: quantity.total }
+        : {}),
+      ...(item.color ? { color: item.color } : {}),
+      ...(item.icon ? { icon: item.icon } : {}),
+      ...(item.description ? { description: item.description } : {}),
+    });
+    await backdate(db, itemsTable, [created.id], at);
+
+    const dateIds =
+      item.dates === "none"
+        ? []
+        : item.dates === "all"
+          ? allDateIds
+          : item.dates
+              .map((ref) => dateIdByRef.get(ref))
+              .filter((id): id is string => id !== undefined);
+    if (appliesToMode === "specific_dates" && dateIds.length > 0) {
+      await repos.itemDates.replaceForItem({
+        workspaceId,
+        itemId: created.id,
+        eventDateIds: dateIds,
+      });
+      if (item.limit.mode === "per_date") {
+        await repos.itemDateLimits.replaceForItem({
+          workspaceId,
+          itemId: created.id,
+          limits: dateIds.map((eventDateId) => ({
+            eventDateId,
+            limit: item.limit.mode === "per_date" ? item.limit.perDate : 0,
+          })),
+        });
+      }
+    }
+    const guestlistIds = item.guestlistRefs
+      .map((ref) => guestlistIdByRef.get(ref))
+      .filter((id): id is string => id !== undefined);
+    await repos.itemGuestlists.replaceForItem({
+      workspaceId,
+      itemId: created.id,
+      guestlistIds,
+    });
+
+    await activity.itemCreated(ctx, {
+      eventId: event.id,
+      itemId: created.id,
+      name: item.name,
+    });
+
+    itemsByName.set(item.name, {
+      id: created.id,
+      name: item.name,
+      category: item.category,
+      appliesToMode,
+      dateIds,
+      targetGuestlistRefs:
+        item.guestlistRefs.length > 0 ? new Set(item.guestlistRefs) : null,
+      limitMode: quantity.mode,
+    });
+  }
+
+  // --- Attendees + custom-field values -------------------------------------
+  const weights: StatusWeights =
+    bp.status === "archived"
+      ? ARCHIVED_STATUS_WEIGHTS
+      : bp.status === "draft"
+        ? DRAFT_STATUS_WEIGHTS
+        : ACTIVE_STATUS_WEIGHTS;
+  const totalAttendees = bp.guestlists.reduce(
+    (sum, gl) => sum + gl.attendeeCount,
+    0,
+  );
+  // Attendees trickle in after the ~6-day setup and up to "now" — except an
+  // archived event, whose attendees must predate its archival.
+  const setupDays = Math.min(6, Math.max(1, bp.createdDaysAgo - 1));
+  const windowStartMs = Date.now() - (bp.createdDaysAgo - setupDays) * DAY_MS;
+  const windowEndMs =
+    bp.status === "archived" && bp.archivedDaysAgo !== undefined
+      ? Date.now() - (bp.archivedDaysAgo + 1) * DAY_MS
+      : Date.now() - 2 * DAY_MS;
+
+  const usedEmails = new Set<string>();
+  const attendeeInfos: SeedAttendeeInfo[] = [];
+  const valueRows: (typeof attendeeCustomFieldValuesTable.$inferInsert)[] = [];
+  const dateLinkRows: (typeof attendeeDatesTable.$inferInsert)[] = [];
+  const bucketAttendeeIds: string[][] = Array.from(
+    { length: BUCKETS },
+    () => [],
+  );
+  let displayNumber = 1;
+  let globalIndex = 0;
+
+  for (const gl of bp.guestlists) {
+    const guestlistId = guestlistIdByRef.get(gl.ref);
+    if (!guestlistId) continue;
+    const fields = fieldsByGuestlistId.get(guestlistId) ?? [];
+    for (let i = 0; i < gl.attendeeCount; i++) {
+      const bucket =
+        totalAttendees <= 1
+          ? 0
+          : Math.min(
+              BUCKETS - 1,
+              Math.floor((globalIndex / totalAttendees) * BUCKETS),
+            );
+      const at = bucketTime(windowStartMs, windowEndMs, bucket);
+      const name = attendeeName(faker);
+      const email = uniqueEmail(name, globalIndex, usedEmails);
+      const status = pickStatus(faker, weights);
+      const forceAll = globalIndex < 2; // showcase attendees attend everything
+      const dateRefs = pickDateRefs(faker, {
+        allRefs: bp.dates.map((d) => d.ref),
+        showRefs: showDateRefs,
+        role: gl.ref,
+        forceAll,
+      });
+      const dateIds = dateRefs
+        .map((ref) => dateIdByRef.get(ref))
+        .filter((id): id is string => id !== undefined);
+
+      const attendee = await repos.attendees.create({
+        workspaceId,
+        eventId: event.id,
+        guestlistId,
+        displayNumber: displayNumber++,
+        name,
+        email,
+        status,
+        createdBy: actor.userId,
+      });
+      bucketAttendeeIds[bucket]?.push(attendee.id);
+      attendeeInfos.push({
+        id: attendee.id,
+        guestlistRef: gl.ref,
+        status,
+        dateIds,
+      });
+
+      for (const eventDateId of dateIds) {
+        dateLinkRows.push({
+          workspaceId,
+          attendeeId: attendee.id,
+          eventDateId,
+        });
+      }
+      for (const field of fields) {
+        const value = generateCustomFieldValue(faker, field.bp);
+        if (value === undefined) continue;
+        valueRows.push({
+          workspaceId,
+          eventId: event.id,
+          attendeeId: attendee.id,
+          customFieldId: field.id,
+          value,
+          createdBy: actor.userId,
+          createdAt: at,
+          updatedAt: at,
+        });
+      }
+
+      await activity.attendeeCreated(ctx, {
+        eventId: event.id,
+        attendeeId: attendee.id,
+        guestlistId,
+        at,
+      });
+      if (dateIds.length > 0) {
+        await activity.attendeeDatesUpdated(ctx, {
+          eventId: event.id,
+          attendeeId: attendee.id,
+          eventDateIds: dateIds,
+          at: new Date(at.getTime() + 60_000),
+        });
+      }
+      if (
+        status === "declined" ||
+        (status === "approved" && globalIndex % 11 === 0)
+      ) {
+        await activity.attendeeStatusChanged(ctx, {
+          eventId: event.id,
+          attendeeId: attendee.id,
+          fromStatus: "pending",
+          toStatus: status,
+          at: new Date(at.getTime() + 120_000),
+        });
+      }
+      globalIndex++;
+    }
+  }
+
+  // Backdate attendees (per bucket) and bulk-insert dates + custom values.
+  for (let b = 0; b < BUCKETS; b++) {
+    const ids = bucketAttendeeIds[b];
+    if (ids && ids.length > 0) {
+      await backdate(
+        db,
+        attendeesTable,
+        ids,
+        bucketTime(windowStartMs, windowEndMs, b),
+      );
+    }
+  }
+  await insertChunked(db, attendeeDatesTable, dateLinkRows);
+  await insertChunked(db, attendeeCustomFieldValuesTable, valueRows);
+
+  // --- Item assignments ----------------------------------------------------
+  const assignmentRows = buildAssignmentRows(faker, {
+    workspaceId,
+    eventId: event.id,
+    createdBy: actor.userId,
+    attendees: attendeeInfos,
+    itemsByName,
+    guestlistItemNames: new Map(
+      bp.guestlists.map((gl) => [gl.ref, gl.itemNames]),
+    ),
+  });
+  await createAssignmentsBackdated(ctx, assignmentRows, {
+    startMs: windowStartMs + (windowEndMs - windowStartMs) / 2,
+    endMs: windowEndMs,
+  });
+
+  // --- Assigned-item activity showcase (festival only) ---------------------
+  if (bp.ref === "festival") {
+    await seedAssignedItemDemo(ctx, {
+      eventId: event.id,
+      attendee: attendeeInfos[0],
+      backstage: itemsByName.get("Backstage Wristband"),
+    });
+  }
+};
+
+// --- helpers ---------------------------------------------------------------
+
+const hashRef = (ref: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < ref.length; i++) {
+    h ^= ref.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+const CHUNK = 500;
+
+const insertChunked = async (
+  db: SeedContext["db"],
+  // biome-ignore lint/suspicious/noExplicitAny: generic chunked insert over a schema table
+  table: any,
+  rows: readonly unknown[],
+): Promise<void> => {
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const chunk = rows.slice(i, i + CHUNK);
+    if (chunk.length > 0) await db.insert(table).values(chunk);
+  }
+};
+
+const createAssignmentsBackdated = async (
+  ctx: SeedContext,
+  rows: readonly AssignmentRow[],
+  window: { startMs: number; endMs: number },
+): Promise<void> => {
+  if (rows.length === 0) return;
+  const created = await ctx.repos.assignedItems.createMany(rows);
+  const buckets: string[][] = Array.from({ length: BUCKETS }, () => []);
+  created.forEach((row, i) => {
+    const b = Math.min(BUCKETS - 1, Math.floor((i / created.length) * BUCKETS));
+    buckets[b]?.push(row.id);
+  });
+  for (let b = 0; b < BUCKETS; b++) {
+    const ids = buckets[b];
+    if (ids && ids.length > 0) {
+      await backdate(
+        ctx.db,
+        assignedItemsTable,
+        ids,
+        bucketTime(window.startMs, window.endMs, b),
+      );
+    }
+  }
+};
+
+const seedAssignedItemDemo = async (
+  ctx: SeedContext,
+  args: {
+    eventId: string;
+    attendee: SeedAttendeeInfo | undefined;
+    backstage: SeedItemInfo | undefined;
+  },
+): Promise<void> => {
+  const { attendee, backstage, eventId } = args;
+  if (!attendee || !backstage) return;
+  const at = new Date(Date.now() - 3 * DAY_MS);
+  const statuses: AssignedItemStatus[] = [
+    "approved",
+    "pending",
+    "declined",
+    "revoked",
+  ];
+  const rows = await ctx.repos.assignedItems.createMany(
+    statuses.map((status) => ({
+      workspaceId: ctx.workspaceId,
+      eventId,
+      attendeeId: attendee.id,
+      itemId: backstage.id,
+      eventDateId: null,
+      status,
+      createdBy: ctx.actor.userId,
+    })),
+  );
+  await backdate(
+    ctx.db,
+    assignedItemsTable,
+    rows.map((r) => r.id),
+    at,
+  );
+
+  const groupId = randomUUID();
+  for (const row of rows) {
+    await activity.assignedItem(ctx, {
+      eventId,
+      attendeeId: attendee.id,
+      assignedItemId: row.id,
+      itemId: backstage.id,
+      itemName: backstage.name,
+      eventDateId: null,
+      groupId,
+      type: "assigned_item.created",
+      status: row.status,
+      at,
+    });
+  }
+  const verbAt = new Date(at.getTime() + 3_600_000);
+  const byStatus = (s: AssignedItemStatus) => rows.find((r) => r.status === s);
+  const approved = byStatus("approved");
+  if (approved) {
+    await activity.assignedItem(ctx, {
+      eventId,
+      attendeeId: attendee.id,
+      assignedItemId: approved.id,
+      itemId: backstage.id,
+      itemName: backstage.name,
+      eventDateId: null,
+      groupId: randomUUID(),
+      type: "assigned_item.approved",
+      at: verbAt,
+    });
+  }
+  const declined = byStatus("declined");
+  if (declined) {
+    await activity.assignedItem(ctx, {
+      eventId,
+      attendeeId: attendee.id,
+      assignedItemId: declined.id,
+      itemId: backstage.id,
+      itemName: backstage.name,
+      eventDateId: null,
+      groupId: randomUUID(),
+      type: "assigned_item.declined",
+      at: verbAt,
+    });
+  }
+  const revoked = byStatus("revoked");
+  if (revoked) {
+    await activity.assignedItem(ctx, {
+      eventId,
+      attendeeId: attendee.id,
+      assignedItemId: revoked.id,
+      itemId: backstage.id,
+      itemName: backstage.name,
+      eventDateId: null,
+      groupId: randomUUID(),
+      type: "assigned_item.revoked",
+      at: verbAt,
+    });
+    await activity.assignedItem(ctx, {
+      eventId,
+      attendeeId: attendee.id,
+      assignedItemId: revoked.id,
+      itemId: backstage.id,
+      itemName: backstage.name,
+      eventDateId: null,
+      groupId: randomUUID(),
+      type: "assigned_item.restored",
+      at: new Date(verbAt.getTime() + 60_000),
+    });
+  }
+};
