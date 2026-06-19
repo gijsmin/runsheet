@@ -94,10 +94,12 @@ export const CreateAttendeeDraftSummary = ({
             label={t("attendees.create.summaryList")}
             value={guestlistName}
           />
-          <SummaryRow
-            label={t("attendees.create.summaryDates")}
-            value={hasDates ? datesValue : "—"}
-          />
+          {hasDates ? (
+            <SummaryRow
+              label={t("attendees.create.summaryDates")}
+              value={datesValue}
+            />
+          ) : null}
           <SummaryRow
             label={t("attendees.items.sectionTitle")}
             value={itemsValue}

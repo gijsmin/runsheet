@@ -64,6 +64,7 @@ import {
 } from "@/modules/attendees/lib/create-attendee-summary";
 import {
   getEventDateMode,
+  shouldShowAttendeeDateSelector,
   validateAttendeeEventDateSelection,
 } from "@/modules/attendees/lib/event-date-behavior";
 import { stagedQuantitySource } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
@@ -484,7 +485,7 @@ export const CreateAttendeePage = ({
                 <CreateAttendeeDraftSummary
                   eventName={eventName}
                   guestlistName={guestlistName}
-                  hasDates={eventDateOptions.length > 0}
+                  hasDates={shouldShowAttendeeDateSelector(dateMode)}
                   datesValue={`${datesSummary.selected} of ${datesSummary.total}`}
                   itemsValue={itemsValue}
                   relatedCount={relations.length}
