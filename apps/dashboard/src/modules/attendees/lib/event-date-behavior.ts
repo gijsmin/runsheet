@@ -30,8 +30,9 @@ export type EventDateMode =
 export const getEventDateMode = (
   dates: readonly EventDateOption[],
 ): EventDateMode => {
-  if (dates.length === 0) return { type: "none" };
-  if (dates.length === 1) return { type: "single", dateId: dates[0]!.id };
+  const [first] = dates;
+  if (!first) return { type: "none" };
+  if (dates.length === 1) return { type: "single", dateId: first.id };
   return { type: "multi", dateIds: dates.map((date) => date.id) };
 };
 
@@ -116,8 +117,9 @@ export const getDefaultCheckInDateId = (args: {
 }): string | null => {
   const { eventDates, now } = args;
   const timeZone = args.timezone ?? "UTC";
-  if (eventDates.length === 0) return null;
-  if (eventDates.length === 1) return eventDates[0]!.id;
+  const [firstDate] = eventDates;
+  if (!firstDate) return null;
+  if (eventDates.length === 1) return firstDate.id;
 
   // Chronological order is the tie-breaker for "first upcoming" / "first date".
   const ordered = [...eventDates].sort(
@@ -131,18 +133,17 @@ export const getDefaultCheckInDateId = (args: {
 
   // (1) Today — prefer a show day among same-day matches.
   const todays = withDay.filter((entry) => entry.day === today);
-  if (todays.length > 0) {
-    const show = todays.find((entry) => entry.date.isShowDay === true);
-    return (show ?? todays[0]!).date.id;
-  }
+  const todayPick =
+    todays.find((entry) => entry.date.isShowDay === true) ?? todays[0];
+  if (todayPick) return todayPick.date.id;
 
   // (2)/(3) Upcoming (strictly after today) — first show day, else first.
   const upcoming = withDay.filter((entry) => entry.day > today);
-  if (upcoming.length > 0) {
-    const show = upcoming.find((entry) => entry.date.isShowDay === true);
-    return (show ?? upcoming[0]!).date.id;
-  }
+  const upcomingPick =
+    upcoming.find((entry) => entry.date.isShowDay === true) ?? upcoming[0];
+  if (upcomingPick) return upcomingPick.date.id;
 
   // (4) Everything is in the past → the first event date.
-  return ordered[0]!.id;
+  const [firstOrdered] = ordered;
+  return firstOrdered ? firstOrdered.id : null;
 };
