@@ -113,11 +113,13 @@
   --leading-body: 1.55;
   --tracking-display: -0.012em;
 
-  /* Tailwind scale adjustment: 12px -> 13px, while keeping a 16px line box. */
-  --text-xxs: 0.719rem;
+  /* Tailwind scale adjustment: smaller body scale.
+   * text-sm 12.5px, text-xs 11px (keeping a 16px line box), text-xxs 10px. */
+  --text-sm: 0.781rem;
+  --text-xs: 0.688rem;
+  --text-xs--line-height: calc(1 / 0.688);
+  --text-xxs: 0.625rem;
   --text-xxs--line-height: 1.5;
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: calc(1 / 0.8125);
 
   /* Auth-card max widths. */
   --container-auth-md: 440px;

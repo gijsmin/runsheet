@@ -223,14 +223,14 @@ const buildFestival = (now: Date): EventBlueprint => {
       },
       {
         ref: "sat",
-        name: "Show Day — Saturday",
+        name: "Show 1",
         isShowDay: true,
         startsAt: atTime(sat, 12),
         endsAt: atTime(sat, 23, 30),
       },
       {
         ref: "sun",
-        name: "Show Day — Sunday",
+        name: "Show 2",
         isShowDay: true,
         startsAt: atTime(sun, 12),
         endsAt: atTime(sun, 23, 30),
