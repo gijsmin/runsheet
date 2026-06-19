@@ -41,7 +41,7 @@ export const CheckInRemarksSection = ({
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-semibold text-text-2 text-xs uppercase tracking-wide">
+      <h3 className="font-semibold text-[10.5px] text-text-2 uppercase tracking-wide">
         {t("events.checkIn.remarks.title")}
       </h3>
 
@@ -52,7 +52,7 @@ export const CheckInRemarksSection = ({
               key={remark.id}
               className="rounded-lg border border-border-1 bg-background px-3 py-2"
             >
-              <div className="flex items-center gap-1.5 text-xs">
+              <div className="flex items-center gap-1.5 text-[11px]">
                 <span className="font-semibold text-foreground">
                   {remark.author}
                 </span>
@@ -62,7 +62,7 @@ export const CheckInRemarksSection = ({
                 <span className="text-text-4">·</span>
                 <span className="text-text-3">{remark.time}</span>
               </div>
-              <p className="mt-1 text-text-2 text-xs leading-relaxed">
+              <p className="mt-1 text-[12px] text-text-2 leading-relaxed">
                 {remark.body}
               </p>
             </article>
@@ -71,7 +71,7 @@ export const CheckInRemarksSection = ({
       )}
 
       {remarks.length === 0 && !adding && (
-        <p className="text-text-3 text-xs italic">
+        <p className="text-[11.5px] text-text-3 italic">
           {t("events.checkIn.remarks.empty")}
         </p>
       )}
@@ -96,7 +96,7 @@ export const CheckInRemarksSection = ({
               }}
             />
             <div className="flex items-center gap-2">
-              <span className="text-text-3 text-xs">
+              <span className="text-[10.5px] text-text-3">
                 {t("events.checkIn.remarks.hint")}
               </span>
               <span className="flex-1" />

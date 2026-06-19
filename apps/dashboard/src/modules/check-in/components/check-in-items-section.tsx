@@ -40,11 +40,11 @@ export const CheckInItemsSection = ({
   return (
     <section className="flex flex-col gap-2">
       <header className="flex items-center justify-between">
-        <h3 className="font-semibold text-text-2 text-xs uppercase tracking-wide">
+        <h3 className="font-semibold text-[10.5px] text-text-2 uppercase tracking-wide">
           {t("events.checkIn.items.title")}
         </h3>
         {items.rows.length > 0 && (
-          <span className="text-text-3 text-xs tabular-nums">
+          <span className="text-[10px] text-text-3 tabular-nums">
             {done}/{items.rows.length}
           </span>
         )}
@@ -53,7 +53,7 @@ export const CheckInItemsSection = ({
       {items.rows.length === 0 ? (
         <div className="flex flex-col items-center gap-1 rounded-lg border border-border-1 bg-surface-2 px-3 py-6 text-center">
           <PackageIcon className="size-5 text-text-3" />
-          <p className="font-medium text-sm text-text-2">
+          <p className="font-medium text-[12.5px] text-text-2">
             {single
               ? t("events.checkIn.items.empty")
               : t("events.checkIn.items.emptyForDate", {
@@ -105,7 +105,7 @@ export const CheckInItemsSection = ({
       )}
 
       {items.otherDateCount > 0 && (
-        <div className="flex items-center gap-2 text-text-3 text-xs">
+        <div className="flex items-center gap-2 text-[10.5px] text-text-3">
           <span className="h-px flex-1 bg-border-1" />
           {t("events.checkIn.items.otherDates", {
             count: items.otherDateCount,

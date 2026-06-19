@@ -1,3 +1,4 @@
+import { SidebarProvider } from "@runsheet/ui/components/ui/sidebar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import type { CheckInRosterFacets } from "../api/use-check-in-roster";
@@ -139,7 +140,7 @@ const search = (over: Partial<CheckInSearch>): CheckInSearch => ({
   segment: "all",
   showing: "everyone",
   guestlist: null,
-  selected: "r2",
+  selected: "r1",
   ...over,
 });
 
@@ -163,7 +164,7 @@ const meta = {
     ],
     rows: ROWS,
     totalCount: 12,
-    selectedId: "r2",
+    selectedId: "r1",
     hasNextPage: false,
     loadingMore: false,
     onLoadMore: fn(),
@@ -175,9 +176,11 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex h-[44rem] w-[26rem] max-w-full flex-col overflow-hidden rounded-lg border border-border-1 bg-surface-2">
-        <Story />
-      </div>
+      <SidebarProvider>
+        <div className="flex h-[44rem] w-[26rem] max-w-full flex-col overflow-hidden rounded-lg border border-border-1 bg-surface-2">
+          <Story />
+        </div>
+      </SidebarProvider>
     ),
   ],
   parameters: {
@@ -208,9 +211,11 @@ export const Mobile: Story = {
   parameters: { viewport: { defaultViewport: "mobileSm" } },
   decorators: [
     (Story) => (
-      <div className="flex h-[40rem] w-full flex-col overflow-hidden bg-surface-2">
-        <Story />
-      </div>
+      <SidebarProvider>
+        <div className="flex h-[40rem] w-full flex-col overflow-hidden bg-surface-2">
+          <Story />
+        </div>
+      </SidebarProvider>
     ),
   ],
 };

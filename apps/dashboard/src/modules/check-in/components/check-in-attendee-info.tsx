@@ -23,13 +23,13 @@ export const CheckInAttendeeInfo = ({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-text-2 text-xs uppercase tracking-wide">
+        <h3 className="font-semibold text-[10.5px] text-text-2 uppercase tracking-wide">
           {t("events.checkIn.info.title")}
         </h3>
         <button
           type="button"
           onClick={onOpenDetail}
-          className="inline-flex items-center gap-1 font-medium text-brand-soft-fg text-xs hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-[11px] text-brand-soft-fg hover:underline"
         >
           {t("events.checkIn.info.openDetail")}
           <ExternalLinkIcon className="size-3" />
@@ -38,10 +38,10 @@ export const CheckInAttendeeInfo = ({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         {visible.map((field) => (
           <div key={field.label} className="min-w-0">
-            <dt className="text-[11px] text-text-3 uppercase tracking-wide">
+            <dt className="text-[10px] text-text-3 uppercase tracking-wide">
               {field.label}
             </dt>
-            <dd className="truncate text-text-1 text-sm">
+            <dd className="truncate text-[12px] text-text-1">
               {field.value || "—"}
             </dd>
           </div>
@@ -51,7 +51,7 @@ export const CheckInAttendeeInfo = ({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="inline-flex items-center gap-1 self-start font-medium text-brand-soft-fg text-xs"
+          className="inline-flex items-center gap-1 self-start font-medium text-[11.5px] text-brand-soft-fg"
         >
           {expanded
             ? t("events.checkIn.info.showLess")

@@ -64,7 +64,7 @@ export const CheckInFilters = ({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={t("events.checkIn.search.placeholder")}
           aria-label={t("events.checkIn.search.placeholder")}
-          className="pr-9 pl-8"
+          className="pr-9 pl-8 text-[13.5px]"
         />
         <Kbd className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-2.5 hidden sm:flex">
           {t("events.checkIn.search.hint")}
@@ -112,7 +112,7 @@ export const CheckInFilters = ({
         ]}
       />
 
-      <div className="flex items-center gap-2 text-text-3 text-xs">
+      <div className="flex items-center gap-2 text-[11px] text-text-3">
         <span className="shrink-0 font-medium text-text-2 tabular-nums">
           {totalCount}
         </span>
@@ -136,7 +136,7 @@ export const CheckInFilters = ({
             >
               <SelectTrigger
                 size="sm"
-                className="h-7"
+                className="h-7 text-[11px]"
                 aria-label={t("events.checkIn.showing.label")}
               >
                 <SelectValue>
@@ -213,8 +213,8 @@ export const CheckInFilters = ({
 };
 
 const Seg = ({ label, count }: { label: string; count: number }) => (
-  <span className="flex items-center gap-1.5">
+  <span className="flex items-center gap-1.5 text-[11.5px]">
     {label}
-    <span className="text-text-3 tabular-nums">{count}</span>
+    <span className="text-[10px] text-text-3 tabular-nums">{count}</span>
   </span>
 );

@@ -49,14 +49,14 @@ export const CheckInItemRow = ({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium text-foreground text-sm">
+          <span className="truncate font-medium text-foreground text-[12.5px]">
             {row.assigned > 1 ? `${row.assigned}× ` : ""}
             {row.name}
           </span>
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
           {!single && (
-            <span className="text-text-3">
+            <span className="text-[10px] text-text-3">
               {row.scope === "active-date"
                 ? t("events.checkIn.items.scopeActiveDate", {
                     date: activeDateLabel,
@@ -65,12 +65,12 @@ export const CheckInItemRow = ({
             </span>
           )}
           {fullyIssued && (
-            <span className="font-semibold text-status-green-fg">
+            <span className="font-semibold text-[10.5px] text-status-green-fg">
               {t("events.checkIn.items.issued")}
             </span>
           )}
           {partlyIssued && (
-            <span className="font-semibold text-status-orange-fg">
+            <span className="font-semibold text-[10.5px] text-status-orange-fg">
               {t("events.checkIn.items.issuedOf", {
                 issued: row.issued,
                 assigned: row.assigned,
@@ -78,7 +78,7 @@ export const CheckInItemRow = ({
             </span>
           )}
           {lockedOnly && (
-            <span className="font-semibold text-status-orange-fg">
+            <span className="font-semibold text-[10.5px] text-status-orange-fg">
               {t("events.checkIn.items.pending")}
             </span>
           )}
@@ -86,7 +86,7 @@ export const CheckInItemRow = ({
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {lockedOnly ? (
-          <span className="rounded-md bg-surface-3 px-2 py-1 font-medium text-text-3 text-xs">
+          <span className="rounded-md bg-surface-3 px-2 py-1 font-medium text-[10.5px] text-text-3">
             {t("events.checkIn.items.locked")}
           </span>
         ) : fullyIssued ? (

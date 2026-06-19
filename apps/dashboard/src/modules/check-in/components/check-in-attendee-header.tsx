@@ -40,7 +40,7 @@ export const CheckInAttendeeHeader = ({
   return (
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
-        <h2 className="truncate font-semibold text-foreground text-lg">
+        <h2 className="truncate font-semibold text-[16px] text-foreground xl:text-[18px]">
           {name}
         </h2>
         <div className="mt-1.5 flex items-center gap-2">
@@ -113,7 +113,7 @@ const SummaryLine = ({
     );
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-text-3 text-xs">
+    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-text-3">
       <span className={cn("font-semibold", state.tone)}>{state.label}</span>
       <span className="text-text-4">·</span>
       <span>{parts.join(" · ")}</span>

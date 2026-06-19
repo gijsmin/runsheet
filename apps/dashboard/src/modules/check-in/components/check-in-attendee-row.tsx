@@ -37,14 +37,14 @@ export const CheckInAttendeeRow = ({
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-semibold text-foreground text-sm">
+          <span className="truncate font-semibold text-foreground text-[12.5px]">
             {row.name}
           </span>
-          <span className="shrink-0 rounded bg-surface-3 px-1.5 py-px font-medium font-mono text-[11px] text-text-2">
+          <span className="shrink-0 rounded bg-surface-3 px-1.5 py-px font-medium font-mono text-[10px] text-text-2">
             {row.displayId}
           </span>
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-text-3 text-xs">
+        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3">
           <span
             aria-hidden
             className="size-1.5 shrink-0 rounded-full"
@@ -54,7 +54,7 @@ export const CheckInAttendeeRow = ({
           <span className="text-text-4">·</span>
           <span>{statusLabel(t, row.status)}</span>
           {row.remarkCount > 0 && (
-            <span className="flex items-center gap-0.5 text-text-3">
+            <span className="flex items-center gap-0.5 text-[10px] text-text-3">
               <MessageSquareIcon className="size-3" />
               {row.remarkCount}
             </span>
@@ -72,7 +72,7 @@ export const CheckInAttendeeRow = ({
         {row.attendingActiveDate &&
           row.status !== "DECLINED" &&
           row.items.assigned > 0 && (
-            <span className="text-text-3 text-xs tabular-nums">
+            <span className="text-[11px] text-text-3 tabular-nums">
               {t("events.checkIn.row.items", {
                 issued: row.items.issued,
                 assigned: row.items.assigned,
@@ -93,21 +93,21 @@ const CheckInStateLabel = ({
   const t = useTranslation();
   if (!single && !row.attendingActiveDate) {
     return (
-      <span className="text-text-4 text-xs italic">
+      <span className="text-[10.5px] text-text-4 italic">
         {t("events.checkIn.row.notAttending", { date: activeDateLabel })}
       </span>
     );
   }
   if (row.status === "DECLINED") {
     return (
-      <span className="font-semibold text-status-red-fg text-xs">
+      <span className="font-semibold text-[10.5px] text-status-red-fg">
         {t("events.checkIn.row.declined")}
       </span>
     );
   }
   if (row.checkedIn) {
     return (
-      <span className="flex items-center gap-1 font-semibold text-brand-soft-fg text-xs">
+      <span className="flex items-center gap-1 font-semibold text-[11px] text-brand-soft-fg">
         <span className="size-1.5 rounded-full bg-brand" />
         {t("events.checkIn.row.checkedInAt", {
           time: formatClock(row.checkedInAt, timezone),
@@ -117,13 +117,13 @@ const CheckInStateLabel = ({
   }
   if (row.status === "PENDING") {
     return (
-      <span className="font-semibold text-status-orange-fg text-xs">
+      <span className="font-semibold text-[10.5px] text-status-orange-fg">
         {t("events.checkIn.row.pending")}
       </span>
     );
   }
   return (
-    <span className="text-text-3 text-xs">
+    <span className="text-[11px] text-text-3">
       {t("events.checkIn.row.notCheckedIn")}
     </span>
   );
