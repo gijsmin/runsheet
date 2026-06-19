@@ -664,8 +664,8 @@ export const events = {
       empty: "Nothing yet today.",
       checkedIn: "{name} checked in",
       undone: "{name} check-in undone",
-      issued: "{name} · issued {item}",
-      undoIssue: "{name} · {item} undone",
+      issued: "{name} · item issued",
+      undoIssue: "{name} · item returned",
       remark: "{name} · remark added",
     },
     empty: {

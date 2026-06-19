@@ -1,0 +1,131 @@
+import { useTranslation } from "@runsheet/i18n";
+import type { Ref } from "react";
+import type { CheckInRosterFacets } from "../api/use-check-in-roster";
+import type { CheckInActivityEntry } from "../api/use-check-in-session-activity";
+import type { CheckInSearch } from "../lib/check-in-search";
+import type { CheckInRowView } from "../lib/types";
+import { CheckInAttendeeList } from "./check-in-attendee-list";
+import {
+  type CheckInDateOption,
+  CheckInDateSelector,
+} from "./check-in-date-selector";
+import { CheckInFilters } from "./check-in-filters";
+import { CheckInProgress } from "./check-in-progress";
+import { CheckInRecentActivity } from "./check-in-recent-activity";
+
+type Props = {
+  single: boolean;
+  dates: CheckInDateOption[];
+  activeDateId: string | null;
+  activeDateLabel: string;
+  timezone: string;
+  search: CheckInSearch;
+  onPatch: (patch: Partial<CheckInSearch>) => void;
+  facets: CheckInRosterFacets;
+  guestlists: { id: string; name: string }[];
+  rows: CheckInRowView[];
+  selectedId: string | null;
+  hasNextPage: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  fetching: boolean;
+  activity: CheckInActivityEntry[];
+  recentOpen: boolean;
+  onToggleRecent: () => void;
+  searchRef: Ref<HTMLInputElement>;
+};
+
+/** Left-pane queue: date selector, filters, progress, the list, recent activity. */
+export const CheckInQueue = ({
+  single,
+  dates,
+  activeDateId,
+  activeDateLabel,
+  timezone,
+  search,
+  onPatch,
+  facets,
+  guestlists,
+  rows,
+  selectedId,
+  hasNextPage,
+  loadingMore,
+  onLoadMore,
+  fetching,
+  activity,
+  recentOpen,
+  onToggleRecent,
+  searchRef,
+}: Props) => {
+  const t = useTranslation();
+  return (
+    <div className="flex h-full flex-col bg-surface-2">
+      <div className="flex flex-col gap-3 border-border-1 border-b p-3">
+        {!single && activeDateId && (
+          <CheckInDateSelector
+            dates={dates}
+            activeDateId={activeDateId}
+            timezone={timezone}
+            onSelect={(date) => onPatch({ date })}
+          />
+        )}
+        <CheckInProgress
+          checkedIn={facets.checkedIn}
+          total={facets.total}
+          issues={facets.issues}
+        />
+        <CheckInFilters
+          q={search.q}
+          onSearchChange={(q) => onPatch({ q })}
+          segment={search.segment}
+          onSegmentChange={(segment) => onPatch({ segment })}
+          counts={{
+            all: facets.total,
+            notIn: facets.notCheckedIn,
+            checkedIn: facets.checkedIn,
+            issues: facets.issues,
+          }}
+          single={single}
+          showing={search.showing}
+          onShowingChange={(showing) => onPatch({ showing })}
+          showingCounts={{
+            everyone: facets.total,
+            attending: facets.attending,
+            notAttending: facets.notAttending,
+          }}
+          activeDateLabel={activeDateLabel}
+          guestlists={guestlists}
+          guestlistId={search.guestlist}
+          onGuestlistChange={(guestlist) => onPatch({ guestlist })}
+          searchRef={searchRef}
+        />
+      </div>
+
+      <div className="flex items-center justify-between px-4 py-2 text-text-3 text-xs">
+        <span className="font-medium text-text-2">
+          {t("events.checkIn.queue.count", { count: rows.length })}
+        </span>
+      </div>
+
+      <CheckInAttendeeList
+        rows={rows}
+        selectedId={selectedId}
+        single={single}
+        timezone={timezone}
+        activeDateLabel={activeDateLabel}
+        onSelect={(id) => onPatch({ selected: id })}
+        hasNextPage={hasNextPage}
+        loadingMore={loadingMore}
+        onLoadMore={onLoadMore}
+        fetching={fetching}
+      />
+
+      <CheckInRecentActivity
+        entries={activity}
+        open={recentOpen}
+        onToggle={onToggleRecent}
+        timezone={timezone}
+      />
+    </div>
+  );
+};

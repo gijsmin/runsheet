@@ -1,6 +1,7 @@
 import type { TranslationKey } from "@runsheet/i18n";
 import {
   canManageEventSettings,
+  canViewCheckIn,
   canViewEventActivity,
   canViewGuestlists,
   canViewItems,
@@ -61,13 +62,16 @@ const item = (
 export const buildEventNavGroups = (
   permissionKeys: readonly string[],
 ): EventNavGroup[] => {
-  const operations: EventNavEntry[] = [
-    item(
-      "check-in",
-      "events.shell.nav.checkIn",
-      "/$workspaceSlug/events/$eventSlug/check-in",
-    ),
-  ];
+  const operations: EventNavEntry[] = [];
+  if (canViewCheckIn(permissionKeys)) {
+    operations.push(
+      item(
+        "check-in",
+        "events.shell.nav.checkIn",
+        "/$workspaceSlug/events/$eventSlug/check-in",
+      ),
+    );
+  }
   if (canViewEventActivity(permissionKeys)) {
     operations.push(
       item(

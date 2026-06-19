@@ -47,6 +47,8 @@ const ITEM_ASSIGN = "item.assign";
 const ITEM_APPROVE = "item.approve";
 const ITEM_ISSUE = "item.issue";
 const CHECKIN_VIEW = "checkin.view";
+const CHECKIN_PERFORM = "checkin.perform";
+const CHECKIN_UNDO = "checkin.undo";
 const ACTIVITY_VIEW = "activity.view";
 const WORKSPACE_BILLING_VIEW = "workspace.billing.view";
 const WORKSPACE_BILLING_MANAGE = "workspace.billing.manage";
@@ -242,6 +244,14 @@ export const canIssueItems = (permissionKeys: readonly string[]): boolean =>
  */
 export const canViewCheckIn = (permissionKeys: readonly string[]): boolean =>
   permissionKeys.includes(CHECKIN_VIEW);
+
+/** `checkin.perform` — gates performing a check-in (0035). */
+export const canPerformCheckIn = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(CHECKIN_PERFORM);
+
+/** `checkin.undo` — gates undoing an active check-in (0035). */
+export const canUndoCheckIn = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(CHECKIN_UNDO);
 
 export const canViewWorkspaceRoles = (
   permissionKeys: readonly string[],

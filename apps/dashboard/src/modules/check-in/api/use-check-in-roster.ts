@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useClient } from "urql";
 import { CheckInRosterQuery } from "@/graphql/queries/check-in-roster";
 import type { ResultOf, VariablesOf } from "@/lib/graphql";
@@ -58,16 +58,12 @@ export const useCheckInRoster = ({
   endCursorRef.current = endCursor;
 
   const enabled = Boolean(eventId) && !pause;
-  const requestKey = useMemo(
-    () => JSON.stringify({ eventId, pageSize, filter }),
-    [eventId, filter, pageSize],
-  );
-
   const run = useCallback(
     async (mode: "initial" | "more") => {
       if (!enabled || !eventId) return;
       if (mode === "more" && !endCursorRef.current) return;
-      const requestId = (requestIdRef.current += 1);
+      requestIdRef.current += 1;
+      const requestId = requestIdRef.current;
       mode === "more" ? setLoadingMore(true) : setFetching(true);
       setError(null);
       try {
@@ -116,9 +112,9 @@ export const useCheckInRoster = ({
       return;
     }
     void run("initial");
-    // requestKey captures eventId/filter/pageSize; run is stable for those.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by requestKey
-  }, [enabled, requestKey]);
+    // `run` is memoized on eventId/filter/pageSize, so it re-fetches page one
+    // whenever the event or filters change.
+  }, [enabled, run]);
 
   return {
     edges,

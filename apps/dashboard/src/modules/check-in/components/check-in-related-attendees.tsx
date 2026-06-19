@@ -1,0 +1,98 @@
+import { useTranslation } from "@runsheet/i18n";
+import { cn } from "@runsheet/ui/lib/utils";
+import { ChevronRightIcon } from "lucide-react";
+import { formatClock } from "../lib/check-in-format";
+
+export type CheckInRelatedView = {
+  id: string;
+  name: string;
+  guestlistName: string;
+  displayId: string;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+  attendingActiveDate: boolean;
+};
+
+type Props = {
+  related: CheckInRelatedView[];
+  single: boolean;
+  timezone: string;
+  onSelect: (attendeeId: string) => void;
+};
+
+/** Related attendees — clicking a row selects that attendee in the check-in page. */
+export const CheckInRelatedAttendees = ({
+  related,
+  single,
+  timezone,
+  onSelect,
+}: Props) => {
+  const t = useTranslation();
+  if (related.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-2 font-semibold text-text-2 text-xs uppercase tracking-wide">
+        {t("events.checkIn.related.title")}
+        <span className="rounded bg-surface-3 px-1.5 font-normal text-text-3">
+          {related.length}
+        </span>
+      </h3>
+      <div className="flex flex-col gap-1.5">
+        {related.map((person) => (
+          <button
+            key={person.id}
+            type="button"
+            onClick={() => onSelect(person.id)}
+            className="flex items-center gap-3 rounded-lg border border-border-1 bg-background px-3 py-2 text-left transition-colors hover:border-brand hover:bg-brand-soft"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium text-foreground text-sm">
+                {person.name}
+              </span>
+              <span className="block truncate text-text-3 text-xs">
+                {person.guestlistName} · {person.displayId}
+              </span>
+            </span>
+            <RelatedState person={person} single={single} timezone={timezone} />
+            <ChevronRightIcon className="size-4 shrink-0 text-text-3" />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const RelatedState = ({
+  person,
+  single,
+  timezone,
+}: {
+  person: CheckInRelatedView;
+  single: boolean;
+  timezone: string;
+}) => {
+  const t = useTranslation();
+  if (!single && !person.attendingActiveDate) {
+    return (
+      <span className="text-text-4 text-xs italic">
+        {t("events.checkIn.related.off")}
+      </span>
+    );
+  }
+  if (person.checkedIn) {
+    return (
+      <span className="flex items-center gap-1 font-semibold text-brand-soft-fg text-xs">
+        <span className="size-1.5 rounded-full bg-brand" />
+        {t("events.checkIn.row.checkedInAt", {
+          time: formatClock(person.checkedInAt, timezone),
+        })}
+      </span>
+    );
+  }
+  return (
+    <span className={cn("text-text-3 text-xs")}>
+      {t("events.checkIn.related.notIn")}
+    </span>
+  );
+};
