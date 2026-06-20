@@ -25,10 +25,7 @@ type Props = {
   search: CheckInSearch;
   onPatch: (patch: Partial<CheckInSearch>) => void;
   facets: CheckInRosterFacets;
-  guestlists: { id: string; name: string }[];
   rows: CheckInRowView[];
-  /** Fully-filtered match count (server) — the queue headline; not loaded rows. */
-  totalCount: number;
   selectedId: string | null;
   hasNextPage: boolean;
   loadingMore: boolean;
@@ -51,9 +48,7 @@ export const CheckInQueue = ({
   search,
   onPatch,
   facets,
-  guestlists,
   rows,
-  totalCount,
   selectedId,
   hasNextPage,
   loadingMore,
@@ -76,7 +71,7 @@ export const CheckInQueue = ({
         ]}
       />
 
-      <div className="flex flex-col gap-3 border-border-1 border-b p-3">
+      <div className="flex shrink-0 flex-col gap-3 border-border-1 border-b p-3">
         {!single && activeDateId && (
           <CheckInDateSelector
             dates={dates}
@@ -93,27 +88,6 @@ export const CheckInQueue = ({
         <CheckInFilters
           q={search.q}
           onSearchChange={(q) => onPatch({ q })}
-          segment={search.segment}
-          onSegmentChange={(segment) => onPatch({ segment })}
-          counts={{
-            all: facets.total,
-            notIn: facets.notCheckedIn,
-            checkedIn: facets.checkedIn,
-            issues: facets.issues,
-          }}
-          single={single}
-          showing={search.showing}
-          onShowingChange={(showing) => onPatch({ showing })}
-          showingCounts={{
-            everyone: facets.total,
-            attending: facets.attending,
-            notAttending: facets.notAttending,
-          }}
-          activeDateLabel={activeDateLabel}
-          totalCount={totalCount}
-          guestlists={guestlists}
-          guestlistId={search.guestlist}
-          onGuestlistChange={(guestlist) => onPatch({ guestlist })}
           searchRef={searchRef}
         />
       </div>

@@ -38,7 +38,6 @@ import { toCheckInRow } from "../lib/check-in-row-model";
 import {
   type CheckInSearch,
   segmentToCheckInState,
-  showingToDateScope,
 } from "../lib/check-in-search";
 import { deriveCheckInState } from "../lib/check-in-status";
 import {
@@ -137,21 +136,10 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
     const checkInState = segmentToCheckInState(search.segment);
     return {
       ...(debouncedQ ? { search: debouncedQ } : {}),
-      ...(search.guestlist ? { guestlistId: search.guestlist } : {}),
       ...(activeDateId ? { eventDateId: activeDateId } : {}),
       ...(checkInState ? { checkInState } : {}),
-      ...(!single && search.showing !== "everyone"
-        ? { dateScope: showingToDateScope(search.showing) }
-        : {}),
     };
-  }, [
-    debouncedQ,
-    search.guestlist,
-    search.segment,
-    search.showing,
-    activeDateId,
-    single,
-  ]);
+  }, [debouncedQ, search.segment, activeDateId]);
 
   const roster = useCheckInRoster({
     eventId: event.id,
@@ -167,11 +155,6 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
     () => new Map(rows.map((row) => [row.id, row])),
     [rows],
   );
-  const guestlists = useMemo(
-    () => uniqueGuestlists(roster.edges),
-    [roster.edges],
-  );
-
   // ── Selection + detail ──
   const selectedId = search.selected;
   const detail = useAttendeeDetail({
@@ -470,9 +453,7 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
           search={search}
           onPatch={patch}
           facets={roster.facets}
-          guestlists={guestlists}
           rows={rows}
-          totalCount={roster.totalCount}
           selectedId={selectedId}
           hasNextPage={roster.hasNextPage}
           loadingMore={roster.loadingMore}
@@ -496,18 +477,6 @@ const useDebouncedValue = <T,>(value: T, delayMs: number): T => {
     return () => clearTimeout(handle);
   }, [value, delayMs]);
   return debounced;
-};
-
-const uniqueGuestlists = (
-  edges: { node: { guestlist: { id: string; name: string } } }[],
-): { id: string; name: string }[] => {
-  const seen = new Map<string, string>();
-  for (const edge of edges) {
-    if (!seen.has(edge.node.guestlist.id)) {
-      seen.set(edge.node.guestlist.id, edge.node.guestlist.name);
-    }
-  }
-  return [...seen].map(([id, name]) => ({ id, name }));
 };
 
 const authorName = (

@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
 import { eventDateLabel, formatDateShort } from "../lib/check-in-format";
+import { CheckInSegmentedTabs } from "./check-in-segmented-tabs";
 
 export type CheckInDateOption = {
   id: string;
@@ -25,28 +26,14 @@ export const CheckInDateSelector = ({
 }: Props) => {
   const t = useTranslation();
   return (
-    <div
-      role="tablist"
-      aria-label={t("events.checkIn.dateSelector.label")}
-      className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg border border-border-1 bg-surface-3 p-1"
-    >
-      {dates.map((date) => {
-        const active = date.id === activeDateId;
-        return (
-          <button
-            key={date.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onSelect(date.id)}
-            className={cn(
-              "flex flex-col items-center gap-0.5 rounded-md px-2 py-1.5 transition-colors",
-              active
-                ? "bg-background shadow-sm ring-1 ring-brand/40 ring-inset"
-                : "text-text-3 hover:text-text-1",
-              !date.isShowDay && !active && "text-text-3",
-            )}
-          >
+    <CheckInSegmentedTabs
+      ariaLabel={t("events.checkIn.dateSelector.label")}
+      value={activeDateId ?? ""}
+      onValueChange={onSelect}
+      tabs={dates.map((date) => ({
+        value: date.id,
+        render: (active) => (
+          <span className="flex flex-col items-center gap-0.5">
             <span
               className={cn(
                 "text-[9.5px] uppercase tracking-wide",
@@ -66,9 +53,9 @@ export const CheckInDateSelector = ({
             >
               {formatDateShort(date.startsAt, timezone)}
             </span>
-          </button>
-        );
-      })}
-    </div>
+          </span>
+        ),
+      }))}
+    />
   );
 };

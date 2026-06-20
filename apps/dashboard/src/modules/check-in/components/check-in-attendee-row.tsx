@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { StatusBadge } from "@runsheet/ui/components/data-display/status-badge";
 import { cn } from "@runsheet/ui/lib/utils";
 import { MessageSquareIcon } from "lucide-react";
 import { formatClock } from "../lib/check-in-format";
@@ -51,8 +52,6 @@ export const CheckInAttendeeRow = ({
             style={{ backgroundColor: row.guestlistColor ?? "var(--brand)" }}
           />
           <span className="truncate">{row.guestlistName}</span>
-          <span className="text-text-4">·</span>
-          <span>{statusLabel(t, row.status)}</span>
           {row.remarkCount > 0 && (
             <span className="flex items-center gap-0.5 text-[10px] text-text-3">
               <MessageSquareIcon className="size-3" />
@@ -72,11 +71,24 @@ export const CheckInAttendeeRow = ({
         {row.attendingActiveDate &&
           row.status !== "DECLINED" &&
           row.items.assigned > 0 && (
-            <span className="text-[11px] text-text-3 tabular-nums">
-              {t("events.checkIn.row.items", {
-                issued: row.items.issued,
-                assigned: row.items.assigned,
-              })}
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="h-1 w-7 overflow-hidden rounded-full bg-surface-3"
+              >
+                <span
+                  className="block h-full rounded-full bg-brand"
+                  style={{
+                    width: `${Math.round((row.items.issued / row.items.assigned) * 100)}%`,
+                  }}
+                />
+              </span>
+              <span className="text-[11px] text-text-3 tabular-nums">
+                {t("events.checkIn.row.items", {
+                  issued: row.items.issued,
+                  assigned: row.items.assigned,
+                })}
+              </span>
             </span>
           )}
       </div>
@@ -117,9 +129,12 @@ const CheckInStateLabel = ({
   }
   if (row.status === "PENDING") {
     return (
-      <span className="font-semibold text-[10.5px] text-status-orange-fg">
-        {t("events.checkIn.row.pending")}
-      </span>
+      <StatusBadge
+        label={t("events.checkIn.row.pending")}
+        tone="warning"
+        variant="soft"
+        dot={false}
+      />
     );
   }
   return (
@@ -127,18 +142,4 @@ const CheckInStateLabel = ({
       {t("events.checkIn.row.notCheckedIn")}
     </span>
   );
-};
-
-const statusLabel = (
-  t: ReturnType<typeof useTranslation>,
-  status: CheckInRowView["status"],
-): string => {
-  switch (status) {
-    case "APPROVED":
-      return t("events.checkIn.row.approved");
-    case "PENDING":
-      return t("events.checkIn.row.pending");
-    case "DECLINED":
-      return t("events.checkIn.row.declined");
-  }
 };

@@ -157,13 +157,7 @@ const meta = {
     search: search({}),
     onPatch: fn(),
     facets: FACETS,
-    guestlists: [
-      { id: "g1", name: "Crew" },
-      { id: "g2", name: "Artists" },
-      { id: "g3", name: "Guests" },
-    ],
     rows: ROWS,
-    totalCount: 12,
     selectedId: "r1",
     hasNextPage: false,
     loadingMore: false,

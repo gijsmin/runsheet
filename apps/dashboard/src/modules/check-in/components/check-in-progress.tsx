@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { Progress } from "@runsheet/ui/components/ui/progress";
 
 type Props = {
   checkedIn: number;
@@ -9,7 +10,6 @@ type Props = {
 /** One-line check-in progress with a thin meter, above the queue. */
 export const CheckInProgress = ({ checkedIn, total, issues }: Props) => {
   const t = useTranslation();
-  const pct = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center text-[11.5px]">
@@ -23,12 +23,16 @@ export const CheckInProgress = ({ checkedIn, total, issues }: Props) => {
           </span>
         )}
       </div>
-      <div className="h-1 overflow-hidden rounded-full bg-surface-3">
-        <div
-          className="h-full rounded-full bg-brand"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <Progress
+        value={checkedIn}
+        max={total > 0 ? total : 1}
+        aria-label={t("events.checkIn.progress.checkedIn", {
+          checkedIn,
+          total,
+        })}
+        trackClassName="h-1 bg-surface-3"
+        indicatorClassName="bg-brand"
+      />
     </div>
   );
 };

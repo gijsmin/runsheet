@@ -61,7 +61,12 @@ export const CheckInActionBar = ({
 
   if (action.kind === "disabled") {
     return (
-      <Button className="w-full" size="lg" variant="secondary" disabled>
+      <Button
+        className="w-full text-[13px]"
+        size="default"
+        variant="secondary"
+        disabled
+      >
         {action.reason === "needs-approval"
           ? t("events.checkIn.action.needsApproval")
           : t("events.checkIn.summary.declined")}
@@ -98,8 +103,8 @@ export const CheckInActionBar = ({
 
   return (
     <Button
-      className="w-full"
-      size="lg"
+      className="w-full text-[13px]"
+      size="default"
       onClick={onCheckIn}
       disabled={busy || !canPerform}
     >
