@@ -107,11 +107,18 @@ enum AssignedItemStatus {
 
 type Attendee {
   """
-  Active (not-undone) check-in for this attendee, or null. Requires checkin.view;
-  resolves null for viewers without it.
+  Latest active (not-undone) check-in for this attendee, or null. Requires
+  checkin.view; resolves null for viewers without it.
   """
   activeCheckIn: CheckIn
   assignedItems: [AssignedItem!]!
+
+  """
+  All active (not-undone) check-ins — one per checked-in event date. Requires
+  checkin.view; resolves empty for viewers without it. Drives the per-date
+  check-in state on the live check-in surface.
+  """
+  checkIns: [CheckIn!]!
   createdAt: DateTime!
   customFieldValues: [AttendeeCustomFieldValue!]!
 
@@ -1021,7 +1028,12 @@ type Mutation {
   setWorkspaceLogo(fileId: ID, workspaceId: ID!): Workspace!
   startWorkspaceCheckout(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): CheckoutSessionPayload!
   transferWorkspaceOwnership(demoteCallerToRoleId: ID!, targetMembershipId: ID!, workspaceId: ID!): TransferWorkspaceOwnershipPayload!
-  undoAttendeeCheckIn(attendeeId: ID!): Attendee!
+
+  """
+  Undoes the attendee's active check-in for the given event date (omit for the
+  date-less check-in). Other dates' check-ins are untouched.
+  """
+  undoAttendeeCheckIn(attendeeId: ID!, eventDateId: ID): Attendee!
   undoIssueAssignedItem(assignedItemId: ID!): Attendee!
   undoIssueAssignedItems(assignedItemIds: [ID!]!): Attendee!
   updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!

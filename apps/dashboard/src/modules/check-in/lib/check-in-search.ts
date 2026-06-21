@@ -1,8 +1,9 @@
 /**
  * URL-backed state for the check-in surface, plus the pure mapping from those
  * UI segments to the server `CheckInRosterFilter` enums. The route owns the
- * stable list state (active date, search, segment, showing, guestlist, selected
- * attendee); transient UI (composer open, stepper value) stays in local state.
+ * stable list state (active date, search, segment, showing, guestlist); the
+ * selected attendee is carried by the `{-$attendeeId}` path param (its display
+ * id), and transient UI (composer open, stepper value) stays in local state.
  */
 
 /** Status strip on the queue. Maps to the server `checkInState` filter. */
@@ -19,8 +20,6 @@ export type CheckInSearch = {
   showing: CheckInShowing;
   /** Guestlist id filter, or null for all. */
   guestlist: string | null;
-  /** Selected attendee id, or null. */
-  selected: string | null;
 };
 
 export const DEFAULT_CHECK_IN_SEARCH: CheckInSearch = {
@@ -29,7 +28,6 @@ export const DEFAULT_CHECK_IN_SEARCH: CheckInSearch = {
   segment: "all",
   showing: "everyone",
   guestlist: null,
-  selected: null,
 };
 
 const SEGMENT_VALUES: readonly CheckInSegment[] = [
@@ -53,7 +51,6 @@ export const parseCheckInSearch = (
   segment: readEnum(search.segment, SEGMENT_VALUES) ?? "all",
   showing: readEnum(search.showing, SHOWING_VALUES) ?? "everyone",
   guestlist: readString(search.guestlist) ?? DEFAULT_CHECK_IN_SEARCH.guestlist,
-  selected: readString(search.selected) ?? DEFAULT_CHECK_IN_SEARCH.selected,
 });
 
 /** Maps the queue segment to the server check-in-state filter (null = no filter). */

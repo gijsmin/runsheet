@@ -18,13 +18,15 @@ export type SeedItemInfo = {
   limitMode: "unlimited" | "total" | "per_date";
 };
 
-/** Resolved attendee facts the assignment logic needs. */
+/** Resolved attendee facts the assignment + relation logic needs. */
 export type SeedAttendeeInfo = {
   id: string;
   guestlistRef: string;
   status: AttendeeStatus;
   /** Event-date ids the attendee attends. */
   dateIds: readonly string[];
+  /** Backdated creation instant (used to time related-attendee links). */
+  createdAt: Date;
 };
 
 export type AssignmentRow = {

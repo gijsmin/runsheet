@@ -137,11 +137,17 @@ export type AssignedItemStatus =
 export type Attendee = {
   __typename?: 'Attendee';
   /**
-   * Active (not-undone) check-in for this attendee, or null. Requires checkin.view;
-   * resolves null for viewers without it.
+   * Latest active (not-undone) check-in for this attendee, or null. Requires
+   * checkin.view; resolves null for viewers without it.
    */
   activeCheckIn?: Maybe<CheckIn>;
   assignedItems: Array<AssignedItem>;
+  /**
+   * All active (not-undone) check-ins — one per checked-in event date. Requires
+   * checkin.view; resolves empty for viewers without it. Drives the per-date
+   * check-in state on the live check-in surface.
+   */
+  checkIns: Array<CheckIn>;
   createdAt: Scalars['DateTime']['output'];
   customFieldValues: Array<AttendeeCustomFieldValue>;
   /**
@@ -1063,6 +1069,10 @@ export type Mutation = {
   setWorkspaceLogo: Workspace;
   startWorkspaceCheckout: CheckoutSessionPayload;
   transferWorkspaceOwnership: TransferWorkspaceOwnershipPayload;
+  /**
+   * Undoes the attendee's active check-in for the given event date (omit for the
+   * date-less check-in). Other dates' check-ins are untouched.
+   */
   undoAttendeeCheckIn: Attendee;
   undoIssueAssignedItem: Attendee;
   undoIssueAssignedItems: Attendee;
@@ -1517,6 +1527,7 @@ export type MutationTransferWorkspaceOwnershipArgs = {
 
 export type MutationUndoAttendeeCheckInArgs = {
   attendeeId: Scalars['ID']['input'];
+  eventDateId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
@@ -2932,6 +2943,7 @@ export type AssignedItemResolvers<ContextType = GraphQLContext, ParentType exten
 export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Attendee'] = ResolversParentTypes['Attendee']> = {
   activeCheckIn?: Resolver<Maybe<ResolversTypes['CheckIn']>, ParentType, ContextType>;
   assignedItems?: Resolver<Array<ResolversTypes['AssignedItem']>, ParentType, ContextType>;
+  checkIns?: Resolver<Array<ResolversTypes['CheckIn']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   customFieldValues?: Resolver<Array<ResolversTypes['AttendeeCustomFieldValue']>, ParentType, ContextType>;
   displayId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;

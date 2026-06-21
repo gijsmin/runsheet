@@ -8,11 +8,11 @@ import {
   ScanLineIcon,
   Undo2Icon,
 } from "lucide-react";
-import { formatClock } from "../lib/check-in-format";
 import type {
   CheckInActivityEntry,
   CheckInActivityKind,
 } from "../api/use-check-in-session-activity";
+import { formatClock } from "../lib/check-in-format";
 
 type Props = {
   entries: CheckInActivityEntry[];

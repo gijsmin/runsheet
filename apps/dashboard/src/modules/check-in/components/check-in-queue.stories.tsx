@@ -5,8 +5,8 @@ import type { CheckInRosterFacets } from "../api/use-check-in-roster";
 import type { CheckInActivityEntry } from "../api/use-check-in-session-activity";
 import type { CheckInSearch } from "../lib/check-in-search";
 import type { CheckInRowView } from "../lib/types";
-import { CheckInQueue } from "./check-in-queue";
 import type { CheckInDateOption } from "./check-in-date-selector";
+import { CheckInQueue } from "./check-in-queue";
 
 const TZ = "Europe/Amsterdam";
 
@@ -140,7 +140,6 @@ const search = (over: Partial<CheckInSearch>): CheckInSearch => ({
   segment: "all",
   showing: "everyone",
   guestlist: null,
-  selected: "r1",
   ...over,
 });
 
@@ -158,7 +157,8 @@ const meta = {
     onPatch: fn(),
     facets: FACETS,
     rows: ROWS,
-    selectedId: "r1",
+    selectedId: "GST-37",
+    onSelectAttendee: fn(),
     hasNextPage: false,
     loadingMore: false,
     onLoadMore: fn(),

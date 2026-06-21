@@ -6,11 +6,12 @@ import { CheckInAttendeeRow } from "./check-in-attendee-row";
 
 type Props = {
   rows: CheckInRowView[];
+  /** Selected attendee's display id — highlights the matching row. */
   selectedId: string | null;
   single: boolean;
   timezone: string;
   activeDateLabel: string;
-  onSelect: (attendeeId: string) => void;
+  onSelect: (displayId: string) => void;
   hasNextPage: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
@@ -69,7 +70,7 @@ export const CheckInAttendeeList = ({
         <CheckInAttendeeRow
           key={row.id}
           row={row}
-          selected={row.id === selectedId}
+          selected={row.displayId === selectedId}
           single={single}
           timezone={timezone}
           activeDateLabel={activeDateLabel}

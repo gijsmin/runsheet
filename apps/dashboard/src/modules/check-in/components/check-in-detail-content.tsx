@@ -1,10 +1,8 @@
 import { cn } from "@runsheet/ui/lib/utils";
-import { useState } from "react";
-import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
 import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestration";
+import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
 import type { CheckInItemsView } from "../lib/check-in-items";
 import type { CheckInAttendeeStatus, CheckInDetailState } from "../lib/types";
-import { AssignItemDialog } from "./assign-item-dialog";
 import { CheckInActionBar } from "./check-in-action-bar";
 import { CheckInAlerts } from "./check-in-alerts";
 import { CheckInAttendeeHeader } from "./check-in-attendee-header";
@@ -15,12 +13,12 @@ import {
 import { type CheckInDateCard, CheckInDateCards } from "./check-in-date-cards";
 import { CheckInItemsSection } from "./check-in-items-section";
 import {
-  type CheckInRelatedView,
   CheckInRelatedAttendees,
+  type CheckInRelatedView,
 } from "./check-in-related-attendees";
 import {
-  type CheckInRemarkView,
   CheckInRemarksSection,
+  type CheckInRemarkView,
 } from "./check-in-remarks-section";
 
 export type CheckInDetailData = {
@@ -96,7 +94,6 @@ const CONTENT_COLUMN = "mx-auto w-full max-w-2xl";
  * remarks, related, info), and a sticky action bar footer.
  */
 export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
-  const [assignOpen, setAssignOpen] = useState(false);
   const { attendee, detail } = data;
 
   return (
@@ -134,10 +131,14 @@ export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
             canIssue={permissions.canIssue && detail.canIssueItems}
             canAssign={permissions.canAssign && detail.canIssueItems}
             busy={actions.itemsBusy}
+            eligibleItems={data.eligibleItems}
+            activeDateId={data.activeDateId}
+            canApproveItems={permissions.canApproveItems}
+            assignBusy={actions.assignBusy}
+            onAssign={actions.onAssign}
             onIssue={actions.onIssue}
             onUndo={actions.onUndoIssue}
             onIssueAll={actions.onIssueAll}
-            onAddExtra={() => setAssignOpen(true)}
           />
           <CheckInAttendeeInfo
             fields={data.info.fields}
@@ -175,16 +176,6 @@ export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
           />
         </div>
       </div>
-
-      <AssignItemDialog
-        open={assignOpen}
-        onOpenChange={setAssignOpen}
-        eligibleItems={data.eligibleItems}
-        activeDateId={data.activeDateId}
-        canApproveItems={permissions.canApproveItems}
-        busy={actions.assignBusy}
-        onAssign={actions.onAssign}
-      />
     </div>
   );
 };

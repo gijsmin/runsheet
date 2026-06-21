@@ -60,6 +60,7 @@ export type DataLoaders = {
   relatedAttendeesByAttendeeId: DataLoader<string, RelatedAttendee[]>;
   assignedItemsByAttendeeId: DataLoader<string, AssignedItem[]>;
   activeCheckInByAttendeeId: DataLoader<string, CheckIn | null>;
+  activeCheckInsByAttendeeId: DataLoader<string, CheckIn[]>;
   eventDatesByAttendeeId: DataLoader<string, EventDate[]>;
   attendeeCountByGuestlistId: DataLoader<string, number>;
   itemsByEventId: DataLoader<string, Item[]>;

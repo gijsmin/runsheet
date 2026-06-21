@@ -15,6 +15,7 @@ import {
   guestlists as guestlistsTable,
   type ItemQuantityLimitMode,
   items as itemsTable,
+  relatedAttendees as relatedAttendeesTable,
 } from "../../index";
 import { activity } from "./activity";
 import {
@@ -29,6 +30,7 @@ import {
   attendeeName,
   DRAFT_STATUS_WEIGHTS,
   pickDateRefs,
+  pickRelationType,
   pickRemarkBodies,
   pickStatus,
   type StatusWeights,
@@ -345,6 +347,7 @@ export const seedEvent = async (
         guestlistRef: gl.ref,
         status,
         dateIds,
+        createdAt: at,
       });
 
       for (const eventDateId of dateIds) {
@@ -446,6 +449,60 @@ export const seedEvent = async (
         attendeeId: remark.attendeeId,
         remarkId: remark.id,
         at: remark.createdAt,
+      });
+    }
+  }
+
+  // Related attendees: connect ~75% of attendees in disjoint pairs. Both
+  // directions are inserted (the read side lists only rows where attendee_id is
+  // the viewer) so each side sees the connection. Backdated + surfaced in the feed.
+  const relatedRows: (typeof relatedAttendeesTable.$inferInsert)[] = [];
+  const shuffled = faker.helpers.shuffle([...attendeeInfos]);
+  const connectCount = Math.floor(shuffled.length * 0.75);
+  for (let i = 0; i + 1 < connectCount; i += 2) {
+    const a = shuffled[i];
+    const b = shuffled[i + 1];
+    if (!a || !b) continue;
+    const relationType = pickRelationType(faker);
+    const linkAt = new Date(
+      Math.min(
+        Math.max(a.createdAt.getTime(), b.createdAt.getTime()) + 3_600_000,
+        windowEndMs,
+      ),
+    );
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      relatedRows.push({
+        workspaceId,
+        eventId: event.id,
+        attendeeId: from.id,
+        relatedAttendeeId: to.id,
+        relationType,
+        createdBy: actor.userId,
+        createdAt: linkAt,
+        updatedAt: linkAt,
+      });
+    }
+  }
+  for (let i = 0; i < relatedRows.length; i += CHUNK) {
+    const chunk = relatedRows.slice(i, i + CHUNK);
+    if (chunk.length === 0) continue;
+    const inserted = await db
+      .insert(relatedAttendeesTable)
+      .values(chunk)
+      .returning({
+        attendeeId: relatedAttendeesTable.attendeeId,
+        relatedAttendeeId: relatedAttendeesTable.relatedAttendeeId,
+        createdAt: relatedAttendeesTable.createdAt,
+      });
+    for (const relation of inserted) {
+      await activity.attendeeRelatedAdded(ctx, {
+        eventId: event.id,
+        attendeeId: relation.attendeeId,
+        relatedAttendeeId: relation.relatedAttendeeId,
+        at: relation.createdAt,
       });
     }
   }

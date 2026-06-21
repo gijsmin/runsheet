@@ -16,7 +16,7 @@ import { describeRepository } from "../test/helpers/repository-db";
 import type { DbClient } from "../types";
 
 describeRepository("check-ins repository", (ctx) => {
-  it("creates an active check-in, reads it, and enforces one active per attendee", async () => {
+  it("creates an active check-in, reads it, and enforces one active per (attendee, date)", async () => {
     const base = await seedBase(ctx.db);
     const created = await ctx.repos.checkIns.create({
       workspaceId: base.workspaceId,
@@ -29,19 +29,32 @@ describeRepository("check-ins repository", (ctx) => {
     expect(created.undoneAt).toBeNull();
     expect(created.eventDateId).toBe(base.eventDateId);
 
-    const active = await ctx.repos.checkIns.findActiveByAttendeeId(
+    const active = await ctx.repos.checkIns.findActiveByAttendeeIdAndDate(
       base.attendeeId,
+      base.eventDateId,
     );
     expect(active?.id).toBe(created.id);
 
-    // Partial unique index: a second active check-in for the same attendee fails.
+    // Partial unique index: a second active check-in for the SAME date fails…
     await expect(
       ctx.repos.checkIns.create({
         workspaceId: base.workspaceId,
         eventId: base.eventId,
         attendeeId: base.attendeeId,
+        eventDateId: base.eventDateId,
       }),
     ).rejects.toThrow();
+
+    // …but a check-in for a different date is allowed — each date is independent.
+    const secondDateId = await insertEventDate(ctx.db, base);
+    const second = await ctx.repos.checkIns.create({
+      workspaceId: base.workspaceId,
+      eventId: base.eventId,
+      attendeeId: base.attendeeId,
+      eventDateId: secondDateId,
+    });
+    expect(second.eventDateId).toBe(secondDateId);
+    expect(second.undoneAt).toBeNull();
   });
 
   it("undo preserves history, is idempotent, and allows a fresh re-check-in", async () => {
@@ -52,8 +65,9 @@ describeRepository("check-ins repository", (ctx) => {
       attendeeId: base.attendeeId,
     });
 
-    const undone = await ctx.repos.checkIns.undoActiveByAttendeeId({
+    const undone = await ctx.repos.checkIns.undoActiveByAttendeeIdAndDate({
       attendeeId: base.attendeeId,
+      eventDateId: null,
       undoneByActorType: "user",
       undoneByActorId: base.userId,
     });
@@ -64,8 +78,9 @@ describeRepository("check-ins repository", (ctx) => {
     ).toBeNull();
     // Double-undo: no active row to undo → null, no error.
     expect(
-      await ctx.repos.checkIns.undoActiveByAttendeeId({
+      await ctx.repos.checkIns.undoActiveByAttendeeIdAndDate({
         attendeeId: base.attendeeId,
+        eventDateId: null,
       }),
     ).toBeNull();
 
@@ -102,7 +117,10 @@ describeRepository("check-ins repository", (ctx) => {
       eventId: base.eventId,
       attendeeId: other.id,
     });
-    await ctx.repos.checkIns.undoActiveByAttendeeId({ attendeeId: other.id });
+    await ctx.repos.checkIns.undoActiveByAttendeeIdAndDate({
+      attendeeId: other.id,
+      eventDateId: null,
+    });
 
     const active = await ctx.repos.checkIns.listActiveByAttendeeIds({
       attendeeIds: [base.attendeeId, other.id],
@@ -111,6 +129,43 @@ describeRepository("check-ins repository", (ctx) => {
     expect(
       await ctx.repos.checkIns.listActiveByAttendeeIds({ attendeeIds: [] }),
     ).toEqual([]);
+  });
+
+  it("undoes each date independently — undoing one date leaves the other active", async () => {
+    const base = await seedBase(ctx.db);
+    const secondDateId = await insertEventDate(ctx.db, base);
+    await ctx.repos.checkIns.create({
+      workspaceId: base.workspaceId,
+      eventId: base.eventId,
+      attendeeId: base.attendeeId,
+      eventDateId: base.eventDateId,
+    });
+    await ctx.repos.checkIns.create({
+      workspaceId: base.workspaceId,
+      eventId: base.eventId,
+      attendeeId: base.attendeeId,
+      eventDateId: secondDateId,
+    });
+
+    // Undo only the first date.
+    const undone = await ctx.repos.checkIns.undoActiveByAttendeeIdAndDate({
+      attendeeId: base.attendeeId,
+      eventDateId: base.eventDateId,
+    });
+    expect(undone?.eventDateId).toBe(base.eventDateId);
+
+    // The first date is no longer active; the second remains.
+    expect(
+      await ctx.repos.checkIns.findActiveByAttendeeIdAndDate(
+        base.attendeeId,
+        base.eventDateId,
+      ),
+    ).toBeNull();
+    const active = await ctx.repos.checkIns.listActiveByAttendeeIds({
+      attendeeIds: [base.attendeeId],
+    });
+    expect(active).toHaveLength(1);
+    expect(active[0]?.eventDateId).toBe(secondDateId);
   });
 });
 
@@ -242,4 +297,23 @@ const seedBase = async (db: DbClient) => {
     eventDateId: eventDate.id,
     attendeeId: attendee.id,
   };
+};
+
+/** Inserts a second event date on the seeded event and returns its id. */
+const insertEventDate = async (
+  db: DbClient,
+  base: { workspaceId: string; eventId: string },
+): Promise<string> => {
+  const [date] = await db
+    .insert(eventDates)
+    .values({
+      workspaceId: base.workspaceId,
+      eventId: base.eventId,
+      startsAt: new Date(Date.now() + 48 * 60 * 60_000),
+      endsAt: new Date(Date.now() + 52 * 60 * 60_000),
+      name: "Day 2",
+    })
+    .returning();
+  if (!date) throw new Error("event date seed failed");
+  return date.id;
 };

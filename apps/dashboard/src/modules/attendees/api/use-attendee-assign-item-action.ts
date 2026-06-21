@@ -13,8 +13,9 @@ import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 
 /**
- * Wires the reused `AssignItemDialog` to the real assign flow for the detail
- * page: loads the event's items, narrows them to the attendee's guestlist
+ * Backs the assign flows (the attendee-detail dialog and the check-in inline
+ * row) with the real assign action: loads the event's items, narrows them to
+ * the attendee's guestlist
  * (`filterAttendeeAssignableItems` → `toAssignableItemOption`), and turns each
  * dialog `AssignSpec` into an `assignItem` mutation. One toast + refetch per
  * dialog submission; a ref guard blocks concurrent submits. Mirrors the

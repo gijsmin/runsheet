@@ -531,6 +531,7 @@ export const events = {
   },
   checkIn: {
     title: "Check-in",
+    loadingAttendee: "Loading attendee…",
     notAuthorized: {
       title: "Check-in isn't available",
       description:
@@ -620,6 +621,8 @@ export const events = {
       issued: "Issued",
       issuedOf: "{issued} of {assigned} issued",
       pending: "Pending approval",
+      revoked: "Revoked",
+      noPermission: "No issue permission",
       locked: "Locked",
       undo: "Undo",
       issueAll: "Issue all available ({count})",
@@ -629,6 +632,11 @@ export const events = {
       scopeActiveDate: "{date} only",
       decreaseQuantity: "Decrease quantity",
       increaseQuantity: "Increase quantity",
+      assign: "Assign",
+      assignItemLabel: "Select item to assign",
+      itemNamePlaceholder: "Item name…",
+      selectorEmpty: "No items to assign",
+      cancelAssign: "Cancel",
     },
     action: {
       checkIn: "Check in",

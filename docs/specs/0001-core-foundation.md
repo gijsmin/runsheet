@@ -3,7 +3,7 @@
 ## Status
 
 shipped
-
+0 
 This spec is the implemented baseline. Use it for historical context and
 domain intent, but use the current codebase as the source of truth when this
 document conflicts with implementation.

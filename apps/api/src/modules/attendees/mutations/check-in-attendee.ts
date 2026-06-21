@@ -12,13 +12,14 @@ import { toAttendeeParent } from "../mapper";
 
 /**
  * Performs a check-in (`checkin.perform`). The attendee must be Approved (Pending
- * / Declined are rejected) and must have NO existing active check-in. The
- * one-active-check-in invariant is enforced two ways: a row lock on the attendee
- * + an under-lock pre-check that throws a named `CONFLICT`, and the partial
- * unique index as the race backstop (a concurrent insert that slips the lock
- * surfaces as a unique violation, mapped here to `CONFLICT`, never a 500). The
- * optional `event_date_id` must belong to the attendee's own event. The check-in
- * row + `checkin.performed` activity commit in one transaction.
+ * / Declined are rejected) and must not already be checked in *for the given
+ * date* — each date is checked in independently. The one-active-check-in-per-date
+ * invariant is enforced two ways: a row lock on the attendee + an under-lock
+ * pre-check that throws a named `CONFLICT`, and the partial unique indexes as the
+ * race backstop (a concurrent insert that slips the lock surfaces as a unique
+ * violation, mapped here to `CONFLICT`, never a 500). The optional `event_date_id`
+ * must belong to the attendee's own event. The check-in row + `checkin.performed`
+ * activity commit in one transaction.
  */
 export const checkInAttendeeResolver: NonNullable<
   MutationResolvers["checkInAttendee"]
@@ -72,11 +73,14 @@ export const checkInAttendeeResolver: NonNullable<
           { details: { status: locked.status } },
         );
       }
-      const active = await repos.checkIns.findActiveByAttendeeId(locked.id);
+      const active = await repos.checkIns.findActiveByAttendeeIdAndDate(
+        locked.id,
+        eventDateId,
+      );
       if (active) {
         throw new ApiError(
           "CONFLICT",
-          "Attendee already has an active check-in",
+          "Attendee is already checked in for this date",
         );
       }
       const created = await repos.checkIns.create({
@@ -101,7 +105,7 @@ export const checkInAttendeeResolver: NonNullable<
     // into a unique violation; surface it as the same named CONFLICT.
     const mapped = mapUniqueViolation(err, {
       code: "CONFLICT",
-      message: "Attendee already has an active check-in",
+      message: "Attendee is already checked in for this date",
     });
     if (mapped) throw mapped;
     throw err;

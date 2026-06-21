@@ -9,6 +9,8 @@ const edge = (overrides: {
   status?: CheckInAttendeeStatus;
   dateIds?: string[];
   checkedInAt?: string | null;
+  /** The date the check-in is recorded against (defaults to "d1"; null = date-less). */
+  checkInDateId?: string | null;
 }): CheckInRosterEdgeInput => ({
   remarkCount: 2,
   itemSummary: { assigned: 3, issued: 1, issuable: 2 },
@@ -19,10 +21,18 @@ const edge = (overrides: {
     status: overrides.status ?? "APPROVED",
     guestlist: { name: "Crew", color: "#5E6AD2" },
     eventDates: (overrides.dateIds ?? ["d1"]).map((id) => ({ id })),
-    activeCheckIn:
+    checkIns:
       overrides.checkedInAt === undefined
-        ? null
-        : { checkedInAt: overrides.checkedInAt ?? "", eventDate: { id: "d1" } },
+        ? []
+        : [
+            {
+              checkedInAt: overrides.checkedInAt ?? "",
+              eventDate:
+                overrides.checkInDateId === null
+                  ? null
+                  : { id: overrides.checkInDateId ?? "d1" },
+            },
+          ],
   },
 });
 
@@ -70,5 +80,31 @@ describe("toCheckInRow", () => {
     expect(row.items).toEqual({ assigned: 3, issued: 1, issuable: 2 });
     expect(row.remarkCount).toBe(2);
     expect(row.guestlistColor).toBe("#5E6AD2");
+  });
+
+  it("is checked in only for the date the check-in is recorded against", () => {
+    // Checked in for d2 only; viewing d1 → not checked in for the active date.
+    const viewingD1 = toCheckInRow(
+      edge({
+        checkedInAt: "2026-06-20T08:10:00Z",
+        checkInDateId: "d2",
+        dateIds: ["d1", "d2"],
+      }),
+      { activeDateId: "d1", single: false },
+    );
+    expect(viewingD1.checkedIn).toBe(false);
+    expect(viewingD1.checkedInAt).toBeNull();
+
+    // Same attendee, viewing d2 → checked in for the active date.
+    const viewingD2 = toCheckInRow(
+      edge({
+        checkedInAt: "2026-06-20T08:10:00Z",
+        checkInDateId: "d2",
+        dateIds: ["d1", "d2"],
+      }),
+      { activeDateId: "d2", single: false },
+    );
+    expect(viewingD2.checkedIn).toBe(true);
+    expect(viewingD2.checkedInAt).toBe("2026-06-20T08:10:00Z");
   });
 });

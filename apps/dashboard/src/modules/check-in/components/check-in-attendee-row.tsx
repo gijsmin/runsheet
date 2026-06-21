@@ -11,7 +11,7 @@ type Props = {
   single: boolean;
   timezone: string;
   activeDateLabel: string;
-  onSelect: (attendeeId: string) => void;
+  onSelect: (displayId: string) => void;
 };
 
 /** Dense queue row: identity + status, check-in state, and item progress. */
@@ -28,7 +28,7 @@ export const CheckInAttendeeRow = ({
     <button
       type="button"
       aria-pressed={selected}
-      onClick={() => onSelect(row.id)}
+      onClick={() => onSelect(row.displayId)}
       className={cn(
         "relative flex w-full items-center gap-3 border-border-1 border-b px-4 py-2 text-left transition-colors",
         "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-transparent",

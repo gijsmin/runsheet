@@ -1,6 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   canApproveAttendee,
@@ -15,25 +14,26 @@ import {
   canViewItems,
   canViewRelated,
 } from "@/lib/permissions";
-import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
 import { useAttendeeAssignItemAction } from "@/modules/attendees/api/use-attendee-assign-item-action";
+import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
+import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
 import { useAttendeeDetailItemActions } from "@/modules/attendees/api/use-attendee-detail-item-actions";
 import { useAttendeeRemarkAction } from "@/modules/attendees/api/use-attendee-remark-action";
+import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
+import { ATTENDEES_DETAIL_TO } from "@/modules/attendees/lib/attendee-routes";
 import {
   getDefaultCheckInDateId,
   getEventDateMode,
 } from "@/modules/attendees/lib/event-date-behavior";
-import { ATTENDEES_DETAIL_TO } from "@/modules/attendees/lib/attendee-routes";
-import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
 import { useActiveEvent } from "@/modules/events/context/event-context";
+import { useCheckInActions } from "../api/use-check-in-actions";
 import {
   type CheckInRosterFilterInput,
   useCheckInRoster,
 } from "../api/use-check-in-roster";
-import { useCheckInActions } from "../api/use-check-in-actions";
 import { useCheckInSessionActivity } from "../api/use-check-in-session-activity";
-import { buildCheckInItems } from "../lib/check-in-items";
 import { eventDateLabel } from "../lib/check-in-format";
+import { buildCheckInItems } from "../lib/check-in-items";
 import { toCheckInRow } from "../lib/check-in-row-model";
 import {
   type CheckInSearch,
@@ -41,9 +41,10 @@ import {
 } from "../lib/check-in-search";
 import { deriveCheckInState } from "../lib/check-in-status";
 import {
-  type CheckInDetailData,
   CheckInDetailContent,
+  type CheckInDetailData,
 } from "./check-in-detail-content";
+import { CheckInDetailSkeleton } from "./check-in-detail-skeleton";
 import { CheckInEmptyState } from "./check-in-empty-state";
 import { CheckInQueue } from "./check-in-queue";
 import { CheckInShell } from "./check-in-shell";
@@ -51,6 +52,10 @@ import { CheckInShell } from "./check-in-shell";
 type Props = {
   search: CheckInSearch;
   onSearchChange: (search: CheckInSearch) => void;
+  /** Selected attendee's display id (`CRW-123`) from the `{-$attendeeId}` param, or null. */
+  selectedDisplayId: string | null;
+  /** Navigate the path param to a display id, or null to clear the selection. */
+  onSelectAttendee: (displayId: string | null) => void;
 };
 
 /**
@@ -59,7 +64,12 @@ type Props = {
  * assign actions (logging each to the session activity strip). All stable list
  * state lives in the route search; transient UI stays local.
  */
-export const CheckInPage = ({ search, onSearchChange }: Props) => {
+export const CheckInPage = ({
+  search,
+  onSearchChange,
+  selectedDisplayId,
+  onSelectAttendee,
+}: Props) => {
   const t = useTranslation();
   const navigate = useNavigate();
   const { event, workspaceSlug } = useActiveEvent();
@@ -156,15 +166,23 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
     [rows],
   );
   // ── Selection + detail ──
-  const selectedId = search.selected;
+  // The URL carries the attendee's display id (`CRW-123`); resolve it to the
+  // canonical UUID the detail/action queries are keyed on, mirroring the
+  // full-page detail route's display-id → UUID → detail two-step.
+  const resolved = useAttendeeByDisplayId({
+    eventId: event.id,
+    value: selectedDisplayId ?? "",
+    pause: !selectedDisplayId || !perms.view,
+  });
+  const resolvedId = resolved.attendee?.id ?? null;
   const detail = useAttendeeDetail({
-    attendeeId: selectedId,
+    attendeeId: resolvedId,
     includeRemarks: perms.viewRemarks,
     includeRelatedAttendees: perms.viewRelated,
     includeAssignedItems: perms.viewItems || perms.assign,
-    pause: !selectedId,
+    pause: !resolvedId,
   });
-  const attendeeId = selectedId ?? "";
+  const attendeeId = resolvedId ?? "";
 
   const refetchAll = useCallback(() => {
     roster.refetch();
@@ -214,10 +232,16 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
       activeDateId,
       single,
     });
+    // Each date is checked in independently — the detail reflects the check-in
+    // for the active operational date (null = the date-less check-in).
+    const activeDateCheckIn =
+      (record.checkIns ?? []).find(
+        (checkIn) => (checkIn.eventDate?.id ?? null) === activeDateId,
+      ) ?? null;
     const detailState = deriveCheckInState({
       status: record.status,
-      checkedIn: record.activeCheckIn !== null,
-      checkedInAt: record.activeCheckIn?.checkedInAt ?? null,
+      checkedIn: activeDateCheckIn !== null,
+      checkedInAt: activeDateCheckIn?.checkedInAt ?? null,
       attendingActiveDate: attending,
       single,
       issuableCount: items.issuableTotal,
@@ -247,9 +271,9 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
             label: eventDateLabel(date, event.timezone),
             attending: record.eventDates.some((d) => d.id === date.id),
             checkedInAt:
-              record.activeCheckIn?.eventDate?.id === date.id
-                ? record.activeCheckIn.checkedInAt
-                : null,
+              (record.checkIns ?? []).find(
+                (checkIn) => checkIn.eventDate?.id === date.id,
+              )?.checkedInAt ?? null,
             isActive: date.id === activeDateId,
           })),
       items,
@@ -355,8 +379,25 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
     );
   }
 
+  // Selected, but the display id resolved to no attendee (bad/stale link) — show
+  // the empty state, not an endless skeleton.
+  const selectionNotFound =
+    selectedDisplayId !== null && !resolved.fetching && resolvedId === null;
+  // The loaded record matches the URL's display id — guards against the previous
+  // attendee's data lingering (via the id → UUID indirection) while a new
+  // selection resolves, which would otherwise flash the old detail.
+  const detailReady =
+    detailData !== null && detailData.attendee.displayId === selectedDisplayId;
+  // Skeleton fills the whole gap between "selected" and "ready" (resolving the
+  // id, then loading the record) so the empty state never flashes in between.
+  const showDetailSkeleton =
+    selectedDisplayId !== null &&
+    !detailReady &&
+    !selectionNotFound &&
+    !detail.error;
+
   const detailContent =
-    selectedId && detailData ? (
+    detailReady && detailData ? (
       <CheckInDetailContent
         data={detailData}
         permissions={{
@@ -401,7 +442,7 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
           },
           onAssign: assignAction.assign,
           onOpenDetail: openDetail,
-          onSelectRelated: (id) => patch({ selected: id }),
+          onSelectRelated: onSelectAttendee,
           onCheckIn: () => {
             void checkInActions
               .checkIn(detailData.attendee.id, activeDateId)
@@ -411,7 +452,7 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
           },
           onUndoCheckIn: () => {
             void checkInActions
-              .undoCheckIn(detailData.attendee.id)
+              .undoCheckIn(detailData.attendee.id, activeDateId)
               .then(
                 (ok) => ok && logActivity("undo", detailData.attendee.name),
               );
@@ -425,18 +466,16 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
           },
         }}
       />
-    ) : selectedId && detail.fetching ? (
-      <div className="flex h-full items-center justify-center text-text-3">
-        <Loader2Icon className="size-5 animate-spin" />
-      </div>
+    ) : showDetailSkeleton ? (
+      <CheckInDetailSkeleton />
     ) : (
       <CheckInEmptyState />
     );
 
   return (
     <CheckInShell
-      detailActive={selectedId !== null}
-      onBack={() => patch({ selected: null })}
+      detailActive={selectedDisplayId !== null}
+      onBack={() => onSelectAttendee(null)}
       queue={
         <CheckInQueue
           single={single}
@@ -454,7 +493,8 @@ export const CheckInPage = ({ search, onSearchChange }: Props) => {
           onPatch={patch}
           facets={roster.facets}
           rows={rows}
-          selectedId={selectedId}
+          selectedId={selectedDisplayId}
+          onSelectAttendee={onSelectAttendee}
           hasNextPage={roster.hasNextPage}
           loadingMore={roster.loadingMore}
           onLoadMore={roster.loadMore}

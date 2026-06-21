@@ -1,8 +1,8 @@
 import type {
+  EventResolvers,
   CheckInDateScope as GraphQLCheckInDateScope,
   CheckInRosterFilter as GraphQLCheckInRosterFilter,
   CheckInStateFilter as GraphQLCheckInStateFilter,
-  EventResolvers,
 } from "@generated/resolvers";
 import {
   type AttendeesConnectionCursor,

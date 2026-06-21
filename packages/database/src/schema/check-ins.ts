@@ -53,11 +53,18 @@ export const checkIns = pgTable(
       .notNull(),
   },
   (t) => [
-    // Exactly one active check-in per attendee. The partial unique index is the
-    // hard race guard; the check-in transaction also row-locks the attendee.
-    uniqueIndex("check_ins_active_attendee_unique")
+    // Exactly one active check-in per attendee *per date*: each event date the
+    // attendee attends is checked in (and undone) independently. `event_date_id`
+    // is nullable and unique indexes treat NULLs as distinct, so a second partial
+    // index caps the date-less case at one active null-date row per attendee.
+    // The partial uniques are the hard race guard; the check-in transaction also
+    // row-locks the attendee.
+    uniqueIndex("check_ins_active_attendee_date_unique")
+      .on(t.attendeeId, t.eventDateId)
+      .where(sql`${t.undoneAt} IS NULL AND ${t.eventDateId} IS NOT NULL`),
+    uniqueIndex("check_ins_active_attendee_nodate_unique")
       .on(t.attendeeId)
-      .where(sql`${t.undoneAt} IS NULL`),
+      .where(sql`${t.undoneAt} IS NULL AND ${t.eventDateId} IS NULL`),
     index("check_ins_workspace_event_date_idx").on(
       t.workspaceId,
       t.eventId,

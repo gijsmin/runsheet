@@ -11,10 +11,11 @@ export type CheckInRosterEdgeInput = {
     status: CheckInAttendeeStatus;
     guestlist: { name: string; color: string | null };
     eventDates: ReadonlyArray<{ id: string }>;
-    activeCheckIn: {
+    /** Active check-ins — one per checked-in date; the row matches the active one. */
+    checkIns: ReadonlyArray<{
       checkedInAt: string;
       eventDate: { id: string } | null;
-    } | null;
+    }>;
   };
 };
 
@@ -32,7 +33,13 @@ export const toCheckInRow = (
     context.single || context.activeDateId === null
       ? true
       : node.eventDates.some((date) => date.id === context.activeDateId);
-  const checkedIn = node.activeCheckIn !== null;
+  // Each date is checked in independently — match the attendee's check-ins to the
+  // active operational date (null = the date-less check-in).
+  const activeCheckIn =
+    node.checkIns.find(
+      (checkIn) => (checkIn.eventDate?.id ?? null) === context.activeDateId,
+    ) ?? null;
+  const checkedIn = activeCheckIn !== null;
 
   return {
     id: node.id,
@@ -42,7 +49,7 @@ export const toCheckInRow = (
     guestlistColor: node.guestlist.color,
     status: node.status,
     checkedIn,
-    checkedInAt: node.activeCheckIn?.checkedInAt ?? null,
+    checkedInAt: activeCheckIn?.checkedInAt ?? null,
     attendingActiveDate,
     muted: node.status === "DECLINED" || !attendingActiveDate,
     items: edge.itemSummary,

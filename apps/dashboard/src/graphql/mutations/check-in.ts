@@ -21,8 +21,8 @@ export const CheckInAttendeeMutation = graphql(
 
 export const UndoAttendeeCheckInMutation = graphql(
   `
-    mutation UndoAttendeeCheckIn($attendeeId: ID!) {
-      undoAttendeeCheckIn(attendeeId: $attendeeId) {
+    mutation UndoAttendeeCheckIn($attendeeId: ID!, $eventDateId: ID) {
+      undoAttendeeCheckIn(attendeeId: $attendeeId, eventDateId: $eventDateId) {
         ...AttendeeDetail
       }
     }

@@ -188,6 +188,26 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
     }
     return toCheckInParent(row);
   },
+  checkIns: async (parent, _args, ctx) => {
+    const permissions = await resolveEventPermissions(ctx, {
+      workspaceId: parent.workspaceId,
+      eventId: parent.eventId,
+    });
+    if (!permissions.has("checkin.view")) return [];
+    const rows = await ctx.loaders.activeCheckInsByAttendeeId.load(parent.id);
+    for (const row of rows) {
+      if (
+        row.workspaceId !== parent.workspaceId ||
+        row.eventId !== parent.eventId
+      ) {
+        throw new ApiError(
+          "INTERNAL_SERVER_ERROR",
+          "Check-in ownership mismatch",
+        );
+      }
+    }
+    return rows.map(toCheckInParent);
+  },
   lifecycleStage: async (parent, _args, ctx) => {
     const permissions = await resolveEventPermissions(ctx, {
       workspaceId: parent.workspaceId,

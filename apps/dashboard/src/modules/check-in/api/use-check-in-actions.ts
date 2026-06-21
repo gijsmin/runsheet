@@ -1,5 +1,6 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { useCallback, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useMutation } from "urql";
 import {
   CheckInAttendeeMutation,
@@ -8,7 +9,6 @@ import {
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
-import { toast } from "sonner";
 
 /**
  * Check-in actions: check in / undo / and the permission-gated "Approve & check
@@ -70,10 +70,10 @@ export const useCheckInActions = ({
   );
 
   const undoCheckIn = useCallback(
-    (attendeeId: string) =>
+    (attendeeId: string, eventDateId: string | null) =>
       run(
         () =>
-          undoExec({ attendeeId }).then(
+          undoExec({ attendeeId, eventDateId }).then(
             unwrapMutationPayload((data) => data?.undoAttendeeCheckIn),
           ),
         "events.checkIn.toast.undone",

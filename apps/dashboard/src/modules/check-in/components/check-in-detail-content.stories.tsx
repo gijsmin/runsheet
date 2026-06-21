@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent } from "storybook/test";
+import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
 import { buildCheckInItems } from "../lib/check-in-items";
 import { deriveCheckInState } from "../lib/check-in-status";
 import type { CheckInAttendeeStatus } from "../lib/types";
 import {
-  type CheckInDetailData,
   CheckInDetailContent,
+  type CheckInDetailData,
 } from "./check-in-detail-content";
 
 const TZ = "Europe/Amsterdam";
@@ -15,21 +16,26 @@ const itemRecords = (issuedFirst: boolean) => [
   {
     id: "c1",
     status: "APPROVED" as const,
-    item: { id: "i1", name: "Crew wristband", icon: "wristband" },
+    item: {
+      id: "i1",
+      name: "Crew wristband",
+      icon: "wristband",
+      color: "#5E6AD2",
+    },
     eventDate: null,
     issuedAt: issuedFirst ? "2026-06-20T08:05:00Z" : null,
   },
   {
     id: "c2",
     status: "APPROVED" as const,
-    item: { id: "i2", name: "Meal voucher", icon: "meal" },
+    item: { id: "i2", name: "Meal voucher", icon: "meal", color: "#E0A14F" },
     eventDate: { id: DAY_2, startsAt: "2026-06-20T09:00:00Z" },
     issuedAt: null,
   },
   {
     id: "c3",
     status: "APPROVED" as const,
-    item: { id: "i2", name: "Meal voucher", icon: "meal" },
+    item: { id: "i2", name: "Meal voucher", icon: "meal", color: "#E0A14F" },
     eventDate: { id: DAY_2, startsAt: "2026-06-20T09:00:00Z" },
     issuedAt: null,
   },
@@ -40,7 +46,12 @@ const mixedItemRecords: Parameters<typeof buildCheckInItems>[0] = [
   {
     id: "c1",
     status: "APPROVED",
-    item: { id: "i1", name: "Crew wristband", icon: "wristband" },
+    item: {
+      id: "i1",
+      name: "Crew wristband",
+      icon: "wristband",
+      color: "#5E6AD2",
+    },
     eventDate: null,
     issuedAt: null,
   },
@@ -50,6 +61,49 @@ const mixedItemRecords: Parameters<typeof buildCheckInItems>[0] = [
     item: { id: "i2", name: "Radio handset", icon: "radio" },
     eventDate: { id: DAY_2, startsAt: "2026-06-20T09:00:00Z" },
     issuedAt: null,
+  },
+];
+
+/** An approved (issuable) copy alongside a revoked copy that locks its own row. */
+const revokedItemRecords: Parameters<typeof buildCheckInItems>[0] = [
+  {
+    id: "c1",
+    status: "APPROVED",
+    item: { id: "i1", name: "VIP wristband", icon: "wristband" },
+    eventDate: null,
+    issuedAt: null,
+  },
+  {
+    id: "c2",
+    status: "REVOKED",
+    item: { id: "i2", name: "Backstage credential", icon: "lanyard" },
+    eventDate: null,
+    issuedAt: null,
+  },
+];
+
+/** Eligible items offered by the inline "Add extra item" picker. */
+const ITEMS: readonly AssignableItemOption[] = [
+  {
+    id: "x1",
+    name: "Drink token",
+    icon: "drink",
+    supportsDates: false,
+    dates: [],
+  },
+  {
+    id: "x2",
+    name: "Parking pass",
+    icon: "parking",
+    supportsDates: false,
+    dates: [],
+  },
+  {
+    id: "x3",
+    name: "Meal voucher",
+    icon: "meal",
+    supportsDates: true,
+    dates: [{ id: DAY_2, label: "Show Day 2" }],
   },
 ];
 
@@ -147,7 +201,7 @@ const makeData = (overrides: {
       remarkCount: 1,
       relatedCount: 1,
     },
-    eligibleItems: [],
+    eligibleItems: ITEMS,
   };
 };
 
@@ -267,4 +321,33 @@ export const Mobile: Story = {
       </div>
     ),
   ],
+};
+
+/** "Add extra item" swaps the bottom action row for the inline assign row. */
+export const AddExtraItem: Story = {
+  args: { data: makeData({}) },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /add extra item/i }),
+    );
+    await expect(canvas.getByRole("combobox")).toBeVisible();
+    // Assign stays disabled until an item is picked.
+    await expect(
+      canvas.getByRole("button", { name: /^assign$/i }),
+    ).toBeDisabled();
+  },
+};
+
+/** A revoked copy surfaces as its own locked row beside the issuable one. */
+export const RevokedItem: Story = {
+  args: { data: makeData({ records: revokedItemRecords }) },
+  play: async ({ canvas }) => {
+    // The approved copy stays issuable…
+    await expect(
+      canvas.getByRole("button", { name: /^issue$/i }),
+    ).toBeEnabled();
+    // …while the revoked copy is locked with its reason.
+    await expect(canvas.getByText(/revoked/i)).toBeVisible();
+    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
+  },
 };

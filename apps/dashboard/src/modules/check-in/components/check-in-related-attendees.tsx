@@ -17,7 +17,7 @@ type Props = {
   related: CheckInRelatedView[];
   single: boolean;
   timezone: string;
-  onSelect: (attendeeId: string) => void;
+  onSelect: (displayId: string) => void;
 };
 
 /** Related attendees — clicking a row selects that attendee in the check-in page. */
@@ -43,7 +43,7 @@ export const CheckInRelatedAttendees = ({
           <button
             key={person.id}
             type="button"
-            onClick={() => onSelect(person.id)}
+            onClick={() => onSelect(person.displayId)}
             className="flex items-center gap-3 rounded-lg border border-border-1 bg-background px-3 py-2 text-left transition-colors hover:border-brand hover:bg-brand-soft"
           >
             <span className="min-w-0 flex-1">

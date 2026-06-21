@@ -115,3 +115,21 @@ export const pickRemarkBodies = (faker: Faker): string[] => {
   const count = faker.datatype.boolean({ probability: 0.6 }) ? 1 : 2;
   return faker.helpers.arrayElements([...REMARK_BODIES], count);
 };
+
+/** Relationship labels for connected attendees (free-form; some links stay unlabeled). */
+export const RELATION_TYPES = [
+  "Plus-one",
+  "Assistant",
+  "Driver",
+  "Group lead",
+  "Artist entourage",
+  "Interpreter",
+  "Tour manager",
+  "Parent / guardian",
+] as const;
+
+/** A relation label for a connection, or null (~25%) for an unlabeled link. */
+export const pickRelationType = (faker: Faker): string | null =>
+  faker.datatype.boolean({ probability: 0.75 })
+    ? faker.helpers.arrayElement([...RELATION_TYPES])
+    : null;

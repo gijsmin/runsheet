@@ -13,7 +13,7 @@ export type EventNavTo =
   | "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug"
   | "/$workspaceSlug/events/$eventSlug/templates"
   | "/$workspaceSlug/events/$eventSlug/briefings"
-  | "/$workspaceSlug/events/$eventSlug/check-in"
+  | "/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}"
   | "/$workspaceSlug/events/$eventSlug/reports"
   | "/$workspaceSlug/events/$eventSlug/activity"
   | "/$workspaceSlug/events/$eventSlug/settings"
@@ -68,7 +68,7 @@ export const buildEventNavGroups = (
       item(
         "check-in",
         "events.shell.nav.checkIn",
-        "/$workspaceSlug/events/$eventSlug/check-in",
+        "/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}",
       ),
     );
   }

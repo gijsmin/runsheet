@@ -22,7 +22,6 @@ describe("parseCheckInSearch", () => {
         segment: "checked-in",
         showing: "attending",
         guestlist: "g1",
-        selected: "a1",
       }),
     ).toEqual({
       date: "d1",
@@ -30,7 +29,6 @@ describe("parseCheckInSearch", () => {
       segment: "checked-in",
       showing: "attending",
       guestlist: "g1",
-      selected: "a1",
     });
   });
 });

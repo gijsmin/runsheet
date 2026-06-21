@@ -31,6 +31,13 @@ export const AttendeeDetailFragment = graphql(
           ...EventDateFields
         }
       }
+      checkIns {
+        id
+        checkedInAt
+        eventDate {
+          ...EventDateFields
+        }
+      }
       event {
         id
       }

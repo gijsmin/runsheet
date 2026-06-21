@@ -158,6 +158,24 @@ export const activity = {
       at: a.at,
     }),
 
+  attendeeRelatedAdded: (
+    ctx: SeedContext,
+    a: {
+      eventId: string;
+      attendeeId: string;
+      relatedAttendeeId: string;
+      at?: Date;
+    },
+  ) =>
+    emit(ctx, {
+      eventId: a.eventId,
+      type: "attendee.related_added",
+      targetType: "attendee",
+      targetId: a.attendeeId,
+      metadata: { related_attendee_id: a.relatedAttendeeId },
+      at: a.at,
+    }),
+
   attendeeStatusChanged: (
     ctx: SeedContext,
     a: {

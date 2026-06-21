@@ -66,10 +66,16 @@ type Attendee {
   relatedAttendees: [RelatedAttendee!]!
   assignedItems: [AssignedItem!]!
   """
-  Active (not-undone) check-in for this attendee, or null. Requires checkin.view;
-  resolves null for viewers without it.
+  Latest active (not-undone) check-in for this attendee, or null. Requires
+  checkin.view; resolves null for viewers without it.
   """
   activeCheckIn: CheckIn
+  """
+  All active (not-undone) check-ins — one per checked-in event date. Requires
+  checkin.view; resolves empty for viewers without it. Drives the per-date
+  check-in state on the live check-in surface.
+  """
+  checkIns: [CheckIn!]!
   """
   Derived lifecycle stage (see AttendeeLifecycleStage). Reflects only the signals
   the viewer may see: check-in state requires checkin.view, issued state requires
@@ -351,7 +357,11 @@ extend type Mutation {
   revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
   restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
   checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!
-  undoAttendeeCheckIn(attendeeId: ID!): Attendee!
+  """
+  Undoes the attendee's active check-in for the given event date (omit for the
+  date-less check-in). Other dates' check-ins are untouched.
+  """
+  undoAttendeeCheckIn(attendeeId: ID!, eventDateId: ID): Attendee!
   issueAssignedItem(assignedItemId: ID!): Attendee!
   issueAssignedItems(assignedItemIds: [ID!]!): Attendee!
   undoIssueAssignedItem(assignedItemId: ID!): Attendee!

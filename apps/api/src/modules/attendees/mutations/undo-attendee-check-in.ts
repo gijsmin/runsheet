@@ -8,16 +8,17 @@ import { requireAttendeeForMutation } from "../helpers/access";
 import { toAttendeeParent } from "../mapper";
 
 /**
- * Undoes an attendee's active check-in (`checkin.undo`): sets `undone_at` /
- * `undone_by_*` and records `checkin.undone`, preserving the row (re-check-in
- * later creates a new active record). Idempotent — a double-undo / no-active
- * record is a no-op with no duplicate activity. Never clears any `issued_*`
- * state (check-in and issuing are independent). The attendee is row-locked so
- * the undo is consistent with a concurrent check-in.
+ * Undoes an attendee's active check-in for `eventDateId` (`checkin.undo`; omit
+ * for the date-less check-in): sets `undone_at` / `undone_by_*` and records
+ * `checkin.undone`, preserving the row (re-check-in later creates a new active
+ * record). Each date is undone independently. Idempotent — a double-undo / no
+ * matching active record is a no-op with no duplicate activity. Never clears any
+ * `issued_*` state (check-in and issuing are independent). The attendee is
+ * row-locked so the undo is consistent with a concurrent check-in.
  */
 export const undoAttendeeCheckInResolver: NonNullable<
   MutationResolvers["undoAttendeeCheckIn"]
-> = async (_parent, { attendeeId }, ctx) => {
+> = async (_parent, { attendeeId, eventDateId }, ctx) => {
   requireAuth(ctx);
   const { attendee, event, workspaceId } = await requireAttendeeForMutation(
     ctx,
@@ -38,8 +39,9 @@ export const undoAttendeeCheckInResolver: NonNullable<
     if (!locked || locked.deletedAt !== null) {
       throw new ApiError("NOT_FOUND", "Attendee not found");
     }
-    const undone = await repos.checkIns.undoActiveByAttendeeId({
+    const undone = await repos.checkIns.undoActiveByAttendeeIdAndDate({
       attendeeId: locked.id,
+      eventDateId: eventDateId ?? null,
       undoneByActorType: "user",
       undoneByActorId: actorUserId,
     });

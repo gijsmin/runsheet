@@ -20,6 +20,8 @@ export type CreateCheckInInput = Pick<
 
 export type UndoCheckInInput = {
   attendeeId: string;
+  /** The date whose check-in to undo (null = the date-less check-in). */
+  eventDateId: string | null;
   undoneByActorType?: ActorType | null;
   undoneByActorId?: string | null;
   undoneAt?: Date;
@@ -29,10 +31,11 @@ export type CheckInsRepository = ReturnType<typeof createCheckInsRepository>;
 
 /**
  * Repository factory for the `check_ins` table (0035). Active state is the row
- * with `undone_at IS NULL`; the partial unique index guarantees at most one
- * active row per attendee. Undo preserves history (sets `undone_at`, never
- * deletes); the check-in transaction holds an attendee row lock so the active
- * read + insert are serialized per attendee.
+ * with `undone_at IS NULL`; the partial unique indexes guarantee at most one
+ * active row per (attendee, event date) — each date is checked in independently.
+ * Undo preserves history (sets `undone_at`, never deletes); the check-in
+ * transaction holds an attendee row lock so the active read + insert are
+ * serialized per attendee.
  */
 export const createCheckInsRepository = (db: DbClient) => ({
   /** Inserts one check-in row. */
@@ -52,7 +55,7 @@ export const createCheckInsRepository = (db: DbClient) => ({
         return row;
       }),
 
-  /** The attendee's active (not-undone) check-in, or null. */
+  /** The attendee's active (not-undone) check-in for any date, or null. */
   findActiveByAttendeeId: (attendeeId: string): Promise<CheckIn | null> =>
     db
       .select()
@@ -64,11 +67,37 @@ export const createCheckInsRepository = (db: DbClient) => ({
       .then(([row]) => row ?? null),
 
   /**
-   * Undoes the attendee's active check-in (sets `undone_at`/`undone_by_*`).
-   * Returns the undone row, or null when there was no active check-in
-   * (idempotent double-undo). Never touches issuing state.
+   * The attendee's active (not-undone) check-in for a specific date (null = the
+   * date-less check-in), or null. Backs the per-date check-in guard.
    */
-  undoActiveByAttendeeId: (args: UndoCheckInInput): Promise<CheckIn | null> => {
+  findActiveByAttendeeIdAndDate: (
+    attendeeId: string,
+    eventDateId: string | null,
+  ): Promise<CheckIn | null> =>
+    db
+      .select()
+      .from(checkIns)
+      .where(
+        and(
+          eq(checkIns.attendeeId, attendeeId),
+          isNull(checkIns.undoneAt),
+          eventDateId === null
+            ? isNull(checkIns.eventDateId)
+            : eq(checkIns.eventDateId, eventDateId),
+        ),
+      )
+      .limit(1)
+      .then(([row]) => row ?? null),
+
+  /**
+   * Undoes the attendee's active check-in for a specific date (null = the
+   * date-less check-in): sets `undone_at`/`undone_by_*`. Returns the undone row,
+   * or null when there was none (idempotent double-undo). Each date is undone
+   * independently — other dates' check-ins are untouched. Never touches issuing.
+   */
+  undoActiveByAttendeeIdAndDate: (
+    args: UndoCheckInInput,
+  ): Promise<CheckIn | null> => {
     const now = args.undoneAt ?? new Date();
     return db
       .update(checkIns)
@@ -82,6 +111,9 @@ export const createCheckInsRepository = (db: DbClient) => ({
         and(
           eq(checkIns.attendeeId, args.attendeeId),
           isNull(checkIns.undoneAt),
+          args.eventDateId === null
+            ? isNull(checkIns.eventDateId)
+            : eq(checkIns.eventDateId, args.eventDateId),
         ),
       )
       .returning()
@@ -89,9 +121,9 @@ export const createCheckInsRepository = (db: DbClient) => ({
   },
 
   /**
-   * Batches active check-ins for the given attendees (one per attendee by the
-   * invariant), most-recent first. Backs the `activeCheckInByAttendeeId`
-   * DataLoader.
+   * Batches active check-ins for the given attendees — now 0..n per attendee
+   * (one per checked-in date), ordered by attendee then most-recent first. Backs
+   * both the latest-only `activeCheckIn` loader and the all-dates `checkIns` loader.
    */
   listActiveByAttendeeIds: (args: {
     attendeeIds: readonly string[];

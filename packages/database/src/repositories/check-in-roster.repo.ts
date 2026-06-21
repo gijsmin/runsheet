@@ -1,21 +1,21 @@
 import {
-  type SQL,
   and,
+  asc,
   count,
   eq,
   inArray,
   isNull,
   ne,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
-import { asc } from "drizzle-orm";
 import type { AttendeeStatus } from "../enums";
 import {
   type Attendee,
   assignedItems,
-  attendeeRemarks,
   attendeeDates,
+  attendeeRemarks,
   attendees,
   checkIns,
   guestlists,
@@ -108,8 +108,15 @@ const toDisplayNumber = (value: string): number | null => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
-const activeCheckInExists = (): SQL =>
-  sql`exists (select 1 from ${checkIns} ci where ci.attendee_id = ${attendees.id} and ci.undone_at is null)`;
+/**
+ * "Checked in for the active date" — scoped to `eventDateId` when one is active
+ * (each date checks in independently); falls back to any active check-in for
+ * date-less events (no active date).
+ */
+const activeCheckInExists = (eventDateId: string | null | undefined): SQL =>
+  eventDateId
+    ? sql`exists (select 1 from ${checkIns} ci where ci.attendee_id = ${attendees.id} and ci.undone_at is null and ci.event_date_id = ${eventDateId})`
+    : sql`exists (select 1 from ${checkIns} ci where ci.attendee_id = ${attendees.id} and ci.undone_at is null)`;
 
 const attendingDateExists = (eventDateId: string): SQL =>
   sql`exists (select 1 from ${attendeeDates} ad where ad.attendee_id = ${attendees.id} and ad.event_date_id = ${eventDateId})`;
@@ -173,9 +180,9 @@ const checkInStatePredicate = (
 ): SQL | undefined => {
   switch (filter.checkInState) {
     case "checked_in":
-      return activeCheckInExists();
+      return activeCheckInExists(filter.eventDateId);
     case "not_checked_in":
-      return sql`not ${activeCheckInExists()}` as SQL;
+      return sql`not ${activeCheckInExists(filter.eventDateId)}` as SQL;
     case "issues":
       return issuesPredicate();
     default:
@@ -251,8 +258,8 @@ export const createCheckInRosterRepository = (db: DbClient) => ({
     const stateContext = dateScope ? [...base, dateScope] : base;
     const [stateRow] = await db
       .select({
-        checkedIn: sql<number>`count(*) filter (where ${activeCheckInExists()})`,
-        notCheckedIn: sql<number>`count(*) filter (where not ${activeCheckInExists()})`,
+        checkedIn: sql<number>`count(*) filter (where ${activeCheckInExists(args.filter.eventDateId)})`,
+        notCheckedIn: sql<number>`count(*) filter (where not ${activeCheckInExists(args.filter.eventDateId)})`,
         issues: sql<number>`count(*) filter (where ${issuesPredicate()})`,
       })
       .from(attendees)

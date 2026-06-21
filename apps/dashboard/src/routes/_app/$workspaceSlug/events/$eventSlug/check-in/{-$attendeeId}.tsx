@@ -9,7 +9,7 @@ import {
 } from "@/modules/check-in/lib/check-in-search";
 
 export const Route = createFileRoute(
-  "/_app/$workspaceSlug/events/$eventSlug/check-in/",
+  "/_app/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}",
 )({
   validateSearch: (search: Record<string, unknown>): CheckInSearch =>
     parseCheckInSearch(search),
@@ -32,6 +32,9 @@ export const Route = createFileRoute(
 function EventCheckInRoute() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  // The selected attendee rides in the path as its display id (`CRW-123`);
+  // `undefined` is the unselected `/check-in` state.
+  const { attendeeId } = Route.useParams();
 
   return (
     <CheckInPage
@@ -39,6 +42,19 @@ function EventCheckInRoute() {
       onSearchChange={(next) => {
         startTransition(() => {
           navigate({ search: next, replace: true });
+        });
+      }}
+      selectedDisplayId={attendeeId ?? null}
+      onSelectAttendee={(displayId) => {
+        startTransition(() => {
+          navigate({
+            params: (prev) => ({
+              ...prev,
+              attendeeId: displayId ?? undefined,
+            }),
+            search: (prev) => prev,
+            replace: true,
+          });
         });
       }}
     />

@@ -1,7 +1,11 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { PackageIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
+import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestration";
+import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
 import type { CheckInItemsView } from "../lib/check-in-items";
+import { CheckInAddItemInline } from "./check-in-add-item-inline";
 import { CheckInItemRow } from "./check-in-item-row";
 
 type Props = {
@@ -11,13 +15,18 @@ type Props = {
   canIssue: boolean;
   canAssign: boolean;
   busy: boolean;
+  /** Inline-assign wiring (reuses the shared assign action). */
+  eligibleItems: readonly AssignableItemOption[];
+  activeDateId: string | null;
+  canApproveItems: boolean;
+  assignBusy: boolean;
+  onAssign: (specs: AssignSpec[]) => Promise<boolean>;
   onIssue: (recordIds: string[]) => void;
   onUndo: (recordIds: string[]) => void;
   onIssueAll: () => void;
-  onAddExtra: () => void;
 };
 
-/** "Items to issue" for the active date: per-item rows + issue-all / add-extra. */
+/** "Items to issue" for the active date: per-item rows + issue-all / inline add. */
 export const CheckInItemsSection = ({
   items,
   single,
@@ -25,14 +34,19 @@ export const CheckInItemsSection = ({
   canIssue,
   canAssign,
   busy,
+  eligibleItems,
+  activeDateId,
+  canApproveItems,
+  assignBusy,
+  onAssign,
   onIssue,
   onUndo,
   onIssueAll,
-  onAddExtra,
 }: Props) => {
   const t = useTranslation();
-  // "Done" = fully-issued rows. A locked (item-pending) row has issuable === 0 but
-  // issued === 0, so it must NOT count toward progress.
+  const [adding, setAdding] = useState(false);
+  // "Done" = fully-issued rows. A locked (pending/revoked) row has issuable === 0
+  // but issued === 0, so it must NOT count toward progress.
   const done = items.rows.filter(
     (row) => row.issued > 0 && row.issuable === 0,
   ).length;
@@ -75,30 +89,39 @@ export const CheckInItemsSection = ({
               onUndo={onUndo}
             />
           ))}
-          <div className="flex items-center gap-2 border-border-1 border-t bg-surface-2 px-3 py-2">
-            {canAssign && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onAddExtra}
-                disabled={busy}
-              >
-                <PlusIcon className="size-3.5" />
-                {t("events.checkIn.items.addExtra")}
-              </Button>
-            )}
-            <span className="flex-1" />
-            {items.issuableTotal > 0 && canIssue && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onIssueAll}
-                disabled={busy}
-              >
-                {t("events.checkIn.items.issueAll", {
-                  count: items.issuableTotal,
-                })}
-              </Button>
+          <div className="bg-surface-2 px-3 py-2.5">
+            {adding ? (
+              <CheckInAddItemInline
+                eligibleItems={eligibleItems}
+                activeDateId={activeDateId}
+                canApproveItems={canApproveItems}
+                busy={assignBusy}
+                onAssign={onAssign}
+                onClose={() => setAdding(false)}
+              />
+            ) : (
+              <div className="flex items-center gap-2">
+                {canAssign && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAdding(true)}
+                    disabled={busy}
+                    className="border-border-2 border-dashed bg-transparent text-brand shadow-none hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand-hover"
+                  >
+                    <PlusIcon className="size-3.5" />
+                    {t("events.checkIn.items.addExtra")}
+                  </Button>
+                )}
+                <span className="flex-1" />
+                {items.issuableTotal > 0 && canIssue && (
+                  <Button size="sm" onClick={onIssueAll} disabled={busy}>
+                    {t("events.checkIn.items.issueAll", {
+                      count: items.issuableTotal,
+                    })}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         </div>

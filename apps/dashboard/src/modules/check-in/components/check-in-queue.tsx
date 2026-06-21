@@ -26,7 +26,10 @@ type Props = {
   onPatch: (patch: Partial<CheckInSearch>) => void;
   facets: CheckInRosterFacets;
   rows: CheckInRowView[];
+  /** Selected attendee's display id (highlights its row), or null. */
   selectedId: string | null;
+  /** Select an attendee by display id (drives the `{-$attendeeId}` route param). */
+  onSelectAttendee: (displayId: string) => void;
   hasNextPage: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
@@ -50,6 +53,7 @@ export const CheckInQueue = ({
   facets,
   rows,
   selectedId,
+  onSelectAttendee,
   hasNextPage,
   loadingMore,
   onLoadMore,
@@ -98,7 +102,7 @@ export const CheckInQueue = ({
         single={single}
         timezone={timezone}
         activeDateLabel={activeDateLabel}
-        onSelect={(id) => onPatch({ selected: id })}
+        onSelect={onSelectAttendee}
         hasNextPage={hasNextPage}
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
