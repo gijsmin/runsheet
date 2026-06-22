@@ -107,6 +107,7 @@ export const CheckInQueue = ({
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
         fetching={fetching}
+        filtered={search.q.trim().length > 0}
       />
 
       <CheckInRecentActivity

@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Loader2Icon, UsersIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { CheckInRowView } from "../lib/types";
 import { CheckInAttendeeRow } from "./check-in-attendee-row";
 
@@ -16,6 +16,8 @@ type Props = {
   loadingMore: boolean;
   onLoadMore: () => void;
   fetching: boolean;
+  /** A search/filter is active — distinguishes "no matches" from "no attendees yet". */
+  filtered: boolean;
 };
 
 /** Virtual-free infinite-scroll queue: an IntersectionObserver sentinel pages in. */
@@ -30,15 +32,19 @@ export const CheckInAttendeeList = ({
   loadingMore,
   onLoadMore,
   fetching,
+  filtered,
 }: Props) => {
   const t = useTranslation();
-  const sentinelRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef(onLoadMore);
   loadMoreRef.current = onLoadMore;
+  const observerRef = useRef<IntersectionObserver | null>(null);
 
-  useEffect(() => {
-    const node = sentinelRef.current;
-    if (!node || !hasNextPage) return;
+  // Ref callback so the observer rebinds whenever the sentinel mounts/unmounts —
+  // including when a filter change replaces the list (a static effect dep on
+  // hasNextPage would keep observing a now-detached node and stop paging).
+  const sentinelRef = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect();
+    if (!node) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting))
@@ -47,18 +53,22 @@ export const CheckInAttendeeList = ({
       { rootMargin: "200px" },
     );
     observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasNextPage]);
+    observerRef.current = observer;
+  }, []);
 
   if (rows.length === 0 && !fetching) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
         <UsersIcon className="size-6 text-text-3" />
         <p className="font-medium text-xs text-text-2">
-          {t("events.checkIn.queue.noMatches")}
+          {filtered
+            ? t("events.checkIn.queue.noMatches")
+            : t("events.checkIn.queue.empty")}
         </p>
         <p className="text-xs text-text-3">
-          {t("events.checkIn.queue.noMatchesBody")}
+          {filtered
+            ? t("events.checkIn.queue.noMatchesBody")
+            : t("events.checkIn.queue.emptyBody")}
         </p>
       </div>
     );

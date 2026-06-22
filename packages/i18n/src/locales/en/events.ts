@@ -539,7 +539,6 @@ export const events = {
     },
     search: {
       placeholder: "Search name, email, attendee ID…",
-      clear: "Clear search",
       hint: "/",
     },
     dateSelector: {
@@ -549,40 +548,23 @@ export const events = {
       checkedIn: "{checkedIn} / {total} checked in",
       issues: "{count} issues",
     },
-    segment: {
-      all: "All",
-      notIn: "Not in",
-      checkedIn: "Checked in",
-      issues: "Issues",
-    },
-    showing: {
-      label: "Showing",
-      everyone: "Everyone",
-      attending: "Attending {date}",
-      notAttending: "Not attending {date}",
-    },
-    guestlist: {
-      label: "Guestlist",
-      all: "All guestlists",
-    },
     queue: {
-      sortRecent: "Recent",
       noMatches: "No matches",
       noMatchesBody: "Adjust filters or search a different term.",
+      empty: "No attendees yet",
+      emptyBody: "Attendees appear here once they're added to the event.",
     },
     row: {
-      approved: "Approved",
       pending: "Pending",
       declined: "Declined",
       notCheckedIn: "Not checked in",
       checkedInAt: "In {time}",
       notAttending: "Not attending {date}",
       items: "{issued}/{assigned} items",
-      remarks: "{count}",
     },
     summary: {
       notCheckedIn: "Not checked in",
-      checkedIn: "Checked in {time}",
+      checkedIn: "Checked in at {time}",
       pending: "Pending approval",
       declined: "Access revoked",
       issued: "{issued}/{assigned} issued",
@@ -626,7 +608,6 @@ export const events = {
       approvalRequired: "Approval required before issuing.",
       revoked: "Revoked",
       noPermission: "No issue permission",
-      locked: "Locked",
       undo: "Undo",
       issueAll: "Issue all available ({count})",
       approveAndIssueAll: "Approve & issue all available ({count})",
@@ -649,6 +630,7 @@ export const events = {
       approveAndCheckIn: "Approve & check in",
       needsApproval: "Needs approval first",
       checkedInAt: "Checked in at {time}",
+      checkedIn: "Checked in",
       undo: "Undo",
     },
     remarks: {
@@ -656,7 +638,6 @@ export const events = {
       add: "Add remark",
       placeholder: "Add a remark for the team…",
       empty: "No remarks for this attendee.",
-      viewAll: "View all remarks",
       save: "Add remark",
       cancel: "Cancel",
       hint: "⌘↵ to save",
@@ -669,13 +650,11 @@ export const events = {
     info: {
       title: "Attendee info",
       email: "Email",
-      company: "Company",
       guestlist: "Guestlist",
       dates: "Dates",
       showMore: "Show more",
       showLess: "Show less",
       openDetail: "Open attendee detail",
-      more: "More options",
     },
     recentActivity: {
       title: "Recent activity",
@@ -691,11 +670,8 @@ export const events = {
       body: "Search or scan an attendee from the queue to start check-in.",
       searchHint: "search",
       openHint: "open",
-      notInList:
-        "Not in the current list — clear filters to see this attendee.",
     },
     mobile: {
-      title: "Check-in",
       back: "Back to queue",
     },
     toast: {

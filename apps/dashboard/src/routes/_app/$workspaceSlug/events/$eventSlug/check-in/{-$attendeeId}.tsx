@@ -46,6 +46,9 @@ function EventCheckInRoute() {
       }}
       selectedDisplayId={attendeeId ?? null}
       onSelectAttendee={(displayId) => {
+        // Selection is path state, so push (don't replace) — Back returns to the
+        // queue and steps through previously-viewed attendees. Filter/search
+        // churn still coalesces via onSearchChange's replace.
         startTransition(() => {
           navigate({
             params: (prev) => ({
@@ -53,7 +56,6 @@ function EventCheckInRoute() {
               attendeeId: displayId ?? undefined,
             }),
             search: (prev) => prev,
-            replace: true,
           });
         });
       }}
