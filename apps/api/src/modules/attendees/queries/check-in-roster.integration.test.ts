@@ -257,12 +257,19 @@ describeWithTestApp("Event.checkInRoster (resolver + repo)", (getTestApp) => {
   const nodeIds = (connection: RosterConnection): string[] =>
     connection.edges.map((edge) => edge.node.id);
 
+  /** Seeded attendee id by key — throws if absent (guards the Record access). */
+  const idOf = (key: string): string => {
+    const value = ids[key];
+    if (!value) throw new Error(`missing seeded attendee id: ${key}`);
+    return value;
+  };
+
   it("facets count the active-date context; totalCount is the fully-filtered result", async () => {
     const { facets, totalCount } = await roster({ eventDateId: dateOne });
     expect(facets).toEqual({
       total: 6,
-      checkedIn: 2, // Alice + Finn (global active check-in)
-      notCheckedIn: 4,
+      checkedIn: 1, // Alice (checked in on day 1; Finn is checked in on day 2)
+      notCheckedIn: 5,
       issues: 3, // Cara (pending) + Dan (declined) + Eve (revoked item)
       attending: 4, // Alice, Bob, Cara, Finn
       notAttending: 2, // Dan, Eve
@@ -283,9 +290,10 @@ describeWithTestApp("Event.checkInRoster (resolver + repo)", (getTestApp) => {
     expect(attending.totalCount).toBe(4);
     expect(attending.facets.attending).toBe(4);
     expect(attending.facets.notAttending).toBe(2);
-    // Check-in facets DO include the active dateScope.
-    expect(attending.facets.checkedIn).toBe(2); // Alice + Finn attend day 1
-    expect(attending.facets.notCheckedIn).toBe(2); // Bob + Cara
+    // Check-in facets DO include the active dateScope. Of the day-1 attendees,
+    // only Alice is checked in *for day 1* (Finn is checked in for day 2).
+    expect(attending.facets.checkedIn).toBe(1); // Alice
+    expect(attending.facets.notCheckedIn).toBe(3); // Bob + Cara + Finn
 
     // Checked-in segment narrows rows, but the check-in facets (which exclude
     // checkInState) still report the whole base context.
@@ -293,13 +301,14 @@ describeWithTestApp("Event.checkInRoster (resolver + repo)", (getTestApp) => {
       eventDateId: dateOne,
       checkInState: "CHECKED_IN",
     });
-    expect(new Set(nodeIds(checkedIn))).toEqual(new Set([ids.alice, ids.finn]));
-    expect(checkedIn.totalCount).toBe(2);
-    expect(checkedIn.facets.checkedIn).toBe(2);
-    expect(checkedIn.facets.notCheckedIn).toBe(4);
-    // Attendance facets DO include the active checkInState (both checked-in
-    // attendees attend day 1).
-    expect(checkedIn.facets.attending).toBe(2);
+    // Only Alice is checked in for day 1; Finn's check-in is on day 2.
+    expect(new Set(nodeIds(checkedIn))).toEqual(new Set([ids.alice]));
+    expect(checkedIn.totalCount).toBe(1);
+    expect(checkedIn.facets.checkedIn).toBe(1);
+    expect(checkedIn.facets.notCheckedIn).toBe(5);
+    // Attendance facets DO include the active checkInState (the only day-1
+    // checked-in attendee, Alice, attends day 1).
+    expect(checkedIn.facets.attending).toBe(1);
     expect(checkedIn.facets.notAttending).toBe(0);
   });
 
@@ -321,7 +330,11 @@ describeWithTestApp("Event.checkInRoster (resolver + repo)", (getTestApp) => {
       dateScope: "ATTENDING",
       checkInState: "NOT_CHECKED_IN",
     });
-    expect(new Set(nodeIds(notIn))).toEqual(new Set([ids.bob, ids.cara]));
+    // Day-1 attendees not checked in for day 1: Bob, Cara, and Finn (Finn's
+    // active check-in is on day 2, so he is not checked in for day 1).
+    expect(new Set(nodeIds(notIn))).toEqual(
+      new Set([ids.bob, ids.cara, ids.finn]),
+    );
 
     const notAttending = await roster({
       eventDateId: dateOne,
@@ -349,7 +362,10 @@ describeWithTestApp("Event.checkInRoster (resolver + repo)", (getTestApp) => {
     const collected: string[] = [];
     let after: string | undefined;
     for (let guard = 0; guard < 10; guard += 1) {
-      const page = await roster(undefined, { first: 2, after });
+      const page = await roster(
+        undefined,
+        after ? { first: 2, after } : { first: 2 },
+      );
       collected.push(...nodeIds(page));
       if (!page.pageInfo.hasNextPage) break;
       after = page.pageInfo.endCursor ?? undefined;
@@ -371,18 +387,18 @@ describeWithTestApp("Event.checkInRoster (resolver + repo)", (getTestApp) => {
     const edges = (await roster({ eventDateId: dateOne })).edges;
     const byId = new Map(edges.map((edge) => [edge.node.id, edge]));
 
-    const alice = byId.get(ids.alice);
+    const alice = byId.get(idOf("alice"));
     expect(alice?.remarkCount).toBe(2);
     expect(alice?.itemSummary).toEqual({ assigned: 2, issued: 1, issuable: 1 });
     expect(alice?.node.activeCheckIn?.eventDate?.id).toBe(dateOne);
 
-    const bob = byId.get(ids.bob);
+    const bob = byId.get(idOf("bob"));
     expect(bob?.remarkCount).toBe(0);
     expect(bob?.itemSummary).toEqual({ assigned: 1, issued: 0, issuable: 1 });
     expect(bob?.node.activeCheckIn).toBeNull();
 
     // Finn's day-2-only item is excluded from the day-1 summary.
-    const finn = byId.get(ids.finn);
+    const finn = byId.get(idOf("finn"));
     expect(finn?.itemSummary).toEqual({ assigned: 1, issued: 1, issuable: 0 });
   });
 
