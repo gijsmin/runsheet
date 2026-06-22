@@ -13,6 +13,10 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
+import {
+  getTemplatePaddingClass,
+  getTemplateStyleVars,
+} from "../lib/template-style";
 import { resolveVariableLabel } from "../registries/template-variable-catalog";
 import { TemplatesEditorProvider } from "./editor-context";
 import type { SelectedBlock, TemplateEditorCoreProps } from "./editor-state";
@@ -22,15 +26,20 @@ export type TemplateEditorProps = TemplateEditorCoreProps & {
   onStyleChange: (style: TemplateStyleConfiguration) => void;
 };
 
-const CANVAS_CLASS = cn(
-  "mx-auto max-w-[46rem] px-6 py-8 text-sm text-text-1 leading-6",
+/**
+ * Typography/spacing for the content prose. Colors come from the live style
+ * configuration: the content card sets `color: var(--tpl-text)` so headings and
+ * paragraphs inherit it, and links pick up the template accent.
+ */
+const CANVAS_CONTENT_CLASS = cn(
+  "text-sm leading-6",
   "[&_.ProseMirror]:min-h-[320px] [&_.ProseMirror]:outline-none",
-  "[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-text-1 [&_h2]:text-xl",
+  "[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-xl",
   "[&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_h3]:text-base",
   "[&_p]:my-2",
   "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6",
   "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6",
-  "[&_a]:text-brand [&_a]:underline",
+  "[&_a]:text-[color:var(--tpl-accent)] [&_a]:underline",
 );
 
 /**
@@ -118,8 +127,30 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           </div>
         ) : null}
         <div className="flex min-h-0 flex-1">
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas">
-            <EditorContent editor={editor} className={CANVAS_CLASS} />
+          <div
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-8"
+            style={{
+              ...getTemplateStyleVars(props.styleConfiguration),
+              backgroundColor: "var(--tpl-page-bg)",
+            }}
+          >
+            <div
+              className={cn(
+                "mx-auto my-8 w-full border",
+                getTemplatePaddingClass(
+                  props.styleConfiguration.paddingDensity,
+                ),
+              )}
+              style={{
+                maxWidth: "var(--tpl-content-width)",
+                backgroundColor: "var(--tpl-content-bg)",
+                borderColor: "var(--tpl-border)",
+                borderRadius: "var(--tpl-card-radius)",
+                color: "var(--tpl-text)",
+              }}
+            >
+              <EditorContent editor={editor} className={CANVAS_CONTENT_CLASS} />
+            </div>
           </div>
           {isMobile ? null : (
             <aside className="flex w-80 shrink-0 flex-col border-border-1 border-l bg-surface xl:w-96">

@@ -14,8 +14,9 @@ export type PaddingDensity = (typeof paddingDensityValues)[number];
 
 /**
  * Simple, product-facing global style configuration. Stored in the loose
- * `style_configuration` JSON column. It has no in-editor visual effect; it is
- * applied only by the future rendering surface.
+ * `style_configuration` JSON column. The dashboard editor previews these values
+ * live on the canvas (page/content surfaces, accents, borders, width, radius);
+ * final runtime rendering of pages and emails is a separate, deferred concern.
  */
 export const templateStyleConfigurationSchema = z
   .object({
@@ -60,4 +61,33 @@ export const parseTemplateStyleConfiguration = (
   if (value === null || value === undefined) return DEFAULT_TEMPLATE_STYLE;
   const result = templateStyleConfigurationSchema.safeParse(value);
   return result.success ? result.data : DEFAULT_TEMPLATE_STYLE;
+};
+
+/**
+ * Lenient, per-field sanitize used by the live editor preview. Unlike
+ * `parseTemplateStyleConfiguration` (all-or-nothing), this overlays each
+ * individually valid field onto the defaults and silently drops invalid or
+ * unknown keys — so a single bad value never collapses the whole configuration
+ * back to defaults. Never spreads arbitrary JSON: only known, validated fields
+ * survive, then the result is re-validated against the strict schema.
+ */
+export const mergeTemplateStyleConfiguration = (
+  value: unknown,
+): TemplateStyleConfiguration => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return { ...DEFAULT_TEMPLATE_STYLE };
+  }
+  const input = value as Record<string, unknown>;
+  const shape = templateStyleConfigurationSchema.shape as Record<
+    string,
+    z.ZodTypeAny
+  >;
+  const merged: Record<string, unknown> = { ...DEFAULT_TEMPLATE_STYLE };
+  for (const key of Object.keys(shape)) {
+    if (!(key in input)) continue;
+    const result = shape[key]?.safeParse(input[key]);
+    if (result?.success) merged[key] = result.data;
+  }
+  const parsed = templateStyleConfigurationSchema.safeParse(merged);
+  return parsed.success ? parsed.data : { ...DEFAULT_TEMPLATE_STYLE };
 };

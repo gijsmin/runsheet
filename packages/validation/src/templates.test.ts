@@ -9,6 +9,7 @@ import {
   isVariableAllowedForType,
   listBlocksForType,
   listVariablesForType,
+  mergeTemplateStyleConfiguration,
   parseTemplateDocument,
   parseTemplateStyleConfiguration,
   type TemplateDocument,
@@ -196,6 +197,54 @@ describe("style configuration", () => {
 
   it("requires at least one field to update", () => {
     expect(() => updateTemplateInputSchema.parse({})).toThrow();
+  });
+});
+
+describe("mergeTemplateStyleConfiguration", () => {
+  it("returns defaults for null/undefined/non-object input", () => {
+    expect(mergeTemplateStyleConfiguration(null)).toEqual(
+      DEFAULT_TEMPLATE_STYLE,
+    );
+    expect(mergeTemplateStyleConfiguration(undefined)).toEqual(
+      DEFAULT_TEMPLATE_STYLE,
+    );
+    expect(mergeTemplateStyleConfiguration("nope")).toEqual(
+      DEFAULT_TEMPLATE_STYLE,
+    );
+  });
+
+  it("overlays individually valid fields and ignores unknown keys", () => {
+    expect(
+      mergeTemplateStyleConfiguration({
+        accentColor: "#123ABC",
+        contentWidth: 900,
+        somethingElse: true,
+      }),
+    ).toEqual({
+      ...DEFAULT_TEMPLATE_STYLE,
+      accentColor: "#123ABC",
+      contentWidth: 900,
+    });
+  });
+
+  it("keeps the default for any field whose value is invalid", () => {
+    expect(
+      mergeTemplateStyleConfiguration({
+        accentColor: "not-a-hex",
+        contentWidth: 99999,
+        cardRadius: -4,
+        paddingDensity: "huge",
+      }),
+    ).toEqual(DEFAULT_TEMPLATE_STYLE);
+  });
+
+  it("accepts a full valid configuration unchanged", () => {
+    const full = {
+      ...DEFAULT_TEMPLATE_STYLE,
+      pageBackground: "#000000",
+      paddingDensity: "spacious" as const,
+    };
+    expect(mergeTemplateStyleConfiguration(full)).toEqual(full);
   });
 });
 

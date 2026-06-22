@@ -16,6 +16,13 @@ import { useTemplatesEditorContext } from "../core/editor-context";
 const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
 
+/**
+ * These node views consume the `--tpl-*` CSS variables published by the editor
+ * canvas root (see `getTemplateStyleVars`), so they reflect the live template
+ * style configuration. The variables always cascade from the canvas; no brand
+ * hex is hardcoded here.
+ */
+
 /** Inline variable token. Renders the catalog label; never a resolved value. */
 export const VariablePillView = ({ node, selected }: NodeViewProps) => {
   const { resolveVariableLabel } = useTemplatesEditorContext();
@@ -27,10 +34,18 @@ export const VariablePillView = ({ node, selected }: NodeViewProps) => {
       as="span"
       data-variable=""
       className={cn(
-        "mx-0.5 inline-flex select-none items-center gap-1 rounded bg-brand-soft px-1.5 py-0.5 align-baseline font-medium text-brand-soft-fg text-xs",
+        "mx-0.5 inline-flex select-none items-center gap-1 rounded px-1.5 py-0.5 align-baseline font-medium text-xs",
         selected && "ring-2 ring-ring/50",
         !label && "bg-surface-2 text-text-3",
       )}
+      style={
+        label
+          ? {
+              backgroundColor: "var(--tpl-accent-soft)",
+              color: "var(--tpl-accent)",
+            }
+          : undefined
+      }
       contentEditable={false}
     >
       <VariableIcon className="size-3 shrink-0" aria-hidden="true" />
@@ -69,7 +84,13 @@ export const ButtonBlockView = ({ node, selected }: NodeViewProps) => {
       className={cn("my-2 flex", selected && "rounded ring-2 ring-ring/50")}
       contentEditable={false}
     >
-      <span className="inline-flex select-none items-center rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground text-sm">
+      <span
+        className="inline-flex select-none items-center rounded-md px-3 py-1.5 font-medium text-sm"
+        style={{
+          backgroundColor: "var(--tpl-accent)",
+          color: "var(--tpl-content-bg)",
+        }}
+      >
         {label}
       </span>
     </NodeViewWrapper>
@@ -82,7 +103,7 @@ export const DividerBlockView = ({ selected }: NodeViewProps) => (
     className={cn("my-3", selected && "rounded ring-2 ring-ring/50")}
     contentEditable={false}
   >
-    <hr className="border-border border-t" />
+    <hr className="border-t" style={{ borderColor: "var(--tpl-border)" }} />
   </NodeViewWrapper>
 );
 
@@ -102,15 +123,25 @@ const mediaBlockView = ({ icon: Icon, placeholderKey }: MediaConfig) =>
     return (
       <NodeViewWrapper
         className={cn(
-          "my-2 flex items-center gap-2 rounded-lg border border-border border-dashed bg-surface px-3 py-2 text-sm text-text-2",
+          "my-2 flex items-center gap-2 rounded-lg border border-dashed bg-surface px-3 py-2 text-sm",
           selected && "ring-2 ring-ring/50",
         )}
+        style={{ borderColor: "var(--tpl-border)" }}
         contentEditable={false}
       >
-        <Icon className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+        <Icon
+          className="size-4 shrink-0"
+          style={{ color: "var(--tpl-muted)" }}
+          aria-hidden="true"
+        />
         <span className="font-medium">{badges[placeholderKey]}</span>
         {detail ? (
-          <span className="truncate text-text-3 text-xs">{detail}</span>
+          <span
+            className="truncate text-xs"
+            style={{ color: "var(--tpl-muted)" }}
+          >
+            {detail}
+          </span>
         ) : null}
       </NodeViewWrapper>
     );
@@ -136,22 +167,26 @@ export const DynamicBlockView = ({ node, selected }: NodeViewProps) => {
   return (
     <NodeViewWrapper
       className={cn(
-        "my-2 rounded-lg border border-border bg-surface px-3 py-3",
+        "my-2 rounded-lg border bg-surface px-3 py-3",
         selected && "ring-2 ring-ring/50",
       )}
+      style={{ borderColor: "var(--tpl-border)" }}
       contentEditable={false}
     >
       <div className="flex items-center gap-2">
         <SparklesIcon
-          className="size-4 shrink-0 text-brand"
+          className="size-4 shrink-0"
+          style={{ color: "var(--tpl-accent)" }}
           aria-hidden="true"
         />
-        <span className="font-medium text-sm text-text-1">{label}</span>
+        <span className="font-medium text-sm">{label}</span>
         <span className="rounded bg-status-yellow-soft px-1.5 py-0.5 font-medium text-status-yellow-fg text-xxs">
           {badges.requiresRendering}
         </span>
       </div>
-      <p className="mt-1 text-text-3 text-xs">{badges.placeholderOnly}</p>
+      <p className="mt-1 text-xs" style={{ color: "var(--tpl-muted)" }}>
+        {badges.placeholderOnly}
+      </p>
     </NodeViewWrapper>
   );
 };

@@ -125,8 +125,7 @@ export const templates = {
     title: "Properties",
     templateStyles: "Template styles",
     selectedBlock: "Selected block",
-    stylesNote:
-      "These styles change only the rendered page — never the editor.",
+    stylesNote: "Styles are previewed here and saved with the template.",
     noSelection: "Select a block to configure it.",
     surfaces: "Surfaces",
     colors: "Colors",

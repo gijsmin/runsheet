@@ -34,7 +34,7 @@ The 0031 spec is a **draft, formally deferred, and entirely unbuilt**. Confirmed
 |---|---|---|---|
 | Rendering / preview | Render-preview tab, resolved values | "renders nothing" | **Defer entirely.** Editor is edit-only; no `renderTemplatePreview`, no `template.previewed`, no sample selectors. |
 | Variables | merge-field picker | resolution out of scope | **Authoring only.** Picker inserts `{type:"variable",attrs:{scope,key}}` reference tokens; pills render catalog labels, never resolved values. |
-| Style controls | product-facing styles | "no fixed style-config schema" | **Typed simple config** (§4) stored in the loose JSON column. Config-only — no visible effect until rendering. |
+| Style controls | product-facing styles | "no fixed style-config schema" | **Typed simple config** (§4) stored in the loose JSON column. Global styles are **previewed live in the editor canvas** (page/content surfaces, accents, borders, width, radius via `--tpl-*` CSS vars); this editor preview is not runtime rendering, which stays deferred. |
 | Structured blocks | static + dynamic blocks, block config | "advanced editor behavior out of scope" | **In scope as typed storage.** Dynamic blocks render editor placeholders; no data fetch/resolution. |
 | Locked template | "Template locked — type & structure" | type immutable when referenced | **No locking.** Type stays editable; show "Referenced by N" indicator only. Integrity instead (§5). |
 | Removal while referenced | — | FK `set null` | **Integrity guard.** FK `onDelete: restrict` + preflight: **delete blocked while referenced**; archive allowed (domain doc: archived keeps existing references valid). |

@@ -252,6 +252,7 @@ export {
   listVariablesForType,
   type MapLinkNode,
   type Mark,
+  mergeTemplateStyleConfiguration,
   type OrderedListNode,
   orderDeadlineConfigSchema,
   orderItemsTableConfigSchema,

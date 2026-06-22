@@ -88,6 +88,7 @@ export {
 } from "./templates/schemas";
 export {
   DEFAULT_TEMPLATE_STYLE,
+  mergeTemplateStyleConfiguration,
   type PaddingDensity,
   paddingDensityValues,
   parseTemplateStyleConfiguration,
