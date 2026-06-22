@@ -35,6 +35,7 @@ describe("emptyGuestlistDraft", () => {
     expect(draft.codePrefix).toBe("");
     expect(draft.description).toBe("");
     expect(draft.color).toMatch(/^#/);
+    expect(draft.briefingTemplateId).toBeNull();
   });
 });
 
@@ -55,7 +56,28 @@ describe("draftFromGuestlist", () => {
       codePrefix: "TOP",
       description: "",
       color: "#abcdef",
+      briefingTemplateId: null,
     });
+  });
+
+  it("preserves the briefing template id through create/update inputs", () => {
+    const draft = draftFromGuestlist({
+      id: "g_3",
+      name: "Crew",
+      slug: "crew",
+      codePrefix: "CRW",
+      description: null,
+      color: "#abcdef",
+      status: "ACTIVE",
+      briefingTemplateId: "tpl_1",
+    } as unknown as GuestlistRecord);
+    expect(draft.briefingTemplateId).toBe("tpl_1");
+    expect(draftToCreateInput(draft).briefingTemplateId).toBe("tpl_1");
+    expect(draftToUpdateInput(draft).briefingTemplateId).toBe("tpl_1");
+    expect(
+      draftToUpdateInput({ ...draft, briefingTemplateId: null })
+        .briefingTemplateId,
+    ).toBeNull();
   });
 
   it("falls back to the palette default when color is null", () => {

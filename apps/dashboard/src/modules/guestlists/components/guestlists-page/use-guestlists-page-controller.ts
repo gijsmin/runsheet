@@ -12,6 +12,7 @@ import {
   canViewGuestlists,
 } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
+import { useBriefingTemplatesQuery } from "@/modules/guestlists/api/use-briefing-templates-query";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
 import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
@@ -202,8 +203,16 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     );
   };
 
+  const [{ data: briefingTemplatesData }] = useBriefingTemplatesQuery({
+    workspaceSlug: workspace.slug,
+    eventSlug: event.slug,
+    pause: !canView,
+  });
+  const briefingTemplates = briefingTemplatesData?.eventBySlug?.templates ?? [];
+
   return {
     workspaceSlug: workspace.slug,
+    briefingTemplates,
     eventName: event.name,
     isArchived,
     canView,

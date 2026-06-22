@@ -1,5 +1,5 @@
 {
-  "id": "759f1d8a-7713-4a96-b554-a90048c5e28d",
+  "id": "27cd74af-77c4-46c1-abc2-a6e8b8e7872d",
   "prevId": "871bb165-a97c-49d5-81e9-826637a09e40",
   "version": "7",
   "dialect": "postgresql",
@@ -3848,7 +3848,7 @@
       "checkConstraints": {
         "files_kind_scope_check": {
           "name": "files_kind_scope_check",
-          "value": "(\n        \"files\".\"kind\" = 'workspace_logo'\n        AND \"files\".\"workspace_id\" IS NOT NULL\n        AND \"files\".\"event_id\" IS NULL\n        AND \"files\".\"user_id\" IS NULL\n      ) OR (\n        \"files\".\"kind\" = 'event_image'\n        AND \"files\".\"workspace_id\" IS NOT NULL\n        AND \"files\".\"event_id\" IS NOT NULL\n        AND \"files\".\"user_id\" IS NULL\n      ) OR (\n        \"files\".\"kind\" = 'user_avatar'\n        AND \"files\".\"user_id\" IS NOT NULL\n        AND \"files\".\"workspace_id\" IS NULL\n        AND \"files\".\"event_id\" IS NULL\n      ) OR (\n        \"files\".\"kind\" = 'template_media'\n        AND \"files\".\"workspace_id\" IS NOT NULL\n        AND \"files\".\"event_id\" IS NOT NULL\n        AND \"files\".\"user_id\" IS NULL\n      )"
+          "value": "(\n        \"files\".\"kind\" = 'workspace_logo'\n        AND \"files\".\"workspace_id\" IS NOT NULL\n        AND \"files\".\"event_id\" IS NULL\n        AND \"files\".\"user_id\" IS NULL\n      ) OR (\n        \"files\".\"kind\" = 'event_image'\n        AND \"files\".\"workspace_id\" IS NOT NULL\n        AND \"files\".\"event_id\" IS NOT NULL\n        AND \"files\".\"user_id\" IS NULL\n      ) OR (\n        \"files\".\"kind\" = 'user_avatar'\n        AND \"files\".\"user_id\" IS NOT NULL\n        AND \"files\".\"workspace_id\" IS NULL\n        AND \"files\".\"event_id\" IS NULL\n      )"
         },
         "files_uploaded_metadata_check": {
           "name": "files_uploaded_metadata_check",

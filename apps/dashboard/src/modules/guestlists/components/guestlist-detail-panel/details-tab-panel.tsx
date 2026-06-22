@@ -8,16 +8,25 @@ import {
   FieldLabel,
 } from "@runsheet/ui/components/ui/field";
 import { Input } from "@runsheet/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@runsheet/ui/components/ui/select";
 import { Textarea } from "@runsheet/ui/components/ui/textarea";
 import { cn } from "@runsheet/ui/lib/utils";
 import { ChevronRightIcon, RotateCcwIcon } from "lucide-react";
 import { useId } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
+import type { BriefingTemplateOption } from "@/modules/guestlists/api/use-briefing-templates-query";
 import type { GuestlistDraft } from "@/modules/guestlists/lib/guestlist-detail-form";
 import { suggestGuestlistSlug } from "@/modules/guestlists/lib/guestlist-form";
 import { GuestlistDetailSection } from "./section";
 
 const PREFIX_EXAMPLE_FALLBACK = "GST";
+const BRIEFING_TEMPLATE_NONE = "__none__";
 
 type GuestlistDetailsTabPanelProps = {
   form: UseFormReturn<GuestlistDraft>;
@@ -26,6 +35,7 @@ type GuestlistDetailsTabPanelProps = {
   prefixChanged: boolean;
   detailsDisabled: boolean;
   showSlugEditor: boolean;
+  briefingTemplates: readonly BriefingTemplateOption[];
   onToggleSlugEditor: () => void;
   onCodePrefixEdited: () => void;
 };
@@ -38,6 +48,7 @@ export const GuestlistDetailsTabPanel = ({
   prefixChanged,
   detailsDisabled,
   showSlugEditor,
+  briefingTemplates,
   onToggleSlugEditor,
   onCodePrefixEdited,
 }: GuestlistDetailsTabPanelProps) => {
@@ -47,6 +58,7 @@ export const GuestlistDetailsTabPanel = ({
   const colorId = useId();
   const descriptionId = useId();
   const slugId = useId();
+  const briefingId = useId();
 
   return (
     <div className="space-y-5 p-5">
@@ -159,6 +171,44 @@ export const GuestlistDetailsTabPanel = ({
                 disabled={detailsDisabled}
                 placeholder={t("guestlists.detail.descriptionPlaceholder")}
               />
+            </Field>
+          )}
+        />
+
+        <Controller
+          control={form.control}
+          name="briefingTemplateId"
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor={briefingId}>
+                {t("guestlists.fields.briefingTemplate")}
+              </FieldLabel>
+              <Select
+                value={field.value ?? BRIEFING_TEMPLATE_NONE}
+                disabled={detailsDisabled}
+                onValueChange={(value) =>
+                  field.onChange(
+                    value === BRIEFING_TEMPLATE_NONE ? null : value,
+                  )
+                }
+              >
+                <SelectTrigger id={briefingId}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={BRIEFING_TEMPLATE_NONE}>
+                    {t("guestlists.detail.briefingTemplateNone")}
+                  </SelectItem>
+                  {briefingTemplates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                {t("guestlists.detail.briefingTemplateHelp")}
+              </FieldDescription>
             </Field>
           )}
         />
