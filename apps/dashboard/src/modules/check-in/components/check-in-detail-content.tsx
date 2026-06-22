@@ -49,7 +49,7 @@ export type CheckInDetailData = {
   eligibleItems: readonly AssignableItemOption[];
 };
 
-export type CheckInDetailPermissions = {
+type CheckInDetailPermissions = {
   canIssue: boolean;
   canAddRemark: boolean;
   canAssign: boolean;
@@ -58,7 +58,7 @@ export type CheckInDetailPermissions = {
   canUndo: boolean;
 };
 
-export type CheckInDetailActions = {
+type CheckInDetailActions = {
   itemsBusy: boolean;
   remarkBusy: boolean;
   assignBusy: boolean;

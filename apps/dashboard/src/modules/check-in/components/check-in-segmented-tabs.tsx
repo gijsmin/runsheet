@@ -1,7 +1,7 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import type { ReactNode } from "react";
 
-export type SegmentedTab<T extends string> = {
+type SegmentedTab<T extends string> = {
   value: T;
   /** Tab body; receives the active flag so callers can tint their own content. */
   render: (active: boolean) => ReactNode;

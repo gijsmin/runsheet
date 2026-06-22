@@ -91,7 +91,7 @@ export const pickDateRefs = (
 };
 
 /** Realistic, event-ops flavored remark bodies. */
-export const REMARK_BODIES = [
+const REMARK_BODIES = [
   "Arriving late — after 20:00.",
   "Allergic to nuts; catering flagged.",
   "VIP — escort to the green room on arrival.",
@@ -117,7 +117,7 @@ export const pickRemarkBodies = (faker: Faker): string[] => {
 };
 
 /** Relationship labels for connected attendees (free-form; some links stay unlabeled). */
-export const RELATION_TYPES = [
+const RELATION_TYPES = [
   "Plus-one",
   "Assistant",
   "Driver",

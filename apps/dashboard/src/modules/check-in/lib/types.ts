@@ -6,7 +6,7 @@
 export type CheckInAttendeeStatus = "PENDING" | "APPROVED" | "DECLINED";
 
 /** Per-attendee item issue progress for the active date (server-derived). */
-export type CheckInItemCounts = {
+type CheckInItemCounts = {
   assigned: number;
   issued: number;
   issuable: number;
