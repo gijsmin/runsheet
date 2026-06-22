@@ -38,7 +38,7 @@ An active check-in is a check-in record that has not been undone.
 
 The current check-in state of an attendee can be derived from whether they have an active check-in record.
 
-For MVP, only one active check-in record should exist per attendee.
+At most one active check-in record exists per attendee **per event date** (plus at most one date-less active record); each event date is checked in and undone independently.
 
 ## Undo Check-in
 
@@ -352,7 +352,7 @@ Counts and recent activity should remain available.
 - Undo check-in is supported from MVP.
 - Undoing check-in preserves history.
 - Undoing check-in does not automatically reverse issued items.
-- Only one active check-in record should exist per attendee unless multiple check-ins are explicitly introduced later.
+- At most one active check-in record exists per (attendee, event date), plus at most one date-less active record; each date is checked in and undone independently.
 - Pending or declined attendees should not be checked in unless product rules allow override.
 - Item issuing must operate on individual assigned item rows.
 - Grouped item UI must not replace individual assigned item rows as the source of truth.
@@ -411,7 +411,7 @@ A user can check in an attendee if:
 - The attendee belongs to the event.
 - The attendee is Approved. Pending attendees are not check-in eligible in MVP; they must be approved first by a user with approval permission. See [Attendees domain](attendees.md).
 - The attendee is not Declined.
-- The attendee does not already have an active check-in record.
+- The attendee does not already have an active check-in record for the selected event date.
 
 A user can undo check-in if:
 
@@ -456,7 +456,7 @@ Suggested fields:
 
 The current check-in state can be derived from the latest check-in record where `undone_at` is empty.
 
-For MVP, enforce only one active check-in record per attendee.
+Enforce at most one active check-in record per (attendee, event date), plus at most one active date-less record, via partial unique indexes.
 
 ## Assigned Item Issuing Fields
 
@@ -561,7 +561,7 @@ When checking in:
 
 - User must have checkin.perform permission.
 - Attendee must belong to the event.
-- Attendee must not already have an active check-in record.
+- Attendee must not already have an active check-in record for the selected event date.
 - Attendee must be Approved. Pending attendees cannot be checked in in MVP. If the attendee is Pending, a user with approval permission must approve them first.
 - Declined attendees are not check-in eligible.
 - Check-in record should be created.
@@ -689,7 +689,7 @@ This should require activity view permission.
 - Never open check-in without verifying workspace membership and event access.
 - Never check in an attendee from another event.
 - Never use an event date from another event.
-- Never check in an attendee twice unless multiple active check-ins are explicitly supported later.
+- Never check in an attendee twice for the same event date (one active check-in per attendee per date).
 - Never treat attendee status as check-in state.
 - Never issue items that are Pending, Declined, Revoked, or already issued.
 - Never silently reverse issued items.
@@ -772,12 +772,13 @@ issues.
 - The UI status strip is the route `segment` param (`all|not-in|checked-in|issues`)
   → `checkInState`; the "Showing" chip → `dateScope`. Stable list state (active
   `date`, `q`, `segment`, `showing`, `guestlist`, `selected`) lives in the URL.
-- **Check-in is global (one active per attendee).** The record carries an optional
-  event date, but there is no per-date check-in state; `CHECKED_IN` means "has an
-  active check-in". The active date scopes the roster and item issuing; date-specific
-  check-in state is a future schema change. The UI never implies multiple per-date
-  check-ins — after check-in it shows "Checked in at HH:MM" with the recorded date
-  as metadata only.
+- **Check-in is per active date.** Each event date is checked in and undone
+  independently (at most one active check-in per attendee per date, plus one
+  date-less active record — partial unique indexes back this). `CHECKED_IN` /
+  `NOT_CHECKED_IN` and the facets are scoped to the active date. After check-in the
+  UI shows "Checked in at HH:MM" for the active date; the singular
+  `Attendee.activeCheckIn` returns the most-recent active check-in across dates,
+  while `Attendee.checkIns` exposes all active per-date records.
 - **Pending = approve-first for check-in only** (backend rejects checking in a pending
   attendee). With approval permission the action bar offers "Approve & check in" (approve →
   check in, two operations: if approval succeeds but check-in fails the attendee
@@ -798,7 +799,7 @@ issues.
 
 ## Open Questions
 
-- Future: Should check-in allow multiple active check-ins per attendee for multi-entry scenarios?
+- Future: Should a single (attendee, event date) allow multiple concurrent active check-ins for multi-entry scenarios? (Today each date allows one.)
 - Future: Should quick undo after check-in expire after a few seconds in the UI?
 - Future: Should check-in support QR or barcode scanning?
 - Future: Should check-in support offline mode?
