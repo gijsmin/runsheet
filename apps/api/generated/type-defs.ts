@@ -287,7 +287,7 @@ input CheckInAttendeeInput {
 }
 
 """
-Active-date attendance filter for the check-in roster (the UI Showing chip).
+Filters the check-in roster by whether the attendee attends the active date.
 Ignored when no active eventDateId is supplied (e.g. single-date events).
 """
 enum CheckInDateScope {
@@ -359,7 +359,7 @@ type CheckInRosterItemSummary {
 }
 
 """
-Status-strip filter for the check-in roster (the UI segment maps to this).
+Filters the check-in roster by check-in state (scoped to the active date).
 """
 enum CheckInStateFilter {
   CHECKED_IN

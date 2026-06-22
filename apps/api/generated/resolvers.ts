@@ -314,7 +314,7 @@ export type CheckInAttendeeInput = {
 };
 
 /**
- * Active-date attendance filter for the check-in roster (the UI Showing chip).
+ * Filters the check-in roster by whether the attendee attends the active date.
  * Ignored when no active eventDateId is supplied (e.g. single-date events).
  */
 export type CheckInDateScope =
@@ -377,7 +377,7 @@ export type CheckInRosterItemSummary = {
   issued: Scalars['Int']['output'];
 };
 
-/** Status-strip filter for the check-in roster (the UI segment maps to this). */
+/** Filters the check-in roster by check-in state (scoped to the active date). */
 export type CheckInStateFilter =
   | 'CHECKED_IN'
   | 'ISSUES'

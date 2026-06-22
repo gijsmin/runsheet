@@ -49,6 +49,7 @@ export type CheckInRosterFilter = {
 };
 
 export type CheckInRosterConnectionArgs = {
+  workspaceId: string;
   eventId: string;
   filter: CheckInRosterFilter;
   limit: number;
@@ -128,12 +129,14 @@ const revokedItemExists = (): SQL =>
 const issuesPredicate = (): SQL =>
   or(ne(attendees.status, "approved"), revokedItemExists()) as SQL;
 
-/** Base WHERE: event scope + soft-delete + guestlist/status/search filters. */
+/** Base WHERE: workspace + event scope + soft-delete + guestlist/status/search filters. */
 const buildBaseFilters = (
+  workspaceId: string,
   eventId: string,
   filter: CheckInRosterFilter,
 ): (SQL | undefined)[] => {
   const filters: (SQL | undefined)[] = [
+    eq(attendees.workspaceId, workspaceId),
     eq(attendees.eventId, eventId),
     isNull(attendees.deletedAt),
   ];
@@ -203,7 +206,7 @@ export const createCheckInRosterRepository = (db: DbClient) => ({
     args: CheckInRosterConnectionArgs,
   ): Promise<CheckInRosterConnectionPage> => {
     const where: (SQL | undefined)[] = [
-      ...buildBaseFilters(args.eventId, args.filter),
+      ...buildBaseFilters(args.workspaceId, args.eventId, args.filter),
       dateScopePredicate(args.filter),
       checkInStatePredicate(args.filter),
     ];
@@ -248,51 +251,53 @@ export const createCheckInRosterRepository = (db: DbClient) => ({
    * segment dimensions. Independent of `first`/`after` — never derived from a page.
    */
   countRosterFacets: async (args: {
+    workspaceId: string;
     eventId: string;
     filter: CheckInRosterFilter;
   }): Promise<CheckInRosterFacetCounts> => {
-    const base = buildBaseFilters(args.eventId, args.filter);
+    const base = buildBaseFilters(args.workspaceId, args.eventId, args.filter);
     const dateScope = dateScopePredicate(args.filter);
     const checkInState = checkInStatePredicate(args.filter);
 
     const stateContext = dateScope ? [...base, dateScope] : base;
-    const [stateRow] = await db
-      .select({
-        checkedIn: sql<number>`count(*) filter (where ${activeCheckInExists(args.filter.eventDateId)})`,
-        notCheckedIn: sql<number>`count(*) filter (where not ${activeCheckInExists(args.filter.eventDateId)})`,
-        issues: sql<number>`count(*) filter (where ${issuesPredicate()})`,
-      })
-      .from(attendees)
-      .where(and(...stateContext));
+    const attendanceContext = checkInState ? [...base, checkInState] : base;
+    const attendanceExists = args.filter.eventDateId
+      ? attendingDateExists(args.filter.eventDateId)
+      : null;
 
-    let attending = 0;
-    let notAttending = 0;
-    if (args.filter.eventDateId) {
-      const attendanceContext = checkInState ? [...base, checkInState] : base;
-      const attendanceExists = attendingDateExists(args.filter.eventDateId);
-      const [dateRow] = await db
+    // The three aggregate scans are independent — run them in one round-trip.
+    const [[stateRow], attendanceRows, [totalRow]] = await Promise.all([
+      db
         .select({
-          attending: sql<number>`count(*) filter (where ${attendanceExists})`,
-          notAttending: sql<number>`count(*) filter (where not ${attendanceExists})`,
+          checkedIn: sql<number>`count(*) filter (where ${activeCheckInExists(args.filter.eventDateId)})`,
+          notCheckedIn: sql<number>`count(*) filter (where not ${activeCheckInExists(args.filter.eventDateId)})`,
+          issues: sql<number>`count(*) filter (where ${issuesPredicate()})`,
         })
         .from(attendees)
-        .where(and(...attendanceContext));
-      attending = Number(dateRow?.attending ?? 0);
-      notAttending = Number(dateRow?.notAttending ?? 0);
-    }
-
-    const [totalRow] = await db
-      .select({ value: count() })
-      .from(attendees)
-      .where(and(...base));
+        .where(and(...stateContext)),
+      attendanceExists
+        ? db
+            .select({
+              attending: sql<number>`count(*) filter (where ${attendanceExists})`,
+              notAttending: sql<number>`count(*) filter (where not ${attendanceExists})`,
+            })
+            .from(attendees)
+            .where(and(...attendanceContext))
+        : Promise.resolve<{ attending: number; notAttending: number }[]>([]),
+      db
+        .select({ value: count() })
+        .from(attendees)
+        .where(and(...base)),
+    ]);
+    const dateRow = attendanceRows[0];
 
     return {
       total: Number(totalRow?.value ?? 0),
       checkedIn: Number(stateRow?.checkedIn ?? 0),
       notCheckedIn: Number(stateRow?.notCheckedIn ?? 0),
       issues: Number(stateRow?.issues ?? 0),
-      attending,
-      notAttending,
+      attending: Number(dateRow?.attending ?? 0),
+      notAttending: Number(dateRow?.notAttending ?? 0),
     };
   },
 

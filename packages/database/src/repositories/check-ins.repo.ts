@@ -121,9 +121,11 @@ export const createCheckInsRepository = (db: DbClient) => ({
   },
 
   /**
-   * Batches active check-ins for the given attendees — now 0..n per attendee
-   * (one per checked-in date), ordered by attendee then most-recent first. Backs
-   * both the latest-only `activeCheckIn` loader and the all-dates `checkIns` loader.
+   * Batches active check-ins for the given attendees — 0..n per attendee (one per
+   * checked-in date), ordered by attendee then most-recent first, with `id` as a
+   * deterministic tiebreak so the singular `activeCheckIn` (the first row) is
+   * stable when two dates share a `checked_in_at`. Backs both the latest-only
+   * `activeCheckIn` field and the all-dates `checkIns` loader.
    */
   listActiveByAttendeeIds: (args: {
     attendeeIds: readonly string[];
@@ -138,6 +140,10 @@ export const createCheckInsRepository = (db: DbClient) => ({
           isNull(checkIns.undoneAt),
         ),
       )
-      .orderBy(asc(checkIns.attendeeId), desc(checkIns.checkedInAt));
+      .orderBy(
+        asc(checkIns.attendeeId),
+        desc(checkIns.checkedInAt),
+        asc(checkIns.id),
+      );
   },
 });

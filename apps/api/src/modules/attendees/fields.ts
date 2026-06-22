@@ -175,7 +175,10 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
       eventId: parent.eventId,
     });
     if (!permissions.has("checkin.view")) return null;
-    const row = await ctx.loaders.activeCheckInByAttendeeId.load(parent.id);
+    // The list loader returns active check-ins most-recent first; the singular
+    // field exposes the latest active check-in across dates.
+    const rows = await ctx.loaders.activeCheckInsByAttendeeId.load(parent.id);
+    const row = rows[0] ?? null;
     if (!row) return null;
     if (
       row.workspaceId !== parent.workspaceId ||
@@ -216,7 +219,8 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
     // Check-in state only contributes to the derived stage when the viewer may
     // see it (checkin.view); issued state only when the viewer can read items.
     const hasActiveCheckIn = permissions.has("checkin.view")
-      ? (await ctx.loaders.activeCheckInByAttendeeId.load(parent.id)) !== null
+      ? (await ctx.loaders.activeCheckInsByAttendeeId.load(parent.id)).length >
+        0
       : false;
     let issuableCount = 0;
     let issuedCount = 0;
@@ -267,6 +271,7 @@ export const checkInRosterConnectionFieldResolvers: CheckInRosterConnectionResol
         requiredKey: "checkin.view",
       });
       return ctx.repos.checkInRoster.countRosterFacets({
+        workspaceId: parent.workspaceId,
         eventId: parent.eventId,
         filter: parent.filter,
       });

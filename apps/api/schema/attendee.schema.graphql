@@ -250,7 +250,7 @@ extend type Event {
 # per-row counts (remarks + active-date item issue progress) instead of full
 # assigned-item rows, so the query stays light at event scale (~10k attendees).
 
-"""Status-strip filter for the check-in roster (the UI segment maps to this)."""
+"""Filters the check-in roster by check-in state (scoped to the active date)."""
 enum CheckInStateFilter {
   CHECKED_IN
   NOT_CHECKED_IN
@@ -258,7 +258,7 @@ enum CheckInStateFilter {
 }
 
 """
-Active-date attendance filter for the check-in roster (the UI Showing chip).
+Filters the check-in roster by whether the attendee attends the active date.
 Ignored when no active eventDateId is supplied (e.g. single-date events).
 """
 enum CheckInDateScope {

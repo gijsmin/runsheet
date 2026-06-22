@@ -8,6 +8,7 @@ import {
   type AttendeesConnectionCursor,
   type CheckInDateScopeValue,
   type CheckInRosterFilter,
+  type CheckInRosterItemSummary,
   type CheckInStateFilterValue,
   decodeAttendeesCursor,
 } from "@runsheet/database";
@@ -23,7 +24,11 @@ import { toAttendeeParent } from "../mapper";
 const DEFAULT_FIRST = 25;
 const MAX_FIRST = 100;
 
-const EMPTY_ITEM_SUMMARY = { assigned: 0, issued: 0, issuable: 0 } as const;
+const EMPTY_ITEM_SUMMARY: CheckInRosterItemSummary = {
+  assigned: 0,
+  issued: 0,
+  issuable: 0,
+};
 
 /**
  * `Event.checkInRoster` (0035). A server-filtered, cursor-paginated attendee
@@ -47,6 +52,7 @@ export const eventCheckInRosterResolver: NonNullable<
   const filter = toRepoFilter(args.filter);
 
   const page = await ctx.repos.checkInRoster.listRosterConnectionForEvent({
+    workspaceId: parent.workspaceId,
     eventId: parent.id,
     filter,
     limit: first,
@@ -62,15 +68,18 @@ export const eventCheckInRosterResolver: NonNullable<
   const canReadItems =
     permissions.has("item.view") || permissions.has("item.assign");
 
-  const remarkCounts = canReadRemarks
-    ? await ctx.repos.checkInRoster.remarkCountsByAttendeeIds(attendeeIds)
-    : new Map<string, number>();
-  const itemSummaries = canReadItems
-    ? await ctx.repos.checkInRoster.itemSummariesByAttendeeIds({
-        attendeeIds,
-        eventDateId: filter.eventDateId ?? null,
-      })
-    : new Map<string, typeof EMPTY_ITEM_SUMMARY>();
+  // The two per-page count reads are independent — run them concurrently.
+  const [remarkCounts, itemSummaries] = await Promise.all([
+    canReadRemarks
+      ? ctx.repos.checkInRoster.remarkCountsByAttendeeIds(attendeeIds)
+      : new Map<string, number>(),
+    canReadItems
+      ? ctx.repos.checkInRoster.itemSummariesByAttendeeIds({
+          attendeeIds,
+          eventDateId: filter.eventDateId ?? null,
+        })
+      : new Map<string, CheckInRosterItemSummary>(),
+  ]);
 
   return {
     workspaceId: parent.workspaceId,

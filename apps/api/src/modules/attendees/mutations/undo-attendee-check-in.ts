@@ -32,6 +32,26 @@ export const undoAttendeeCheckInResolver: NonNullable<
   });
   assertEventEditable(event);
 
+  // Same-event boundary, symmetric with check-in: reject a foreign event date so
+  // a wrong/garbage id surfaces as INVALID_INPUT instead of a silent no-op that
+  // would mask a client wiring mistake.
+  if (eventDateId) {
+    const date = await ctx.repos.eventDates.findById(eventDateId);
+    if (
+      !date ||
+      date.eventId !== event.id ||
+      date.workspaceId !== workspaceId
+    ) {
+      throw new ApiError(
+        "INVALID_INPUT",
+        "Event date is not part of this event",
+        {
+          path: ["eventDateId"],
+        },
+      );
+    }
+  }
+
   const actorUserId = ctx.user.id;
 
   await ctx.db.transaction(async ({ repos }) => {

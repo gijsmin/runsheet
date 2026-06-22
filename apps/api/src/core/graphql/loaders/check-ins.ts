@@ -3,31 +3,11 @@ import DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
 
 /**
- * Batches each attendee's active (not-undone) check-in; missing keys resolve to
- * null. At most one active row per attendee is guaranteed by the partial unique
- * index, so the first row per attendee is the active one. Gated by `checkin.view`
- * at the field-resolver layer.
- */
-export const createActiveCheckInByAttendeeIdLoader = (
-  deps: CreateDataLoadersDeps,
-): DataLoader<string, CheckIn | null> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.checkIns.listActiveByAttendeeIds({
-      attendeeIds: keys,
-    });
-    const byAttendeeId = new Map<string, CheckIn>();
-    for (const row of rows) {
-      if (!byAttendeeId.has(row.attendeeId))
-        byAttendeeId.set(row.attendeeId, row);
-    }
-    return keys.map((id) => byAttendeeId.get(id) ?? null);
-  });
-
-/**
- * Batches each attendee's active (not-undone) check-ins — 0..n per attendee, one
- * per checked-in date, most-recent first. Backs the `Attendee.checkIns` field;
- * gated by `checkin.view` at the field-resolver layer.
+ * Batches each attendee's active (not-undone) check-ins — 0..n per attendee (one
+ * per checked-in event date; the partial unique indexes cap it at one active row
+ * per (attendee, date) plus one date-less row), most-recent first. Backs both the
+ * `Attendee.checkIns` field and the singular `Attendee.activeCheckIn` (which takes
+ * the first/most-recent row). Gated by `checkin.view` at the field-resolver layer.
  */
 export const createActiveCheckInsByAttendeeIdLoader = (
   deps: CreateDataLoadersDeps,
