@@ -137,9 +137,6 @@ const ACTIVITY: CheckInActivityEntry[] = [
 const search = (over: Partial<CheckInSearch>): CheckInSearch => ({
   date: "d3",
   q: "",
-  segment: "all",
-  showing: "everyone",
-  guestlist: null,
   ...over,
 });
 

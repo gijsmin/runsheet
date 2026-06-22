@@ -35,10 +35,7 @@ import { useCheckInSessionActivity } from "../api/use-check-in-session-activity"
 import { eventDateLabel } from "../lib/check-in-format";
 import { buildCheckInItems } from "../lib/check-in-items";
 import { toCheckInRow } from "../lib/check-in-row-model";
-import {
-  type CheckInSearch,
-  segmentToCheckInState,
-} from "../lib/check-in-search";
+import type { CheckInSearch } from "../lib/check-in-search";
 import { deriveCheckInState } from "../lib/check-in-status";
 import {
   CheckInDetailContent,
@@ -142,14 +139,13 @@ export const CheckInPage = ({
 
   // ── Roster ──
   const debouncedQ = useDebouncedValue(search.q.trim(), 250);
-  const filter = useMemo<CheckInRosterFilterInput>(() => {
-    const checkInState = segmentToCheckInState(search.segment);
-    return {
+  const filter = useMemo<CheckInRosterFilterInput>(
+    () => ({
       ...(debouncedQ ? { search: debouncedQ } : {}),
       ...(activeDateId ? { eventDateId: activeDateId } : {}),
-      ...(checkInState ? { checkInState } : {}),
-    };
-  }, [debouncedQ, search.segment, activeDateId]);
+    }),
+    [debouncedQ, activeDateId],
+  );
 
   const roster = useCheckInRoster({
     eventId: event.id,
