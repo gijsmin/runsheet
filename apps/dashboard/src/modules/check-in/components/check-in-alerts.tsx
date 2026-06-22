@@ -124,12 +124,8 @@ const AlertCard = ({
     >
       <Icon className={cn("mt-0.5 size-4 shrink-0", config.iconColor)} />
       <div className="min-w-0">
-        <div className="font-semibold text-[11.5px] text-foreground">
-          {title}
-        </div>
-        <div className="mt-0.5 text-[11.5px] text-text-2 leading-relaxed">
-          {body}
-        </div>
+        <div className="font-semibold text-xs text-foreground">{title}</div>
+        <div className="mt-0.5 text-xs text-text-2 leading-relaxed">{body}</div>
       </div>
     </div>
   );

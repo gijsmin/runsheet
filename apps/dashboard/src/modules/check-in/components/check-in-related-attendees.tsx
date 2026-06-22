@@ -50,7 +50,7 @@ export const CheckInRelatedAttendees = ({
               <span className="block truncate font-medium text-foreground text-xs">
                 {person.name}
               </span>
-              <span className="block truncate text-[11px] text-text-3">
+              <span className="block truncate text-xs text-text-3">
                 {person.guestlistName} · {person.displayId}
               </span>
             </span>
@@ -75,14 +75,14 @@ const RelatedState = ({
   const t = useTranslation();
   if (!single && !person.attendingActiveDate) {
     return (
-      <span className="text-[11px] text-text-4 italic">
+      <span className="text-xs text-text-4 italic">
         {t("events.checkIn.related.off")}
       </span>
     );
   }
   if (person.checkedIn) {
     return (
-      <span className="flex items-center gap-1 font-semibold text-[11px] text-brand-soft-fg">
+      <span className="flex items-center gap-1 font-semibold text-xs text-brand-soft-fg">
         <span className="size-1.5 rounded-full bg-brand" />
         {t("events.checkIn.row.checkedInAt", {
           time: formatClock(person.checkedInAt, timezone),
@@ -91,7 +91,7 @@ const RelatedState = ({
     );
   }
   return (
-    <span className={cn("text-[11px] text-text-3")}>
+    <span className={cn("text-xs text-text-3")}>
       {t("events.checkIn.related.notIn")}
     </span>
   );

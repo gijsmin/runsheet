@@ -113,7 +113,7 @@ const SummaryLine = ({
     );
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-text-3">
+    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-3">
       <span className={cn("font-semibold", state.tone)}>{state.label}</span>
       <span className="text-text-4">·</span>
       <span>{parts.join(" · ")}</span>

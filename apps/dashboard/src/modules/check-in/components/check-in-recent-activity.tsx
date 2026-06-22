@@ -79,7 +79,7 @@ export const CheckInRecentActivity = ({
               return (
                 <div
                   key={entry.id}
-                  className="flex items-center gap-2.5 px-4 py-1.5 text-[11.5px]"
+                  className="flex items-center gap-2.5 px-4 py-1.5 text-xs"
                 >
                   <Icon className="size-3.5 shrink-0 text-text-3" />
                   <span className="w-9 shrink-0 text-text-3 tabular-nums">

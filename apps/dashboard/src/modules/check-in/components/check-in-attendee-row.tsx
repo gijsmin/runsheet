@@ -45,7 +45,7 @@ export const CheckInAttendeeRow = ({
             {row.displayId}
           </span>
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3">
+        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-text-3">
           <span
             aria-hidden
             className="size-1.5 shrink-0 rounded-full"
@@ -83,7 +83,7 @@ export const CheckInAttendeeRow = ({
                   }}
                 />
               </span>
-              <span className="text-[11px] text-text-3 tabular-nums">
+              <span className="text-xs text-text-3 tabular-nums">
                 {t("events.checkIn.row.items", {
                   issued: row.items.issued,
                   assigned: row.items.assigned,
@@ -119,7 +119,7 @@ const CheckInStateLabel = ({
   }
   if (row.checkedIn) {
     return (
-      <span className="flex items-center gap-1 font-semibold text-[11px] text-brand-soft-fg">
+      <span className="flex items-center gap-1 font-semibold text-xs text-brand-soft-fg">
         <span className="size-1.5 rounded-full bg-brand" />
         {t("events.checkIn.row.checkedInAt", {
           time: formatClock(row.checkedInAt, timezone),
@@ -138,7 +138,7 @@ const CheckInStateLabel = ({
     );
   }
   return (
-    <span className="text-[11px] text-text-3">
+    <span className="text-xs text-text-3">
       {t("events.checkIn.row.notCheckedIn")}
     </span>
   );

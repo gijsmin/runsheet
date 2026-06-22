@@ -40,7 +40,7 @@ export const CheckInDateCards = ({ cards, timezone }: Props) => {
           <span className="text-xxs text-text-3 uppercase tracking-wide">
             {card.label}
           </span>
-          <span className="flex items-center gap-1 font-medium text-[11px] text-text-1">
+          <span className="flex items-center gap-1 font-medium text-xs text-text-1">
             {card.checkedInAt ? (
               <>
                 <CheckIcon className="size-3 text-brand" />

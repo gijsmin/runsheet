@@ -57,7 +57,7 @@ export const CheckInAttendeeList = ({
         <p className="font-medium text-xs text-text-2">
           {t("events.checkIn.queue.noMatches")}
         </p>
-        <p className="text-[11px] text-text-3">
+        <p className="text-xs text-text-3">
           {t("events.checkIn.queue.noMatchesBody")}
         </p>
       </div>

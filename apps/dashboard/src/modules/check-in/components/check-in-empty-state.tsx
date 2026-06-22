@@ -14,11 +14,11 @@ export const CheckInEmptyState = () => {
         <p className="font-semibold text-xs text-foreground">
           {t("events.checkIn.empty.title")}
         </p>
-        <p className="mt-1 max-w-xs text-[12px] text-text-3">
+        <p className="mt-1 max-w-xs text-xs text-text-3">
           {t("events.checkIn.empty.body")}
         </p>
       </div>
-      <div className="flex items-center gap-4 text-[11px] text-text-3">
+      <div className="flex items-center gap-4 text-xs text-text-3">
         <span className="flex items-center gap-1.5">
           <Kbd>/</Kbd>
           {t("events.checkIn.empty.searchHint")}

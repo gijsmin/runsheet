@@ -29,7 +29,7 @@ export const CheckInAttendeeInfo = ({
         <button
           type="button"
           onClick={onOpenDetail}
-          className="inline-flex items-center gap-1 font-medium text-[11px] text-brand-soft-fg hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-xs text-brand-soft-fg hover:underline"
         >
           {t("events.checkIn.info.openDetail")}
           <ExternalLinkIcon className="size-3" />
@@ -37,11 +37,9 @@ export const CheckInAttendeeInfo = ({
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         {visible.map((field) => (
-          <div key={field.label} className="min-w-0">
-            <dt className="text-xxs text-text-3 uppercase tracking-wide">
-              {field.label}
-            </dt>
-            <dd className="truncate text-[12px] text-text-1">
+          <div key={field.label} className="min-w-0 gap-0.5 flex flex-col">
+            <dt className="text-xs text-text-3 uppercase">{field.label}</dt>
+            <dd className="truncate text-sm text-text-1">
               {field.value || "—"}
             </dd>
           </div>
@@ -51,7 +49,7 @@ export const CheckInAttendeeInfo = ({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="inline-flex items-center gap-1 self-start font-medium text-[11.5px] text-brand-soft-fg"
+          className="inline-flex items-center gap-1 self-start font-medium text-xs text-brand-soft-fg"
         >
           {expanded
             ? t("events.checkIn.info.showLess")

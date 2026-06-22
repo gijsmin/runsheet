@@ -12,7 +12,7 @@ export const CheckInProgress = ({ checkedIn, total, issues }: Props) => {
   const t = useTranslation();
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center text-[11.5px]">
+      <div className="flex items-center text-xs">
         <span className="text-text-2">
           {t("events.checkIn.progress.checkedIn", { checkedIn, total })}
         </span>
