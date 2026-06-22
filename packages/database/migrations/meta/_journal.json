@@ -36,6 +36,13 @@
       "when": 1781815322630,
       "tag": "0004_tough_bullseye",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1782068577673,
+      "tag": "0005_icy_shinko_yamashiro",
+      "breakpoints": true
     }
   ]
 }
