@@ -219,6 +219,10 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       "attendee.view",
       "item.view",
       "item.issue",
+      // 0035 check-in "Approve & issue": approving a pending item before issuing
+      // it is part of the on-the-ground fulfilment path, so check-in staff hold
+      // the item approval lifecycle (item.approve) alongside item.issue.
+      "item.approve",
       ...ALL_CHECKIN_PERMISSIONS,
     ],
   },

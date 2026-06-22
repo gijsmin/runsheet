@@ -261,10 +261,12 @@ describeWithTestApp(
 
     it("forbids approval without the item.approve permission", async () => {
       const pending = await seedRow("pending");
+      // item_assigner holds item.assign + item.view but NOT item.approve
+      // (check-in staff now hold item.approve for "Approve & issue").
       const viewer = await seedAttendeeViewer(
         testApp,
         fixture,
-        "checkin_staff",
+        "item_assigner",
       );
       expectGraphQLErrorCode(
         await mutate("approve", [pending.id], viewer.auth),

@@ -177,6 +177,9 @@ export const AttendeeAssignedItemsSection = ({
         onIssue={(ids) => {
           void itemEditing?.onIssueRecords(cell.key, ids);
         }}
+        onApproveAndIssue={(ids) => {
+          void itemEditing?.onApproveAndIssueRecords(cell.key, ids);
+        }}
         onUndoIssue={(ids) => {
           void itemEditing?.onUndoIssueRecords(cell.key, ids);
         }}

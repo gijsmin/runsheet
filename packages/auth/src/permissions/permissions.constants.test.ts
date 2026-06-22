@@ -170,11 +170,11 @@ describe("Permission derivation", () => {
     expect(
       itemPermissionsOnly(eventRoles.get("guestlist_manager")?.permissions),
     ).toEqual(["item.approve", "item.assign"]);
-    // Check-in Staff can view + issue items (0035) but holds no item-definition
-    // or assign/approve keys.
+    // Check-in Staff can view, issue, and approve items (0035 "Approve & issue")
+    // but holds no item-definition or assign keys.
     expect(
       itemPermissionsOnly(eventRoles.get("checkin_staff")?.permissions),
-    ).toEqual(["item.issue", "item.view"]);
+    ).toEqual(["item.approve", "item.issue", "item.view"]);
     // Item Assigner can assign + view items but cannot approve them.
     expect(
       itemPermissionsOnly(eventRoles.get("item_assigner")?.permissions),

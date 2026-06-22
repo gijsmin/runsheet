@@ -3,6 +3,7 @@ import type { DetailItemSource } from "@/modules/attendees/lib/attendee-detail-i
 import {
   buildCheckInItems,
   canIssueRow,
+  getCheckInItemIssue,
   getCheckInItemLockReason,
 } from "./check-in-items";
 
@@ -75,7 +76,7 @@ describe("buildCheckInItems", () => {
     expect(view.issuableTotal).toBe(2);
   });
 
-  it("counts pending copies without making them issuable", () => {
+  it("tracks pending copies as approve-&-issue targets, not direct issue targets", () => {
     const view = buildCheckInItems(
       [
         copy("p1", "i9", "Crew wristband", null, false, "PENDING"),
@@ -89,8 +90,14 @@ describe("buildCheckInItems", () => {
       issued: 0,
       pending: 2,
       revoked: 0,
+      pendingRecordIds: ["p1", "p2"],
+      issuableRecordIds: [],
     });
+    // Pending copies are never direct issue targets...
     expect(view.issuableTotal).toBe(0);
+    expect(view.issuableRecordIds).toEqual([]);
+    // ...but are exposed for "Approve & issue all".
+    expect(view.pendingRecordIds).toEqual(["p1", "p2"]);
   });
 
   it("surfaces in-scope revoked copies as a locked row, excluding them from issuable", () => {
@@ -157,64 +164,137 @@ const row = (over: {
   issued?: number;
   pending?: number;
   revoked?: number;
-}) => ({
-  issuable: over.issuable ?? 0,
-  issued: over.issued ?? 0,
-  pending: over.pending ?? 0,
-  revoked: over.revoked ?? 0,
-});
+}) => {
+  const issuable = over.issuable ?? 0;
+  const issued = over.issued ?? 0;
+  const pending = over.pending ?? 0;
+  const revoked = over.revoked ?? 0;
+  return {
+    issuable,
+    issued,
+    pending,
+    revoked,
+    issuableRecordIds: Array.from({ length: issuable }, (_, i) => `a${i}`),
+    pendingRecordIds: Array.from({ length: pending }, (_, i) => `p${i}`),
+    issuedRecordIds: Array.from({ length: issued }, (_, i) => `d${i}`),
+  };
+};
+
+/** Operator profiles: issue-only, issue+approve, read-only. */
+const ISSUER = { canIssue: true, canApprove: false };
+const APPROVER = { canIssue: true, canApprove: true };
+const VIEWER = { canIssue: false, canApprove: false };
 
 describe("canIssueRow", () => {
-  it("is true only with permission and approved-unissued copies", () => {
-    expect(canIssueRow(row({ issuable: 2 }), true)).toBe(true);
+  it("is true with the issue permission and approved-unissued copies", () => {
+    expect(canIssueRow(row({ issuable: 2 }), ISSUER)).toBe(true);
   });
 
   it("is false without the issue permission, even when items are approved", () => {
-    expect(canIssueRow(row({ issuable: 2 }), false)).toBe(false);
+    expect(canIssueRow(row({ issuable: 2 }), VIEWER)).toBe(false);
+  });
+
+  it("treats a pending-only row as issuable only when the operator can approve", () => {
+    expect(canIssueRow(row({ pending: 1 }), APPROVER)).toBe(true);
+    expect(canIssueRow(row({ pending: 1 }), ISSUER)).toBe(false);
   });
 
   it("is false when nothing is issuable", () => {
-    expect(canIssueRow(row({ issuable: 0, issued: 1 }), true)).toBe(false);
+    expect(canIssueRow(row({ issued: 1 }), APPROVER)).toBe(false);
   });
 });
 
 describe("getCheckInItemLockReason", () => {
   it("reports no lock for an issuable row", () => {
-    expect(getCheckInItemLockReason(row({ issuable: 2 }), true)).toBeNull();
+    expect(getCheckInItemLockReason(row({ issuable: 2 }), ISSUER)).toBeNull();
   });
 
   it("reports no lock for a fully-issued row (undo is still allowed)", () => {
-    expect(getCheckInItemLockReason(row({ issued: 2 }), true)).toBeNull();
+    expect(getCheckInItemLockReason(row({ issued: 2 }), ISSUER)).toBeNull();
   });
 
-  it("locks a pending-only row as `pending`", () => {
-    expect(getCheckInItemLockReason(row({ pending: 1 }), true)).toBe("pending");
+  it("does not lock a pending row the operator can approve & issue", () => {
+    expect(getCheckInItemLockReason(row({ pending: 1 }), APPROVER)).toBeNull();
+  });
+
+  it("locks a pending-only row as `pending` without approve permission", () => {
+    expect(getCheckInItemLockReason(row({ pending: 1 }), ISSUER)).toBe(
+      "pending",
+    );
   });
 
   it("locks a revoked-only row as `revoked`", () => {
-    expect(getCheckInItemLockReason(row({ revoked: 1 }), true)).toBe("revoked");
+    expect(getCheckInItemLockReason(row({ revoked: 1 }), APPROVER)).toBe(
+      "revoked",
+    );
   });
 
-  it("prefers `pending` over `revoked` when both are present and nothing is actionable", () => {
+  it("stays actionable (Issue) for a mixed approved+pending row rather than locking", () => {
     expect(
-      getCheckInItemLockReason(row({ pending: 1, revoked: 1 }), true),
-    ).toBe("pending");
+      getCheckInItemLockReason(row({ issuable: 1, pending: 1 }), ISSUER),
+    ).toBeNull();
   });
 
   it("locks an otherwise-issuable row as `no-permission` without the issue permission", () => {
-    expect(getCheckInItemLockReason(row({ issuable: 2 }), false)).toBe(
+    expect(getCheckInItemLockReason(row({ issuable: 2 }), VIEWER)).toBe(
       "no-permission",
     );
   });
 
   it("does not report `no-permission` once some copies are issued", () => {
     expect(
-      getCheckInItemLockReason(row({ issuable: 1, issued: 1 }), false),
+      getCheckInItemLockReason(row({ issuable: 1, issued: 1 }), VIEWER),
     ).toBeNull();
   });
 
   it("never locks on attendee status — pending attendee with approved items stays issuable", () => {
     // The row carries only item-level counts; attendee approval is not an input.
-    expect(getCheckInItemLockReason(row({ issuable: 3 }), true)).toBeNull();
+    expect(getCheckInItemLockReason(row({ issuable: 3 }), ISSUER)).toBeNull();
+  });
+});
+
+describe("getCheckInItemIssue", () => {
+  it("returns approved copies as direct issue targets (no approval needed)", () => {
+    expect(getCheckInItemIssue(row({ issuable: 2 }), ISSUER)).toEqual({
+      issueIds: ["a0", "a1"],
+      approveIds: [],
+      approveAndIssue: false,
+    });
+  });
+
+  it("folds pending copies into the issue set as approve-first targets", () => {
+    expect(getCheckInItemIssue(row({ pending: 2 }), APPROVER)).toEqual({
+      issueIds: ["p0", "p1"],
+      approveIds: ["p0", "p1"],
+      approveAndIssue: true,
+    });
+  });
+
+  it("orders approved copies before pending ones in a mixed row", () => {
+    expect(
+      getCheckInItemIssue(row({ issuable: 1, pending: 1 }), APPROVER),
+    ).toEqual({
+      issueIds: ["a0", "p0"],
+      approveIds: ["p0"],
+      approveAndIssue: true,
+    });
+  });
+
+  it("excludes pending copies when the operator cannot approve", () => {
+    expect(
+      getCheckInItemIssue(row({ issuable: 1, pending: 1 }), ISSUER),
+    ).toEqual({
+      issueIds: ["a0"],
+      approveIds: [],
+      approveAndIssue: false,
+    });
+  });
+
+  it("returns null for a pending-only row without approve permission", () => {
+    expect(getCheckInItemIssue(row({ pending: 1 }), ISSUER)).toBeNull();
+  });
+
+  it("returns null without the issue permission", () => {
+    expect(getCheckInItemIssue(row({ issuable: 2 }), VIEWER)).toBeNull();
   });
 });

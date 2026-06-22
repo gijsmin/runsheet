@@ -16,7 +16,19 @@ const base: CheckInItemRowView = {
   pending: 0,
   revoked: 0,
   issuableRecordIds: ["c1"],
+  pendingRecordIds: [],
   issuedRecordIds: [],
+};
+
+/** A pending-only row: one pending copy, nothing approved yet. */
+const pendingRow: CheckInItemRowView = {
+  ...base,
+  name: "Crew wristband",
+  assigned: 1,
+  issuable: 0,
+  pending: 1,
+  issuableRecordIds: [],
+  pendingRecordIds: ["p1"],
 };
 
 const meta = {
@@ -27,8 +39,9 @@ const meta = {
     single: false,
     activeDateLabel: "Show Day 2",
     canIssue: true,
+    canApprove: false,
     busy: false,
-    onIssue: fn(),
+    onApproveAndIssue: fn(),
     onUndo: fn(),
   },
   decorators: [
@@ -54,7 +67,10 @@ export const Issuable: Story = {
     await expect(button).toBeEnabled();
     await expect(canvas.getByText(/event-level/i)).toBeVisible();
     await userEvent.click(button);
-    await expect(args.onIssue).toHaveBeenCalledWith(["c1"]);
+    await expect(args.onApproveAndIssue).toHaveBeenCalledWith({
+      approveIds: [],
+      issueIds: ["c1"],
+    });
   },
 };
 
@@ -125,22 +141,36 @@ export const PartlyIssued: Story = {
   },
 };
 
-/** Item-level pending: locked with the reason, even though the attendee may be approved. */
-export const PendingLocked: Story = {
-  args: {
-    row: {
-      ...base,
-      name: "Crew wristband",
-      assigned: 1,
-      issuable: 0,
-      pending: 1,
-      issuableRecordIds: [],
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
+/**
+ * Item-level pending + the approve permission: a one-tap "Approve & issue"
+ * (approve then issue), with the pending state still shown as a warning.
+ */
+export const PendingApproveAndIssue: Story = {
+  args: { row: pendingRow, canApprove: true },
+  play: async ({ canvas, args }) => {
     await expect(canvas.getByText(/pending approval/i)).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /^issue$/i })).toBeNull();
+    const button = canvas.getByRole("button", { name: /approve & issue/i });
+    await expect(button).toBeEnabled();
+    await userEvent.click(button);
+    await expect(args.onApproveAndIssue).toHaveBeenCalledWith({
+      approveIds: ["p1"],
+      issueIds: ["p1"],
+    });
+  },
+};
+
+/**
+ * Item-level pending without the approve permission: a disabled "Pending
+ * approval" plus helper text — never the harsh generic "Locked", and no action.
+ */
+export const PendingNeedsApproval: Story = {
+  args: { row: pendingRow, canApprove: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/pending approval/i)).toBeVisible();
+    await expect(
+      canvas.getByText(/approval required before issuing/i),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /issue/i })).toBeNull();
   },
 };
 
@@ -157,8 +187,8 @@ export const RevokedLocked: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
     await expect(canvas.getByText(/revoked/i)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /issue/i })).toBeNull();
   },
 };
 
@@ -166,7 +196,6 @@ export const RevokedLocked: Story = {
 export const NoPermissionLocked: Story = {
   args: { canIssue: false },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
     await expect(canvas.getByText(/no issue permission/i)).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /^issue$/i })).toBeNull();
   },

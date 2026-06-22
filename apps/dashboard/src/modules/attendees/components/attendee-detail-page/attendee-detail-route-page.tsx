@@ -237,6 +237,7 @@ export const AttendeeDetailRoutePage = ({
         onRevokeRecords: itemActions.revokeRecords,
         onIssueRecords: itemActions.issueRecords,
         onUndoIssueRecords: itemActions.undoIssueRecords,
+        onApproveAndIssueRecords: itemActions.approveAndIssueRecords,
         onSetApprovedQuantity: itemActions.setApprovedQuantity,
       }
     : undefined;

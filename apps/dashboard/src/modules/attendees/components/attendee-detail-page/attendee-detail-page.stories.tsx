@@ -645,6 +645,7 @@ const MOCK_ITEM_EDITING = {
   onRevokeRecords: async () => true,
   onIssueRecords: async () => true,
   onUndoIssueRecords: async () => true,
+  onApproveAndIssueRecords: async () => true,
   onSetApprovedQuantity: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 

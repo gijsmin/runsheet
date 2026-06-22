@@ -224,10 +224,10 @@ describe.skipIf(SKIP)("seedSystemData integration", () => {
         byScopeKey.get("event:guestlist_manager")?.permissions,
       ),
     ).toEqual(["item.approve", "item.assign"]);
-    // Check-in Staff gets item.view + item.issue (0035).
+    // Check-in Staff gets item.view + item.issue + item.approve (0035 "Approve & issue").
     expect(
       itemPermissionsOnly(byScopeKey.get("event:checkin_staff")?.permissions),
-    ).toEqual(["item.issue", "item.view"]);
+    ).toEqual(["item.approve", "item.issue", "item.view"]);
     // Item Assigner gets item.assign + item.view, but NOT item.approve.
     expect(
       itemPermissionsOnly(byScopeKey.get("event:item_assigner")?.permissions),

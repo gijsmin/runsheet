@@ -13,6 +13,8 @@ type Props = {
   single: boolean;
   activeDateLabel: string;
   canIssue: boolean;
+  /** `item.approve` (attendee-gated) — enables "Approve & issue" for pending copies. */
+  canApprove: boolean;
   canAssign: boolean;
   busy: boolean;
   /** Inline-assign wiring (reuses the shared assign action). */
@@ -21,9 +23,11 @@ type Props = {
   canApproveItems: boolean;
   assignBusy: boolean;
   onAssign: (specs: AssignSpec[]) => Promise<boolean>;
-  onIssue: (recordIds: string[]) => void;
+  onApproveAndIssue: (ids: {
+    approveIds: string[];
+    issueIds: string[];
+  }) => void;
   onUndo: (recordIds: string[]) => void;
-  onIssueAll: () => void;
 };
 
 /** "Items to issue" for the active date: per-item rows + issue-all / inline add. */
@@ -32,6 +36,7 @@ export const CheckInItemsSection = ({
   single,
   activeDateLabel,
   canIssue,
+  canApprove,
   canAssign,
   busy,
   eligibleItems,
@@ -39,17 +44,20 @@ export const CheckInItemsSection = ({
   canApproveItems,
   assignBusy,
   onAssign,
-  onIssue,
+  onApproveAndIssue,
   onUndo,
-  onIssueAll,
 }: Props) => {
   const t = useTranslation();
   const [adding, setAdding] = useState(false);
-  // "Done" = fully-issued rows. A locked (pending/revoked) row has issuable === 0
-  // but issued === 0, so it must NOT count toward progress.
+  // "Done" = fully-issued rows. A locked (pending/revoked) or still-pending row
+  // has issuable === 0 but is not complete, so it must NOT count toward progress.
   const done = items.rows.filter(
-    (row) => row.issued > 0 && row.issuable === 0,
+    (row) => row.issued > 0 && row.issuable === 0 && row.pending === 0,
   ).length;
+  // Bulk "Issue all" folds pending copies in as approve-&-issue targets when the
+  // operator can approve them.
+  const bulkApproveIds = canApprove ? items.pendingRecordIds : [];
+  const bulkIssueIds = [...items.issuableRecordIds, ...bulkApproveIds];
 
   return (
     <section className="flex flex-col gap-2">
@@ -84,8 +92,9 @@ export const CheckInItemsSection = ({
               single={single}
               activeDateLabel={activeDateLabel}
               canIssue={canIssue}
+              canApprove={canApprove}
               busy={busy}
-              onIssue={onIssue}
+              onApproveAndIssue={onApproveAndIssue}
               onUndo={onUndo}
             />
           ))}
@@ -114,11 +123,24 @@ export const CheckInItemsSection = ({
                   </Button>
                 )}
                 <span className="flex-1" />
-                {items.issuableTotal > 0 && canIssue && (
-                  <Button size="sm" onClick={onIssueAll} disabled={busy}>
-                    {t("events.checkIn.items.issueAll", {
-                      count: items.issuableTotal,
-                    })}
+                {bulkIssueIds.length > 0 && canIssue && (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      onApproveAndIssue({
+                        approveIds: bulkApproveIds,
+                        issueIds: bulkIssueIds,
+                      })
+                    }
+                    disabled={busy}
+                  >
+                    {bulkApproveIds.length > 0
+                      ? t("events.checkIn.items.approveAndIssueAll", {
+                          count: bulkIssueIds.length,
+                        })
+                      : t("events.checkIn.items.issueAll", {
+                          count: bulkIssueIds.length,
+                        })}
                   </Button>
                 )}
               </div>

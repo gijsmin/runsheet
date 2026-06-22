@@ -20,6 +20,7 @@ import { useState } from "react";
 import {
   getGroupActionAvailability,
   issuableIdsForGroup,
+  pendingIdsForGroup,
 } from "@/modules/attendees/lib/attendee-detail-item-edit";
 import type {
   AssignedItemGroup,
@@ -112,6 +113,24 @@ export const AttendeeItemsMatrixRowMenu = ({
               <BadgeCheckIcon aria-hidden="true" />
               {t("attendees.items.issueRemaining", {
                 count: issuableIdsForGroup(group).length,
+              })}
+            </DropdownMenuItem>
+          ) : null}
+          {availability.canApproveAndIssue ? (
+            <DropdownMenuItem
+              onClick={() => {
+                const approveIds = pendingIdsForGroup(group);
+                void editing.onApproveAndIssueRecords(group.groupKey, {
+                  approveIds,
+                  issueIds: [...approveIds, ...issuableIdsForGroup(group)],
+                });
+              }}
+            >
+              <BadgeCheckIcon aria-hidden="true" />
+              {t("attendees.items.approveAndIssueRemaining", {
+                count:
+                  pendingIdsForGroup(group).length +
+                  issuableIdsForGroup(group).length,
               })}
             </DropdownMenuItem>
           ) : null}

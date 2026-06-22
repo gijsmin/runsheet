@@ -18,24 +18,27 @@ export type CheckInItemRowView = {
   issued: number;
   /** Approved copies not yet issued — the issue targets. */
   issuable: number;
-  /** Pending copies (locked until approved). */
+  /** Pending copies — issuable only via "Approve & issue" (item.approve + item.issue). */
   pending: number;
   /**
    * Revoked copies in scope for the active date. The shared grouper drops
    * REVOKED, so the check-in surface re-derives them here as an item-level lock.
    */
   revoked: number;
-  /** Approved, not-yet-issued copy ids (issue targets, in allocation order). */
+  /** Approved, not-yet-issued copy ids (direct issue targets, in allocation order). */
   issuableRecordIds: string[];
+  /** Pending, not-yet-issued copy ids — the "Approve & issue" targets. */
+  pendingRecordIds: string[];
   /** Issued copy ids (undo targets). */
   issuedRecordIds: string[];
 };
 
 /**
- * Why a row cannot be issued right now. Item-level locks (`pending`/`revoked`)
- * come from the copy's own status; `no-permission` is the operator lacking the
- * issue permission on an otherwise-issuable row. Attendee approval is never a
- * reason — a pending attendee's approved items stay issuable (0035).
+ * Why a row cannot be issued right now. `pending` = only pending copies and the
+ * operator can't "Approve & issue" them (lacks item.approve/item.issue);
+ * `revoked` = the copy's status; `no-permission` = an approved, issuable row the
+ * operator lacks item.issue for. Attendee approval is never a reason — a pending
+ * attendee's approved items stay issuable (0035).
  */
 export type CheckInItemLockReason = "pending" | "revoked" | "no-permission";
 
@@ -46,6 +49,8 @@ export type CheckInItemsView = {
   /** Total approved-unissued copies across all rows ("Issue all available"). */
   issuableTotal: number;
   issuableRecordIds: string[];
+  /** Pending-unissued copy ids across all rows — folded into "Approve & issue all" when the operator can approve. */
+  pendingRecordIds: string[];
 };
 
 /**
@@ -107,6 +112,9 @@ export const buildCheckInItems = (
     const issuableRecordIds = records
       .filter((copy) => copy.status === "APPROVED" && copy.issuedAt == null)
       .map((copy) => copy.id);
+    const pendingRecordIds = records
+      .filter((copy) => copy.status === "PENDING")
+      .map((copy) => copy.id);
     const issuedRecordIds = records
       .filter((copy) => copy.issuedAt != null)
       .map((copy) => copy.id);
@@ -124,9 +132,10 @@ export const buildCheckInItems = (
       assigned: records.length,
       issued: issuedRecordIds.length,
       issuable: issuableRecordIds.length,
-      pending: records.filter((copy) => copy.status === "PENDING").length,
+      pending: pendingRecordIds.length,
       revoked: revokedByItem.get(group.itemId)?.count ?? 0,
       issuableRecordIds,
+      pendingRecordIds,
       issuedRecordIds,
     });
     revokedByItem.delete(group.itemId);
@@ -148,16 +157,19 @@ export const buildCheckInItems = (
       pending: 0,
       revoked: revoked.count,
       issuableRecordIds: [],
+      pendingRecordIds: [],
       issuedRecordIds: [],
     });
   }
 
   const issuableRecordIds = rows.flatMap((row) => row.issuableRecordIds);
+  const pendingRecordIds = rows.flatMap((row) => row.pendingRecordIds);
   return {
     rows,
     otherDateCount,
     issuableTotal: issuableRecordIds.length,
     issuableRecordIds,
+    pendingRecordIds,
   };
 };
 
@@ -170,34 +182,61 @@ const isValidForActiveDate = (
   eventDateId === null ||
   eventDateId === context.activeDateId;
 
+/** Operator item permissions that gate row actions (item.issue + item.approve). */
+export type CheckInItemPerms = { canIssue: boolean; canApprove: boolean };
+
 /**
- * Whether the operator can issue this row right now: they hold the issue
- * permission AND the row has approved, not-yet-issued copies (`issuable`
- * already encodes approved + valid-for-active-date + not-issued). Deliberately
- * independent of attendee approval — issuing follows each item's own status.
+ * Whether the operator can act on this row's unissued copies right now:
+ * `item.issue` plus either an approved-unissued copy (direct Issue) or a pending
+ * copy they can "Approve & issue" (`item.approve`). Deliberately independent of
+ * attendee approval — issuing follows each item's own status (0035).
  */
 export const canIssueRow = (
-  row: Pick<CheckInItemRowView, "issuable">,
-  canIssue: boolean,
-): boolean => canIssue && row.issuable > 0;
+  row: Pick<CheckInItemRowView, "issuable" | "pending">,
+  perms: CheckInItemPerms,
+): boolean =>
+  perms.canIssue && (row.issuable > 0 || (perms.canApprove && row.pending > 0));
 
 /**
  * The row's lock reason for the active operator, or `null` when the row is
- * actionable (issue or undo). Item-level locks win first: a row with no
- * issuable/issued copies is `pending` (then `revoked`); an otherwise-issuable
- * row the operator can't act on reads as `no-permission`. Attendee approval is
- * never an input, so a pending attendee's approved items are never locked here.
+ * actionable (issue, approve & issue, or undo). Precedence: issued copies are
+ * always actionable (undo); approved-unissued copies need `item.issue` (else
+ * `no-permission`); pending-only copies need `item.issue` + `item.approve` to
+ * "Approve & issue" (else `pending`); a fully-revoked row reads `revoked`.
+ * Attendee approval is never an input — a pending attendee's approved items are
+ * never locked here.
  */
 export const getCheckInItemLockReason = (
   row: Pick<CheckInItemRowView, "issuable" | "issued" | "pending" | "revoked">,
-  canIssue: boolean,
+  perms: CheckInItemPerms,
 ): CheckInItemLockReason | null => {
-  const actionable = row.issuable > 0 || row.issued > 0;
-  if (!actionable) {
-    if (row.pending > 0) return "pending";
-    if (row.revoked > 0) return "revoked";
-    return null;
+  if (row.issued > 0) return null;
+  if (row.issuable > 0) return perms.canIssue ? null : "no-permission";
+  if (row.pending > 0) {
+    return perms.canIssue && perms.canApprove ? null : "pending";
   }
-  if (row.issued === 0 && row.issuable > 0 && !canIssue) return "no-permission";
+  if (row.revoked > 0) return "revoked";
   return null;
+};
+
+/**
+ * The primary issue action for a row given the operator's permissions, or `null`
+ * when there is nothing to issue (locked / fully issued). `issueIds` are the
+ * unissued copies the action will issue — approved first, then (when the operator
+ * can approve) pending; `approveIds` is the pending subset that must be approved
+ * first; `approveAndIssue` drives the "Approve & issue" vs "Issue" label.
+ */
+export const getCheckInItemIssue = (
+  row: Pick<CheckInItemRowView, "issuableRecordIds" | "pendingRecordIds">,
+  perms: CheckInItemPerms,
+): {
+  issueIds: string[];
+  approveIds: string[];
+  approveAndIssue: boolean;
+} | null => {
+  if (!perms.canIssue) return null;
+  const approveIds = perms.canApprove ? row.pendingRecordIds : [];
+  const issueIds = [...row.issuableRecordIds, ...approveIds];
+  if (issueIds.length === 0) return null;
+  return { issueIds, approveIds, approveAndIssue: approveIds.length > 0 };
 };

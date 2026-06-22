@@ -84,6 +84,11 @@ export const issuedIdsForGroup = (
     .filter(isAssignedItemCopyIssued)
     .map((record) => record.id);
 
+/** Pending copy ids across a group — the "Approve & issue" approve-first targets (0035). */
+export const pendingIdsForGroup = (
+  group: Pick<AssignedItemGroup, "allocations">,
+): string[] => eligibleIdsForGroupAction(group, "approve");
+
 export type GroupActionAvailability = {
   canApprove: boolean;
   canDecline: boolean;
@@ -91,6 +96,8 @@ export type GroupActionAvailability = {
   canRemove: boolean;
   /** `item.issue` + at least one approved, not-yet-issued copy (0035). */
   canIssueRemaining: boolean;
+  /** `item.approve` + `item.issue` + at least one pending copy → approve then issue (0035). */
+  canApproveAndIssue: boolean;
   /** True when at least one More-menu action is available — the menu hides otherwise. */
   hasAny: boolean;
 };
@@ -109,22 +116,32 @@ export const getGroupActionAvailability = (
     (allocation) => allocation.records.length > 0,
   );
   const canRemove = perms.canManage && hasCopies;
-  const canApprove =
-    perms.canApprove && eligibleIdsForGroupAction(group, "approve").length > 0;
+  const approvableCount = eligibleIdsForGroupAction(group, "approve").length;
+  const canApprove = perms.canApprove && approvableCount > 0;
   const canDecline =
     perms.canApprove && eligibleIdsForGroupAction(group, "decline").length > 0;
   const canRevoke =
     perms.canApprove && eligibleIdsForGroupAction(group, "revoke").length > 0;
   const canIssueRemaining =
     perms.canIssue && issuableIdsForGroup(group).length > 0;
+  // "Approve & issue": approve the pending copies, then issue them (0035) — the
+  // one-tap fulfilment path, parity with the check-in surface.
+  const canApproveAndIssue =
+    perms.canApprove && perms.canIssue && approvableCount > 0;
   return {
     canApprove,
     canDecline,
     canRevoke,
     canRemove,
     canIssueRemaining,
+    canApproveAndIssue,
     hasAny:
-      canApprove || canDecline || canRevoke || canRemove || canIssueRemaining,
+      canApprove ||
+      canDecline ||
+      canRevoke ||
+      canRemove ||
+      canIssueRemaining ||
+      canApproveAndIssue,
   };
 };
 

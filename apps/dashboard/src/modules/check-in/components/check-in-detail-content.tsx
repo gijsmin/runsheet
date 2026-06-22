@@ -63,9 +63,11 @@ export type CheckInDetailActions = {
   remarkBusy: boolean;
   assignBusy: boolean;
   actionBusy: boolean;
-  onIssue: (recordIds: string[]) => void;
+  onApproveAndIssue: (ids: {
+    approveIds: string[];
+    issueIds: string[];
+  }) => void;
   onUndoIssue: (recordIds: string[]) => void;
-  onIssueAll: () => void;
   onAddRemark: (body: string) => Promise<boolean>;
   onAssign: (specs: AssignSpec[]) => Promise<boolean>;
   onOpenDetail: () => void;
@@ -129,6 +131,7 @@ export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
             single={data.single}
             activeDateLabel={data.activeDateLabel}
             canIssue={permissions.canIssue && detail.canIssueItems}
+            canApprove={permissions.canApproveItems && detail.canIssueItems}
             canAssign={permissions.canAssign && detail.canIssueItems}
             busy={actions.itemsBusy}
             eligibleItems={data.eligibleItems}
@@ -136,9 +139,8 @@ export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
             canApproveItems={permissions.canApproveItems}
             assignBusy={actions.assignBusy}
             onAssign={actions.onAssign}
-            onIssue={actions.onIssue}
+            onApproveAndIssue={actions.onApproveAndIssue}
             onUndo={actions.onUndoIssue}
-            onIssueAll={actions.onIssueAll}
           />
           <CheckInAttendeeInfo
             fields={data.info.fields}

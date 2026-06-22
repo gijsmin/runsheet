@@ -248,6 +248,35 @@ export const useAttendeeDetailItemActions = ({
   );
 
   /**
+   * 0035 check-in "Approve & issue": approve the pending copies, then issue every
+   * targeted copy (`issueIds` = the just-approved ids plus any already-approved
+   * unissued ids), under one in-flight guard with a single refetch. Requires
+   * `item.approve` + `item.issue`. The item lifecycle is unchanged — this is a
+   * composition of the two existing mutations, not a relaxed issuing rule. A
+   * mid-sequence failure leaves rows approved-unissued (safe, visible): the
+   * operator can retry Issue. No-op for an empty `issueIds` set.
+   */
+  const approveAndIssueRecords = useCallback(
+    (
+      busyKey: string,
+      ids: { approveIds: readonly string[]; issueIds: readonly string[] },
+    ): Promise<boolean> => {
+      if (ids.issueIds.length === 0) return Promise.resolve(false);
+      return run(
+        busyKey,
+        async () => {
+          if (ids.approveIds.length > 0) {
+            await mutations.approveAssignedItems([...ids.approveIds]);
+          }
+          await mutations.issueAssignedItems([...ids.issueIds]);
+        },
+        "issueSuccess",
+      );
+    },
+    [mutations, run],
+  );
+
+  /**
    * Set one cell's APPROVED quantity to `target`. Increasing assigns new
    * `APPROVED` copies for that item/date; decreasing revokes the oldest approved
    * copies. Approved-only — pending/requested are untouched. Backs the popover
@@ -303,6 +332,7 @@ export const useAttendeeDetailItemActions = ({
     revokeRecords,
     issueRecords,
     undoIssueRecords,
+    approveAndIssueRecords,
     setApprovedQuantity,
   };
 };

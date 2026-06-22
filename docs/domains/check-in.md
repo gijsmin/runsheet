@@ -129,6 +129,8 @@ Item issuing does not require the attendee to be checked in first. The two flows
 
 Check-in should clearly show already issued items and remaining unissued items.
 
+Only approved assigned items are directly issuable; pending, declined, and revoked items are not. As a convenience, an operator who holds both item approval and item issuing permission can use a combined **Approve & issue** action, which approves the pending assigned items and then issues them in one step. This is a composition of the existing approve and issue actions and does not change the rule that only approved items are issued. Operators without item approval permission see pending items labelled "Pending approval" and cannot issue them until they are approved. This affordance is available both on the check-in page and on the attendee detail item surface.
+
 ## Issue Remaining
 
 Issue remaining is a grouped UI action that issues all remaining unissued assigned item rows in a group.
@@ -156,6 +158,8 @@ Example:
 Issue all remaining applies to all approved, unissued, eligible assigned items for the attendee.
 
 The system should skip assigned items that are pending, declined, revoked, already issued, or not valid for the selected event date.
+
+For an operator who also holds item approval permission, the check-in page surfaces this as **Approve & issue all available**, which additionally approves the in-scope pending assigned items and then issues them. Declined, revoked, already-issued, and not-valid-for-the-active-date items are still skipped, and operators without item approval permission still skip pending items.
 
 ## Revoke Issued Quantity
 

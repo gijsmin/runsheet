@@ -135,6 +135,7 @@ export const AllocationCellPopover = ({
   onDecline,
   onRevoke,
   onIssue,
+  onApproveAndIssue,
   onUndoIssue,
   onSetApprovedQuantity,
   onClose,
@@ -153,6 +154,11 @@ export const AllocationCellPopover = ({
   onRevoke: (ids: string[]) => void;
   /** Issue this cell's approved, not-yet-issued copies (0035). */
   onIssue: (ids: string[]) => void;
+  /** Approve this cell's pending copies, then issue them + approved-unissued (0035). */
+  onApproveAndIssue: (ids: {
+    approveIds: string[];
+    issueIds: string[];
+  }) => void;
   /** Mark this cell's issued copies as not issued (0035; reversible, logged). */
   onUndoIssue: (ids: string[]) => void;
   /** Debounced, cell-scoped approved-quantity save. Resolves false on failure. */
@@ -208,10 +214,21 @@ export const AllocationCellPopover = ({
   const showApprove = canApprove && pending > 0;
   const showRevoke = canApprove && approved > 0;
   const showDecline = canApprove && (pending > 0 || requested > 0);
-  const showIssue = canIssue && issuableIds.length > 0;
+  // "Approve & issue": approve the cell's pending copies, then issue them plus any
+  // already-approved unissued copies — the one-tap fulfilment path (0035).
+  const showApproveAndIssue = canApprove && canIssue && pending > 0;
+  const approveAndIssueIds = [...pendingIds, ...issuableIds];
+  // Standalone "Issue" hides when the combined action is shown — it already issues
+  // these approved copies.
+  const showIssue = canIssue && issuableIds.length > 0 && !showApproveAndIssue;
   const showUndoIssue = canIssue && issuedIds.length > 0;
   const hasActions =
-    showApprove || showRevoke || showDecline || showIssue || showUndoIssue;
+    showApprove ||
+    showRevoke ||
+    showDecline ||
+    showIssue ||
+    showUndoIssue ||
+    showApproveAndIssue;
   const hasContext =
     cell.records.length > 0 ||
     Boolean(requestedBySource) ||
@@ -366,6 +383,25 @@ export const AllocationCellPopover = ({
       {/* Status-scoped bulk actions. */}
       {hasActions ? (
         <div className="flex flex-col gap-2">
+          {showApproveAndIssue ? (
+            <Button
+              type="button"
+              size="sm"
+              className="w-full bg-brand text-white hover:bg-brand/90"
+              disabled={busy}
+              onClick={() =>
+                onApproveAndIssue({
+                  approveIds: pendingIds,
+                  issueIds: approveAndIssueIds,
+                })
+              }
+            >
+              <BadgeCheckIcon className="size-4" aria-hidden="true" />
+              {t("attendees.items.approveAndIssueCount", {
+                count: approveAndIssueIds.length,
+              })}
+            </Button>
+          ) : null}
           {showApprove ? (
             <Button
               type="button"

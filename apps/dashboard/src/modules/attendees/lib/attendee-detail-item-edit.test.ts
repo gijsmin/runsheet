@@ -7,6 +7,7 @@ import {
   getGroupActionAvailability,
   issuableIdsForGroup,
   issuedIdsForGroup,
+  pendingIdsForGroup,
   planAllocationQuantityChange,
   planAllocationsSave,
 } from "./attendee-detail-item-edit";
@@ -198,6 +199,40 @@ describe("getGroupActionAvailability", () => {
       }).canIssueRemaining,
     ).toBe(false);
   });
+
+  it("exposes approve-&-issue with item.approve + item.issue + a pending copy", () => {
+    const group = groupOf(alloc([a("a1"), p("p1")], "d1"));
+    expect(
+      getGroupActionAvailability(group, {
+        canManage: false,
+        canApprove: true,
+        canIssue: true,
+      }).canApproveAndIssue,
+    ).toBe(true);
+    // Missing either permission → hidden.
+    expect(
+      getGroupActionAvailability(group, {
+        canManage: false,
+        canApprove: true,
+        canIssue: false,
+      }).canApproveAndIssue,
+    ).toBe(false);
+    expect(
+      getGroupActionAvailability(group, {
+        canManage: false,
+        canApprove: false,
+        canIssue: true,
+      }).canApproveAndIssue,
+    ).toBe(false);
+    // No pending copy → nothing to approve, so no combined action.
+    expect(
+      getGroupActionAvailability(groupOf(alloc([a("a1")], "d1")), {
+        canManage: false,
+        canApprove: true,
+        canIssue: true,
+      }).canApproveAndIssue,
+    ).toBe(false);
+  });
 });
 
 describe("issuableIdsForGroup / issuedIdsForGroup", () => {
@@ -208,6 +243,16 @@ describe("issuableIdsForGroup / issuedIdsForGroup", () => {
     );
     expect(issuableIdsForGroup(group)).toEqual(["a1"]);
     expect(issuedIdsForGroup(group)).toEqual(["a2", "a3"]);
+  });
+});
+
+describe("pendingIdsForGroup", () => {
+  it("returns the group's pending copy ids across allocations", () => {
+    const group = groupOf(
+      alloc([a("a1"), p("p1")], "d1"),
+      alloc([p("p2")], "d2"),
+    );
+    expect(pendingIdsForGroup(group)).toEqual(["p1", "p2"]);
   });
 });
 

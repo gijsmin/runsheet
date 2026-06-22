@@ -215,6 +215,16 @@ export type AttendeeDetailItemEditing = {
   onIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   onUndoIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   /**
+   * "Approve & issue" (0035): approve the pending copies in `approveIds`, then
+   * issue every copy in `issueIds` (pending + already-approved unissued), under
+   * one in-flight guard. Gated by `canApprove` + `canIssue`. `busyKey` is the
+   * triggering control's key.
+   */
+  onApproveAndIssueRecords: (
+    busyKey: string,
+    ids: { approveIds: readonly string[]; issueIds: readonly string[] },
+  ) => Promise<boolean>;
+  /**
    * Set one cell's approved quantity to `target` (the popover stepper, called
    * debounced). Increasing assigns new approved copies; decreasing revokes the
    * oldest approved copies. Approved-only — pending/requested untouched.

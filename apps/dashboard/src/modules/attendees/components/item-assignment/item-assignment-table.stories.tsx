@@ -249,6 +249,7 @@ const DetailHarness = ({
           onDecline={() => {}}
           onRevoke={() => {}}
           onIssue={() => {}}
+          onApproveAndIssue={() => {}}
           onUndoIssue={() => {}}
           onSetApprovedQuantity={async (target) => {
             setSavingCellKey(cell.key);
@@ -560,6 +561,7 @@ const MobileSheetHarness = () => {
         onDecline={() => {}}
         onRevoke={() => {}}
         onIssue={() => {}}
+        onApproveAndIssue={() => {}}
         onUndoIssue={() => {}}
         onSetApprovedQuantity={async () => true}
         onClose={() => setOpen(false)}

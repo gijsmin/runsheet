@@ -413,9 +413,9 @@ export const CheckInPage = ({
           remarkBusy: remarkAction.busy,
           assignBusy: assignAction.busy,
           actionBusy: checkInActions.busy,
-          onIssue: (ids) => {
+          onApproveAndIssue: (ids) => {
             void itemActions
-              .issueRecords("check-in", ids)
+              .approveAndIssueRecords("check-in", ids)
               .then(
                 (ok) => ok && logActivity("issue", detailData.attendee.name),
               );
@@ -426,13 +426,6 @@ export const CheckInPage = ({
               .then(
                 (ok) =>
                   ok && logActivity("undo-issue", detailData.attendee.name),
-              );
-          },
-          onIssueAll: () => {
-            void itemActions
-              .issueRecords("check-in", detailData.items.issuableRecordIds)
-              .then(
-                (ok) => ok && logActivity("issue", detailData.attendee.name),
               );
           },
           onAddRemark: async (body) => {

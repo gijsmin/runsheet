@@ -41,7 +41,7 @@ const itemRecords = (issuedFirst: boolean) => [
   },
 ];
 
-/** Mixed: an event-level APPROVED (issuable) copy + a PENDING (item-locked) copy. */
+/** Mixed: an event-level APPROVED (issuable) copy + a PENDING ("Approve & issue") copy. */
 const mixedItemRecords: Parameters<typeof buildCheckInItems>[0] = [
   {
     id: "c1",
@@ -219,9 +219,8 @@ const actions = () => ({
   remarkBusy: false,
   assignBusy: false,
   actionBusy: false,
-  onIssue: fn(),
+  onApproveAndIssue: fn(),
   onUndoIssue: fn(),
-  onIssueAll: fn(),
   onAddRemark: fn(async () => true),
   onAssign: fn(async () => true),
   onOpenDetail: fn(),
@@ -256,9 +255,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = { args: { data: makeData({}) } };
 
 /**
- * Pending: check-in needs approval first ("Approve & check in"), surfaced as an
- * "Approval pending" warning — NOT a hard lock. Item issuing follows each item's
- * own status, so the approved copy stays issuable while the pending copy is locked.
+ * Pending attendee: check-in needs approval first ("Approve & check in"),
+ * surfaced as an "Approval pending" warning — NOT a hard lock. Item issuing
+ * follows each item's own status: the approved copy issues directly, and the
+ * item-level PENDING copy is fulfillable in one tap via "Approve & issue".
  */
 export const PendingApproval: Story = {
   args: { data: makeData({ status: "PENDING", records: mixedItemRecords }) },
@@ -267,12 +267,46 @@ export const PendingApproval: Story = {
     await expect(
       canvas.getByRole("button", { name: /approve & check in/i }),
     ).toBeEnabled();
-    // Pending no longer blocks issuing: the APPROVED copy is issuable…
+    // The APPROVED copy is directly issuable…
     await expect(
       canvas.getByRole("button", { name: /^issue$/i }),
     ).toBeEnabled();
-    // …while the item-level PENDING copy stays locked.
-    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
+    // …and the item-level PENDING copy offers "Approve & issue" (no hard lock).
+    await expect(
+      canvas.getAllByRole("button", { name: /approve & issue/i }).length,
+    ).toBeGreaterThan(0);
+  },
+};
+
+/**
+ * Pending item without item.approve: the approved copy still issues, but the
+ * pending copy shows a disabled "Pending approval" + helper — never a bare lock.
+ */
+export const PendingItemNeedsApproval: Story = {
+  args: {
+    permissions: { ...PERMISSIONS, canApproveItems: false },
+    data: makeData({ records: mixedItemRecords }),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /^issue$/i }),
+    ).toBeEnabled();
+    await expect(
+      canvas.getByText(/approval required before issuing/i),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: /approve & issue/i }),
+    ).toBeNull();
+  },
+};
+
+/** "Issue all available" folds pending copies in as "Approve & issue all" for an approver. */
+export const ApproveAndIssueAll: Story = {
+  args: { data: makeData({ records: mixedItemRecords }) },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /approve & issue all available/i }),
+    ).toBeEnabled();
   },
 };
 
@@ -323,6 +357,24 @@ export const Mobile: Story = {
   ],
 };
 
+/** Mobile: a pending-but-issuable item offers "Approve & issue" in the sheet. */
+export const MobilePendingApproveAndIssue: Story = {
+  args: { data: makeData({ records: mixedItemRecords }) },
+  parameters: { viewport: { defaultViewport: "mobileSm" } },
+  decorators: [
+    (Story) => (
+      <div className="flex h-[44rem] min-h-0 w-full flex-col">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getAllByRole("button", { name: /approve & issue/i }).length,
+    ).toBeGreaterThan(0);
+  },
+};
+
 /** "Add extra item" swaps the bottom action row for the inline assign row. */
 export const AddExtraItem: Story = {
   args: { data: makeData({}) },
@@ -346,8 +398,7 @@ export const RevokedItem: Story = {
     await expect(
       canvas.getByRole("button", { name: /^issue$/i }),
     ).toBeEnabled();
-    // …while the revoked copy is locked with its reason.
+    // …while the revoked copy is locked with its specific reason.
     await expect(canvas.getByText(/revoked/i)).toBeVisible();
-    await expect(canvas.getByText(/^locked$/i)).toBeVisible();
   },
 };

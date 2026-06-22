@@ -219,6 +219,8 @@ export const attendees = {
     // --- Item issuing (0035) ---
     issueCount: "Issue {count}",
     issueRemaining: "Issue remaining ({count})",
+    approveAndIssueCount: "Approve & issue {count}",
+    approveAndIssueRemaining: "Approve & issue remaining ({count})",
     undoIssueCount: "Mark {count} not issued",
     undoIssueTitle: "Mark {name} as not issued?",
     undoIssueDescription:
