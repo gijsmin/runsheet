@@ -316,6 +316,20 @@ describeWithTestApp(
       expect(await statusOf(pending.id)).toBe("pending");
     });
 
+    it("rejects revoking an issued copy (issued items are locked, 0035)", async () => {
+      const approved = await seedRow("approved");
+      await testApp
+        .getDb()
+        .update(assignedItemsTable)
+        .set({ issuedAt: new Date() })
+        .where(eq(assignedItemsTable.id, approved.id));
+      expectGraphQLErrorCode(
+        await mutate("revoke", [approved.id]),
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+      );
+      expect(await statusOf(approved.id)).toBe("approved");
+    });
+
     it("treats a no-op transition as idempotent: no status change, no activity", async () => {
       const approved = await seedRow("approved");
       expectNoGraphQLErrors(await mutate("approve", [approved.id]));

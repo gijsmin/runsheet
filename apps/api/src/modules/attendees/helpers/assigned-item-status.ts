@@ -41,8 +41,10 @@ type RecordStatusActivity = (
  *   status write and no duplicate activity row, mirroring `approve-attendee`);
  * - a legal transition (`pending->approved/declined`, `approved->revoked`,
  *   `revoked->pending`) is applied;
- * - any illegal source status rejects the WHOLE batch with
- *   `ASSIGNED_ITEM_INVALID_TRANSITION` before any write (atomic).
+ * - revoking an already-issued copy is rejected (issued copies are locked, 0035 —
+ *   undo the issue first);
+ * - any illegal source status (or a revoke of an issued copy) rejects the WHOLE
+ *   batch with `ASSIGNED_ITEM_INVALID_TRANSITION` before any write (atomic).
  *
  * The changed rows' status update + one activity row each commit in a single
  * transaction, then the per-request assigned-items loader cache is cleared so
@@ -85,6 +87,15 @@ export const applyAssignedItemsStatus = async (
       throw new ApiError(
         "ASSIGNED_ITEM_INVALID_TRANSITION",
         `Cannot change an assigned item from ${row.status} to ${target}`,
+      );
+    }
+    // Issued copies are locked (0035): the issue must be undone (revoke-issued)
+    // before the assignment status can be revoked. Server-side backstop — the UI
+    // already excludes issued copies from every revoke control.
+    if (target === "revoked" && row.issuedAt !== null) {
+      throw new ApiError(
+        "ASSIGNED_ITEM_INVALID_TRANSITION",
+        "Cannot revoke an issued assigned item; undo the issue first",
       );
     }
     toUpdate.push(row);
