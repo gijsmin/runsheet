@@ -1,5 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { cn } from "@runsheet/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import { formatClock } from "../lib/check-in-format";
 
@@ -91,7 +90,7 @@ const RelatedState = ({
     );
   }
   return (
-    <span className={cn("text-xs text-text-3")}>
+    <span className="text-xs text-text-3">
       {t("events.checkIn.related.notIn")}
     </span>
   );

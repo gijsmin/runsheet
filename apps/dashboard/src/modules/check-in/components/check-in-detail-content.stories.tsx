@@ -319,7 +319,9 @@ export const SingleDate: Story = {
 export const CheckedIn: Story = {
   args: { data: makeData({ checkedInAt: "2026-06-20T08:10:00Z" }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/checked in at/i)).toBeVisible();
+    // Both the header summary and the action bar read "Checked in at 08:10",
+    // so assert at least one match (getAllByText throws when there are none).
+    await expect(canvas.getAllByText(/checked in at/i)).not.toHaveLength(0);
   },
 };
 

@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
-import { ExternalLinkIcon, MoreHorizontalIcon } from "lucide-react";
+import { ExternalLinkIcon } from "lucide-react";
 import { formatClock } from "../lib/check-in-format";
 import type { CheckInAttendeeStatus, CheckInDetailState } from "../lib/types";
 
@@ -63,25 +63,16 @@ export const CheckInAttendeeHeader = ({
           counts={counts}
         />
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={onOpenDetail}
-          aria-label={t("events.checkIn.info.openDetail")}
-          title={t("events.checkIn.info.openDetail")}
-        >
-          <ExternalLinkIcon className="size-3.5" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          aria-label={t("events.checkIn.info.more")}
-          disabled
-        >
-          <MoreHorizontalIcon className="size-3.5" />
-        </Button>
-      </div>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        className="shrink-0"
+        onClick={onOpenDetail}
+        aria-label={t("events.checkIn.info.openDetail")}
+        title={t("events.checkIn.info.openDetail")}
+      >
+        <ExternalLinkIcon className="size-3.5" />
+      </Button>
     </div>
   );
 };

@@ -56,8 +56,7 @@ export const CheckInRecentActivity = ({
         <span className="flex-1" />
         {latest && !open && (
           <span className="max-w-[180px] truncate text-xxs text-text-3">
-            {formatClock(new Date(latest.at).toISOString(), timezone)} ·{" "}
-            {latest.text}
+            {formatClock(latest.at, timezone)} · {latest.text}
           </span>
         )}
         <ChevronDownIcon
@@ -83,7 +82,7 @@ export const CheckInRecentActivity = ({
                 >
                   <Icon className="size-3.5 shrink-0 text-text-3" />
                   <span className="w-9 shrink-0 text-text-3 tabular-nums">
-                    {formatClock(new Date(entry.at).toISOString(), timezone)}
+                    {formatClock(entry.at, timezone)}
                   </span>
                   <span className="truncate text-text-1">{entry.text}</span>
                 </div>

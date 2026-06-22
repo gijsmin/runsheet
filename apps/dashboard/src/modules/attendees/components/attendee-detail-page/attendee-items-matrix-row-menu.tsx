@@ -52,6 +52,13 @@ export const AttendeeItemsMatrixRowMenu = ({
   });
   if (!availability.hasAny) return null;
   const busy = editing.busyGroupKey === group.groupKey;
+  // Compute the id arrays once (each is a flatMap+filter over allocations).
+  const issuableIds = issuableIdsForGroup(group);
+  const pendingIds = pendingIdsForGroup(group);
+  // When Approve & issue is offered it already issues these approved copies, so
+  // hide the standalone Issue remaining — matching the cell popover.
+  const showIssueRemaining =
+    availability.canIssueRemaining && !availability.canApproveAndIssue;
 
   return (
     <>
@@ -101,36 +108,30 @@ export const AttendeeItemsMatrixRowMenu = ({
               {t("attendees.items.revoke")}
             </DropdownMenuItem>
           ) : null}
-          {availability.canIssueRemaining ? (
+          {showIssueRemaining ? (
             <DropdownMenuItem
               onClick={() => {
-                void editing.onIssueRecords(
-                  group.groupKey,
-                  issuableIdsForGroup(group),
-                );
+                void editing.onIssueRecords(group.groupKey, issuableIds);
               }}
             >
               <BadgeCheckIcon aria-hidden="true" />
               {t("attendees.items.issueRemaining", {
-                count: issuableIdsForGroup(group).length,
+                count: issuableIds.length,
               })}
             </DropdownMenuItem>
           ) : null}
           {availability.canApproveAndIssue ? (
             <DropdownMenuItem
               onClick={() => {
-                const approveIds = pendingIdsForGroup(group);
                 void editing.onApproveAndIssueRecords(group.groupKey, {
-                  approveIds,
-                  issueIds: [...approveIds, ...issuableIdsForGroup(group)],
+                  approveIds: pendingIds,
+                  issueIds: [...pendingIds, ...issuableIds],
                 });
               }}
             >
               <BadgeCheckIcon aria-hidden="true" />
               {t("attendees.items.approveAndIssueRemaining", {
-                count:
-                  pendingIdsForGroup(group).length +
-                  issuableIdsForGroup(group).length,
+                count: pendingIds.length + issuableIds.length,
               })}
             </DropdownMenuItem>
           ) : null}

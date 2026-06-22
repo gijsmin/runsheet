@@ -16,9 +16,9 @@ type Props<T extends string> = {
 };
 
 /**
- * Bordered segmented tab bar with a raised white active card (brand ring + brand
- * text). The check-in surface's loud, scannable selector — shared by the date
- * switcher and the status strip so their active state reads identically.
+ * Bordered single-select segmented control with a raised white active card (brand
+ * ring + brand text) — the check-in date switcher's loud, scannable selector.
+ * A radiogroup (not tabs: there are no tabpanels, exactly one option is active).
  */
 export const CheckInSegmentedTabs = <T extends string>({
   ariaLabel,
@@ -27,7 +27,7 @@ export const CheckInSegmentedTabs = <T extends string>({
   tabs,
 }: Props<T>) => (
   <div
-    role="tablist"
+    role="radiogroup"
     aria-label={ariaLabel}
     className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg border border-border-1 bg-surface-3 p-1"
   >
@@ -37,8 +37,8 @@ export const CheckInSegmentedTabs = <T extends string>({
         <button
           key={tab.value}
           type="button"
-          role="tab"
-          aria-selected={active}
+          role="radio"
+          aria-checked={active}
           aria-label={tab.ariaLabel}
           onClick={() => onValueChange(tab.value)}
           className={cn(

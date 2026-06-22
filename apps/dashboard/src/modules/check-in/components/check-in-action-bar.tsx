@@ -40,13 +40,14 @@ export const CheckInActionBar = ({
     : t("events.checkIn.action.checkInForDate", { date: activeDateLabel });
 
   if (action.kind === "checked-in") {
+    const clock = formatClock(action.at, timezone);
     return (
       <div className="flex items-center gap-2.5 rounded-lg bg-brand-soft px-3 py-2 text-brand-soft-fg">
         <CheckCircle2Icon className="size-5 text-brand" />
         <span className="font-medium text-xs">
-          {t("events.checkIn.action.checkedInAt", {
-            time: formatClock(action.at, timezone),
-          })}
+          {clock
+            ? t("events.checkIn.action.checkedInAt", { time: clock })
+            : t("events.checkIn.action.checkedIn")}
         </span>
         <span className="flex-1" />
         {canUndo && (

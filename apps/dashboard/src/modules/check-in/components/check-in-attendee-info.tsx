@@ -36,8 +36,13 @@ export const CheckInAttendeeInfo = ({
         </button>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-        {visible.map((field) => (
-          <div key={field.label} className="min-w-0 gap-0.5 flex flex-col">
+        {visible.map((field, index) => (
+          // Custom-field labels can collide (or match a fixed label); pair with
+          // the index for a stable, unique key.
+          <div
+            key={`${field.label}-${index}`}
+            className="min-w-0 gap-0.5 flex flex-col"
+          >
             <dt className="text-xs text-text-3 uppercase">{field.label}</dt>
             <dd className="truncate text-sm text-text-1">
               {field.value || "—"}

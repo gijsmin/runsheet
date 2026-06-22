@@ -63,6 +63,7 @@ export const CheckInAttendeeRow = ({
 
       <div className="flex shrink-0 flex-col items-end gap-1">
         <CheckInStateLabel
+          t={t}
           row={row}
           single={single}
           timezone={timezone}
@@ -97,12 +98,14 @@ export const CheckInAttendeeRow = ({
 };
 
 const CheckInStateLabel = ({
+  t,
   row,
   single,
   timezone,
   activeDateLabel,
-}: Pick<Props, "row" | "single" | "timezone" | "activeDateLabel">) => {
-  const t = useTranslation();
+}: Pick<Props, "row" | "single" | "timezone" | "activeDateLabel"> & {
+  t: ReturnType<typeof useTranslation>;
+}) => {
   if (!single && !row.attendingActiveDate) {
     return (
       <span className="text-xxs text-text-4 italic">

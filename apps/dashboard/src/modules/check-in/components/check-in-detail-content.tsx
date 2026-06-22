@@ -71,7 +71,8 @@ export type CheckInDetailActions = {
   onAddRemark: (body: string) => Promise<boolean>;
   onAssign: (specs: AssignSpec[]) => Promise<boolean>;
   onOpenDetail: () => void;
-  onSelectRelated: (attendeeId: string) => void;
+  /** Select the related attendee in-page by their display id (`CRW-123`). */
+  onSelectRelated: (displayId: string) => void;
   onCheckIn: () => void;
   onUndoCheckIn: () => void;
   onApproveAndCheckIn: () => void;

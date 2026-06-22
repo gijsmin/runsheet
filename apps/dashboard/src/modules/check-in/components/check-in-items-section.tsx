@@ -54,6 +54,12 @@ export const CheckInItemsSection = ({
   const done = items.rows.filter(
     (row) => row.issued > 0 && row.issuable === 0 && row.pending === 0,
   ).length;
+  // Denominator = rows that can ever reach "done" (have issued/issuable/pending
+  // copies). Permanently-locked rows (revoked-only) are excluded so the counter
+  // can actually reach N/N instead of stalling below it.
+  const trackable = items.rows.filter(
+    (row) => row.issued > 0 || row.issuable > 0 || row.pending > 0,
+  ).length;
   // Bulk "Issue all" folds pending copies in as approve-&-issue targets when the
   // operator can approve them.
   const bulkApproveIds = canApprove ? items.pendingRecordIds : [];
@@ -65,9 +71,9 @@ export const CheckInItemsSection = ({
         <h3 className="font-semibold text-xxs text-text-2 uppercase tracking-wide">
           {t("events.checkIn.items.title")}
         </h3>
-        {items.rows.length > 0 && (
+        {trackable > 0 && (
           <span className="text-xxs text-text-3 tabular-nums">
-            {done}/{items.rows.length}
+            {done}/{trackable}
           </span>
         )}
       </header>

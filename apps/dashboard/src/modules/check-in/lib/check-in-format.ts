@@ -1,23 +1,35 @@
 /** Timezone-aware display formatting for the check-in surface (pure, Intl-only). */
 
-/** Clock time in the event timezone, e.g. "08:10". Empty string for null input. */
-export const formatClock = (iso: string | null, timeZone: string): string =>
-  iso
-    ? new Intl.DateTimeFormat("en-GB", {
-        timeZone,
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(new Date(iso))
-    : "";
+/**
+ * Clock time in the event timezone, e.g. "08:10". Accepts an ISO string or epoch
+ * millis; empty string for null/invalid input (so a bad timestamp never renders
+ * literal "Invalid Date").
+ */
+export const formatClock = (
+  value: string | number | null,
+  timeZone: string,
+): string => {
+  if (value == null) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+};
 
-/** Short weekday + day, e.g. "Sat 20". */
-export const formatDateShort = (startsAt: string, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
+/** Short weekday + day, e.g. "Sat 20". Empty string for an invalid date. */
+export const formatDateShort = (startsAt: string, timeZone: string): string => {
+  const date = new Date(startsAt);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
     timeZone,
     weekday: "short",
     day: "numeric",
-  }).format(new Date(startsAt));
+  }).format(date);
+};
 
 /** The active-date label: the date's own name when set, else its short date. */
 export const eventDateLabel = (
