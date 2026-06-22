@@ -81,6 +81,43 @@ ship in parallel with Attendees (`0029`) and Partners (`0030`).
 - `docs/ai/CONVENTIONS.md` (Template Conventions: Tiptap source of truth, `file_id`
   media; File Conventions; soft-delete; permission naming)
 
+## Design References
+
+Design source: `docs/designs/templates/`. The editor screenshots inform the
+dashboard surface; per-screenshot scope is in the matrix below.
+
+- `docs/designs/templates/editor.png`
+- `docs/designs/templates/editor.properties.png`
+- `docs/designs/templates/editor.selected-block.png`
+- `docs/designs/templates/editor.scoped-blocks.png`
+- `docs/designs/templates/editor.variable-picker.png`
+- `docs/designs/templates/editor.mobile.png`
+- `docs/designs/templates/editor.insert-block.mobile.png`
+- `docs/designs/templates/editor.properties.mobile.png`
+- `docs/designs/templates/editor.selected-block.mobile.png`
+- `docs/designs/templates/editor.locked-template.png`
+- `docs/designs/templates/editor.preview-mode.png`
+- `docs/designs/templates/editor.preview.mobile.png`
+- `docs/designs/templates/components.png`
+
+Design scope matrix:
+
+| Screenshot | Scope |
+|---|---|
+| `docs/designs/templates/editor.png` | in scope |
+| `docs/designs/templates/editor.scoped-blocks.png` | in scope |
+| `docs/designs/templates/editor.variable-picker.png` | in scope |
+| `docs/designs/templates/editor.selected-block.png` | in scope |
+| `docs/designs/templates/editor.mobile.png` | in scope |
+| `docs/designs/templates/editor.insert-block.mobile.png` | in scope |
+| `docs/designs/templates/editor.selected-block.mobile.png` | in scope |
+| `docs/designs/templates/editor.properties.png` | partial (simplified styling) |
+| `docs/designs/templates/editor.properties.mobile.png` | partial (simplified styling) |
+| `docs/designs/templates/editor.locked-template.png` | replaced (referenced indicator, no lock) |
+| `docs/designs/templates/editor.preview-mode.png` | deferred (future rendering spec) |
+| `docs/designs/templates/editor.preview.mobile.png` | deferred (future rendering spec) |
+| `docs/designs/templates/components.png` | reference only |
+
 ## Decisions Applied
 
 - **Foundation only.** This spec ships the template data model, CRUD, the
