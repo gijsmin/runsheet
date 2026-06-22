@@ -5,6 +5,7 @@ import { diffFields } from "@/core/activity/changes";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { assertSelectableBriefingTemplate } from "@/modules/templates/helpers/briefing";
 import { recordGuestlistUpdated } from "../activity";
 import { requireEditableGuestlistAccess } from "../helpers/access";
 import { assertGuestlistUniqueFields } from "../helpers/uniqueness";
@@ -38,12 +39,22 @@ export const updateGuestlistResolver: NonNullable<
     excludeGuestlistId: guestlistId,
   });
 
+  if (parsed.briefingTemplateId != null) {
+    await assertSelectableBriefingTemplate(ctx.repos, {
+      eventId: guestlist.eventId,
+      templateId: parsed.briefingTemplateId,
+    });
+  }
+
   const patch: GuestlistUpdatePatch = {};
   if (parsed.name !== undefined) patch.name = parsed.name;
   if (parsed.slug !== undefined) patch.slug = parsed.slug;
   if (parsed.codePrefix !== undefined) patch.codePrefix = parsed.codePrefix;
   if (parsed.description !== undefined) patch.description = parsed.description;
   if (parsed.color !== undefined) patch.color = parsed.color;
+  if (parsed.briefingTemplateId !== undefined) {
+    patch.briefingTemplateId = parsed.briefingTemplateId;
+  }
   patch.updatedBy = ctx.user.id;
 
   const changes = diffFields(guestlist, patch);

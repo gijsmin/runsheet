@@ -87,6 +87,12 @@ export {
   roleScopeValues,
 } from "./roles";
 export {
+  type TemplateStatus,
+  type TemplateType,
+  templateStatusValues,
+  templateTypeValues,
+} from "./templates";
+export {
   type UserLanguage,
   userLanguageValues,
 } from "./users";

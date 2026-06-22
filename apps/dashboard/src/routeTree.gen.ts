@@ -38,7 +38,6 @@ import { Route as AppWorkspaceSlugEventsEventSlugIndexRouteImport } from './rout
 import { Route as AppWorkspaceSlugSettingsBillingUpgradeRouteImport } from './routes/_app/$workspaceSlug/settings/billing/upgrade'
 import { Route as AppWorkspaceSlugSettingsBillingPlansRouteImport } from './routes/_app/$workspaceSlug/settings/billing/plans'
 import { Route as AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/route'
-import { Route as AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/index'
 import { Route as AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/index'
 import { Route as AppWorkspaceSlugEventsEventSlugReportsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/reports/index'
 import { Route as AppWorkspaceSlugEventsEventSlugOrdersIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/orders/index'
@@ -54,6 +53,7 @@ import { Route as AppWorkspaceSlugEventsEventSlugCheckInChar123AttendeeIdChar125
 import { Route as AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/memberships/index'
 import { Route as AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/index'
 import { Route as AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+import { Route as AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}'
 import { Route as AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
 import { Route as AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
 import { Route as AppWorkspaceSlugEventsEventSlugSettingsGuestlistsChar123GuestlistIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}'
@@ -213,12 +213,6 @@ const AppWorkspaceSlugEventsEventSlugSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
   } as any)
-const AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute =
-  AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport.update({
-    id: '/templates/',
-    path: '/templates/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
 const AppWorkspaceSlugEventsEventSlugSettingsIndexRoute =
   AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport.update({
     id: '/',
@@ -317,6 +311,14 @@ const AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetai
       getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
     } as any,
   )
+const AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route =
+  AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125RouteImport.update(
+    {
+      id: '/templates/{-$templateId}/{-$tab}',
+      path: '/templates/{-$templateId}/{-$tab}',
+      getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+    } as any,
+  )
 const AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute =
   AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRouteImport.update({
     id: '/attendees/$guestlistSlug/new',
@@ -388,8 +390,8 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/events/$eventSlug/orders/': typeof AppWorkspaceSlugEventsEventSlugOrdersIndexRoute
   '/$workspaceSlug/events/$eventSlug/reports/': typeof AppWorkspaceSlugEventsEventSlugReportsIndexRoute
   '/$workspaceSlug/events/$eventSlug/settings/': typeof AppWorkspaceSlugEventsEventSlugSettingsIndexRoute
-  '/$workspaceSlug/events/$eventSlug/templates/': typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute
   '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new': typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute
+  '/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}': typeof AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route
   '/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': typeof AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route
   '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/': typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute
   '/$workspaceSlug/events/$eventSlug/settings/memberships/': typeof AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRoute
@@ -433,8 +435,8 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/events/$eventSlug/orders': typeof AppWorkspaceSlugEventsEventSlugOrdersIndexRoute
   '/$workspaceSlug/events/$eventSlug/reports': typeof AppWorkspaceSlugEventsEventSlugReportsIndexRoute
   '/$workspaceSlug/events/$eventSlug/settings': typeof AppWorkspaceSlugEventsEventSlugSettingsIndexRoute
-  '/$workspaceSlug/events/$eventSlug/templates': typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute
   '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new': typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute
+  '/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}': typeof AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route
   '/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': typeof AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route
   '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug': typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute
   '/$workspaceSlug/events/$eventSlug/settings/memberships': typeof AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRoute
@@ -485,8 +487,8 @@ export interface FileRoutesById {
   '/_app/$workspaceSlug/events/$eventSlug/orders/': typeof AppWorkspaceSlugEventsEventSlugOrdersIndexRoute
   '/_app/$workspaceSlug/events/$eventSlug/reports/': typeof AppWorkspaceSlugEventsEventSlugReportsIndexRoute
   '/_app/$workspaceSlug/events/$eventSlug/settings/': typeof AppWorkspaceSlugEventsEventSlugSettingsIndexRoute
-  '/_app/$workspaceSlug/events/$eventSlug/templates/': typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute
   '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new': typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute
+  '/_app/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}': typeof AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route
   '/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': typeof AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route
   '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/': typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute
   '/_app/$workspaceSlug/events/$eventSlug/settings/memberships/': typeof AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRoute
@@ -536,8 +538,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/events/$eventSlug/orders/'
     | '/$workspaceSlug/events/$eventSlug/reports/'
     | '/$workspaceSlug/events/$eventSlug/settings/'
-    | '/$workspaceSlug/events/$eventSlug/templates/'
     | '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
+    | '/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}'
     | '/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
     | '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/'
     | '/$workspaceSlug/events/$eventSlug/settings/memberships/'
@@ -581,8 +583,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/events/$eventSlug/orders'
     | '/$workspaceSlug/events/$eventSlug/reports'
     | '/$workspaceSlug/events/$eventSlug/settings'
-    | '/$workspaceSlug/events/$eventSlug/templates'
     | '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
+    | '/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}'
     | '/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
     | '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug'
     | '/$workspaceSlug/events/$eventSlug/settings/memberships'
@@ -632,8 +634,8 @@ export interface FileRouteTypes {
     | '/_app/$workspaceSlug/events/$eventSlug/orders/'
     | '/_app/$workspaceSlug/events/$eventSlug/reports/'
     | '/_app/$workspaceSlug/events/$eventSlug/settings/'
-    | '/_app/$workspaceSlug/events/$eventSlug/templates/'
     | '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
+    | '/_app/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}'
     | '/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
     | '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/'
     | '/_app/$workspaceSlug/events/$eventSlug/settings/memberships/'
@@ -853,13 +855,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
-    '/_app/$workspaceSlug/events/$eventSlug/templates/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/templates/'
-      path: '/templates'
-      fullPath: '/$workspaceSlug/events/$eventSlug/templates/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
     '/_app/$workspaceSlug/events/$eventSlug/settings/': {
       id: '/_app/$workspaceSlug/events/$eventSlug/settings/'
       path: '/'
@@ -965,6 +960,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
       parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
     }
+    '/_app/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}'
+      path: '/templates/{-$templateId}/{-$tab}'
+      fullPath: '/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125RouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
     '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new': {
       id: '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
       path: '/attendees/$guestlistSlug/new'
@@ -1058,8 +1060,8 @@ interface AppWorkspaceSlugEventsEventSlugRouteRouteChildren {
   AppWorkspaceSlugEventsEventSlugMembersIndexRoute: typeof AppWorkspaceSlugEventsEventSlugMembersIndexRoute
   AppWorkspaceSlugEventsEventSlugOrdersIndexRoute: typeof AppWorkspaceSlugEventsEventSlugOrdersIndexRoute
   AppWorkspaceSlugEventsEventSlugReportsIndexRoute: typeof AppWorkspaceSlugEventsEventSlugReportsIndexRoute
-  AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute
   AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute
+  AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route: typeof AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route
   AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute
   AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125Route: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125Route
 }
@@ -1088,10 +1090,10 @@ const AppWorkspaceSlugEventsEventSlugRouteRouteChildren: AppWorkspaceSlugEventsE
       AppWorkspaceSlugEventsEventSlugOrdersIndexRoute,
     AppWorkspaceSlugEventsEventSlugReportsIndexRoute:
       AppWorkspaceSlugEventsEventSlugReportsIndexRoute,
-    AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute:
-      AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute,
     AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute:
       AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute,
+    AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route:
+      AppWorkspaceSlugEventsEventSlugTemplatesChar123TemplateIdChar125Char123TabChar125Route,
     AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute:
       AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute,
     AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125Route:

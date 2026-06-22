@@ -11,7 +11,7 @@ import {
 export type EventNavTo =
   | "/$workspaceSlug/events/$eventSlug"
   | "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug"
-  | "/$workspaceSlug/events/$eventSlug/templates"
+  | "/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}"
   | "/$workspaceSlug/events/$eventSlug/briefings"
   | "/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}"
   | "/$workspaceSlug/events/$eventSlug/reports"
@@ -159,7 +159,7 @@ export const buildEventNavGroups = (
         item(
           "templates",
           "events.shell.nav.templates",
-          "/$workspaceSlug/events/$eventSlug/templates",
+          "/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}",
         ),
       ],
     },

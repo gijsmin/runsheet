@@ -1,0 +1,65 @@
+enum TemplateType {
+  BRIEFING_PAGE
+  ORDER_PAGE
+  ATTENDEE_EMAIL
+  ORDER_EMAIL
+}
+
+enum TemplateStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+type Template {
+  id: ID!
+  event: Event!
+  type: TemplateType!
+  name: String!
+  description: String
+  "Structured TemplateDocument JSON (never raw Tiptap JSON)."
+  content: JSON!
+  "Simple global style configuration; null until the author sets one."
+  styleConfiguration: JSON
+  status: TemplateStatus!
+  "Number of non-deleted guestlists referencing this template (briefing slot)."
+  referencedByCount: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input TemplatesFilter {
+  type: TemplateType
+  status: TemplateStatus
+  includeArchived: Boolean = false
+}
+
+input CreateTemplateInput {
+  name: String!
+  type: TemplateType!
+  description: String
+  content: JSON
+  styleConfiguration: JSON
+}
+
+input UpdateTemplateInput {
+  name: String
+  type: TemplateType
+  description: String
+  content: JSON
+  styleConfiguration: JSON
+}
+
+extend type Event {
+  templates(filter: TemplatesFilter): [Template!]!
+}
+
+extend type Query {
+  template(id: ID!): Template
+}
+
+extend type Mutation {
+  createTemplate(eventId: ID!, input: CreateTemplateInput!): Template!
+  updateTemplate(templateId: ID!, input: UpdateTemplateInput!): Template!
+  archiveTemplate(templateId: ID!): Template!
+  restoreTemplate(templateId: ID!): Template!
+}

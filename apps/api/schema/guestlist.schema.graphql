@@ -72,6 +72,7 @@ input CreateGuestlistInput {
   codePrefix: String
   description: String
   color: String
+  briefingTemplateId: ID
 }
 
 input UpdateGuestlistInput {
@@ -80,6 +81,7 @@ input UpdateGuestlistInput {
   codePrefix: String
   description: String
   color: String
+  briefingTemplateId: ID
 }
 
 input ReorderGuestlistsInput {

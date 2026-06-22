@@ -25,6 +25,8 @@ export const toDbFileKind = (kind: GraphQLFileKind): FileKind => {
       return "event_image";
     case "USER_AVATAR":
       return "user_avatar";
+    case "TEMPLATE_MEDIA":
+      return "template_media";
   }
 };
 
@@ -36,7 +38,12 @@ export const isAllowedFileMimeType = (
 export const createFileUploadInputSchema = (maxBytes: number) =>
   z
     .object({
-      kind: z.enum(["WORKSPACE_LOGO", "EVENT_IMAGE", "USER_AVATAR"]),
+      kind: z.enum([
+        "WORKSPACE_LOGO",
+        "EVENT_IMAGE",
+        "USER_AVATAR",
+        "TEMPLATE_MEDIA",
+      ]),
       workspaceId: z.string().min(1).nullable().optional(),
       eventId: z.string().min(1).nullable().optional(),
       name: z.string(),
@@ -90,7 +97,7 @@ export const createFileUploadInputSchema = (maxBytes: number) =>
         }
       }
 
-      if (value.kind === "EVENT_IMAGE") {
+      if (value.kind === "EVENT_IMAGE" || value.kind === "TEMPLATE_MEDIA") {
         if (!eventId) {
           ctx.addIssue({
             code: "custom",

@@ -98,6 +98,11 @@ export const files = pgTable(
         AND ${t.userId} IS NOT NULL
         AND ${t.workspaceId} IS NULL
         AND ${t.eventId} IS NULL
+      ) OR (
+        ${t.kind} = 'template_media'
+        AND ${t.workspaceId} IS NOT NULL
+        AND ${t.eventId} IS NOT NULL
+        AND ${t.userId} IS NULL
       )`,
     ),
     check(

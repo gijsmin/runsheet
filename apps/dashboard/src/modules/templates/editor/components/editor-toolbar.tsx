@@ -1,0 +1,252 @@
+import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@runsheet/ui/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@runsheet/ui/components/ui/select";
+import { Separator } from "@runsheet/ui/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@runsheet/ui/components/ui/tooltip";
+import { type Editor, useEditorState } from "@tiptap/react";
+import {
+  BoldIcon,
+  ItalicIcon,
+  ListIcon,
+  ListOrderedIcon,
+  PlusIcon,
+  RedoIcon,
+  UndoIcon,
+  VariableIcon,
+} from "lucide-react";
+import { useState } from "react";
+import type { TemplateUploadHandler } from "../core/editor-state";
+import type { BlockPresentation } from "../registries/template-block-registry";
+import type { VariableScopeGroup } from "../registries/template-variable-catalog";
+import { InsertMenu } from "./insert-menu";
+import { LinkPopover } from "./link-popover";
+import { VariablePicker } from "./variable-picker";
+
+type ToolbarProps = {
+  editor: Editor;
+  variableCatalog: VariableScopeGroup[];
+  blockRegistry: BlockPresentation[];
+  uploadHandler: TemplateUploadHandler;
+  disabled: boolean;
+};
+
+const BLOCK_TYPE_VALUES = ["paragraph", "h2", "h3"] as const;
+type BlockTypeValue = (typeof BLOCK_TYPE_VALUES)[number];
+
+const ToolbarButton = ({
+  label,
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <Tooltip>
+    <TooltipTrigger
+      render={
+        <Button
+          type="button"
+          size="icon-sm"
+          variant={active ? "secondary" : "ghost"}
+          disabled={disabled}
+          aria-label={label}
+          aria-pressed={active ?? false}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      }
+    />
+    <TooltipContent>{label}</TooltipContent>
+  </Tooltip>
+);
+
+export const EditorToolbar = ({
+  editor,
+  variableCatalog,
+  blockRegistry,
+  uploadHandler,
+  disabled,
+}: ToolbarProps) => {
+  const t = useTranslation();
+  const [insertOpen, setInsertOpen] = useState(false);
+  const [variableOpen, setVariableOpen] = useState(false);
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: instance }) => ({
+      bold: instance.isActive("bold"),
+      italic: instance.isActive("italic"),
+      bulletList: instance.isActive("bulletList"),
+      orderedList: instance.isActive("orderedList"),
+      link: instance.isActive("link"),
+      heading2: instance.isActive("heading", { level: 2 }),
+      heading3: instance.isActive("heading", { level: 3 }),
+      canUndo: instance.can().undo(),
+      canRedo: instance.can().redo(),
+    }),
+  });
+
+  const blockType: BlockTypeValue = state.heading2
+    ? "h2"
+    : state.heading3
+      ? "h3"
+      : "paragraph";
+
+  const onBlockTypeChange = (value: string | null) => {
+    const chain = editor.chain().focus();
+    if (value === "h2") chain.toggleHeading({ level: 2 }).run();
+    else if (value === "h3") chain.toggleHeading({ level: 3 }).run();
+    else chain.setParagraph().run();
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-1 border-border-1 border-b bg-surface px-2 py-1.5">
+      <Select
+        value={blockType}
+        onValueChange={onBlockTypeChange}
+        disabled={disabled}
+      >
+        <SelectTrigger
+          size="sm"
+          className="w-36"
+          aria-label={t("templates.editor.toolbar.paragraph")}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="paragraph">
+            {t("templates.editor.toolbar.paragraph")}
+          </SelectItem>
+          <SelectItem value="h2">
+            {t("templates.editor.toolbar.heading2")}
+          </SelectItem>
+          <SelectItem value="h3">
+            {t("templates.editor.toolbar.heading3")}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <Separator orientation="vertical" className="mx-1 h-5" />
+
+      <ToolbarButton
+        label={t("templates.editor.toolbar.bold")}
+        active={state.bold}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().toggleBold().run()}
+      >
+        <BoldIcon className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label={t("templates.editor.toolbar.italic")}
+        active={state.italic}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().toggleItalic().run()}
+      >
+        <ItalicIcon className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label={t("templates.editor.toolbar.bulletList")}
+        active={state.bulletList}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+      >
+        <ListIcon className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label={t("templates.editor.toolbar.orderedList")}
+        active={state.orderedList}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+      >
+        <ListOrderedIcon className="size-4" />
+      </ToolbarButton>
+      <LinkPopover editor={editor} active={state.link} disabled={disabled} />
+
+      <Separator orientation="vertical" className="mx-1 h-5" />
+
+      <Popover open={insertOpen} onOpenChange={setInsertOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+            >
+              <PlusIcon className="size-4" data-icon="inline-start" />
+              {t("templates.actions.insert")}
+            </Button>
+          }
+        />
+        <PopoverContent align="start" className="w-72 p-0">
+          <InsertMenu
+            editor={editor}
+            blockRegistry={blockRegistry}
+            uploadHandler={uploadHandler}
+            onClose={() => setInsertOpen(false)}
+          />
+        </PopoverContent>
+      </Popover>
+
+      <Popover open={variableOpen} onOpenChange={setVariableOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+            >
+              <VariableIcon className="size-4" data-icon="inline-start" />
+              {t("templates.actions.variable")}
+            </Button>
+          }
+        />
+        <PopoverContent align="start" className="w-80 p-0">
+          <VariablePicker
+            editor={editor}
+            variableCatalog={variableCatalog}
+            onClose={() => setVariableOpen(false)}
+          />
+        </PopoverContent>
+      </Popover>
+
+      <div className="ml-auto flex items-center gap-1">
+        <ToolbarButton
+          label={t("templates.editor.toolbar.undo")}
+          disabled={disabled || !state.canUndo}
+          onClick={() => editor.chain().focus().undo().run()}
+        >
+          <UndoIcon className="size-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          label={t("templates.editor.toolbar.redo")}
+          disabled={disabled || !state.canRedo}
+          onClick={() => editor.chain().focus().redo().run()}
+        >
+          <RedoIcon className="size-4" />
+        </ToolbarButton>
+      </div>
+    </div>
+  );
+};

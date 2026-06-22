@@ -182,6 +182,13 @@ export {
   stripeEvents,
 } from "./stripe-events";
 export {
+  type NewTemplate,
+  type Template,
+  templateStatusEnum,
+  templates,
+  templateTypeEnum,
+} from "./templates";
+export {
   type NewUser,
   type User,
   userLanguageEnum,

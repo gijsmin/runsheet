@@ -1,0 +1,94 @@
+import Bold from "@tiptap/extension-bold";
+import Document from "@tiptap/extension-document";
+import Heading from "@tiptap/extension-heading";
+import Italic from "@tiptap/extension-italic";
+import Link from "@tiptap/extension-link";
+import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
+import Paragraph from "@tiptap/extension-paragraph";
+import Text from "@tiptap/extension-text";
+import { UndoRedo } from "@tiptap/extensions";
+import { NodeSelection } from "@tiptap/pm/state";
+import { type Editor, useEditor } from "@tiptap/react";
+import { useEffect, useRef } from "react";
+import { templateDocumentToTiptapDoc } from "../adapters/template-document-to-tiptap";
+import { tiptapDocToTemplateDocument } from "../adapters/tiptap-to-template-document";
+import { dynamicBlockNodes } from "../extensions/dynamic-placeholder-node";
+import { staticBlockNodes } from "../extensions/static-block-nodes";
+import { VariableNode } from "../extensions/variable-node";
+import type { SelectedBlock, TemplateEditorCoreProps } from "./editor-state";
+
+const deriveSelectedBlock = (editor: Editor): SelectedBlock | null => {
+  const { selection } = editor.state;
+  if (selection instanceof NodeSelection) {
+    const node = selection.node;
+    return {
+      kind: node.type.name,
+      pos: selection.from,
+      attrs: { ...node.attrs },
+    };
+  }
+  const { $from } = selection;
+  if ($from.depth === 0) return null;
+  const node = $from.node(1);
+  return {
+    kind: node.type.name,
+    pos: $from.before(1),
+    attrs: { ...node.attrs },
+  };
+};
+
+/**
+ * Builds the Tiptap editor with the minimal allow-listed extensions. The editor
+ * is created once per mount (remount via `key` to load a different template);
+ * callbacks are read through a ref to avoid stale closures.
+ */
+export const useTemplateEditor = (
+  props: TemplateEditorCoreProps,
+): Editor | null => {
+  const callbacks = useRef(props);
+  callbacks.current = props;
+
+  const editor = useEditor(
+    {
+      editable: !props.readOnly,
+      immediatelyRender: false,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Heading.configure({ levels: [2, 3] }),
+        Bold,
+        Italic,
+        BulletList,
+        OrderedList,
+        ListItem,
+        Link.configure({ openOnClick: false, autolink: false }),
+        UndoRedo,
+        VariableNode,
+        ...staticBlockNodes,
+        ...dynamicBlockNodes,
+      ],
+      content: templateDocumentToTiptapDoc(props.content),
+      onUpdate: ({ editor: instance }) => {
+        const { templateType, onChange } = callbacks.current;
+        const { document } = tiptapDocToTemplateDocument(
+          instance.getJSON(),
+          templateType,
+        );
+        onChange(document);
+      },
+      onSelectionUpdate: ({ editor: instance }) => {
+        callbacks.current.onSelectionChange?.(deriveSelectedBlock(instance));
+      },
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (editor && editor.isEditable === props.readOnly) {
+      editor.setEditable(!props.readOnly);
+    }
+  }, [editor, props.readOnly]);
+
+  return editor;
+};

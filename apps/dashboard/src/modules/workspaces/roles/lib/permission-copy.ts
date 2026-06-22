@@ -101,6 +101,10 @@ export const PERMISSION_COPY_KEYS = {
     label: "roles.permissions.catalog.event.members.manage.label",
     description: "roles.permissions.catalog.event.members.manage.description",
   },
+  "event.templates.manage": {
+    label: "roles.permissions.catalog.event.templates.manage.label",
+    description: "roles.permissions.catalog.event.templates.manage.description",
+  },
   "item.assign": {
     label: "roles.permissions.catalog.item.assign.label",
     description: "roles.permissions.catalog.item.assign.description",

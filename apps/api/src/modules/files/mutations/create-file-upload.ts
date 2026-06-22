@@ -8,7 +8,10 @@ import {
   assertEventEditable,
   assertEventExists,
 } from "@/modules/events/helpers/assertions";
-import { requireEventSettingsWritePermission } from "@/modules/events/helpers/permissions";
+import {
+  requireEventPermission,
+  requireEventSettingsWritePermission,
+} from "@/modules/events/helpers/permissions";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 import { requireConfiguredStorageBucket } from "../helpers/storage";
 import { createFileUploadInputSchema } from "../helpers/validation";
@@ -52,6 +55,24 @@ export const createFileUploadResolver: NonNullable<
       workspaceId,
       eventId,
       writePermission: "event.update",
+    });
+    assertEventEditable(event);
+  }
+
+  if (parsed.kind === "template_media") {
+    if (!parsed.eventId) {
+      throw new ApiError("INVALID_INPUT", "eventId is required", {
+        path: ["eventId"],
+      });
+    }
+    eventId = parsed.eventId;
+    const event = await ctx.repos.events.findById(eventId);
+    assertEventExists(event);
+    workspaceId = event.workspaceId;
+    await requireEventPermission(ctx, {
+      workspaceId,
+      eventId,
+      requiredKey: "event.templates.manage",
     });
     assertEventEditable(event);
   }
@@ -116,7 +137,7 @@ export const createFileUploadResolver: NonNullable<
 };
 
 const createStorageKeyForScope = (input: {
-  kind: "workspace_logo" | "event_image" | "user_avatar";
+  kind: "workspace_logo" | "event_image" | "user_avatar" | "template_media";
   fileId: string;
   workspaceId: string | null;
   eventId: string | null;
@@ -129,7 +150,7 @@ const createStorageKeyForScope = (input: {
       workspaceId: input.workspaceId,
     });
   }
-  if (input.kind === "event_image") {
+  if (input.kind === "event_image" || input.kind === "template_media") {
     return createStorageKey({
       kind: input.kind,
       fileId: input.fileId,

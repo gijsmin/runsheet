@@ -45,6 +45,11 @@ import {
   partnerTypeResolvers,
 } from "./partners/module";
 import {
+  templateMutationResolvers,
+  templateQueryResolvers,
+  templateTypeResolvers,
+} from "./templates/module";
+import {
   userMutationResolvers,
   userQueryResolvers,
   userTypeResolvers,
@@ -69,6 +74,7 @@ export const resolvers = {
     ...activityQueryResolvers,
     ...attendeeQueryResolvers,
     ...partnerQueryResolvers,
+    ...templateQueryResolvers,
     ...billingQueryResolvers,
   },
   Mutation: {
@@ -83,6 +89,7 @@ export const resolvers = {
     ...fileMutationResolvers,
     ...attendeeMutationResolvers,
     ...partnerMutationResolvers,
+    ...templateMutationResolvers,
     ...billingMutationResolvers,
   },
   Subscription: {},
@@ -96,4 +103,5 @@ export const resolvers = {
   ...activityTypeResolvers,
   ...attendeeTypeResolvers,
   ...partnerTypeResolvers,
+  ...templateTypeResolvers,
 } satisfies Resolvers;

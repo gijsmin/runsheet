@@ -60,7 +60,7 @@ export const PERMISSION_CATALOG = [
   entry("workspace.roles.restore", "roles"),
   entry("workspace.roles.permissions.update", "roles"),
   entry("workspace.permissions.view", "roles"),
-  // Events (8) — event.activity.view is categorized as "activity" per spec §Permission catalog
+  // Events (9) — event.activity.view is categorized as "activity" per spec §Permission catalog
   entry("event.create", "events"),
   entry("event.view", "events"),
   entry("event.update", "events"),
@@ -69,6 +69,7 @@ export const PERMISSION_CATALOG = [
   entry("event.delete", "events"),
   entry("event.settings.manage", "events"),
   entry("event.members.manage", "events"),
+  entry("event.templates.manage", "events"),
   // Guestlists (8)
   entry("guestlist.view", "guestlists"),
   entry("guestlist.create", "guestlists"),

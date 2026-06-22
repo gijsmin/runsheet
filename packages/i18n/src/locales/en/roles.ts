@@ -234,6 +234,12 @@ export const roles = {
             description: "Grant or update event-specific access.",
           },
         },
+        templates: {
+          manage: {
+            label: "Manage templates",
+            description: "Create, edit, archive, and restore event templates.",
+          },
+        },
         activity: {
           view: {
             label: "View event activity",

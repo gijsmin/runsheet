@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { guestlistStatusValues } from "../enums";
 import { events } from "./events";
+import { templates } from "./templates";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
@@ -37,8 +38,13 @@ export const guestlists = pgTable(
     color: text("color"),
     sortOrder: integer("sort_order").notNull().default(0),
     status: guestlistStatusEnum("status").notNull().default("active"),
-    // Reserved for briefing templates; currently output-only and intentionally has no FK.
-    briefingTemplateId: uuid("briefing_template_id"),
+    // Briefing template applied to this guestlist. `restrict` blocks deleting a
+    // template while it is referenced (the resolver surfaces a friendly error
+    // first); same-event/type/status validation lives in the resolver.
+    briefingTemplateId: uuid("briefing_template_id").references(
+      (): AnyPgColumn => templates.id,
+      { onDelete: "restrict" },
+    ),
     createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),

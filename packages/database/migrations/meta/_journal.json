@@ -43,6 +43,13 @@
       "when": 1782068577673,
       "tag": "0005_icy_shinko_yamashiro",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1782138170237,
+      "tag": "0006_flawless_amphibian",
+      "breakpoints": true
     }
   ]
 }

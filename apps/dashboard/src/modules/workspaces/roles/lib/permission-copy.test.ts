@@ -25,6 +25,7 @@ const PERMISSION_KEYS = [
   "event.delete",
   "event.settings.manage",
   "event.members.manage",
+  "event.templates.manage",
   "item.assign",
   "item.approve",
   "attendee.view",

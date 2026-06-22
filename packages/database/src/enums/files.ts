@@ -2,6 +2,7 @@ export const fileKindValues = [
   "workspace_logo",
   "event_image",
   "user_avatar",
+  "template_media",
 ] as const;
 
 export type FileKind = (typeof fileKindValues)[number];
