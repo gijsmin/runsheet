@@ -168,15 +168,17 @@ export const AllocationCellPopover = ({
   const t = useTranslation();
   const { approved, pending, requested } = cell.breakdown;
   const pendingIds = idsByStatus(cell, "PENDING");
-  const approvedIds = idsByStatus(cell, "APPROVED");
   // Issue eligibility (0035): approved + not-yet-issued can be issued; issued
   // copies can be marked not-issued. The backend re-checks; this only gates UI.
+  // `issuableIds` doubles as the revoke target — issued copies are locked.
   const issuableIds = cell.records
     .filter(isAssignedItemCopyIssuable)
     .map((record) => record.id);
   const issuedIds = cell.records
     .filter(isAssignedItemCopyIssued)
     .map((record) => record.id);
+  // The approved count can't drop below the already-issued copies (locked).
+  const minApproved = issuedIds.length;
   const [undoIssueOpen, setUndoIssueOpen] = useState(false);
 
   // Local optimistic approved quantity; the server count is the source of truth.
@@ -205,14 +207,15 @@ export const AllocationCellPopover = ({
   }, [serverApproved, debouncedSave]);
 
   const step = (delta: number) => {
-    const next = Math.max(0, localRef.current + delta);
+    const next = Math.max(minApproved, localRef.current + delta);
     if (next === localRef.current) return;
     setLocal(next);
     debouncedSave.call(next);
   };
 
   const showApprove = canApprove && pending > 0;
-  const showRevoke = canApprove && approved > 0;
+  // Revoke only unissued approved copies — issued copies are locked (0035).
+  const showRevoke = canApprove && issuableIds.length > 0;
   const showDecline = canApprove && (pending > 0 || requested > 0);
   // "Approve & issue": approve the cell's pending copies, then issue them plus any
   // already-approved unissued copies — the one-tap fulfilment path (0035).
@@ -325,7 +328,7 @@ export const AllocationCellPopover = ({
             <button
               type="button"
               className="flex size-6 items-center justify-center text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={localApproved === 0}
+              disabled={localApproved <= minApproved}
               aria-label={t("attendees.items.quantityDecrease")}
               onClick={() => step(-1)}
             >
@@ -461,7 +464,7 @@ export const AllocationCellPopover = ({
                   size="sm"
                   className="flex-1"
                   disabled={busy}
-                  onClick={() => onRevoke(approvedIds)}
+                  onClick={() => onRevoke(issuableIds)}
                 >
                   <BanIcon className="size-4" aria-hidden="true" />
                   {t("attendees.items.revoke")}

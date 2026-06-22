@@ -173,6 +173,14 @@ describe("getGroupActionAvailability", () => {
     expect(availability.hasAny).toBe(false);
   });
 
+  it("hides revoke when every approved copy is already issued (locked, 0035)", () => {
+    const availability = getGroupActionAvailability(
+      groupOf(alloc([ai("i1"), ai("i2")], "d1")),
+      { canManage: false, canApprove: true, canIssue: false },
+    );
+    expect(availability.canRevoke).toBe(false);
+  });
+
   it("exposes issue-remaining only with item.issue + an approved, not-yet-issued copy", () => {
     const group = groupOf(alloc([a("a1"), ai("a2")], "d1"));
     expect(
@@ -263,6 +271,14 @@ describe("eligibleIdsForGroupAction", () => {
       "approve",
     );
     expect(ids.sort()).toEqual(["pA", "pB"]);
+  });
+
+  it("excludes issued copies from revoke (issued copies are locked, 0035)", () => {
+    const ids = eligibleIdsForGroupAction(
+      groupOf(alloc([ai("issued1"), a("open1")], "d1")),
+      "revoke",
+    );
+    expect(ids).toEqual(["open1"]);
   });
 });
 

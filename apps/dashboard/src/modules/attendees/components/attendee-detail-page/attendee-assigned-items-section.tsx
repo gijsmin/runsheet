@@ -191,6 +191,13 @@ export const AttendeeAssignedItemsSection = ({
                 approvedIds: cell.records
                   .filter((record) => record.status === "APPROVED")
                   .map((record) => record.id),
+                // Issued copies are locked — only unissued approved copies may be revoked.
+                revocableIds: cell.records
+                  .filter(
+                    (record) =>
+                      record.status === "APPROVED" && record.issuedAt == null,
+                  )
+                  .map((record) => record.id),
                 target,
               })
             : Promise.resolve(true)

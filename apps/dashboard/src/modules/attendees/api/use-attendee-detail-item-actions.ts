@@ -289,13 +289,17 @@ export const useAttendeeDetailItemActions = ({
       params: {
         itemId: string;
         eventDateId: string | null;
+        /** All approved copy ids (incl. issued) — the current count. */
         approvedIds: readonly string[];
+        /** Approved copies that may be revoked (unissued); issued copies are locked. */
+        revocableIds?: readonly string[];
         target: number;
       },
     ): Promise<boolean> => {
       const plan = planApprovedQuantityChange(
         params.approvedIds,
         params.target,
+        params.revocableIds,
       );
       if (plan.kind === "noop") return Promise.resolve(true);
       return run(

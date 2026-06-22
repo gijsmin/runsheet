@@ -46,7 +46,9 @@ export type ItemEditPermissions = {
  * copies in one allocation are interchangeable (same item + date + active
  * status), so the synthetic `createdAt` only needs to give the removal selector
  * a stable, insertion-ordered tiebreak — padded so the helper's string compare
- * matches array order.
+ * matches array order. Persisted issuance (`issuedAt`, 0035) maps to the `issue`
+ * field the eligibility helper checks, so revoke never targets an issued copy
+ * (an issued, handed-out copy stays locked — see `isCopyEligibleForAction`).
  */
 const toCopies = (
   records: readonly AssignedItemCopyRef[],
@@ -54,6 +56,9 @@ const toCopies = (
   records.map((record, index) => ({
     ...record,
     createdAt: String(index).padStart(8, "0"),
+    issue: record.issuedAt
+      ? { issuedAt: record.issuedAt, issuedByName: "" }
+      : null,
   }));
 
 /** The assigned-item ids across ALL of a group's allocations that `action` would change. */

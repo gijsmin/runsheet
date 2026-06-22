@@ -40,4 +40,23 @@ describe("planApprovedQuantityChange", () => {
       quantity: 1,
     });
   });
+
+  it("revokes only the unissued copies when given a revocable subset", () => {
+    // a,b issued (locked); c,d unissued. Decreasing 4 → 3 revokes one unissued.
+    expect(
+      planApprovedQuantityChange(["a", "b", "c", "d"], 3, ["c", "d"]),
+    ).toEqual({ kind: "revoke", ids: ["c"] });
+  });
+
+  it("never drops below the issued count (issued copies are locked, 0035)", () => {
+    // 2 issued (a,b) + 1 unissued (c); target 0 clamps to the 2 issued, revoking c.
+    expect(planApprovedQuantityChange(["a", "b", "c"], 0, ["c"])).toEqual({
+      kind: "revoke",
+      ids: ["c"],
+    });
+    // Target already at/below the issued floor is a no-op (nothing revocable).
+    expect(planApprovedQuantityChange(["a", "b"], 0, [])).toEqual({
+      kind: "noop",
+    });
+  });
 });

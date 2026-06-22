@@ -227,7 +227,8 @@ export type AttendeeDetailItemEditing = {
   /**
    * Set one cell's approved quantity to `target` (the popover stepper, called
    * debounced). Increasing assigns new approved copies; decreasing revokes the
-   * oldest approved copies. Approved-only — pending/requested untouched.
+   * oldest unissued approved copies (`revocableIds`). Approved-only —
+   * pending/requested untouched, and issued copies are never revoked (0035).
    */
   onSetApprovedQuantity: (
     busyKey: string,
@@ -235,6 +236,7 @@ export type AttendeeDetailItemEditing = {
       itemId: string;
       eventDateId: string | null;
       approvedIds: readonly string[];
+      revocableIds?: readonly string[];
       target: number;
     },
   ) => Promise<boolean>;
