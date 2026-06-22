@@ -17,6 +17,7 @@ export const CheckInRosterRowFragment = graphql(
         id
       }
       checkIns {
+        id
         checkedInAt
         eventDate {
           id
