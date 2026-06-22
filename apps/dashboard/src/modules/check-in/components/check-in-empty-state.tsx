@@ -11,7 +11,7 @@ export const CheckInEmptyState = () => {
         <UsersIcon className="size-6" />
       </span>
       <div>
-        <p className="font-semibold text-[12.5px] text-foreground">
+        <p className="font-semibold text-xs text-foreground">
           {t("events.checkIn.empty.title")}
         </p>
         <p className="mt-1 max-w-xs text-[12px] text-text-3">

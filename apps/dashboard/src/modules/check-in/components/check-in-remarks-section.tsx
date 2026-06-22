@@ -41,7 +41,7 @@ export const CheckInRemarksSection = ({
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-semibold text-[10.5px] text-text-2 uppercase tracking-wide">
+      <h3 className="font-semibold text-xxs text-text-2 uppercase tracking-wide">
         {t("events.checkIn.remarks.title")}
       </h3>
 
@@ -96,7 +96,7 @@ export const CheckInRemarksSection = ({
               }}
             />
             <div className="flex items-center gap-2">
-              <span className="text-[10.5px] text-text-3">
+              <span className="text-xxs text-text-3">
                 {t("events.checkIn.remarks.hint")}
               </span>
               <span className="flex-1" />

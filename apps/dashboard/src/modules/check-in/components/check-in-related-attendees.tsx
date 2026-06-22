@@ -32,9 +32,9 @@ export const CheckInRelatedAttendees = ({
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-center gap-2 font-semibold text-[10.5px] text-text-2 uppercase tracking-wide">
+      <h3 className="flex items-center gap-2 font-semibold text-xxs text-text-2 uppercase tracking-wide">
         {t("events.checkIn.related.title")}
-        <span className="rounded bg-surface-3 px-1.5 font-normal text-[10px] text-text-3">
+        <span className="rounded bg-surface-3 px-1.5 font-normal text-xxs text-text-3">
           {related.length}
         </span>
       </h3>
@@ -47,7 +47,7 @@ export const CheckInRelatedAttendees = ({
             className="flex items-center gap-3 rounded-lg border border-border-1 bg-background px-3 py-2 text-left transition-colors hover:border-brand hover:bg-brand-soft"
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-foreground text-[12.5px]">
+              <span className="block truncate font-medium text-foreground text-xs">
                 {person.name}
               </span>
               <span className="block truncate text-[11px] text-text-3">

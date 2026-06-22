@@ -23,7 +23,7 @@ export const CheckInAttendeeInfo = ({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-[10.5px] text-text-2 uppercase tracking-wide">
+        <h3 className="font-semibold text-xxs text-text-2 uppercase tracking-wide">
           {t("events.checkIn.info.title")}
         </h3>
         <button
@@ -38,7 +38,7 @@ export const CheckInAttendeeInfo = ({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         {visible.map((field) => (
           <div key={field.label} className="min-w-0">
-            <dt className="text-[10px] text-text-3 uppercase tracking-wide">
+            <dt className="text-xxs text-text-3 uppercase tracking-wide">
               {field.label}
             </dt>
             <dd className="truncate text-[12px] text-text-1">

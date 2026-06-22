@@ -28,7 +28,7 @@ export const CheckInFilters = ({ q, onSearchChange, searchRef }: Props) => {
         onChange={(event) => onSearchChange(event.target.value)}
         placeholder={t("events.checkIn.search.placeholder")}
         aria-label={t("events.checkIn.search.placeholder")}
-        className="text-[13.5px]"
+        className="text-sm"
       />
       <InputGroupAddon align="inline-end" className="hidden sm:flex">
         <Kbd>{t("events.checkIn.search.hint")}</Kbd>

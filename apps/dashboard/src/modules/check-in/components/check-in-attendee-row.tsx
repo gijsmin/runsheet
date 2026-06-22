@@ -38,10 +38,10 @@ export const CheckInAttendeeRow = ({
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-semibold text-foreground text-[12.5px]">
+          <span className="truncate font-semibold text-foreground text-xs">
             {row.name}
           </span>
-          <span className="shrink-0 rounded bg-surface-3 px-1.5 py-px font-medium font-mono text-[10px] text-text-2">
+          <span className="shrink-0 rounded bg-surface-3 px-1.5 py-px font-medium font-mono text-xxs text-text-2">
             {row.displayId}
           </span>
         </div>
@@ -53,7 +53,7 @@ export const CheckInAttendeeRow = ({
           />
           <span className="truncate">{row.guestlistName}</span>
           {row.remarkCount > 0 && (
-            <span className="flex items-center gap-0.5 text-[10px] text-text-3">
+            <span className="flex items-center gap-0.5 text-xxs text-text-3">
               <MessageSquareIcon className="size-3" />
               {row.remarkCount}
             </span>
@@ -105,14 +105,14 @@ const CheckInStateLabel = ({
   const t = useTranslation();
   if (!single && !row.attendingActiveDate) {
     return (
-      <span className="text-[10.5px] text-text-4 italic">
+      <span className="text-xxs text-text-4 italic">
         {t("events.checkIn.row.notAttending", { date: activeDateLabel })}
       </span>
     );
   }
   if (row.status === "DECLINED") {
     return (
-      <span className="font-semibold text-[10.5px] text-status-red-fg">
+      <span className="font-semibold text-xxs text-status-red-fg">
         {t("events.checkIn.row.declined")}
       </span>
     );

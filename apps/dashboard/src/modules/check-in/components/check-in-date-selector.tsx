@@ -36,7 +36,7 @@ export const CheckInDateSelector = ({
           <span className="flex flex-col items-center gap-0.5">
             <span
               className={cn(
-                "text-[9.5px] uppercase tracking-wide",
+                "text-xxs uppercase tracking-wide",
                 active ? "text-brand-soft-fg" : "text-text-3",
               )}
             >
@@ -47,7 +47,7 @@ export const CheckInDateSelector = ({
             </span>
             <span
               className={cn(
-                "font-medium text-[12.5px]",
+                "font-medium text-xs",
                 active ? "text-brand-soft-fg" : "text-text-2",
               )}
             >

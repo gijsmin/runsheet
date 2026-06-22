@@ -43,7 +43,7 @@ export const CheckInActionBar = ({
     return (
       <div className="flex items-center gap-2.5 rounded-lg bg-brand-soft px-3 py-2 text-brand-soft-fg">
         <CheckCircle2Icon className="size-5 text-brand" />
-        <span className="font-medium text-[12.5px]">
+        <span className="font-medium text-xs">
           {t("events.checkIn.action.checkedInAt", {
             time: formatClock(action.at, timezone),
           })}
@@ -62,7 +62,7 @@ export const CheckInActionBar = ({
   if (action.kind === "disabled") {
     return (
       <Button
-        className="w-full text-[13px]"
+        className="w-full text-xs"
         size="default"
         variant="secondary"
         disabled
@@ -77,7 +77,7 @@ export const CheckInActionBar = ({
   if (action.kind === "approve-and-check-in") {
     return (
       <Button
-        className="w-full text-[13px]"
+        className="w-full text-xs"
         size="default"
         onClick={onApproveAndCheckIn}
         disabled={busy || !canPerform}
@@ -90,7 +90,7 @@ export const CheckInActionBar = ({
   if (action.kind === "check-in-anyway") {
     return (
       <Button
-        className="w-full border-status-orange/50 text-[13px] text-status-orange-fg hover:bg-status-orange-soft"
+        className="w-full border-status-orange/50 text-xs text-status-orange-fg hover:bg-status-orange-soft"
         size="default"
         variant="outline"
         onClick={onCheckIn}
@@ -103,7 +103,7 @@ export const CheckInActionBar = ({
 
   return (
     <Button
-      className="w-full text-[13px]"
+      className="w-full text-xs"
       size="default"
       onClick={onCheckIn}
       disabled={busy || !canPerform}
