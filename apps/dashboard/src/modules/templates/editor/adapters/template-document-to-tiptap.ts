@@ -1,5 +1,5 @@
-import type { JSONContent } from "@tiptap/core";
 import type { TemplateDocument } from "@runsheet/validation";
+import type { JSONContent } from "@tiptap/core";
 
 /**
  * Loads a persisted `TemplateDocument` into Tiptap. The node shapes mirror

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { TemplateListPage } from "@/modules/templates/components/template-list-page";
 
 export const Route = createFileRoute(
-  "/_app/$workspaceSlug/events/$eventSlug/templates/{-$templateId}/{-$tab}",
+  "/_app/$workspaceSlug/events/$eventSlug/templates/",
 )({
   staticData: {
     workspaceSection: "events",
@@ -12,9 +12,5 @@ export const Route = createFileRoute(
       surface: "workspace",
     },
   },
-  component: EventTemplatesRoute,
+  component: TemplateListPage,
 });
-
-function EventTemplatesRoute() {
-  return <TemplateListPage />;
-}

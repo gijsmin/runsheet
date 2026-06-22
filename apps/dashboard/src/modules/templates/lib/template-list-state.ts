@@ -1,10 +1,5 @@
 import type { TemplateRecord } from "../api/use-template-mutations";
-import type {
-  PendingTemplateAction,
-  TemplateDetailMode,
-  TemplateFilter,
-} from "../components/types";
-import type { TemplateRouteState } from "./template-route-state";
+import type { TemplateEditorMode, TemplateFilter } from "../components/types";
 
 /** Filters templates by status filter + free-text search (name/type). */
 export const filterTemplates = (
@@ -24,41 +19,20 @@ export const filterTemplates = (
   });
 };
 
-export const getTemplateDetailMode = (args: {
-  routeState: TemplateRouteState;
-  selectedTemplate: TemplateRecord | null;
+/**
+ * Resolves the full-page editor mode from the route + loaded data. `new` always
+ * means create; an existing `templateId` resolves to the matching record, the
+ * initial loading state, or not-found once the list has loaded without it.
+ */
+export const getTemplateEditorMode = (args: {
+  isNew: boolean;
+  template: TemplateRecord | null;
   fetching: boolean;
   templateCount: number;
-}): TemplateDetailMode => {
-  if (args.routeState.kind === "create") return { kind: "create" };
-  if (args.selectedTemplate) {
-    return { kind: "edit", template: args.selectedTemplate };
-  }
-  if (args.routeState.kind === "edit") {
-    return args.fetching && args.templateCount === 0
-      ? { kind: "empty" }
-      : { kind: "not-found" };
-  }
-  return { kind: "empty" };
-};
-
-export const templateActionWouldDiscard = (args: {
-  dirty: boolean;
-  routeState: TemplateRouteState;
-  action: PendingTemplateAction;
-}): boolean => {
-  if (!args.dirty) return false;
-  if (args.action.kind === "select") {
-    return (
-      args.routeState.kind === "create" ||
-      (args.routeState.kind === "edit" &&
-        args.action.templateId !== args.routeState.templateId)
-    );
-  }
-  if (args.action.kind === "create") return true;
-  if (args.action.kind === "close") return true;
-  return (
-    args.routeState.kind === "edit" &&
-    args.action.templateId === args.routeState.templateId
-  );
+}): TemplateEditorMode => {
+  if (args.isNew) return { kind: "create" };
+  if (args.template) return { kind: "edit", template: args.template };
+  return args.fetching && args.templateCount === 0
+    ? { kind: "loading" }
+    : { kind: "not-found" };
 };

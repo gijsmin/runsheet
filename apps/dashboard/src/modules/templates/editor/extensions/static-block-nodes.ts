@@ -1,4 +1,4 @@
-import { type Node as TiptapNode, mergeAttributes, Node } from "@tiptap/core";
+import { mergeAttributes, Node, type Node as TiptapNode } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import {
   ButtonBlockView,

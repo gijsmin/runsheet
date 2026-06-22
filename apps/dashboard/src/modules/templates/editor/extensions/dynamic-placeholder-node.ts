@@ -1,10 +1,10 @@
-import { type Node as TiptapNode, mergeAttributes, Node } from "@tiptap/core";
-import { ReactNodeViewRenderer } from "@tiptap/react";
 import {
-  type DynamicBlockKind,
   DYNAMIC_BLOCK_CONFIG_SCHEMAS,
+  type DynamicBlockKind,
   dynamicBlockKinds,
 } from "@runsheet/validation";
+import { mergeAttributes, Node, type Node as TiptapNode } from "@tiptap/core";
+import { ReactNodeViewRenderer } from "@tiptap/react";
 import { DynamicBlockView } from "../components/node-views";
 
 type AttributeSpec = Record<string, { default: unknown }>;

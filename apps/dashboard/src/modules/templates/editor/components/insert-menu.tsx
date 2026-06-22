@@ -1,9 +1,9 @@
-import type { JSONContent } from "@tiptap/core";
-import type { Editor } from "@tiptap/react";
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockKind } from "@runsheet/validation";
+import type { JSONContent } from "@tiptap/core";
+import type { Editor } from "@tiptap/react";
 import { useMemo, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../core/editor-state";
 import type {

@@ -8,15 +8,9 @@ export const TEMPLATE_FILTER_VALUES: readonly TemplateFilter[] = [
   "all",
 ];
 
-export type TemplateDetailMode =
-  | { kind: "empty" }
+/** Resolved mode for the full-page template editor (create / loading / edit / not-found). */
+export type TemplateEditorMode =
   | { kind: "create" }
+  | { kind: "loading" }
   | { kind: "edit"; template: TemplateRecord }
   | { kind: "not-found" };
-
-export type PendingTemplateAction =
-  | { kind: "select"; templateId: string }
-  | { kind: "create" }
-  | { kind: "close" }
-  | { kind: "archive"; templateId: string }
-  | { kind: "restore"; templateId: string };

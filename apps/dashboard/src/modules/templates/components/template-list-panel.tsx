@@ -4,7 +4,6 @@ import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Skeleton } from "@runsheet/ui/components/ui/skeleton";
-import { cn } from "@runsheet/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import { WorkspaceListSearchAndTabs } from "@/components/layout/workspace-list-search-and-tabs";
 import type { TemplateRecord } from "../api/use-template-mutations";
@@ -13,7 +12,6 @@ import { TEMPLATE_FILTER_VALUES, type TemplateFilter } from "./types";
 export const TemplateListPanel = ({
   templates,
   filteredTemplates,
-  activeTemplateId,
   fetching,
   hasError,
   search,
@@ -26,7 +24,6 @@ export const TemplateListPanel = ({
 }: {
   templates: readonly TemplateRecord[];
   filteredTemplates: readonly TemplateRecord[];
-  activeTemplateId: string | null;
   fetching: boolean;
   hasError: boolean;
   search: string;
@@ -96,10 +93,7 @@ export const TemplateListPanel = ({
                 key={template.id}
                 type="button"
                 onClick={() => onSelect(template.id)}
-                className={cn(
-                  "flex flex-col gap-1 border-border-1 border-b px-4 py-3 text-left hover:bg-hover",
-                  template.id === activeTemplateId && "bg-brand-soft",
-                )}
+                className="flex flex-col gap-1 border-border-1 border-b px-4 py-3 text-left hover:bg-hover"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-medium text-sm text-text-1">

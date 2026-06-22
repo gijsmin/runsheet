@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TemplateRecord } from "../api/use-template-mutations";
-import {
-  filterTemplates,
-  getTemplateDetailMode,
-  templateActionWouldDiscard,
-} from "./template-list-state";
+import { filterTemplates, getTemplateEditorMode } from "./template-list-state";
 
 const template = (over: Partial<TemplateRecord>): TemplateRecord =>
   ({
@@ -47,67 +43,50 @@ describe("filterTemplates", () => {
   });
 });
 
-describe("getTemplateDetailMode", () => {
-  it("returns create / edit / empty / not-found", () => {
-    const tpl = template({ id: "x" });
+describe("getTemplateEditorMode", () => {
+  const tpl = template({ id: "x" });
+
+  it("returns create for the /new route", () => {
     expect(
-      getTemplateDetailMode({
-        routeState: { kind: "create" },
-        selectedTemplate: null,
+      getTemplateEditorMode({
+        isNew: true,
+        template: null,
         fetching: false,
         templateCount: 0,
       }).kind,
     ).toBe("create");
+  });
+
+  it("returns edit when the record is loaded", () => {
     expect(
-      getTemplateDetailMode({
-        routeState: { kind: "edit", templateId: "x" },
-        selectedTemplate: tpl,
+      getTemplateEditorMode({
+        isNew: false,
+        template: tpl,
         fetching: false,
         templateCount: 1,
       }).kind,
     ).toBe("edit");
+  });
+
+  it("returns loading while the list is still fetching and empty", () => {
     expect(
-      getTemplateDetailMode({
-        routeState: { kind: "list" },
-        selectedTemplate: null,
-        fetching: false,
-        templateCount: 1,
+      getTemplateEditorMode({
+        isNew: false,
+        template: null,
+        fetching: true,
+        templateCount: 0,
       }).kind,
-    ).toBe("empty");
+    ).toBe("loading");
+  });
+
+  it("returns not-found once the list loaded without the id", () => {
     expect(
-      getTemplateDetailMode({
-        routeState: { kind: "edit", templateId: "missing" },
-        selectedTemplate: null,
+      getTemplateEditorMode({
+        isNew: false,
+        template: null,
         fetching: false,
         templateCount: 1,
       }).kind,
     ).toBe("not-found");
-  });
-});
-
-describe("templateActionWouldDiscard", () => {
-  it("defers only when dirty and the action leaves the current editor", () => {
-    const routeState = { kind: "edit", templateId: "x" } as const;
-    expect(
-      templateActionWouldDiscard({
-        dirty: false,
-        routeState,
-        action: { kind: "create" },
-      }),
-    ).toBe(false);
-    expect(
-      templateActionWouldDiscard({
-        dirty: true,
-        routeState,
-        action: { kind: "select", templateId: "y" },
-      }),
-    ).toBe(true);
-    expect(
-      templateActionWouldDiscard({
-        dirty: true,
-        routeState,
-        action: { kind: "select", templateId: "x" },
-      }),
-    ).toBe(false);
   });
 });

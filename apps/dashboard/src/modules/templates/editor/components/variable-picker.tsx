@@ -1,7 +1,7 @@
-import type { Editor } from "@tiptap/react";
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
+import type { Editor } from "@tiptap/react";
 import { useMemo, useState } from "react";
 import type {
   VariablePresentation,

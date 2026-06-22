@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { seedSystemData } from "@runsheet/database/seed/system";
-import { type TestApp, describeWithTestApp } from "@test/helpers/app";
+import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import { createGraphQLEvent } from "@test/helpers/events";
 import {

@@ -1,9 +1,9 @@
+import { cn } from "@runsheet/ui/lib/utils";
 import {
   NodeViewContent,
   type NodeViewProps,
   NodeViewWrapper,
 } from "@tiptap/react";
-import { cn } from "@runsheet/ui/lib/utils";
 import {
   FileDownIcon,
   ImageIcon,

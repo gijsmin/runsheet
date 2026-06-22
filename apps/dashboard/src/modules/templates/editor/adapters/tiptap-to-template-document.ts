@@ -1,11 +1,11 @@
-import type { JSONContent } from "@tiptap/core";
 import {
   parseTemplateDocument,
-  type TemplateDocument,
   TEMPLATE_DOCUMENT_VERSION,
+  type TemplateDocument,
   type TemplateType,
   validateTemplateContent,
 } from "@runsheet/validation";
+import type { JSONContent } from "@tiptap/core";
 
 /** Deep-removes `null`-valued keys (Tiptap emits `null` for unset attrs). */
 const stripNulls = (value: unknown): unknown => {

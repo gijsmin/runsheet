@@ -5,8 +5,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@runsheet/ui/components/ui/tabs";
-import type { Editor } from "@tiptap/react";
 import type { TemplateStyleConfiguration } from "@runsheet/validation";
+import type { Editor } from "@tiptap/react";
 import type { SelectedBlock } from "../core/editor-state";
 import { BlockConfigPanel } from "./block-config-panel";
 import { SelectedBlockControls } from "./selected-block-controls";

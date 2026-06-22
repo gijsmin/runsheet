@@ -122,7 +122,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             <EditorContent editor={editor} className={CANVAS_CLASS} />
           </div>
           {isMobile ? null : (
-            <aside className="flex w-80 shrink-0 flex-col border-border-1 border-l bg-surface">
+            <aside className="flex w-80 shrink-0 flex-col border-border-1 border-l bg-surface xl:w-96">
               {propertiesPanel}
             </aside>
           )}
