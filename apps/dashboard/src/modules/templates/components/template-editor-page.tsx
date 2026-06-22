@@ -7,14 +7,12 @@ import {
 } from "@runsheet/ui/components/layout/workspace";
 import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-topbar";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { Input } from "@runsheet/ui/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@runsheet/ui/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
 import {
   DEFAULT_TEMPLATE_STYLE,
   emptyTemplateDocument,
@@ -25,7 +23,12 @@ import {
   type TemplateType,
 } from "@runsheet/validation";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { ArchiveIcon, ChevronRightIcon, RotateCcwIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ChevronRightIcon,
+  MoreHorizontalIcon,
+  RotateCcwIcon,
+} from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
@@ -37,6 +40,7 @@ import {
   type UpdateTemplateInput,
   useTemplateMutations,
 } from "../api/use-template-mutations";
+import { TemplateEditorHeader } from "../editor/components/template-editor-header";
 import type { TemplateUploadHandler } from "../editor/core/editor-state";
 import { TemplateEditor } from "../editor/core/template-editor";
 import { buildInsertMenuBlocks } from "../editor/registries/template-block-registry";
@@ -48,18 +52,18 @@ import { UnsavedTemplateChangesDialog } from "./unsaved-template-changes-dialog"
 
 type GqlTemplateType = TemplateRecord["type"];
 
-const TYPE_OPTIONS: GqlTemplateType[] = [
-  "BRIEFING_PAGE",
-  "ORDER_PAGE",
-  "ATTENDEE_EMAIL",
-  "ORDER_EMAIL",
-];
-
 const GQL_TO_TYPE: Record<string, TemplateType> = {
   BRIEFING_PAGE: "briefing_page",
   ORDER_PAGE: "order_page",
   ATTENDEE_EMAIL: "attendee_email",
   ORDER_EMAIL: "order_email",
+};
+
+const TYPE_TO_GQL: Record<TemplateType, GqlTemplateType> = {
+  briefing_page: "BRIEFING_PAGE",
+  order_page: "ORDER_PAGE",
+  attendee_email: "ATTENDEE_EMAIL",
+  order_email: "ORDER_EMAIL",
 };
 
 /** Compact "Templates › name" breadcrumb that navigates client-side (so the
@@ -235,100 +239,79 @@ const TemplateEditorForm = ({
           <EditorBreadcrumb
             workspaceSlug={workspaceSlug}
             eventSlug={eventSlug}
-            current={
-              name.trim() ||
-              (template
-                ? t("templates.detail.titleFallback")
-                : t("templates.detail.newTitle"))
-            }
+            current={t(`templates.typesPlural.${lowerType}` as TranslationKey)}
           />
         }
         action={
           template && canManage ? (
-            template.status === "ARCHIVED" ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => onRestore(template.id)}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t(
+                      template.status === "ARCHIVED"
+                        ? "templates.actions.restore"
+                        : "templates.actions.archive",
+                    )}
+                  />
+                }
               >
-                <RotateCcwIcon className="size-4" data-icon="inline-start" />
-                {t("templates.actions.restore")}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => onArchive(template.id)}
-              >
-                <ArchiveIcon className="size-4" data-icon="inline-start" />
-                {t("templates.actions.archive")}
-              </Button>
-            )
+                <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                {template.status === "ARCHIVED" ? (
+                  <DropdownMenuItem onClick={() => onRestore(template.id)}>
+                    <RotateCcwIcon aria-hidden="true" />
+                    {t("templates.actions.restore")}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => onArchive(template.id)}
+                  >
+                    <ArchiveIcon aria-hidden="true" />
+                    {t("templates.actions.archive")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null
         }
       />
-      <div className="flex flex-col gap-3 border-border-1 border-b bg-surface px-4 py-3 md:px-6">
-        <Input
-          value={name}
-          disabled={readOnly}
-          placeholder={t("templates.detail.namePlaceholder")}
-          aria-label={t("templates.detail.nameLabel")}
-          onChange={(event) => {
-            setName(event.target.value);
-            markDirty();
-          }}
-        />
-        <Input
-          value={description}
-          disabled={readOnly}
-          placeholder={t("templates.detail.descriptionPlaceholder")}
-          aria-label={t("templates.detail.descriptionLabel")}
-          onChange={(event) => {
-            setDescription(event.target.value);
-            markDirty();
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={type}
-            disabled={readOnly || typeLocked}
-            onValueChange={(value) => {
-              setType(value as GqlTemplateType);
-              markDirty();
-            }}
-          >
-            <SelectTrigger size="sm" className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TYPE_OPTIONS.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {t(
-                    `templates.types.${option.toLowerCase()}` as TranslationKey,
-                  )}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {referenced > 0 ? (
-            <span className="rounded bg-surface-2 px-2 py-1 text-text-2 text-xs">
-              {t("templates.banners.referenced", { count: referenced })}
-            </span>
-          ) : null}
-        </div>
-        {typeLocked ? (
-          <p className="text-text-3 text-xs">
-            {t("templates.detail.typeLockedHint")}
-          </p>
-        ) : null}
-        {error ? (
+      <TemplateEditorHeader
+        isNew={template === null}
+        readOnly={readOnly}
+        name={name}
+        description={description}
+        type={lowerType}
+        status={
+          template
+            ? template.status === "ARCHIVED"
+              ? "archived"
+              : "active"
+            : null
+        }
+        referencedCount={referenced}
+        typeLocked={typeLocked}
+        onNameChange={(next) => {
+          setName(next);
+          markDirty();
+        }}
+        onDescriptionChange={(next) => {
+          setDescription(next);
+          markDirty();
+        }}
+      />
+      {error ? (
+        <div className="border-border-1 border-b bg-surface px-4 py-2 md:px-6">
           <AlertMessage tone="error" size="sm">
             {error}
           </AlertMessage>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <div className="min-h-0 flex-1">
         <TemplateEditor
@@ -339,6 +322,13 @@ const TemplateEditorForm = ({
           styleConfiguration={style}
           readOnly={readOnly}
           uploadHandler={uploadHandler}
+          placeholder={t("templates.editor.canvas.placeholder")}
+          typeValue={lowerType}
+          typeLocked={typeLocked}
+          onTypeChange={(next) => {
+            setType(TYPE_TO_GQL[next]);
+            markDirty();
+          }}
           onChange={(next) => {
             setContent(next);
             markDirty();

@@ -5,11 +5,14 @@ import {
   NodeViewWrapper,
 } from "@tiptap/react";
 import {
+  CopyIcon,
   FileDownIcon,
   ImageIcon,
   MapPinIcon,
   SparklesIcon,
-  VariableIcon,
+  TableIcon,
+  Trash2Icon,
+  UsersIcon,
 } from "lucide-react";
 import { useTemplatesEditorContext } from "../core/editor-context";
 
@@ -20,10 +23,10 @@ const str = (value: unknown): string =>
  * These node views consume the `--tpl-*` CSS variables published by the editor
  * canvas root (see `getTemplateStyleVars`), so they reflect the live template
  * style configuration. The variables always cascade from the canvas; no brand
- * hex is hardcoded here.
+ * hex is hardcoded here. Copy arrives through the editor context.
  */
 
-/** Inline variable token. Renders the catalog label; never a resolved value. */
+/** Inline variable token: a leading accent dot + the catalog label. */
 export const VariablePillView = ({ node, selected }: NodeViewProps) => {
   const { resolveVariableLabel } = useTemplatesEditorContext();
   const scope = str(node.attrs.scope);
@@ -48,7 +51,11 @@ export const VariablePillView = ({ node, selected }: NodeViewProps) => {
       }
       contentEditable={false}
     >
-      <VariableIcon className="size-3 shrink-0" aria-hidden="true" />
+      <span
+        className="size-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: label ? "var(--tpl-accent)" : undefined }}
+        aria-hidden="true"
+      />
       {label ?? (`${scope}.${key}` || "Unknown variable")}
     </NodeViewWrapper>
   );
@@ -160,33 +167,253 @@ export const MapLinkBlockView = mediaBlockView({
   placeholderKey: "mapLinkPlaceholder",
 });
 
-/** Dynamic placeholder block — never fetches or resolves data. */
-export const DynamicBlockView = ({ node, selected }: NodeViewProps) => {
-  const { resolveBlockLabel, badges } = useTemplatesEditorContext();
-  const label = resolveBlockLabel(node.type.name);
+// --- Dynamic placeholder block -------------------------------------------
+
+const SAMPLE_ROWS = [
+  {
+    name: "Lena Hart",
+    email: "lena@crew.example",
+    company: "Riverside",
+    status: "Accredited",
+  },
+  {
+    name: "Theo Adler",
+    email: "theo@crew.example",
+    company: "North Gate",
+    status: "Pending",
+  },
+] as const;
+type SampleRow = (typeof SAMPLE_ROWS)[number];
+
+const STATUS_COLOR: Record<string, string> = {
+  Accredited: "#16A34A",
+  Pending: "#D97706",
+};
+
+const cellValue = (column: string, row: SampleRow): string => {
+  if (column === "name") return row.name;
+  if (column === "email") return row.email;
+  if (column === "company") return row.company;
+  if (column === "status") return row.status;
+  return "—";
+};
+
+/** Static, editor-only sample table for the attendee-table block. */
+const AttendeeSampleTable = ({ columns }: { columns: string[] }) => {
+  const { badges, resolveColumnLabel, formatRowsCount, formatMoreRows } =
+    useTemplatesEditorContext();
+  const cols = columns.length > 0 ? columns : ["name", "email", "status"];
+  return (
+    <div className="p-3">
+      <div
+        className="overflow-hidden rounded-lg border"
+        style={{ borderColor: "var(--tpl-border)" }}
+      >
+        <div
+          className="flex items-center justify-between gap-2 border-b px-3 py-1.5"
+          style={{ borderColor: "var(--tpl-border)" }}
+        >
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded bg-status-yellow-soft px-1.5 py-0.5 font-medium text-status-yellow-fg text-xxs">
+              <SparklesIcon className="size-3" aria-hidden="true" />
+              {badges.sampleData}
+            </span>
+            <span
+              className="font-medium text-xxs uppercase tracking-wide"
+              style={{ color: "var(--tpl-muted)" }}
+            >
+              {badges.previewOnly}
+            </span>
+          </div>
+          <span className="text-xxs" style={{ color: "var(--tpl-muted)" }}>
+            {formatRowsCount(2, 96)}
+          </span>
+        </div>
+        <table className="w-full text-xs">
+          <thead>
+            <tr>
+              {cols.map((column) => (
+                <th
+                  key={column}
+                  className="px-3 py-1.5 text-left font-medium uppercase tracking-wide"
+                  style={{ color: "var(--tpl-muted)" }}
+                >
+                  {resolveColumnLabel(column)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {SAMPLE_ROWS.map((row) => (
+              <tr
+                key={row.email}
+                className="border-t"
+                style={{ borderColor: "var(--tpl-border)" }}
+              >
+                {cols.map((column) => (
+                  <td
+                    key={column}
+                    className="px-3 py-1.5"
+                    style={{
+                      color:
+                        column === "status"
+                          ? (STATUS_COLOR[row.status] ?? "var(--tpl-text)")
+                          : "var(--tpl-text)",
+                    }}
+                  >
+                    {cellValue(column, row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div
+          className="border-t px-3 py-1.5 text-xxs"
+          style={{
+            borderColor: "var(--tpl-border)",
+            color: "var(--tpl-muted)",
+          }}
+        >
+          {formatMoreRows(94)}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const BlockToolbarButton = ({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    onClick={onClick}
+    className="grid size-7 place-items-center rounded-md text-text-3 transition-colors hover:bg-surface-2 hover:text-foreground"
+  >
+    {children}
+  </button>
+);
+
+/**
+ * Dynamic placeholder block — never fetches or resolves data. Renders a block
+ * header (icon + label + source/resolves badges + inline configure/duplicate/
+ * delete) and, for the attendee table, a static sample preview.
+ */
+export const DynamicBlockView = ({
+  node,
+  selected,
+  editor,
+  getPos,
+  deleteNode,
+}: NodeViewProps) => {
+  const { resolveBlockLabel, badges, readOnly, onConfigureBlock } =
+    useTemplatesEditorContext();
+  const kind = node.type.name;
+  const label = resolveBlockLabel(kind);
+  const isAttendeeTable = kind === "attendee_table";
+  const Icon = isAttendeeTable ? TableIcon : SparklesIcon;
+  const columns = Array.isArray(node.attrs.columns)
+    ? node.attrs.columns.filter((c): c is string => typeof c === "string")
+    : [];
+
+  const configure = () => {
+    const pos = getPos();
+    if (typeof pos === "number")
+      editor.chain().focus().setNodeSelection(pos).run();
+    onConfigureBlock();
+  };
+  const duplicate = () => {
+    const pos = getPos();
+    if (typeof pos === "number") {
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(pos + node.nodeSize, node.toJSON())
+        .run();
+    }
+  };
+
   return (
     <NodeViewWrapper
-      className={cn(
-        "my-2 rounded-lg border bg-surface px-3 py-3",
-        selected && "ring-2 ring-ring/50",
-      )}
-      style={{ borderColor: "var(--tpl-border)" }}
+      className="my-3 overflow-hidden rounded-xl border"
+      style={{
+        borderColor: selected ? "var(--tpl-accent)" : "var(--tpl-border)",
+        backgroundColor: "var(--tpl-content-bg)",
+        boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
+      }}
       contentEditable={false}
     >
-      <div className="flex items-center gap-2">
-        <SparklesIcon
-          className="size-4 shrink-0"
-          style={{ color: "var(--tpl-accent)" }}
+      <div
+        className="flex items-start gap-2.5 border-b p-3"
+        style={{ borderColor: "var(--tpl-border)" }}
+      >
+        <span
+          className="grid size-7 shrink-0 place-items-center rounded-md"
+          style={{
+            backgroundColor: "var(--tpl-accent-soft)",
+            color: "var(--tpl-accent)",
+          }}
           aria-hidden="true"
-        />
-        <span className="font-medium text-sm">{label}</span>
-        <span className="rounded bg-status-yellow-soft px-1.5 py-0.5 font-medium text-status-yellow-fg text-xxs">
-          {badges.requiresRendering}
+        >
+          <Icon className="size-4" />
         </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className="font-semibold text-sm"
+              style={{ color: "var(--tpl-text)" }}
+            >
+              {label}
+            </span>
+            {isAttendeeTable ? (
+              <span
+                className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-medium text-xxs"
+                style={{
+                  borderColor: "var(--tpl-border)",
+                  color: "var(--tpl-muted)",
+                }}
+              >
+                <UsersIcon className="size-3" aria-hidden="true" />
+                {badges.guestlistSource}
+              </span>
+            ) : null}
+            <span className="inline-flex items-center gap-1 rounded border border-status-yellow/30 bg-status-yellow-soft px-1.5 py-0.5 font-medium text-status-yellow-fg text-xxs">
+              <SparklesIcon className="size-3" aria-hidden="true" />
+              {badges.resolvesAtViewTime}
+            </span>
+          </div>
+          <p className="mt-1 text-xs" style={{ color: "var(--tpl-muted)" }}>
+            {badges.placeholderOnly}
+          </p>
+        </div>
+        {readOnly ? null : (
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={configure}
+              className="inline-flex items-center gap-1 rounded-md border border-border-2 px-2 py-1 font-medium text-text-2 text-xs transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              <SparklesIcon className="size-3.5" aria-hidden="true" />
+              {badges.configure}
+            </button>
+            <BlockToolbarButton label={badges.duplicate} onClick={duplicate}>
+              <CopyIcon className="size-3.5" />
+            </BlockToolbarButton>
+            <BlockToolbarButton label={badges.delete} onClick={deleteNode}>
+              <Trash2Icon className="size-3.5" />
+            </BlockToolbarButton>
+          </div>
+        )}
       </div>
-      <p className="mt-1 text-xs" style={{ color: "var(--tpl-muted)" }}>
-        {badges.placeholderOnly}
-      </p>
+      {isAttendeeTable ? <AttendeeSampleTable columns={columns} /> : null}
     </NodeViewWrapper>
   );
 };

@@ -6,7 +6,8 @@ import Link from "@tiptap/extension-link";
 import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
-import { UndoRedo } from "@tiptap/extensions";
+import Underline from "@tiptap/extension-underline";
+import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import { NodeSelection } from "@tiptap/pm/state";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
@@ -52,6 +53,13 @@ export const useTemplateEditor = (
     {
       editable: !props.readOnly,
       immediatelyRender: false,
+      editorProps: {
+        attributes: {
+          role: "textbox",
+          "aria-multiline": "true",
+          "aria-label": props.placeholder ?? "Template content",
+        },
+      },
       extensions: [
         Document,
         Paragraph,
@@ -59,11 +67,13 @@ export const useTemplateEditor = (
         Heading.configure({ levels: [2, 3] }),
         Bold,
         Italic,
+        Underline,
         BulletList,
         OrderedList,
         ListItem,
         Link.configure({ openOnClick: false, autolink: false }),
         UndoRedo,
+        Placeholder.configure({ placeholder: props.placeholder ?? "" }),
         VariableNode,
         ...staticBlockNodes,
         ...dynamicBlockNodes,

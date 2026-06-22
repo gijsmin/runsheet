@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
+import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { cn } from "@runsheet/ui/lib/utils";
 
 export type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
@@ -31,21 +32,33 @@ export const TemplateSaveBar = ({
     saved: t("templates.save.saved"),
     error: t("templates.save.error"),
   };
+  const saving = state === "saving";
   const saveDisabled =
-    !canSave || state === "saving" || state === "idle" || state === "saved";
+    !canSave || saving || state === "idle" || state === "saved";
 
   return (
-    <div className="flex shrink-0 items-center justify-between border-border-1 border-t bg-surface px-4 py-2">
-      <div className="flex items-center gap-2 text-text-2 text-xs">
-        <span className={cn("size-2 rounded-full", DOT_CLASS[state])} />
-        {message[state]}
+    <div className="flex shrink-0 items-center justify-between gap-3 border-border-1 border-t bg-surface px-4 py-2">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {state === "idle" ? null : (
+          <div className="flex items-center gap-2 text-text-2 text-xs">
+            {saving ? (
+              <Spinner className="size-3 text-status-blue" />
+            ) : (
+              <span className={cn("size-2 rounded-full", DOT_CLASS[state])} />
+            )}
+            {message[state]}
+          </div>
+        )}
+        <span className="truncate text-text-3 text-xxs">
+          {t("templates.save.savedAsJson")}
+        </span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          disabled={state === "saving"}
+          disabled={saving}
           onClick={onCancel}
         >
           {t("templates.actions.cancel")}
@@ -56,7 +69,10 @@ export const TemplateSaveBar = ({
           disabled={saveDisabled}
           onClick={onSave}
         >
-          {t("templates.actions.save")}
+          {saving ? (
+            <Spinner className="size-3.5" data-icon="inline-start" />
+          ) : null}
+          {saving ? t("templates.save.saving") : t("templates.actions.save")}
         </Button>
       </div>
     </div>

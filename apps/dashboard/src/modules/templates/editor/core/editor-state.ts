@@ -29,6 +29,10 @@ export type TemplateEditorCoreProps = {
   styleConfiguration: TemplateStyleConfiguration;
   readOnly: boolean;
   uploadHandler: TemplateUploadHandler;
+  /** Empty-canvas prompt (copy-as-prop; the core imports no i18n). */
+  placeholder?: string | undefined;
   onChange: (document: TemplateDocument) => void;
   onSelectionChange?: ((selection: SelectedBlock | null) => void) | undefined;
+  /** Ask the properties panel to open the selected-block tab (in-canvas "Configure"). */
+  onConfigureBlock?: (() => void) | undefined;
 };

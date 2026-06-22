@@ -7,13 +7,28 @@ import { createContext, useContext } from "react";
 export type TemplatesEditorContextValue = {
   resolveVariableLabel: (scope: string, key: string) => string | null;
   resolveBlockLabel: (kind: string) => string;
+  /** Human label for an attendee-table column key (e.g. "name" → "Name"). */
+  resolveColumnLabel: (column: string) => string;
   badges: {
     requiresRendering: string;
     placeholderOnly: string;
+    resolvesAtViewTime: string;
+    guestlistSource: string;
+    sampleData: string;
+    previewOnly: string;
+    configure: string;
+    duplicate: string;
+    delete: string;
     imagePlaceholder: string;
     fileDownloadPlaceholder: string;
     mapLinkPlaceholder: string;
   };
+  /** "{shown} of {total} rows" for the in-canvas sample preview. */
+  formatRowsCount: (shown: number, total: number) => string;
+  /** "+{count} more rows resolve when an attendee opens the page". */
+  formatMoreRows: (count: number) => string;
+  /** Open the selected-block tab of the properties panel (in-canvas "Configure"). */
+  onConfigureBlock: () => void;
   readOnly: boolean;
 };
 

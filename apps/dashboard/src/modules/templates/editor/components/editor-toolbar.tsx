@@ -24,8 +24,9 @@ import {
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
-  PlusIcon,
   RedoIcon,
+  SparklesIcon,
+  UnderlineIcon,
   UndoIcon,
   VariableIcon,
 } from "lucide-react";
@@ -96,6 +97,7 @@ export const EditorToolbar = ({
     selector: ({ editor: instance }) => ({
       bold: instance.isActive("bold"),
       italic: instance.isActive("italic"),
+      underline: instance.isActive("underline"),
       bulletList: instance.isActive("bulletList"),
       orderedList: instance.isActive("orderedList"),
       link: instance.isActive("link"),
@@ -165,6 +167,14 @@ export const EditorToolbar = ({
         <ItalicIcon className="size-4" />
       </ToolbarButton>
       <ToolbarButton
+        label={t("templates.editor.toolbar.underline")}
+        active={state.underline}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().toggleUnderline().run()}
+      >
+        <UnderlineIcon className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton
         label={t("templates.editor.toolbar.bulletList")}
         active={state.bulletList}
         disabled={disabled}
@@ -192,9 +202,13 @@ export const EditorToolbar = ({
               size="sm"
               variant="outline"
               disabled={disabled}
+              className="border-brand/30 bg-brand-soft text-brand-soft-fg hover:bg-brand-soft hover:text-brand-soft-fg"
             >
-              <PlusIcon className="size-4" data-icon="inline-start" />
+              <SparklesIcon className="size-4" data-icon="inline-start" />
               {t("templates.actions.insert")}
+              <kbd className="ml-1 rounded border border-brand/30 bg-surface/70 px-1 font-mono text-[10px] text-brand-soft-fg">
+                /
+              </kbd>
             </Button>
           }
         />

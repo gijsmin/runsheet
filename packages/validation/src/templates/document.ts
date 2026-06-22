@@ -52,6 +52,7 @@ export type StaticButtonKind = (typeof staticButtonKinds)[number];
 export type Mark =
   | { type: "bold" }
   | { type: "italic" }
+  | { type: "underline" }
   | { type: "link"; attrs: { href: string } };
 
 export type VariableReference = { scope: string; key: string };
@@ -69,6 +70,7 @@ const hrefSchema = z.string().trim().min(1).max(2048);
 const markSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("bold") }).strict(),
   z.object({ type: z.literal("italic") }).strict(),
+  z.object({ type: z.literal("underline") }).strict(),
   z
     .object({
       type: z.literal("link"),
