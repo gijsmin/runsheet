@@ -28,7 +28,12 @@ const str = (value: unknown): string =>
  * hex is hardcoded here. Copy arrives through the editor context.
  */
 
-/** Inline variable token: a leading accent dot + the catalog label. */
+/**
+ * Inline variable token. A neutral light-grey pill that inherits the surrounding
+ * text metrics (size / weight / line-height) and colour, so it stays compact and
+ * baseline-aligned inside paragraphs, headings, bold runs, and callouts — it never
+ * uses the template accent. Unresolved tokens read muted with a dashed outline.
+ */
 export const VariablePillView = ({ node, selected }: NodeViewProps) => {
   const { resolveVariableLabel } = useTemplatesEditorContext();
   const scope = str(node.attrs.scope);
@@ -39,25 +44,14 @@ export const VariablePillView = ({ node, selected }: NodeViewProps) => {
       as="span"
       data-variable=""
       className={cn(
-        "mx-0.5 inline-flex select-none items-center gap-1 rounded px-1.5 py-0.5 align-baseline font-medium text-xs",
+        "mx-0.5 inline select-none rounded-sm px-1 align-baseline",
         selected && "ring-2 ring-ring/50",
-        !label && "bg-surface-2 text-text-3",
+        !label &&
+          "text-[color:var(--tpl-muted)] outline-dashed outline-1 outline-[color:var(--tpl-token-border)]",
       )}
-      style={
-        label
-          ? {
-              backgroundColor: "var(--tpl-accent-soft)",
-              color: "var(--tpl-accent)",
-            }
-          : undefined
-      }
+      style={{ backgroundColor: "var(--tpl-token-bg)" }}
       contentEditable={false}
     >
-      <span
-        className="size-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: label ? "var(--tpl-accent)" : undefined }}
-        aria-hidden="true"
-      />
       {label ?? (`${scope}.${key}` || "Unknown variable")}
     </NodeViewWrapper>
   );
@@ -420,27 +414,27 @@ export const ConditionalBlockView = ({
     onConfigureBlock();
   };
 
-  const softBorder = "color-mix(in srgb, var(--tpl-accent) 32%, transparent)";
-
   return (
     <NodeViewWrapper
-      className="my-3 overflow-hidden rounded-xl border border-dashed"
+      className={cn(
+        "my-3 overflow-hidden rounded-xl border border-dashed",
+        selected && "ring-2 ring-ring/40",
+      )}
       style={{
-        borderColor: selected ? "var(--tpl-accent)" : softBorder,
-        backgroundColor: "var(--tpl-accent-soft)",
-        boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
+        borderColor: "var(--tpl-token-border)",
+        backgroundColor: "var(--tpl-token-bg)",
       }}
     >
       <div
         className="flex flex-wrap items-center gap-2 border-b border-dashed py-2 pr-3 pl-7"
-        style={{ borderColor: softBorder }}
+        style={{ borderColor: "var(--tpl-token-border)" }}
         contentEditable={false}
       >
         <span
           className="grid size-6 shrink-0 place-items-center rounded-md"
           style={{
             backgroundColor: "var(--tpl-content-bg)",
-            color: "var(--tpl-accent)",
+            color: "var(--tpl-muted)",
           }}
           aria-hidden="true"
         >
@@ -455,8 +449,8 @@ export const ConditionalBlockView = ({
         <span
           className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-medium text-xxs"
           style={{
-            borderColor: softBorder,
-            color: "var(--tpl-accent)",
+            borderColor: "var(--tpl-token-border)",
+            color: "var(--tpl-muted)",
             backgroundColor: "var(--tpl-content-bg)",
           }}
         >

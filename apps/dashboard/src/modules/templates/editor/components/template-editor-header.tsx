@@ -66,6 +66,7 @@ export const TemplateEditorHeader = ({
               onChange={(event) => onNameChange(event.target.value)}
               className="field-sizing-content min-w-[10rem] max-w-full border-none bg-transparent p-0 font-semibold text-foreground text-lg leading-tight outline-none placeholder:font-semibold placeholder:text-text-4 disabled:opacity-100"
             />
+            <StatusBadge variant="outline" tone="info" label={typeLabel} dot />
             {status === "active" ? (
               <StatusBadge
                 tone="success"
@@ -87,21 +88,10 @@ export const TemplateEditorHeader = ({
                 {t("templates.detail.typeLocked")}
               </Badge>
             ) : null}
-          </div>
-
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-text-3 text-xs">
-            <StatusBadge variant="outline" tone="info" label={typeLabel} dot />
             {referencedCount > 0 ? (
-              <>
-                <span className="text-text-4" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  {t("templates.banners.referenced", {
-                    count: referencedCount,
-                  })}
-                </span>
-              </>
+              <span className="text-text-3 text-xs">
+                {t("templates.banners.referenced", { count: referencedCount })}
+              </span>
             ) : null}
           </div>
 

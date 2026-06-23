@@ -47,9 +47,15 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The accent palette's indigo swatch is unique to the accent row.
-    await userEvent.click(canvas.getByLabelText("#4F5BC4"));
-    await expect(canvas.getByText("#4F5BC4")).toBeInTheDocument();
+    // Page background is the only editable colour: pick a preset swatch and
+    // confirm the row header reflects the new value.
+    await userEvent.click(canvas.getByLabelText("#F1F5F9"));
+    await expect(canvas.getByText("#F1F5F9")).toBeInTheDocument();
+    // The accent / surface / layout controls have been removed from the panel.
+    expect(canvas.queryByText("Accent color")).toBeNull();
+    expect(canvas.queryByText("Content background")).toBeNull();
+    expect(canvas.queryByText("Content width")).toBeNull();
+    expect(canvas.queryByText("Padding density")).toBeNull();
   },
 };
 

@@ -1,9 +1,6 @@
 import { DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
-import {
-  getTemplatePaddingClass,
-  getTemplateStyleVars,
-} from "./template-style";
+import { CONTENT_PADDING, getTemplateStyleVars } from "./template-style";
 
 describe("getTemplateStyleVars", () => {
   it("maps the default configuration to --tpl-* CSS variables", () => {
@@ -38,6 +35,19 @@ describe("getTemplateStyleVars", () => {
     );
   });
 
+  it("derives neutral editor-chrome tokens from the text color", () => {
+    const vars = getTemplateStyleVars({
+      ...DEFAULT_TEMPLATE_STYLE,
+      textColor: "#123456",
+    }) as Record<string, string>;
+    expect(vars["--tpl-token-bg"]).toBe(
+      "color-mix(in srgb, #123456 8%, transparent)",
+    );
+    expect(vars["--tpl-token-border"]).toBe(
+      "color-mix(in srgb, #123456 16%, transparent)",
+    );
+  });
+
   it("reflects custom width, radius, and colors as px / hex values", () => {
     const vars = getTemplateStyleVars({
       ...DEFAULT_TEMPLATE_STYLE,
@@ -63,18 +73,11 @@ describe("getTemplateStyleVars", () => {
   });
 });
 
-describe("getTemplatePaddingClass", () => {
-  it("maps each density to a distinct padding class", () => {
-    const compact = getTemplatePaddingClass("compact");
-    const comfortable = getTemplatePaddingClass("comfortable");
-    const spacious = getTemplatePaddingClass("spacious");
-    expect(new Set([compact, comfortable, spacious]).size).toBe(3);
-    expect(compact).toMatch(/^p/);
-  });
-
-  it("defaults to the comfortable density when undefined", () => {
-    expect(getTemplatePaddingClass(undefined)).toBe(
-      getTemplatePaddingClass("comfortable"),
-    );
+describe("CONTENT_PADDING", () => {
+  it("is a fixed, balanced (equal-axis) padding class", () => {
+    // Uses a single `p-*` utility, never per-axis `px-/py-`, so the document
+    // card has equal padding on every side.
+    expect(CONTENT_PADDING).toContain("p-");
+    expect(CONTENT_PADDING).not.toMatch(/\bp[xy]-/);
   });
 });

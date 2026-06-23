@@ -14,10 +14,11 @@ import {
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { AnimatePresence, motion } from "@runsheet/ui/motion/react";
-import type {
-  Condition,
-  TemplateStyleConfiguration,
-  TemplateType,
+import {
+  type Condition,
+  DEFAULT_TEMPLATE_STYLE,
+  type TemplateStyleConfiguration,
+  type TemplateType,
 } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
 import {
@@ -46,10 +47,7 @@ import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
 import { summarizeConditions } from "../lib/condition-summary";
-import {
-  getTemplatePaddingClass,
-  getTemplateStyleVars,
-} from "../lib/template-style";
+import { CONTENT_PADDING, getTemplateStyleVars } from "../lib/template-style";
 import { resolveVariableLabel } from "../registries/template-variable-catalog";
 import { TemplatesEditorProvider } from "./editor-context";
 import type { SelectedBlock, TemplateEditorCoreProps } from "./editor-state";
@@ -262,7 +260,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
 
   const previewWidthPx =
     device === "desktop"
-      ? props.styleConfiguration.contentWidth
+      ? DEFAULT_TEMPLATE_STYLE.contentWidth
       : PREVIEW_WIDTH[device];
 
   const propertiesPanel = (
@@ -349,43 +347,36 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
                   </SheetContent>
                 </Sheet>
               ) : (
-                <>
-                  <span className="font-mono text-text-3 text-xs">
-                    {t("templates.editor.canvasBar.widthSuffix", {
-                      width: previewWidthPx,
-                    })}
-                  </span>
-                  <div className="flex items-center gap-0.5 rounded-md border border-border-2 bg-surface-2 p-0.5">
-                    {(["mobile", "tablet", "desktop"] as const).map((d) => {
-                      const Icon = DEVICE_ICON[d];
-                      return (
-                        <Tooltip key={d}>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                size="icon-xs"
-                                variant={device === d ? "secondary" : "ghost"}
-                                aria-label={t(
-                                  `templates.editor.canvasBar.${d}` as TranslationKey,
-                                )}
-                                aria-pressed={device === d}
-                                onClick={() => setDevice(d)}
-                              >
-                                <Icon className="size-4" />
-                              </Button>
-                            }
-                          />
-                          <TooltipContent>
-                            {t(
-                              `templates.editor.canvasBar.${d}` as TranslationKey,
-                            )}
-                          </TooltipContent>
-                        </Tooltip>
-                      );
-                    })}
-                  </div>
-                </>
+                <div className="flex items-center gap-0.5 rounded-md border border-border-2 bg-surface-2 p-0.5">
+                  {(["mobile", "tablet", "desktop"] as const).map((d) => {
+                    const Icon = DEVICE_ICON[d];
+                    return (
+                      <Tooltip key={d}>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              type="button"
+                              size="icon-xs"
+                              variant={device === d ? "secondary" : "ghost"}
+                              aria-label={t(
+                                `templates.editor.canvasBar.${d}` as TranslationKey,
+                              )}
+                              aria-pressed={device === d}
+                              onClick={() => setDevice(d)}
+                            >
+                              <Icon className="size-4" />
+                            </Button>
+                          }
+                        />
+                        <TooltipContent>
+                          {t(
+                            `templates.editor.canvasBar.${d}` as TranslationKey,
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
@@ -393,7 +384,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           <div
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-24 md:px-8"
             style={{
-              ...getTemplateStyleVars(props.styleConfiguration),
+              ...getTemplateStyleVars({
+                ...DEFAULT_TEMPLATE_STYLE,
+                pageBackground: props.styleConfiguration.pageBackground,
+              }),
               backgroundColor: "var(--tpl-page-bg)",
             }}
           >
@@ -403,23 +397,8 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
               animate={{ maxWidth: previewWidthPx }}
               transition={{ type: "spring", stiffness: 260, damping: 30 }}
             >
-              <div className="mt-6 mb-2 flex items-center justify-between gap-3">
-                <span className="truncate font-medium text-[10px] text-text-3 uppercase tracking-[0.12em]">
-                  {t("templates.editor.canvas.label")}
-                </span>
-                <span className="shrink-0 font-medium text-[10px] text-text-3 uppercase tracking-[0.12em]">
-                  {t("templates.editor.canvas.widthSuffix", {
-                    width: props.styleConfiguration.contentWidth,
-                  })}
-                </span>
-              </div>
               <div
-                className={cn(
-                  "mb-8 w-full border",
-                  getTemplatePaddingClass(
-                    props.styleConfiguration.paddingDensity,
-                  ),
-                )}
+                className={cn("mt-6 mb-8 w-full border", CONTENT_PADDING)}
                 style={{
                   backgroundColor: "var(--tpl-content-bg)",
                   borderColor: "var(--tpl-border)",

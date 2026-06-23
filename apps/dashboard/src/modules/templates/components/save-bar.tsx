@@ -49,9 +49,6 @@ export const TemplateSaveBar = ({
             {message[state]}
           </div>
         )}
-        <span className="truncate text-text-3 text-xxs">
-          {t("templates.save.savedAsJson")}
-        </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Button

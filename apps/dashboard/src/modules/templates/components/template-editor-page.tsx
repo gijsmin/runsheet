@@ -1,4 +1,4 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { PendingState } from "@runsheet/ui/components/feedback/pending-state";
 import {
@@ -286,7 +286,11 @@ const TemplateEditorForm = ({
           <EditorBreadcrumb
             workspaceSlug={workspaceSlug}
             eventSlug={eventSlug}
-            current={t(`templates.typesPlural.${lowerType}` as TranslationKey)}
+            current={
+              template
+                ? name.trim() || t("templates.detail.titleFallback")
+                : t("templates.detail.newTitle")
+            }
           />
         }
         action={
