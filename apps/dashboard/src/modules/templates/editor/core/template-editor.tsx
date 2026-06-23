@@ -13,6 +13,7 @@ import {
 } from "@runsheet/ui/components/ui/tooltip";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
+import { AnimatePresence, motion } from "@runsheet/ui/motion/react";
 import type {
   TemplateStyleConfiguration,
   TemplateType,
@@ -87,6 +88,8 @@ const COLUMN_LABEL_KEY: Record<string, TranslationKey> = {
 };
 
 const PREVIEW_WIDTH = { mobile: 390, tablet: 768 } as const;
+/** Desktop properties-panel width, animated between open and collapsed. */
+const DESKTOP_PANEL_WIDTH = 384;
 type PreviewDevice = "mobile" | "tablet" | "desktop";
 const DEVICE_ICON = {
   mobile: SmartphoneIcon,
@@ -299,43 +302,65 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
               backgroundColor: "var(--tpl-page-bg)",
             }}
           >
-            <div
-              className="mx-auto mt-6 mb-2 flex items-center justify-between gap-3"
-              style={{ maxWidth: `${previewWidthPx}px` }}
+            <motion.div
+              className="mx-auto w-full"
+              initial={false}
+              animate={{ maxWidth: previewWidthPx }}
+              transition={{ type: "spring", stiffness: 260, damping: 30 }}
             >
-              <span className="truncate font-medium text-[10px] text-text-3 uppercase tracking-[0.12em]">
-                {t("templates.editor.canvas.label")}
-              </span>
-              <span className="shrink-0 font-medium text-[10px] text-text-3 uppercase tracking-[0.12em]">
-                {t("templates.editor.canvas.widthSuffix", {
-                  width: props.styleConfiguration.contentWidth,
-                })}
-              </span>
-            </div>
-            <div
-              className={cn(
-                "mx-auto mb-8 w-full border",
-                getTemplatePaddingClass(
-                  props.styleConfiguration.paddingDensity,
-                ),
-              )}
-              style={{
-                maxWidth: `${previewWidthPx}px`,
-                backgroundColor: "var(--tpl-content-bg)",
-                borderColor: "var(--tpl-border)",
-                borderRadius: "var(--tpl-card-radius)",
-                color: "var(--tpl-text)",
-              }}
-            >
-              <EditorContent editor={editor} className={CANVAS_CONTENT_CLASS} />
-            </div>
+              <div className="mt-6 mb-2 flex items-center justify-between gap-3">
+                <span className="truncate font-medium text-[10px] text-text-3 uppercase tracking-[0.12em]">
+                  {t("templates.editor.canvas.label")}
+                </span>
+                <span className="shrink-0 font-medium text-[10px] text-text-3 uppercase tracking-[0.12em]">
+                  {t("templates.editor.canvas.widthSuffix", {
+                    width: props.styleConfiguration.contentWidth,
+                  })}
+                </span>
+              </div>
+              <div
+                className={cn(
+                  "mb-8 w-full border",
+                  getTemplatePaddingClass(
+                    props.styleConfiguration.paddingDensity,
+                  ),
+                )}
+                style={{
+                  backgroundColor: "var(--tpl-content-bg)",
+                  borderColor: "var(--tpl-border)",
+                  borderRadius: "var(--tpl-card-radius)",
+                  color: "var(--tpl-text)",
+                }}
+              >
+                <EditorContent
+                  editor={editor}
+                  className={CANVAS_CONTENT_CLASS}
+                />
+              </div>
+            </motion.div>
           </div>
           {props.footer}
         </div>
-        {isMobile || !panelOpen ? null : (
-          <aside className="flex w-80 shrink-0 flex-col border-border-1 border-l bg-surface xl:w-96">
-            {propertiesPanel}
-          </aside>
+        {isMobile ? null : (
+          <AnimatePresence initial={false}>
+            {panelOpen ? (
+              <motion.aside
+                key="properties-panel"
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: DESKTOP_PANEL_WIDTH, opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="shrink-0 overflow-hidden border-border-1 border-l bg-surface"
+              >
+                <div
+                  className="flex h-full flex-col"
+                  style={{ width: DESKTOP_PANEL_WIDTH }}
+                >
+                  {propertiesPanel}
+                </div>
+              </motion.aside>
+            ) : null}
+          </AnimatePresence>
         )}
       </div>
     </TemplatesEditorProvider>

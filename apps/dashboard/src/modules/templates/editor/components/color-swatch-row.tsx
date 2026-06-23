@@ -1,5 +1,6 @@
 import { Label } from "@runsheet/ui/components/ui/label";
 import { cn } from "@runsheet/ui/lib/utils";
+import { motion } from "@runsheet/ui/motion/react";
 import { CheckIcon, PlusIcon } from "lucide-react";
 
 export type ColorSwatchRowProps = {
@@ -62,12 +63,21 @@ export const ColorSwatchRow = ({
               style={{ backgroundColor: color }}
             >
               {selected ? (
-                <CheckIcon
-                  className="size-3"
-                  strokeWidth={3}
-                  style={{ color: isLightColor(color) ? "#1F2933" : "#FFFFFF" }}
-                  aria-hidden="true"
-                />
+                <motion.span
+                  className="inline-flex"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                >
+                  <CheckIcon
+                    className="size-3"
+                    strokeWidth={3}
+                    style={{
+                      color: isLightColor(color) ? "#1F2933" : "#FFFFFF",
+                    }}
+                    aria-hidden="true"
+                  />
+                </motion.span>
               ) : null}
             </button>
           );

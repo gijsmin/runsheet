@@ -1,4 +1,5 @@
 import { cn } from "@runsheet/ui/lib/utils";
+import { motion } from "@runsheet/ui/motion/react";
 import {
   NodeViewContent,
   type NodeViewProps,
@@ -355,16 +356,18 @@ export const DynamicBlockView = ({
         className="flex items-start gap-2.5 border-b p-3"
         style={{ borderColor: "var(--tpl-border)" }}
       >
-        <span
+        <motion.span
           className="grid size-7 shrink-0 place-items-center rounded-md"
           style={{
             backgroundColor: "var(--tpl-accent-soft)",
             color: "var(--tpl-accent)",
           }}
+          animate={selected ? { scale: [1, 1.18, 1] } : { scale: 1 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
           aria-hidden="true"
         >
           <Icon className="size-4" />
-        </span>
+        </motion.span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span

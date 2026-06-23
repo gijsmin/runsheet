@@ -6,6 +6,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@runsheet/ui/components/ui/tabs";
+import { motion } from "@runsheet/ui/motion/react";
 import type {
   TemplateStyleConfiguration,
   TemplateType,
@@ -175,38 +176,50 @@ export const PropertiesPanel = ({
           value="styles"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          <TemplateStylesForm
-            value={style}
-            onChange={onStyleChange}
-            typeValue={typeValue}
-            onTypeChange={onTypeChange}
-            typeLocked={typeLocked}
-            disabled={disabled}
-          />
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+          >
+            <TemplateStylesForm
+              value={style}
+              onChange={onStyleChange}
+              typeValue={typeValue}
+              onTypeChange={onTypeChange}
+              typeLocked={typeLocked}
+              disabled={disabled}
+            />
+          </motion.div>
         </TabsContent>
         <TabsContent
           value="block"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          {selected ? (
-            <>
-              <SelectedBlockHeader
-                editor={editor}
-                selected={selected}
-                disabled={disabled}
-                onBack={() => onTabChange("styles")}
-              />
-              <BlockConfigPanel
-                editor={editor}
-                selected={selected}
-                disabled={disabled}
-              />
-            </>
-          ) : (
-            <p className="p-4 text-text-3 text-sm">
-              {t("templates.properties.noSelection")}
-            </p>
-          )}
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+          >
+            {selected ? (
+              <>
+                <SelectedBlockHeader
+                  editor={editor}
+                  selected={selected}
+                  disabled={disabled}
+                  onBack={() => onTabChange("styles")}
+                />
+                <BlockConfigPanel
+                  editor={editor}
+                  selected={selected}
+                  disabled={disabled}
+                />
+              </>
+            ) : (
+              <p className="p-4 text-text-3 text-sm">
+                {t("templates.properties.noSelection")}
+              </p>
+            )}
+          </motion.div>
         </TabsContent>
       </Tabs>
     </div>
