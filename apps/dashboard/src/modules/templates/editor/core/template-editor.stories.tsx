@@ -12,7 +12,42 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { TemplateEditor } from "@/modules/templates/editor/core/template-editor";
 import { buildInsertMenuBlocks } from "@/modules/templates/editor/registries/template-block-registry";
+import {
+  buildConditionCatalog,
+  type ConditionCatalogData,
+} from "@/modules/templates/editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
+
+/** Deterministic event metadata so the visibility-rule builder is fully
+ *  exercisable without a network — items (incl. an `access` credential),
+ *  guestlists, and a guestlist custom field. */
+const MOCK_CONDITION_DATA: ConditionCatalogData = {
+  items: [
+    { id: "11111111-1111-4111-8111-111111111111", name: "Parking pass" },
+    { id: "22222222-2222-4222-8222-222222222222", name: "Backstage wristband" },
+    { id: "33333333-3333-4333-8333-333333333333", name: "Artist wristband" },
+  ],
+  itemCategories: [
+    { value: "ACCESS", label: "Access" },
+    { value: "VOUCHER", label: "Voucher" },
+  ],
+  guestlists: [
+    { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Artists" },
+    { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Crew" },
+  ],
+  customFields: [
+    {
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      label: "T-shirt size",
+      type: "SELECT",
+      options: [
+        { value: "s", label: "Small" },
+        { value: "m", label: "Medium" },
+        { value: "l", label: "Large" },
+      ],
+    },
+  ],
+};
 
 /** A briefing document exercising variable pills, a heading, and a dynamic
  *  attendee-table block — so label resolution and placeholder rendering are
@@ -86,6 +121,7 @@ const StatefulEditor = ({
         content={content}
         variableCatalog={buildVariableScopeGroups(type, t)}
         blockRegistry={buildInsertMenuBlocks(type, t)}
+        conditionCatalog={buildConditionCatalog(type, MOCK_CONDITION_DATA, t)}
         styleConfiguration={style}
         readOnly={readOnly}
         uploadHandler={async () => undefined}
@@ -277,6 +313,76 @@ const conditionalDocument: TemplateDocument = parseTemplateDocument({
 
 export const ConditionalBlock: Story = {
   args: { initialContent: conditionalDocument },
+};
+
+/** A visibility rule with a real condition — the in-canvas header summarises it
+ *  ("Item has Parking pass") using the resolved catalog, exercising end-to-end
+ *  label resolution from a stored item reference. */
+const parkingConditionalDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "conditional_content",
+      attrs: {
+        version: 1,
+        logic: "all",
+        conditions: [
+          {
+            source: "assignedItems",
+            field: "item",
+            operator: "has_assigned_item",
+            value: { kind: "id", id: "11111111-1111-4111-8111-111111111111" },
+          },
+        ],
+      },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Your parking is in lot B." }],
+        },
+      ],
+    },
+  ],
+});
+
+/** The in-canvas header resolves a stored item reference to its name. */
+export const ConditionalParkingPass: Story = {
+  args: { initialContent: parkingConditionalDocument },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Item has Parking pass/i),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Clicking the visibility rule's Configure opens the builder surface (empty
+ *  rule → empty state + Add condition). */
+export const ConditionalConfigureDialog: Story = {
+  args: { initialContent: conditionalDocument },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    const body = within(document.body);
+    await expect(
+      await body.findByText("Configure Visibility rule"),
+    ).toBeInTheDocument();
+    await expect(
+      body.getByRole("button", { name: "Add condition" }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Adding a condition leaves an unfinished row, which warns and is NOT
+ *  serialized until completed (local draft rows). */
+export const ConditionalIncompleteWarning: Story = {
+  args: { initialContent: conditionalDocument },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    const body = within(document.body);
+    await body.findByText("Configure Visibility rule");
+    await userEvent.click(body.getByRole("button", { name: "Add condition" }));
+    await expect(await body.findByText(/apply until/i)).toBeInTheDocument();
+  },
 };
 
 // The drag handle's hover-reveal, drag-reorder, drop-position line, and "hidden

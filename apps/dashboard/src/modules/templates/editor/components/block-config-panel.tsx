@@ -15,6 +15,8 @@ import type { Editor } from "@tiptap/react";
 import { GripVerticalIcon } from "lucide-react";
 import { useId } from "react";
 import type { SelectedBlock } from "../core/editor-state";
+import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
+import { ConditionBuilder } from "./condition-builder";
 
 const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -68,10 +70,13 @@ const Field = ({
 export const BlockConfigPanel = ({
   editor,
   selected,
+  conditionCatalog = [],
   disabled,
 }: {
   editor: Editor;
   selected: SelectedBlock;
+  /** Resolved visibility-rule catalog (empty in isolated stories). */
+  conditionCatalog?: ConditionSourceGroup[];
   disabled: boolean;
 }) => {
   const t = useTranslation();
@@ -331,6 +336,20 @@ export const BlockConfigPanel = ({
           {t("templates.editor.blockConfig.resolvesNote")}
         </AlertMessage>
       </div>
+    );
+  }
+
+  if (kind === "conditional_content") {
+    // Keyed by position so switching to a different visibility rule re-seeds the
+    // builder's local draft rows from that block's attributes.
+    return (
+      <ConditionBuilder
+        key={selected.pos}
+        editor={editor}
+        selected={selected}
+        catalog={conditionCatalog}
+        disabled={disabled}
+      />
     );
   }
 

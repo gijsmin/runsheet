@@ -1,0 +1,253 @@
+import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
+import { Checkbox } from "@runsheet/ui/components/ui/checkbox";
+import { Input } from "@runsheet/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@runsheet/ui/components/ui/select";
+import type { ConditionValue } from "@runsheet/validation";
+import { Trash2Icon } from "lucide-react";
+import { useId } from "react";
+import { type ConditionDraftRow, emptyValueFor } from "../lib/condition-draft";
+import {
+  type ConditionSourceGroup,
+  findConditionField,
+  findConditionOperator,
+} from "../registries/template-condition-catalog";
+
+/** Separator for the composite `source::field` value of the field picker. */
+const FIELD_SEP = "::";
+
+export const ConditionRow = ({
+  row,
+  catalog,
+  disabled,
+  onChange,
+  onRemove,
+}: {
+  row: ConditionDraftRow;
+  catalog: ConditionSourceGroup[];
+  disabled: boolean;
+  onChange: (row: ConditionDraftRow) => void;
+  onRemove: () => void;
+}) => {
+  const t = useTranslation();
+  const fieldId = useId();
+  const field = findConditionField(catalog, row.source, row.field);
+  const operator = findConditionOperator(field, row.operator);
+  const fieldKey =
+    row.source && row.field ? `${row.source}${FIELD_SEP}${row.field}` : "";
+
+  const selectField = (composite: string | null) => {
+    const [source, fieldId] = (composite ?? "").split(FIELD_SEP);
+    const next = findConditionField(catalog, source ?? "", fieldId ?? "");
+    const firstOperator = next?.operators[0];
+    onChange({
+      ...row,
+      source: source ?? "",
+      field: fieldId ?? "",
+      operator: firstOperator?.operator ?? "",
+      value: firstOperator ? emptyValueFor(firstOperator.valueKind) : null,
+    });
+  };
+
+  const selectOperator = (value: string | null) => {
+    const operatorName = value ?? "";
+    const next = findConditionOperator(field, operatorName);
+    onChange({
+      ...row,
+      operator: operatorName,
+      value: next ? emptyValueFor(next.valueKind) : null,
+    });
+  };
+
+  const setValue = (value: ConditionValue) => onChange({ ...row, value });
+
+  const placeholder = t("templates.conditions.choosePlaceholder");
+
+  const renderValue = () => {
+    if (!operator || operator.valueKind === "none") return null;
+    const { valueKind } = operator;
+
+    if (valueKind === "text") {
+      const text = row.value?.kind === "text" ? row.value.text : "";
+      return (
+        <Input
+          size="sm"
+          className="flex-1"
+          aria-label={t("templates.conditions.valueAria")}
+          placeholder={t("templates.conditions.valuePlaceholder")}
+          value={text}
+          disabled={disabled}
+          onChange={(event) =>
+            setValue({ kind: "text", text: event.target.value })
+          }
+        />
+      );
+    }
+
+    // Multi-select operand (assigned-item lists): a checkbox set so the author
+    // picks several items for has-any / has-all.
+    if (valueKind === "idList") {
+      const ids = row.value?.kind === "idList" ? row.value.ids : [];
+      if (field && field.valueOptions.length === 0)
+        return (
+          <p className="text-text-3 text-xs">
+            {t("templates.conditions.noOptions")}
+          </p>
+        );
+      return (
+        <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-1 p-1.5">
+          {field?.valueOptions.map((option) => {
+            const checked = ids.includes(option.value);
+            return (
+              <label
+                key={option.value}
+                htmlFor={`${fieldId}-${option.value}`}
+                className="flex items-center gap-2 rounded px-1.5 py-1 text-sm text-text-1 hover:bg-overlay-item-hover"
+              >
+                <Checkbox
+                  id={`${fieldId}-${option.value}`}
+                  checked={checked}
+                  disabled={disabled}
+                  onCheckedChange={() =>
+                    setValue({
+                      kind: "idList",
+                      ids: checked
+                        ? ids.filter((id) => id !== option.value)
+                        : [...ids, option.value],
+                    })
+                  }
+                />
+                <span className="flex-1">{option.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // Single enum/id operand → a select from the resolved option list.
+    if (field && field.valueOptions.length === 0)
+      return (
+        <p className="flex-1 text-text-3 text-xs">
+          {t("templates.conditions.noOptions")}
+        </p>
+      );
+    const current =
+      row.value?.kind === "enum"
+        ? row.value.value
+        : row.value?.kind === "id"
+          ? row.value.id
+          : "";
+    return (
+      <Select
+        value={current}
+        disabled={disabled}
+        onValueChange={(value) =>
+          setValue(
+            valueKind === "id"
+              ? { kind: "id", id: value ?? "" }
+              : { kind: "enum", value: value ?? "" },
+          )
+        }
+      >
+        <SelectTrigger
+          size="sm"
+          className="flex-1"
+          aria-label={t("templates.conditions.valueAria")}
+        >
+          <SelectValue>
+            {(value) =>
+              field?.valueOptions.find((option) => option.value === value)
+                ?.label ?? placeholder
+            }
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {field?.valueOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  };
+
+  const valueInput = renderValue();
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-border-1 bg-surface p-2.5">
+      <div className="flex items-center gap-2">
+        <Select
+          value={fieldKey}
+          disabled={disabled}
+          onValueChange={selectField}
+        >
+          <SelectTrigger
+            size="sm"
+            className="flex-1"
+            aria-label={t("templates.conditions.fieldAria")}
+          >
+            <SelectValue>{() => field?.label ?? placeholder}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {catalog.map((group) => (
+              <SelectGroup key={group.source}>
+                <SelectLabel>{group.label}</SelectLabel>
+                {group.fields.map((entry) => (
+                  <SelectItem
+                    key={`${entry.source}${FIELD_SEP}${entry.field}`}
+                    value={`${entry.source}${FIELD_SEP}${entry.field}`}
+                  >
+                    {entry.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          disabled={disabled}
+          aria-label={t("templates.conditions.removeCondition")}
+          onClick={onRemove}
+        >
+          <Trash2Icon className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="flex items-start gap-2">
+        <Select
+          value={row.operator}
+          disabled={disabled || !field}
+          onValueChange={selectOperator}
+        >
+          <SelectTrigger
+            size="sm"
+            className="w-auto min-w-28"
+            aria-label={t("templates.conditions.operatorAria")}
+          >
+            <SelectValue>{() => operator?.label ?? placeholder}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {field?.operators.map((entry) => (
+              <SelectItem key={entry.operator} value={entry.operator}>
+                {entry.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {valueInput}
+      </div>
+    </div>
+  );
+};

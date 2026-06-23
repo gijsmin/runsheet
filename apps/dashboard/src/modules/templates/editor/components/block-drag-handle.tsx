@@ -1,3 +1,4 @@
+import { offset } from "@floating-ui/react-dom";
 import { useTranslation } from "@runsheet/i18n";
 import { DragHandle as GripHandle } from "@runsheet/ui/components/layout/reorderable-list";
 import type {
@@ -6,6 +7,7 @@ import type {
 } from "@tiptap/extension-drag-handle";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import type { Editor } from "@tiptap/react";
+import { useMemo } from "react";
 
 /** The visibility-rule container node — the only nested container whose direct
  *  children get their own gutter handle (so blocks can be dragged out of / and
@@ -79,15 +81,31 @@ export const BlockDragHandle = ({
   onDragEnd,
 }: BlockDragHandleProps) => {
   const t = useTranslation();
+  // Anchor every grip to the editor's left gutter, at the same x whether the
+  // block is top-level or nested inside a visibility-rule container. floating-ui
+  // places `left-start` against the block's OWN left edge — for a block indented
+  // by the container's padding that edge sits on the tinted box's border, so the
+  // grip looked misaligned. We offset by the block's indentation (`block.left -
+  // gutter.left`, a viewport-pixel delta that is coordinate-system agnostic) so
+  // the grip lands flush with the editor content edge for every block. Top-level
+  // blocks have zero indentation, so their position is unchanged (no dead-gap).
+  const computePositionConfig = useMemo(
+    () => ({
+      placement: "left-start" as const,
+      middleware: [
+        offset(({ elements }) => {
+          const blockLeft = elements.reference.getBoundingClientRect().left;
+          const gutterLeft = editor.view.dom.getBoundingClientRect().left;
+          return { mainAxis: Math.max(0, blockLeft - gutterLeft) };
+        }),
+      ],
+    }),
+    [editor],
+  );
   return (
     <DragHandle
       editor={editor}
-      // No floating-ui offset: the grip's hit area sits flush against the block's
-      // left edge so the cursor never crosses dead space on the way to it (any
-      // gap makes the plugin's mouseleave hide the handle before you reach it).
-      // The grip icon is inset within the 24px button, so there's still visual
-      // breathing room between the icon and the text.
-      computePositionConfig={{ placement: "left-start" }}
+      computePositionConfig={computePositionConfig}
       // Scoped nesting: top-level blocks + visibility-rule children get a handle
       // (drag in/out + reorder); every other container still drags as one unit.
       nested={NESTED_DRAG_OPTIONS}

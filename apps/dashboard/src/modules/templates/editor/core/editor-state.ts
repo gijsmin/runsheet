@@ -4,6 +4,7 @@ import type {
   TemplateType,
 } from "@runsheet/validation";
 import type { BlockPresentation } from "../registries/template-block-registry";
+import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
 /** A selected top-level block, surfaced to the contextual block UI. */
@@ -33,6 +34,12 @@ export type TemplateEditorCoreProps = {
   content: TemplateDocument;
   variableCatalog: VariableScopeGroup[];
   blockRegistry: BlockPresentation[];
+  /**
+   * Resolved visibility-rule catalog (sources → fields → operators + option
+   * lists), built by the templates module from event metadata. The core never
+   * fetches; conditions reference items/guestlists/custom fields, never rows.
+   */
+  conditionCatalog: ConditionSourceGroup[];
   styleConfiguration: TemplateStyleConfiguration;
   readOnly: boolean;
   uploadHandler: TemplateUploadHandler;

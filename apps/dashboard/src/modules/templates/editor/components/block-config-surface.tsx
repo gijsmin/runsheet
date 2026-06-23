@@ -21,6 +21,7 @@ import type { Editor } from "@tiptap/react";
 import type { ReactNode } from "react";
 import type { SelectedBlock } from "../core/editor-state";
 import { isComplexBlock } from "../lib/block-classification";
+import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
 import { BlockConfigPanel } from "./block-config-panel";
 
 /**
@@ -33,12 +34,15 @@ import { BlockConfigPanel } from "./block-config-panel";
 export const BlockConfigSurface = ({
   editor,
   selected,
+  conditionCatalog = [],
   open,
   onOpenChange,
   disabled,
 }: {
   editor: Editor;
   selected: SelectedBlock;
+  /** Resolved visibility-rule catalog (empty in isolated stories). */
+  conditionCatalog?: ConditionSourceGroup[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   disabled: boolean;
@@ -51,13 +55,20 @@ export const BlockConfigSurface = ({
   const description =
     kind === "attendee_table"
       ? t("templates.editor.blockConfig.attendeeTableDescription")
-      : isComplexBlock(kind)
-        ? t("templates.editor.blockConfig.dynamicDescription")
-        : null;
+      : kind === "conditional_content"
+        ? t("templates.conditions.surfaceDescription")
+        : isComplexBlock(kind)
+          ? t("templates.editor.blockConfig.dynamicDescription")
+          : null;
   const returnFocus = () => editor.view.dom as HTMLElement;
 
   const body: ReactNode = (
-    <BlockConfigPanel editor={editor} selected={selected} disabled={disabled} />
+    <BlockConfigPanel
+      editor={editor}
+      selected={selected}
+      conditionCatalog={conditionCatalog}
+      disabled={disabled}
+    />
   );
   const doneButton = (
     <Button type="button" size="sm" onClick={() => onOpenChange(false)}>

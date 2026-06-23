@@ -307,4 +307,62 @@ export const templates = {
     calendar_invite: "Calendar invite",
     conditional_content: "Visibility rule",
   },
+  conditions: {
+    builderHelp:
+      "Show this content only to attendees who match these conditions. Leave it empty to always show it.",
+    surfaceDescription:
+      "Choose who sees this content. Conditions are checked when the page is rendered.",
+    summaryLabel: "Preview",
+    logicAria: "Match all or any condition",
+    matchAll: "Match all",
+    matchAny: "Match any",
+    addCondition: "Add condition",
+    removeCondition: "Remove condition",
+    emptyState:
+      "Always shown. Add a condition to control who sees this content.",
+    incompleteWarning:
+      "Finish or remove the unfinished condition — it won't apply until it's complete.",
+    fieldAria: "Condition field",
+    operatorAria: "Condition operator",
+    valueAria: "Condition value",
+    choosePlaceholder: "Choose…",
+    valuePlaceholder: "Enter a value",
+    noOptions: "Nothing available to choose yet.",
+    joinAll: "and",
+    joinAny: "or",
+    missingValue: "(removed)",
+    sources: {
+      attendee: "Attendee",
+      customField: "Custom field",
+      assignedItems: "Assigned items",
+      guestlist: "Guestlist",
+    },
+    fields: {
+      status: "Status",
+      source: "Source",
+      item: "Item",
+      category: "Item category",
+      guestlist: "Guestlist",
+    },
+    operators: {
+      equals: "is",
+      notEquals: "is not",
+      includes: "includes",
+      notIncludes: "doesn't include",
+      exists: "is set",
+      notExists: "is not set",
+      hasAssignedItem: "has",
+      doesNotHaveAssignedItem: "doesn't have",
+      hasAnyAssignedItem: "has any of",
+      hasAllAssignedItems: "has all of",
+    },
+    attendeeSource: {
+      internal: "Internal",
+      orderPortal: "Order portal",
+    },
+    checkbox: {
+      checked: "Checked",
+      unchecked: "Unchecked",
+    },
+  },
 } as const;

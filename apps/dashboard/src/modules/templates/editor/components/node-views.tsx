@@ -411,7 +411,7 @@ export const ConditionalBlockView = ({
   const conditions = Array.isArray(node.attrs.conditions)
     ? node.attrs.conditions
     : [];
-  const summary = resolveConditionSummary(conditions);
+  const summary = resolveConditionSummary(conditions, node.attrs.logic);
 
   const configure = () => {
     const pos = getPos();

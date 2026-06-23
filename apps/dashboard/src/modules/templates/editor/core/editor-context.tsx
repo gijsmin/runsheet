@@ -9,8 +9,12 @@ export type TemplatesEditorContextValue = {
   resolveBlockLabel: (kind: string) => string;
   /** Human label for an attendee-table column key (e.g. "name" → "Name"). */
   resolveColumnLabel: (column: string) => string;
-  /** Plain summary of a conditional block's rules ("Always shown" when empty). */
-  resolveConditionSummary: (conditions: unknown[]) => string;
+  /**
+   * One-line summary of a visibility rule's conditions ("Always shown" when
+   * empty), resolved against the condition catalog and joined by the rule's
+   * logic.
+   */
+  resolveConditionSummary: (conditions: unknown[], logic: unknown) => string;
   badges: {
     requiresRendering: string;
     placeholderOnly: string;

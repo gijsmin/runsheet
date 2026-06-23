@@ -15,6 +15,7 @@ import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { AnimatePresence, motion } from "@runsheet/ui/motion/react";
 import type {
+  Condition,
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
@@ -43,6 +44,7 @@ import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
 import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
+import { summarizeConditions } from "../lib/condition-summary";
 import {
   getTemplatePaddingClass,
   getTemplateStyleVars,
@@ -210,10 +212,18 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         t(`templates.blocks.${kind}` as TranslationKey),
       resolveColumnLabel: (column: string) =>
         t(COLUMN_LABEL_KEY[column] ?? "templates.editor.blockConfig.columns"),
-      resolveConditionSummary: (conditions: unknown[]) =>
-        Array.isArray(conditions) && conditions.length > 0
-          ? t("templates.editor.block.visibleWhenSet")
-          : t("templates.editor.block.alwaysShown"),
+      resolveConditionSummary: (conditions: unknown[], logic: unknown) =>
+        summarizeConditions(
+          Array.isArray(conditions) ? (conditions as Condition[]) : [],
+          logic === "any" ? "any" : "all",
+          props.conditionCatalog,
+          {
+            alwaysShown: t("templates.editor.block.alwaysShown"),
+            joinAll: t("templates.conditions.joinAll"),
+            joinAny: t("templates.conditions.joinAny"),
+            missingValue: t("templates.conditions.missingValue"),
+          },
+        ),
       badges: {
         requiresRendering: t("templates.editor.insert.badgeRender"),
         placeholderOnly: t("templates.editor.block.placeholderOnly"),
@@ -238,7 +248,13 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       onConfigureBlock: openConfigure,
       readOnly: props.readOnly,
     }),
-    [props.variableCatalog, props.readOnly, t, openConfigure],
+    [
+      props.variableCatalog,
+      props.conditionCatalog,
+      props.readOnly,
+      t,
+      openConfigure,
+    ],
   );
 
   if (!editor) return null;
@@ -470,6 +486,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         <BlockConfigSurface
           editor={editor}
           selected={selected}
+          conditionCatalog={props.conditionCatalog}
           open={configureOpen}
           onOpenChange={setConfigureOpen}
           disabled={props.readOnly}

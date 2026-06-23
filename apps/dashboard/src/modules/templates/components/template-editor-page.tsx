@@ -34,6 +34,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useFileUpload } from "@/modules/files/api/use-file-upload";
+import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
 import {
   type CreateTemplateInput,
@@ -45,6 +46,10 @@ import { TemplateEditorHeader } from "../editor/components/template-editor-heade
 import type { TemplateUploadHandler } from "../editor/core/editor-state";
 import { TemplateEditor } from "../editor/core/template-editor";
 import { buildInsertMenuBlocks } from "../editor/registries/template-block-registry";
+import {
+  buildConditionCatalog,
+  type ConditionCatalogData,
+} from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
 import { getTemplateEditorMode } from "../lib/template-list-state";
 import { TEMPLATE_EDIT_TO, TEMPLATES_INDEX_TO } from "../lib/template-routes";
@@ -66,6 +71,14 @@ const TYPE_TO_GQL: Record<TemplateType, GqlTemplateType> = {
   attendee_email: "ATTENDEE_EMAIL",
   order_email: "ORDER_EMAIL",
 };
+
+/** Display label for an item-category enum value (e.g. `ACCESS` → "Access"). */
+const humanizeCategory = (value: string): string =>
+  value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 
 /** Compact "Templates › name" breadcrumb that navigates client-side (so the
  *  unsaved-changes blocker can intercept) instead of the router-free pane crumbs. */
@@ -124,6 +137,7 @@ type FormProps = {
   canManage: boolean;
   workspaceSlug: string;
   eventSlug: string;
+  eventId: string;
   uploadHandler: TemplateUploadHandler;
   onCreate: (input: CreateTemplateInput) => Promise<{ id: string } | null>;
   onUpdate: (
@@ -141,6 +155,7 @@ const TemplateEditorForm = ({
   canManage,
   workspaceSlug,
   eventSlug,
+  eventId,
   uploadHandler,
   onCreate,
   onUpdate,
@@ -181,6 +196,36 @@ const TemplateEditorForm = ({
   const blockRegistry = useMemo(
     () => buildInsertMenuBlocks(lowerType, t),
     [lowerType, t],
+  );
+
+  // Event metadata for the visibility-rule builder (items, categories,
+  // guestlists). Read-only viewers still need it to label existing rules.
+  // Custom-field conditions are a follow-up (they need `customFields` added to
+  // the items query); the builder already supports them when present.
+  const [{ data: itemsData }] = useEventItemsQuery({
+    workspaceSlug,
+    eventSlug,
+    eventId,
+  });
+  const conditionData = useMemo<ConditionCatalogData>(() => {
+    const items = itemsData?.eventBySlug?.items ?? [];
+    const categories = [...new Set(items.map((item) => item.category))];
+    return {
+      items: items.map((item) => ({ id: item.id, name: item.name })),
+      itemCategories: categories.map((value) => ({
+        value,
+        label: humanizeCategory(value),
+      })),
+      guestlists: (itemsData?.guestlists ?? []).map((list) => ({
+        id: list.id,
+        name: list.name,
+      })),
+      customFields: [],
+    };
+  }, [itemsData]);
+  const conditionCatalog = useMemo(
+    () => buildConditionCatalog(lowerType, conditionData, t),
+    [lowerType, conditionData, t],
   );
 
   const markDirty = () => {
@@ -305,6 +350,7 @@ const TemplateEditorForm = ({
           content={content}
           variableCatalog={variableCatalog}
           blockRegistry={blockRegistry}
+          conditionCatalog={conditionCatalog}
           styleConfiguration={style}
           readOnly={readOnly}
           uploadHandler={uploadHandler}
@@ -528,6 +574,7 @@ export const TemplateEditorPage = ({ templateId }: { templateId?: string }) => {
             canManage={canManage}
             workspaceSlug={workspaceSlug}
             eventSlug={shellEvent.slug}
+            eventId={shellEvent.id}
             uploadHandler={uploadHandler}
             onCreate={onCreate}
             onUpdate={onUpdate}
