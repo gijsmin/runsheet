@@ -432,7 +432,7 @@ export const ConditionalBlockView = ({
       }}
     >
       <div
-        className="flex flex-wrap items-center gap-2 border-b border-dashed px-3 py-2"
+        className="flex flex-wrap items-center gap-2 border-b border-dashed py-2 pr-3 pl-7"
         style={{ borderColor: softBorder }}
         contentEditable={false}
       >
@@ -474,7 +474,10 @@ export const ConditionalBlockView = ({
           </button>
         )}
       </div>
-      <div className="px-3 py-1.5">
+      {/* Wide left gutter: nested-block drag handles anchor flush against this
+          content, so the grip sits inside the rule's gutter (reachable) instead
+          of straddling the border. */}
+      <div className="py-1.5 pr-3 pl-7">
         <NodeViewContent />
       </div>
     </NodeViewWrapper>

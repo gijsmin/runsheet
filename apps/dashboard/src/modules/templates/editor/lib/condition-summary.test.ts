@@ -1,7 +1,11 @@
 import type { Condition } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
 import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
-import { buildConditionChips, summarizeConditions } from "./condition-summary";
+import {
+  buildConditionChips,
+  buildPreviewSegments,
+  summarizeConditions,
+} from "./condition-summary";
 
 const catalog: ConditionSourceGroup[] = [
   {
@@ -122,6 +126,70 @@ describe("summarizeConditions", () => {
     expect(summarizeConditions([removed], "all", catalog, labels)).toBe(
       "Guestlist is (removed)",
     );
+  });
+});
+
+const previewLabels = {
+  alwaysShown: "Always shown",
+  visibleWhen: "Visible when",
+  joinAll: "and",
+  joinAny: "or",
+  missingValue: "(removed)",
+  incompleteSuffixOne: "condition is incomplete.",
+  incompleteSuffixMany: "conditions are incomplete.",
+};
+const flat = (segments: { text: string }[]) =>
+  segments.map((segment) => segment.text).join("");
+
+describe("buildPreviewSegments", () => {
+  it("returns Always shown when there are no conditions", () => {
+    expect(
+      flat(buildPreviewSegments([], [], "all", catalog, previewLabels)),
+    ).toBe("Always shown");
+  });
+
+  it("joins complete conditions into a sentence", () => {
+    const segments = buildPreviewSegments(
+      [statusApproved, guestlistArtists],
+      [],
+      "all",
+      catalog,
+      previewLabels,
+    );
+    expect(flat(segments)).toBe(
+      "Visible when Status is Approved and Guestlist is Artists.",
+    );
+    // Field names and values render bold; operators do not.
+    expect(segments.find((s) => s.text === "Status")?.emphasis).toBe(true);
+    expect(segments.find((s) => s.text === "Approved")?.emphasis).toBe(true);
+    expect(segments.find((s) => s.text === " is")?.emphasis).toBeUndefined();
+  });
+
+  it("appends an incomplete-condition note", () => {
+    const segments = buildPreviewSegments(
+      [statusApproved, guestlistArtists],
+      ["Item category"],
+      "all",
+      catalog,
+      previewLabels,
+    );
+    expect(flat(segments)).toBe(
+      "Visible when Status is Approved and Guestlist is Artists. Item category condition is incomplete.",
+    );
+  });
+
+  it("uses 'or' for match-any logic", () => {
+    expect(
+      flat(
+        buildPreviewSegments(
+          [statusApproved, guestlistArtists],
+          [],
+          "any",
+          catalog,
+          previewLabels,
+        ),
+      ),
+    ).toBe("Visible when Status is Approved or Guestlist is Artists.");
   });
 });
 

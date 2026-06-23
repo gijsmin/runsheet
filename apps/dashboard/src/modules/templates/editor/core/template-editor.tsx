@@ -41,6 +41,7 @@ import { BlockContextBar } from "../components/block-context-bar";
 // TEMPORARY — Phase 1 drag-handle spike (desktop-only; remove/replace in Phase 2).
 import { BlockDragHandle } from "../components/block-drag-handle";
 import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
+import { ConfigureVisibilityRuleDialog } from "../components/configure-visibility-rule-dialog";
 import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
@@ -483,14 +484,28 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         />
       ) : null}
       {selected !== null ? (
-        <BlockConfigSurface
-          editor={editor}
-          selected={selected}
-          conditionCatalog={props.conditionCatalog}
-          open={configureOpen}
-          onOpenChange={setConfigureOpen}
-          disabled={props.readOnly}
-        />
+        selected.kind === "conditional_content" ? (
+          // Visibility rules get a dedicated, editor-specific dialog (custom
+          // header/helper/footer + Done-disable). Keyed by position so the
+          // builder re-seeds its draft rows when a different rule is configured.
+          <ConfigureVisibilityRuleDialog
+            key={selected.pos}
+            editor={editor}
+            selected={selected}
+            catalog={props.conditionCatalog}
+            open={configureOpen}
+            onOpenChange={setConfigureOpen}
+            disabled={props.readOnly}
+          />
+        ) : (
+          <BlockConfigSurface
+            editor={editor}
+            selected={selected}
+            open={configureOpen}
+            onOpenChange={setConfigureOpen}
+            disabled={props.readOnly}
+          />
+        )
       ) : null}
     </TemplatesEditorProvider>
   );

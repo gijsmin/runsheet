@@ -11,10 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
+import { cn } from "@runsheet/ui/lib/utils";
 import type { ConditionValue } from "@runsheet/validation";
 import { Trash2Icon } from "lucide-react";
 import { useId } from "react";
-import { type ConditionDraftRow, emptyValueFor } from "../lib/condition-draft";
+import {
+  type ConditionDraftRow,
+  emptyValueFor,
+  isRowComplete,
+} from "../lib/condition-draft";
 import {
   type ConditionSourceGroup,
   findConditionField,
@@ -23,6 +28,18 @@ import {
 
 /** Separator for the composite `source::field` value of the field picker. */
 const FIELD_SEP = "::";
+
+/** A small leading marker — accent for a chosen field/value, amber for a row
+ *  that still needs attention. */
+const Dot = ({ tone }: { tone: "accent" | "warning" }) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      "size-1.5 shrink-0 rounded-full",
+      tone === "warning" ? "bg-status-yellow-fg" : "bg-primary",
+    )}
+  />
+);
 
 export const ConditionRow = ({
   row,
@@ -43,6 +60,7 @@ export const ConditionRow = ({
   const operator = findConditionOperator(field, row.operator);
   const fieldKey =
     row.source && row.field ? `${row.source}${FIELD_SEP}${row.field}` : "";
+  const incomplete = !isRowComplete(row);
 
   const selectField = (composite: string | null) => {
     const [source, fieldId] = (composite ?? "").split(FIELD_SEP);
@@ -68,43 +86,20 @@ export const ConditionRow = ({
   };
 
   const setValue = (value: ConditionValue) => onChange({ ...row, value });
+  const choose = t("templates.conditions.choosePlaceholder");
 
-  const placeholder = t("templates.conditions.choosePlaceholder");
-
-  const renderValue = () => {
-    if (!operator || operator.valueKind === "none") return null;
-    const { valueKind } = operator;
-
-    if (valueKind === "text") {
-      const text = row.value?.kind === "text" ? row.value.text : "";
-      return (
-        <Input
-          size="sm"
-          className="flex-1"
-          aria-label={t("templates.conditions.valueAria")}
-          placeholder={t("templates.conditions.valuePlaceholder")}
-          value={text}
-          disabled={disabled}
-          onChange={(event) =>
-            setValue({ kind: "text", text: event.target.value })
-          }
-        />
-      );
-    }
-
-    // Multi-select operand (assigned-item lists): a checkbox set so the author
-    // picks several items for has-any / has-all.
-    if (valueKind === "idList") {
-      const ids = row.value?.kind === "idList" ? row.value.ids : [];
-      if (field && field.valueOptions.length === 0)
-        return (
-          <p className="text-text-3 text-xs">
-            {t("templates.conditions.noOptions")}
-          </p>
-        );
-      return (
-        <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-1 p-1.5">
+  // Multi-select operand (assigned-item lists) wraps onto its own line; every
+  // other operand stays inline on the row.
+  const idListInput =
+    operator?.valueKind === "idList" ? (
+      field && field.valueOptions.length === 0 ? (
+        <p className="text-text-3 text-xs">
+          {t("templates.conditions.noOptions")}
+        </p>
+      ) : (
+        <div className="flex max-h-32 w-full flex-col gap-0.5 overflow-y-auto rounded-md border border-border-1 bg-surface p-1">
           {field?.valueOptions.map((option) => {
+            const ids = row.value?.kind === "idList" ? row.value.ids : [];
             const checked = ids.includes(option.value);
             return (
               <label
@@ -130,16 +125,45 @@ export const ConditionRow = ({
             );
           })}
         </div>
+      )
+    ) : null;
+
+  const inlineValue = () => {
+    if (
+      !operator ||
+      operator.valueKind === "none" ||
+      operator.valueKind === "idList"
+    )
+      return null;
+    const { valueKind } = operator;
+
+    if (valueKind === "text") {
+      const text = row.value?.kind === "text" ? row.value.text : "";
+      return (
+        <Input
+          size="sm"
+          className={cn(
+            "min-w-0 flex-1",
+            incomplete && "border-status-yellow/50",
+          )}
+          aria-label={t("templates.conditions.valueAria")}
+          placeholder={t("templates.conditions.selectValue")}
+          value={text}
+          disabled={disabled}
+          onChange={(event) =>
+            setValue({ kind: "text", text: event.target.value })
+          }
+        />
       );
     }
 
-    // Single enum/id operand → a select from the resolved option list.
     if (field && field.valueOptions.length === 0)
       return (
-        <p className="flex-1 text-text-3 text-xs">
+        <p className="min-w-0 flex-1 text-text-3 text-xs">
           {t("templates.conditions.noOptions")}
         </p>
       );
+
     const current =
       row.value?.kind === "enum"
         ? row.value.value
@@ -160,14 +184,28 @@ export const ConditionRow = ({
       >
         <SelectTrigger
           size="sm"
-          className="flex-1"
+          className={cn(
+            "min-w-0 flex-1",
+            !current && "border-status-yellow/50",
+          )}
           aria-label={t("templates.conditions.valueAria")}
         >
           <SelectValue>
-            {(value) =>
-              field?.valueOptions.find((option) => option.value === value)
-                ?.label ?? placeholder
-            }
+            {(value) => {
+              const label = field?.valueOptions.find(
+                (option) => option.value === value,
+              )?.label;
+              return label ? (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Dot tone="accent" />
+                  <span className="truncate">{label}</span>
+                </span>
+              ) : (
+                <span className="text-status-yellow-fg">
+                  {t("templates.conditions.selectValue")}
+                </span>
+              );
+            }}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -181,73 +219,86 @@ export const ConditionRow = ({
     );
   };
 
-  const valueInput = renderValue();
-
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border-1 bg-surface p-2.5">
-      <div className="flex items-center gap-2">
-        <Select
-          value={fieldKey}
-          disabled={disabled}
-          onValueChange={selectField}
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5",
+        incomplete
+          ? "border-status-yellow/50 bg-status-yellow-soft"
+          : "border-border-1 bg-surface",
+      )}
+    >
+      {/* Field */}
+      <Select value={fieldKey} disabled={disabled} onValueChange={selectField}>
+        <SelectTrigger
+          size="sm"
+          className="min-w-0 flex-1"
+          aria-label={t("templates.conditions.fieldAria")}
         >
-          <SelectTrigger
-            size="sm"
-            className="flex-1"
-            aria-label={t("templates.conditions.fieldAria")}
-          >
-            <SelectValue>{() => field?.label ?? placeholder}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {catalog.map((group) => (
-              <SelectGroup key={group.source}>
-                <SelectLabel>{group.label}</SelectLabel>
-                {group.fields.map((entry) => (
-                  <SelectItem
-                    key={`${entry.source}${FIELD_SEP}${entry.field}`}
-                    value={`${entry.source}${FIELD_SEP}${entry.field}`}
-                  >
-                    {entry.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          disabled={disabled}
-          aria-label={t("templates.conditions.removeCondition")}
-          onClick={onRemove}
+          <SelectValue>
+            {() => (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Dot tone={incomplete ? "warning" : "accent"} />
+                <span className="truncate">{field?.label ?? choose}</span>
+              </span>
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {catalog.map((group) => (
+            <SelectGroup key={group.source}>
+              <SelectLabel>{group.label}</SelectLabel>
+              {group.fields.map((entry) => (
+                <SelectItem
+                  key={`${entry.source}${FIELD_SEP}${entry.field}`}
+                  value={`${entry.source}${FIELD_SEP}${entry.field}`}
+                >
+                  {entry.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {/* Operator */}
+      <Select
+        value={row.operator}
+        disabled={disabled || !field}
+        onValueChange={selectOperator}
+      >
+        <SelectTrigger
+          size="sm"
+          className="w-auto min-w-24 shrink-0"
+          aria-label={t("templates.conditions.operatorAria")}
         >
-          <Trash2Icon className="size-4" aria-hidden="true" />
-        </Button>
-      </div>
-      <div className="flex items-start gap-2">
-        <Select
-          value={row.operator}
-          disabled={disabled || !field}
-          onValueChange={selectOperator}
-        >
-          <SelectTrigger
-            size="sm"
-            className="w-auto min-w-28"
-            aria-label={t("templates.conditions.operatorAria")}
-          >
-            <SelectValue>{() => operator?.label ?? placeholder}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {field?.operators.map((entry) => (
-              <SelectItem key={entry.operator} value={entry.operator}>
-                {entry.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {valueInput}
-      </div>
+          <SelectValue>{() => operator?.label ?? choose}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {field?.operators.map((entry) => (
+            <SelectItem key={entry.operator} value={entry.operator}>
+              {entry.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {inlineValue()}
+
+      {/* Remove */}
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="shrink-0 text-text-3"
+        disabled={disabled}
+        aria-label={t("templates.conditions.removeCondition")}
+        onClick={onRemove}
+      >
+        <Trash2Icon className="size-4" aria-hidden="true" />
+      </Button>
+
+      {idListInput}
     </div>
   );
 };
