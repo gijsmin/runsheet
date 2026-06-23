@@ -34,6 +34,7 @@ import {
   EditorToolbar,
   type PreviewDevice,
 } from "../components/editor-toolbar";
+import { LinkBubbleMenu } from "../components/link-bubble-menu";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
 import { summarizeConditions } from "../lib/condition-summary";
@@ -116,6 +117,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const lastConfigurablePosRef = useRef<number | null>(null);
   const [device, setDevice] = useState<PreviewDevice>("desktop");
+  const [linkCreateOpen, setLinkCreateOpen] = useState(false);
   const [internalPanelOpen, setInternalPanelOpen] = useState(true);
   const panelOpen = props.panelOpen ?? internalPanelOpen;
   const { onPanelOpenChange } = props;
@@ -191,6 +193,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
     () => ({
       resolveVariableLabel: (scope: string, key: string) =>
         resolveVariableLabel(props.variableCatalog, scope, key),
+      resolveImageUrl: (fileId: string) => props.resolveImageUrl?.(fileId),
       resolveBlockLabel: (kind: string) =>
         t(`templates.blocks.${kind}` as TranslationKey),
       resolveColumnLabel: (column: string) =>
@@ -235,6 +238,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       props.variableCatalog,
       props.conditionCatalog,
       props.readOnly,
+      props.resolveImageUrl,
       t,
       openConfigure,
     ],
@@ -275,6 +279,13 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             disabled={props.readOnly}
             device={device}
             onDeviceChange={setDevice}
+            onCreateLink={() => setLinkCreateOpen(true)}
+          />
+          <LinkBubbleMenu
+            editor={editor}
+            createOpen={linkCreateOpen}
+            onCloseCreate={() => setLinkCreateOpen(false)}
+            disabled={props.readOnly}
           />
 
           {isMobile && contextOpen && !configureOpen && selected ? (

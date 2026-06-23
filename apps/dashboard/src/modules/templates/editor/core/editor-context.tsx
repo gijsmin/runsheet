@@ -6,6 +6,8 @@ import { createContext, useContext } from "react";
  */
 export type TemplatesEditorContextValue = {
   resolveVariableLabel: (scope: string, key: string) => string | null;
+  /** Authoring-only preview URL for an image `fileId` (undefined while loading). */
+  resolveImageUrl: (fileId: string) => string | undefined;
   resolveBlockLabel: (kind: string) => string;
   /** Human label for an attendee-table column key (e.g. "name" → "Name"). */
   resolveColumnLabel: (column: string) => string;

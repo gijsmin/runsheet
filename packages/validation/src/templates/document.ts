@@ -245,11 +245,22 @@ const orderButtonSchema = z
 
 const dividerSchema = z.object({ type: z.literal("divider") }).strict();
 
+export const imageWidthModeValues = ["normal", "full"] as const;
+export type ImageWidthMode = (typeof imageWidthModeValues)[number];
+export const imageAlignmentValues = ["left", "center", "right"] as const;
+export type ImageAlignment = (typeof imageAlignmentValues)[number];
+
 const imageSchema = z
   .object({
     type: z.literal("image"),
     attrs: z
-      .object({ fileId: z.uuid(), alt: z.string().max(500).optional() })
+      .object({
+        fileId: z.uuid(),
+        alt: z.string().max(500).optional(),
+        width: z.number().int().min(40).max(2000).optional(),
+        widthMode: z.enum(imageWidthModeValues).optional(),
+        alignment: z.enum(imageAlignmentValues).optional(),
+      })
       .strict(),
   })
   .strict();

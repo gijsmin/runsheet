@@ -22,6 +22,7 @@ import { type Editor, useEditorState } from "@tiptap/react";
 import {
   BoldIcon,
   ItalicIcon,
+  LinkIcon,
   ListIcon,
   ListOrderedIcon,
   MonitorIcon,
@@ -38,7 +39,6 @@ import type { TemplateUploadHandler } from "../core/editor-state";
 import type { BlockPresentation } from "../registries/template-block-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import { InsertMenu } from "./insert-menu";
-import { LinkPopover } from "./link-popover";
 import { VariablePicker } from "./variable-picker";
 
 type ToolbarProps = {
@@ -49,6 +49,8 @@ type ToolbarProps = {
   disabled: boolean;
   device: PreviewDevice;
   onDeviceChange: (device: PreviewDevice) => void;
+  /** Open the link bubble in "create" mode for the current text selection. */
+  onCreateLink: () => void;
 };
 
 const BLOCK_TYPE_VALUES = ["paragraph", "h2", "h3"] as const;
@@ -109,6 +111,7 @@ export const EditorToolbar = ({
   disabled,
   device,
   onDeviceChange,
+  onCreateLink,
 }: ToolbarProps) => {
   const t = useTranslation();
   const [insertOpen, setInsertOpen] = useState(false);
@@ -122,6 +125,7 @@ export const EditorToolbar = ({
       bulletList: instance.isActive("bulletList"),
       orderedList: instance.isActive("orderedList"),
       link: instance.isActive("link"),
+      selectionEmpty: instance.state.selection.empty,
       heading2: instance.isActive("heading", { level: 2 }),
       heading3: instance.isActive("heading", { level: 3 }),
       canUndo: instance.can().undo(),
@@ -219,7 +223,14 @@ export const EditorToolbar = ({
       >
         <ListOrderedIcon className="size-4" />
       </ToolbarButton>
-      <LinkPopover editor={editor} active={state.link} disabled={disabled} />
+      <ToolbarButton
+        label={t("templates.editor.toolbar.link")}
+        active={state.link}
+        disabled={disabled || (!state.link && state.selectionEmpty)}
+        onClick={onCreateLink}
+      >
+        <LinkIcon className="size-4" />
+      </ToolbarButton>
 
       <Separator orientation="vertical" className="mx-1 h-5" />
 

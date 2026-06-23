@@ -36,6 +36,7 @@ import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useFileUpload } from "@/modules/files/api/use-file-upload";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
+import { useTemplateImageUrls } from "../api/use-template-image-urls";
 import {
   type CreateTemplateInput,
   type TemplateRecord,
@@ -181,6 +182,7 @@ const TemplateEditorForm = ({
       ? parseTemplateStyleConfiguration(template.styleConfiguration)
       : DEFAULT_TEMPLATE_STYLE,
   );
+  const resolveImageUrl = useTemplateImageUrls(content);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -358,6 +360,7 @@ const TemplateEditorForm = ({
           styleConfiguration={style}
           readOnly={readOnly}
           uploadHandler={uploadHandler}
+          resolveImageUrl={resolveImageUrl}
           placeholder={t("templates.editor.canvas.placeholder")}
           typeValue={lowerType}
           typeLocked={typeLocked}

@@ -18,6 +18,16 @@ import {
 } from "@/modules/templates/editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 
+/** A self-contained mock image (no network), keyed by the fixture file ids the
+ *  stories use, so the canvas can render real images via `resolveImageUrl`. */
+const MOCK_IMAGE_URL = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280"><rect width="640" height="280" fill="#1E5C7E"/><text x="320" y="150" fill="#ffffff" font-family="sans-serif" font-size="28" text-anchor="middle">Sample image</text></svg>',
+)}`;
+const MOCK_IMAGE_URLS: Record<string, string> = {
+  "11111111-1111-4111-8111-111111111111": MOCK_IMAGE_URL,
+  "22222222-2222-4222-8222-222222222222": MOCK_IMAGE_URL,
+};
+
 /** Deterministic event metadata so the visibility-rule builder is fully
  *  exercisable without a network — items (incl. an `access` credential),
  *  guestlists, and a guestlist custom field. */
@@ -125,6 +135,7 @@ const StatefulEditor = ({
         styleConfiguration={style}
         readOnly={readOnly}
         uploadHandler={async () => undefined}
+        resolveImageUrl={(id) => MOCK_IMAGE_URLS[id]}
         placeholder={t("templates.editor.canvas.placeholder")}
         typeValue={type}
         typeLocked={false}
@@ -291,6 +302,97 @@ const allBlockKindsDocument: TemplateDocument = parseTemplateDocument({
 /** All briefing_page block kinds in one canvas, for per-kind drag QA + review. */
 export const AllBlockKinds: Story = {
   args: { initialContent: allBlockKindsDocument },
+};
+
+/** Image block authoring: a real (mock) image at normal + full width, plus an
+ *  unresolved file id that falls back to the placeholder badge. */
+const imageDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Resized (280px), left-aligned:" }],
+    },
+    {
+      type: "image",
+      attrs: {
+        fileId: "11111111-1111-4111-8111-111111111111",
+        alt: "Crew",
+        widthMode: "normal",
+        alignment: "left",
+        width: 280,
+      },
+    },
+    { type: "paragraph", content: [{ type: "text", text: "Full width:" }] },
+    {
+      type: "image",
+      attrs: {
+        fileId: "11111111-1111-4111-8111-111111111111",
+        alt: "Banner",
+        widthMode: "full",
+      },
+    },
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Unresolved id → placeholder:" }],
+    },
+    {
+      type: "image",
+      attrs: { fileId: "99999999-9999-4999-8999-999999999999", alt: "Missing" },
+    },
+  ],
+});
+
+export const ImageBlock: Story = {
+  args: { initialContent: imageDocument },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector('img[alt="Crew"]')).not.toBeNull(),
+    );
+    // Two ids resolve to the mock image; the unresolved id stays a placeholder.
+    expect(canvasElement.querySelectorAll("img").length).toBe(2);
+  },
+};
+
+/** Inline link bubble bar: clicking into a link mark opens the Floating-UI bar
+ *  to edit the URL, open, or remove it. */
+const linkDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Visit our documentation" }],
+    },
+  ],
+});
+
+export const LinkBubble: Story = {
+  args: { initialContent: linkDocument },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Select the text, open the link bubble from the toolbar, type a bare domain
+    // (normalised to https) and apply — the selection becomes a safe link.
+    await userEvent.tripleClick(
+      await canvas.findByText("Visit our documentation"),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }));
+    const bar = await waitFor(() => {
+      const el = document.body.querySelector('[aria-label="Link options"]');
+      if (!el) throw new Error("link bubble did not open");
+      return el as HTMLElement;
+    });
+    await userEvent.type(
+      within(bar).getByLabelText("Link URL"),
+      "example.com{Enter}",
+    );
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('a[href="https://example.com"]'),
+      ).not.toBeNull(),
+    );
+  },
 };
 
 /** A conditional ("visibility rule") container wrapping ordinary blocks — the

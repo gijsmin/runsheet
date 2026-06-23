@@ -150,8 +150,43 @@ export const BlockConfigPanel = ({
   }
 
   if (kind === "image") {
+    const fullWidth = str(attrs.widthMode) === "full";
     return (
       <div className="flex flex-col gap-3 p-4">
+        <Field label={t("templates.editor.media.widthLabel")}>
+          {enumSelect(
+            "widthMode",
+            [
+              {
+                value: "normal",
+                label: t("templates.editor.media.widthNormal"),
+              },
+              { value: "full", label: t("templates.editor.media.widthFull") },
+            ],
+            "normal",
+            t("templates.editor.media.widthLabel"),
+          )}
+        </Field>
+        {fullWidth ? null : (
+          <Field label={t("templates.editor.media.alignLabel")}>
+            {enumSelect(
+              "alignment",
+              [
+                { value: "left", label: t("templates.editor.media.alignLeft") },
+                {
+                  value: "center",
+                  label: t("templates.editor.media.alignCenter"),
+                },
+                {
+                  value: "right",
+                  label: t("templates.editor.media.alignRight"),
+                },
+              ],
+              "center",
+              t("templates.editor.media.alignLabel"),
+            )}
+          </Field>
+        )}
         <Field label={t("templates.editor.media.altLabel")}>
           <Input
             size="sm"

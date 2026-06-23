@@ -113,7 +113,13 @@ const ImageNode = Node.create({
   atom: true,
   selectable: true,
   addAttributes() {
-    return { fileId: { default: "" }, alt: { default: null } };
+    return {
+      fileId: { default: "" },
+      alt: { default: null },
+      width: { default: null },
+      widthMode: { default: "normal" },
+      alignment: { default: null },
+    };
   },
   parseHTML() {
     return [{ tag: "div[data-block='image']" }];

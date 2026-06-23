@@ -43,6 +43,12 @@ export type TemplateEditorCoreProps = {
   styleConfiguration: TemplateStyleConfiguration;
   readOnly: boolean;
   uploadHandler: TemplateUploadHandler;
+  /**
+   * Resolves a media `fileId` to a short-lived, signed preview URL for authoring
+   * only; returns undefined while loading or when not permitted. The core never
+   * fetches — the templates module supplies this (stories inject a mock).
+   */
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   /** Empty-canvas prompt (copy-as-prop; the core imports no i18n). */
   placeholder?: string | undefined;
   onChange: (document: TemplateDocument) => void;
