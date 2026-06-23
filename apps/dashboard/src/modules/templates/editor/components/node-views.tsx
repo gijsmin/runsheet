@@ -47,7 +47,7 @@ export const VariablePillView = ({ node, selected }: NodeViewProps) => {
       as="span"
       data-variable=""
       className={cn(
-        "mx-0.5 inline-flex select-none items-center gap-0.5 rounded-sm border px-1 align-baseline",
+        "mx-0.5 inline-flex select-none items-center gap-1 rounded-sm border px-1 align-baseline",
         selected && "ring-2 ring-ring/50",
         label ? "border-solid" : "border-dashed text-[color:var(--tpl-muted)]",
       )}
@@ -58,7 +58,7 @@ export const VariablePillView = ({ node, selected }: NodeViewProps) => {
       contentEditable={false}
     >
       <BracesIcon
-        className="size-[0.9em] shrink-0 opacity-70"
+        className="size-[0.9em] shrink-0 text-primary"
         aria-hidden="true"
       />
       {label ?? (`${scope}.${key}` || "Unknown variable")}

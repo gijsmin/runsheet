@@ -1,16 +1,10 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
-import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-control";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@runsheet/ui/components/ui/sheet";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@runsheet/ui/components/ui/tooltip";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { AnimatePresence, motion } from "@runsheet/ui/motion/react";
@@ -21,14 +15,7 @@ import {
   type TemplateType,
 } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
-import {
-  EyeIcon,
-  MonitorIcon,
-  PencilIcon,
-  SlidersHorizontalIcon,
-  SmartphoneIcon,
-  TabletIcon,
-} from "lucide-react";
+import { SlidersHorizontalIcon } from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -43,7 +30,10 @@ import { BlockContextBar } from "../components/block-context-bar";
 import { BlockDragHandle } from "../components/block-drag-handle";
 import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
 import { ConfigureVisibilityRuleDialog } from "../components/configure-visibility-rule-dialog";
-import { EditorToolbar } from "../components/editor-toolbar";
+import {
+  EditorToolbar,
+  type PreviewDevice,
+} from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
 import { summarizeConditions } from "../lib/condition-summary";
@@ -104,12 +94,6 @@ const COLUMN_LABEL_KEY: Record<string, TranslationKey> = {
 const PREVIEW_WIDTH = { mobile: 390, tablet: 768 } as const;
 /** Desktop properties-panel width, animated between open and collapsed. */
 const DESKTOP_PANEL_WIDTH = 384;
-type PreviewDevice = "mobile" | "tablet" | "desktop";
-const DEVICE_ICON = {
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
-  desktop: MonitorIcon,
-} as const;
 
 /**
  * Config-driven editor surface: toolbar + canvas bar + centered document card +
@@ -289,6 +273,8 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             blockRegistry={props.blockRegistry}
             uploadHandler={props.uploadHandler}
             disabled={props.readOnly}
+            device={device}
+            onDeviceChange={setDevice}
           />
 
           {isMobile && contextOpen && !configureOpen && selected ? (
@@ -302,84 +288,29 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             />
           ) : null}
 
-          <div className="flex shrink-0 items-center justify-between gap-2 border-border-1 border-b bg-surface px-3 py-1.5 md:px-4">
-            <SegmentedControl
-              size="sm"
-              ariaLabel={t("templates.editor.canvasBar.edit")}
-              value="edit"
-              onValueChange={() => {}}
-              options={[
-                {
-                  value: "edit",
-                  label: t("templates.editor.canvasBar.edit"),
-                  icon: <PencilIcon className="size-3.5" />,
-                },
-                {
-                  value: "render",
-                  label: t("templates.editor.canvasBar.renderPreview"),
-                  icon: <EyeIcon className="size-3.5" />,
-                  disabled: true,
-                  title: t(
-                    "templates.editor.canvasBar.renderPreviewUnavailable",
-                  ),
-                },
-              ]}
-            />
-            <div className="flex items-center gap-2">
-              {isMobile ? (
-                <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
-                  <SheetTrigger
-                    render={
-                      <Button type="button" size="sm" variant="outline">
-                        <SlidersHorizontalIcon
-                          className="size-4"
-                          data-icon="inline-start"
-                        />
-                        {t("templates.actions.properties")}
-                      </Button>
-                    }
-                  />
-                  <SheetContent
-                    side="bottom"
-                    className="h-[82svh] rounded-t-2xl p-0"
-                  >
-                    {propertiesPanel}
-                  </SheetContent>
-                </Sheet>
-              ) : (
-                <div className="flex items-center gap-0.5 rounded-md border border-border-2 bg-surface-2 p-0.5">
-                  {(["mobile", "tablet", "desktop"] as const).map((d) => {
-                    const Icon = DEVICE_ICON[d];
-                    return (
-                      <Tooltip key={d}>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              type="button"
-                              size="icon-xs"
-                              variant={device === d ? "secondary" : "ghost"}
-                              aria-label={t(
-                                `templates.editor.canvasBar.${d}` as TranslationKey,
-                              )}
-                              aria-pressed={device === d}
-                              onClick={() => setDevice(d)}
-                            >
-                              <Icon className="size-4" />
-                            </Button>
-                          }
-                        />
-                        <TooltipContent>
-                          {t(
-                            `templates.editor.canvasBar.${d}` as TranslationKey,
-                          )}
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
-              )}
+          {isMobile ? (
+            <div className="flex shrink-0 items-center justify-end border-border-1 border-b bg-surface px-3 py-1.5">
+              <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
+                <SheetTrigger
+                  render={
+                    <Button type="button" size="sm" variant="outline">
+                      <SlidersHorizontalIcon
+                        className="size-4"
+                        data-icon="inline-start"
+                      />
+                      {t("templates.actions.properties")}
+                    </Button>
+                  }
+                />
+                <SheetContent
+                  side="bottom"
+                  className="h-[82svh] rounded-t-2xl p-0"
+                >
+                  {propertiesPanel}
+                </SheetContent>
+              </Sheet>
             </div>
-          </div>
+          ) : null}
 
           <div
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-24 md:px-8"

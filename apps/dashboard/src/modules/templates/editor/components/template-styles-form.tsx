@@ -1,4 +1,5 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { Separator } from "@runsheet/ui/components/ui/separator";
 import type {
   TemplateStyleConfiguration,
   TemplateType,
@@ -80,7 +81,7 @@ const FIELD_PALETTE: Record<ColorField, readonly string[]> = {
 };
 
 const SectionLabel = ({ children }: { children: string }) => (
-  <p className="font-medium text-text-3 text-xxs uppercase tracking-wide">
+  <p className="font-medium text-text-3 text-[12px] uppercase tracking-wide">
     {children}
   </p>
 );
@@ -120,7 +121,7 @@ export const TemplateStylesForm = ({
   );
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 sm:gap-5 p-4">
       <TemplateTypeSection
         value={typeValue}
         onChange={onTypeChange}
@@ -128,12 +129,16 @@ export const TemplateStylesForm = ({
         disabled={disabled}
       />
 
-      <section className="flex flex-col gap-2.5">
+      <Separator orientation="horizontal" className="mx-[-16px]" />
+
+      <section className="flex flex-col gap-4">
         <SectionLabel>{t("templates.properties.surfaces")}</SectionLabel>
         {SURFACE_FIELDS.map((field) => colorRow(field))}
       </section>
 
-      <section className="flex flex-col gap-2.5">
+      <Separator orientation="horizontal" className="mx-[-16px]" />
+
+      <section className="flex flex-col gap-4">
         <SectionLabel>{t("templates.properties.colors")}</SectionLabel>
         {COLOR_FIELDS.map((field) => colorRow(field))}
       </section>

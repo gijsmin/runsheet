@@ -93,10 +93,7 @@ export const templates = {
     canvas: {
       placeholder: "Start writing…",
     },
-    canvasBar: {
-      edit: "Edit template",
-      renderPreview: "Render preview",
-      renderPreviewUnavailable: "Not available yet",
+    devicePreview: {
       mobile: "Mobile preview width",
       tablet: "Tablet preview width",
       desktop: "Desktop preview width",

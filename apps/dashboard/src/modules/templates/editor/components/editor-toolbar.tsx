@@ -1,4 +1,4 @@
-import { useTranslation } from "@runsheet/i18n";
+import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   Popover,
@@ -24,8 +24,11 @@ import {
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
+  MonitorIcon,
   RedoIcon,
+  SmartphoneIcon,
   SparklesIcon,
+  TabletIcon,
   UnderlineIcon,
   UndoIcon,
   VariableIcon,
@@ -44,10 +47,26 @@ type ToolbarProps = {
   blockRegistry: BlockPresentation[];
   uploadHandler: TemplateUploadHandler;
   disabled: boolean;
+  device: PreviewDevice;
+  onDeviceChange: (device: PreviewDevice) => void;
 };
 
 const BLOCK_TYPE_VALUES = ["paragraph", "h2", "h3"] as const;
 type BlockTypeValue = (typeof BLOCK_TYPE_VALUES)[number];
+
+export type PreviewDevice = "mobile" | "tablet" | "desktop";
+
+const DEVICE_ICON: Record<PreviewDevice, typeof MonitorIcon> = {
+  mobile: SmartphoneIcon,
+  tablet: TabletIcon,
+  desktop: MonitorIcon,
+};
+
+const DEVICE_LABEL_KEY: Record<PreviewDevice, TranslationKey> = {
+  mobile: "templates.editor.devicePreview.mobile",
+  tablet: "templates.editor.devicePreview.tablet",
+  desktop: "templates.editor.devicePreview.desktop",
+};
 
 const ToolbarButton = ({
   label,
@@ -88,6 +107,8 @@ export const EditorToolbar = ({
   blockRegistry,
   uploadHandler,
   disabled,
+  device,
+  onDeviceChange,
 }: ToolbarProps) => {
   const t = useTranslation();
   const [insertOpen, setInsertOpen] = useState(false);
@@ -268,6 +289,34 @@ export const EditorToolbar = ({
         >
           <RedoIcon className="size-4" />
         </ToolbarButton>
+        <Separator
+          orientation="vertical"
+          className="mx-1 hidden h-8 md:block"
+        />
+        <div className="hidden items-center gap-0.5 rounded-md border border-border-2 bg-surface-2 p-0.5 md:flex">
+          {(["mobile", "tablet", "desktop"] as const).map((d) => {
+            const Icon = DEVICE_ICON[d];
+            return (
+              <Tooltip key={d}>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant={device === d ? "secondary" : "ghost"}
+                      aria-label={t(DEVICE_LABEL_KEY[d])}
+                      aria-pressed={device === d}
+                      onClick={() => onDeviceChange(d)}
+                    >
+                      <Icon className="size-4" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>{t(DEVICE_LABEL_KEY[d])}</TooltipContent>
+              </Tooltip>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
