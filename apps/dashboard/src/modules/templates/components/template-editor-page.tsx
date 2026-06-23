@@ -45,6 +45,7 @@ import {
 import { TemplateEditorHeader } from "../editor/components/template-editor-header";
 import type { TemplateUploadHandler } from "../editor/core/editor-state";
 import { TemplateEditor } from "../editor/core/template-editor";
+import { toConditionCustomFields } from "../editor/lib/condition-catalog-data";
 import { buildInsertMenuBlocks } from "../editor/registries/template-block-registry";
 import {
   buildConditionCatalog,
@@ -199,9 +200,8 @@ const TemplateEditorForm = ({
   );
 
   // Event metadata for the visibility-rule builder (items, categories,
-  // guestlists). Read-only viewers still need it to label existing rules.
-  // Custom-field conditions are a follow-up (they need `customFields` added to
-  // the items query); the builder already supports them when present.
+  // guestlists, and the guestlists' active custom fields). Read-only viewers
+  // still need it to label existing rules.
   const [{ data: itemsData }] = useEventItemsQuery({
     workspaceSlug,
     eventSlug,
@@ -220,7 +220,7 @@ const TemplateEditorForm = ({
         id: list.id,
         name: list.name,
       })),
-      customFields: [],
+      customFields: toConditionCustomFields(itemsData?.guestlists ?? []),
     };
   }, [itemsData]);
   const conditionCatalog = useMemo(

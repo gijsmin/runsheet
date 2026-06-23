@@ -198,7 +198,7 @@ export const ConfigureVisibilityRuleDialog = ({
     Title: typeof DialogTitle,
     Description: typeof DialogDescription,
   ): ReactNode => (
-    <div className="flex items-start gap-2.5 border-border-1 border-b px-4 py-3">
+    <div className="flex items-start gap-2.5 border-border-1 border-b p-4">
       <span
         className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-soft-fg"
         aria-hidden="true"
@@ -206,10 +206,17 @@ export const ConfigureVisibilityRuleDialog = ({
         <EyeIcon className="size-3.5" />
       </span>
       <div className="min-w-0 flex-1">
-        <Title className="font-semibold text-[15px] text-text-1 leading-tight">
-          {t("templates.conditions.dialogTitle")}
+        <Title className="font-semibold text-text-1 text-base leading-tight md:text-[15px]">
+          {isMobile
+            ? t("templates.blocks.conditional_content")
+            : t("templates.conditions.dialogTitle")}
         </Title>
-        <Description className="text-text-3 text-xs leading-snug">
+        <Description
+          className={cn(
+            "text-text-3 text-xs leading-snug",
+            isMobile && "sr-only",
+          )}
+        >
           {t("templates.conditions.surfaceDescription")}
         </Description>
       </div>
@@ -245,6 +252,23 @@ export const ConfigureVisibilityRuleDialog = ({
     </Button>
   );
 
+  const segmentedControl = (
+    <SegmentedControl
+      size="sm"
+      className={cn(
+        "bg-status-gray-soft",
+        isMobile && "flex w-full [&>button]:flex-1",
+      )}
+      ariaLabel={t("templates.conditions.logicAria")}
+      value={logic}
+      onValueChange={changeLogic}
+      options={[
+        { value: "all", label: t("templates.conditions.matchAll") },
+        { value: "any", label: t("templates.conditions.matchAny") },
+      ]}
+    />
+  );
+
   const body: ReactNode = (
     <div className="flex flex-col">
       <div className="mx-4 mt-4 flex items-start gap-2 rounded-md border border-border-1 bg-status-gray-soft px-2.5 py-2">
@@ -257,25 +281,29 @@ export const ConfigureVisibilityRuleDialog = ({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4">
-        <span className="font-medium text-text-2 text-xs">
-          {t("templates.conditions.logicLabel")}
-        </span>
-        <SegmentedControl
-          size="sm"
-          className="bg-status-gray-soft"
-          ariaLabel={t("templates.conditions.logicAria")}
-          value={logic}
-          onValueChange={changeLogic}
-          options={[
-            { value: "all", label: t("templates.conditions.matchAll") },
-            { value: "any", label: t("templates.conditions.matchAny") },
-          ]}
-        />
-        <span className="ml-auto text-text-3 text-xs">
-          {countLabel(rows.length)}
-        </span>
-      </div>
+      {isMobile ? (
+        <div className="px-4 pt-4">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-text-2 text-xs">
+              {t("templates.conditions.logicLabel")}
+            </span>
+            <span className="text-text-3 text-xs">
+              {countLabel(rows.length)}
+            </span>
+          </div>
+          <div className="mt-2">{segmentedControl}</div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4">
+          <span className="font-medium text-text-2 text-xs">
+            {t("templates.conditions.logicLabel")}
+          </span>
+          {segmentedControl}
+          <span className="ml-auto text-text-3 text-xs">
+            {countLabel(rows.length)}
+          </span>
+        </div>
+      )}
 
       <div className="px-4 pt-3">
         {rows.length === 0 ? (
@@ -312,6 +340,7 @@ export const ConfigureVisibilityRuleDialog = ({
                   row={row}
                   catalog={catalog}
                   disabled={disabled}
+                  stacked={isMobile}
                   onChange={(next) => updateRow(row.key, next)}
                   onRemove={() => removeRow(row.key)}
                 />
@@ -359,26 +388,28 @@ export const ConfigureVisibilityRuleDialog = ({
 
   const footerNode: ReactNode = (
     <div className="flex items-center gap-2 border-border-1 border-t px-4 py-3">
-      <span
-        className={cn(
-          "mr-auto flex items-center gap-1.5 text-xs",
-          footer.tone === "warning" ? "text-status-yellow-fg" : "text-text-3",
-        )}
-      >
+      {isMobile ? null : (
         <span
           className={cn(
-            "size-1.5 rounded-full",
-            footer.tone === "warning" ? "bg-status-yellow-fg" : "bg-text-4",
+            "mr-auto flex items-center gap-1.5 text-xs",
+            footer.tone === "warning" ? "text-status-yellow-fg" : "text-text-3",
           )}
-          aria-hidden="true"
-        />
-        {footer.text}
-      </span>
+        >
+          <span
+            className={cn(
+              "size-1.5 rounded-full",
+              footer.tone === "warning" ? "bg-status-yellow-fg" : "bg-text-4",
+            )}
+            aria-hidden="true"
+          />
+          {footer.text}
+        </span>
+      )}
       <Button
         type="button"
         size="sm"
-        variant="ghost"
-        className="h-7 px-3 text-xs"
+        variant={isMobile ? "outline" : "ghost"}
+        className={cn(isMobile ? "h-10 flex-1" : "h-7 px-3 text-xs")}
         onClick={() => onOpenChange(false)}
       >
         {t("templates.actions.cancel")}
@@ -386,7 +417,7 @@ export const ConfigureVisibilityRuleDialog = ({
       <Button
         type="button"
         size="sm"
-        className="h-7 px-3 text-xs"
+        className={cn(isMobile ? "h-10 flex-1" : "h-7 px-3 text-xs")}
         disabled={incomplete}
         onClick={() => onOpenChange(false)}
       >
@@ -404,7 +435,7 @@ export const ConfigureVisibilityRuleDialog = ({
           side="bottom"
           showCloseButton={false}
           finalFocus={returnFocus}
-          className="flex h-[85svh] flex-col gap-0 rounded-t-2xl p-0"
+          className="flex max-h-[85svh] flex-col gap-0 overflow-hidden rounded-t-2xl p-0"
         >
           {renderHeader(SheetTitle, SheetDescription)}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

@@ -1,3 +1,4 @@
+import { CustomFieldFieldsFragment } from "@/graphql/fragments/custom-field";
 import { EventDateFieldsFragment } from "@/graphql/fragments/event-date";
 import { ItemFieldsFragment } from "@/graphql/fragments/item";
 import { graphql } from "@/lib/graphql";
@@ -34,8 +35,11 @@ export const EventItemsQuery = graphql(
         color
         status
         sortOrder
+        customFields {
+          ...CustomFieldFields
+        }
       }
     }
   `,
-  [EventDateFieldsFragment, ItemFieldsFragment],
+  [EventDateFieldsFragment, ItemFieldsFragment, CustomFieldFieldsFragment],
 );

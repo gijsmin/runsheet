@@ -26,8 +26,6 @@ import {
 
 /** Separator for the composite `source::field` value of the field picker. */
 const FIELD_SEP = "::";
-/** Shared compact control sizing (overrides the Select/Input default 14px). */
-const CONTROL = "h-8 text-xs";
 
 /** Each condition source gets a distinct, subtle dot colour; amber while the
  *  row still needs a value. Global tokens — the dialog portals outside the
@@ -54,12 +52,15 @@ export const ConditionRow = ({
   disabled,
   onChange,
   onRemove,
+  stacked = false,
 }: {
   row: ConditionDraftRow;
   catalog: ConditionSourceGroup[];
   disabled: boolean;
   onChange: (row: ConditionDraftRow) => void;
   onRemove: () => void;
+  /** Mobile: stack field/operator/value vertically (full-width) instead of one row. */
+  stacked?: boolean;
 }) => {
   const t = useTranslation();
   const field = findConditionField(catalog, row.source, row.field);
@@ -68,6 +69,13 @@ export const ConditionRow = ({
     row.source && row.field ? `${row.source}${FIELD_SEP}${row.field}` : "";
   const incomplete = !isRowComplete(row);
   const valueDot = dotColor(row.source, false);
+
+  // Compact controls on desktop (12px / h-8); touch-friendly defaults on mobile.
+  const triggerSize = stacked ? "default" : "sm";
+  const compactText = stacked ? undefined : "text-xs";
+  // Stacked: operator/value drop to their own full-width line (via flex order +
+  // basis on a wrapping row); inline: operator fixed, value fills.
+  const valueClass = stacked ? "order-4 basis-full" : "min-w-0 flex-1";
 
   const selectField = (composite: string | null) => {
     const [source, fieldId] = (composite ?? "").split(FIELD_SEP);
@@ -109,8 +117,8 @@ export const ConditionRow = ({
       return (
         <Input
           className={cn(
-            "min-w-0 flex-1",
-            CONTROL,
+            valueClass,
+            stacked ? "h-9" : "h-8 text-xs",
             incomplete && "border-status-yellow/50",
           )}
           aria-label={t("templates.conditions.valueAria")}
@@ -126,7 +134,7 @@ export const ConditionRow = ({
 
     if (field && field.valueOptions.length === 0)
       return (
-        <p className="min-w-0 flex-1 text-text-3 text-xs">
+        <p className={cn(valueClass, "text-text-3 text-xs")}>
           {t("templates.conditions.noOptions")}
         </p>
       );
@@ -144,10 +152,10 @@ export const ConditionRow = ({
           }
         >
           <SelectTrigger
-            size="sm"
+            size={triggerSize}
             className={cn(
-              "min-w-0 flex-1",
-              CONTROL,
+              valueClass,
+              compactText,
               ids.length === 0 && "border-status-yellow/50",
             )}
             aria-label={t("templates.conditions.valueAria")}
@@ -200,10 +208,10 @@ export const ConditionRow = ({
         }
       >
         <SelectTrigger
-          size="sm"
+          size={triggerSize}
           className={cn(
-            "min-w-0 flex-1",
-            CONTROL,
+            valueClass,
+            compactText,
             !current && "border-status-yellow/50",
           )}
           aria-label={t("templates.conditions.valueAria")}
@@ -238,17 +246,21 @@ export const ConditionRow = ({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-md border p-1.5",
+        "flex flex-wrap items-center gap-2 rounded-md border",
+        stacked ? "p-2" : "px-1.5 py-1",
         incomplete
           ? "border-status-yellow/50 bg-status-yellow-soft"
-          : "border-border-1 bg-surface-3",
+          : "border-border-1 bg-surface",
       )}
     >
-      {/* Field — fixed compact column so values get the remaining width. */}
+      {/* Field */}
       <Select value={fieldKey} disabled={disabled} onValueChange={selectField}>
         <SelectTrigger
-          size="sm"
-          className={cn("min-w-0 flex-[1.4]", CONTROL)}
+          size={triggerSize}
+          className={cn(
+            stacked ? "order-1 min-w-0 flex-1" : "min-w-0 flex-[1.4]",
+            compactText,
+          )}
           aria-label={t("templates.conditions.fieldAria")}
         >
           <SelectValue>
@@ -284,8 +296,11 @@ export const ConditionRow = ({
         onValueChange={selectOperator}
       >
         <SelectTrigger
-          size="sm"
-          className={cn("w-[130px] shrink-0", CONTROL)}
+          size={triggerSize}
+          className={cn(
+            stacked ? "order-3 basis-full" : "w-[130px] shrink-0",
+            compactText,
+          )}
           aria-label={t("templates.conditions.operatorAria")}
         >
           <SelectValue>{() => operator?.label ?? choose}</SelectValue>
@@ -306,7 +321,10 @@ export const ConditionRow = ({
         type="button"
         size="icon-sm"
         variant="ghost"
-        className="size-8 shrink-0 text-text-3"
+        className={cn(
+          "shrink-0 text-text-3",
+          stacked ? "order-2 size-9" : "size-8",
+        )}
         disabled={disabled}
         aria-label={t("templates.conditions.removeCondition")}
         onClick={onRemove}
