@@ -126,6 +126,9 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
   // mutually exclusive in the render (the surface supersedes the popover/bar).
   const [contextOpen, setContextOpen] = useState(false);
   const [configureOpen, setConfigureOpen] = useState(false);
+  // True while a block is being drag-reordered, so the selection popover stays
+  // suppressed (the drag handle selects the dragged node mid-drag).
+  const [isDragging, setIsDragging] = useState(false);
   const lastConfigurablePosRef = useRef<number | null>(null);
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [internalPanelOpen, setInternalPanelOpen] = useState(true);
@@ -407,10 +410,19 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
                   editor={editor}
                   className={CANVAS_CONTENT_CLASS}
                 />
-                {/* TEMPORARY — Phase 1 drag-handle spike. Desktop-only; self-
-                    portals and positions in the card's left gutter via
-                    floating-ui. Replaced by the production handle in Phase 2. */}
-                {isMobile ? null : <BlockDragHandle editor={editor} />}
+                {/* Desktop block-reorder handle in the card's left gutter. Not
+                    rendered while a config Dialog/Sheet is open (its "lock") so
+                    it can't be grabbed behind the modal. */}
+                {isMobile || configureOpen ? null : (
+                  <BlockDragHandle
+                    editor={editor}
+                    onDragStart={() => {
+                      setIsDragging(true);
+                      setContextOpen(false);
+                    }}
+                    onDragEnd={() => setIsDragging(false)}
+                  />
+                )}
               </div>
             </motion.div>
           </div>
@@ -442,7 +454,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         <BlockFloatingToolbar
           editor={editor}
           selected={selected}
-          open={contextOpen && !configureOpen}
+          open={contextOpen && !configureOpen && !isDragging}
           anchor={blockAnchor}
           variableCatalog={props.variableCatalog}
           onDismiss={dismissContext}

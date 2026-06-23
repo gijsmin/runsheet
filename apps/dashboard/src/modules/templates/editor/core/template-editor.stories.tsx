@@ -161,10 +161,9 @@ export const SelectedSimpleBlock: Story = {
   },
 };
 
-// TEMPORARY — Slice 1 / Phase 1 drag-handle spike fixture/story. Exercises every
-// briefing_page block kind so the gutter handle can be drag-tested per kind.
-// REMOVE before Phase 2 (the production drag stories live with the handle).
-const dragSpikeAllBlocks: TemplateDocument = parseTemplateDocument({
+// Exercises every briefing_page block kind in one canvas — a reference surface
+// for manually drag-reordering each kind and for visual review.
+const allBlockKindsDocument: TemplateDocument = parseTemplateDocument({
   type: "doc",
   version: emptyTemplateDocument().version,
   content: [
@@ -220,7 +219,14 @@ const dragSpikeAllBlocks: TemplateDocument = parseTemplateDocument({
   ],
 });
 
-/** TEMPORARY spike: all briefing_page block kinds, for per-kind drag testing. */
-export const DragSpikeAllBlocks: Story = {
-  args: { initialContent: dragSpikeAllBlocks },
+/** All briefing_page block kinds in one canvas, for per-kind drag QA + review. */
+export const AllBlockKinds: Story = {
+  args: { initialContent: allBlockKindsDocument },
 };
+
+// The drag handle's hover-reveal, drag-reorder, drop-position line, and "hidden
+// while a config surface is open" behaviors are verified via live Playwright +
+// manual QA — the Tiptap handle only enters the DOM on real pointer movement,
+// which the component-test runner's synthetic events don't reproduce.
+// `AllBlockKinds` is the deterministic smoke test that the editor renders every
+// kind with the handle wired and unbroken.
