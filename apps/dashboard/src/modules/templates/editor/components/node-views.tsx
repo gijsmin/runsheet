@@ -6,6 +6,7 @@ import {
   NodeViewWrapper,
 } from "@tiptap/react";
 import {
+  BracesIcon,
   EyeIcon,
   FileDownIcon,
   ImageIcon,
@@ -29,10 +30,12 @@ const str = (value: unknown): string =>
  */
 
 /**
- * Inline variable token. A neutral light-grey pill that inherits the surrounding
- * text metrics (size / weight / line-height) and colour, so it stays compact and
- * baseline-aligned inside paragraphs, headings, bold runs, and callouts — it never
- * uses the template accent. Unresolved tokens read muted with a dashed outline.
+ * Inline variable token. A neutral light-grey pill with a subtle border and a
+ * leading `{ }` glyph so it clearly reads as a variable, while still inheriting
+ * the surrounding text metrics (size / weight / line-height / colour) — the icon
+ * is sized in `em` so it scales with the text. It stays compact and baseline-
+ * aligned in paragraphs, headings, bold runs, and callouts and never uses the
+ * template accent. Unresolved tokens read muted with a dashed border.
  */
 export const VariablePillView = ({ node, selected }: NodeViewProps) => {
   const { resolveVariableLabel } = useTemplatesEditorContext();
@@ -44,14 +47,20 @@ export const VariablePillView = ({ node, selected }: NodeViewProps) => {
       as="span"
       data-variable=""
       className={cn(
-        "mx-0.5 inline select-none rounded-sm px-1 align-baseline",
+        "mx-0.5 inline-flex select-none items-center gap-0.5 rounded-sm border px-1 align-baseline",
         selected && "ring-2 ring-ring/50",
-        !label &&
-          "text-[color:var(--tpl-muted)] outline-dashed outline-1 outline-[color:var(--tpl-token-border)]",
+        label ? "border-solid" : "border-dashed text-[color:var(--tpl-muted)]",
       )}
-      style={{ backgroundColor: "var(--tpl-token-bg)" }}
+      style={{
+        backgroundColor: "var(--tpl-token-bg)",
+        borderColor: "var(--tpl-token-border)",
+      }}
       contentEditable={false}
     >
+      <BracesIcon
+        className="size-[0.9em] shrink-0 opacity-70"
+        aria-hidden="true"
+      />
       {label ?? (`${scope}.${key}` || "Unknown variable")}
     </NodeViewWrapper>
   );
@@ -100,15 +109,41 @@ export const ButtonBlockView = ({ node, selected }: NodeViewProps) => {
   );
 };
 
-/** Divider block. */
-export const DividerBlockView = ({ selected }: NodeViewProps) => (
-  <NodeViewWrapper
-    className={cn("my-3", selected && "rounded ring-2 ring-ring/50")}
-    contentEditable={false}
-  >
-    <hr className="border-t" style={{ borderColor: "var(--tpl-border)" }} />
-  </NodeViewWrapper>
-);
+/**
+ * Divider block. The rule itself is 1px tall, so the node-view wraps it in a
+ * taller padded band that forms a reliable click/selection hit area; the selected
+ * state fills that band (neutral grey + ring) rather than a hairline ring so it
+ * reads clearly. Clicking the band — or the block drag handle — selects the node.
+ */
+export const DividerBlockView = ({
+  editor,
+  getPos,
+  selected,
+}: NodeViewProps) => {
+  // The 1px rule and its empty padding don't map back to the node under
+  // ProseMirror's coordinate hit-testing (a click in the padding resolves to an
+  // adjacent text position), so select the node explicitly when the band is
+  // clicked — the padded band then becomes a real, reliable hit area.
+  const select = () => {
+    const pos = getPos();
+    if (typeof pos === "number") {
+      editor.chain().focus().setNodeSelection(pos).run();
+    }
+  };
+  return (
+    <NodeViewWrapper
+      className={cn(
+        "my-2 cursor-pointer rounded py-2",
+        selected && "ring-2 ring-ring/50",
+      )}
+      style={selected ? { backgroundColor: "var(--tpl-token-bg)" } : undefined}
+      contentEditable={false}
+      onClick={select}
+    >
+      <hr className="border-t" style={{ borderColor: "var(--tpl-border)" }} />
+    </NodeViewWrapper>
+  );
+};
 
 type MediaConfig = {
   icon: typeof ImageIcon;

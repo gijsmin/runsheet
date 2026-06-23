@@ -39,7 +39,7 @@ import {
 } from "react";
 import { BlockConfigSurface } from "../components/block-config-surface";
 import { BlockContextBar } from "../components/block-context-bar";
-// TEMPORARY — Phase 1 drag-handle spike (desktop-only; remove/replace in Phase 2).
+// Desktop-only block drag/select handle (mobile uses the bottom context bar).
 import { BlockDragHandle } from "../components/block-drag-handle";
 import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
 import { ConfigureVisibilityRuleDialog } from "../components/configure-visibility-rule-dialog";
@@ -410,9 +410,9 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
                   editor={editor}
                   className={CANVAS_CONTENT_CLASS}
                 />
-                {/* Desktop block-reorder handle in the card's left gutter. Not
-                    rendered while a config Dialog/Sheet is open (its "lock") so
-                    it can't be grabbed behind the modal. */}
+                {/* Desktop block drag/select handle in the card's left gutter.
+                    Not rendered while a config Dialog/Sheet is open (its "lock")
+                    so it can't be grabbed behind the modal. */}
                 {isMobile || configureOpen ? null : (
                   <BlockDragHandle
                     editor={editor}

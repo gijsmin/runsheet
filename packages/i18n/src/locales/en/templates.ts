@@ -24,12 +24,6 @@ export const templates = {
     attendee_email: "Attendee email",
     order_email: "Order email",
   },
-  typesPlural: {
-    briefing_page: "Briefing pages",
-    order_page: "Order pages",
-    attendee_email: "Attendee emails",
-    order_email: "Order emails",
-  },
   actions: {
     newTemplate: "New template",
     keepEditing: "Keep editing",

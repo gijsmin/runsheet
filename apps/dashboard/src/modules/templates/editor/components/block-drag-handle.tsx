@@ -6,6 +6,7 @@ import type {
 } from "@tiptap/extension-drag-handle";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import type { Editor } from "@tiptap/react";
+import { useRef } from "react";
 
 /** The visibility-rule container node — the only nested container whose direct
  *  children get their own gutter handle (so blocks can be dragged out of / and
@@ -64,11 +65,12 @@ type BlockDragHandleProps = {
 };
 
 /**
- * Desktop block-reorder handle: the official `@tiptap/extension-drag-handle-react`
+ * Desktop block drag/select handle: the official `@tiptap/extension-drag-handle-react`
  * positioned in the document-card left gutter, rendering the shared `@runsheet/ui`
- * grip. Visible only while hovering a block; dragging it reorders the block via a
- * ProseMirror transaction (no `setContent`). The drop-position line + valid
- * landing spots come from the editor's Dropcursor/Gapcursor extensions.
+ * grip. Visible only while hovering a block. Clicking it selects that block;
+ * dragging it reorders the block via a ProseMirror transaction (no `setContent`).
+ * The drop-position line + valid landing spots come from the editor's
+ * Dropcursor/Gapcursor extensions.
  *
  * Callers should NOT render this while a block config Dialog/Sheet is open (there
  * is no `locked` prop) and should gate it to desktop.
@@ -79,6 +81,19 @@ export const BlockDragHandle = ({
   onDragEnd,
 }: BlockDragHandleProps) => {
   const t = useTranslation();
+  // Track the block currently under the handle (from `onNodeChange`) so a plain
+  // click can select it. `draggingRef` guards the click so a real drag (which
+  // also ends on the grip) never doubles as a selection.
+  const posRef = useRef<number | null>(null);
+  const draggingRef = useRef(false);
+
+  const selectHoveredBlock = () => {
+    if (draggingRef.current) return;
+    const pos = posRef.current;
+    if (pos === null) return;
+    editor.chain().focus().setNodeSelection(pos).run();
+  };
+
   return (
     <DragHandle
       editor={editor}
@@ -92,14 +107,24 @@ export const BlockDragHandle = ({
       // Scoped nesting: top-level blocks + visibility-rule children get a handle
       // (drag in/out + reorder); every other container still drags as one unit.
       nested={NESTED_DRAG_OPTIONS}
-      onElementDragStart={() => onDragStart?.()}
-      onElementDragEnd={() => onDragEnd?.()}
+      onNodeChange={({ pos }) => {
+        posRef.current = pos;
+      }}
+      onElementDragStart={() => {
+        draggingRef.current = true;
+        onDragStart?.();
+      }}
+      onElementDragEnd={() => {
+        draggingRef.current = false;
+        onDragEnd?.();
+      }}
     >
-      {/* Pointer affordance only — keyboard reorder stays on the block controls
-          (Move up / Move down) until the Phase 3 "More actions" menu lands. */}
+      {/* Pointer affordance: click selects the hovered block, drag reorders it.
+          Keyboard selection/reorder lives on the block controls + context bar. */}
       <GripHandle
         aria-label={t("templates.editor.block.dragHandle")}
         tabIndex={-1}
+        onClick={selectHoveredBlock}
       />
     </DragHandle>
   );

@@ -147,8 +147,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Empty canvas: the document card, canvas-context label, and "Start writing…"
- *  placeholder, with the live-style properties panel. */
+/** Empty canvas: the document card and "Start writing…" placeholder, with the
+ *  live-style properties panel. */
 export const Empty: Story = {};
 
 export const ReadOnly: Story = {
@@ -194,6 +194,39 @@ export const SelectedSimpleBlock: Story = {
     expect(
       document.body.querySelector('[aria-label="Callout options"]'),
     ).not.toBeNull();
+  },
+};
+
+const dividerDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    { type: "paragraph", content: [{ type: "text", text: "Section one." }] },
+    { type: "divider" },
+    { type: "paragraph", content: [{ type: "text", text: "Section two." }] },
+  ],
+});
+
+/** The divider used to be near-impossible to click as a 1px line. Clicking its
+ *  padded hit band now selects the node and fills the selected state (neutral
+ *  band + ring), which the play test asserts via the node-view's ring class. */
+export const DividerSelected: Story = {
+  args: { initialContent: dividerDocument },
+  play: async ({ canvasElement }) => {
+    const rule = await waitFor(() => {
+      const hr = canvasElement.querySelector("hr");
+      if (!hr) throw new Error("divider not rendered");
+      return hr;
+    });
+    const band = rule.closest<HTMLElement>("[data-node-view-wrapper]");
+    if (!band) throw new Error("divider node-view wrapper not found");
+    await userEvent.click(band);
+    await waitFor(() => {
+      const selected = canvasElement
+        .querySelector("hr")
+        ?.closest("[data-node-view-wrapper]");
+      expect(selected?.className).toContain("ring-2");
+    });
   },
 };
 
