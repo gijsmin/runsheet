@@ -11,6 +11,7 @@ import {
   orderSummaryConfigSchema,
   partnerInstructionsConfigSchema,
 } from "./block-configs";
+import { type ConditionalAttrs, conditionalAttrsSchema } from "./conditional";
 
 /**
  * The persisted template content contract. The dashboard editor uses Tiptap as
@@ -147,6 +148,13 @@ export type DynamicBlockNode = {
   type: DynamicBlockKind;
   attrs: Record<string, unknown>;
 };
+/** Container block whose children render only when its rules match at render
+ *  time (rules stored as definitions; never resolved here). */
+export type ConditionalContentNode = {
+  type: "conditional_content";
+  attrs: ConditionalAttrs;
+  content: BlockNode[];
+};
 
 export type BlockNode =
   | ParagraphNode
@@ -160,7 +168,8 @@ export type BlockNode =
   | ImageNode
   | FileDownloadNode
   | MapLinkNode
-  | DynamicBlockNode;
+  | DynamicBlockNode
+  | ConditionalContentNode;
 
 export type TemplateDocument = {
   type: "doc";
@@ -203,6 +212,14 @@ const calloutSchema = z
   .object({
     type: z.literal("callout"),
     attrs: z.object({ tone: z.enum(calloutToneValues) }).strict(),
+    content: lazyBlockArray,
+  })
+  .strict();
+
+const conditionalContentSchema = z
+  .object({
+    type: z.literal("conditional_content"),
+    attrs: conditionalAttrsSchema,
     content: lazyBlockArray,
   })
   .strict();
@@ -304,6 +321,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   orderedListSchema,
   listItemSchema,
   calloutSchema,
+  conditionalContentSchema,
   buttonSchema,
   emailButtonSchema,
   orderButtonSchema,

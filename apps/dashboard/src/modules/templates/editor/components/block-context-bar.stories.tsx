@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Editor } from "@tiptap/react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { BlockContextBar } from "@/modules/templates/editor/components/block-context-bar";
 import type { SelectedBlock } from "@/modules/templates/editor/core/editor-state";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
@@ -62,7 +62,9 @@ export const AttendeeTableSelected: Story = {
   },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("Attendee table")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Move up")).toBeInTheDocument();
+    // Reorder now lives in the "More actions" menu (arrows removed); Delete
+    // stays inline.
+    await expect(canvas.getByLabelText("More actions")).toBeInTheDocument();
     await expect(canvas.getByLabelText("Delete")).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
@@ -72,6 +74,31 @@ export const AttendeeTableSelected: Story = {
       canvas.getByRole("button", { name: "Deselect block" }),
     );
     await expect(args.onDismiss).toHaveBeenCalled();
+  },
+};
+
+/** Reorder lives in the "More actions" menu — the keyboard/AT path now that the
+ *  drag handle is the primary (pointer) reorder affordance. Opening the menu
+ *  reveals Move up / Move down (the move itself is exercised by live/manual QA,
+ *  since it needs a live editor the bar harness stub doesn't provide). */
+export const ReorderActionsMenu: Story = {
+  args: {
+    selected: {
+      kind: "attendee_table",
+      pos: 0,
+      attrs: { columns: ["name", "email"] },
+      selectionType: "node",
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByLabelText("More actions"));
+    const menu = within(document.body);
+    await expect(
+      await menu.findByRole("menuitem", { name: "Move up" }),
+    ).toBeInTheDocument();
+    await expect(
+      menu.getByRole("menuitem", { name: "Move down" }),
+    ).toBeInTheDocument();
   },
 };
 

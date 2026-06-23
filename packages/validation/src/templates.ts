@@ -17,6 +17,7 @@ export {
   type BlockDescriptor,
   type BlockKind,
   type BlockRenderContext,
+  type ContainerBlockKind,
   type FutureBlockKind,
   getBlockDescriptor,
   isBlockAllowedForType,
@@ -24,6 +25,27 @@ export {
   type StaticBlockKind,
   TEMPLATE_BLOCK_REGISTRY,
 } from "./templates/block-registry";
+export {
+  type ConditionFieldEntry,
+  type ConditionOperator,
+  type ConditionOperatorSpec,
+  type ConditionSource,
+  getConditionFieldEntry,
+  getConditionOperatorSpec,
+  listConditionFieldsForType,
+  TEMPLATE_CONDITION_CATALOG,
+} from "./templates/condition-catalog";
+export {
+  CONDITIONAL_RULE_VERSION,
+  type Condition,
+  type ConditionalAttrs,
+  type ConditionLogic,
+  type ConditionValue,
+  type ConditionValueKind,
+  conditionalAttrsSchema,
+  conditionLogicValues,
+  conditionValueKinds,
+} from "./templates/conditional";
 export {
   type TemplateContentError,
   type TemplateContentValidationResult,
@@ -37,6 +59,7 @@ export {
   buttonStyleValues,
   type CalloutNode,
   type CalloutTone,
+  type ConditionalContentNode,
   calloutToneValues,
   type DividerNode,
   type DynamicBlockNode,

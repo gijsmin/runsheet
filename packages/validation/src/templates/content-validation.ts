@@ -1,5 +1,10 @@
 import { isBlockAllowedForType } from "./block-registry";
 import {
+  getConditionFieldEntry,
+  getConditionOperatorSpec,
+} from "./condition-catalog";
+import type { Condition } from "./conditional";
+import {
   type BlockNode,
   type InlineNode,
   type TemplateDocument,
@@ -46,12 +51,45 @@ const validateInline = (
   }
 };
 
+/** Checks a single visibility rule against the type-scoped condition catalog. */
+const validateCondition = (
+  condition: Condition,
+  templateType: TemplateType,
+  path: (string | number)[],
+): void => {
+  const entry = getConditionFieldEntry(
+    condition.source,
+    condition.field,
+    templateType,
+  );
+  if (!entry) {
+    throw new ContentValidationFailure(
+      `Condition source "${condition.source}.${condition.field}" is not allowed in ${templateType} templates`,
+      path,
+    );
+  }
+  const operatorSpec = getConditionOperatorSpec(entry, condition.operator);
+  if (!operatorSpec) {
+    throw new ContentValidationFailure(
+      `Operator "${condition.operator}" is not allowed for "${condition.source}.${condition.field}"`,
+      [...path, "operator"],
+    );
+  }
+  if (!operatorSpec.valueKinds.includes(condition.value.kind)) {
+    throw new ContentValidationFailure(
+      `Operand "${condition.value.kind}" is not valid for operator "${condition.operator}"`,
+      [...path, "value"],
+    );
+  }
+};
+
 const validateBlock = (
   node: BlockNode,
   templateType: TemplateType,
   path: (string | number)[],
   depth: number,
   state: WalkState,
+  insideConditional: boolean,
 ): void => {
   state.nodes += 1;
   if (state.nodes > MAX_NODES) {
@@ -86,6 +124,7 @@ const validateBlock = (
           [...path, "content", index],
           depth + 1,
           state,
+          insideConditional,
         );
       });
       return;
@@ -98,9 +137,43 @@ const validateBlock = (
           [...path, "content", index],
           depth + 1,
           state,
+          insideConditional,
         );
       });
       return;
+    case "conditional_content": {
+      if (insideConditional) {
+        throw new ContentValidationFailure(
+          "Conditional blocks cannot be nested",
+          path,
+        );
+      }
+      if (node.content.length === 0) {
+        throw new ContentValidationFailure(
+          "A conditional block must contain at least one block",
+          [...path, "content"],
+        );
+      }
+      node.attrs.conditions.forEach((condition, index) => {
+        validateCondition(condition, templateType, [
+          ...path,
+          "attrs",
+          "conditions",
+          index,
+        ]);
+      });
+      node.content.forEach((child, index) => {
+        validateBlock(
+          child,
+          templateType,
+          [...path, "content", index],
+          depth + 1,
+          state,
+          true,
+        );
+      });
+      return;
+    }
     case "button":
     case "email_button":
     case "order_button": {
@@ -155,7 +228,7 @@ export const validateTemplateContent = (
   try {
     const state: WalkState = { nodes: 0 };
     parsed.data.content.forEach((node, index) => {
-      validateBlock(node, templateType, ["content", index], 0, state);
+      validateBlock(node, templateType, ["content", index], 0, state, false);
     });
     return { success: true, document: parsed.data };
   } catch (error) {

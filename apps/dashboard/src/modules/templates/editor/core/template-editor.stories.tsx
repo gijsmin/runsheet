@@ -230,3 +230,11 @@ export const AllBlockKinds: Story = {
 // which the component-test runner's synthetic events don't reproduce.
 // `AllBlockKinds` is the deterministic smoke test that the editor renders every
 // kind with the handle wired and unbroken.
+
+// Block reorder moved off the visible arrows into the toolbar's "More actions"
+// menu (transaction-based, no setContent). The menu's structure (Move up / Move
+// down) is asserted deterministically in BlockContextBar's `ReorderActionsMenu`
+// story; selecting a block through the editor and invoking a move is verified via
+// live Playwright + manual QA, because selecting an atom node and the move itself
+// need real pointer events / a live editor the component-test runner doesn't
+// reproduce (the same limitation as the drag handle above).

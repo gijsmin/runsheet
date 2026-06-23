@@ -138,6 +138,7 @@ export const templates = {
       moveUp: "Move up",
       moveDown: "Move down",
       dragHandle: "Drag to reorder block",
+      moreActions: "More actions",
       delete: "Delete",
       duplicate: "Duplicate",
       resolvesAtRenderTime: "Resolves at render time",

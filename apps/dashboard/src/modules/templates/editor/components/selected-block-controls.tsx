@@ -1,12 +1,26 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@runsheet/ui/components/ui/tooltip";
+import { Fragment } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
-import { ArrowDownIcon, ArrowUpIcon, CopyIcon, TrashIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CopyIcon,
+  MoreHorizontalIcon,
+  TrashIcon,
+} from "lucide-react";
 import type { SelectedBlock } from "../core/editor-state";
 
 const topLevelIndexAtPos = (editor: Editor, pos: number): number => {
@@ -68,23 +82,30 @@ export const SelectedBlockControls = ({
 }) => {
   const t = useTranslation();
 
+  // Swap the selected block with its neighbour via a single ProseMirror
+  // transaction (replace the two-node range with the nodes reversed) — no
+  // `setContent`, so the document is not reserialized. Re-select the moved block
+  // at its new position so the contextual popover/bar follows it. Editor state is
+  // read only here (in the handler), never at render, so mock-editor stories that
+  // render the controls without a live `editor.state` stay safe.
   const moveBlock = (direction: -1 | 1) => {
+    const { doc } = editor.state;
     const index = topLevelIndexAtPos(editor, selected.pos);
-    if (index < 0) return;
-    const json = editor.getJSON();
-    const content = [...(json.content ?? [])];
     const target = index + direction;
-    if (target < 0 || target >= content.length) return;
-    const moved = content[index];
-    const swap = content[target];
-    if (!moved || !swap) return;
-    content[index] = swap;
-    content[target] = moved;
-    editor.commands.setContent({ ...json, content });
-    // Re-select the moved block at its new index so the contextual popover/bar
-    // follows it instead of detaching after the document is rebuilt.
-    const newPos = topLevelPosAtIndex(editor, target);
-    if (newPos !== null) editor.commands.setNodeSelection(newPos);
+    if (index < 0 || target < 0 || target >= doc.childCount) return;
+    const firstIndex = Math.min(index, target);
+    const firstPos = topLevelPosAtIndex(editor, firstIndex);
+    if (firstPos === null) return;
+    const first = doc.child(firstIndex);
+    const second = doc.child(firstIndex + 1);
+    const tr = editor.state.tr.replaceWith(
+      firstPos,
+      firstPos + first.nodeSize + second.nodeSize,
+      Fragment.fromArray([second, first]),
+    );
+    const movedPos = direction === -1 ? firstPos : firstPos + second.nodeSize;
+    tr.setSelection(NodeSelection.create(tr.doc, movedPos));
+    editor.view.dispatch(tr.scrollIntoView());
   };
 
   const duplicate = () => {
@@ -115,20 +136,33 @@ export const SelectedBlockControls = ({
 
   return (
     <div className="flex items-center gap-0.5">
-      <IconAction
-        label={t("templates.editor.block.moveUp")}
-        disabled={disabled}
-        onClick={() => moveBlock(-1)}
-      >
-        <ArrowUpIcon className="size-3.5" />
-      </IconAction>
-      <IconAction
-        label={t("templates.editor.block.moveDown")}
-        disabled={disabled}
-        onClick={() => moveBlock(1)}
-      >
-        <ArrowDownIcon className="size-3.5" />
-      </IconAction>
+      {/* Reorder lives in an accessible menu — the keyboard/AT path now that the
+          drag handle (pointer-only) is the primary reorder affordance. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              disabled={disabled}
+              aria-label={t("templates.editor.block.moreActions")}
+            >
+              <MoreHorizontalIcon className="size-3.5" />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem disabled={disabled} onClick={() => moveBlock(-1)}>
+            <ArrowUpIcon />
+            {t("templates.editor.block.moveUp")}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={disabled} onClick={() => moveBlock(1)}>
+            <ArrowDownIcon />
+            {t("templates.editor.block.moveDown")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <IconAction
         label={t("templates.editor.block.duplicate")}
         disabled={disabled}

@@ -2,11 +2,16 @@ import type { DynamicBlockKind } from "./block-configs";
 import type { TemplateType } from "./enums";
 
 /**
- * `static` blocks render directly from stored structure; `dynamic_placeholder`
- * blocks resolve data only at render time (the editor shows a placeholder);
- * `future` blocks are reserved and never insertable/valid in v1.
+ * `static` blocks render directly from stored structure; `container` blocks wrap
+ * other blocks and govern whether they appear (e.g. `conditional_content`);
+ * `dynamic_placeholder` blocks resolve data only at render time (the editor shows
+ * a placeholder); `future` blocks are reserved and never insertable/valid in v1.
  */
-export type BlockCapability = "static" | "dynamic_placeholder" | "future";
+export type BlockCapability =
+  | "static"
+  | "container"
+  | "dynamic_placeholder"
+  | "future";
 
 /** Render context a dynamic block needs when the future renderer resolves it. */
 export type BlockRenderContext = "attendee" | "guestlist" | "order" | "partner";
@@ -26,13 +31,17 @@ export type StaticBlockKind =
   | "email_button"
   | "order_button";
 
-export type FutureBlockKind =
-  | "qr_code"
-  | "payment_summary"
-  | "calendar_invite"
-  | "conditional_content";
+export type FutureBlockKind = "qr_code" | "payment_summary" | "calendar_invite";
 
-export type BlockKind = StaticBlockKind | DynamicBlockKind | FutureBlockKind;
+/** Container blocks wrap other blocks (children render from stored structure;
+ *  the container governs whether they appear). */
+export type ContainerBlockKind = "conditional_content";
+
+export type BlockKind =
+  | StaticBlockKind
+  | DynamicBlockKind
+  | ContainerBlockKind
+  | FutureBlockKind;
 
 export type BlockDescriptor = {
   kind: BlockKind;
@@ -50,6 +59,10 @@ const ALL_TYPES: readonly TemplateType[] = [
 const PAGE_TYPES: readonly TemplateType[] = ["briefing_page", "order_page"];
 const ORDER_TYPES: readonly TemplateType[] = ["order_page", "order_email"];
 const NONE: readonly TemplateType[] = [];
+const BRIEFING_AND_ATTENDEE_EMAIL: readonly TemplateType[] = [
+  "briefing_page",
+  "attendee_email",
+];
 
 /**
  * Single source of truth for which blocks each template type allows. Email
@@ -156,8 +169,9 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
   { kind: "calendar_invite", allowedTemplateTypes: NONE, capability: "future" },
   {
     kind: "conditional_content",
-    allowedTemplateTypes: NONE,
-    capability: "future",
+    allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
+    capability: "container",
+    requiresContext: ["attendee", "guestlist"],
   },
 ];
 

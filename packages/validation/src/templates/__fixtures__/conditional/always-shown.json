@@ -1,0 +1,16 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {
+      "type": "conditional_content",
+      "attrs": { "version": 1, "logic": "all", "conditions": [] },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [{ "type": "text", "text": "Always shown to everyone." }]
+        }
+      ]
+    }
+  ]
+}
