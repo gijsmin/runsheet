@@ -8,6 +8,7 @@ import {
   DividerBlockView,
   FileDownloadBlockView,
   ImageBlockView,
+  LinkBlockView,
   MapLinkBlockView,
 } from "../components/node-views";
 
@@ -176,6 +177,28 @@ const MapLinkNode = Node.create({
   },
 });
 
+const LinkBlockNode = Node.create({
+  name: "link_block",
+  group: "block",
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return { href: { default: "" }, label: { default: null } };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-block='link_block']" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-block": "link_block" }),
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(LinkBlockView);
+  },
+});
+
 /** All static custom block node extensions. */
 export const staticBlockNodes: TiptapNode[] = [
   CalloutNode,
@@ -187,4 +210,5 @@ export const staticBlockNodes: TiptapNode[] = [
   ImageNode,
   FileDownloadNode,
   MapLinkNode,
+  LinkBlockNode,
 ];

@@ -32,6 +32,7 @@ const StatefulSurface = ({ kind, initialAttrs, onOpenChange }: StoryArgs) => {
     <BlockConfigSurface
       editor={editor}
       selected={{ kind, pos: 0, attrs, selectionType: "node" }}
+      templateType="briefing_page"
       open
       onOpenChange={onOpenChange}
       disabled={false}

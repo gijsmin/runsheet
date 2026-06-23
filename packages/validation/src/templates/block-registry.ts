@@ -28,6 +28,7 @@ export type StaticBlockKind =
   | "image"
   | "file_download"
   | "map_link"
+  | "link_block"
   | "email_button"
   | "order_button";
 
@@ -91,6 +92,9 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
   },
   // map_link is page-only (not email-safe).
   { kind: "map_link", allowedTemplateTypes: PAGE_TYPES, capability: "static" },
+  // Standalone arbitrary link (the freeform counterpart to the preset button) —
+  // email-safe, all types.
+  { kind: "link_block", allowedTemplateTypes: ALL_TYPES, capability: "static" },
   // Context-specific buttons.
   {
     kind: "email_button",

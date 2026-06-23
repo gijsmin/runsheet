@@ -79,7 +79,15 @@ export const useTemplateEditor = (
         BulletList,
         OrderedList,
         ListItem,
-        Link.configure({ openOnClick: false, autolink: false }),
+        // Persist only `href`: the default Link mark also stores target/rel/class
+        // attrs, which the strict link-mark schema rejects — that emptied the
+        // whole document on save (dropping image previews). Render-time target/rel
+        // are the future renderer's concern, not the stored mark.
+        Link.extend({
+          addAttributes() {
+            return { href: { default: null } };
+          },
+        }).configure({ openOnClick: false, autolink: false }),
         UndoRedo,
         // Required by the drag-handle plugin's NodeRangeSelection moves.
         NodeRange,

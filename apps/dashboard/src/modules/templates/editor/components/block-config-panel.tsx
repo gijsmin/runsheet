@@ -11,10 +11,12 @@ import {
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
 import { Switch } from "@runsheet/ui/components/ui/switch";
+import type { TemplateType } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import { GripVerticalIcon } from "lucide-react";
 import { useId } from "react";
 import type { SelectedBlock } from "../core/editor-state";
+import { normalizeLinkHref } from "../lib/safe-url";
 
 const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -68,10 +70,12 @@ const Field = ({
 export const BlockConfigPanel = ({
   editor,
   selected,
+  templateType,
   disabled,
 }: {
   editor: Editor;
   selected: SelectedBlock;
+  templateType: TemplateType;
   disabled: boolean;
 }) => {
   const t = useTranslation();
@@ -110,12 +114,11 @@ export const BlockConfigPanel = ({
     </Select>
   );
 
-  const styleOptions = ["primary", "secondary", "link"].map((value) => ({
-    value,
-    label: titleCase(value),
-  }));
-
   if (kind === "button" || kind === "email_button" || kind === "order_button") {
+    const destination =
+      templateType === "order_page" || templateType === "order_email"
+        ? t("templates.editor.blockConfig.buttonDestinationOrder")
+        : t("templates.editor.blockConfig.buttonDestinationBriefing");
     return (
       <div className="flex flex-col gap-3 p-4">
         <Field label={t("templates.editor.blockConfig.label")}>
@@ -127,23 +130,13 @@ export const BlockConfigPanel = ({
             onChange={(event) => update({ label: event.target.value })}
           />
         </Field>
-        <Field label={t("templates.editor.blockConfig.style")}>
-          {enumSelect(
-            "style",
-            styleOptions,
-            "primary",
-            t("templates.editor.blockConfig.style"),
-          )}
-        </Field>
-        <Field label={t("templates.editor.toolbar.link")}>
-          <Input
-            size="sm"
-            aria-label={t("templates.editor.toolbar.link")}
-            value={str(attrs.href)}
-            placeholder={t("templates.editor.toolbar.linkPlaceholder")}
-            disabled={disabled}
-            onChange={(event) => update({ href: event.target.value || null })}
-          />
+        <Field
+          label={t("templates.editor.blockConfig.destination")}
+          help={t("templates.editor.blockConfig.destinationHelp")}
+        >
+          <p className="rounded-md border border-border-1 bg-surface-2 px-2.5 py-2 text-text-2 text-xs">
+            {destination}
+          </p>
         </Field>
       </div>
     );
@@ -200,17 +193,27 @@ export const BlockConfigPanel = ({
     );
   }
 
-  if (kind === "file_download" || kind === "map_link") {
+  if (
+    kind === "file_download" ||
+    kind === "map_link" ||
+    kind === "link_block"
+  ) {
+    const showHref = kind === "map_link" || kind === "link_block";
     return (
       <div className="flex flex-col gap-3 p-4">
-        {kind === "map_link" ? (
+        {showHref ? (
           <Field label={t("templates.editor.toolbar.link")}>
             <Input
               size="sm"
               aria-label={t("templates.editor.toolbar.link")}
+              placeholder={t("templates.editor.toolbar.linkPlaceholder")}
               value={str(attrs.href)}
               disabled={disabled}
               onChange={(event) => update({ href: event.target.value })}
+              onBlur={(event) => {
+                const next = normalizeLinkHref(event.target.value);
+                if (next) update({ href: next });
+              }}
             />
           </Field>
         ) : null}

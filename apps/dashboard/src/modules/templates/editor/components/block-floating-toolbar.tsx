@@ -7,6 +7,7 @@ import {
 } from "@floating-ui/react-dom";
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
+import type { TemplateType } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import { SettingsIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { useEffect } from "react";
@@ -32,6 +33,7 @@ import { VariableSelect } from "./variable-select";
 export const BlockFloatingToolbar = ({
   editor,
   selected,
+  templateType,
   open,
   anchor,
   variableCatalog,
@@ -41,6 +43,7 @@ export const BlockFloatingToolbar = ({
 }: {
   editor: Editor;
   selected: SelectedBlock;
+  templateType: TemplateType;
   open: boolean;
   /** Resolves the anchor element for the current selection (null if gone). */
   anchor: () => Element | null;
@@ -186,6 +189,7 @@ export const BlockFloatingToolbar = ({
         <BlockConfigPanel
           editor={editor}
           selected={selected}
+          templateType={templateType}
           disabled={disabled}
         />
       ) : null}

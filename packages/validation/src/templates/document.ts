@@ -144,6 +144,10 @@ export type MapLinkNode = {
   type: "map_link";
   attrs: { href: string; label?: string | undefined };
 };
+export type LinkBlockNode = {
+  type: "link_block";
+  attrs: { href: string; label?: string | undefined };
+};
 export type DynamicBlockNode = {
   type: DynamicBlockKind;
   attrs: Record<string, unknown>;
@@ -168,6 +172,7 @@ export type BlockNode =
   | ImageNode
   | FileDownloadNode
   | MapLinkNode
+  | LinkBlockNode
   | DynamicBlockNode
   | ConditionalContentNode;
 
@@ -283,6 +288,15 @@ const mapLinkSchema = z
   })
   .strict();
 
+const linkBlockSchema = z
+  .object({
+    type: z.literal("link_block"),
+    attrs: z
+      .object({ href: hrefSchema, label: z.string().max(160).optional() })
+      .strict(),
+  })
+  .strict();
+
 const dynamicBlock = <K extends DynamicBlockKind, A extends z.ZodTypeAny>(
   kind: K,
   attrs: A,
@@ -340,6 +354,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   imageSchema,
   fileDownloadSchema,
   mapLinkSchema,
+  linkBlockSchema,
   attendeeTableSchema,
   credentialSummarySchema,
   assignedItemsSchema,

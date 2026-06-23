@@ -2,6 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import {
   DEFAULT_TEMPLATE_STYLE,
   emptyTemplateDocument,
+  extractTemplateMediaFileIds,
   parseTemplateDocument,
   type TemplateDocument,
   type TemplateStyleConfiguration,
@@ -135,7 +136,11 @@ const StatefulEditor = ({
         styleConfiguration={style}
         readOnly={readOnly}
         uploadHandler={async () => undefined}
-        resolveImageUrl={(id) => MOCK_IMAGE_URLS[id]}
+        resolveImageUrl={(id) =>
+          extractTemplateMediaFileIds(content).includes(id)
+            ? MOCK_IMAGE_URLS[id]
+            : undefined
+        }
         placeholder={t("templates.editor.canvas.placeholder")}
         typeValue={type}
         typeLocked={false}
@@ -392,6 +397,52 @@ export const LinkBubble: Story = {
         canvasElement.querySelector('a[href="https://example.com"]'),
       ).not.toBeNull(),
     );
+  },
+};
+
+/** Regression: creating an inline link must not empty the document (the link mark
+ *  stores only `href`), so a sibling image keeps its resolved preview. */
+const imageWithTextDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "image",
+      attrs: {
+        fileId: "11111111-1111-4111-8111-111111111111",
+        alt: "Banner",
+        widthMode: "full",
+      },
+    },
+    { type: "paragraph", content: [{ type: "text", text: "Link this text" }] },
+  ],
+});
+
+export const LinkKeepsImage: Story = {
+  args: { initialContent: imageWithTextDocument },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(canvasElement.querySelector('img[alt="Banner"]')).not.toBeNull(),
+    );
+    await userEvent.tripleClick(await canvas.findByText("Link this text"));
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }));
+    const bar = await waitFor(() => {
+      const el = document.body.querySelector('[aria-label="Link options"]');
+      if (!el) throw new Error("link bubble did not open");
+      return el as HTMLElement;
+    });
+    await userEvent.type(
+      within(bar).getByLabelText("Link URL"),
+      "example.com{Enter}",
+    );
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('a[href="https://example.com"]'),
+      ).not.toBeNull(),
+    );
+    // The image preview must survive — the link must not empty the document.
+    expect(canvasElement.querySelector('img[alt="Banner"]')).not.toBeNull();
   },
 };
 

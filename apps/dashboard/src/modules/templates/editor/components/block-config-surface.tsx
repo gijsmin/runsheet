@@ -17,6 +17,7 @@ import {
   SheetTitle,
 } from "@runsheet/ui/components/ui/sheet";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
+import type { TemplateType } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import type { ReactNode } from "react";
 import type { SelectedBlock } from "../core/editor-state";
@@ -33,12 +34,14 @@ import { BlockConfigPanel } from "./block-config-panel";
 export const BlockConfigSurface = ({
   editor,
   selected,
+  templateType,
   open,
   onOpenChange,
   disabled,
 }: {
   editor: Editor;
   selected: SelectedBlock;
+  templateType: TemplateType;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   disabled: boolean;
@@ -57,7 +60,12 @@ export const BlockConfigSurface = ({
   const returnFocus = () => editor.view.dom as HTMLElement;
 
   const body: ReactNode = (
-    <BlockConfigPanel editor={editor} selected={selected} disabled={disabled} />
+    <BlockConfigPanel
+      editor={editor}
+      selected={selected}
+      templateType={templateType}
+      disabled={disabled}
+    />
   );
   const doneButton = (
     <Button type="button" size="sm" onClick={() => onOpenChange(false)}>

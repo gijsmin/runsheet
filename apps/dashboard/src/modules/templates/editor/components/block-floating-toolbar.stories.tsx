@@ -44,6 +44,7 @@ const StatefulToolbar = ({ kind, initialAttrs, onConfigure }: StoryArgs) => {
       <BlockFloatingToolbar
         editor={editor}
         selected={{ kind, pos: 0, attrs, selectionType: "node" }}
+        templateType="briefing_page"
         open={open}
         anchor={() => anchorEl}
         variableCatalog={variableCatalog}

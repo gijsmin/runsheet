@@ -168,7 +168,11 @@ export const templates = {
       columns: "Columns",
       emptyState: "Empty state",
       label: "Label",
-      style: "Style",
+      destination: "Destination",
+      destinationHelp:
+        "Set by the template type. Use a link block for other URLs.",
+      buttonDestinationBriefing: "The attendee briefing page",
+      buttonDestinationOrder: "The order page",
       tone: "Tone",
       dataSource: "Data source",
       dataSourceHelp:
@@ -279,6 +283,7 @@ export const templates = {
     image: "Image",
     file_download: "File download",
     map_link: "Map link",
+    link_block: "Link",
     email_button: "Email button",
     order_button: "Order button",
     attendee_table: "Attendee table",

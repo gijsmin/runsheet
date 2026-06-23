@@ -16,6 +16,7 @@ import {
   Heading1Icon,
   IdCardIcon,
   ImageIcon,
+  LinkIcon,
   type LucideIcon,
   MailIcon,
   MapPinIcon,
@@ -54,6 +55,7 @@ const ICON_BY_KIND: Partial<Record<BlockKind, LucideIcon>> = {
   image: ImageIcon,
   file_download: FileDownIcon,
   map_link: MapPinIcon,
+  link_block: LinkIcon,
   email_button: MailIcon,
   order_button: SquareMousePointerIcon,
   attendee_table: TableIcon,
@@ -82,6 +84,7 @@ const SECTION_BY_KIND: Partial<Record<BlockKind, BlockSection>> = {
   image: "media",
   file_download: "media",
   map_link: "media",
+  link_block: "basic",
 };
 
 // Lists/list items are structure created via the toolbar, not the insert menu.

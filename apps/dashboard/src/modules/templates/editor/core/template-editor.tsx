@@ -393,6 +393,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         <BlockFloatingToolbar
           editor={editor}
           selected={selected}
+          templateType={props.templateType}
           open={contextOpen && !configureOpen && !isDragging}
           anchor={blockAnchor}
           variableCatalog={props.variableCatalog}
@@ -419,6 +420,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           <BlockConfigSurface
             editor={editor}
             selected={selected}
+            templateType={props.templateType}
             open={configureOpen}
             onOpenChange={setConfigureOpen}
             disabled={props.readOnly}
