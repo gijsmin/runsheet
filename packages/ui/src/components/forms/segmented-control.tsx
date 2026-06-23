@@ -39,7 +39,7 @@ export const SegmentedControl = <T extends string>({
     role="group"
     aria-label={ariaLabel}
     className={cn(
-      "inline-flex items-center gap-0.5 rounded-md border border-border bg-surface-2 p-0.5",
+      "inline-flex items-center gap-0.5 rounded-md border border-border bg-sidebar p-0.5",
       className,
     )}
   >
@@ -57,7 +57,7 @@ export const SegmentedControl = <T extends string>({
             "inline-flex items-center justify-center gap-1.5 rounded-[5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             size === "md" ? "h-8 px-3 text-sm" : "h-6 px-2.5 text-xs",
             active
-              ? "bg-background text-foreground"
+              ? "bg-background text-foreground shadow"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
