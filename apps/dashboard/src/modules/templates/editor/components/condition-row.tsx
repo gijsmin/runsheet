@@ -1,6 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { Checkbox } from "@runsheet/ui/components/ui/checkbox";
 import { Input } from "@runsheet/ui/components/ui/input";
 import {
   Select,
@@ -14,7 +13,6 @@ import {
 import { cn } from "@runsheet/ui/lib/utils";
 import type { ConditionValue } from "@runsheet/validation";
 import { Trash2Icon } from "lucide-react";
-import { useId } from "react";
 import {
   type ConditionDraftRow,
   emptyValueFor,
@@ -29,14 +27,19 @@ import {
 /** Separator for the composite `source::field` value of the field picker. */
 const FIELD_SEP = "::";
 
-/** A small leading marker — accent for a chosen field/value, amber for a row
- *  that still needs attention. */
-const Dot = ({ tone }: { tone: "accent" | "warning" }) => (
+/** A small leading marker: indigo for the field, orange for the value, amber
+ *  when the row still needs attention. Global tokens (the dialog portals outside
+ *  the canvas `--tpl-*` scope). */
+const Dot = ({ tone }: { tone: "field" | "value" | "warning" }) => (
   <span
     aria-hidden="true"
     className={cn(
       "size-1.5 shrink-0 rounded-full",
-      tone === "warning" ? "bg-status-yellow-fg" : "bg-primary",
+      tone === "warning"
+        ? "bg-status-yellow-fg"
+        : tone === "value"
+          ? "bg-status-orange"
+          : "bg-primary",
     )}
   />
 );
@@ -55,7 +58,6 @@ export const ConditionRow = ({
   onRemove: () => void;
 }) => {
   const t = useTranslation();
-  const fieldId = useId();
   const field = findConditionField(catalog, row.source, row.field);
   const operator = findConditionOperator(field, row.operator);
   const fieldKey =
@@ -88,53 +90,8 @@ export const ConditionRow = ({
   const setValue = (value: ConditionValue) => onChange({ ...row, value });
   const choose = t("templates.conditions.choosePlaceholder");
 
-  // Multi-select operand (assigned-item lists) wraps onto its own line; every
-  // other operand stays inline on the row.
-  const idListInput =
-    operator?.valueKind === "idList" ? (
-      field && field.valueOptions.length === 0 ? (
-        <p className="text-text-3 text-xs">
-          {t("templates.conditions.noOptions")}
-        </p>
-      ) : (
-        <div className="flex max-h-32 w-full flex-col gap-0.5 overflow-y-auto rounded-md border border-border-1 bg-surface p-1">
-          {field?.valueOptions.map((option) => {
-            const ids = row.value?.kind === "idList" ? row.value.ids : [];
-            const checked = ids.includes(option.value);
-            return (
-              <label
-                key={option.value}
-                htmlFor={`${fieldId}-${option.value}`}
-                className="flex items-center gap-2 rounded px-1.5 py-1 text-sm text-text-1 hover:bg-overlay-item-hover"
-              >
-                <Checkbox
-                  id={`${fieldId}-${option.value}`}
-                  checked={checked}
-                  disabled={disabled}
-                  onCheckedChange={() =>
-                    setValue({
-                      kind: "idList",
-                      ids: checked
-                        ? ids.filter((id) => id !== option.value)
-                        : [...ids, option.value],
-                    })
-                  }
-                />
-                <span className="flex-1">{option.label}</span>
-              </label>
-            );
-          })}
-        </div>
-      )
-    ) : null;
-
   const inlineValue = () => {
-    if (
-      !operator ||
-      operator.valueKind === "none" ||
-      operator.valueKind === "idList"
-    )
-      return null;
+    if (!operator || operator.valueKind === "none") return null;
     const { valueKind } = operator;
 
     if (valueKind === "text") {
@@ -154,6 +111,66 @@ export const ConditionRow = ({
             setValue({ kind: "text", text: event.target.value })
           }
         />
+      );
+    }
+
+    // Assigned-item lists (has any of / has all of) → a multi-select dropdown.
+    if (valueKind === "idList") {
+      const ids = row.value?.kind === "idList" ? row.value.ids : [];
+      if (field && field.valueOptions.length === 0)
+        return (
+          <p className="min-w-0 flex-1 text-text-3 text-xs">
+            {t("templates.conditions.noOptions")}
+          </p>
+        );
+      return (
+        <Select
+          multiple
+          value={ids}
+          disabled={disabled}
+          onValueChange={(value) =>
+            setValue({ kind: "idList", ids: Array.isArray(value) ? value : [] })
+          }
+        >
+          <SelectTrigger
+            size="sm"
+            className={cn(
+              "min-w-0 flex-1",
+              ids.length === 0 && "border-status-yellow/50",
+            )}
+            aria-label={t("templates.conditions.valueAria")}
+          >
+            <SelectValue>
+              {(value) => {
+                const selected = Array.isArray(value) ? value : [];
+                if (selected.length === 0)
+                  return (
+                    <span className="text-status-yellow-fg">
+                      {t("templates.conditions.selectValue")}
+                    </span>
+                  );
+                const labels = selected.map(
+                  (id) =>
+                    field?.valueOptions.find((option) => option.value === id)
+                      ?.label ?? id,
+                );
+                return (
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <Dot tone="value" />
+                    <span className="truncate">{labels.join(", ")}</span>
+                  </span>
+                );
+              }}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {field?.valueOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       );
     }
 
@@ -197,7 +214,7 @@ export const ConditionRow = ({
               )?.label;
               return label ? (
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <Dot tone="accent" />
+                  <Dot tone="value" />
                   <span className="truncate">{label}</span>
                 </span>
               ) : (
@@ -222,7 +239,7 @@ export const ConditionRow = ({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5",
+        "flex flex-wrap items-center gap-2 rounded-md border px-2 py-1",
         incomplete
           ? "border-status-yellow/50 bg-status-yellow-soft"
           : "border-border-1 bg-surface",
@@ -238,7 +255,7 @@ export const ConditionRow = ({
           <SelectValue>
             {() => (
               <span className="flex min-w-0 items-center gap-1.5">
-                <Dot tone={incomplete ? "warning" : "accent"} />
+                <Dot tone={incomplete ? "warning" : "field"} />
                 <span className="truncate">{field?.label ?? choose}</span>
               </span>
             )}
@@ -297,8 +314,6 @@ export const ConditionRow = ({
       >
         <Trash2Icon className="size-4" aria-hidden="true" />
       </Button>
-
-      {idListInput}
     </div>
   );
 };

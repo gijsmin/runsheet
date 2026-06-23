@@ -364,7 +364,7 @@ export const ConditionalConfigureDialog: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
     const body = within(document.body);
     await expect(
-      await body.findByText("Configure Visibility rule"),
+      await body.findByText("Configure visibility rule"),
     ).toBeInTheDocument();
     await expect(
       body.getByRole("button", { name: "Add condition" }),
@@ -379,9 +379,11 @@ export const ConditionalIncompleteWarning: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
     const body = within(document.body);
-    await body.findByText("Configure Visibility rule");
+    await body.findByText("Configure visibility rule");
     await userEvent.click(body.getByRole("button", { name: "Add condition" }));
-    await expect(await body.findByText(/apply until/i)).toBeInTheDocument();
+    await expect(
+      await body.findByText("Complete or remove this condition before saving."),
+    ).toBeInTheDocument();
   },
 };
 

@@ -200,7 +200,7 @@ export const ConfigureVisibilityRuleDialog = ({
   ): ReactNode => (
     <div className="flex items-start gap-3 border-border-1 border-b px-5 py-4">
       <span
-        className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-soft-fg"
+        className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-soft-fg"
         aria-hidden="true"
       >
         <EyeIcon className="size-4" />
@@ -209,7 +209,7 @@ export const ConfigureVisibilityRuleDialog = ({
         <Title className="font-semibold text-base text-text-1">
           {t("templates.conditions.dialogTitle")}
         </Title>
-        <Description className="text-sm text-text-3">
+        <Description className="text-text-3 text-xs leading-snug">
           {t("templates.conditions.surfaceDescription")}
         </Description>
       </div>
@@ -328,7 +328,7 @@ export const ConfigureVisibilityRuleDialog = ({
             className="mt-0.5 size-3.5 shrink-0 text-text-3"
             aria-hidden="true"
           />
-          <p className="text-sm text-text-1">
+          <p className="text-text-1 text-xs leading-relaxed">
             {previewSegments.map((segment, index) =>
               segment.emphasis ? (
                 <strong
@@ -411,7 +411,7 @@ export const ConfigureVisibilityRuleDialog = ({
       <DialogContent
         showCloseButton={false}
         finalFocus={returnFocus}
-        className="flex max-h-[88svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
+        className="flex max-h-[88svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]"
       >
         {renderHeader(DialogTitle, DialogDescription)}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
