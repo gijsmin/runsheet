@@ -29,7 +29,7 @@ const StatefulBlockConfig = ({ kind, initialAttrs }: StoryArgs) => {
     <div className="w-80 overflow-hidden rounded-xl border border-border-2 bg-surface">
       <BlockConfigPanel
         editor={editor}
-        selected={{ kind, pos: 0, attrs }}
+        selected={{ kind, pos: 0, attrs, selectionType: "node" }}
         disabled={false}
       />
     </div>
@@ -66,10 +66,6 @@ export const AttendeeTable: Story = {
     await userEvent.click(company);
     await expect(company).toBeChecked();
   },
-};
-
-export const Callout: Story = {
-  args: { kind: "callout", initialAttrs: { tone: "warning" } },
 };
 
 export const Button: Story = {

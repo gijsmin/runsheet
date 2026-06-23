@@ -26,6 +26,7 @@ const deriveSelectedBlock = (editor: Editor): SelectedBlock | null => {
       kind: node.type.name,
       pos: selection.from,
       attrs: { ...node.attrs },
+      selectionType: "node",
     };
   }
   const { $from } = selection;
@@ -35,6 +36,7 @@ const deriveSelectedBlock = (editor: Editor): SelectedBlock | null => {
     kind: node.type.name,
     pos: $from.before(1),
     attrs: { ...node.attrs },
+    selectionType: "text",
   };
 };
 

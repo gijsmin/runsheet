@@ -17,6 +17,15 @@ const topLevelIndexAtPos = (editor: Editor, pos: number): number => {
   return found;
 };
 
+/** Document position of the top-level block at `index` (null if out of range). */
+const topLevelPosAtIndex = (editor: Editor, index: number): number | null => {
+  let found: number | null = null;
+  editor.state.doc.forEach((_node, offset, i) => {
+    if (i === index) found = offset;
+  });
+  return found;
+};
+
 const IconAction = ({
   label,
   disabled,
@@ -72,19 +81,30 @@ export const SelectedBlockControls = ({
     content[index] = swap;
     content[target] = moved;
     editor.commands.setContent({ ...json, content });
+    // Re-select the moved block at its new index so the contextual popover/bar
+    // follows it instead of detaching after the document is rebuilt.
+    const newPos = topLevelPosAtIndex(editor, target);
+    if (newPos !== null) editor.commands.setNodeSelection(newPos);
   };
 
   const duplicate = () => {
     const node = editor.state.doc.nodeAt(selected.pos);
     if (!node) return;
+    // Insert the copy directly after the original and select it, so the
+    // contextual UI moves to the freshly duplicated block.
+    const copyPos = selected.pos + node.nodeSize;
     editor
       .chain()
       .focus()
-      .insertContentAt(selected.pos + node.nodeSize, node.toJSON())
+      .insertContentAt(copyPos, node.toJSON())
+      .setNodeSelection(copyPos)
       .run();
   };
 
   const remove = () => {
+    // Deleting a node selection leaves a text cursor in a neighbouring block, so
+    // the contextual UI closes (isConfigurableSelection is false for plain text)
+    // rather than hopping to the next block.
     editor
       .chain()
       .focus()

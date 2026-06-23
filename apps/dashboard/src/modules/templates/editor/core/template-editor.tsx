@@ -27,9 +27,20 @@ import {
   SmartphoneIcon,
   TabletIcon,
 } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { BlockConfigSurface } from "../components/block-config-surface";
+import { BlockContextBar } from "../components/block-context-bar";
+import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
 import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
+import { isConfigurableSelection } from "../lib/block-classification";
 import {
   getTemplatePaddingClass,
   getTemplateStyleVars,
@@ -107,8 +118,13 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
   const t = useTranslation();
   const isMobile = useIsMobile();
   const [selected, setSelected] = useState<SelectedBlock | null>(null);
-  const [tab, setTab] = useState<"styles" | "block">("styles");
   const [propertiesOpen, setPropertiesOpen] = useState(false);
+  // Contextual block UI: `contextOpen` drives the desktop popover / mobile bar;
+  // `configureOpen` drives the full configuration Dialog/Sheet. They are
+  // mutually exclusive in the render (the surface supersedes the popover/bar).
+  const [contextOpen, setContextOpen] = useState(false);
+  const [configureOpen, setConfigureOpen] = useState(false);
+  const lastConfigurablePosRef = useRef<number | null>(null);
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [internalPanelOpen, setInternalPanelOpen] = useState(true);
   const panelOpen = props.panelOpen ?? internalPanelOpen;
@@ -129,6 +145,58 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
     },
   });
 
+  const selectedPos = selected?.pos ?? null;
+
+  // Open the contextual popover/bar when the selection moves to a *new*
+  // configurable block. For the same block it leaves `contextOpen` untouched, so
+  // a dismiss sticks (e.g. while typing in a callout) until another block is
+  // selected. Non-configurable selections (plain text) close it.
+  useEffect(() => {
+    if (!isConfigurableSelection(selected)) {
+      lastConfigurablePosRef.current = null;
+      setContextOpen(false);
+      return;
+    }
+    const pos = selected?.pos ?? null;
+    if (pos !== lastConfigurablePosRef.current) {
+      lastConfigurablePosRef.current = pos;
+      setContextOpen(true);
+    }
+  }, [selected]);
+
+  /** Resolves the selected block's DOM node so the popover can anchor to it. */
+  const blockAnchor = useMemo(() => {
+    if (!editor || selectedPos === null) return null;
+    return (): Element | null => {
+      const dom = editor.view.nodeDOM(selectedPos);
+      return dom instanceof HTMLElement ? dom : null;
+    };
+  }, [editor, selectedPos]);
+
+  const openConfigure = useCallback(() => setConfigureOpen(true), []);
+  const dismissContext = useCallback(
+    (reason?: string) => {
+      setContextOpen(false);
+      // Escape returns focus to the editor; outside-press leaves focus where the
+      // user clicked (e.g. the styles panel) so we don't yank it back.
+      if (reason === "escape-key") editor?.commands.focus();
+    },
+    [editor],
+  );
+  // Mobile bar close = explicit deselect: collapse to a text cursor just after
+  // the block so the outline clears and the bar hides (effect sees plain text).
+  const deselectBlock = useCallback(() => {
+    setContextOpen(false);
+    if (!editor || selected === null) return;
+    const node = editor.state.doc.nodeAt(selected.pos);
+    const after = selected.pos + (node?.nodeSize ?? 1);
+    editor
+      .chain()
+      .focus()
+      .setTextSelection(Math.min(after, editor.state.doc.content.size))
+      .run();
+  }, [editor, selected]);
+
   const contextValue = useMemo(
     () => ({
       resolveVariableLabel: (scope: string, key: string) =>
@@ -143,13 +211,11 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         attendeeTableSummary: t(
           "templates.editor.blockConfig.attendeeTableSummary",
         ),
-        resolvesAtViewTime: t("templates.editor.block.resolvesAtViewTime"),
+        resolvesAtRenderTime: t("templates.editor.block.resolvesAtRenderTime"),
         guestlistSource: t("templates.scopes.guestlist"),
         sampleData: t("templates.editor.sample.sampleData"),
         previewOnly: t("templates.editor.sample.previewOnly"),
         configure: t("templates.editor.block.configure"),
-        duplicate: t("templates.editor.block.duplicate"),
-        delete: t("templates.editor.block.delete"),
         imagePlaceholder: t("templates.editor.media.imagePlaceholder"),
         fileDownloadPlaceholder: t(
           "templates.editor.media.fileDownloadPlaceholder",
@@ -160,14 +226,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         t("templates.editor.sample.rowsCount", { shown, total }),
       formatMoreRows: (count: number) =>
         t("templates.editor.sample.moreRows", { count }),
-      onConfigureBlock: () => {
-        setTab("block");
-        setPropertiesOpen(true);
-        setPanelOpen(true);
-      },
+      onConfigureBlock: openConfigure,
       readOnly: props.readOnly,
     }),
-    [props.variableCatalog, props.readOnly, t, setPanelOpen],
+    [props.variableCatalog, props.readOnly, t, openConfigure],
   );
 
   if (!editor) return null;
@@ -179,15 +241,11 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
 
   const propertiesPanel = (
     <PropertiesPanel
-      editor={editor}
-      selected={selected}
       style={props.styleConfiguration}
       onStyleChange={props.onStyleChange}
       typeValue={props.typeValue}
       onTypeChange={props.onTypeChange}
       typeLocked={props.typeLocked}
-      tab={tab}
-      onTabChange={setTab}
       onClose={
         isMobile ? () => setPropertiesOpen(false) : () => setPanelOpen(false)
       }
@@ -208,6 +266,17 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             uploadHandler={props.uploadHandler}
             disabled={props.readOnly}
           />
+
+          {isMobile && contextOpen && !configureOpen && selected ? (
+            <BlockContextBar
+              editor={editor}
+              selected={selected}
+              variableCatalog={props.variableCatalog}
+              onConfigure={openConfigure}
+              onDismiss={deselectBlock}
+              disabled={props.readOnly}
+            />
+          ) : null}
 
           <div className="flex shrink-0 items-center justify-between gap-2 border-border-1 border-b bg-surface px-3 py-1.5 md:px-4">
             <SegmentedControl
@@ -363,6 +432,27 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           </AnimatePresence>
         )}
       </div>
+      {!isMobile && selected !== null && blockAnchor !== null ? (
+        <BlockFloatingToolbar
+          editor={editor}
+          selected={selected}
+          open={contextOpen && !configureOpen}
+          anchor={blockAnchor}
+          variableCatalog={props.variableCatalog}
+          onDismiss={dismissContext}
+          onConfigure={openConfigure}
+          disabled={props.readOnly}
+        />
+      ) : null}
+      {selected !== null ? (
+        <BlockConfigSurface
+          editor={editor}
+          selected={selected}
+          open={configureOpen}
+          onOpenChange={setConfigureOpen}
+          disabled={props.readOnly}
+        />
+      ) : null}
     </TemplatesEditorProvider>
   );
 };

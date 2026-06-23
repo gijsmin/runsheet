@@ -13,13 +13,11 @@ export type TemplatesEditorContextValue = {
     requiresRendering: string;
     placeholderOnly: string;
     attendeeTableSummary: string;
-    resolvesAtViewTime: string;
+    resolvesAtRenderTime: string;
     guestlistSource: string;
     sampleData: string;
     previewOnly: string;
     configure: string;
-    duplicate: string;
-    delete: string;
     imagePlaceholder: string;
     fileDownloadPlaceholder: string;
     mapLinkPlaceholder: string;

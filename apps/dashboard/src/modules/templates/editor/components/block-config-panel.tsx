@@ -110,29 +110,10 @@ export const BlockConfigPanel = ({
     </Select>
   );
 
-  const toneOptions = ["info", "success", "warning", "danger"].map((value) => ({
-    value,
-    label: titleCase(value),
-  }));
   const styleOptions = ["primary", "secondary", "link"].map((value) => ({
     value,
     label: titleCase(value),
   }));
-
-  if (kind === "callout") {
-    return (
-      <div className="flex flex-col gap-3 p-4">
-        <Field label={t("templates.editor.blockConfig.tone")}>
-          {enumSelect(
-            "tone",
-            toneOptions,
-            "info",
-            t("templates.editor.blockConfig.tone"),
-          )}
-        </Field>
-      </div>
-    );
-  }
 
   if (kind === "button" || kind === "email_button" || kind === "order_button") {
     return (

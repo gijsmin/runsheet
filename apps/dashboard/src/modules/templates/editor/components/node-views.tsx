@@ -6,13 +6,11 @@ import {
   NodeViewWrapper,
 } from "@tiptap/react";
 import {
-  CopyIcon,
   FileDownIcon,
   ImageIcon,
   MapPinIcon,
   SparklesIcon,
   TableIcon,
-  Trash2Icon,
   UsersIcon,
 } from "lucide-react";
 import { useTemplatesEditorContext } from "../core/editor-context";
@@ -283,37 +281,17 @@ const AttendeeSampleTable = ({ columns }: { columns: string[] }) => {
   );
 };
 
-const BlockToolbarButton = ({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <button
-    type="button"
-    aria-label={label}
-    title={label}
-    onClick={onClick}
-    className="grid size-7 place-items-center rounded-md text-text-3 transition-colors hover:bg-surface-2 hover:text-foreground"
-  >
-    {children}
-  </button>
-);
-
 /**
  * Dynamic placeholder block — never fetches or resolves data. Renders a block
- * header (icon + label + source/resolves badges + inline configure/duplicate/
- * delete) and, for the attendee table, a static sample preview.
+ * header (icon + label + source/render-time badges + a Configure shortcut) and,
+ * for the attendee table, a static sample preview. Move/duplicate/delete live in
+ * the contextual block popover (desktop) / docked bar (mobile), not inline here.
  */
 export const DynamicBlockView = ({
   node,
   selected,
   editor,
   getPos,
-  deleteNode,
 }: NodeViewProps) => {
   const { resolveBlockLabel, badges, readOnly, onConfigureBlock } =
     useTemplatesEditorContext();
@@ -330,16 +308,6 @@ export const DynamicBlockView = ({
     if (typeof pos === "number")
       editor.chain().focus().setNodeSelection(pos).run();
     onConfigureBlock();
-  };
-  const duplicate = () => {
-    const pos = getPos();
-    if (typeof pos === "number") {
-      editor
-        .chain()
-        .focus()
-        .insertContentAt(pos + node.nodeSize, node.toJSON())
-        .run();
-    }
   };
 
   return (
@@ -390,7 +358,7 @@ export const DynamicBlockView = ({
             ) : null}
             <span className="inline-flex items-center gap-1 rounded border border-status-yellow/30 bg-status-yellow-soft px-1.5 py-0.5 font-medium text-status-yellow-fg text-xxs">
               <SparklesIcon className="size-3" aria-hidden="true" />
-              {badges.resolvesAtViewTime}
+              {badges.resolvesAtRenderTime}
             </span>
           </div>
           <p className="mt-1 text-xs" style={{ color: "var(--tpl-muted)" }}>
@@ -400,22 +368,14 @@ export const DynamicBlockView = ({
           </p>
         </div>
         {readOnly ? null : (
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={configure}
-              className="inline-flex items-center gap-1 rounded-md border border-border-2 px-2 py-1 font-medium text-text-2 text-xs transition-colors hover:bg-surface-2 hover:text-foreground"
-            >
-              <SparklesIcon className="size-3.5" aria-hidden="true" />
-              {badges.configure}
-            </button>
-            <BlockToolbarButton label={badges.duplicate} onClick={duplicate}>
-              <CopyIcon className="size-3.5" />
-            </BlockToolbarButton>
-            <BlockToolbarButton label={badges.delete} onClick={deleteNode}>
-              <Trash2Icon className="size-3.5" />
-            </BlockToolbarButton>
-          </div>
+          <button
+            type="button"
+            onClick={configure}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border-2 px-2 py-1 font-medium text-text-2 text-xs transition-colors hover:bg-surface-2 hover:text-foreground"
+          >
+            <SparklesIcon className="size-3.5" aria-hidden="true" />
+            {badges.configure}
+          </button>
         )}
       </div>
       {isAttendeeTable ? <AttendeeSampleTable columns={columns} /> : null}

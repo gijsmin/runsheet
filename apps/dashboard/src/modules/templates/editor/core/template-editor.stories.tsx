@@ -9,6 +9,7 @@ import {
 } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { TemplateEditor } from "@/modules/templates/editor/core/template-editor";
 import { buildInsertMenuBlocks } from "@/modules/templates/editor/registries/template-block-registry";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
@@ -36,6 +37,16 @@ const sampleBriefingDocument: TemplateDocument = parseTemplateDocument({
         { type: "text", text: ", your credential is linked to " },
         { type: "variable", attrs: { scope: "attendee", key: "email" } },
         { type: "text", text: "." },
+      ],
+    },
+    {
+      type: "callout",
+      attrs: { tone: "warning" },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Bring photo ID." }],
+        },
       ],
     },
     {
@@ -113,4 +124,39 @@ export const ReadOnly: Story = {
  *  block-type toolbar control, and the in-canvas dynamic block + sample table. */
 export const WithContent: Story = {
   args: { initialContent: sampleBriefingDocument },
+};
+
+/** A dynamic block's in-canvas "Configure" opens the full configuration surface
+ *  (Dialog/Sheet) — not the right panel, which stays on Template styles. */
+export const ConfigureDynamicBlock: Story = {
+  args: { initialContent: sampleBriefingDocument },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    const body = within(document.body);
+    await expect(
+      await body.findByText("Configure Attendee table"),
+    ).toBeInTheDocument();
+    // The right panel is unaffected — no "Selected block" tab anywhere.
+    expect(canvas.queryByText("Selected block")).toBeNull();
+  },
+};
+
+/** Clicking into a callout opens its contextual popover with inline controls,
+ *  without interrupting editing or touching the right panel. */
+export const SelectedSimpleBlock: Story = {
+  args: { initialContent: sampleBriefingDocument },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("Bring photo ID."));
+    await waitFor(() =>
+      expect(
+        document.body.querySelector('[aria-label="Callout options"]'),
+      ).not.toBeNull(),
+    );
+    // Regression guard: the toolbar must STAY open (the old base-ui popover
+    // dismissed itself on focus-out). Settle a beat and re-check.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(
+      document.body.querySelector('[aria-label="Callout options"]'),
+    ).not.toBeNull();
+  },
 };

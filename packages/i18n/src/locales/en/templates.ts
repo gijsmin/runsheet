@@ -129,12 +129,18 @@ export const templates = {
     },
     block: {
       configure: "Configure",
+      configureTitle: "Configure {block}",
+      done: "Done",
+      close: "Close",
+      deselect: "Deselect block",
+      actions: "Block actions",
+      options: "{block} options",
       moveUp: "Move up",
       moveDown: "Move down",
       delete: "Delete",
       duplicate: "Duplicate",
-      resolvesAtViewTime: "Resolves at view time",
-      placeholderOnly: "Placeholder only — renders when viewed",
+      resolvesAtRenderTime: "Resolves at render time",
+      placeholderOnly: "Placeholder only — renders when rendered",
     },
     media: {
       insertImage: "Insert image",
@@ -146,9 +152,12 @@ export const templates = {
       mapLinkPlaceholder: "Map link",
     },
     blockConfig: {
-      blockHelp: "A live list of attendees, resolved when the page is viewed.",
+      blockHelp:
+        "A live list of attendees, resolved when the page is rendered.",
       attendeeTableSummary:
         "Renders one row per attendee on the guestlist that selects this briefing.",
+      attendeeTableDescription: "Rows resolve when rendered.",
+      dynamicDescription: "Resolves at render time.",
       source: "Source",
       render: "Render",
       columns: "Columns",
@@ -174,20 +183,17 @@ export const templates = {
       emptyShow: "Show a message",
       emptyHelp: "Only attendees on the selected guestlist are shown.",
       resolvesNote:
-        "This block renders attendee data at view time. The editor stores the column choices; rows resolve when an attendee opens the page.",
+        "This block renders attendee data at render time. The editor stores the column choices; rows resolve when rendered.",
     },
     sample: {
       sampleData: "Sample data",
       previewOnly: "Editor preview only",
       rowsCount: "{shown} of {total} rows",
-      moreRows: "+{count} more rows resolve when an attendee opens the page",
+      moreRows: "+{count} more rows resolve when rendered",
     },
   },
   properties: {
     title: "Properties",
-    templateStyles: "Template styles",
-    selectedBlock: "Selected block",
-    selectedBlockNone: "None",
     stylesNote:
       "These styles change only the rendered attendee page — never the editor, sidebar, or panels.",
     noSelection: "Select a block to configure it.",

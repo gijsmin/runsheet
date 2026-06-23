@@ -6,11 +6,18 @@ import type {
 import type { BlockPresentation } from "../registries/template-block-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
-/** A selected top-level block, surfaced to the properties inspector. */
+/** A selected top-level block, surfaced to the contextual block UI. */
 export type SelectedBlock = {
   kind: string;
   pos: number;
   attrs: Record<string, unknown>;
+  /**
+   * How the block became selected: `node` is an explicit ProseMirror
+   * NodeSelection (clicking an atom block); `text` is a cursor/range inside the
+   * block's editable content. The contextual popover only opens for `text` on
+   * blocks that opt in (callout) — never for plain paragraph/heading typing.
+   */
+  selectionType: "node" | "text";
 };
 
 /** Uploads a file and resolves to its `fileId` (or undefined on failure). */
@@ -33,6 +40,6 @@ export type TemplateEditorCoreProps = {
   placeholder?: string | undefined;
   onChange: (document: TemplateDocument) => void;
   onSelectionChange?: ((selection: SelectedBlock | null) => void) | undefined;
-  /** Ask the properties panel to open the selected-block tab (in-canvas "Configure"). */
+  /** Open the full block configuration surface (Dialog on desktop / Sheet on mobile). */
   onConfigureBlock?: (() => void) | undefined;
 };
