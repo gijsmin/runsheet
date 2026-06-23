@@ -1,7 +1,15 @@
+import { ColorSpectrum } from "@runsheet/ui/components/forms/color-spectrum";
 import { Label } from "@runsheet/ui/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@runsheet/ui/components/ui/popover";
+import { isLightColor } from "@runsheet/ui/lib/color";
 import { cn } from "@runsheet/ui/lib/utils";
 import { motion } from "@runsheet/ui/motion/react";
 import { CheckIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 
 export type ColorSwatchRowProps = {
   label: string;
@@ -12,20 +20,10 @@ export type ColorSwatchRowProps = {
   onChange: (hex: string) => void;
 };
 
-/** Perceived luminance test, to pick a contrasting checkmark on the swatch. */
-const isLightColor = (hex: string): boolean => {
-  const value = hex.replace("#", "");
-  if (value.length < 6) return true;
-  const r = Number.parseInt(value.slice(0, 2), 16);
-  const g = Number.parseInt(value.slice(2, 4), 16);
-  const b = Number.parseInt(value.slice(4, 6), 16);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 140;
-};
-
 /**
- * One color field as an inline swatch strip (matches the template-styles design):
- * a label + the hex value, then a row of preset swatches with the active one
- * ringed, plus a native color input as the "custom" affordance.
+ * One colour field as a full-width divided swatch strip: a label + the hex value,
+ * then equal-width preset swatches (active one ringed) plus a "+" custom swatch
+ * that opens a draggable spectrum picker for arbitrary colours / hex entry.
  */
 export const ColorSwatchRow = ({
   label,
@@ -34,6 +32,7 @@ export const ColorSwatchRow = ({
   disabled,
   onChange,
 }: ColorSwatchRowProps) => {
+  const [open, setOpen] = useState(false);
   const current = value.toLowerCase();
   return (
     <div className="flex flex-col gap-1.5">
@@ -43,7 +42,7 @@ export const ColorSwatchRow = ({
           {value}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-stretch gap-1.5">
         {palette.map((color) => {
           const selected = color.toLowerCase() === current;
           return (
@@ -55,7 +54,7 @@ export const ColorSwatchRow = ({
               disabled={disabled}
               onClick={() => onChange(color)}
               className={cn(
-                "grid size-5 place-items-center rounded-md border transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50",
+                "grid h-8 flex-1 place-items-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 selected
                   ? "border-foreground ring-2 ring-foreground/20"
                   : "border-border-2 hover:border-border-3",
@@ -70,7 +69,7 @@ export const ColorSwatchRow = ({
                   transition={{ type: "spring", stiffness: 500, damping: 22 }}
                 >
                   <CheckIcon
-                    className="size-3"
+                    className="size-3.5"
                     strokeWidth={3}
                     style={{
                       color: isLightColor(color) ? "#1F2933" : "#FFFFFF",
@@ -82,28 +81,36 @@ export const ColorSwatchRow = ({
             </button>
           );
         })}
-        <label
-          className={cn(
-            "relative grid size-5 place-items-center rounded-md text-white shadow-sm ring-1 ring-black/10 transition-transform",
-            disabled
-              ? "cursor-not-allowed opacity-50"
-              : "cursor-pointer hover:scale-110",
-          )}
-          style={{
-            background:
-              "conic-gradient(from 180deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)",
-          }}
-        >
-          <PlusIcon className="size-3 drop-shadow" aria-hidden="true" />
-          <input
-            type="color"
-            value={value}
-            disabled={disabled}
-            aria-label={`${label} — custom`}
-            onChange={(event) => onChange(event.target.value.toUpperCase())}
-            className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                aria-label={`${label} — custom`}
+                disabled={disabled}
+                className={cn(
+                  "grid h-8 flex-1 place-items-center rounded-md text-white ring-1 ring-black/10 transition-opacity",
+                  disabled
+                    ? "cursor-not-allowed opacity-50"
+                    : "cursor-pointer hover:opacity-90",
+                )}
+                style={{
+                  background:
+                    "conic-gradient(from 180deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)",
+                }}
+              >
+                <PlusIcon className="size-4 drop-shadow" aria-hidden="true" />
+              </button>
+            }
           />
-        </label>
+          <PopoverContent align="end" className="w-auto p-2">
+            <ColorSpectrum
+              value={value}
+              onChange={onChange}
+              ariaLabel={label}
+            />
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
   );

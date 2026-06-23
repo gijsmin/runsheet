@@ -384,10 +384,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           <div
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-24 md:px-8"
             style={{
-              ...getTemplateStyleVars({
-                ...DEFAULT_TEMPLATE_STYLE,
-                pageBackground: props.styleConfiguration.pageBackground,
-              }),
+              ...getTemplateStyleVars(props.styleConfiguration),
               backgroundColor: "var(--tpl-page-bg)",
             }}
           >

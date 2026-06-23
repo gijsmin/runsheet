@@ -192,7 +192,13 @@ export const templates = {
   properties: {
     title: "Properties",
     noSelection: "Select a block to configure it.",
+    surfaces: "Surfaces",
+    colors: "Colors",
     pageBackground: "Page background",
+    accentColor: "Accent color",
+    textColor: "Text color",
+    mutedTextColor: "Muted text",
+    borderColor: "Border color",
   },
   save: {
     unsaved: "Unsaved changes",
