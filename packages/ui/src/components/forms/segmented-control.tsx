@@ -6,6 +6,8 @@ export interface SegmentedControlOption<T extends string> {
   label: ReactNode;
   /** Optional leading icon element. */
   icon?: ReactNode | undefined;
+  /** Native tooltip — e.g. to explain why a disabled option is unavailable. */
+  title?: string | undefined;
   disabled?: boolean | undefined;
 }
 
@@ -49,6 +51,7 @@ export const SegmentedControl = <T extends string>({
           type="button"
           aria-pressed={active}
           disabled={option.disabled}
+          title={option.title}
           onClick={() => onValueChange(option.value)}
           className={cn(
             "inline-flex items-center justify-center gap-1.5 rounded-[5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",

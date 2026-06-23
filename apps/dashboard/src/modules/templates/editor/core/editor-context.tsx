@@ -12,6 +12,7 @@ export type TemplatesEditorContextValue = {
   badges: {
     requiresRendering: string;
     placeholderOnly: string;
+    attendeeTableSummary: string;
     resolvesAtViewTime: string;
     guestlistSource: string;
     sampleData: string;

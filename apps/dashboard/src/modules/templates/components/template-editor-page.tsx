@@ -28,6 +28,7 @@ import {
   ChevronRightIcon,
   MoreHorizontalIcon,
   RotateCcwIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
@@ -166,6 +167,7 @@ const TemplateEditorForm = ({
   );
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(true);
 
   const lowerType = GQL_TO_TYPE[type] ?? "briefing_page";
   const referenced = template?.referencedByCount ?? 0;
@@ -243,76 +245,60 @@ const TemplateEditorForm = ({
           />
         }
         action={
-          template && canManage ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={t(
-                      template.status === "ARCHIVED"
-                        ? "templates.actions.restore"
-                        : "templates.actions.archive",
-                    )}
-                  />
-                }
-              >
-                <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                {template.status === "ARCHIVED" ? (
-                  <DropdownMenuItem onClick={() => onRestore(template.id)}>
-                    <RotateCcwIcon aria-hidden="true" />
-                    {t("templates.actions.restore")}
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => onArchive(template.id)}
-                  >
-                    <ArchiveIcon aria-hidden="true" />
-                    {t("templates.actions.archive")}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={panelOpen ? "secondary" : "ghost"}
+              aria-pressed={panelOpen}
+              onClick={() => setPanelOpen((open) => !open)}
+              className="hidden md:inline-flex"
+            >
+              <SlidersHorizontalIcon
+                className="size-4"
+                data-icon="inline-start"
+              />
+              {t("templates.actions.properties")}
+            </Button>
+            {template && canManage ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t(
+                        template.status === "ARCHIVED"
+                          ? "templates.actions.restore"
+                          : "templates.actions.archive",
+                      )}
+                    />
+                  }
+                >
+                  <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {template.status === "ARCHIVED" ? (
+                    <DropdownMenuItem onClick={() => onRestore(template.id)}>
+                      <RotateCcwIcon aria-hidden="true" />
+                      {t("templates.actions.restore")}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => onArchive(template.id)}
+                    >
+                      <ArchiveIcon aria-hidden="true" />
+                      {t("templates.actions.archive")}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
         }
       />
-      <TemplateEditorHeader
-        isNew={template === null}
-        readOnly={readOnly}
-        name={name}
-        description={description}
-        type={lowerType}
-        status={
-          template
-            ? template.status === "ARCHIVED"
-              ? "archived"
-              : "active"
-            : null
-        }
-        referencedCount={referenced}
-        typeLocked={typeLocked}
-        onNameChange={(next) => {
-          setName(next);
-          markDirty();
-        }}
-        onDescriptionChange={(next) => {
-          setDescription(next);
-          markDirty();
-        }}
-      />
-      {error ? (
-        <div className="border-border-1 border-b bg-surface px-4 py-2 md:px-6">
-          <AlertMessage tone="error" size="sm">
-            {error}
-          </AlertMessage>
-        </div>
-      ) : null}
-
       <div className="min-h-0 flex-1">
         <TemplateEditor
           templateType={lowerType}
@@ -337,17 +323,55 @@ const TemplateEditorForm = ({
             setStyle(next);
             markDirty();
           }}
+          panelOpen={panelOpen}
+          onPanelOpenChange={setPanelOpen}
+          header={
+            <TemplateEditorHeader
+              isNew={template === null}
+              readOnly={readOnly}
+              name={name}
+              description={description}
+              type={lowerType}
+              status={
+                template
+                  ? template.status === "ARCHIVED"
+                    ? "archived"
+                    : "active"
+                  : null
+              }
+              referencedCount={referenced}
+              typeLocked={typeLocked}
+              onNameChange={(next) => {
+                setName(next);
+                markDirty();
+              }}
+              onDescriptionChange={(next) => {
+                setDescription(next);
+                markDirty();
+              }}
+            />
+          }
+          banner={
+            error ? (
+              <div className="border-border-1 border-b bg-surface px-4 py-2 md:px-6">
+                <AlertMessage tone="error" size="sm">
+                  {error}
+                </AlertMessage>
+              </div>
+            ) : null
+          }
+          footer={
+            canManage ? (
+              <TemplateSaveBar
+                state={saveState}
+                canSave={name.trim().length > 0}
+                onCancel={onCancel}
+                onSave={() => void save()}
+              />
+            ) : null
+          }
         />
       </div>
-
-      {canManage ? (
-        <TemplateSaveBar
-          state={saveState}
-          canSave={name.trim().length > 0}
-          onCancel={onCancel}
-          onSave={() => void save()}
-        />
-      ) : null}
     </div>
   );
 };

@@ -158,12 +158,17 @@ export const PropertiesPanel = ({
         onValueChange={(next) => onTabChange(next as "styles" | "block")}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList variant="pill" className="m-3 shrink-0">
+        <TabsList variant="line" className="mx-4 mt-1 shrink-0">
           <TabsTrigger value="styles">
             {t("templates.properties.templateStyles")}
           </TabsTrigger>
-          <TabsTrigger value="block">
+          <TabsTrigger value="block" className="gap-1">
             {t("templates.properties.selectedBlock")}
+            <span className="text-text-4">
+              {selected
+                ? t(`templates.blocks.${selected.kind}` as TranslationKey)
+                : t("templates.properties.selectedBlockNone")}
+            </span>
           </TabsTrigger>
         </TabsList>
         <TabsContent

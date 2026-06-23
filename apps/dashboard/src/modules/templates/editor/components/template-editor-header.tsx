@@ -46,7 +46,7 @@ export const TemplateEditorHeader = ({
     >
       <div className="flex items-start gap-3">
         <span
-          className="grid size-9 shrink-0 place-items-center rounded-lg border border-border-2 bg-surface-2 text-text-3"
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-soft-fg"
           aria-hidden="true"
         >
           <FileTextIcon className="size-5" />

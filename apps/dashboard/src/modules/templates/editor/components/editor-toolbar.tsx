@@ -133,7 +133,15 @@ export const EditorToolbar = ({
           className="w-36"
           aria-label={t("templates.editor.toolbar.paragraph")}
         >
-          <SelectValue />
+          <SelectValue>
+            {(value) =>
+              value === "h2"
+                ? t("templates.editor.toolbar.heading2")
+                : value === "h3"
+                  ? t("templates.editor.toolbar.heading3")
+                  : t("templates.editor.toolbar.paragraph")
+            }
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="paragraph">

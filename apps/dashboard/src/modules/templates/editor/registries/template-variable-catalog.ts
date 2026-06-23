@@ -30,7 +30,13 @@ const variableLabel = (
 ): string => t(`templates.variables.${scope}.${key}` as TranslationKey);
 
 const scopeLabel = (t: Translate, scope: VariableScope): string =>
-  t(`templates.scopes.${scope}` as TranslationKey);
+  // The dot-splitting translator can't reach a dotted leaf key, so the
+  // composite custom-field scope maps to a dedicated single-segment key.
+  t(
+    `templates.scopes.${
+      scope === "attendee.customField" ? "customField" : scope
+    }` as TranslationKey,
+  );
 
 /** Type-scoped, i18n-resolved variable presentations grouped by scope. */
 export const buildVariableScopeGroups = (

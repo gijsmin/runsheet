@@ -147,6 +147,8 @@ export const templates = {
     },
     blockConfig: {
       blockHelp: "A live list of attendees, resolved when the page is viewed.",
+      attendeeTableSummary:
+        "Renders one row per attendee on the guestlist that selects this briefing.",
       source: "Source",
       render: "Render",
       columns: "Columns",
@@ -185,7 +187,9 @@ export const templates = {
     title: "Properties",
     templateStyles: "Template styles",
     selectedBlock: "Selected block",
-    stylesNote: "Styles are previewed here and saved with the template.",
+    selectedBlockNone: "None",
+    stylesNote:
+      "These styles change only the rendered attendee page — never the editor, sidebar, or panels.",
     noSelection: "Select a block to configure it.",
     surfaces: "Surfaces",
     colors: "Colors",
@@ -217,33 +221,51 @@ export const templates = {
     event: "Event",
     guestlist: "Guestlist",
     attendee: "Attendee",
-    "attendee.customField": "Custom fields",
+    customField: "Custom fields",
     credential: "Credential",
     assignedItems: "Assigned items",
     partner: "Partner",
     order: "Order",
   },
+  // Nested so the dot-splitting translator (`translate.ts`) resolves
+  // `templates.variables.<scope>.<key>`; flat dotted keys are unreachable.
   variables: {
-    "event.name": "Event name",
-    "event.date": "Event date",
-    "event.location": "Event location",
-    "event.contactEmail": "Event contact email",
-    "guestlist.name": "Guestlist name",
-    "guestlist.callTime": "Call time",
-    "attendee.firstName": "First name",
-    "attendee.lastName": "Last name",
-    "attendee.fullName": "Full name",
-    "attendee.email": "Email",
-    "attendee.customField.*": "Custom field",
-    "credential.name": "Credential",
-    "credential.collectionPoint": "Collection point",
-    "assignedItems.count": "Assigned item count",
-    "partner.name": "Partner name",
-    "partner.contactName": "Partner contact",
-    "partner.contactEmail": "Partner email",
-    "order.reference": "Order reference",
-    "order.total": "Order total",
-    "order.deadline": "Order deadline",
+    event: {
+      name: "Event name",
+      date: "Event date",
+      location: "Event location",
+      contactEmail: "Event contact email",
+    },
+    guestlist: {
+      name: "Guestlist name",
+      callTime: "Call time",
+    },
+    attendee: {
+      firstName: "First name",
+      lastName: "Last name",
+      fullName: "Full name",
+      email: "Email",
+      customField: {
+        "*": "Custom field",
+      },
+    },
+    credential: {
+      name: "Credential",
+      collectionPoint: "Collection point",
+    },
+    assignedItems: {
+      count: "Assigned item count",
+    },
+    partner: {
+      name: "Partner name",
+      contactName: "Partner contact",
+      contactEmail: "Partner email",
+    },
+    order: {
+      reference: "Order reference",
+      total: "Order total",
+      deadline: "Order deadline",
+    },
   },
   blocks: {
     paragraph: "Text",

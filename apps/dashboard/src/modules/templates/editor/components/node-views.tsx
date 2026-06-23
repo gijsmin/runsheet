@@ -391,7 +391,9 @@ export const DynamicBlockView = ({
             </span>
           </div>
           <p className="mt-1 text-xs" style={{ color: "var(--tpl-muted)" }}>
-            {badges.placeholderOnly}
+            {isAttendeeTable
+              ? badges.attendeeTableSummary
+              : badges.placeholderOnly}
           </p>
         </div>
         {readOnly ? null : (

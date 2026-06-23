@@ -1,6 +1,6 @@
 import { Label } from "@runsheet/ui/components/ui/label";
 import { cn } from "@runsheet/ui/lib/utils";
-import { PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon } from "lucide-react";
 
 export type ColorSwatchRowProps = {
   label: string;
@@ -9,6 +9,16 @@ export type ColorSwatchRowProps = {
   palette: readonly string[];
   disabled?: boolean;
   onChange: (hex: string) => void;
+};
+
+/** Perceived luminance test, to pick a contrasting checkmark on the swatch. */
+const isLightColor = (hex: string): boolean => {
+  const value = hex.replace("#", "");
+  if (value.length < 6) return true;
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 140;
 };
 
 /**
@@ -44,24 +54,37 @@ export const ColorSwatchRow = ({
               disabled={disabled}
               onClick={() => onChange(color)}
               className={cn(
-                "size-5 rounded-md border transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50",
+                "grid size-5 place-items-center rounded-md border transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50",
                 selected
                   ? "border-foreground ring-2 ring-foreground/20"
                   : "border-border-2 hover:border-border-3",
               )}
               style={{ backgroundColor: color }}
-            />
+            >
+              {selected ? (
+                <CheckIcon
+                  className="size-3"
+                  strokeWidth={3}
+                  style={{ color: isLightColor(color) ? "#1F2933" : "#FFFFFF" }}
+                  aria-hidden="true"
+                />
+              ) : null}
+            </button>
           );
         })}
         <label
           className={cn(
-            "relative grid size-5 place-items-center rounded-md border border-border-2 border-dashed bg-surface text-text-3",
+            "relative grid size-5 place-items-center rounded-md text-white shadow-sm ring-1 ring-black/10 transition-transform",
             disabled
               ? "cursor-not-allowed opacity-50"
-              : "cursor-pointer hover:border-border-3 hover:text-text-2",
+              : "cursor-pointer hover:scale-110",
           )}
+          style={{
+            background:
+              "conic-gradient(from 180deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)",
+          }}
         >
-          <PlusIcon className="size-3" aria-hidden="true" />
+          <PlusIcon className="size-3 drop-shadow" aria-hidden="true" />
           <input
             type="color"
             value={value}

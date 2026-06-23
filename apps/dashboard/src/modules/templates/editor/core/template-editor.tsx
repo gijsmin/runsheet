@@ -19,12 +19,14 @@ import type {
 } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
 import {
+  EyeIcon,
   MonitorIcon,
+  PencilIcon,
   SlidersHorizontalIcon,
   SmartphoneIcon,
   TabletIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
 import {
@@ -42,6 +44,21 @@ export type TemplateEditorProps = TemplateEditorCoreProps & {
   typeValue: TemplateType;
   onTypeChange: (next: TemplateType) => void;
   typeLocked: boolean;
+  /**
+   * Page chrome rendered inside the editor's left column so the properties
+   * panel can span the full editor height to its right. `banner` sits between
+   * the header and the toolbar (e.g. an error alert); `footer` is the save bar.
+   */
+  header?: ReactNode;
+  banner?: ReactNode;
+  footer?: ReactNode;
+  /**
+   * Desktop properties-panel visibility (controllable). The page top bar
+   * toggles it; the panel's close button collapses it. Uncontrolled and open
+   * when omitted — e.g. in Storybook.
+   */
+  panelOpen?: boolean;
+  onPanelOpenChange?: (open: boolean) => void;
 };
 
 /**
@@ -90,6 +107,16 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
   const [tab, setTab] = useState<"styles" | "block">("styles");
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   const [device, setDevice] = useState<PreviewDevice>("desktop");
+  const [internalPanelOpen, setInternalPanelOpen] = useState(true);
+  const panelOpen = props.panelOpen ?? internalPanelOpen;
+  const { onPanelOpenChange } = props;
+  const setPanelOpen = useCallback(
+    (open: boolean) => {
+      setInternalPanelOpen(open);
+      onPanelOpenChange?.(open);
+    },
+    [onPanelOpenChange],
+  );
 
   const editor = useTemplateEditor({
     ...props,
@@ -110,6 +137,9 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       badges: {
         requiresRendering: t("templates.editor.insert.badgeRender"),
         placeholderOnly: t("templates.editor.block.placeholderOnly"),
+        attendeeTableSummary: t(
+          "templates.editor.blockConfig.attendeeTableSummary",
+        ),
         resolvesAtViewTime: t("templates.editor.block.resolvesAtViewTime"),
         guestlistSource: t("templates.scopes.guestlist"),
         sampleData: t("templates.editor.sample.sampleData"),
@@ -130,10 +160,11 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       onConfigureBlock: () => {
         setTab("block");
         setPropertiesOpen(true);
+        setPanelOpen(true);
       },
       readOnly: props.readOnly,
     }),
-    [props.variableCatalog, props.readOnly, t],
+    [props.variableCatalog, props.readOnly, t, setPanelOpen],
   );
 
   if (!editor) return null;
@@ -154,101 +185,113 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       typeLocked={props.typeLocked}
       tab={tab}
       onTabChange={setTab}
-      onClose={isMobile ? () => setPropertiesOpen(false) : undefined}
+      onClose={
+        isMobile ? () => setPropertiesOpen(false) : () => setPanelOpen(false)
+      }
       disabled={props.readOnly}
     />
   );
 
   return (
     <TemplatesEditorProvider value={contextValue}>
-      <div className="flex h-full min-h-0 flex-col">
-        <EditorToolbar
-          editor={editor}
-          variableCatalog={props.variableCatalog}
-          blockRegistry={props.blockRegistry}
-          uploadHandler={props.uploadHandler}
-          disabled={props.readOnly}
-        />
-
-        <div className="flex shrink-0 items-center justify-between gap-2 border-border-1 border-b bg-surface px-3 py-1.5 md:px-4">
-          <SegmentedControl
-            size="sm"
-            ariaLabel={t("templates.editor.canvasBar.edit")}
-            value="edit"
-            onValueChange={() => {}}
-            options={[
-              { value: "edit", label: t("templates.editor.canvasBar.edit") },
-              {
-                value: "render",
-                label: t("templates.editor.canvasBar.renderPreview"),
-                disabled: true,
-              },
-            ]}
+      <div className="flex h-full min-h-0">
+        <div className="flex min-h-0 flex-1 flex-col">
+          {props.header}
+          {props.banner}
+          <EditorToolbar
+            editor={editor}
+            variableCatalog={props.variableCatalog}
+            blockRegistry={props.blockRegistry}
+            uploadHandler={props.uploadHandler}
+            disabled={props.readOnly}
           />
-          <div className="flex items-center gap-2">
-            {isMobile ? (
-              <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
-                <SheetTrigger
-                  render={
-                    <Button type="button" size="sm" variant="outline">
-                      <SlidersHorizontalIcon
-                        className="size-4"
-                        data-icon="inline-start"
-                      />
-                      {t("templates.actions.properties")}
-                    </Button>
-                  }
-                />
-                <SheetContent
-                  side="bottom"
-                  className="h-[82svh] rounded-t-2xl p-0"
-                >
-                  {propertiesPanel}
-                </SheetContent>
-              </Sheet>
-            ) : (
-              <>
-                <span className="font-mono text-text-3 text-xs">
-                  {t("templates.editor.canvasBar.widthSuffix", {
-                    width: previewWidthPx,
-                  })}
-                </span>
-                <div className="flex items-center gap-0.5 rounded-md border border-border-2 bg-surface-2 p-0.5">
-                  {(["mobile", "tablet", "desktop"] as const).map((d) => {
-                    const Icon = DEVICE_ICON[d];
-                    return (
-                      <Tooltip key={d}>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              type="button"
-                              size="icon-xs"
-                              variant={device === d ? "secondary" : "ghost"}
-                              aria-label={t(
-                                `templates.editor.canvasBar.${d}` as TranslationKey,
-                              )}
-                              aria-pressed={device === d}
-                              onClick={() => setDevice(d)}
-                            >
-                              <Icon className="size-4" />
-                            </Button>
-                          }
-                        />
-                        <TooltipContent>
-                          {t(
-                            `templates.editor.canvasBar.${d}` as TranslationKey,
-                          )}
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
 
-        <div className="flex min-h-0 flex-1">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-border-1 border-b bg-surface px-3 py-1.5 md:px-4">
+            <SegmentedControl
+              size="sm"
+              ariaLabel={t("templates.editor.canvasBar.edit")}
+              value="edit"
+              onValueChange={() => {}}
+              options={[
+                {
+                  value: "edit",
+                  label: t("templates.editor.canvasBar.edit"),
+                  icon: <PencilIcon className="size-3.5" />,
+                },
+                {
+                  value: "render",
+                  label: t("templates.editor.canvasBar.renderPreview"),
+                  icon: <EyeIcon className="size-3.5" />,
+                  disabled: true,
+                  title: t(
+                    "templates.editor.canvasBar.renderPreviewUnavailable",
+                  ),
+                },
+              ]}
+            />
+            <div className="flex items-center gap-2">
+              {isMobile ? (
+                <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
+                  <SheetTrigger
+                    render={
+                      <Button type="button" size="sm" variant="outline">
+                        <SlidersHorizontalIcon
+                          className="size-4"
+                          data-icon="inline-start"
+                        />
+                        {t("templates.actions.properties")}
+                      </Button>
+                    }
+                  />
+                  <SheetContent
+                    side="bottom"
+                    className="h-[82svh] rounded-t-2xl p-0"
+                  >
+                    {propertiesPanel}
+                  </SheetContent>
+                </Sheet>
+              ) : (
+                <>
+                  <span className="font-mono text-text-3 text-xs">
+                    {t("templates.editor.canvasBar.widthSuffix", {
+                      width: previewWidthPx,
+                    })}
+                  </span>
+                  <div className="flex items-center gap-0.5 rounded-md border border-border-2 bg-surface-2 p-0.5">
+                    {(["mobile", "tablet", "desktop"] as const).map((d) => {
+                      const Icon = DEVICE_ICON[d];
+                      return (
+                        <Tooltip key={d}>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                size="icon-xs"
+                                variant={device === d ? "secondary" : "ghost"}
+                                aria-label={t(
+                                  `templates.editor.canvasBar.${d}` as TranslationKey,
+                                )}
+                                aria-pressed={device === d}
+                                onClick={() => setDevice(d)}
+                              >
+                                <Icon className="size-4" />
+                              </Button>
+                            }
+                          />
+                          <TooltipContent>
+                            {t(
+                              `templates.editor.canvasBar.${d}` as TranslationKey,
+                            )}
+                          </TooltipContent>
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
           <div
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-24 md:px-8"
             style={{
@@ -287,12 +330,13 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
               <EditorContent editor={editor} className={CANVAS_CONTENT_CLASS} />
             </div>
           </div>
-          {isMobile ? null : (
-            <aside className="flex w-80 shrink-0 flex-col border-border-1 border-l bg-surface xl:w-96">
-              {propertiesPanel}
-            </aside>
-          )}
+          {props.footer}
         </div>
+        {isMobile || !panelOpen ? null : (
+          <aside className="flex w-80 shrink-0 flex-col border-border-1 border-l bg-surface xl:w-96">
+            {propertiesPanel}
+          </aside>
+        )}
       </div>
     </TemplatesEditorProvider>
   );
