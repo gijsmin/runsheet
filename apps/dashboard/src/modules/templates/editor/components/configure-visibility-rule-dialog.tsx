@@ -198,15 +198,15 @@ export const ConfigureVisibilityRuleDialog = ({
     Title: typeof DialogTitle,
     Description: typeof DialogDescription,
   ): ReactNode => (
-    <div className="flex items-start gap-3 border-border-1 border-b px-5 py-4">
+    <div className="flex items-start gap-2.5 border-border-1 border-b px-4 py-3">
       <span
-        className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-soft-fg"
+        className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-soft-fg"
         aria-hidden="true"
       >
-        <EyeIcon className="size-4" />
+        <EyeIcon className="size-3.5" />
       </span>
       <div className="min-w-0 flex-1">
-        <Title className="font-semibold text-base text-text-1">
+        <Title className="font-semibold text-[15px] text-text-1 leading-tight">
           {t("templates.conditions.dialogTitle")}
         </Title>
         <Description className="text-text-3 text-xs leading-snug">
@@ -226,24 +226,44 @@ export const ConfigureVisibilityRuleDialog = ({
     </div>
   );
 
+  const addConditionButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      disabled={disabled}
+      onClick={addRow}
+      className={cn(
+        "h-8 w-full justify-center text-xs",
+        rows.length === 0
+          ? "border border-brand/30 bg-brand-soft font-medium text-brand-soft-fg hover:bg-brand-soft/70"
+          : "border border-border-2 border-dashed bg-surface text-text-2",
+      )}
+    >
+      <PlusIcon className="size-3.5" data-icon="inline-start" />
+      {t("templates.conditions.addCondition")}
+    </Button>
+  );
+
   const body: ReactNode = (
     <div className="flex flex-col">
-      <div className="mx-5 mt-4 flex items-start gap-2 rounded-md border border-border-1 bg-surface-2 px-3 py-2">
+      <div className="mx-4 mt-4 flex items-start gap-2 rounded-md border border-border-1 bg-status-gray-soft px-2.5 py-2">
         <InfoIcon
-          className="mt-0.5 size-3.5 shrink-0 text-text-3"
+          className="mt-px size-3.5 shrink-0 text-text-3"
           aria-hidden="true"
         />
-        <p className="text-text-3 text-xs">
+        <p className="text-text-3 text-xs leading-snug">
           {t("templates.conditions.builderHelp")}
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4">
         <span className="font-medium text-text-2 text-xs">
           {t("templates.conditions.logicLabel")}
         </span>
         <SegmentedControl
           size="sm"
+          className="bg-status-gray-soft"
           ariaLabel={t("templates.conditions.logicAria")}
           value={logic}
           onValueChange={changeLogic}
@@ -257,78 +277,66 @@ export const ConfigureVisibilityRuleDialog = ({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5 px-5 pt-3">
+      <div className="px-4 pt-3">
         {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-border-1 border-dashed bg-surface-2 px-4 py-8 text-center">
-            <span
-              className="mb-1 grid size-9 place-items-center rounded-full bg-surface text-text-3"
-              aria-hidden="true"
-            >
-              <EyeIcon className="size-4" />
-            </span>
-            <p className="font-medium text-sm text-text-1">
-              {t("templates.conditions.emptyTitle")}
-            </p>
-            <p className="max-w-[16rem] text-text-3 text-xs">
-              {t("templates.conditions.emptyBody")}
-            </p>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-border-1 border-dashed bg-status-gray-soft px-4 py-6 text-center">
+              <span
+                className="mb-0.5 grid size-8 place-items-center rounded-full bg-surface text-text-3"
+                aria-hidden="true"
+              >
+                <EyeIcon className="size-4" />
+              </span>
+              <p className="font-medium text-sm text-text-1">
+                {t("templates.conditions.emptyTitle")}
+              </p>
+              <p className="max-w-[16rem] text-text-3 text-xs">
+                {t("templates.conditions.emptyBody")}
+              </p>
+            </div>
+            {addConditionButton}
           </div>
         ) : (
-          rows.map((row, index) => (
-            <Fragment key={row.key}>
-              {index > 0 ? (
-                <RowSeparator
-                  label={(logic === "any"
-                    ? t("templates.conditions.joinAny")
-                    : t("templates.conditions.joinAll")
-                  ).toUpperCase()}
+          <div className="flex flex-col gap-2">
+            {rows.map((row, index) => (
+              <Fragment key={row.key}>
+                {index > 0 ? (
+                  <RowSeparator
+                    label={(logic === "any"
+                      ? t("templates.conditions.joinAny")
+                      : t("templates.conditions.joinAll")
+                    ).toUpperCase()}
+                  />
+                ) : null}
+                <ConditionRow
+                  row={row}
+                  catalog={catalog}
+                  disabled={disabled}
+                  onChange={(next) => updateRow(row.key, next)}
+                  onRemove={() => removeRow(row.key)}
                 />
-              ) : null}
-              <ConditionRow
-                row={row}
-                catalog={catalog}
-                disabled={disabled}
-                onChange={(next) => updateRow(row.key, next)}
-                onRemove={() => removeRow(row.key)}
-              />
-            </Fragment>
-          ))
+              </Fragment>
+            ))}
+            {addConditionButton}
+            {incomplete ? (
+              <AlertMessage tone="warning" size="sm">
+                {t("templates.conditions.incompleteWarning")}
+              </AlertMessage>
+            ) : null}
+          </div>
         )}
-
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={disabled}
-          onClick={addRow}
-          className={cn(
-            "w-full justify-center",
-            rows.length === 0
-              ? "border border-brand/30 bg-brand-soft font-medium text-brand-soft-fg hover:bg-brand-soft/70"
-              : "border border-border-2 border-dashed text-text-2",
-          )}
-        >
-          <PlusIcon className="size-4" data-icon="inline-start" />
-          {t("templates.conditions.addCondition")}
-        </Button>
-
-        {incomplete ? (
-          <AlertMessage tone="warning" size="sm">
-            {t("templates.conditions.incompleteWarning")}
-          </AlertMessage>
-        ) : null}
       </div>
 
-      <div className="px-5 pt-4 pb-4">
-        <p className="mb-1.5 font-medium text-text-3 text-xxs uppercase tracking-wide">
+      <div className="px-4 pt-4 pb-4">
+        <p className="mb-1 font-medium text-text-3 text-xxs uppercase tracking-wide">
           {t("templates.conditions.summaryLabel")}
         </p>
-        <div className="flex items-start gap-2 rounded-md border border-border-1 bg-brand-soft/40 px-3 py-2">
+        <div className="flex items-start gap-2 rounded-md border border-border-1 bg-brand-soft/40 px-2.5 py-2">
           <EyeIcon
-            className="mt-0.5 size-3.5 shrink-0 text-text-3"
+            className="mt-px size-3.5 shrink-0 text-text-3"
             aria-hidden="true"
           />
-          <p className="text-text-1 text-xs leading-relaxed">
+          <p className="text-text-1 text-xs leading-snug">
             {previewSegments.map((segment, index) =>
               segment.emphasis ? (
                 <strong
@@ -350,7 +358,7 @@ export const ConfigureVisibilityRuleDialog = ({
   );
 
   const footerNode: ReactNode = (
-    <div className="flex items-center gap-2 border-border-1 border-t px-5 py-3">
+    <div className="flex items-center gap-2 border-border-1 border-t px-4 py-3">
       <span
         className={cn(
           "mr-auto flex items-center gap-1.5 text-xs",
@@ -370,6 +378,7 @@ export const ConfigureVisibilityRuleDialog = ({
         type="button"
         size="sm"
         variant="ghost"
+        className="h-7 px-3 text-xs"
         onClick={() => onOpenChange(false)}
       >
         {t("templates.actions.cancel")}
@@ -377,6 +386,7 @@ export const ConfigureVisibilityRuleDialog = ({
       <Button
         type="button"
         size="sm"
+        className="h-7 px-3 text-xs"
         disabled={incomplete}
         onClick={() => onOpenChange(false)}
       >
@@ -411,7 +421,7 @@ export const ConfigureVisibilityRuleDialog = ({
       <DialogContent
         showCloseButton={false}
         finalFocus={returnFocus}
-        className="flex max-h-[88svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]"
+        className="flex max-h-[88svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[720px]"
       >
         {renderHeader(DialogTitle, DialogDescription)}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

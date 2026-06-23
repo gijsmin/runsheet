@@ -26,21 +26,25 @@ import {
 
 /** Separator for the composite `source::field` value of the field picker. */
 const FIELD_SEP = "::";
+/** Shared compact control sizing (overrides the Select/Input default 14px). */
+const CONTROL = "h-8 text-xs";
 
-/** A small leading marker: indigo for the field, orange for the value, amber
- *  when the row still needs attention. Global tokens (the dialog portals outside
- *  the canvas `--tpl-*` scope). */
-const Dot = ({ tone }: { tone: "field" | "value" | "warning" }) => (
+/** Each condition source gets a distinct, subtle dot colour; amber while the
+ *  row still needs a value. Global tokens — the dialog portals outside the
+ *  canvas `--tpl-*` scope, so `--tpl-*` would resolve transparent here. */
+const SOURCE_DOT: Record<string, string> = {
+  attendee: "bg-status-green",
+  "attendee.customField": "bg-status-blue",
+  assignedItems: "bg-status-orange",
+  guestlist: "bg-status-purple",
+};
+const dotColor = (source: string, incomplete: boolean): string =>
+  incomplete ? "bg-status-yellow-fg" : (SOURCE_DOT[source] ?? "bg-primary");
+
+const Dot = ({ className }: { className: string }) => (
   <span
     aria-hidden="true"
-    className={cn(
-      "size-1.5 shrink-0 rounded-full",
-      tone === "warning"
-        ? "bg-status-yellow-fg"
-        : tone === "value"
-          ? "bg-status-orange"
-          : "bg-primary",
-    )}
+    className={cn("size-1.5 shrink-0 rounded-full", className)}
   />
 );
 
@@ -63,6 +67,7 @@ export const ConditionRow = ({
   const fieldKey =
     row.source && row.field ? `${row.source}${FIELD_SEP}${row.field}` : "";
   const incomplete = !isRowComplete(row);
+  const valueDot = dotColor(row.source, false);
 
   const selectField = (composite: string | null) => {
     const [source, fieldId] = (composite ?? "").split(FIELD_SEP);
@@ -89,6 +94,11 @@ export const ConditionRow = ({
 
   const setValue = (value: ConditionValue) => onChange({ ...row, value });
   const choose = t("templates.conditions.choosePlaceholder");
+  const placeholder = (
+    <span className="text-status-yellow-fg">
+      {t("templates.conditions.selectValue")}
+    </span>
+  );
 
   const inlineValue = () => {
     if (!operator || operator.valueKind === "none") return null;
@@ -98,9 +108,9 @@ export const ConditionRow = ({
       const text = row.value?.kind === "text" ? row.value.text : "";
       return (
         <Input
-          size="sm"
           className={cn(
             "min-w-0 flex-1",
+            CONTROL,
             incomplete && "border-status-yellow/50",
           )}
           aria-label={t("templates.conditions.valueAria")}
@@ -114,15 +124,16 @@ export const ConditionRow = ({
       );
     }
 
+    if (field && field.valueOptions.length === 0)
+      return (
+        <p className="min-w-0 flex-1 text-text-3 text-xs">
+          {t("templates.conditions.noOptions")}
+        </p>
+      );
+
     // Assigned-item lists (has any of / has all of) → a multi-select dropdown.
     if (valueKind === "idList") {
       const ids = row.value?.kind === "idList" ? row.value.ids : [];
-      if (field && field.valueOptions.length === 0)
-        return (
-          <p className="min-w-0 flex-1 text-text-3 text-xs">
-            {t("templates.conditions.noOptions")}
-          </p>
-        );
       return (
         <Select
           multiple
@@ -136,6 +147,7 @@ export const ConditionRow = ({
             size="sm"
             className={cn(
               "min-w-0 flex-1",
+              CONTROL,
               ids.length === 0 && "border-status-yellow/50",
             )}
             aria-label={t("templates.conditions.valueAria")}
@@ -143,12 +155,7 @@ export const ConditionRow = ({
             <SelectValue>
               {(value) => {
                 const selected = Array.isArray(value) ? value : [];
-                if (selected.length === 0)
-                  return (
-                    <span className="text-status-yellow-fg">
-                      {t("templates.conditions.selectValue")}
-                    </span>
-                  );
+                if (selected.length === 0) return placeholder;
                 const labels = selected.map(
                   (id) =>
                     field?.valueOptions.find((option) => option.value === id)
@@ -156,7 +163,7 @@ export const ConditionRow = ({
                 );
                 return (
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Dot tone="value" />
+                    <Dot className={valueDot} />
                     <span className="truncate">{labels.join(", ")}</span>
                   </span>
                 );
@@ -173,13 +180,6 @@ export const ConditionRow = ({
         </Select>
       );
     }
-
-    if (field && field.valueOptions.length === 0)
-      return (
-        <p className="min-w-0 flex-1 text-text-3 text-xs">
-          {t("templates.conditions.noOptions")}
-        </p>
-      );
 
     const current =
       row.value?.kind === "enum"
@@ -203,6 +203,7 @@ export const ConditionRow = ({
           size="sm"
           className={cn(
             "min-w-0 flex-1",
+            CONTROL,
             !current && "border-status-yellow/50",
           )}
           aria-label={t("templates.conditions.valueAria")}
@@ -214,13 +215,11 @@ export const ConditionRow = ({
               )?.label;
               return label ? (
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <Dot tone="value" />
+                  <Dot className={valueDot} />
                   <span className="truncate">{label}</span>
                 </span>
               ) : (
-                <span className="text-status-yellow-fg">
-                  {t("templates.conditions.selectValue")}
-                </span>
+                placeholder
               );
             }}
           </SelectValue>
@@ -239,23 +238,23 @@ export const ConditionRow = ({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-md border px-2 py-1",
+        "flex flex-wrap items-center gap-2 rounded-md border p-1.5",
         incomplete
           ? "border-status-yellow/50 bg-status-yellow-soft"
-          : "border-border-1 bg-surface",
+          : "border-border-1 bg-surface-3",
       )}
     >
-      {/* Field */}
+      {/* Field — fixed compact column so values get the remaining width. */}
       <Select value={fieldKey} disabled={disabled} onValueChange={selectField}>
         <SelectTrigger
           size="sm"
-          className="min-w-0 flex-1"
+          className={cn("min-w-0 flex-[1.4]", CONTROL)}
           aria-label={t("templates.conditions.fieldAria")}
         >
           <SelectValue>
             {() => (
               <span className="flex min-w-0 items-center gap-1.5">
-                <Dot tone={incomplete ? "warning" : "field"} />
+                <Dot className={dotColor(row.source, incomplete)} />
                 <span className="truncate">{field?.label ?? choose}</span>
               </span>
             )}
@@ -286,7 +285,7 @@ export const ConditionRow = ({
       >
         <SelectTrigger
           size="sm"
-          className="w-auto min-w-24 shrink-0"
+          className={cn("w-[130px] shrink-0", CONTROL)}
           aria-label={t("templates.conditions.operatorAria")}
         >
           <SelectValue>{() => operator?.label ?? choose}</SelectValue>
@@ -307,7 +306,7 @@ export const ConditionRow = ({
         type="button"
         size="icon-sm"
         variant="ghost"
-        className="shrink-0 text-text-3"
+        className="size-8 shrink-0 text-text-3"
         disabled={disabled}
         aria-label={t("templates.conditions.removeCondition")}
         onClick={onRemove}
