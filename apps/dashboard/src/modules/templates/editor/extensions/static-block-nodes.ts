@@ -1,8 +1,10 @@
+import { CONDITIONAL_RULE_VERSION } from "@runsheet/validation";
 import { mergeAttributes, Node, type Node as TiptapNode } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import {
   ButtonBlockView,
   CalloutBlockView,
+  ConditionalBlockView,
   DividerBlockView,
   FileDownloadBlockView,
   ImageBlockView,
@@ -25,6 +27,42 @@ const CalloutNode = Node.create({
   },
   addNodeView() {
     return ReactNodeViewRenderer(CalloutBlockView);
+  },
+});
+
+/**
+ * Conditional ("visibility rule") container: wraps other blocks and stores the
+ * rules that govern whether they show at render time (definitions only — never
+ * resolved here). A real container (not an atom) so its body stays editable;
+ * `defining` + `isolating` keep the header intact and cursor navigation sane.
+ */
+const ConditionalContentNode = Node.create({
+  name: "conditional_content",
+  group: "block",
+  content: "block+",
+  defining: true,
+  isolating: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      version: { default: CONDITIONAL_RULE_VERSION },
+      logic: { default: "all" },
+      conditions: { default: [] },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-conditional]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-conditional": "" }),
+      0,
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ConditionalBlockView);
   },
 });
 
@@ -135,6 +173,7 @@ const MapLinkNode = Node.create({
 /** All static custom block node extensions. */
 export const staticBlockNodes: TiptapNode[] = [
   CalloutNode,
+  ConditionalContentNode,
   createButtonNode("button"),
   createButtonNode("email_button"),
   createButtonNode("order_button"),

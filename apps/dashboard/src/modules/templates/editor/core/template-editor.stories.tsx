@@ -224,6 +224,61 @@ export const AllBlockKinds: Story = {
   args: { initialContent: allBlockKindsDocument },
 };
 
+/** A conditional ("visibility rule") container wrapping ordinary blocks — the
+ *  tinted box with a header summarising when it shows; the body stays editable. */
+const conditionalDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "heading",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "Arrival & access briefing" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Welcome — please read before you travel." },
+      ],
+    },
+    {
+      type: "conditional_content",
+      attrs: { version: 1, logic: "all", conditions: [] },
+      content: [
+        {
+          type: "callout",
+          attrs: { tone: "info" },
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "Parking is in lot B. Show the QR code at the barrier.",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Spaces are not reserved." }],
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "What to bring: photo ID and confirmation." },
+      ],
+    },
+  ],
+});
+
+export const ConditionalBlock: Story = {
+  args: { initialContent: conditionalDocument },
+};
+
 // The drag handle's hover-reveal, drag-reorder, drop-position line, and "hidden
 // while a config surface is open" behaviors are verified via live Playwright +
 // manual QA — the Tiptap handle only enters the DOM on real pointer movement,

@@ -43,9 +43,21 @@ export const BLOCKS_WITH_INLINE_FIELDS: ReadonlySet<string> = new Set([
   "map_link",
 ]);
 
+/**
+ * Container blocks wrap other blocks and govern whether they show. Their config
+ * (the visibility rules) opens in the surface; their body stays editable.
+ */
+export const CONTAINER_BLOCK_KINDS: ReadonlySet<string> = new Set([
+  "conditional_content",
+]);
+
 /** A dynamic (render-time) block — uses popover summary + Configure. */
 export const isComplexBlock = (kind: string): boolean =>
   DYNAMIC_BLOCK_KINDS.has(kind);
+
+/** A container block (wraps editable children + has visibility rules). */
+export const isContainerBlock = (kind: string): boolean =>
+  CONTAINER_BLOCK_KINDS.has(kind);
 
 /** A static block configured inline in the popover. */
 export const isSimpleConfigurableBlock = (kind: string): boolean =>
@@ -61,7 +73,7 @@ export const hasInlineConfigFields = (kind: string): boolean =>
  * config surface; divider/heading/paragraph have none.
  */
 export const hasConfigurationForm = (kind: string): boolean =>
-  isComplexBlock(kind) || hasInlineConfigFields(kind);
+  isComplexBlock(kind) || hasInlineConfigFields(kind) || isContainerBlock(kind);
 
 /**
  * Whether a selection should surface the contextual block UI (desktop popover /
@@ -80,6 +92,9 @@ export const isConfigurableSelection = (
   if (kind === "variable") return selectionType === "node";
   if (isComplexBlock(kind)) return selectionType === "node";
   if (kind === "callout") return true;
+  // Container: only on an explicit node selection (clicking the header/border),
+  // never while typing inside it — keeps editing the body quiet.
+  if (isContainerBlock(kind)) return selectionType === "node";
   if (isSimpleConfigurableBlock(kind)) return selectionType === "node";
   return false;
 };

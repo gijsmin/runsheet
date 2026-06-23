@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
-import type { BlockKind } from "@runsheet/validation";
+import { type BlockKind, CONDITIONAL_RULE_VERSION } from "@runsheet/validation";
 import type { JSONContent } from "@tiptap/core";
 import type { Editor } from "@tiptap/react";
 import { useMemo, useRef, useState } from "react";
@@ -19,6 +19,16 @@ const defaultNodeFor = (kind: BlockKind): JSONContent => {
       return {
         type: "callout",
         attrs: { tone: "info" },
+        content: [{ type: "paragraph" }],
+      };
+    case "conditional_content":
+      return {
+        type: "conditional_content",
+        attrs: {
+          version: CONDITIONAL_RULE_VERSION,
+          logic: "all",
+          conditions: [],
+        },
         content: [{ type: "paragraph" }],
       };
     case "button":
@@ -78,6 +88,29 @@ export const InsertMenu = ({
       pendingKind.current = block.kind;
       fileInputRef.current?.click();
       return;
+    }
+    // Visibility rule: wrap the selected blocks when there's a selection,
+    // otherwise insert an empty container ready to type or drag into. Skip the
+    // wrap when the selection already spans a conditional — nesting is invalid.
+    if (block.kind === "conditional_content") {
+      const { from, to, empty } = editor.state.selection;
+      let spansConditional = false;
+      editor.state.doc.nodesBetween(from, to, (inner) => {
+        if (inner.type.name === "conditional_content") spansConditional = true;
+      });
+      if (!empty && !spansConditional) {
+        editor
+          .chain()
+          .focus()
+          .wrapIn("conditional_content", {
+            version: CONDITIONAL_RULE_VERSION,
+            logic: "all",
+            conditions: [],
+          })
+          .run();
+        onClose();
+        return;
+      }
     }
     editor.chain().focus().insertContent(defaultNodeFor(block.kind)).run();
     onClose();

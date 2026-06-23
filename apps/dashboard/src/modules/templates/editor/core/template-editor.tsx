@@ -210,6 +210,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
         t(`templates.blocks.${kind}` as TranslationKey),
       resolveColumnLabel: (column: string) =>
         t(COLUMN_LABEL_KEY[column] ?? "templates.editor.blockConfig.columns"),
+      resolveConditionSummary: (conditions: unknown[]) =>
+        Array.isArray(conditions) && conditions.length > 0
+          ? t("templates.editor.block.visibleWhenSet")
+          : t("templates.editor.block.alwaysShown"),
       badges: {
         requiresRendering: t("templates.editor.insert.badgeRender"),
         placeholderOnly: t("templates.editor.block.placeholderOnly"),

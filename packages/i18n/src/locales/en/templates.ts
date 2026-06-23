@@ -143,6 +143,10 @@ export const templates = {
       duplicate: "Duplicate",
       resolvesAtRenderTime: "Resolves at render time",
       placeholderOnly: "Placeholder only — renders when rendered",
+      wrapInCondition: "Wrap in visibility rule",
+      removeCondition: "Remove visibility rule",
+      alwaysShown: "Always shown",
+      visibleWhenSet: "Shown to a subset",
     },
     media: {
       insertImage: "Insert image",
@@ -301,6 +305,6 @@ export const templates = {
     qr_code: "QR code",
     payment_summary: "Payment summary",
     calendar_invite: "Calendar invite",
-    conditional_content: "Conditional content",
+    conditional_content: "Visibility rule",
   },
 } as const;

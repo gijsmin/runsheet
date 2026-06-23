@@ -6,10 +6,13 @@ import {
   NodeViewWrapper,
 } from "@tiptap/react";
 import {
+  EyeIcon,
   FileDownIcon,
   ImageIcon,
   MapPinIcon,
+  SettingsIcon,
   SparklesIcon,
+  SplitIcon,
   TableIcon,
   UsersIcon,
 } from "lucide-react";
@@ -379,6 +382,101 @@ export const DynamicBlockView = ({
         )}
       </div>
       {isAttendeeTable ? <AttendeeSampleTable columns={columns} /> : null}
+    </NodeViewWrapper>
+  );
+};
+
+// --- Conditional ("visibility rule") container ---------------------------
+
+/**
+ * A tinted container that wraps ordinary blocks and governs whether they show at
+ * render time. The header (label + a summary of when it shows + Configure) is
+ * authoring-only chrome — the final render shows/hides the children, never the
+ * wrapper. The body is fully editable; blocks can be typed, inserted, or dragged
+ * in/out. Configuring the actual rules opens the condition builder.
+ */
+export const ConditionalBlockView = ({
+  node,
+  selected,
+  editor,
+  getPos,
+}: NodeViewProps) => {
+  const {
+    resolveBlockLabel,
+    resolveConditionSummary,
+    badges,
+    readOnly,
+    onConfigureBlock,
+  } = useTemplatesEditorContext();
+  const conditions = Array.isArray(node.attrs.conditions)
+    ? node.attrs.conditions
+    : [];
+  const summary = resolveConditionSummary(conditions);
+
+  const configure = () => {
+    const pos = getPos();
+    if (typeof pos === "number")
+      editor.chain().focus().setNodeSelection(pos).run();
+    onConfigureBlock();
+  };
+
+  const softBorder = "color-mix(in srgb, var(--tpl-accent) 32%, transparent)";
+
+  return (
+    <NodeViewWrapper
+      className="my-3 overflow-hidden rounded-xl border border-dashed"
+      style={{
+        borderColor: selected ? "var(--tpl-accent)" : softBorder,
+        backgroundColor: "var(--tpl-accent-soft)",
+        boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
+      }}
+    >
+      <div
+        className="flex flex-wrap items-center gap-2 border-b border-dashed px-3 py-2"
+        style={{ borderColor: softBorder }}
+        contentEditable={false}
+      >
+        <span
+          className="grid size-6 shrink-0 place-items-center rounded-md"
+          style={{
+            backgroundColor: "var(--tpl-content-bg)",
+            color: "var(--tpl-accent)",
+          }}
+          aria-hidden="true"
+        >
+          <SplitIcon className="size-3.5" />
+        </span>
+        <span
+          className="font-semibold text-sm"
+          style={{ color: "var(--tpl-text)" }}
+        >
+          {resolveBlockLabel("conditional_content")}
+        </span>
+        <span
+          className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-medium text-xxs"
+          style={{
+            borderColor: softBorder,
+            color: "var(--tpl-accent)",
+            backgroundColor: "var(--tpl-content-bg)",
+          }}
+        >
+          <EyeIcon className="size-3" aria-hidden="true" />
+          {summary}
+        </span>
+        {readOnly ? null : (
+          <button
+            type="button"
+            onClick={configure}
+            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-border-2 bg-surface px-2 py-1 font-medium text-text-2 text-xs transition-colors hover:bg-surface-2 hover:text-foreground"
+          >
+            <SettingsIcon className="size-3.5" aria-hidden="true" />
+            {badges.configure}
+          </button>
+        )}
+      </div>
+      <div className="px-3 py-1.5">
+        <NodeViewContent />
+      </div>
     </NodeViewWrapper>
   );
 };
