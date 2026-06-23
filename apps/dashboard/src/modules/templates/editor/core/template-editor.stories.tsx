@@ -160,3 +160,67 @@ export const SelectedSimpleBlock: Story = {
     ).not.toBeNull();
   },
 };
+
+// TEMPORARY — Slice 1 / Phase 1 drag-handle spike fixture/story. Exercises every
+// briefing_page block kind so the gutter handle can be drag-tested per kind.
+// REMOVE before Phase 2 (the production drag stories live with the handle).
+const dragSpikeAllBlocks: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "heading",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "Heading block" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Paragraph with " },
+        { type: "variable", attrs: { scope: "attendee", key: "firstName" } },
+      ],
+    },
+    {
+      type: "callout",
+      attrs: { tone: "info" },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Callout body stays editable." }],
+        },
+      ],
+    },
+    { type: "button", attrs: { label: "Primary action", style: "primary" } },
+    { type: "divider" },
+    {
+      type: "image",
+      attrs: { fileId: "11111111-1111-4111-8111-111111111111", alt: "Image" },
+    },
+    {
+      type: "file_download",
+      attrs: {
+        fileId: "22222222-2222-4222-8222-222222222222",
+        label: "Download",
+      },
+    },
+    {
+      type: "map_link",
+      attrs: { href: "https://maps.example.com", label: "Map" },
+    },
+    {
+      type: "attendee_table",
+      attrs: {
+        dataSource: "guestlist_attendees",
+        renderMode: "row_per_attendee",
+        sortBy: "name_asc",
+        columns: ["name", "email", "status"],
+        emptyBehavior: "show_message",
+      },
+    },
+  ],
+});
+
+/** TEMPORARY spike: all briefing_page block kinds, for per-kind drag testing. */
+export const DragSpikeAllBlocks: Story = {
+  args: { initialContent: dragSpikeAllBlocks },
+};

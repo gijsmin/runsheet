@@ -37,6 +37,8 @@ import {
 } from "react";
 import { BlockConfigSurface } from "../components/block-config-surface";
 import { BlockContextBar } from "../components/block-context-bar";
+// TEMPORARY — Phase 1 drag-handle spike (desktop-only; remove/replace in Phase 2).
+import { BlockDragHandle } from "../components/block-drag-handle";
 import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
 import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
@@ -405,6 +407,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
                   editor={editor}
                   className={CANVAS_CONTENT_CLASS}
                 />
+                {/* TEMPORARY — Phase 1 drag-handle spike. Desktop-only; self-
+                    portals and positions in the card's left gutter via
+                    floating-ui. Replaced by the production handle in Phase 2. */}
+                {isMobile ? null : <BlockDragHandle editor={editor} />}
               </div>
             </motion.div>
           </div>

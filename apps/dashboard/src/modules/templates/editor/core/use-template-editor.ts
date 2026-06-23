@@ -4,10 +4,16 @@ import Heading from "@tiptap/extension-heading";
 import Italic from "@tiptap/extension-italic";
 import Link from "@tiptap/extension-link";
 import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
+import { NodeRange } from "@tiptap/extension-node-range";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
-import { Placeholder, UndoRedo } from "@tiptap/extensions";
+import {
+  Dropcursor,
+  Gapcursor,
+  Placeholder,
+  UndoRedo,
+} from "@tiptap/extensions";
 import { NodeSelection } from "@tiptap/pm/state";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
@@ -75,6 +81,16 @@ export const useTemplateEditor = (
         ListItem,
         Link.configure({ openOnClick: false, autolink: false }),
         UndoRedo,
+        // Required by the drag-handle plugin's NodeRangeSelection moves.
+        NodeRange,
+        // Drag reorder UX: Dropcursor draws the drop-position line; Gapcursor
+        // provides valid drop/cursor positions at block boundaries (around the
+        // atom blocks — buttons, divider, media, dynamic placeholders).
+        // The dropcursor element renders at document-body level (outside the
+        // canvas), so it must use a GLOBAL token — the template-scoped
+        // `--tpl-*` vars don't resolve there.
+        Dropcursor.configure({ width: 2, color: "var(--primary)" }),
+        Gapcursor,
         Placeholder.configure({ placeholder: props.placeholder ?? "" }),
         VariableNode,
         ...staticBlockNodes,
