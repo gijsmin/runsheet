@@ -191,6 +191,36 @@ export const linkDocument: TemplateDocument = parseTemplateDocument({
   ],
 });
 
+/** A link mark INSIDE a callout: the link menu must win over the callout's block
+ *  toolbar (only one contextual menu shows at a time). */
+export const linkInCalloutDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "callout",
+      attrs: { tone: "info" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "event schedule",
+              marks: [
+                {
+                  type: "link",
+                  attrs: { href: "https://schedule.example.com" },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
 /** Regression: creating an inline link must not empty the document (the link mark
  *  stores only `href`), so a sibling image keeps its resolved preview. */
 export const imageWithTextDocument: TemplateDocument = parseTemplateDocument({

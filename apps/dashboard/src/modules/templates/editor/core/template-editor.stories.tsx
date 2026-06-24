@@ -18,6 +18,7 @@ import {
   imageDocument,
   imageWithTextDocument,
   linkDocument,
+  linkInCalloutDocument,
   MOCK_IMAGE_URLS,
   parkingConditionalDocument,
   sampleBriefingDocument,
@@ -246,6 +247,26 @@ export const LinkKeepsImage: Story = {
     );
     // The image preview must survive — the link must not empty the document.
     expect(canvasElement.querySelector('img[alt="Banner"]')).not.toBeNull();
+  },
+};
+
+/** No-overlap: a link inside a callout shows ONLY the link menu — the callout's
+ *  block toolbar is suppressed while a link mark is active. */
+export const LinkInCalloutOnlyLink: Story = {
+  args: { initialContent: linkInCalloutDocument },
+  play: async ({ canvas }) => {
+    // Select the link inside the callout (its paragraph is link-only, so a
+    // triple-click selects exactly the linked text → the link mark is active).
+    await userEvent.tripleClick(await canvas.findByText("event schedule"));
+    await waitFor(() =>
+      expect(
+        document.body.querySelector('[aria-label="Link options"]'),
+      ).not.toBeNull(),
+    );
+    // The callout's block toolbar must NOT show at the same time.
+    expect(
+      document.body.querySelector('[aria-label="Callout options"]'),
+    ).toBeNull();
   },
 };
 

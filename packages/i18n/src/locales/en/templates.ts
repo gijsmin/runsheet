@@ -93,6 +93,8 @@ export const templates = {
       url: "Link URL",
       open: "Open link",
       remove: "Remove link",
+      apply: "Apply",
+      invalidUrl: "Enter a valid link (https, mailto, tel, or a page path).",
     },
     canvas: {
       placeholder: "Start writing…",

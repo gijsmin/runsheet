@@ -14,6 +14,10 @@ export {
   resolveVariableAnchor,
 } from "./anchors";
 export {
+  LinkBubbleContent,
+  type LinkBubbleContentProps,
+} from "./content/link-bubble-content";
+export {
   deriveEditorBubbleSurface,
   getEditorBubbleSurfaceIdentity,
   isEditorBubbleSuppressed,
@@ -22,6 +26,14 @@ export {
   EditorBubbleChrome,
   type EditorBubbleChromeProps,
 } from "./editor-bubble-chrome";
+export {
+  LinkEditSheet,
+  type LinkEditSheetProps,
+} from "./mobile/link-edit-sheet";
+export {
+  TextSurfaceBubble,
+  type TextSurfaceBubbleProps,
+} from "./text-surface-bubble";
 export type {
   EditorBubbleAnchor,
   EditorBubbleDeriveOptions,

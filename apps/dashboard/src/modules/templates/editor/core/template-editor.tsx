@@ -29,12 +29,12 @@ import { BlockContextBar } from "../components/block-context-bar";
 // Desktop-only block drag/select handle (mobile uses the bottom context bar).
 import { BlockDragHandle } from "../components/block-drag-handle";
 import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
+import { LinkEditSheet, TextSurfaceBubble } from "../components/bubble-menu";
 import { ConfigureVisibilityRuleDialog } from "../components/configure-visibility-rule-dialog";
 import {
   EditorToolbar,
   type PreviewDevice,
 } from "../components/editor-toolbar";
-import { LinkBubbleMenu } from "../components/link-bubble-menu";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
 import { CONTENT_PADDING, getTemplateStyleVars } from "../lib/template-style";
@@ -206,6 +206,11 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
 
   if (!editor) return null;
 
+  // A link surface wins over block surfaces (e.g. a link inside a callout): when
+  // a link mark is active, suppress the block toolbar/bar so only one menu shows.
+  // `bumpOnTransaction` re-renders on every transaction, keeping this fresh.
+  const linkActive = editor.isActive("link");
+
   const previewWidthPx =
     device === "desktop"
       ? DEFAULT_TEMPLATE_STYLE.contentWidth
@@ -241,14 +246,27 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             onDeviceChange={setDevice}
             onCreateLink={() => setLinkCreateOpen(true)}
           />
-          <LinkBubbleMenu
-            editor={editor}
-            createOpen={linkCreateOpen}
-            onCloseCreate={() => setLinkCreateOpen(false)}
-            disabled={props.readOnly}
-          />
+          {isMobile ? (
+            <LinkEditSheet
+              editor={editor}
+              createOpen={linkCreateOpen}
+              onCloseCreate={() => setLinkCreateOpen(false)}
+              disabled={props.readOnly}
+            />
+          ) : (
+            <TextSurfaceBubble
+              editor={editor}
+              createOpen={linkCreateOpen}
+              onCloseCreate={() => setLinkCreateOpen(false)}
+              disabled={props.readOnly}
+            />
+          )}
 
-          {isMobile && contextOpen && !configureOpen && selected ? (
+          {isMobile &&
+          contextOpen &&
+          !configureOpen &&
+          !linkActive &&
+          selected ? (
             <BlockContextBar
               editor={editor}
               selected={selected}
@@ -349,7 +367,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           </AnimatePresence>
         )}
       </div>
-      {!isMobile && selected !== null && blockAnchor !== null ? (
+      {!isMobile && !linkActive && selected !== null && blockAnchor !== null ? (
         <BlockFloatingToolbar
           editor={editor}
           selected={selected}
