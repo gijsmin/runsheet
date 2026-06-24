@@ -6,6 +6,7 @@ import {
 } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
 import {
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useRef,
@@ -199,14 +200,16 @@ export const ImageBlockView = ({
     updateAttributes,
   );
 
-  // Select the node when the image is clicked so its contextual bubble opens —
-  // an atom's default hit-testing through the contentEditable=false node view is
-  // unreliable (cf. divider-block-view), so make selection explicit.
-  const select = () => {
+  // Select the node so its contextual bubble opens. Use mousedown, not click:
+  // on an unfocused editor (e.g. right after page load) ProseMirror's atom
+  // mousedown handling calls preventDefault and swallows the click, so an
+  // onClick wouldn't fire until a second interaction. preventDefault here also
+  // suppresses ProseMirror's competing (caret/gapcursor) selection.
+  const select = (event: ReactMouseEvent) => {
     const pos = getPos?.();
-    if (typeof pos === "number") {
-      editor.chain().focus().setNodeSelection(pos).run();
-    }
+    if (typeof pos !== "number") return;
+    event.preventDefault();
+    editor.chain().focus().setNodeSelection(pos).run();
   };
 
   return (
@@ -216,7 +219,7 @@ export const ImageBlockView = ({
         isBleed ? getImageBleedWrapperClass(edges) : cn("my-2 flex", justify),
       )}
       contentEditable={false}
-      onClick={select}
+      onMouseDown={select}
     >
       {url ? (
         <div

@@ -227,11 +227,18 @@ export const BleedImage: Story = {
         canvasElement.querySelector('img[alt="Opening banner"]'),
       ).not.toBeNull(),
     );
-    const hero = canvasElement.querySelector(
-      'img[alt="Opening banner"]',
-    ) as HTMLElement;
-    // Clicking the image selects it and opens its contextual bubble.
-    await userEvent.click(hero);
+    // First block bleeds over the top + side padding (negative margins).
+    const firstWrapper = canvasElement
+      .querySelector('img[alt="Opening banner"]')
+      ?.closest<HTMLElement>("[data-node-view-wrapper]");
+    expect(firstWrapper?.className).toContain("-mx-6");
+    expect(firstWrapper?.className).toContain("-mt-6");
+    // Clicking a bleed image selects it and opens its contextual bubble.
+    const mid = canvasElement
+      .querySelector('img[alt="Mid banner"]')
+      ?.closest<HTMLElement>("[data-node-view-wrapper]");
+    if (!mid) throw new Error("mid image node-view wrapper not found");
+    await userEvent.click(mid);
     const bar = await waitFor(() => {
       const el = document.body.querySelector('[aria-label="Image options"]');
       if (!el) throw new Error("image bubble did not open on click");
@@ -240,10 +247,9 @@ export const BleedImage: Story = {
     await expect(
       within(bar).getByRole("combobox", { name: "Width" }),
     ).toHaveTextContent("Stretched");
-    // The first block bleeds over the top + side padding (negative margins).
-    const wrapper = hero.closest("[class*='-mx-6']");
-    expect(wrapper).not.toBeNull();
-    expect(wrapper?.className).toContain("-mt-6");
+    // Mid-document bleed is horizontal only (no top/bottom padding offset).
+    expect(mid.className).toContain("-mx-6");
+    expect(mid.className).not.toContain("-mt-6");
   },
 };
 
@@ -268,9 +274,11 @@ export const ImageMobile: Story = {
     await waitFor(() =>
       expect(canvasElement.querySelector('img[alt="Crew"]')).not.toBeNull(),
     );
-    await userEvent.click(
-      canvasElement.querySelector('img[alt="Crew"]') as HTMLElement,
-    );
+    const wrapper = canvasElement
+      .querySelector('img[alt="Crew"]')
+      ?.closest<HTMLElement>("[data-node-view-wrapper]");
+    if (!wrapper) throw new Error("image node-view wrapper not found");
+    await userEvent.click(wrapper);
     await waitFor(() => {
       if (!document.body.querySelector('[aria-label="Image options"]'))
         throw new Error("image surface did not open");
