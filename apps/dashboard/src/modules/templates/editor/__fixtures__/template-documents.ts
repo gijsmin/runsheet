@@ -178,6 +178,48 @@ export const imageDocument: TemplateDocument = parseTemplateDocument({
   ],
 });
 
+/** "bleed" (edge-to-edge) width across the three positions that change its
+ *  rendering: first block (bleeds over the top padding), mid-document
+ *  (horizontal bleed only), and last block (bleeds over the bottom padding). */
+export const bleedImageDocument: TemplateDocument = parseTemplateDocument({
+  type: "doc",
+  version: emptyTemplateDocument().version,
+  content: [
+    {
+      type: "image",
+      attrs: {
+        fileId: "11111111-1111-4111-8111-111111111111",
+        alt: "Opening banner",
+        widthMode: "bleed",
+      },
+    },
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Edge to edge, mid-document:" }],
+    },
+    {
+      type: "image",
+      attrs: {
+        fileId: "22222222-2222-4222-8222-222222222222",
+        alt: "Mid banner",
+        widthMode: "bleed",
+      },
+    },
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Closing image bleeds to the bottom:" }],
+    },
+    {
+      type: "image",
+      attrs: {
+        fileId: "11111111-1111-4111-8111-111111111111",
+        alt: "Closing banner",
+        widthMode: "bleed",
+      },
+    },
+  ],
+});
+
 /** Inline link bubble bar: clicking into a link mark opens the Floating-UI bar
  *  to edit the URL, open, or remove it. */
 export const linkDocument: TemplateDocument = parseTemplateDocument({

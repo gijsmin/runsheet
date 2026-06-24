@@ -193,6 +193,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             selected={selected}
             templateType={props.templateType}
             variableCatalog={props.variableCatalog}
+            uploadHandler={props.uploadHandler}
             readOnly={props.readOnly}
             isMobile={isMobile}
             configureOpen={configureOpen}
@@ -308,6 +309,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             editor={editor}
             selected={selected}
             templateType={props.templateType}
+            uploadHandler={props.uploadHandler}
             open={configureOpen}
             onOpenChange={setConfigureOpen}
             disabled={props.readOnly}

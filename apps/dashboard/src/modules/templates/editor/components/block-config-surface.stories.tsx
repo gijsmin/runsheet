@@ -33,6 +33,7 @@ const StatefulSurface = ({ kind, initialAttrs, onOpenChange }: StoryArgs) => {
       editor={editor}
       selected={{ kind, pos: 0, attrs, selectionType: "node" }}
       templateType="briefing_page"
+      uploadHandler={async () => "11111111-1111-4111-8111-111111111111"}
       open
       onOpenChange={onOpenChange}
       disabled={false}
@@ -91,4 +92,29 @@ export const AttendeeTableSheet: Story = {
   args: attendeeTableArgs,
   parameters: { viewport: { defaultViewport: "mobileLg" } },
   play: async ({ args }) => assertSharedContent(args),
+};
+
+/** Image on mobile: the compact image controls as a labelled Sheet form (the
+ *  desktop home is the inline bubble) — width dropdown, alignment, alt, replace. */
+export const ImageSheet: Story = {
+  args: {
+    kind: "image",
+    initialAttrs: {
+      fileId: "11111111-1111-4111-8111-111111111111",
+      widthMode: "normal",
+      alt: "Crew",
+    },
+  },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  play: async () => {
+    const body = within(document.body);
+    await expect(await body.findByText("Configure Image")).toBeInTheDocument();
+    await expect(
+      body.getByRole("combobox", { name: "Width" }),
+    ).toBeInTheDocument();
+    await expect(body.getByLabelText("Alt text")).toBeInTheDocument();
+    await expect(
+      body.getByRole("button", { name: "Replace image" }),
+    ).toBeInTheDocument();
+  },
 };

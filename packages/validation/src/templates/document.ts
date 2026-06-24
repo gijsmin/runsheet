@@ -271,7 +271,7 @@ const orderButtonSchema = z
 
 const dividerSchema = z.object({ type: z.literal("divider") }).strict();
 
-export const imageWidthModeValues = ["normal", "full"] as const;
+export const imageWidthModeValues = ["normal", "full", "bleed"] as const;
 export type ImageWidthMode = (typeof imageWidthModeValues)[number];
 export const imageAlignmentValues = ["left", "center", "right"] as const;
 export type ImageAlignment = (typeof imageAlignmentValues)[number];

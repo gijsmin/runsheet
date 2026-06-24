@@ -75,6 +75,17 @@ describe("parseTemplateDocument", () => {
     expect(parseTemplateDocument(null)).toEqual(emptyTemplateDocument());
   });
 
+  it("round-trips an image with the bleed width mode", () => {
+    const doc: TemplateDocument = {
+      type: "doc",
+      version: 1,
+      content: [
+        { type: "image", attrs: { fileId: fileIdA, widthMode: "bleed" } },
+      ],
+    };
+    expect(parseTemplateDocument(doc)).toEqual(doc);
+  });
+
   it("rejects unknown node types via validateTemplateContent", () => {
     const result = validateTemplateContent(
       { type: "doc", version: 1, content: [{ type: "mystery" }] },

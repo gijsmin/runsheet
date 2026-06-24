@@ -40,15 +40,19 @@ const topLevelPosAtIndex = (editor: Editor, index: number): number | null => {
   return found;
 };
 
+type ControlSize = "icon-xs" | "icon-sm";
+
 const IconAction = ({
   label,
   disabled,
   onClick,
+  size,
   children,
 }: {
   label: string;
   disabled?: boolean;
   onClick: () => void;
+  size: ControlSize;
   children: React.ReactNode;
 }) => (
   <Tooltip>
@@ -56,7 +60,7 @@ const IconAction = ({
       render={
         <Button
           type="button"
-          size="icon-xs"
+          size={size}
           variant="ghost"
           disabled={disabled ?? false}
           aria-label={label}
@@ -75,12 +79,16 @@ export const SelectedBlockControls = ({
   editor,
   selected,
   disabled,
+  size = "icon-xs",
 }: {
   editor: Editor;
   selected: SelectedBlock;
   disabled: boolean;
+  /** Icon-button size — bump for the larger image bubble; defaults compact. */
+  size?: ControlSize;
 }) => {
   const t = useTranslation();
+  const iconClass = size === "icon-sm" ? "size-4" : "size-3.5";
 
   // Swap the selected block with its neighbour via a single ProseMirror
   // transaction (replace the two-node range with the nodes reversed) — no
@@ -143,12 +151,12 @@ export const SelectedBlockControls = ({
           render={
             <Button
               type="button"
-              size="icon-xs"
+              size={size}
               variant="ghost"
               disabled={disabled}
               aria-label={t("templates.editor.block.moreActions")}
             >
-              <MoreHorizontalIcon className="size-3.5" />
+              <MoreHorizontalIcon className={iconClass} />
             </Button>
           }
         />
@@ -167,15 +175,17 @@ export const SelectedBlockControls = ({
         label={t("templates.editor.block.duplicate")}
         disabled={disabled}
         onClick={duplicate}
+        size={size}
       >
-        <CopyIcon className="size-3.5" />
+        <CopyIcon className={iconClass} />
       </IconAction>
       <IconAction
         label={t("templates.editor.block.delete")}
         disabled={disabled}
         onClick={remove}
+        size={size}
       >
-        <TrashIcon className="size-3.5" />
+        <TrashIcon className={iconClass} />
       </IconAction>
     </div>
   );

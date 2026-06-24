@@ -13,6 +13,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
 import {
   allBlockKindsDocument,
+  bleedImageDocument,
   conditionalDocument,
   dividerDocument,
   imageDocument,
@@ -212,6 +213,68 @@ export const ImageBlock: Story = {
     );
     // Two ids resolve to the mock image; the unresolved id stays a placeholder.
     expect(canvasElement.querySelectorAll("img").length).toBe(2);
+  },
+};
+
+/** "bleed" width: clicking the image opens the compact bubble (a width
+ *  dropdown showing "Stretched"); the first block bleeds over the card padding
+ *  via negative margins. Also exercises the click-to-select affordance. */
+export const BleedImage: Story = {
+  args: { initialContent: bleedImageDocument },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('img[alt="Opening banner"]'),
+      ).not.toBeNull(),
+    );
+    const hero = canvasElement.querySelector(
+      'img[alt="Opening banner"]',
+    ) as HTMLElement;
+    // Clicking the image selects it and opens its contextual bubble.
+    await userEvent.click(hero);
+    const bar = await waitFor(() => {
+      const el = document.body.querySelector('[aria-label="Image options"]');
+      if (!el) throw new Error("image bubble did not open on click");
+      return el as HTMLElement;
+    });
+    await expect(
+      within(bar).getByRole("combobox", { name: "Width" }),
+    ).toHaveTextContent("Stretched");
+    // The first block bleeds over the top + side padding (negative margins).
+    const wrapper = hero.closest("[class*='-mx-6']");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper?.className).toContain("-mt-6");
+  },
+};
+
+/** Read-only: the image renders but its preview/actions are non-editable. */
+export const ImageReadOnly: Story = {
+  args: { initialContent: imageDocument, readOnly: true },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector('img[alt="Crew"]')).not.toBeNull(),
+    );
+  },
+};
+
+/** Mobile viewport: selecting the image opens its contextual surface (the
+ *  docked bar + Configure → Sheet on mobile; the bubble on desktop — both are
+ *  labelled "Image options"). The mobile Sheet form is asserted in detail by
+ *  BlockConfigSurface's ImageSheet story. */
+export const ImageMobile: Story = {
+  args: { initialContent: imageDocument },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector('img[alt="Crew"]')).not.toBeNull(),
+    );
+    await userEvent.click(
+      canvasElement.querySelector('img[alt="Crew"]') as HTMLElement,
+    );
+    await waitFor(() => {
+      if (!document.body.querySelector('[aria-label="Image options"]'))
+        throw new Error("image surface did not open");
+    });
   },
 };
 

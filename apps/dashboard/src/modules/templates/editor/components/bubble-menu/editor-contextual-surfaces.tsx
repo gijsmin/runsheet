@@ -16,7 +16,10 @@ import { useTranslation } from "@runsheet/i18n";
 import type { TemplateType } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SelectedBlock } from "../../core/editor-state";
+import type {
+  SelectedBlock,
+  TemplateUploadHandler,
+} from "../../core/editor-state";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { resolveNodeAnchor, resolveVariableAnchor } from "./anchors";
 import {
@@ -37,6 +40,8 @@ export type EditorContextualSurfacesProps = {
   selected: SelectedBlock | null;
   templateType: TemplateType;
   variableCatalog: VariableScopeGroup[];
+  /** Reuses the insert flow's upload path for the image "Replace" action. */
+  uploadHandler: TemplateUploadHandler;
   readOnly: boolean;
   isMobile: boolean;
   /** A config Dialog/Sheet is open (suppresses block contextual UI). */
@@ -55,6 +60,7 @@ export const EditorContextualSurfaces = ({
   selected,
   templateType,
   variableCatalog,
+  uploadHandler,
   readOnly,
   isMobile,
   configureOpen,
@@ -170,7 +176,7 @@ export const EditorContextualSurfaces = ({
             <ImageBubbleContent
               editor={editor}
               selected={selected}
-              templateType={templateType}
+              uploadHandler={uploadHandler}
               disabled={readOnly}
             />
           ) : (

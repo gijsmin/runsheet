@@ -106,7 +106,3 @@ export const LinkBlock: Story = {
     initialAttrs: { href: "https://example.com", label: "Read more" },
   },
 };
-
-export const Image: Story = {
-  args: { kind: "image", initialAttrs: { alt: "Stage map" } },
-};

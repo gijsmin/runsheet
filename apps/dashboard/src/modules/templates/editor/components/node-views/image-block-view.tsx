@@ -1,5 +1,9 @@
 import { cn } from "@runsheet/ui/lib/utils";
-import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
+import {
+  type NodeViewProps,
+  NodeViewWrapper,
+  useEditorState,
+} from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
 import {
   type PointerEvent as ReactPointerEvent,
@@ -8,6 +12,11 @@ import {
   useState,
 } from "react";
 import { useTemplatesEditorContext } from "../../core/editor-context";
+import {
+  getImageBleedRadiusStyle,
+  getImageBleedWrapperClass,
+  type ImageBlockEdges,
+} from "./image-block-style";
 import { str } from "./shared";
 
 const MIN_WIDTH = 40;
@@ -21,6 +30,32 @@ const justifyClass = (alignment: string): string =>
     : alignment === "right"
       ? "justify-end"
       : "justify-center";
+
+/**
+ * Whether this image is the first / last top-level block — derived reactively
+ * from the live document so "bleed" top/bottom offsets stay correct as blocks
+ * are added, removed, or reordered. Cheap: it resolves a single position rather
+ * than scanning the document, and `useEditorState` only re-renders the view
+ * when the booleans actually change. Nested images (depth > 0) report
+ * not-first/not-last, so they bleed horizontally only.
+ */
+const useImageBlockEdges = (
+  editor: NodeViewProps["editor"],
+  getPos: NodeViewProps["getPos"],
+): ImageBlockEdges =>
+  useEditorState({
+    editor,
+    selector: ({ editor: instance }): ImageBlockEdges => {
+      const pos = getPos?.();
+      if (pos == null) return { isFirst: false, isLast: false };
+      const resolved = instance.state.doc.resolve(pos);
+      if (resolved.depth !== 0) return { isFirst: false, isLast: false };
+      return {
+        isFirst: resolved.index() === 0,
+        isLast: resolved.index() === resolved.parent.childCount - 1,
+      };
+    },
+  });
 
 /**
  * Owns the right-edge resize drag. Tracks the width locally for live feedback
@@ -84,12 +119,12 @@ const useImageResize = (
 
 /** Dashed fallback shown while the `fileId` is loading / unresolved. */
 const ImagePlaceholder = ({
-  full,
+  spansWidth,
   selected,
   label,
   alt,
 }: {
-  full: boolean;
+  spansWidth: boolean;
   selected: boolean;
   label: string;
   alt: string;
@@ -97,7 +132,7 @@ const ImagePlaceholder = ({
   <span
     className={cn(
       "flex items-center gap-2 rounded-lg border border-dashed bg-surface px-3 py-2 text-sm",
-      full && "w-full",
+      spansWidth && "w-full",
       selected && "ring-2 ring-ring/50",
     )}
     style={{ borderColor: "var(--tpl-border)" }}
@@ -134,57 +169,81 @@ const ResizeHandle = ({
  * Image block. Renders the actual image once the editor context resolves the
  * `fileId` to a short-lived signed URL (authoring preview only — the document
  * still stores `fileId` alone, never a URL). Falls back to a placeholder while
- * loading / unresolved. `widthMode` "full" bleeds to the card width; "normal"
- * uses an explicit `width` (drag the right-edge handle to resize) or a sensible
- * default, aligned per `alignment`.
+ * loading / unresolved. `widthMode`:
+ * - "normal": an explicit `width` (drag the right-edge handle to resize) or a
+ *   sensible default, aligned per `alignment`;
+ * - "full": stretches to the card's content width;
+ * - "bleed": extends past the card padding to the card edges (top/bottom too
+ *   when it's the first/last block). See {@link ./image-block-style}.
  */
 export const ImageBlockView = ({
+  editor,
   node,
   selected,
+  getPos,
   updateAttributes,
 }: NodeViewProps) => {
   const { resolveImageUrl, badges } = useTemplatesEditorContext();
   const fileId = str(node.attrs.fileId);
   const alt = str(node.attrs.alt);
-  const full = str(node.attrs.widthMode) === "full";
+  const widthMode = str(node.attrs.widthMode) || "normal";
+  const isBleed = widthMode === "bleed";
+  const spansWidth = widthMode === "full" || isBleed;
   const justify = justifyClass(str(node.attrs.alignment));
   const storedWidth =
     typeof node.attrs.width === "number" ? node.attrs.width : null;
   const url = fileId ? resolveImageUrl(fileId) : undefined;
+  const edges = useImageBlockEdges(editor, getPos);
   const { wrapRef, width, startResize } = useImageResize(
     storedWidth,
     updateAttributes,
   );
 
+  // Select the node when the image is clicked so its contextual bubble opens —
+  // an atom's default hit-testing through the contentEditable=false node view is
+  // unreliable (cf. divider-block-view), so make selection explicit.
+  const select = () => {
+    const pos = getPos?.();
+    if (typeof pos === "number") {
+      editor.chain().focus().setNodeSelection(pos).run();
+    }
+  };
+
   return (
     <NodeViewWrapper
-      className={cn("my-2 flex", justify)}
+      className={cn(
+        "cursor-pointer",
+        isBleed ? getImageBleedWrapperClass(edges) : cn("my-2 flex", justify),
+      )}
       contentEditable={false}
+      onClick={select}
     >
       {url ? (
         <div
           ref={wrapRef}
           className={cn(
             "relative max-w-full",
-            full ? "w-full" : !width && "max-w-sm",
+            spansWidth ? "w-full" : !width && "max-w-sm",
           )}
-          style={!full && width ? { width: `${width}px` } : undefined}
+          style={!spansWidth && width ? { width: `${width}px` } : undefined}
         >
           <img
             src={url}
             alt={alt}
             className={cn(
-              "block h-auto w-full max-w-full rounded-md",
+              "block h-auto w-full max-w-full",
+              !isBleed && "rounded-md",
               selected && "ring-2 ring-ring/50",
             )}
+            style={isBleed ? getImageBleedRadiusStyle(edges) : undefined}
           />
-          {selected && !full ? (
+          {selected && widthMode === "normal" ? (
             <ResizeHandle onPointerDown={startResize} />
           ) : null}
         </div>
       ) : (
         <ImagePlaceholder
-          full={full}
+          spansWidth={spansWidth}
           selected={selected}
           label={badges.imagePlaceholder}
           alt={alt}

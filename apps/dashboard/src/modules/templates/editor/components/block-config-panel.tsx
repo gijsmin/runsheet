@@ -11,13 +11,7 @@ import {
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
 import { Switch } from "@runsheet/ui/components/ui/switch";
-import {
-  type ImageAlignment,
-  type ImageWidthMode,
-  imageAlignmentValues,
-  imageWidthModeValues,
-  type TemplateType,
-} from "@runsheet/validation";
+import type { TemplateType } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import { GripVerticalIcon } from "lucide-react";
 import { useId } from "react";
@@ -40,19 +34,6 @@ const titleCase = (value: string): string =>
     .join(" ");
 
 type SelectOption = { value: string; label: string };
-
-// Image width-mode / alignment options take their VALUES from the shared
-// validation enums (single source of truth with the persisted schema) and their
-// labels from i18n.
-const WIDTH_MODE_LABEL: Record<ImageWidthMode, TranslationKey> = {
-  normal: "templates.editor.media.widthNormal",
-  full: "templates.editor.media.widthFull",
-};
-const ALIGNMENT_LABEL: Record<ImageAlignment, TranslationKey> = {
-  left: "templates.editor.media.alignLeft",
-  center: "templates.editor.media.alignCenter",
-  right: "templates.editor.media.alignRight",
-};
 
 const COLUMN_META = [
   { key: "name", path: "attendee.fullName", labelKey: "columnName" },
@@ -158,47 +139,6 @@ export const BlockConfigPanel = ({
           <p className="rounded-md border border-border-1 bg-surface-2 px-2.5 py-2 text-text-2 text-xs">
             {destination}
           </p>
-        </Field>
-      </div>
-    );
-  }
-
-  if (kind === "image") {
-    const fullWidth = str(attrs.widthMode) === "full";
-    return (
-      <div className="flex flex-col gap-3 p-4">
-        <Field label={t("templates.editor.media.widthLabel")}>
-          {enumSelect(
-            "widthMode",
-            imageWidthModeValues.map((value) => ({
-              value,
-              label: t(WIDTH_MODE_LABEL[value]),
-            })),
-            "normal",
-            t("templates.editor.media.widthLabel"),
-          )}
-        </Field>
-        {fullWidth ? null : (
-          <Field label={t("templates.editor.media.alignLabel")}>
-            {enumSelect(
-              "alignment",
-              imageAlignmentValues.map((value) => ({
-                value,
-                label: t(ALIGNMENT_LABEL[value]),
-              })),
-              "center",
-              t("templates.editor.media.alignLabel"),
-            )}
-          </Field>
-        )}
-        <Field label={t("templates.editor.media.altLabel")}>
-          <Input
-            size="sm"
-            aria-label={t("templates.editor.media.altLabel")}
-            value={str(attrs.alt)}
-            disabled={disabled}
-            onChange={(event) => update({ alt: event.target.value || null })}
-          />
         </Field>
       </div>
     );
