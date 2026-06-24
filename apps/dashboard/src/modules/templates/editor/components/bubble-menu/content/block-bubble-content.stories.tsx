@@ -1,10 +1,20 @@
+/**
+ * BlockBubbleContent stories (callout / static block / dynamic Configure). The
+ * variable and image surfaces have their own content components + stories. Drives
+ * the content through a stub editor inside the shared EditorBubbleChrome;
+ * positioning/Escape live in NodeSurfaceBubble, exercised by the full
+ * TemplateEditor stories.
+ */
 import { useTranslation } from "@runsheet/i18n";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Editor } from "@tiptap/react";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { BlockFloatingToolbar } from "@/modules/templates/editor/components/block-floating-toolbar";
-import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
+import { expect, fn, userEvent, within } from "storybook/test";
+import {
+  BlockBubbleContent,
+  blockBubbleAriaLabel,
+} from "@/modules/templates/editor/components/bubble-menu/content/block-bubble-content";
+import { EditorBubbleChrome } from "@/modules/templates/editor/components/bubble-menu/editor-bubble-chrome";
 
 type StoryArgs = {
   kind: string;
@@ -12,14 +22,13 @@ type StoryArgs = {
   onConfigure: () => void;
 };
 
-/** Anchors the toolbar to a placeholder "block" (a state-backed callback ref so
- *  it resolves on mount) and edits attributes through a stub editor. */
-const StatefulToolbar = ({ kind, initialAttrs, onConfigure }: StoryArgs) => {
+const StatefulBlockContent = ({
+  kind,
+  initialAttrs,
+  onConfigure,
+}: StoryArgs) => {
   const t = useTranslation();
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [attrs, setAttrs] = useState(initialAttrs);
-  const [open, setOpen] = useState(true);
-  const variableCatalog = buildVariableScopeGroups("briefing_page", t);
   const editor = {
     chain: () => ({
       focus: () => ({
@@ -34,34 +43,26 @@ const StatefulToolbar = ({ kind, initialAttrs, onConfigure }: StoryArgs) => {
   } as unknown as Editor;
 
   return (
-    <div className="flex min-h-[360px] items-center justify-center p-16">
-      <div
-        ref={setAnchorEl}
-        className="rounded-lg border border-border-2 bg-surface-2 px-6 py-10 text-sm text-text-3"
-      >
-        Selected block (anchor)
-      </div>
-      <BlockFloatingToolbar
-        editor={editor}
-        selected={{ kind, pos: 0, attrs, selectionType: "node" }}
-        templateType="briefing_page"
-        open={open}
-        anchor={() => anchorEl}
-        variableCatalog={variableCatalog}
-        onDismiss={() => setOpen(false)}
-        onConfigure={onConfigure}
-        disabled={false}
-      />
+    <div className="flex min-h-[300px] items-center justify-center p-16">
+      <EditorBubbleChrome ariaLabel={blockBubbleAriaLabel(kind, t)}>
+        <BlockBubbleContent
+          editor={editor}
+          selected={{ kind, pos: 0, attrs, selectionType: "node" }}
+          templateType="briefing_page"
+          onConfigure={onConfigure}
+          disabled={false}
+        />
+      </EditorBubbleChrome>
     </div>
   );
 };
 
 const meta = {
-  title: "Dashboard/Templates/BlockFloatingToolbar",
-  component: StatefulToolbar,
+  title: "Dashboard/Templates/BubbleMenu/BlockBubbleContent",
+  component: StatefulBlockContent,
   args: { onConfigure: fn() },
   parameters: { layout: "centered" },
-} satisfies Meta<typeof StatefulToolbar>;
+} satisfies Meta<typeof StatefulBlockContent>;
 
 export default meta;
 
@@ -76,13 +77,12 @@ export const CalloutSelected: Story = {
       await body.findByRole("toolbar", { name: "Callout options" }),
     ).toBeInTheDocument();
     await expect(body.getByLabelText("Tone")).toBeInTheDocument();
-    // Minimal — no header label, no reorder/duplicate/delete actions.
     expect(body.queryByLabelText("Move up")).toBeNull();
     expect(body.queryByLabelText("Delete")).toBeNull();
   },
 };
 
-/** Simple block with several inline fields. */
+/** Static block with several inline fields (header + SelectedBlockControls). */
 export const ButtonSelected: Story = {
   args: {
     kind: "button",
@@ -115,23 +115,5 @@ export const AttendeeTableSelected: Story = {
 
     await userEvent.click(body.getByRole("button", { name: "Configure" }));
     await expect(args.onConfigure).toHaveBeenCalled();
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(body.queryByText("Attendee table")).not.toBeInTheDocument(),
-    );
-  },
-};
-
-/** Inline variable: a combobox to swap the variable, plus delete. */
-export const VariableSelected: Story = {
-  args: { kind: "variable", initialAttrs: { scope: "event", key: "name" } },
-  play: async () => {
-    const body = within(document.body);
-    await expect(
-      await body.findByRole("toolbar", { name: "Variable options" }),
-    ).toBeInTheDocument();
-    // The combobox shows the current variable's label.
-    await expect(body.getByText("Event name")).toBeInTheDocument();
   },
 };

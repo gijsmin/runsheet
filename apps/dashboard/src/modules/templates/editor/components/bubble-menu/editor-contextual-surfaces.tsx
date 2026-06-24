@@ -6,20 +6,29 @@
  * sticky-dismiss ref, anchor resolution); TemplateEditor stays focused on layout,
  * the canvas, the properties panel, and the config Dialog/Sheet.
  *
- * Phase 3 cleanup: link surfaces use the bubble foundation (TextSurfaceBubble /
- * LinkEditSheet); block surfaces still use the legacy BlockFloatingToolbar /
- * BlockContextBar (they move onto the node bubble in Phase 4).
+ * Link surfaces and the desktop block surface use the bubble foundation
+ * (TextSurfaceBubble / LinkEditSheet; NodeSurfaceBubble + BlockBubbleContent).
+ * The mobile block bar is still the legacy BlockContextBar (it moves onto the
+ * node bubble in Phase 6).
  */
+import { useTranslation } from "@runsheet/i18n";
 import type { TemplateType } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SelectedBlock } from "../../core/editor-state";
 import { isConfigurableSelection } from "../../lib/block-classification";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { BlockContextBar } from "../block-context-bar";
-import { BlockFloatingToolbar } from "../block-floating-toolbar";
+import { resolveNodeAnchor, resolveVariableAnchor } from "./anchors";
+import {
+  BlockBubbleContent,
+  blockBubbleAriaLabel,
+} from "./content/block-bubble-content";
+import { ImageBubbleContent } from "./content/image-bubble-content";
+import { VariableBubbleContent } from "./content/variable-bubble-content";
 import { deriveContextualSurfaceMode } from "./contextual-surface-mode";
 import { LinkEditSheet } from "./mobile/link-edit-sheet";
+import { NodeSurfaceBubble } from "./node-surface-bubble";
 import { TextSurfaceBubble } from "./text-surface-bubble";
 
 export type EditorContextualSurfacesProps = {
@@ -53,9 +62,9 @@ export const EditorContextualSurfaces = ({
   onCloseLinkCreate,
   onConfigure,
 }: EditorContextualSurfacesProps) => {
+  const t = useTranslation();
   const [contextOpen, setContextOpen] = useState(false);
   const lastConfigurablePosRef = useRef<number | null>(null);
-  const selectedPos = selected?.pos ?? null;
 
   // Open the contextual block UI when the selection moves to a *new* configurable
   // block. For the same block it leaves `contextOpen` untouched, so a dismiss
@@ -78,15 +87,6 @@ export const EditorContextualSurfaces = ({
   useEffect(() => {
     if (isDragging) setContextOpen(false);
   }, [isDragging]);
-
-  /** Resolves the selected block's DOM node so the toolbar can anchor to it. */
-  const blockAnchor = useMemo(() => {
-    if (selectedPos === null) return null;
-    return (): Element | null => {
-      const dom = editor.view.nodeDOM(selectedPos);
-      return dom instanceof HTMLElement ? dom : null;
-    };
-  }, [editor, selectedPos]);
 
   const dismissContext = useCallback(
     (reason?: string) => {
@@ -151,18 +151,43 @@ export const EditorContextualSurfaces = ({
             disabled={readOnly}
           />
         ) : null
-      ) : selected !== null && blockAnchor !== null ? (
-        <BlockFloatingToolbar
+      ) : selected !== null ? (
+        <NodeSurfaceBubble
           editor={editor}
-          selected={selected}
-          templateType={templateType}
+          pos={selected.pos}
           open={mode === "block"}
-          anchor={blockAnchor}
-          variableCatalog={variableCatalog}
+          ariaLabel={blockBubbleAriaLabel(selected.kind, t)}
+          resolveReference={
+            selected.kind === "variable"
+              ? resolveVariableAnchor
+              : resolveNodeAnchor
+          }
           onDismiss={dismissContext}
-          onConfigure={onConfigure}
-          disabled={readOnly}
-        />
+        >
+          {selected.kind === "variable" ? (
+            <VariableBubbleContent
+              editor={editor}
+              selected={selected}
+              variableCatalog={variableCatalog}
+              disabled={readOnly}
+            />
+          ) : selected.kind === "image" ? (
+            <ImageBubbleContent
+              editor={editor}
+              selected={selected}
+              templateType={templateType}
+              disabled={readOnly}
+            />
+          ) : (
+            <BlockBubbleContent
+              editor={editor}
+              selected={selected}
+              templateType={templateType}
+              onConfigure={onConfigure}
+              disabled={readOnly}
+            />
+          )}
+        </NodeSurfaceBubble>
       ) : null}
     </>
   );

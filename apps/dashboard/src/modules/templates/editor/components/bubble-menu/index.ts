@@ -14,9 +14,22 @@ export {
   resolveVariableAnchor,
 } from "./anchors";
 export {
+  BlockBubbleContent,
+  type BlockBubbleContentProps,
+  blockBubbleAriaLabel,
+} from "./content/block-bubble-content";
+export {
+  ImageBubbleContent,
+  type ImageBubbleContentProps,
+} from "./content/image-bubble-content";
+export {
   LinkBubbleContent,
   type LinkBubbleContentProps,
 } from "./content/link-bubble-content";
+export {
+  VariableBubbleContent,
+  type VariableBubbleContentProps,
+} from "./content/variable-bubble-content";
 export {
   type ContextualSurfaceMode,
   type ContextualSurfaceModeInput,
@@ -39,6 +52,10 @@ export {
   LinkEditSheet,
   type LinkEditSheetProps,
 } from "./mobile/link-edit-sheet";
+export {
+  NodeSurfaceBubble,
+  type NodeSurfaceBubbleProps,
+} from "./node-surface-bubble";
 export {
   TextSurfaceBubble,
   type TextSurfaceBubbleProps,
