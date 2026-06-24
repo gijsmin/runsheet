@@ -1,15 +1,15 @@
 /**
  * Contextual-surface coordinator. The single place that decides which contextual
- * editor surface is shown — the link surface, the (legacy) block toolbar/bar, or
- * nothing — and enforces "exactly one visible" with link-over-block precedence.
- * It owns the block contextual open/dismiss lifecycle (`contextOpen`, the
- * sticky-dismiss ref, anchor resolution); TemplateEditor stays focused on layout,
- * the canvas, the properties panel, and the config Dialog/Sheet.
+ * editor surface is shown — the link surface, a block surface, or nothing — and
+ * enforces "exactly one visible" with link-over-block precedence. It owns the
+ * block contextual open/dismiss lifecycle (`contextOpen`, the sticky-dismiss ref);
+ * TemplateEditor stays focused on layout, the canvas, the properties panel, and
+ * the config Dialog/Sheet.
  *
- * Link surfaces and the desktop block surface use the bubble foundation
- * (TextSurfaceBubble / LinkEditSheet; NodeSurfaceBubble + BlockBubbleContent).
- * The mobile block bar is still the legacy BlockContextBar (it moves onto the
- * node bubble in Phase 6).
+ * Every surface uses the bubble foundation: desktop link via TextSurfaceBubble,
+ * mobile link via LinkEditSheet; desktop blocks via NodeSurfaceBubble +
+ * (block / variable / image) content; mobile blocks via MobileSurfaceBar
+ * (Configure opens the BlockConfigSurface bottom Sheet).
  */
 import { useTranslation } from "@runsheet/i18n";
 import type { TemplateType } from "@runsheet/validation";
@@ -18,7 +18,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SelectedBlock } from "../../core/editor-state";
 import { isConfigurableSelection } from "../../lib/block-classification";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
-import { BlockContextBar } from "../block-context-bar";
 import { resolveNodeAnchor, resolveVariableAnchor } from "./anchors";
 import {
   BlockBubbleContent,
@@ -28,6 +27,7 @@ import { ImageBubbleContent } from "./content/image-bubble-content";
 import { VariableBubbleContent } from "./content/variable-bubble-content";
 import { deriveContextualSurfaceMode } from "./contextual-surface-mode";
 import { LinkEditSheet } from "./mobile/link-edit-sheet";
+import { MobileSurfaceBar } from "./mobile/mobile-surface-bar";
 import { NodeSurfaceBubble } from "./node-surface-bubble";
 import { TextSurfaceBubble } from "./text-surface-bubble";
 
@@ -142,7 +142,7 @@ export const EditorContextualSurfaces = ({
 
       {isMobile ? (
         mode === "block" && selected !== null ? (
-          <BlockContextBar
+          <MobileSurfaceBar
             editor={editor}
             selected={selected}
             variableCatalog={variableCatalog}

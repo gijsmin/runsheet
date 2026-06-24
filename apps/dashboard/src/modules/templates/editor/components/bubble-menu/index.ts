@@ -53,6 +53,10 @@ export {
   type LinkEditSheetProps,
 } from "./mobile/link-edit-sheet";
 export {
+  MobileSurfaceBar,
+  type MobileSurfaceBarProps,
+} from "./mobile/mobile-surface-bar";
+export {
   NodeSurfaceBubble,
   type NodeSurfaceBubbleProps,
 } from "./node-surface-bubble";

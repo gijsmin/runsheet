@@ -324,7 +324,7 @@ export const ConditionalIncompleteWarning: Story = {
 
 // Block reorder moved off the visible arrows into the toolbar's "More actions"
 // menu (transaction-based, no setContent). The menu's structure (Move up / Move
-// down) is asserted deterministically in BlockContextBar's `ReorderActionsMenu`
+// down) is asserted deterministically in MobileSurfaceBar's `ReorderActionsMenu`
 // story; selecting a block through the editor and invoking a move is verified via
 // live Playwright + manual QA, because selecting an atom node and the move itself
 // need real pointer events / a live editor the component-test runner doesn't

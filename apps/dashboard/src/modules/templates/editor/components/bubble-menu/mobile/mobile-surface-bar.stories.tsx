@@ -1,8 +1,14 @@
+/**
+ * MobileSurfaceBar stories (ported from the legacy BlockContextBar stories). The
+ * docked mobile node bar: dynamic block (label + Configure + actions), reorder
+ * menu, simple block (no Configure), and the inline variable. Driven through a
+ * stub editor at a mobile viewport.
+ */
 import { useTranslation } from "@runsheet/i18n";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Editor } from "@tiptap/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { BlockContextBar } from "@/modules/templates/editor/components/block-context-bar";
+import { MobileSurfaceBar } from "@/modules/templates/editor/components/bubble-menu/mobile/mobile-surface-bar";
 import type { SelectedBlock } from "@/modules/templates/editor/core/editor-state";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 
@@ -24,7 +30,7 @@ const BarHarness = ({ selected, onConfigure, onDismiss }: StoryArgs) => {
   const t = useTranslation();
   return (
     <div className="w-full border-border-1 border-b bg-surface">
-      <BlockContextBar
+      <MobileSurfaceBar
         editor={stubEditor}
         selected={selected}
         variableCatalog={buildVariableScopeGroups("briefing_page", t)}
@@ -37,7 +43,7 @@ const BarHarness = ({ selected, onConfigure, onDismiss }: StoryArgs) => {
 };
 
 const meta = {
-  title: "Dashboard/Templates/BlockContextBar",
+  title: "Dashboard/Templates/BubbleMenu/MobileSurfaceBar",
   component: BarHarness,
   args: { onConfigure: fn(), onDismiss: fn() },
   parameters: {
@@ -62,8 +68,6 @@ export const AttendeeTableSelected: Story = {
   },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("Attendee table")).toBeInTheDocument();
-    // Reorder now lives in the "More actions" menu (arrows removed); Delete
-    // stays inline.
     await expect(canvas.getByLabelText("More actions")).toBeInTheDocument();
     await expect(canvas.getByLabelText("Delete")).toBeInTheDocument();
 
@@ -77,10 +81,7 @@ export const AttendeeTableSelected: Story = {
   },
 };
 
-/** Reorder lives in the "More actions" menu — the keyboard/AT path now that the
- *  drag handle is the primary (pointer) reorder affordance. Opening the menu
- *  reveals Move up / Move down (the move itself is exercised by live/manual QA,
- *  since it needs a live editor the bar harness stub doesn't provide). */
+/** Reorder lives in the "More actions" menu — opening it reveals Move up/down. */
 export const ReorderActionsMenu: Story = {
   args: {
     selected: {
@@ -118,7 +119,7 @@ export const DividerSelected: Story = {
   },
 };
 
-/** Inline variable: the change-combobox plus delete and deselect. */
+/** Inline variable: the shared change-combobox plus delete and deselect. */
 export const VariableSelected: Story = {
   args: {
     selected: {
@@ -132,7 +133,6 @@ export const VariableSelected: Story = {
     await expect(
       canvas.getByRole("toolbar", { name: "Variable options" }),
     ).toBeInTheDocument();
-    // The combobox shows the current variable's label.
     await expect(canvas.getByText("Event name")).toBeInTheDocument();
     await expect(canvas.getByLabelText("Delete")).toBeInTheDocument();
   },
