@@ -3,11 +3,11 @@ import {
   extractTemplateMediaFileIds,
   parseTemplateDocument,
   validateTemplateContent,
-} from "./templates";
-import alwaysShown from "./templates/__fixtures__/conditional/always-shown.json";
-import backstageOrArtist from "./templates/__fixtures__/conditional/backstage-or-artist.json";
-import guestlistArtists from "./templates/__fixtures__/conditional/guestlist-artists.json";
-import parkingPass from "./templates/__fixtures__/conditional/parking-pass.json";
+} from "../templates";
+import alwaysShown from "./__fixtures__/conditional/always-shown.json";
+import backstageOrArtist from "./__fixtures__/conditional/backstage-or-artist.json";
+import guestlistArtists from "./__fixtures__/conditional/guestlist-artists.json";
+import parkingPass from "./__fixtures__/conditional/parking-pass.json";
 
 const ITEM = "11111111-1111-4111-8111-111111111111";
 const GUESTLIST = "44444444-4444-4444-8444-444444444444";

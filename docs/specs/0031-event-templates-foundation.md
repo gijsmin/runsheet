@@ -268,7 +268,7 @@ SDL — new `apps/api/schema/template.schema.graphql`:
   status, createdAt, updatedAt). `content`/`styleConfiguration` use the existing
   `JSON` scalar (`apps/api/schema/scalars.schema.graphql`). `archived_at`/
   `deleted_at` are not exposed; `status` is.
-- `enum TemplateType` (BRIEFING_PAGE, ORDER_PORTAL, ORDER_EMAIL);
+- `enum TemplateType` (BRIEFING_PAGE, ORDER_PAGE, ATTENDEE_EMAIL, ORDER_EMAIL);
   `enum TemplateStatus` (ACTIVE, ARCHIVED). `input TemplatesFilter`
   (`type: TemplateType`, `status: TemplateStatus`, `includeArchived: Boolean =
   false`); `Create/Update` inputs.
