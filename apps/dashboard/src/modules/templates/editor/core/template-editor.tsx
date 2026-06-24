@@ -20,7 +20,6 @@ import {
   useCallback,
   useEffect,
   useReducer,
-  useRef,
   useState,
 } from "react";
 import { BlockConfigSurface } from "../components/block-config-surface";
@@ -60,13 +59,6 @@ export type TemplateEditorProps = TemplateEditorCoreProps & {
    */
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
-  /**
-   * Focus the editor at the document start once on load. Opt-in (the editing
-   * form sets it; Storybook leaves it off). Self-gated to desktop + editable —
-   * autofocusing on mobile would pop the keyboard, and read-only has nothing to
-   * edit.
-   */
-  autoFocus?: boolean;
 };
 
 /**
@@ -146,20 +138,6 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       editor.off("transaction", bumpOnTransaction);
     };
   }, [editor]);
-
-  // Autofocus the editor at the document start once it's ready (opt-in). Skip on
-  // mobile (would pop the keyboard) and when read-only; match useIsMobile's
-  // breakpoint directly to avoid its initial-false settling delay.
-  // `scrollIntoView: false` keeps the page from jumping to the canvas on load.
-  const didAutoFocus = useRef(false);
-  useEffect(() => {
-    if (didAutoFocus.current || !editor || !props.autoFocus || props.readOnly) {
-      return;
-    }
-    if (typeof window !== "undefined" && window.innerWidth < 768) return;
-    didAutoFocus.current = true;
-    editor.commands.focus("end", { scrollIntoView: false });
-  }, [editor, props.autoFocus, props.readOnly]);
 
   const openConfigure = useCallback(() => setConfigureOpen(true), []);
 
