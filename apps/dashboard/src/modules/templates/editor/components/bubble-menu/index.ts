@@ -31,11 +31,6 @@ export {
   type VariableBubbleContentProps,
 } from "./content/variable-bubble-content";
 export {
-  type ContextualSurfaceMode,
-  type ContextualSurfaceModeInput,
-  deriveContextualSurfaceMode,
-} from "./contextual-surface-mode";
-export {
   deriveEditorBubbleSurface,
   getEditorBubbleSurfaceIdentity,
   isEditorBubbleSuppressed,
