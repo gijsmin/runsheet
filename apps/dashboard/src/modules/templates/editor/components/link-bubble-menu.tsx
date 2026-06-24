@@ -9,7 +9,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { isSafeHref } from "@runsheet/validation";
-import type { Editor } from "@tiptap/react";
+import { type Editor, useEditorState } from "@tiptap/react";
 import { ExternalLinkIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -37,26 +37,26 @@ export const LinkBubbleMenu = ({
   disabled: boolean;
 }) => {
   const t = useTranslation();
-  // Re-render on every selection/transaction so the active state, href, and
-  // anchor re-derive from the live editor (which is a stable ref).
-  const [, setTick] = useState(0);
   const [draft, setDraft] = useState<string | null>(null);
 
-  useEffect(() => {
-    const update = () => setTick((n) => n + 1);
-    editor.on("selectionUpdate", update);
-    editor.on("transaction", update);
-    return () => {
-      editor.off("selectionUpdate", update);
-      editor.off("transaction", update);
-    };
-  }, [editor]);
+  // Re-render only when the link state or selection changes (not on every
+  // transaction). The active state, href, and anchor re-derive from these; the
+  // `from`/`to` keys keep the Floating-UI reference in sync as the caret moves.
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: instance }) => ({
+      active: instance.isActive("link"),
+      currentHref: instance.isActive("link")
+        ? String(instance.getAttributes("link").href ?? "")
+        : "",
+      from: instance.state.selection.from,
+      to: instance.state.selection.to,
+    }),
+  });
 
-  const active = editor.isActive("link");
+  const active = state.active;
   const open = active || createOpen;
-  const currentHref = active
-    ? String(editor.getAttributes("link").href ?? "")
-    : "";
+  const currentHref = state.currentHref;
 
   let reference: Element | ReferenceRect | null = null;
   if (open) {

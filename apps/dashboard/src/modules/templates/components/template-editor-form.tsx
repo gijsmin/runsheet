@@ -16,6 +16,7 @@ import {
   type TemplateDocument,
   type TemplateStyleConfiguration,
   type TemplateType,
+  validateTemplateContent,
 } from "@runsheet/validation";
 import { Link } from "@tanstack/react-router";
 import {
@@ -211,6 +212,16 @@ export const TemplateEditorForm = ({
 
   const save = async () => {
     if (!canManage) return;
+    // Full validation runs here (the per-keystroke editing path stays cheap).
+    // Editor content is structurally valid by construction, so this is a safety
+    // net that also avoids a doomed server round-trip on a malformed document.
+    const validation = validateTemplateContent(content, lowerType);
+    if (!validation.success) {
+      setSaveState("error");
+      setError(validation.error.message);
+      return;
+    }
+    const validContent = validation.document;
     setSaveState("saving");
     setError(null);
     try {
@@ -219,7 +230,7 @@ export const TemplateEditorForm = ({
           name,
           type,
           description: description.trim() ? description : null,
-          content,
+          content: validContent,
           styleConfiguration: style,
         });
         setSaveState("saved");
@@ -233,7 +244,7 @@ export const TemplateEditorForm = ({
           name,
           type,
           description: description.trim() ? description : null,
-          content,
+          content: validContent,
           styleConfiguration: style,
         });
         if (created) {

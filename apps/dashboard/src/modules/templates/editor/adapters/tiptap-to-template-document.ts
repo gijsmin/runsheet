@@ -1,9 +1,6 @@
 import {
-  parseTemplateDocument,
   TEMPLATE_DOCUMENT_VERSION,
   type TemplateDocument,
-  type TemplateType,
-  validateTemplateContent,
 } from "@runsheet/validation";
 import type { JSONContent } from "@tiptap/core";
 
@@ -23,33 +20,19 @@ const stripNulls = (value: unknown): unknown => {
   return value;
 };
 
-export type TiptapToDocumentResult = {
-  document: TemplateDocument;
-  valid: boolean;
-  error?: string;
-};
-
 /**
- * Narrows Tiptap JSON to a strict `TemplateDocument`. Every save passes through
- * `validateTemplateContent` — raw Tiptap JSON is never emitted. On validation
- * failure, returns a best-effort structurally-valid document plus the error.
+ * Narrows Tiptap JSON into the `TemplateDocument` envelope for the live editing
+ * path: strips Tiptap's `null` attrs and wraps the content, WITHOUT full
+ * validation. The editor's extension schema already constrains the node/mark
+ * set, so this stays cheap on every keystroke; the full `validateTemplateContent`
+ * gate runs once at save (`TemplateEditorForm`), never per keystroke, and raw
+ * Tiptap JSON is never persisted.
  */
 export const tiptapDocToTemplateDocument = (
   json: JSONContent,
-  templateType: TemplateType,
-): TiptapToDocumentResult => {
-  const candidate = stripNulls({
+): TemplateDocument =>
+  stripNulls({
     type: "doc",
     version: TEMPLATE_DOCUMENT_VERSION,
     content: json.content ?? [],
-  });
-  const result = validateTemplateContent(candidate, templateType);
-  if (result.success) {
-    return { document: result.document, valid: true };
-  }
-  return {
-    document: parseTemplateDocument(candidate),
-    valid: false,
-    error: result.error.message,
-  };
-};
+  }) as TemplateDocument;

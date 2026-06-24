@@ -106,12 +106,10 @@ export const useTemplateEditor = (
       ],
       content: templateDocumentToTiptapDoc(props.content),
       onUpdate: ({ editor: instance }) => {
-        const { templateType, onChange } = callbacks.current;
-        const { document } = tiptapDocToTemplateDocument(
-          instance.getJSON(),
-          templateType,
+        // Cheap narrow only — full validation runs at save, not per keystroke.
+        callbacks.current.onChange(
+          tiptapDocToTemplateDocument(instance.getJSON()),
         );
-        onChange(document);
       },
       onSelectionUpdate: ({ editor: instance }) => {
         callbacks.current.onSelectionChange?.(deriveSelectedBlock(instance));
