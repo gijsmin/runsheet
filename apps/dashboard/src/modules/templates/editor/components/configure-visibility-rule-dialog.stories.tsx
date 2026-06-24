@@ -3,12 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Editor } from "@tiptap/react";
 import { useMemo, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { ConfigureVisibilityRuleDialog } from "@/modules/templates/editor/components/configure-visibility-rule-dialog";
-import type { SelectedBlock } from "@/modules/templates/editor/core/editor-state";
 import {
   MOCK_CONDITION_DATA,
   MOCK_CONDITION_DATA_NO_CUSTOM_FIELDS,
 } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
+import { ConfigureVisibilityRuleDialog } from "@/modules/templates/editor/components/configure-visibility-rule-dialog";
+import type { SelectedBlock } from "@/modules/templates/editor/core/editor-state";
 import {
   buildConditionCatalog,
   type ConditionCatalogData,
