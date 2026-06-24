@@ -32,8 +32,11 @@ Add focused unit + integration coverage and a manual QA pass over the design scr
   - `docs/designs/templates/editor.properties.png` — **partial** (verify only the simplified style fields render; advanced controls absent)
   - `docs/designs/templates/editor.properties.mobile.png` — **partial** (simplified styling)
   - `docs/designs/templates/editor.locked-template.png` — **replaced** by the referenced indicator (verify no locked-editor state)
-  - `docs/designs/templates/editor.preview-mode.png` — **deferred** (verify the preview/segmented-control tab is absent)
-  - `docs/designs/templates/editor.preview.mobile.png` — **deferred** (verify absent)
+  - `docs/designs/templates/conditional-dialog.png` — in scope (visibility-rule builder)
+  - `docs/designs/templates/conditional-dialog.empty-incomplete.png` — in scope (empty / incomplete-rule states)
+  - `docs/designs/templates/conditional-dialog.mobile.png` — in scope (mobile sheet)
+  - `docs/designs/templates/editor.preview-mode.png` — **removed** (render preview dropped; verify no render/preview tab exists)
+  - `docs/designs/templates/editor.preview.mobile.png` — **removed** (verify absent)
   - `docs/designs/templates/components.png` — reference only
 - **Toolchain:** `pnpm codegen`, `pnpm typecheck` (run `tsc`/`vitest` directly — `check:gql` crashes on Node 24), `pnpm test`, `pnpm test:integration` (disposable PG on :55432 with `TEST_DATABASE_URL`), `pnpm verify`.
 
@@ -56,7 +59,7 @@ Add focused unit + integration coverage and a manual QA pass over the design scr
 
 - [ ] Unit + integration suites green; type-scoped validation and integrity covered.
 - [ ] Activity tests assert no URLs/storage keys.
-- [ ] Manual QA checklist covers **every** PNG in `docs/designs/templates/`, explicitly marking `editor.preview-mode.png` & `editor.preview.mobile.png` deferred, `editor.locked-template.png` replaced (referenced indicator), and `editor.properties.png` & `editor.properties.mobile.png` partial (simplified styling).
+- [ ] Manual QA checklist covers **every** PNG in `docs/designs/templates/`, explicitly marking `editor.preview-mode.png` & `editor.preview.mobile.png` removed (render preview dropped), the `conditional-dialog.*` screenshots in scope, `editor.locked-template.png` replaced (referenced indicator), and `editor.properties.png` & `editor.properties.mobile.png` partial (simplified styling).
 - [ ] `pnpm verify` passes.
 
 ## Test Expectations
