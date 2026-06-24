@@ -18,6 +18,11 @@ export {
   type LinkBubbleContentProps,
 } from "./content/link-bubble-content";
 export {
+  type ContextualSurfaceMode,
+  type ContextualSurfaceModeInput,
+  deriveContextualSurfaceMode,
+} from "./contextual-surface-mode";
+export {
   deriveEditorBubbleSurface,
   getEditorBubbleSurfaceIdentity,
   isEditorBubbleSuppressed,
@@ -26,6 +31,10 @@ export {
   EditorBubbleChrome,
   type EditorBubbleChromeProps,
 } from "./editor-bubble-chrome";
+export {
+  EditorContextualSurfaces,
+  type EditorContextualSurfacesProps,
+} from "./editor-contextual-surfaces";
 export {
   LinkEditSheet,
   type LinkEditSheetProps,

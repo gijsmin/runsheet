@@ -19,24 +19,19 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
-  useMemo,
   useReducer,
-  useRef,
   useState,
 } from "react";
 import { BlockConfigSurface } from "../components/block-config-surface";
-import { BlockContextBar } from "../components/block-context-bar";
 // Desktop-only block drag/select handle (mobile uses the bottom context bar).
 import { BlockDragHandle } from "../components/block-drag-handle";
-import { BlockFloatingToolbar } from "../components/block-floating-toolbar";
-import { LinkEditSheet, TextSurfaceBubble } from "../components/bubble-menu";
+import { EditorContextualSurfaces } from "../components/bubble-menu";
 import { ConfigureVisibilityRuleDialog } from "../components/configure-visibility-rule-dialog";
 import {
   EditorToolbar,
   type PreviewDevice,
 } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
-import { isConfigurableSelection } from "../lib/block-classification";
 import { CONTENT_PADDING, getTemplateStyleVars } from "../lib/template-style";
 import { TemplatesEditorProvider } from "./editor-context";
 import { useEditorContextValue } from "./editor-context-value";
@@ -92,22 +87,20 @@ const DESKTOP_PANEL_WIDTH = 384;
  * Config-driven editor surface: toolbar + canvas bar + centered document card +
  * properties panel (desktop side panel / mobile bottom sheet). The canvas root
  * publishes the live `--tpl-*` style variables so the card and node-views
- * preview the saved configuration. No GraphQL, route, or mutation imports.
+ * preview the saved configuration. Contextual menus (link/block surfaces) are
+ * owned by {@link EditorContextualSurfaces}. No GraphQL, route, or mutation
+ * imports.
  */
 export const TemplateEditor = (props: TemplateEditorProps) => {
   const t = useTranslation();
   const isMobile = useIsMobile();
   const [selected, setSelected] = useState<SelectedBlock | null>(null);
   const [propertiesOpen, setPropertiesOpen] = useState(false);
-  // Contextual block UI: `contextOpen` drives the desktop popover / mobile bar;
-  // `configureOpen` drives the full configuration Dialog/Sheet. They are
-  // mutually exclusive in the render (the surface supersedes the popover/bar).
-  const [contextOpen, setContextOpen] = useState(false);
+  // `configureOpen` drives the full configuration Dialog/Sheet.
   const [configureOpen, setConfigureOpen] = useState(false);
-  // True while a block is being drag-reordered, so the selection popover stays
+  // True while a block is being drag-reordered, so the contextual surfaces stay
   // suppressed (the drag handle selects the dragged node mid-drag).
   const [isDragging, setIsDragging] = useState(false);
-  const lastConfigurablePosRef = useRef<number | null>(null);
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [linkCreateOpen, setLinkCreateOpen] = useState(false);
   const [internalPanelOpen, setInternalPanelOpen] = useState(true);
@@ -129,12 +122,11 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
     },
   });
 
-  // Re-render the selection surfaces on every editor transaction so config
-  // controls that read live node attrs (via `liveBlockAttrs`) reflect in-place
-  // attr edits: an attr-only `updateAttributes` keeps the same selection, so
-  // `onSelectionChange` never re-fires. The form no longer mirrors the document
-  // into React per keystroke, so this lightweight tick replaces the re-render
-  // that mirror used to provide.
+  // Re-render on every editor transaction so contextual/config controls that read
+  // live node attrs (via `liveBlockAttrs`) reflect in-place attr edits: an
+  // attr-only `updateAttributes` keeps the same selection, so `onSelectionChange`
+  // never re-fires. This lightweight tick also keeps the coordinator's
+  // link-vs-block decision fresh.
   const [, bumpOnTransaction] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
     if (!editor) return;
@@ -144,57 +136,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
     };
   }, [editor]);
 
-  const selectedPos = selected?.pos ?? null;
-
-  // Open the contextual popover/bar when the selection moves to a *new*
-  // configurable block. For the same block it leaves `contextOpen` untouched, so
-  // a dismiss sticks (e.g. while typing in a callout) until another block is
-  // selected. Non-configurable selections (plain text) close it.
-  useEffect(() => {
-    if (!isConfigurableSelection(selected)) {
-      lastConfigurablePosRef.current = null;
-      setContextOpen(false);
-      return;
-    }
-    const pos = selected?.pos ?? null;
-    if (pos !== lastConfigurablePosRef.current) {
-      lastConfigurablePosRef.current = pos;
-      setContextOpen(true);
-    }
-  }, [selected]);
-
-  /** Resolves the selected block's DOM node so the popover can anchor to it. */
-  const blockAnchor = useMemo(() => {
-    if (!editor || selectedPos === null) return null;
-    return (): Element | null => {
-      const dom = editor.view.nodeDOM(selectedPos);
-      return dom instanceof HTMLElement ? dom : null;
-    };
-  }, [editor, selectedPos]);
-
   const openConfigure = useCallback(() => setConfigureOpen(true), []);
-  const dismissContext = useCallback(
-    (reason?: string) => {
-      setContextOpen(false);
-      // Escape returns focus to the editor; outside-press leaves focus where the
-      // user clicked (e.g. the styles panel) so we don't yank it back.
-      if (reason === "escape-key") editor?.commands.focus();
-    },
-    [editor],
-  );
-  // Mobile bar close = explicit deselect: collapse to a text cursor just after
-  // the block so the outline clears and the bar hides (effect sees plain text).
-  const deselectBlock = useCallback(() => {
-    setContextOpen(false);
-    if (!editor || selected === null) return;
-    const node = editor.state.doc.nodeAt(selected.pos);
-    const after = selected.pos + (node?.nodeSize ?? 1);
-    editor
-      .chain()
-      .focus()
-      .setTextSelection(Math.min(after, editor.state.doc.content.size))
-      .run();
-  }, [editor, selected]);
 
   const contextValue = useEditorContextValue({
     variableCatalog: props.variableCatalog,
@@ -205,11 +147,6 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
   });
 
   if (!editor) return null;
-
-  // A link surface wins over block surfaces (e.g. a link inside a callout): when
-  // a link mark is active, suppress the block toolbar/bar so only one menu shows.
-  // `bumpOnTransaction` re-renders on every transaction, keeping this fresh.
-  const linkActive = editor.isActive("link");
 
   const previewWidthPx =
     device === "desktop"
@@ -246,36 +183,21 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             onDeviceChange={setDevice}
             onCreateLink={() => setLinkCreateOpen(true)}
           />
-          {isMobile ? (
-            <LinkEditSheet
-              editor={editor}
-              createOpen={linkCreateOpen}
-              onCloseCreate={() => setLinkCreateOpen(false)}
-              disabled={props.readOnly}
-            />
-          ) : (
-            <TextSurfaceBubble
-              editor={editor}
-              createOpen={linkCreateOpen}
-              onCloseCreate={() => setLinkCreateOpen(false)}
-              disabled={props.readOnly}
-            />
-          )}
-
-          {isMobile &&
-          contextOpen &&
-          !configureOpen &&
-          !linkActive &&
-          selected ? (
-            <BlockContextBar
-              editor={editor}
-              selected={selected}
-              variableCatalog={props.variableCatalog}
-              onConfigure={openConfigure}
-              onDismiss={deselectBlock}
-              disabled={props.readOnly}
-            />
-          ) : null}
+          {/* Contextual menus: link surfaces + (legacy) block toolbar/bar. The
+              coordinator owns which one shows; the mobile block bar docks here. */}
+          <EditorContextualSurfaces
+            editor={editor}
+            selected={selected}
+            templateType={props.templateType}
+            variableCatalog={props.variableCatalog}
+            readOnly={props.readOnly}
+            isMobile={isMobile}
+            configureOpen={configureOpen}
+            isDragging={isDragging}
+            linkCreateOpen={linkCreateOpen}
+            onCloseLinkCreate={() => setLinkCreateOpen(false)}
+            onConfigure={openConfigure}
+          />
 
           {isMobile ? (
             <div className="flex shrink-0 items-center justify-end border-border-1 border-b bg-surface px-3 py-1.5">
@@ -333,10 +255,7 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
                 {isMobile || configureOpen ? null : (
                   <BlockDragHandle
                     editor={editor}
-                    onDragStart={() => {
-                      setIsDragging(true);
-                      setContextOpen(false);
-                    }}
+                    onDragStart={() => setIsDragging(true)}
                     onDragEnd={() => setIsDragging(false)}
                   />
                 )}
@@ -367,19 +286,6 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
           </AnimatePresence>
         )}
       </div>
-      {!isMobile && !linkActive && selected !== null && blockAnchor !== null ? (
-        <BlockFloatingToolbar
-          editor={editor}
-          selected={selected}
-          templateType={props.templateType}
-          open={contextOpen && !configureOpen && !isDragging}
-          anchor={blockAnchor}
-          variableCatalog={props.variableCatalog}
-          onDismiss={dismissContext}
-          onConfigure={openConfigure}
-          disabled={props.readOnly}
-        />
-      ) : null}
       {selected !== null ? (
         selected.kind === "conditional_content" ? (
           // Visibility rules get a dedicated, editor-specific dialog (custom
