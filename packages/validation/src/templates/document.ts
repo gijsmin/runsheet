@@ -140,7 +140,13 @@ export type ButtonNode = {
 export type DividerNode = { type: "divider" };
 export type ImageNode = {
   type: "image";
-  attrs: { fileId: string; alt?: string | undefined };
+  attrs: {
+    fileId: string;
+    alt?: string | undefined;
+    width?: number | undefined;
+    widthMode?: ImageWidthMode | undefined;
+    alignment?: ImageAlignment | undefined;
+  };
 };
 export type FileDownloadNode = {
   type: "file_download";
@@ -150,7 +156,7 @@ export type MapLinkNode = {
   type: "map_link";
   attrs: { href: string; label?: string | undefined };
 };
-export type LinkBlockNode = {
+type LinkBlockNode = {
   type: "link_block";
   attrs: { href: string; label?: string | undefined };
 };
@@ -256,10 +262,10 @@ const orderButtonSchema = z
 
 const dividerSchema = z.object({ type: z.literal("divider") }).strict();
 
-export const imageWidthModeValues = ["normal", "full"] as const;
-export type ImageWidthMode = (typeof imageWidthModeValues)[number];
-export const imageAlignmentValues = ["left", "center", "right"] as const;
-export type ImageAlignment = (typeof imageAlignmentValues)[number];
+const imageWidthModeValues = ["normal", "full"] as const;
+type ImageWidthMode = (typeof imageWidthModeValues)[number];
+const imageAlignmentValues = ["left", "center", "right"] as const;
+type ImageAlignment = (typeof imageAlignmentValues)[number];
 
 const imageSchema = z
   .object({
