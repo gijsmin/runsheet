@@ -112,7 +112,8 @@ export const LinkEditSheet = ({
   };
 
   const openLink = () => {
-    if (state.currentHref) {
+    // Re-check safety at the action layer, not just via the disabled Open button.
+    if (isSafeHref(state.currentHref)) {
       window.open(state.currentHref, "_blank", "noopener,noreferrer");
     }
   };

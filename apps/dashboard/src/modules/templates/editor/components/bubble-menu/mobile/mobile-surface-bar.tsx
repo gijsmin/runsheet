@@ -1,11 +1,11 @@
 /**
  * Mobile contextual bar — the bubble-menu system's mobile node surface, docked
- * under the toolbar when a configurable block (or inline variable) is selected
- * (generalizes the legacy BlockContextBar). Variable reuses VariableBubbleContent;
- * callout shows the tone select; other configurable blocks show a label +
- * Configure (which opens the BlockConfigSurface bottom Sheet — the mobile form
- * for image/dynamic/conditional/etc.) + SelectedBlockControls. The close button
- * deselects. Selecting never auto-opens the Sheet.
+ * under the toolbar when a configurable block (or inline variable) is selected.
+ * Variable reuses VariableBubbleContent; callout shows the tone select; other
+ * configurable blocks show a label + Configure (which opens the BlockConfigSurface
+ * bottom Sheet — the mobile form for image/dynamic/conditional/etc.) +
+ * SelectedBlockControls. The close button deselects. Selecting never auto-opens
+ * the Sheet.
  */
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";

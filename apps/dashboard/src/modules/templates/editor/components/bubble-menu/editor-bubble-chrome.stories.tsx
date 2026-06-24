@@ -1,9 +1,9 @@
 /**
- * Phase 2 foundation stories — FAKE anchors only (a placeholder element or a
- * virtual rect). No editor is mounted, because no consumers are migrated yet;
- * real-editor stories arrive with each consumer migration (Phase 3+). These
- * exercise the shared `EditorBubbleChrome` + the `useFloatingNodeBubble`
- * positioning hook across content shapes, anchor kinds, and viewports.
+ * Stories for the shared `EditorBubbleChrome` + the `useFloatingNodeBubble`
+ * positioning hook, exercised across content shapes, anchor kinds, and viewports.
+ * These use FAKE anchors only (a placeholder element or a virtual rect) — no
+ * editor is mounted; real-editor behavior is covered by the `text-surface-bubble`
+ * and `core/template-editor` stories.
  */
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";

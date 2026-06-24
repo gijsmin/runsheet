@@ -5,13 +5,11 @@
  * dismissal/escape and pass a stable, already-resolved `reference` (from
  * `anchors.ts`) so the floating element doesn't churn.
  *
- * Text/link surfaces use Tiptap's own BubbleMenu (Phase 3) — not this hook —
- * so `inline()` defaults off here and is opt-in for the rare virtual-range case.
+ * Text/link surfaces use Tiptap's own BubbleMenu — not this hook.
  */
 import {
   autoUpdate,
   flip,
-  inline,
   offset,
   shift,
   size,
@@ -28,8 +26,6 @@ export type UseFloatingNodeBubbleParams = {
   reference: FloatingReference | null;
   /** Placement; node surfaces sit above (top-start) by default. */
   placement?: EditorBubblePlacement;
-  /** Add `inline()` for multi-rect text/range references (default off). */
-  inline?: boolean;
 };
 
 /** Minimum height the bubble keeps before its own body scrolls. */
@@ -39,11 +35,9 @@ export const useFloatingNodeBubble = ({
   open,
   reference,
   placement = "top-start",
-  inline: enableInline = false,
 }: UseFloatingNodeBubbleParams) => {
   const middleware = useMemo(
     () => [
-      enableInline ? inline() : null,
       offset(8),
       flip({ padding: 8 }),
       shift({ padding: 8 }),
@@ -57,7 +51,7 @@ export const useFloatingNodeBubble = ({
         },
       }),
     ],
-    [enableInline],
+    [],
   );
 
   const { refs, floatingStyles } = useFloating({

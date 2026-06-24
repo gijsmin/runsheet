@@ -21,6 +21,7 @@ const SIMPLE_CONFIGURABLE_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "image",
   "file_download",
   "map_link",
+  "link_block",
   "divider",
   "heading",
   "paragraph",
@@ -39,6 +40,7 @@ const BLOCKS_WITH_INLINE_FIELDS: ReadonlySet<string> = new Set([
   "image",
   "file_download",
   "map_link",
+  "link_block",
 ]);
 
 /**

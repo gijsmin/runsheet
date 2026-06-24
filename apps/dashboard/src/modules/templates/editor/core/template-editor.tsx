@@ -122,11 +122,14 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
     },
   });
 
-  // Re-render on every editor transaction so contextual/config controls that read
-  // live node attrs (via `liveBlockAttrs`) reflect in-place attr edits: an
-  // attr-only `updateAttributes` keeps the same selection, so `onSelectionChange`
-  // never re-fires. This lightweight tick also keeps the coordinator's
-  // link-vs-block decision fresh.
+  // Re-render on every editor transaction so the inline config controls that read
+  // live node attrs (via `liveBlockAttrs`) reflect in-place attr edits. Those
+  // controls have no Tiptap subscription of their own, and an attr-only
+  // `updateAttributes` keeps the same selection — so `onSelectionChange` never
+  // re-fires to refresh them. This tick is load-bearing: without it, editing a
+  // block's attrs from the bubble wouldn't update the control until the selection
+  // moved. (The coordinator does NOT depend on this — it self-subscribes via
+  // `useEditorBubbleSurface`.)
   const [, bumpOnTransaction] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
     if (!editor) return;
@@ -183,8 +186,8 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
             onDeviceChange={setDevice}
             onCreateLink={() => setLinkCreateOpen(true)}
           />
-          {/* Contextual menus: link surfaces + (legacy) block toolbar/bar. The
-              coordinator owns which one shows; the mobile block bar docks here. */}
+          {/* Contextual menus: link surfaces + node bar. The coordinator owns
+              which one shows; the mobile node bar docks here. */}
           <EditorContextualSurfaces
             editor={editor}
             selected={selected}

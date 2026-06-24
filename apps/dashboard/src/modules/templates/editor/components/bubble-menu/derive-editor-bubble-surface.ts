@@ -24,15 +24,14 @@ export const getEditorBubbleSurfaceIdentity = (
 };
 
 /**
- * Surface-independent suppression: drag-reordering, an open configure modal, or
- * read-only mode all hide every editing surface.
+ * Surface-independent suppression: drag-reordering or an open configure modal
+ * hides every editing surface. Read-only is intentionally NOT a suppressor here
+ * — the coordinator keeps block surfaces visible with disabled controls, and the
+ * link surface self-suppresses on `editor.isEditable`.
  */
 export const isEditorBubbleSuppressed = (
   options: EditorBubbleDeriveOptions,
-): boolean =>
-  options.dragging === true ||
-  options.configureOpen === true ||
-  options.readOnly === true;
+): boolean => options.dragging === true || options.configureOpen === true;
 
 const computeCandidate = (
   snapshot: EditorBubbleSurfaceSnapshot,
@@ -89,7 +88,7 @@ const computeCandidate = (
 
 /**
  * Derive the active bubble surface. Precedence (highest first):
- *   1. suppressed (dragging / configure open / read-only) → null
+ *   1. suppressed (dragging / configure open) → null
  *   2. link  (active mark or explicit create-link)
  *   3. variable  (selected variable atom)
  *   4. image  (selected image node)

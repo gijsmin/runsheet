@@ -1,11 +1,10 @@
 /**
- * Generic desktop node surface — the Phase 2 foundation backend for
- * selection-anchored node bubbles (block now; variable/image in Phase 5).
- * Positions against the node's DOM via Floating UI (`useFloatingNodeBubble` +
- * `resolveNodeAnchor`), renders the shared `EditorBubbleChrome` in a body portal,
- * and closes on Escape (returning focus to the editor). Visibility is
- * caller-driven (`open`); like the link bubble it never steals focus and adds no
- * outside-press dismissal, so it does not flicker closed.
+ * Generic desktop node surface — the backend for selection-anchored node bubbles
+ * (block, variable, and image). Positions against the node's DOM via Floating UI
+ * (`useFloatingNodeBubble` + `resolveNodeAnchor`), renders the shared
+ * `EditorBubbleChrome` in a body portal, and closes on Escape (returning focus to
+ * the editor). Visibility is caller-driven (`open`); like the link bubble it never
+ * steals focus and adds no outside-press dismissal, so it does not flicker closed.
  */
 import type { Editor } from "@tiptap/react";
 import { type ReactNode, useEffect } from "react";

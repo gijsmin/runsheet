@@ -1,12 +1,8 @@
 /**
  * Layer-A boundary hook: reads the editor selection into a primitive snapshot
  * via a `useEditorState` selector (so React re-renders only when the snapshot
- * changes — not on every cursor move), then runs the pure derivation.
- *
- * NOTE (Phase 2): defined as the documented A-layer boundary but intentionally
- * NOT wired into any consumer yet. The link/variable/image/block surfaces are
- * migrated onto it in Phase 3+. No existing behavior changes by adding this file
- * (nothing imports it).
+ * changes — not on every cursor move), then runs the pure derivation. The
+ * contextual-surface coordinator consumes it to pick the active surface.
  */
 import { NodeSelection } from "@tiptap/pm/state";
 import { type Editor, useEditorState } from "@tiptap/react";

@@ -2,8 +2,8 @@
  * Block bubble body (kind-branching) — Layer D content for non-variable,
  * non-image blocks: callout tone, dynamic-block summary + Configure, or a static
  * block's header + SelectedBlockControls + inline fields. Variable and image have
- * their own content components. The host (NodeSurfaceBubble desktop; mobile bar in
- * Phase 6) provides the chrome and positioning.
+ * their own content components. The host (NodeSurfaceBubble on desktop, the
+ * MobileSurfaceBar on mobile) provides the chrome and positioning.
  */
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";

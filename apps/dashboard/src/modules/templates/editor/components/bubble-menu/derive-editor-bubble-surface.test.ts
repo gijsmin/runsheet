@@ -158,10 +158,9 @@ describe("deriveEditorBubbleSurface — suppression", () => {
     ).toBeNull();
   });
 
-  it("suppresses editing surfaces in read-only mode", () => {
-    expect(deriveEditorBubbleSurface(link, { readOnly: true })).toBeNull();
-    expect(deriveEditorBubbleSurface(block, { readOnly: true })).toBeNull();
-  });
+  // Read-only is intentionally NOT a derivation suppressor: the coordinator keeps
+  // block surfaces visible (disabled controls) and the link surface self-suppresses
+  // on `editor.isEditable`.
 });
 
 describe("deriveEditorBubbleSurface — dismissal", () => {
@@ -260,7 +259,6 @@ describe("isEditorBubbleSuppressed", () => {
   it.each([
     ["dragging", { dragging: true }],
     ["configureOpen", { configureOpen: true }],
-    ["readOnly", { readOnly: true }],
   ] as const)("is true when %s", (_label, options) => {
     expect(isEditorBubbleSuppressed(options)).toBe(true);
   });

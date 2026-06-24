@@ -127,7 +127,6 @@ export const templates = {
       done: "Done",
       close: "Close",
       deselect: "Deselect block",
-      actions: "Block actions",
       options: "{block} options",
       moveUp: "Move up",
       moveDown: "Move down",
@@ -140,7 +139,6 @@ export const templates = {
       wrapInCondition: "Wrap in visibility rule",
       removeCondition: "Remove visibility rule",
       alwaysShown: "Always shown",
-      visibleWhenSet: "Shown to a subset",
     },
     media: {
       insertImage: "Insert image",

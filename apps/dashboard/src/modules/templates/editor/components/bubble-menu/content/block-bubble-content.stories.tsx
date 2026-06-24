@@ -1,9 +1,9 @@
 /**
- * BlockBubbleContent stories (callout / static block / dynamic Configure). The
- * variable and image surfaces have their own content components + stories. Drives
- * the content through a stub editor inside the shared EditorBubbleChrome;
- * positioning/Escape live in NodeSurfaceBubble, exercised by the full
- * TemplateEditor stories.
+ * BlockBubbleContent stories (callout / static block / link block / dynamic
+ * Configure). The variable and image surfaces have their own content components +
+ * stories. Drives the content through a stub editor inside the shared
+ * EditorBubbleChrome; positioning and Escape-to-close live in NodeSurfaceBubble,
+ * covered by `core/template-editor`'s `SelectedBlockEscapeCloses` story.
  */
 import { useTranslation } from "@runsheet/i18n";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -92,6 +92,25 @@ export const ButtonSelected: Story = {
     const body = within(document.body);
     await expect(await body.findByText("Button")).toBeInTheDocument();
     await expect(body.getByLabelText("Label")).toBeInTheDocument();
+  },
+};
+
+/** Link block: routed through BlockConfigPanel with inline href + label fields
+ *  (mirrors map_link). Regression guard for the classification gap that previously
+ *  left an inserted link_block with no contextual surface. */
+export const LinkBlockSelected: Story = {
+  args: {
+    kind: "link_block",
+    initialAttrs: { href: "https://example.com", label: "Read more" },
+  },
+  play: async () => {
+    const body = within(document.body);
+    await expect(
+      await body.findByRole("textbox", { name: "Link" }),
+    ).toBeInTheDocument();
+    await expect(
+      body.getByRole("textbox", { name: "Label" }),
+    ).toBeInTheDocument();
   },
 };
 

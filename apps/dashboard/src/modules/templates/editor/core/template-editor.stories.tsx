@@ -133,6 +133,26 @@ export const SelectedSimpleBlock: Story = {
   },
 };
 
+/** Escape closes the open contextual node surface (sticky per-identity dismissal)
+ *  and returns focus to the editor — the NodeSurfaceBubble keydown path. */
+export const SelectedBlockEscapeCloses: Story = {
+  args: { initialContent: sampleBriefingDocument },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("Bring photo ID."));
+    await waitFor(() =>
+      expect(
+        document.body.querySelector('[aria-label="Callout options"]'),
+      ).not.toBeNull(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        document.body.querySelector('[aria-label="Callout options"]'),
+      ).toBeNull(),
+    );
+  },
+};
+
 /** Regression: editing a block attr in place must reflect live in its config
  *  control. A same-position `updateAttributes` never re-fires `selectionUpdate`,
  *  so the tone select has to read the live node attrs, not the stale selection

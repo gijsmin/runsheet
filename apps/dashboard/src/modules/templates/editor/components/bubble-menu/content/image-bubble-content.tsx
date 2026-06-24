@@ -2,9 +2,9 @@
  * Image surface content — the selected image's header (label + duplicate/delete/
  * more via SelectedBlockControls) plus its inline config (alt text, width mode,
  * alignment) via BlockConfigPanel. The image preview and resize live in the
- * NodeView, not here. Desktop host is NodeSurfaceBubble; the mobile Sheet arrives
- * in Phase 6. Extracted from BlockBubbleContent so the image surface is its own
- * thing (and ready for the mobile Sheet).
+ * NodeView, not here. The desktop host is NodeSurfaceBubble; on mobile the
+ * MobileSurfaceBar opens the BlockConfigSurface Sheet. Its own content component
+ * (not part of BlockBubbleContent).
  */
 import { useTranslation } from "@runsheet/i18n";
 import type { TemplateType } from "@runsheet/validation";

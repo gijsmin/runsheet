@@ -9,9 +9,9 @@ images, and blocks — on desktop and mobile. Nothing here is exported outside t
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| **A — derivation** (pure) | `types.ts`, `derive-editor-bubble-surface.ts`, `use-editor-bubble-surface.ts` | A primitive snapshot of the selection → the single active `EditorBubbleSurface` (`link \| variable \| image \| block`) or `null`. Encodes precedence (link wins) + suppression (drag / configure / read-only / dismissed). No DOM, no React in the pure part. |
-| **B — anchors** | `anchors.ts` | Resolve a position/range to a Floating-UI reference: `resolveLinkAnchor`, `resolveTextRangeAnchor`, `resolveNodeAnchor`, `resolveVariableAnchor`, `resolveImageAnchor`. Lazy, null-safe, never stores DOM. |
-| **C — positioning** | `use-floating-node-bubble.ts` | `@floating-ui/react-dom` only (no full `@floating-ui/react`, no focus trap). offset/flip/shift/size, `inline()` for text ranges. |
+| **A — derivation** (pure) | `types.ts`, `derive-editor-bubble-surface.ts`, `use-editor-bubble-surface.ts` | A primitive snapshot of the selection → the single active `EditorBubbleSurface` (`link \| variable \| image \| block`) or `null`. Encodes precedence (link wins) + suppression (drag / configure / dismissed). No DOM, no React in the pure part. |
+| **B — anchors** | `anchors.ts` | Resolve a node position to a Floating-UI reference: `resolveNodeAnchor`, `resolveVariableAnchor`. Lazy, null-safe, never stores DOM. |
+| **C — positioning** | `use-floating-node-bubble.ts` | `@floating-ui/react-dom` only (no full `@floating-ui/react`, no focus trap). offset/flip/shift/size. |
 | **D — chrome** | `editor-bubble-chrome.tsx` | The shared visual shell (`role="toolbar"` + overlay tokens). Presentation only. |
 
 ## Surfaces

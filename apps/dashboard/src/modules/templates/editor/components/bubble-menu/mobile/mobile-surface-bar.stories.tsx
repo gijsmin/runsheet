@@ -1,8 +1,8 @@
 /**
- * MobileSurfaceBar stories (ported from the legacy BlockContextBar stories). The
- * docked mobile node bar: dynamic block (label + Configure + actions), reorder
- * menu, simple block (no Configure), and the inline variable. Driven through a
- * stub editor at a mobile viewport.
+ * MobileSurfaceBar stories — the docked mobile node bar: dynamic block (label +
+ * Configure + actions), reorder menu, simple block (no Configure), callout tone,
+ * image (Configure opens the BlockConfigSurface Sheet), and the inline variable.
+ * Driven through a stub editor at a mobile viewport.
  */
 import { useTranslation } from "@runsheet/i18n";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -135,5 +135,45 @@ export const VariableSelected: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getByText("Event name")).toBeInTheDocument();
     await expect(canvas.getByLabelText("Delete")).toBeInTheDocument();
+  },
+};
+
+/** Callout on mobile: the minimal tone-only bar — no Configure, no block actions. */
+export const CalloutSelected: Story = {
+  args: {
+    selected: {
+      kind: "callout",
+      pos: 0,
+      attrs: { tone: "warning" },
+      selectionType: "node",
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("toolbar", { name: "Callout options" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Tone")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Deselect block" }),
+    ).toBeInTheDocument();
+    // The callout bar carries no move/duplicate/delete actions.
+    await expect(canvas.queryByLabelText("Delete")).toBeNull();
+  },
+};
+
+/** Image on mobile: label + Configure (opens the BlockConfigSurface Sheet) + actions. */
+export const ImageSelected: Story = {
+  args: {
+    selected: {
+      kind: "image",
+      pos: 0,
+      attrs: { fileId: "img-1", widthMode: "normal", alignment: "center" },
+      selectionType: "node",
+    },
+  },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByText("Image")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    await expect(args.onConfigure).toHaveBeenCalled();
   },
 };

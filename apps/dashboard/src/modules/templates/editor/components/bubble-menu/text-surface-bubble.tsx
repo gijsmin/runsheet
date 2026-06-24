@@ -1,13 +1,13 @@
 /**
- * Desktop link surface — Tiptap BubbleMenu backend (Phase 1 decision). Wraps the
- * shared {@link LinkBubbleContent} in {@link EditorBubbleChrome}. Visibility is
- * the editor selection (an active link mark) or the explicit create-link flow.
+ * Desktop link surface — Tiptap BubbleMenu backend. Wraps the shared
+ * {@link LinkBubbleContent} in {@link EditorBubbleChrome}. Visibility is the
+ * editor selection (an active link mark) or the explicit create-link flow.
  *
  * BubbleMenu props are kept STABLE (module-const options, useCallback shouldShow,
  * const pluginKey/updateDelay) so the component never re-dispatches an
- * `updateOptions` transaction — which, with a transaction listener, loops (the
- * Phase-1 spike lesson). The only deliberate transaction is the create-flow
- * `setMeta(pluginKey, "show")`, documented below.
+ * `updateOptions` transaction — which, with a transaction listener, loops. The
+ * only deliberate transaction is the create-flow `setMeta(pluginKey, "show")`,
+ * documented below.
  */
 import { useTranslation } from "@runsheet/i18n";
 import { isSafeHref } from "@runsheet/validation";
@@ -135,7 +135,8 @@ export const TextSurfaceBubble = ({
   };
 
   const open = () => {
-    if (state.currentHref) {
+    // Re-check safety at the action layer, not just via the disabled Open button.
+    if (isSafeHref(state.currentHref)) {
       window.open(state.currentHref, "_blank", "noopener,noreferrer");
     }
   };

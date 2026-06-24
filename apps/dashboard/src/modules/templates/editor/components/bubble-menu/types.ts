@@ -1,14 +1,11 @@
 /**
- * Phase 2 foundation types for the dashboard-local editor bubble-menu system.
+ * Type model for the dashboard-local editor bubble-menu system.
  *
  * Pure type model — no React, DOM, or Tiptap imports. The three runtime
  * concerns stay separate: surface *derivation* (pure, consumes a primitive
  * snapshot), anchor *resolution* (DOM/Tiptap lookup), and *positioning*
  * (Floating UI). These types are the contract between them.
  */
-
-/** The kind of contextual surface the editor can present. */
-export type EditorBubbleSurfaceType = "link" | "variable" | "image" | "block";
 
 /** Floating-UI placement subset the bubble surfaces use. */
 export type EditorBubblePlacement = "top-start" | "bottom-start";
@@ -70,13 +67,8 @@ export type EditorBubbleDeriveOptions = {
   dragging?: boolean;
   /** A configure Dialog/Sheet is open — suppress all surfaces. */
   configureOpen?: boolean;
-  /** Editor is read-only — suppress editing surfaces. */
-  readOnly?: boolean;
   /** Identity the user dismissed; suppresses only the matching identity. */
   dismissedIdentity?: string | null;
   /** Explicit create-link flow is active (forces a link surface on text). */
   createLink?: boolean;
 };
-
-/** Sticky per-identity dismissal state for the coordinator (used in Phase 3+). */
-export type EditorBubbleDismissState = { identity: string | null };
