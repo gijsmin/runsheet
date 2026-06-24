@@ -63,6 +63,15 @@ const editorOrThrow = (): Editor => {
   return currentEditor;
 };
 
+/**
+ * Wait for THIS story's editor to be mounted and DOM-connected — guards against
+ * a stale module-scoped handle from a sibling story under full-suite load (a
+ * non-null but detached editor from a just-unmounted story).
+ */
+const waitForLiveEditor = async () => {
+  await waitFor(() => expect(currentEditor?.view?.dom?.isConnected).toBe(true));
+};
+
 const findLinkRange = (
   editor: Editor,
   href: string,
@@ -171,7 +180,7 @@ type Story = StoryObj<typeof meta>;
 export const ExistingLinkDesktop: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     await body.findByRole("toolbar", { name: "Link options" });
     await waitFor(() =>
@@ -187,7 +196,7 @@ export const ExistingLinkDesktop: Story = {
 export const FocusInputKeepsMenuOpen: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     const input = await body.findByLabelText("Link URL");
     await userEvent.click(input);
@@ -203,7 +212,7 @@ export const FocusInputKeepsMenuOpen: Story = {
 export const ApplyUpdatesLink: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     const input = await body.findByLabelText("Link URL");
     await userEvent.clear(input);
@@ -218,7 +227,7 @@ export const ApplyUpdatesLink: Story = {
 export const UnsafeUrlRejected: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     const input = await body.findByLabelText("Link URL");
     await userEvent.clear(input);
@@ -236,7 +245,7 @@ export const UnsafeUrlRejected: Story = {
 export const RemoveLink: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     await body.findByRole("toolbar", { name: "Link options" });
     await userEvent.click(body.getByRole("button", { name: "Remove link" }));
@@ -249,7 +258,7 @@ export const CreateLinkDesktop: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectPlainText(editorOrThrow(), "details");
     expect(editorOrThrow().isActive("link")).toBe(false);
     await userEvent.click(canvas.getByRole("button", { name: "Create link" }));
@@ -266,7 +275,7 @@ export const CreateLinkDesktop: Story = {
 export const WrappedLinkDesktop: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://wrap.example.com");
     await body.findByRole("toolbar", { name: "Link options" });
     await waitFor(() =>
@@ -281,7 +290,7 @@ export const WrappedLinkDesktop: Story = {
 export const OpenActionVisible: Story = {
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     const openButton = await body.findByRole("button", { name: "Open link" });
     expect(openButton).toBeEnabled();
@@ -292,7 +301,7 @@ export const OpenActionVisible: Story = {
 export const ReadOnlyHidesMenu: Story = {
   args: { readOnly: true },
   play: async () => {
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     editorOrThrow().commands.setTextSelection(
       findLinkRange(editorOrThrow(), "https://acme.example.com"),
     );
@@ -308,7 +317,7 @@ export const MobileLinkSheet: Story = {
   parameters: { viewport: { defaultViewport: "mobileLg" } },
   play: async () => {
     const body = within(document.body);
-    await waitFor(() => expect(currentEditor).toBeTruthy());
+    await waitForLiveEditor();
     selectLink(editorOrThrow(), "https://acme.example.com");
     await expect(await body.findByLabelText("Link URL")).toBeInTheDocument();
     // The desktop floating bubble (role=toolbar) is NOT used on mobile.
