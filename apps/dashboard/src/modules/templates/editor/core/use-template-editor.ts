@@ -106,8 +106,11 @@ export const useTemplateEditor = (
       ],
       content: templateDocumentToTiptapDoc(props.content),
       onUpdate: ({ editor: instance }) => {
-        // Cheap narrow only — full validation runs at save, not per keystroke.
-        callbacks.current.onChange(
+        // Hand up a lazy getter, not a narrowed document: the narrow (getJSON +
+        // stripNulls) runs only when a consumer calls it — on a debounced media
+        // refresh or at save — never on every keystroke. Full validation also
+        // runs at save.
+        callbacks.current.onDocChange(() =>
           tiptapDocToTemplateDocument(instance.getJSON()),
         );
       },

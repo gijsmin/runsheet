@@ -20,6 +20,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -127,6 +128,21 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       props.onSelectionChange?.(next);
     },
   });
+
+  // Re-render the selection surfaces on every editor transaction so config
+  // controls that read live node attrs (via `liveBlockAttrs`) reflect in-place
+  // attr edits: an attr-only `updateAttributes` keeps the same selection, so
+  // `onSelectionChange` never re-fires. The form no longer mirrors the document
+  // into React per keystroke, so this lightweight tick replaces the re-render
+  // that mirror used to provide.
+  const [, bumpOnTransaction] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    if (!editor) return;
+    editor.on("transaction", bumpOnTransaction);
+    return () => {
+      editor.off("transaction", bumpOnTransaction);
+    };
+  }, [editor]);
 
   const selectedPos = selected?.pos ?? null;
 

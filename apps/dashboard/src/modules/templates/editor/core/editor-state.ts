@@ -51,7 +51,13 @@ export type TemplateEditorCoreProps = {
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   /** Empty-canvas prompt (copy-as-prop; the core imports no i18n). */
   placeholder?: string | undefined;
-  onChange: (document: TemplateDocument) => void;
+  /**
+   * Fired on every document change with a *lazy* getter for the current document.
+   * The getter performs the Tiptap→TemplateDocument narrow only when called, so
+   * the editing path stays cheap — consumers invoke it on a debounce (media
+   * previews) or at save, never per keystroke.
+   */
+  onDocChange: (getDocument: () => TemplateDocument) => void;
   onSelectionChange?: ((selection: SelectedBlock | null) => void) | undefined;
   /** Open the full block configuration surface (Dialog on desktop / Sheet on mobile). */
   onConfigureBlock?: (() => void) | undefined;

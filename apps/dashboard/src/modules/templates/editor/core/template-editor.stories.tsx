@@ -64,7 +64,7 @@ const StatefulEditor = ({
         typeValue={type}
         typeLocked={false}
         onTypeChange={setType}
-        onChange={setContent}
+        onDocChange={(getDocument) => setContent(getDocument())}
         onStyleChange={setStyle}
       />
     </div>

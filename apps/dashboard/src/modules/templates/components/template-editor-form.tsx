@@ -26,7 +26,8 @@ import {
   RotateCcwIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import { useTemplateImageUrls } from "../api/use-template-image-urls";
 import type {
@@ -147,7 +148,7 @@ export const TemplateEditorForm = ({
   const [type, setType] = useState<GqlTemplateType>(
     template?.type ?? "BRIEFING_PAGE",
   );
-  const [content, setContent] = useState<TemplateDocument>(() =>
+  const [initialContent] = useState<TemplateDocument>(() =>
     template
       ? parseTemplateDocument(template.content)
       : emptyTemplateDocument(),
@@ -157,7 +158,17 @@ export const TemplateEditorForm = ({
       ? parseTemplateStyleConfiguration(template.styleConfiguration)
       : DEFAULT_TEMPLATE_STYLE,
   );
-  const resolveImageUrl = useTemplateImageUrls(content);
+  // The live document is NOT mirrored into React per keystroke. `getDocumentRef`
+  // holds a lazy getter (re-set on every change) so `save` can pull the current
+  // document; `mediaDoc` is refreshed on a debounce solely to resolve image
+  // previews. Neither runs the Tiptap→TemplateDocument narrow on the typing path.
+  const getDocumentRef = useRef<(() => TemplateDocument) | null>(null);
+  const [mediaDoc, setMediaDoc] = useState<TemplateDocument>(initialContent);
+  const refreshMedia = useDebouncedCallback(
+    (getDocument: () => TemplateDocument) => setMediaDoc(getDocument()),
+    250,
+  );
+  const resolveImageUrl = useTemplateImageUrls(mediaDoc);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -213,9 +224,12 @@ export const TemplateEditorForm = ({
   const save = async () => {
     if (!canManage) return;
     // Full validation runs here (the per-keystroke editing path stays cheap).
-    // Editor content is structurally valid by construction, so this is a safety
-    // net that also avoids a doomed server round-trip on a malformed document.
-    const validation = validateTemplateContent(content, lowerType);
+    // Pull the current document from the editor lazily; fall back to the loaded
+    // content when nothing has been edited yet. Editor content is structurally
+    // valid by construction, so this is a safety net that also avoids a doomed
+    // server round-trip on a malformed document.
+    const currentDocument = getDocumentRef.current?.() ?? initialContent;
+    const validation = validateTemplateContent(currentDocument, lowerType);
     if (!validation.success) {
       setSaveState("error");
       setError(validation.error.message);
@@ -338,7 +352,7 @@ export const TemplateEditorForm = ({
       <div className="min-h-0 flex-1">
         <TemplateEditor
           templateType={lowerType}
-          content={content}
+          content={initialContent}
           variableCatalog={variableCatalog}
           blockRegistry={blockRegistry}
           conditionCatalog={conditionCatalog}
@@ -353,9 +367,10 @@ export const TemplateEditorForm = ({
             setType(TYPE_TO_GQL[next]);
             markDirty();
           }}
-          onChange={(next) => {
-            setContent(next);
+          onDocChange={(getDocument) => {
+            getDocumentRef.current = getDocument;
             markDirty();
+            refreshMedia.call(getDocument);
           }}
           onStyleChange={(next) => {
             setStyle(next);
