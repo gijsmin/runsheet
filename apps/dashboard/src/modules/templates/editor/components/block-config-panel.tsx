@@ -22,6 +22,7 @@ import type { Editor } from "@tiptap/react";
 import { GripVerticalIcon } from "lucide-react";
 import { useId } from "react";
 import type { SelectedBlock } from "../core/editor-state";
+import { liveBlockAttrs } from "../lib/editor-actions";
 import { normalizeLinkHref } from "../lib/safe-url";
 
 const str = (value: unknown): string =>
@@ -99,7 +100,8 @@ export const BlockConfigPanel = ({
 }) => {
   const t = useTranslation();
   const fieldId = useId();
-  const { kind, attrs } = selected;
+  const { kind } = selected;
+  const attrs = liveBlockAttrs(editor, selected.pos, selected.attrs);
 
   const update = (patch: Record<string, unknown>) =>
     editor.chain().focus().updateAttributes(kind, patch).run();

@@ -8,6 +8,7 @@ import {
 } from "@runsheet/ui/components/ui/select";
 import type { Editor } from "@tiptap/react";
 import type { SelectedBlock } from "../core/editor-state";
+import { liveBlockAttrs } from "../lib/editor-actions";
 
 const TONES = ["info", "success", "warning", "danger"] as const;
 const toneLabel = (tone: string): string =>
@@ -25,10 +26,9 @@ export const CalloutToneSelect = ({
   disabled: boolean;
 }) => {
   const t = useTranslation();
+  const attrs = liveBlockAttrs(editor, selected.pos, selected.attrs);
   const tone =
-    typeof selected.attrs.tone === "string" && selected.attrs.tone
-      ? selected.attrs.tone
-      : "info";
+    typeof attrs.tone === "string" && attrs.tone ? attrs.tone : "info";
 
   return (
     <Select

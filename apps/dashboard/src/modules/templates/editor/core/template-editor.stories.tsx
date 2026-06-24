@@ -132,6 +132,29 @@ export const SelectedSimpleBlock: Story = {
   },
 };
 
+/** Regression: editing a block attr in place must reflect live in its config
+ *  control. A same-position `updateAttributes` never re-fires `selectionUpdate`,
+ *  so the tone select has to read the live node attrs, not the stale selection
+ *  snapshot — picking "Info" must stick, not revert to the prior "Warning". */
+export const CalloutToneReflectsEdit: Story = {
+  args: { initialContent: sampleBriefingDocument },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("Bring photo ID."));
+    const toolbar = await waitFor(() => {
+      const el = document.body.querySelector('[aria-label="Callout options"]');
+      if (!el) throw new Error("callout toolbar did not open");
+      return el as HTMLElement;
+    });
+    const tone = within(toolbar).getByRole("combobox");
+    expect(tone.textContent).toMatch(/Warning/);
+    await userEvent.click(tone);
+    await userEvent.click(
+      await within(document.body).findByRole("option", { name: "Info" }),
+    );
+    await waitFor(() => expect(tone.textContent).toMatch(/Info/));
+  },
+};
+
 /** The divider used to be near-impossible to click as a 1px line. Clicking its
  *  padded hit band now selects the node and fills the selected state (neutral
  *  band + ring), which the play test asserts via the node-view's ring class. */

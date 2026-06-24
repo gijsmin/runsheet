@@ -26,3 +26,17 @@ export const selectAndConfigure = (
   }
   onConfigure();
 };
+
+/**
+ * Reads the *live* attrs of the block/node at `pos`, falling back to `snapshot`
+ * if the position no longer resolves. Prefer this over the `SelectedBlock.attrs`
+ * snapshot in config controls: an in-place `updateAttributes` re-uses the same
+ * node position, so ProseMirror's selection `eq` stays true and
+ * `onSelectionUpdate` never re-fires to refresh the snapshot — leaving the
+ * snapshot stale while the document already holds the new value.
+ */
+export const liveBlockAttrs = (
+  editor: Editor,
+  pos: number,
+  snapshot: Record<string, unknown>,
+): Record<string, unknown> => editor.state?.doc?.nodeAt(pos)?.attrs ?? snapshot;

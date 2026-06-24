@@ -11,6 +11,7 @@ import {
 import type { Editor } from "@tiptap/react";
 import { useMemo } from "react";
 import type { SelectedBlock } from "../core/editor-state";
+import { liveBlockAttrs } from "../lib/editor-actions";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
 const str = (value: unknown): string =>
@@ -33,8 +34,9 @@ export const VariableSelect = ({
   disabled: boolean;
 }) => {
   const t = useTranslation();
-  const scope = str(selected.attrs.scope);
-  const key = str(selected.attrs.key);
+  const attrs = liveBlockAttrs(editor, selected.pos, selected.attrs);
+  const scope = str(attrs.scope);
+  const key = str(attrs.key);
   const entries = useMemo(
     () => variableCatalog.flatMap((group) => group.entries),
     [variableCatalog],
