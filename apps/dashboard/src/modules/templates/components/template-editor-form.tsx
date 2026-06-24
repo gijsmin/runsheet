@@ -358,6 +358,7 @@ export const TemplateEditorForm = ({
           conditionCatalog={conditionCatalog}
           styleConfiguration={style}
           readOnly={readOnly}
+          autoFocus
           uploadHandler={uploadHandler}
           resolveImageUrl={resolveImageUrl}
           placeholder={t("templates.editor.canvas.placeholder")}
