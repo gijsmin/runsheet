@@ -115,4 +115,88 @@ describe("template document <-> tiptap adapters", () => {
       ],
     });
   });
+
+  it("round-trips a conditional with real conditions and a nested variable", () => {
+    const doc: TemplateDocument = {
+      type: "doc",
+      version: TEMPLATE_DOCUMENT_VERSION,
+      content: [
+        {
+          type: "conditional_content",
+          attrs: {
+            version: 1,
+            logic: "any",
+            conditions: [
+              {
+                source: "assignedItems",
+                field: "item",
+                operator: "has_assigned_item",
+                value: {
+                  kind: "id",
+                  id: "11111111-1111-4111-8111-111111111111",
+                },
+              },
+            ],
+          },
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Hi " },
+                {
+                  type: "variable",
+                  attrs: { scope: "attendee", key: "firstName" },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(
+      tiptapDocToTemplateDocument(templateDocumentToTiptapDoc(doc)),
+    ).toEqual(doc);
+  });
+
+  it("round-trips a dynamic block with its full config", () => {
+    const doc: TemplateDocument = {
+      type: "doc",
+      version: TEMPLATE_DOCUMENT_VERSION,
+      content: [
+        {
+          type: "attendee_table",
+          attrs: {
+            dataSource: "guestlist_attendees",
+            renderMode: "row_per_attendee",
+            sortBy: "name_asc",
+            columns: ["name", "email", "status"],
+            emptyBehavior: "show_message",
+          },
+        },
+      ],
+    };
+    expect(
+      tiptapDocToTemplateDocument(templateDocumentToTiptapDoc(doc)),
+    ).toEqual(doc);
+  });
+
+  it("round-trips a button with a variable destination", () => {
+    const doc: TemplateDocument = {
+      type: "doc",
+      version: TEMPLATE_DOCUMENT_VERSION,
+      content: [
+        {
+          type: "order_button",
+          attrs: {
+            label: "Pay now",
+            style: "primary",
+            variableHref: { scope: "order", key: "url" },
+          },
+        },
+      ],
+    };
+    expect(
+      tiptapDocToTemplateDocument(templateDocumentToTiptapDoc(doc)),
+    ).toEqual(doc);
+  });
 });

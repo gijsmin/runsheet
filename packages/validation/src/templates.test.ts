@@ -84,6 +84,49 @@ describe("parseTemplateDocument", () => {
   });
 });
 
+describe("button destination", () => {
+  it("rejects a button that sets both a static and a variable destination", () => {
+    const both = validateTemplateContent(
+      {
+        type: "doc",
+        version: 1,
+        content: [
+          {
+            type: "button",
+            attrs: {
+              label: "Go",
+              style: "primary",
+              href: "https://example.test",
+              variableHref: { scope: "order", key: "url" },
+            },
+          },
+        ],
+      },
+      "briefing_page",
+    );
+    expect(both.success).toBe(false);
+
+    const staticOnly = validateTemplateContent(
+      {
+        type: "doc",
+        version: 1,
+        content: [
+          {
+            type: "button",
+            attrs: {
+              label: "Go",
+              style: "primary",
+              href: "https://example.test",
+            },
+          },
+        ],
+      },
+      "briefing_page",
+    );
+    expect(staticOnly.success).toBe(true);
+  });
+});
+
 describe("type-scoped variables and blocks", () => {
   it("filters variables per type", () => {
     expect(isVariableAllowedForType("guestlist", "name", "briefing_page")).toBe(

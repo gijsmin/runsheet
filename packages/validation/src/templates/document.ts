@@ -248,7 +248,16 @@ const buttonAttrsSchema = z
     href: hrefSchema.optional(),
     variableHref: variableReferenceSchema.optional(),
   })
-  .strict();
+  .strict()
+  // A button's destination is either a static URL or a variable reference, never
+  // both — the future renderer would otherwise have no defined precedence.
+  .refine(
+    (attrs) => attrs.href === undefined || attrs.variableHref === undefined,
+    {
+      message: "A button cannot set both a static and a variable destination.",
+      path: ["variableHref"],
+    },
+  );
 
 const buttonSchema = z
   .object({ type: z.literal("button"), attrs: buttonAttrsSchema })
