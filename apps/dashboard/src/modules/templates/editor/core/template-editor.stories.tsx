@@ -13,10 +13,8 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { TemplateEditor } from "@/modules/templates/editor/core/template-editor";
 import { buildInsertMenuBlocks } from "@/modules/templates/editor/registries/template-block-registry";
-import {
-  buildConditionCatalog,
-  type ConditionCatalogData,
-} from "@/modules/templates/editor/registries/template-condition-catalog";
+import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
+import { buildConditionCatalog } from "@/modules/templates/editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 
 /** A self-contained mock image (no network), keyed by the fixture file ids the
@@ -27,37 +25,6 @@ const MOCK_IMAGE_URL = `data:image/svg+xml,${encodeURIComponent(
 const MOCK_IMAGE_URLS: Record<string, string> = {
   "11111111-1111-4111-8111-111111111111": MOCK_IMAGE_URL,
   "22222222-2222-4222-8222-222222222222": MOCK_IMAGE_URL,
-};
-
-/** Deterministic event metadata so the visibility-rule builder is fully
- *  exercisable without a network — items (incl. an `access` credential),
- *  guestlists, and a guestlist custom field. */
-const MOCK_CONDITION_DATA: ConditionCatalogData = {
-  items: [
-    { id: "11111111-1111-4111-8111-111111111111", name: "Parking pass" },
-    { id: "22222222-2222-4222-8222-222222222222", name: "Backstage wristband" },
-    { id: "33333333-3333-4333-8333-333333333333", name: "Artist wristband" },
-  ],
-  itemCategories: [
-    { value: "ACCESS", label: "Access" },
-    { value: "VOUCHER", label: "Voucher" },
-  ],
-  guestlists: [
-    { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Artists" },
-    { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Crew" },
-  ],
-  customFields: [
-    {
-      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-      label: "T-shirt size",
-      type: "SELECT",
-      options: [
-        { value: "s", label: "Small" },
-        { value: "m", label: "Medium" },
-        { value: "l", label: "Large" },
-      ],
-    },
-  ],
 };
 
 /** A briefing document exercising variable pills, a heading, and a dynamic

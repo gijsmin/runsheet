@@ -6,65 +6,13 @@ import { expect, userEvent, within } from "storybook/test";
 import { ConfigureVisibilityRuleDialog } from "@/modules/templates/editor/components/configure-visibility-rule-dialog";
 import type { SelectedBlock } from "@/modules/templates/editor/core/editor-state";
 import {
+  MOCK_CONDITION_DATA,
+  MOCK_CONDITION_DATA_NO_CUSTOM_FIELDS,
+} from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
+import {
   buildConditionCatalog,
   type ConditionCatalogData,
 } from "@/modules/templates/editor/registries/template-condition-catalog";
-
-/** Deterministic event metadata so the builder renders without a network. */
-const MOCK_CONDITION_DATA: ConditionCatalogData = {
-  items: [
-    { id: "11111111-1111-4111-8111-111111111111", name: "Parking pass" },
-    { id: "22222222-2222-4222-8222-222222222222", name: "Backstage wristband" },
-  ],
-  itemCategories: [
-    { value: "ACCESS", label: "Access" },
-    { value: "VOUCHER", label: "Voucher" },
-  ],
-  guestlists: [
-    { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Artists" },
-    { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Crew" },
-  ],
-  customFields: [],
-};
-
-/** Adds guestlist custom fields (one per type family) so the builder can expand
- *  the `attendee.customField` source — the shape the live route now maps in via
- *  `toConditionCustomFields`. */
-const MOCK_CUSTOM_FIELD_DATA: ConditionCatalogData = {
-  ...MOCK_CONDITION_DATA,
-  customFields: [
-    {
-      id: "cf-meal",
-      label: "Meal preference",
-      type: "SELECT",
-      options: [
-        { value: "vegetarian", label: "Vegetarian" },
-        { value: "meat", label: "Meat" },
-      ],
-    },
-    {
-      id: "cf-vip",
-      label: "VIP guest",
-      type: "CHECKBOX",
-      options: [],
-    },
-    {
-      id: "cf-shirt",
-      label: "T-shirt size",
-      type: "MULTI_SELECT",
-      options: [
-        { value: "s", label: "Small" },
-        { value: "l", label: "Large" },
-      ],
-    },
-    {
-      id: "cf-notes",
-      label: "Dietary notes",
-      type: "TEXT",
-      options: [],
-    },
-  ],
-};
 
 const ARTISTS_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -140,7 +88,7 @@ const selectedWith = (
 const Harness = ({
   conditions,
   logic = "all",
-  data = MOCK_CONDITION_DATA,
+  data = MOCK_CONDITION_DATA_NO_CUSTOM_FIELDS,
 }: {
   conditions: unknown[];
   logic?: "all" | "any";
@@ -274,7 +222,7 @@ export const ItemMultiSelect: Story = {
  *  shows the "Custom field" group the live route now populates. */
 export const CustomFields: Story = {
   args: {
-    data: MOCK_CUSTOM_FIELD_DATA,
+    data: MOCK_CONDITION_DATA,
     conditions: [
       CUSTOM_FIELD_MEAL,
       CUSTOM_FIELD_VIP,
