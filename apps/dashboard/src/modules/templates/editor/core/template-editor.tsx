@@ -1,4 +1,4 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   Sheet,
@@ -9,7 +9,6 @@ import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { AnimatePresence, motion } from "@runsheet/ui/motion/react";
 import {
-  type Condition,
   DEFAULT_TEMPLATE_STYLE,
   type TemplateStyleConfiguration,
   type TemplateType,
@@ -37,10 +36,9 @@ import {
 import { LinkBubbleMenu } from "../components/link-bubble-menu";
 import { PropertiesPanel } from "../components/properties-panel";
 import { isConfigurableSelection } from "../lib/block-classification";
-import { summarizeConditions } from "../lib/condition-summary";
 import { CONTENT_PADDING, getTemplateStyleVars } from "../lib/template-style";
-import { resolveVariableLabel } from "../registries/template-variable-catalog";
 import { TemplatesEditorProvider } from "./editor-context";
+import { useEditorContextValue } from "./editor-context-value";
 import type { SelectedBlock, TemplateEditorCoreProps } from "./editor-state";
 import { useTemplateEditor } from "./use-template-editor";
 
@@ -84,13 +82,6 @@ const CANVAS_CONTENT_CLASS = cn(
   "[&_a]:text-[color:var(--tpl-accent)] [&_a]:underline",
   "[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-[color:var(--tpl-muted)] [&_.is-editor-empty:first-child]:before:[content:attr(data-placeholder)]",
 );
-
-const COLUMN_LABEL_KEY: Record<string, TranslationKey> = {
-  name: "templates.editor.blockConfig.columnName",
-  email: "templates.editor.blockConfig.columnEmail",
-  company: "templates.editor.blockConfig.columnCompany",
-  status: "templates.editor.blockConfig.columnStatus",
-};
 
 const PREVIEW_WIDTH = { mobile: 390, tablet: 768 } as const;
 /** Desktop properties-panel width, animated between open and collapsed. */
@@ -189,60 +180,13 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
       .run();
   }, [editor, selected]);
 
-  const contextValue = useMemo(
-    () => ({
-      resolveVariableLabel: (scope: string, key: string) =>
-        resolveVariableLabel(props.variableCatalog, scope, key),
-      resolveImageUrl: (fileId: string) => props.resolveImageUrl?.(fileId),
-      resolveBlockLabel: (kind: string) =>
-        t(`templates.blocks.${kind}` as TranslationKey),
-      resolveColumnLabel: (column: string) =>
-        t(COLUMN_LABEL_KEY[column] ?? "templates.editor.blockConfig.columns"),
-      resolveConditionSummary: (conditions: unknown[], logic: unknown) =>
-        summarizeConditions(
-          Array.isArray(conditions) ? (conditions as Condition[]) : [],
-          logic === "any" ? "any" : "all",
-          props.conditionCatalog,
-          {
-            alwaysShown: t("templates.editor.block.alwaysShown"),
-            joinAll: t("templates.conditions.joinAll"),
-            joinAny: t("templates.conditions.joinAny"),
-            missingValue: t("templates.conditions.missingValue"),
-          },
-        ),
-      badges: {
-        requiresRendering: t("templates.editor.insert.badgeRender"),
-        placeholderOnly: t("templates.editor.block.placeholderOnly"),
-        attendeeTableSummary: t(
-          "templates.editor.blockConfig.attendeeTableSummary",
-        ),
-        resolvesAtRenderTime: t("templates.editor.block.resolvesAtRenderTime"),
-        guestlistSource: t("templates.scopes.guestlist"),
-        sampleData: t("templates.editor.sample.sampleData"),
-        previewOnly: t("templates.editor.sample.previewOnly"),
-        configure: t("templates.editor.block.configure"),
-        imagePlaceholder: t("templates.editor.media.imagePlaceholder"),
-        fileDownloadPlaceholder: t(
-          "templates.editor.media.fileDownloadPlaceholder",
-        ),
-        mapLinkPlaceholder: t("templates.editor.media.mapLinkPlaceholder"),
-      },
-      formatRowsCount: (shown: number, total: number) =>
-        t("templates.editor.sample.rowsCount", { shown, total }),
-      formatMoreRows: (count: number) =>
-        t("templates.editor.sample.moreRows", { count }),
-      onConfigureBlock: openConfigure,
-      readOnly: props.readOnly,
-    }),
-    [
-      props.variableCatalog,
-      props.conditionCatalog,
-      props.readOnly,
-      props.resolveImageUrl,
-      t,
-      openConfigure,
-    ],
-  );
+  const contextValue = useEditorContextValue({
+    variableCatalog: props.variableCatalog,
+    conditionCatalog: props.conditionCatalog,
+    readOnly: props.readOnly,
+    resolveImageUrl: props.resolveImageUrl,
+    onConfigureBlock: openConfigure,
+  });
 
   if (!editor) return null;
 
