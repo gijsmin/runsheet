@@ -262,10 +262,10 @@ const orderButtonSchema = z
 
 const dividerSchema = z.object({ type: z.literal("divider") }).strict();
 
-const imageWidthModeValues = ["normal", "full"] as const;
-type ImageWidthMode = (typeof imageWidthModeValues)[number];
-const imageAlignmentValues = ["left", "center", "right"] as const;
-type ImageAlignment = (typeof imageAlignmentValues)[number];
+export const imageWidthModeValues = ["normal", "full"] as const;
+export type ImageWidthMode = (typeof imageWidthModeValues)[number];
+export const imageAlignmentValues = ["left", "center", "right"] as const;
+export type ImageAlignment = (typeof imageAlignmentValues)[number];
 
 const imageSchema = z
   .object({

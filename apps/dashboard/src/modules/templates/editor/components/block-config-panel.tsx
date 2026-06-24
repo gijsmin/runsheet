@@ -11,7 +11,13 @@ import {
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
 import { Switch } from "@runsheet/ui/components/ui/switch";
-import type { TemplateType } from "@runsheet/validation";
+import {
+  type ImageAlignment,
+  type ImageWidthMode,
+  imageAlignmentValues,
+  imageWidthModeValues,
+  type TemplateType,
+} from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import { GripVerticalIcon } from "lucide-react";
 import { useId } from "react";
@@ -33,6 +39,19 @@ const titleCase = (value: string): string =>
     .join(" ");
 
 type SelectOption = { value: string; label: string };
+
+// Image width-mode / alignment options take their VALUES from the shared
+// validation enums (single source of truth with the persisted schema) and their
+// labels from i18n.
+const WIDTH_MODE_LABEL: Record<ImageWidthMode, TranslationKey> = {
+  normal: "templates.editor.media.widthNormal",
+  full: "templates.editor.media.widthFull",
+};
+const ALIGNMENT_LABEL: Record<ImageAlignment, TranslationKey> = {
+  left: "templates.editor.media.alignLeft",
+  center: "templates.editor.media.alignCenter",
+  right: "templates.editor.media.alignRight",
+};
 
 const COLUMN_META = [
   { key: "name", path: "attendee.fullName", labelKey: "columnName" },
@@ -149,13 +168,10 @@ export const BlockConfigPanel = ({
         <Field label={t("templates.editor.media.widthLabel")}>
           {enumSelect(
             "widthMode",
-            [
-              {
-                value: "normal",
-                label: t("templates.editor.media.widthNormal"),
-              },
-              { value: "full", label: t("templates.editor.media.widthFull") },
-            ],
+            imageWidthModeValues.map((value) => ({
+              value,
+              label: t(WIDTH_MODE_LABEL[value]),
+            })),
             "normal",
             t("templates.editor.media.widthLabel"),
           )}
@@ -164,17 +180,10 @@ export const BlockConfigPanel = ({
           <Field label={t("templates.editor.media.alignLabel")}>
             {enumSelect(
               "alignment",
-              [
-                { value: "left", label: t("templates.editor.media.alignLeft") },
-                {
-                  value: "center",
-                  label: t("templates.editor.media.alignCenter"),
-                },
-                {
-                  value: "right",
-                  label: t("templates.editor.media.alignRight"),
-                },
-              ],
+              imageAlignmentValues.map((value) => ({
+                value,
+                label: t(ALIGNMENT_LABEL[value]),
+              })),
               "center",
               t("templates.editor.media.alignLabel"),
             )}
