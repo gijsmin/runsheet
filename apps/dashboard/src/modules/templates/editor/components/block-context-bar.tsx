@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { SettingsIcon, Trash2Icon, XIcon } from "lucide-react";
 import type { SelectedBlock } from "../core/editor-state";
 import { hasConfigurationForm } from "../lib/block-classification";
+import { deleteVariableToken } from "../lib/editor-actions";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import { CalloutToneSelect } from "./callout-tone-select";
 import { SelectedBlockControls } from "./selected-block-controls";
@@ -51,13 +52,7 @@ export const BlockContextBar = ({
   );
 
   if (isVariable) {
-    const remove = () =>
-      editor
-        .chain()
-        .focus()
-        .setNodeSelection(selected.pos)
-        .deleteSelection()
-        .run();
+    const remove = () => deleteVariableToken(editor, selected.pos);
     return (
       <div
         role="toolbar"

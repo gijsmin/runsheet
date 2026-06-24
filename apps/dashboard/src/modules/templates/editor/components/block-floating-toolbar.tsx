@@ -17,6 +17,7 @@ import {
   hasInlineConfigFields,
   isComplexBlock,
 } from "../lib/block-classification";
+import { deleteVariableToken } from "../lib/editor-actions";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import { BlockConfigPanel } from "./block-config-panel";
 import { CalloutToneSelect } from "./callout-tone-select";
@@ -94,13 +95,7 @@ export const BlockFloatingToolbar = ({
 
   // Inline variable token: a compact bar with a change-combobox and delete.
   if (kind === "variable") {
-    const remove = () =>
-      editor
-        .chain()
-        .focus()
-        .setNodeSelection(selected.pos)
-        .deleteSelection()
-        .run();
+    const remove = () => deleteVariableToken(editor, selected.pos);
     return shell(
       <div className="flex items-center gap-1 p-1.5">
         <VariableSelect

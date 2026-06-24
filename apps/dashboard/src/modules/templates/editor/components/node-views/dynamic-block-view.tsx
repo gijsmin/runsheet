@@ -2,6 +2,7 @@ import { motion } from "@runsheet/ui/motion/react";
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { SparklesIcon, TableIcon, UsersIcon } from "lucide-react";
 import { useTemplatesEditorContext } from "../../core/editor-context";
+import { selectAndConfigure } from "../../lib/editor-actions";
 
 const SAMPLE_ROWS = [
   {
@@ -138,12 +139,8 @@ export const DynamicBlockView = ({
     ? node.attrs.columns.filter((c): c is string => typeof c === "string")
     : [];
 
-  const configure = () => {
-    const pos = getPos();
-    if (typeof pos === "number")
-      editor.chain().focus().setNodeSelection(pos).run();
-    onConfigureBlock();
-  };
+  const configure = () =>
+    selectAndConfigure(editor, getPos(), onConfigureBlock);
 
   return (
     <NodeViewWrapper

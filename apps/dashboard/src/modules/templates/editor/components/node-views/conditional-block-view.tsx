@@ -6,6 +6,7 @@ import {
 } from "@tiptap/react";
 import { EyeIcon, SettingsIcon, SplitIcon } from "lucide-react";
 import { useTemplatesEditorContext } from "../../core/editor-context";
+import { selectAndConfigure } from "../../lib/editor-actions";
 
 /**
  * A tinted container that wraps ordinary blocks and governs whether they show at
@@ -32,12 +33,8 @@ export const ConditionalBlockView = ({
     : [];
   const summary = resolveConditionSummary(conditions, node.attrs.logic);
 
-  const configure = () => {
-    const pos = getPos();
-    if (typeof pos === "number")
-      editor.chain().focus().setNodeSelection(pos).run();
-    onConfigureBlock();
-  };
+  const configure = () =>
+    selectAndConfigure(editor, getPos(), onConfigureBlock);
 
   return (
     <NodeViewWrapper
