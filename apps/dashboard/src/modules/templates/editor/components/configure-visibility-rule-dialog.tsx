@@ -276,7 +276,7 @@ export const ConfigureVisibilityRuleDialog = ({
           className="mt-px size-3.5 shrink-0 text-text-3"
           aria-hidden="true"
         />
-        <p className="text-text-3 text-xs leading-snug">
+        <p className="text-text-2 text-xs leading-snug">
           {t("templates.conditions.builderHelp")}
         </p>
       </div>

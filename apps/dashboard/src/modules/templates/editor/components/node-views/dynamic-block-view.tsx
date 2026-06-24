@@ -21,8 +21,10 @@ const SAMPLE_ROWS = [
 type SampleRow = (typeof SAMPLE_ROWS)[number];
 
 const STATUS_COLOR: Record<string, string> = {
-  Accredited: "#16A34A",
-  Pending: "#D97706",
+  // green-700 / amber-700: darker than the -600 shades so the sample status text
+  // clears WCAG AA (4.5:1) against the light table background.
+  Accredited: "#15803D",
+  Pending: "#B45309",
 };
 
 const cellValue = (column: string, row: SampleRow): string => {
