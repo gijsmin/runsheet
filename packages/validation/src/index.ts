@@ -262,6 +262,7 @@ export {
   type ImageNode,
   type InlineNode,
   isBlockAllowedForType,
+  isSafeHref,
   isTemplateType,
   isVariableAllowedForType,
   type ListItemNode,

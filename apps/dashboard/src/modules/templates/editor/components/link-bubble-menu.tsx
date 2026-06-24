@@ -8,11 +8,12 @@ import {
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
+import { isSafeHref } from "@runsheet/validation";
 import type { Editor } from "@tiptap/react";
 import { ExternalLinkIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { isSafeUrl, normalizeLinkHref } from "../lib/safe-url";
+import { normalizeLinkHref } from "../lib/safe-url";
 
 type ReferenceRect = { getBoundingClientRect: () => DOMRect };
 
@@ -161,7 +162,7 @@ export const LinkBubbleMenu = ({
           type="button"
           size="icon-sm"
           variant="ghost"
-          disabled={disabled || !isSafeUrl(currentHref)}
+          disabled={disabled || !isSafeHref(currentHref)}
           aria-label={t("templates.editor.link.open")}
           onClick={() =>
             window.open(currentHref, "_blank", "noopener,noreferrer")

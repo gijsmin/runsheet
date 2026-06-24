@@ -12,6 +12,7 @@ import {
   partnerInstructionsConfigSchema,
 } from "./block-configs";
 import { type ConditionalAttrs, conditionalAttrsSchema } from "./conditional";
+import { isSafeHref } from "./safe-url";
 
 /**
  * The persisted template content contract. The dashboard editor uses Tiptap as
@@ -66,7 +67,12 @@ export type TextNode = {
 export type VariableNode = { type: "variable"; attrs: VariableReference };
 export type InlineNode = TextNode | VariableNode;
 
-const hrefSchema = z.string().trim().min(1).max(2048);
+const hrefSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2048)
+  .refine(isSafeHref, { message: "URL scheme is not allowed" });
 
 const markSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("bold") }).strict(),

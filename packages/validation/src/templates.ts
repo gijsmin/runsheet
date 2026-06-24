@@ -103,6 +103,7 @@ export {
   templateDescriptionSchema,
   templateNameSchema,
 } from "./templates/primitives";
+export { isSafeHref } from "./templates/safe-url";
 export {
   type CreateTemplateInput,
   createTemplateInputSchema,

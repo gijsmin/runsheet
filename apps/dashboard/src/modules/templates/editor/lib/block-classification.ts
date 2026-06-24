@@ -6,16 +6,14 @@ import type { SelectedBlock } from "../core/editor-state";
  * placeholder, and their contextual popover is a summary + "Configure" (the full
  * form opens in a Dialog/Sheet) rather than inline controls.
  */
-export const DYNAMIC_BLOCK_KINDS: ReadonlySet<string> = new Set(
-  dynamicBlockKinds,
-);
+const DYNAMIC_BLOCK_KINDS: ReadonlySet<string> = new Set(dynamicBlockKinds);
 
 /**
  * Static blocks whose configuration is small enough to live fully inline in the
  * contextual popover. `paragraph`/`heading` carry no fields (actions only) and
  * only ever surface on an explicit NodeSelection — never while typing.
  */
-export const SIMPLE_CONFIGURABLE_BLOCK_KINDS: ReadonlySet<string> = new Set([
+const SIMPLE_CONFIGURABLE_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "callout",
   "button",
   "email_button",
@@ -34,7 +32,7 @@ export const SIMPLE_CONFIGURABLE_BLOCK_KINDS: ReadonlySet<string> = new Set([
  * own minimal tone-only bar ({@link CalloutToneSelect}); divider/heading/
  * paragraph have no fields (actions only).
  */
-export const BLOCKS_WITH_INLINE_FIELDS: ReadonlySet<string> = new Set([
+const BLOCKS_WITH_INLINE_FIELDS: ReadonlySet<string> = new Set([
   "button",
   "email_button",
   "order_button",
@@ -47,7 +45,7 @@ export const BLOCKS_WITH_INLINE_FIELDS: ReadonlySet<string> = new Set([
  * Container blocks wrap other blocks and govern whether they show. Their config
  * (the visibility rules) opens in the surface; their body stays editable.
  */
-export const CONTAINER_BLOCK_KINDS: ReadonlySet<string> = new Set([
+const CONTAINER_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "conditional_content",
 ]);
 
@@ -56,7 +54,7 @@ export const isComplexBlock = (kind: string): boolean =>
   DYNAMIC_BLOCK_KINDS.has(kind);
 
 /** A container block (wraps editable children + has visibility rules). */
-export const isContainerBlock = (kind: string): boolean =>
+const isContainerBlock = (kind: string): boolean =>
   CONTAINER_BLOCK_KINDS.has(kind);
 
 /** A static block configured inline in the popover. */

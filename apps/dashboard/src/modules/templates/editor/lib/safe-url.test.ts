@@ -1,33 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isSafeUrl, normalizeLinkHref } from "./safe-url";
+import { normalizeLinkHref } from "./safe-url";
 
-describe("isSafeUrl", () => {
-  it("allows http(s), mailto, tel, and relative app links", () => {
-    for (const url of [
-      "https://example.com",
-      "http://foo.test/path?q=1",
-      "mailto:hi@example.com",
-      "tel:+15551234",
-      "/attendee/123",
-      "#section",
-    ]) {
-      expect(isSafeUrl(url)).toBe(true);
-    }
-  });
-
-  it("rejects dangerous schemes and empty input", () => {
-    for (const url of [
-      "javascript:alert(1)",
-      "data:text/html,<script>",
-      "vbscript:msgbox",
-      "  ",
-      "",
-    ]) {
-      expect(isSafeUrl(url)).toBe(false);
-    }
-  });
-});
-
+// `isSafeHref` itself is covered in @runsheet/validation; here we only exercise
+// the editor-local bare-domain upgrade convenience.
 describe("normalizeLinkHref", () => {
   it("upgrades a bare domain to https and passes through safe urls", () => {
     expect(normalizeLinkHref("example.com")).toBe("https://example.com");

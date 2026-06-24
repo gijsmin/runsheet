@@ -121,11 +121,3 @@ export const buildInsertMenuBlocks = (
         entry.capability === "future" ||
         !isBlockAllowedForType(entry.kind, templateType),
     }));
-
-/** Resolves a stored block kind to its label (or the kind as a fallback). */
-export const buildBlockLabelLookup = (
-  t: Translate,
-): ((kind: string) => string) => {
-  return (kind: string) =>
-    t(`templates.blocks.${kind}` as TranslationKey) || kind;
-};

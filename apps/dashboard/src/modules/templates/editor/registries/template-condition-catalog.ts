@@ -68,13 +68,6 @@ export type ConditionCatalogData = {
   customFields: ConditionCustomField[];
 };
 
-export const EMPTY_CONDITION_DATA: ConditionCatalogData = {
-  items: [],
-  itemCategories: [],
-  guestlists: [],
-  customFields: [],
-};
-
 /** Attendee lifecycle status — the GraphQL `AttendeeStatus` enum values, which
  *  are what a future renderer compares against (labels reuse the attendees i18n). */
 const ATTENDEE_STATUS_VALUES = ["PENDING", "APPROVED", "DECLINED"] as const;
