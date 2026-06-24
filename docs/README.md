@@ -65,7 +65,7 @@ Authoritative behavior and data model rules per domain.
 - [partners.md](domains/partners.md) — Workspace-level partners, partner contacts, statuses, and reuse across events.
 - [orders.md](domains/orders.md) — Event-specific partner orders, allocations, approval modes, portal tokens, statuses, and templates.
 - [items.md](domains/items.md) — Event-scoped items, downloadable vs non-downloadable, assigned item rows, allocation, and issuing rules.
-- [templates.md](domains/templates.md) — Event templates, types (`briefing_page`, `order_portal`, `order_email`), Tiptap content, and selection rules.
+- [templates.md](domains/templates.md) — Event templates, types (`briefing_page`, `order_page`, `attendee_email`, `order_email`), Tiptap content, and selection rules.
 - [briefing-pages.md](domains/briefing-pages.md) — Personalized briefing pages, briefing codes, dynamic rendering, and downloads from briefing pages.
 - [files.md](domains/files.md) — Shared file model for workspace logos, event images, user avatars, template media, and downloadable item files. Files are workspace-scoped, event-scoped, or user-scoped depending on kind. Linking records reference files by `*_file_id`. Order uploads are not part of MVP.
 - [check-in.md](domains/check-in.md) — Live check-in, check-in records, undo check-in, item issuing during check-in, and search by Attendee ID.

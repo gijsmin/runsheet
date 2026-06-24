@@ -72,7 +72,7 @@ Portal tokens must not grant access to the internal workspace.
 
 Orders use generic event templates defined in [docs/domains/templates.md](templates.md). The order portal and the order email are both rendered from event templates of specific types.
 
-The order portal uses a template of type `order_portal`. The order email uses a template of type `order_email`.
+The order portal uses a template of type `order_page`. The order email uses a template of type `order_email`.
 
 Both templates must belong to the same event as the order.
 
@@ -82,7 +82,7 @@ Template content is stored as Tiptap JSON.
 
 An order portal template controls the structure, content, and styling of the order portal.
 
-It is an event template of type `order_portal`.
+It is an event template of type `order_page`.
 
 In MVP, an order portal uses a fixed step set:
 
@@ -367,7 +367,7 @@ Portal users must not access unrelated orders, events, partners, attendees, item
 
 Order emails and order portals use event templates defined in [docs/domains/templates.md](templates.md).
 
-Order portals use templates of type `order_portal`. Order emails use templates of type `order_email`.
+Order portals use templates of type `order_page`. Order emails use templates of type `order_email`.
 
 Templates belong to the event, not the workspace. An order may only reference templates from the same event.
 
@@ -387,7 +387,7 @@ Required data:
 - Attendee allocation
 - Allowed guestlist or guestlists
 - Item allocation where applicable
-- Portal template (event template of type `order_portal`)
+- Portal template (event template of type `order_page`)
 - Order email template where applicable (event template of type `order_email`)
 
 ## Order Drafting
@@ -403,7 +403,7 @@ Typical draft actions:
 - Configure item allocation
 - Configure approval mode
 - Configure deadline
-- Select portal template (type `order_portal`)
+- Select portal template (type `order_page`)
 - Select order email template (type `order_email`)
 - Review order
 
@@ -719,7 +719,7 @@ Suggested fields:
 
 `display_number` is allocated server-side at order creation. It is monotonic per event and unique per event. A unique index on `(event_id, display_number)` is required. The rendered order code (`ORD-${display_number}`) is derived at read time and is not stored.
 
-`portal_template_id` must reference a template from the same event with type `order_portal`. `email_template_id` must reference a template from the same event with type `order_email`. See [Templates domain](templates.md).
+`portal_template_id` must reference a template from the same event with type `order_page`. `email_template_id` must reference a template from the same event with type `order_email`. See [Templates domain](templates.md).
 
 Requests above allocation are not supported in MVP. There is no `allow_requests_above_allocation` field in MVP; the portal blocks submissions that exceed allocation.
 
@@ -875,7 +875,7 @@ When sending an order invite:
 - Order must be valid.
 - At least one partner contact must be selected.
 - The selected order email template must belong to the same event and have type `order_email`.
-- The selected order portal template must belong to the same event and have type `order_portal`.
+- The selected order portal template must belong to the same event and have type `order_page`.
 - Portal token must be created or activated.
 - Recipient snapshot must be stored.
 - Invite sent time should be recorded.

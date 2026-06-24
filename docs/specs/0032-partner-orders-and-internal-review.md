@@ -88,7 +88,7 @@ Depends on Partners (`0030`), Attendees (`0029`), Templates (`0031`), Items
 - `docs/domains/items.md` (item allocation and assigned-item
   pending/approve/decline/revoke lifecycle)
 - `docs/domains/attendees.md` (order-linked attendees, status review)
-- `docs/domains/templates.md` (`order_portal`/`order_email` template selection)
+- `docs/domains/templates.md` (`order_page`/`order_email` template selection)
 - `docs/domains/activity.md` (canonical order/assigned-item activity strings)
 - `docs/ai/CONVENTIONS.md` (display-number, token-hash, soft-delete, permission
   naming)
@@ -431,7 +431,7 @@ rotation/revoke as bare events with no token value.
   from the deadline; operators must clear or extend the deadline before sending or
   reopening.
 - `portal_template_id` / `email_template_id`: optional; when set, must reference a
-  same-event template of the matching type (`order_portal` / `order_email`
+  same-event template of the matching type (`order_page` / `order_email`
   respectively) — enforces `0031` type-compatibility and extends `0031`'s
   type-immutability reference check to orders.
 - **Allocation enforcement (server-side):** approving an attendee/item request must

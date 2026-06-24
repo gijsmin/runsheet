@@ -109,7 +109,8 @@ Event templates belong to an event. They do not belong directly to the workspace
 Event templates have a type. MVP types:
 
 - briefing_page
-- order_portal
+- order_page
+- attendee_email
 - order_email
 
 Template content is stored as Tiptap JSON.
@@ -284,7 +285,7 @@ Soft-deleted events (`deleted_at IS NOT NULL`) keep reserving their `slug`: the 
 - Attendees belong to one event.
 - Items belong to one event.
 - Orders belong to one event.
-- Event templates belong to one event and have a type such as `briefing_page`, `order_portal`, or `order_email`.
+- Event templates belong to one event and have a type such as `briefing_page`, `order_page`, `attendee_email`, or `order_email`.
 - Briefing pages are event-scoped and rendered on demand. There is no `briefing_pages` table in MVP.
 - Check-in data is event-scoped.
 - Reports are event-scoped.

@@ -134,7 +134,7 @@ An event contains:
 - Reports
 - Activity history
 
-Templates belong to an event and have a type. MVP types: `briefing_page`, `order_portal`, `order_email`. Template content is stored as Tiptap JSON. Templates may include uploaded media; that media is referenced inside Tiptap JSON by `file_id`, never by permanent URLs.
+Templates belong to an event and have a type. MVP types: `briefing_page`, `order_page`, `attendee_email`, `order_email`. Template content is stored as Tiptap JSON. Templates may include uploaded media; that media is referenced inside Tiptap JSON by `file_id`, never by permanent URLs.
 
 Event templates are used to style and personalize:
 
@@ -286,7 +286,7 @@ An order can define:
 - Portal access
 - Approval behavior
 - Order email template (event template of type order_email)
-- Order portal template (event template of type order_portal)
+- Order portal template (event template of type order_page)
 
 The partner contact receives an email and opens a secure personal portal link.
 
