@@ -29,23 +29,25 @@ now-present columns/SDL.
 ## Scope
 
 1. **Attendee columns (additive)** on the `attendees` table:
-   - `access_key varchar(24)` **nullable** + **unique partial index**
-     `where access_key is not null and deleted_at is null`.
+   - `access_key varchar(24)` **not null**, allocated by a CSPRNG column default
+     (`$defaultFn(generateAccessKey)`) at insert, + **unique partial index**
+     `where deleted_at is null` (the column is non-null, so the live-row filter alone suffices).
    - `accessed_at timestamptz` nullable.
    - `access_count integer not null default 0`.
 2. **Repository methods** on the attendees repo:
    - `findByAccessKey(key)` — single row by the access key (uses the unique index; direct lookup).
    - `touchExternalAccess(id)` — set `accessed_at = now()` and increment
      `access_count` on every open (activity debounce handled in task 09, not here).
-   - issuance/regeneration update(s): set `access_key` (and replace on regenerate).
-3. **Issuance at attendee create** (extend the 0029 create path): generate an access key, store it
-   directly, and surface the **briefing link** in the create result (option a) — or, per task 01's
-   final call, defer surfacing to "Generate link" (option b). The key is stored at create **regardless
-   of whether the guestlist has a template** (inert until a template exists). **Existing attendees are
-   not backfilled.**
-4. **`generateAttendeeAccessKey(attendeeId)` / `regenerateAttendeeAccessKey(attendeeId)`** issuance
-   helpers (repo/service level here; the GraphQL mutations + permission checks live in task 08): issue
-   (when `access_key` is null) or regenerate (replace the key; prior links die). Regeneration is a
+   - regeneration update: replace `access_key` (rotate) via `setAccessKey`.
+3. **Issuance at attendee create** (extend the 0029 create path): the access key is allocated by the
+   schema CSPRNG default for **every** attendee, **regardless of whether the guestlist has a template**
+   (inert until a template exists). The create mutation wraps its transaction in a bounded retry that
+   regenerates on the ≈2^-143 access-key unique collision (constraint-scoped). There is **no
+   generate-on-demand and no backfill** — the key always exists. Surfacing the link in the create
+   result is a later dashboard concern (task 08).
+4. **`regenerateAttendeeAccessKey(attendeeId)`** issuance helper + the create-time
+   `createWithUniqueAccessKey` retry wrapper (service level here; the GraphQL mutations + permission
+   checks live in task 08): regenerate (replace the key; prior links die). Regeneration is a
    **single-column atomic update** (last-writer-wins). On the astronomically-unlikely unique-index
    collision, **retry** generation (never silently overwrite).
 5. **Update the 0029 negative-schema guard** (see Implementation notes for exact edits).
@@ -93,18 +95,18 @@ now-present columns/SDL.
 
 ## Acceptance criteria
 
-- [ ] `attendees` has `access_key varchar(24)` (nullable) + unique partial index
-      `where access_key is not null and deleted_at is null`, `accessed_at`
-      (nullable), `access_count int not null default 0`.
-- [ ] At attendee create, an access key is generated and **stored directly**; the briefing link is
-      surfaced in the create result (option a) or on first "Generate link" (option b per task 01). The
-      key is treated as a bearer secret (full key not logged — body `key` redacted; never in lists/exports).
-- [ ] Existing attendees are **not** backfilled; `access_key` stays null until "Generate link".
-- [ ] Generate issues when null; regenerate atomically replaces the key so prior links die;
-      unique-index collisions retry rather than overwrite.
+- [ ] `attendees` has `access_key varchar(24)` **not null** (CSPRNG `$defaultFn` at insert) + unique
+      partial index `where deleted_at is null`, `accessed_at` (nullable),
+      `access_count int not null default 0`.
+- [ ] **Every** attendee is created with a non-null `access_key`, **stored directly** (create/seed/test
+      paths all populate it via the column default). The key is treated as a bearer secret (full key not
+      logged — body `key` redacted; never in lists/exports).
+- [ ] No generate-on-demand and no backfill path; the create mutation retries the whole insert on the
+      access-key unique collision (constraint-scoped), and regenerate atomically replaces the key so
+      prior links die.
 - [ ] `findByAccessKey` and `touchExternalAccess` exist on the attendees repo;
       `touchExternalAccess` updates `accessed_at` + `access_count`.
-- [ ] The migration is a custom (user-authored-SQL) drizzle migration; it applies cleanly on a fresh DB.
+- [ ] The baseline migration creates `access_key varchar(24) not null`; a fresh `migrate()` applies cleanly.
 - [ ] The 0029 negative-schema guard is updated: the three external-access columns assert **present**;
       `order_id`, `download_file_id`, the access key in the SDL, and `requestItem` remain forbidden.
 

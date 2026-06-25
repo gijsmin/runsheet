@@ -357,8 +357,8 @@ describeRepository("attendee repositories", (ctx) => {
       displayNumber: 1,
       name: "Ada",
     });
-    // Created attendees carry no key until issued; tracking starts at zero.
-    expect(attendee.accessKey).toBeNull();
+    // Every attendee is born with a unique 24-char key; tracking starts at zero.
+    expect(attendee.accessKey).toMatch(/^[A-Za-z0-9]{24}$/);
     expect(attendee.accessCount).toBe(0);
     expect(attendee.accessedAt).toBeNull();
 
@@ -405,6 +405,8 @@ describeRepository("attendee repositories", (ctx) => {
       });
     const first = await mk(1, "First");
     const second = await mk(2, "Second");
+    // Each create allocated its own distinct key from the CSPRNG default.
+    expect(first.accessKey).not.toBe(second.accessKey);
 
     const shared = "Keykeykeykeykeykeykeykey"; // 24 chars
     await ctx.repos.attendees.setAccessKey({ id: first.id, accessKey: shared });

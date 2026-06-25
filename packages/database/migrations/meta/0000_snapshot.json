@@ -1,5 +1,5 @@
 {
-  "id": "8b42fce3-9546-4c11-90e1-b4ee33ac6d5f",
+  "id": "a5c33241-8f58-4c4b-8e6a-0bb28d4bd9cd",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -888,7 +888,7 @@
           "name": "access_key",
           "type": "varchar(24)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "accessed_at": {
           "name": "accessed_at",
@@ -1053,7 +1053,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"attendees\".\"access_key\" IS NOT NULL AND \"attendees\".\"deleted_at\" IS NULL",
+          "where": "\"attendees\".\"deleted_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}

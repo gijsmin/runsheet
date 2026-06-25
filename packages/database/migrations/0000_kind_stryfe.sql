@@ -103,7 +103,7 @@ CREATE TABLE "attendees" (
 	"name" text NOT NULL,
 	"email" text,
 	"status" "attendee_status" DEFAULT 'approved' NOT NULL,
-	"access_key" varchar(24),
+	"access_key" varchar(24) NOT NULL,
 	"accessed_at" timestamp with time zone,
 	"access_count" integer DEFAULT 0 NOT NULL,
 	"created_by" uuid,
@@ -784,7 +784,7 @@ CREATE INDEX "attendee_remarks_attendee_deleted_idx" ON "attendee_remarks" USING
 CREATE UNIQUE INDEX "attendees_event_display_number_unique" ON "attendees" USING btree ("event_id","display_number");--> statement-breakpoint
 CREATE INDEX "attendees_event_listing_idx" ON "attendees" USING btree ("event_id","deleted_at","status","display_number","id");--> statement-breakpoint
 CREATE INDEX "attendees_event_guestlist_listing_idx" ON "attendees" USING btree ("event_id","guestlist_id","deleted_at","status","display_number","id");--> statement-breakpoint
-CREATE UNIQUE INDEX "attendees_access_key_unique" ON "attendees" USING btree ("access_key") WHERE "attendees"."access_key" IS NOT NULL AND "attendees"."deleted_at" IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "attendees_access_key_unique" ON "attendees" USING btree ("access_key") WHERE "attendees"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_identities_provider_account_unique" ON "auth_identities" USING btree ("provider","provider_account_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_identities_user_provider_unique" ON "auth_identities" USING btree ("user_id","provider");--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_sessions_refresh_token_hash_unique" ON "auth_sessions" USING btree ("refresh_token_hash");--> statement-breakpoint

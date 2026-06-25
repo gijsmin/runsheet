@@ -49,12 +49,12 @@ Ratify and record these decisions in the spec:
    (`history.replaceState`), then calls `POST /external/briefing/resolve` with body `{ key }`. Record
    fragment `/b#<accessKey>` as the documented lower-log-risk alternative the implementer may choose if
    referrer/log risk is judged too high.
-3. **OQ-E — issuance** = option (a) surface-link-in-create-result is the **recommendation**, but this
-   is a **final implementation decision to make**, not closed: if the current attendee-create UX
-   (`apps/api/src/modules/attendees/mutations/*` + the dashboard create flow) cannot easily surface the
-   link, fall back to option (b) generate-on-demand via "Generate link". Either way the issuance
-   invariant holds (the access key is stored directly as a bearer secret — full key not logged, never in
-   lists/exports; existing attendees not backfilled).
+3. **OQ-E — issuance = key required at create (corrected `2026-06-25`).** The access key is **required**
+   and allocated for **every** attendee at create via a CSPRNG column default; generate-on-demand is
+   **not** the model. The create mutation (`apps/api/src/modules/attendees/mutations/*`) retries the whole
+   insert on the access-key unique collision. Surfacing the link in the create result is a later dashboard
+   concern (task 08). The issuance invariant holds (the access key is stored directly as a bearer secret —
+   full key not logged, never in lists/exports; no backfill path).
 4. **OQ-F — re-share = regenerate** (new link returned; prior links die). Confirm per the domain doc.
 5. **OQ-G — opens actor = `system` + display-ID label** (no new `attendee` actor enum value).
 6. **Attendee-details block decision (new).** Record the explicit choice for the design's "Attendee
