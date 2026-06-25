@@ -1,0 +1,11 @@
+{
+  "extends": "@runsheet/tsconfig/react",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

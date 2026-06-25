@@ -5,6 +5,7 @@ import type { StorageProvider } from "@/core/storage/storage.types";
 import { loadBriefingData } from "./briefing-data";
 import { buildBriefingModel } from "./build-model";
 import type { BriefingModel } from "./model";
+import { resolveBriefingStyle } from "./resolve-style";
 import { resolveBriefingTemplateForAttendee } from "./resolve-template";
 
 export type { BriefingModel } from "./model";
@@ -95,6 +96,7 @@ export const renderResolvedBriefing = async (
       storage,
       data,
       eventId: attendee.eventId,
+      style: resolveBriefingStyle(resolved.template.styleConfiguration),
     });
     return { state: "ok", model };
   } catch (err) {

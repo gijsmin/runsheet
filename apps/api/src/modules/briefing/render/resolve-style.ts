@@ -1,0 +1,23 @@
+import { parseTemplateStyleConfiguration } from "@runsheet/validation";
+import type { BriefingStyle } from "./model";
+
+/**
+ * Projects a template's stored `style_configuration` (loose JSON, possibly
+ * null) into the flat {@link BriefingStyle} carried on the render model.
+ * `parseTemplateStyleConfiguration` fills the neutral defaults for
+ * null/invalid input, so this never throws and always yields a complete style.
+ * Only presentational colors/metrics cross the wire — never template internals.
+ */
+export const resolveBriefingStyle = (raw: unknown): BriefingStyle => {
+  const style = parseTemplateStyleConfiguration(raw);
+  return {
+    pageBackground: style.pageBackground,
+    contentBackground: style.contentBackground,
+    accentColor: style.accentColor,
+    textColor: style.textColor,
+    mutedTextColor: style.mutedTextColor,
+    borderColor: style.borderColor,
+    contentWidth: style.contentWidth,
+    cardRadius: style.cardRadius,
+  };
+};

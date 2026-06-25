@@ -18,6 +18,7 @@ import { evaluateConditional } from "./evaluate-condition";
 import { resolveTemplateMedia } from "./media";
 import type {
   BriefingModel,
+  BriefingStyle,
   ResolvedBlockNode,
   ResolvedInlineNode,
   ResolvedListItem,
@@ -32,6 +33,8 @@ export type BuildModelDeps = {
   storage: StorageProvider;
   data: BriefingData;
   eventId: string;
+  /** Resolved page style (from the template's `style_configuration`). */
+  style: BriefingStyle;
 };
 
 const isDynamicBlockKind = (type: string): type is DynamicBlockKind =>
@@ -65,9 +68,10 @@ const resolveInline = (
       const marks = resolveMarks(node.marks);
       out.push({ type: "text", text: node.text, ...(marks ? { marks } : {}) });
     } else {
-      // variable → resolved text (empty values produce no node)
+      // variable → resolved text (empty values produce no node). Flagged so the
+      // renderer can accent the variable-resolved name inside a heading.
       const text = resolveBriefingVariable(node.attrs, data);
-      if (text) out.push({ type: "text", text });
+      if (text) out.push({ type: "text", text, variable: true });
     }
   }
   return out;
@@ -239,5 +243,6 @@ export const buildBriefingModel = async (
   deps: BuildModelDeps,
 ): Promise<BriefingModel> => ({
   type: "doc",
+  style: deps.style,
   content: await resolveBlocks(document.content, deps),
 });

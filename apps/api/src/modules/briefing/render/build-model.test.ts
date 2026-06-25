@@ -44,7 +44,22 @@ const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
   const repos = {
     files: { findById: vi.fn(async (id: string) => files[id] ?? null) },
   } as unknown as Pick<Repositories, "files">;
-  return { repos, storage, data: data(), eventId: "ev-1" };
+  return {
+    repos,
+    storage,
+    data: data(),
+    eventId: "ev-1",
+    style: {
+      pageBackground: "#F4F3EF",
+      contentBackground: "#FFFFFF",
+      accentColor: "#1E5C7E",
+      textColor: "#1F2933",
+      mutedTextColor: "#6B7280",
+      borderColor: "#E5E7EB",
+      contentWidth: 720,
+      cardRadius: 12,
+    },
+  };
 };
 
 // Test fixtures are partial node shapes; the runtime shapes match the document
@@ -71,6 +86,41 @@ describe("buildBriefingModel", () => {
     );
     const para = model.content[0] as { content: { text: string }[] };
     expect(para.content.map((node) => node.text).join("")).toBe("Hi Ada");
+  });
+
+  it("carries the resolved page style on the model", async () => {
+    const model = await buildBriefingModel(doc([]), makeDeps({}));
+    expect(model.style).toMatchObject({
+      pageBackground: "#F4F3EF",
+      contentBackground: "#FFFFFF",
+      accentColor: "#1E5C7E",
+      contentWidth: 720,
+    });
+  });
+
+  it("flags variable-resolved text so the renderer can accent the name", async () => {
+    const model = await buildBriefingModel(
+      doc([
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [
+            { type: "text", text: "Welcome " },
+            {
+              type: "variable",
+              attrs: { scope: "attendee", key: "firstName" },
+            },
+          ],
+        },
+      ]),
+      makeDeps({}),
+    );
+    const heading = model.content[0] as {
+      content: { text: string; variable?: boolean }[];
+    };
+    expect(heading.content[0]).toMatchObject({ text: "Welcome " });
+    expect(heading.content[0]?.variable).toBeUndefined();
+    expect(heading.content[1]).toMatchObject({ text: "Ada", variable: true });
   });
 
   it("omits hidden conditional subtrees and keeps shown ones", async () => {

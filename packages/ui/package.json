@@ -5,6 +5,7 @@
   "private": true,
   "exports": {
     "./styles.css": "./src/styles.css",
+    "./briefing": "./src/briefing/index.ts",
     "./data-table": "./src/data-table/index.ts",
     "./data-table/components/*": "./src/data-table/components/*.tsx",
     "./data-table/hooks/*": "./src/data-table/hooks/*.ts",

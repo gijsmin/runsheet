@@ -24,6 +24,12 @@ export type ResolvedTextNode = {
   type: "text";
   text: string;
   marks?: ResolvedMark[];
+  /**
+   * True when this run came from a resolved `variable` atom (e.g. the
+   * attendee's name). The renderer uses it to accent the variable-resolved
+   * name inside a heading; outside headings it is ignored. Never a secret.
+   */
+  variable?: boolean;
 };
 
 export type ResolvedInlineNode = ResolvedTextNode;
@@ -146,7 +152,26 @@ export type ResolvedBlockNode =
   | ResolvedAssignedItems
   | ResolvedDynamicBlock;
 
+/**
+ * The resolved page style for the briefing surface — a flat projection of the
+ * template's `style_configuration` (spec 0031). The renderer themes the outer
+ * page background, the white content box, accents, text, and border/separator
+ * colors from these values; the content box stays white regardless of theme.
+ * Mirror of `BriefingStyle` in `@runsheet/ui/briefing` (the JSON wire contract).
+ */
+export type BriefingStyle = {
+  pageBackground: string;
+  contentBackground: string;
+  accentColor: string;
+  textColor: string;
+  mutedTextColor: string;
+  borderColor: string;
+  contentWidth: number;
+  cardRadius: number;
+};
+
 export type BriefingModel = {
   type: "doc";
+  style: BriefingStyle;
   content: ResolvedBlockNode[];
 };
