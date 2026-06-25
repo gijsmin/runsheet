@@ -1,7 +1,21 @@
 # 0037 — External Attendee Briefing Page
 
 ## Status
-draft — `## Approval Record` added on approval (matches `0026`/`0027`).
+
+approved
+
+Approved by the human reviewer on `2026-06-25T15:52:18Z`: open questions OQ-C/OQ-E/OQ-F/OQ-G are resolved (see Approval Record) and implementation may proceed (P1 → P4). Not yet shipped.
+
+## Approval Record
+
+- Reviewer approval: the human reviewer explicitly approved the frozen decisions below (OQ-C/OQ-E/OQ-F/OQ-G, plus the previously-resolved OQ-D surface and the `attendee_details` block kind) and the promotion of this spec out of `draft`.
+- Current branch: `feature/briefing-page`
+- Local commit SHA: `10580992233d365e240bc7053858942f13081cd3`
+- `origin/main` SHA: `10580992233d365e240bc7053858942f13081cd3`
+- Approval date/time: `2026-06-25T15:52:18Z`
+- Canonical spec path: `docs/specs/0037-external-briefing-page.md`
+- Final status: `approved`
+- Resolved decisions summary: **OQ-C** path token `/b/:code` (fragment `/b#<code>` retained as the documented lower-log-risk alternative); **OQ-D** public surface = new non-credentialed `apps/external` app (briefings first; portals/forms later, out of scope); **OQ-E** the raw link is returned **exactly once** — option (a) raw-link-in-create-result is preferred, option (b) generate-on-demand is the fallback if the create UX cannot safely surface a one-time value, and the final implementation call is made in **Phase 1** (contingent, not closed here); **OQ-F** re-share = rotate (new link once; prior links die; rotation-only invalidation); **OQ-G** `attendee.briefing_opened` actor = `system` + display-ID label (no new `attendee` actor enum value); **Attendee-details block** = new dedicated `attendee_details` block kind (option A; `attendee_table` `renderMode:'single_attendee_details'` fallback noted); reaffirmed exclusions — no order/partner data, no `briefing_pages` table, no QR, no generic multi-column layout block, no generic description-list block, no downloadable-item issuing.
 
 ## Context
 A briefing page is a personalized, attendee-facing page rendered from a `briefing_page` template (`docs/domains/briefing-pages.md`). `0031` deferred all rendering. This spec adds the **first runtime renderer**: an external attendee opens a personalized briefing page via a secure per-attendee briefing code; the server resolves + renders the guestlist's selected briefing template against the attendee's allowed context.
@@ -11,7 +25,7 @@ The briefing access model is already canonical (`briefing-pages.md`, `attendees.
 ## Goals
 - Render one attendee's personalized `briefing_page` against allowed context only.
 - Issue a per-attendee **briefing code** at creation; store `briefing_token_hash`; return the raw link **once** in the create result.
-- Resolve variables, evaluate conditionals (hidden branches omitted server-side), expand dynamic blocks (`attendee_table`, `credential_summary`, `assigned_items`) **read-only**.
+- Resolve variables, evaluate conditionals (hidden branches omitted server-side), expand dynamic blocks (`attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`) **read-only**.
 - Resolve `template_media` `file_id` to derived, time-bounded URLs; never expose storage keys.
 - Mobile-first external surface reachable only with a valid code; never grants workspace/event access.
 - Internal preview for authorized members; rotate (and thereby revoke) a code; "regenerate & copy link".
@@ -25,6 +39,8 @@ The briefing access model is already canonical (`briefing-pages.md`, `attendees.
 - **Template assignment / segments / event defaults.** Resolution is `attendee → guestlist → briefing_template_id` only, through a single seam 0038 swaps. **No event default pre-0038.**
 - A `briefing_pages` table or separate access record; new external/partner actor type.
 - Related-attendee visibility, multi-language briefing.
+- **No QR codes; no generic multi-column layout block; no generic description-list block.** Briefing links are shared as URLs only (no QR). The design's "Attendee details" is the dedicated `attendee_details` smart block (§Rendering Behavior) — there is no generic description-list or multi-column primitive.
+- **`apps/external` beyond briefings.** 0037 creates `apps/external` and ships **only** the attendee briefing surface; partner order portals and public forms are future surfaces in the same app, out of scope here.
 
 ## Product Docs Consulted
 `docs/product/vision.md`, `docs/product/mvp.md` (briefing as future runtime; manual distribution).
@@ -86,7 +102,7 @@ Post-0038 the body becomes `resolveTemplate(attendee,'briefing_page')` and `NO_T
 ## Rendering Behavior
 New module `apps/api/src/modules/briefing/render/` — the sibling walk of `packages/validation/src/templates/content-validation.ts`. Loads a **bounded `BriefingData` bag** from catalog-allowed sources only (attendee, guestlist, custom-field values, non-deleted assigned items + item/category, event, event dates, template media). **No order/partner load.**
 - **Variables** resolve only if allowed for `briefing_page` by `variable-catalog.ts` (`event.*`, `guestlist.*`, `attendee.*`, `attendee.customField.*`, `credential.*`, `assignedItems.count`); off-catalog → empty; **missing required → empty string** (graceful), not error.
-- **Dynamic blocks** (`attendee_table`, `credential_summary`, `assigned_items`) expand **read-only** per `block-configs.ts`. No download/issue.
+- **Dynamic blocks** (`attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`) expand **read-only** per `block-configs.ts`. **`attendee_details` is a new dynamic block kind this spec adds** — a single-attendee **description list** (selected attendee fields + custom-field values, rendered as `<dl>`), semantically distinct from the multi-attendee `attendee_table` (guestlist row-per-attendee table); it is the block the external design features (fallback if a new kind's blast radius is too large: an `attendee_table` `renderMode:'single_attendee_details'`). No download/issue.
 - **Conditionals** (`ALL`/`ANY` over `condition-catalog.ts`: `attendee.status/source`, `attendee.customField.*`, `assignedItems.item/category`, `guestlist.id`) evaluated server-side; **hidden subtrees omitted from output**; stale id → false. (`segment` becomes an evaluable source once 0038C lands.)
 - **Images/files** resolve `file_id` via Files domain (kind `template_media`, uploaded, not deleted, **same event**); mint derived time-bounded URL (reuse `apps/api/src/modules/files/resolvers.ts` presign + `WeakMap` cache); unresolved/foreign-event → node dropped; **storage keys never in the model**. Event image via `events.image_file_id`.
 - **Sanitization.** No raw HTML in the pipeline: structured JSON, plain text, closed mark enum, hrefs pass `isSafeHref` at persist + re-checked at render. Client renders typed nodes (no `dangerouslySetInnerHTML`). Responses: `Cache-Control: no-store`, `Referrer-Policy: no-referrer`.
@@ -118,7 +134,7 @@ New module `apps/api/src/modules/briefing/render/` — the sibling walk of `pack
 4. **Public `GET /api/briefing`** (dedicated REST; model `apps/api/src/modules/email/routes/unsubscribe.ts`): `x-briefing-code` header → resolve context → seam → build model → `200 {state:'ok',model}` | `200 {state:'unavailable'|'no_template'}` (enumeration-safe) | `429 {code:'RATE_LIMITED'}`. A **missing/malformed header collapses to the same `200 {state:'unavailable'}`** (no distinct shape → no oracle), and any unhandled error fails closed to `unavailable` (never a 500 with detail). Headers `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `Vary: Origin`. Own origin carve-out in `build-app.ts` `onRequest`; do **not** touch dashboard CSRF/cookie CORS.
 5. **Rate-limit buckets** (mirror `0033`): per-IP `BRIEFING_IP_RATE_LIMIT_PER_MINUTE` (~60), per attendee/hash `BRIEFING_CODE_RATE_LIMIT_PER_MINUTE` (~30), invalid-code/IP/hour `BRIEFING_INVALID_CODE_ATTEMPTS_PER_IP_PER_HOUR` (~60), counted pre-lookup.
 
-**Public transport (concrete; final choice = OQ-C).** Preferred: public URL `/b/:code` → dedicated no-subresource landing that sets `Referrer-Policy: no-referrer` + `Cache-Control: no-store`, keeps the code in memory, `history.replaceState` to strip it, then calls `GET /api/briefing` with `x-briefing-code`. Lower-risk alternative: fragment `/b#<code>` (code never enters the request path/logs). **Surface (OQ-D):** a route group in the non-credentialed `apps/web` (no urql/cookies) using `@runsheet/ui`; align with whatever `0033` picks.
+**Public transport (concrete; final choice = OQ-C).** Preferred: public URL `/b/:code` → dedicated no-subresource landing that sets `Referrer-Policy: no-referrer` + `Cache-Control: no-store`, keeps the code in memory, `history.replaceState` to strip it, then calls `GET /api/briefing` with `x-briefing-code`. Lower-risk alternative: fragment `/b#<code>` (code never enters the request path/logs). **Surface (OQ-D — RESOLVED):** a **new non-credentialed `apps/external` app** (no urql/cookies) using `@runsheet/ui` — the runtime home for public/personal-link surfaces, **starting with attendee briefings** and structured so partner order portals + public forms can be added later (out of scope here). `0033`'s order portal lives in the same app.
 
 ## Permissions
 - **External:** none (briefing code only); never grants workspace/event access.
@@ -149,7 +165,7 @@ Per `briefing-pages.md` §"Security Rules": never render without a valid code or
 ## UI Notes
 - **Attendee detail** "Briefing access" area: status (link active / not published yet), "Generate/Regenerate briefing link" (`attendee.briefing.manage`; shows raw link once with an "invalidates previous links" warning), "Preview briefing" (`attendee.briefing.view`), last-opened/open-count.
 - **Guestlist settings** keeps briefing-template selection; when unset, attendee briefing entry points are hidden/disabled.
-- **External page** (mobile-first 320–414): typed-node renderer over `@runsheet/ui`; loading/unavailable/not-published/rate-limited states; no dashboard chrome; i18n keys + tokens only.
+- **External page** (`apps/external`, mobile-first 320–414): typed-node renderer over `@runsheet/ui` (shared with the dashboard internal preview; `apps/external` never imports dashboard chrome/auth/session); loading/unavailable/not-published/rate-limited states; no dashboard chrome; i18n keys + tokens only.
 
 ## Edge Cases
 Rotated code → old link unavailable. Template detached → "not published yet". Attendee moved to a different guestlist → resolves the new guestlist's template (code unchanged); **moved into a no-template guestlist → "not published yet"; moved into an archived-template guestlist → "unavailable" + admin-alert** (a previously-live link can go dark after an unrelated move — expected). Declined after prior open → subsequent opens unavailable. Template archived while live → unavailable + admin-alert. Same template, two attendees → independent personalized renders; hidden branches never cross-leak. Event archived/workspace deactivated → unavailable. Media deleted/replaced between bag-load and URL-mint → the kind/event/uploaded/not-deleted gate is **re-checked at mint time**, so a concurrent delete drops the node rather than leaking a stale signed URL. Existing attendee never issued → no link until "Generate link."
@@ -163,7 +179,7 @@ Rotated code → old link unavailable. Template detached → "not published yet"
 - [ ] Archived/deleted/invalid linked template → generic "unavailable" + server warn/error + admin-alert; archived/deleted/invalid content is **never** rendered.
 - [ ] Missing/malformed `x-briefing-code`, or a `TOKEN_SECRET`/HMAC failure, **fails closed** to generic "unavailable" (no distinct error oracle, no stack/500).
 - [ ] Variables resolve only from the `briefing_page` allowlist; off-catalog and missing → empty (no error); conditional hidden branches absent from the response payload.
-- [ ] `assigned_items`/`attendee_table`/`credential_summary` render read-only; **no order/partner data** appears anywhere.
+- [ ] `assigned_items`/`attendee_table`/`attendee_details`/`credential_summary` render read-only; **no order/partner data** appears anywhere.
 - [ ] Media resolves to time-bounded URLs scoped to the template's event (gate re-checked at mint time); storage keys never in any response; foreign-event/unresolved media dropped.
 - [ ] External surface grants no workspace/event access and never satisfies `requireAuth`; no internal data/remarks/unrelated attendees reachable.
 - [ ] Rotation atomically replaces the hash, invalidates prior links, and records `attendee.briefing_code_rotated`.
@@ -181,16 +197,17 @@ Rotated code → old link unavailable. Template detached → "not published yet"
 ## Implementation Phases
 - **P1** on-attendee columns + unique hash index; issuance at create (raw once) + generate/rotate; `resolveBriefingContext`; `resolveBriefingTemplateForAttendee` seam.
 - **P2** `briefing/render/*` bounded by `briefing_page` catalogs; fallback matrix + admin-alerts; internal preview.
-- **P3** public `/api/briefing` + buckets + headers + origin carve-out; `apps/web` `/b` route group (in-memory token, `replaceState`); isolation tests.
+- **P3** public `/api/briefing` + buckets + headers + origin carve-out; new `apps/external` app with the `/b/:code` route (in-memory token, `replaceState`); isolation tests.
 - **P4** debounced activity; observability redaction; security review.
 - **(Follow-up)** interactive downloadable items.
 
 ## Open Questions
-- **OQ-C** Path token `/b/:code` (preferred, easier to share/debug) vs fragment `/b#<code>` (lower server-log/referrer risk) — choose before implementation.
-- **OQ-D** Public surface = `apps/web` route group (recommended) vs standalone app; align with `0033`.
-- **OQ-E** Issuance return = raw-once-in-create-result (preferred, option a) vs store-and-only-show-on-demand (option b).
-- **OQ-F** Re-share UX = rotate (returns new link once, invalidates prior) — confirm (per domain doc).
-- **OQ-G** Opens actor = `system` + display-ID label (recommended) vs add an `attendee` actor type to the enum.
+_All resolved on `2026-06-25` (see Approval Record). Original tradeoffs are retained below so the decision trail stays visible._
+- **OQ-C (RESOLVED → `/b/:code`).** Path token `/b/:code` (preferred, easier to share/debug) vs fragment `/b#<code>` (lower server-log/referrer risk). **Decision:** `/b/:code` — the landing scrubs the code (`history.replaceState`), keeps it in memory, then calls `GET /api/briefing` with `x-briefing-code`. The fragment `/b#<code>` is retained as the documented lower-log-risk alternative an implementer may adopt if referrer/log risk is judged too high.
+- **OQ-D (RESOLVED → standalone `apps/external` app).** Public surface is a new non-credentialed `apps/external` runtime app (not an `apps/web` route group), starting with attendee briefings; partner order portals + public forms are future surfaces in the same app. `0033` aligns to the same app.
+- **OQ-E (RESOLVED → option (a) preferred, contingent; option (b) fallback).** Issuance return = raw-once-in-create-result (preferred, option a) vs store-and-only-show-on-demand (option b). **Decision (final implementation call made in Phase 1):** prefer option (a) — return the raw link once in the create result; if the attendee-create UX (`apps/api/src/modules/attendees/mutations/*` + the dashboard create flow) cannot safely surface a one-time value, fall back to option (b) generate-on-demand via "Generate link". The issuance invariant holds either way (raw returned exactly once, never re-readable; existing attendees not hash-backfilled). Not closed here.
+- **OQ-F (RESOLVED → rotate).** Re-share UX = rotate (returns new link once, invalidates prior). **Decision:** confirmed per `docs/domains/briefing-pages.md` — re-sharing rotates the code (new raw link returned once; prior links die; rotation-only invalidation).
+- **OQ-G (RESOLVED → `system` + display-ID label).** Opens actor = `system` + display-ID label (recommended) vs add an `attendee` actor type to the enum. **Decision:** `attendee.briefing_opened` is recorded with `actor_type='system'` + an actor label (attendee display ID); no new `attendee` actor enum value is added.
 
 ## Rollout/Migration Notes
-Additive attendee columns + unique partial hash index; **no hash backfill**. **Update the `0029` negative-schema guard** `apps/api/src/modules/attendees/attendees-schema.integration.test.ts` (it currently asserts no `briefing_token_hash`/`briefing_last_opened_at`/`briefing_open_count` columns and no `briefingToken|briefingOpenCount|briefingCode` in the SDL — all now present). Activate `attendee.briefing_opened`/`attendee.briefing_code_rotated`. Register `attendee.briefing.view`/`.manage` permission keys. Mount `/api/briefing` with its own origin allowlist + buckets; don't broaden dashboard CORS. Run `pnpm codegen`/`typecheck`/`test`/`test:integration`/`verify`. Depends on `0031`, `0029`, `0026`, `0004`. Seam is swappable by `0038`.
+Additive attendee columns + unique partial hash index; **no hash backfill**. **Update the `0029` negative-schema guard** `apps/api/src/modules/attendees/attendees-schema.integration.test.ts` (it currently asserts no `briefing_token_hash`/`briefing_last_opened_at`/`briefing_open_count` columns and no `briefingToken|briefingOpenCount|briefingCode` in the SDL — all now present). Activate `attendee.briefing_opened`/`attendee.briefing_code_rotated`. Register `attendee.briefing.view`/`.manage` permission keys. Stand up the new non-credentialed `apps/external` app for the `/b/:code` surface. Mount `/api/briefing` with its own origin allowlist (the `apps/external` origin) + buckets; don't broaden dashboard CORS. Run `pnpm codegen`/`typecheck`/`test`/`test:integration`/`verify`. Depends on `0031`, `0029`, `0026`, `0004`. Seam is swappable by `0038`.
