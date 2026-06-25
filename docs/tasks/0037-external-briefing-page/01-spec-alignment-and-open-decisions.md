@@ -11,8 +11,13 @@ land. **No code is written in this task.**
 > spec**: surface = `apps/external` (OQ-D marked RESOLVED across §"Public transport" / OQ-D / §"UI
 > Notes" / §"Rollout" / §"Non-Goals"), and the new **`attendee_details`** block kind (§"Goals" /
 > §"Rendering Behavior" / §"Acceptance Criteria"). The remaining task-01 work — confirm OQ-C
-> (`/b/:code`), make the OQ-E call (issuance a/b, recorded contingent), confirm OQ-F (rotate) + OQ-G (`system` actor), and
+> (`/b/:accessKey`), make the OQ-E call (issuance a/b, recorded contingent), confirm OQ-F (regenerate) + OQ-G (`system` actor), and
 > **add the Approval Record + promote status out of `draft`** — is now complete.
+>
+> **Amended (2026-06-25).** External access moved from a one-time briefing code + stored HMAC hash to a
+> directly-stored, reusable **access key** (`access_key`/`accessed_at`/`access_count`), transport
+> `POST /external/briefing/resolve` (body `{ key }`), base `external.runsheet.events`, clean URL
+> `/b/:accessKey`. The spec + tasks 02–10 are updated; the Approval Record carries an amendment re-approval.
 
 ## Source files & docs
 
@@ -22,7 +27,7 @@ land. **No code is written in this task.**
 - [`docs/specs/0033-external-order-portal.md`](../../specs/0033-external-order-portal.md) — security/
   surface parallel to align with.
 - [`docs/domains/briefing-pages.md`](../../domains/briefing-pages.md) — canonical access model
-  (rotation-only invalidation; on-attendee code; no `briefing_pages` table).
+  (regeneration-only invalidation; on-attendee access key; no `briefing_pages` table).
 - [`packages/validation/src/templates/block-configs.ts`](../../../packages/validation/src/templates/block-configs.ts)
   — `dynamicBlockKinds` (`attendee_table`, `credential_summary`, `assigned_items`, …) and the
   `attendeeTableConfigSchema` (multi-attendee table) the block decision turns on.
@@ -40,17 +45,17 @@ Ratify and record these decisions in the spec:
    Confirm nothing in the architecture forbids this (`apps/web` is prerendered marketing; `apps/dashboard`
    is credentialed). Keep the access guarantees identical (no urql/cookies; never satisfies `requireAuth`;
    own-origin carve-out, not `DASHBOARD_ORIGIN`).
-2. **OQ-C — path token `/b/:code`** (preferred): landing scrubs the code (`history.replaceState`),
-   keeps it in memory, calls `GET /api/briefing` with `x-briefing-code`. Record fragment `/b#<code>` as
-   the documented lower-log-risk alternative the implementer may choose if referrer/log risk is
-   judged too high.
-3. **OQ-E — issuance** = option (a) raw-link-once-in-create-result is the **recommendation**, but this
+2. **OQ-C — clean URL `/b/:accessKey`** (preferred): landing captures the key in memory, scrubs it
+   (`history.replaceState`), then calls `POST /external/briefing/resolve` with body `{ key }`. Record
+   fragment `/b#<accessKey>` as the documented lower-log-risk alternative the implementer may choose if
+   referrer/log risk is judged too high.
+3. **OQ-E — issuance** = option (a) surface-link-in-create-result is the **recommendation**, but this
    is a **final implementation decision to make**, not closed: if the current attendee-create UX
-   (`apps/api/src/modules/attendees/mutations/*` + the dashboard create flow) cannot easily surface a
-   one-time value, fall back to option (b) store-and-show-on-demand via "Generate link". Either way the
-   issuance invariant holds (raw returned exactly once; never re-readable; existing attendees not
-   backfilled).
-4. **OQ-F — re-share = rotate** (new link returned once; prior links die). Confirm per the domain doc.
+   (`apps/api/src/modules/attendees/mutations/*` + the dashboard create flow) cannot easily surface the
+   link, fall back to option (b) generate-on-demand via "Generate link". Either way the issuance
+   invariant holds (the access key is stored directly as a bearer secret — full key not logged, never in
+   lists/exports; existing attendees not backfilled).
+4. **OQ-F — re-share = regenerate** (new link returned; prior links die). Confirm per the domain doc.
 5. **OQ-G — opens actor = `system` + display-ID label** (no new `attendee` actor enum value).
 6. **Attendee-details block decision (new).** Record the explicit choice for the design's "Attendee
    details" block:

@@ -2,9 +2,10 @@
 
 ## Objective
 
-Scaffold the new **`apps/external`** runtime app — the home for public / personal-link surfaces,
-starting with attendee briefings — and implement the `/b/:code` landing that scrubs the code from the
-URL, holds it in memory, and calls `GET /api/briefing` with the `x-briefing-code` header, rendering
+Scaffold the new **`apps/external`** runtime app (served at `external.runsheet.events`) — the home for
+public / personal-link surfaces, starting with attendee briefings — and implement the `/b/:accessKey`
+landing that scrubs the access key from the URL, holds it in memory, and calls
+`POST /external/briefing/resolve` with body `{ key }`, rendering
 loading / unavailable / not-published / rate-limited states. No dashboard chrome, auth, or session.
 
 ## Source files & docs
@@ -17,7 +18,7 @@ loading / unavailable / not-published / rate-limited states. No dashboard chrome
   (design tokens) for reuse.
 - Workspace wiring: root `package.json` / `pnpm-workspace.yaml` / `turbo`/`tsconfig` references (mirror
   how `apps/web` is registered).
-- Task 03 (`GET /api/briefing` contract: `x-briefing-code` → `ok|unavailable|no_template|429`).
+- Task 03 (`POST /external/briefing/resolve` contract: body `{ key }` → `ok|unavailable|no_template|429`).
 - Design (states + framing): [`briefing.png`](../../designs/external/briefing/briefing.png),
   [`briefing.mobile.png`](../../designs/external/briefing/briefing.mobile.png),
   [`briefing.html`](../../designs/external/briefing/briefing.html).
@@ -29,14 +30,14 @@ loading / unavailable / not-published / rate-limited states. No dashboard chrome
 1. **Scaffold `apps/external`:** Vite + React + TanStack Router, modeled on `apps/web`’s
    package/tsconfig/build. **Non-credentialed:** no urql, no cookies, no auth middleware, no dashboard
    layout. Add dev/build scripts and register it in the workspace + turbo pipeline.
-2. **Route `/b/:code`** (OQ-C path token): on mount, the **landing** —
-   - reads `:code`, copies it into in-memory state,
-   - immediately `history.replaceState`s the URL to a code-free path (e.g. `/b`),
+2. **Route `/b/:accessKey`** (OQ-C clean URL): on mount, the **landing** —
+   - reads `:accessKey`, copies it into in-memory state,
+   - immediately `history.replaceState`s the URL to a key-free path (e.g. `/b`),
    - sets `Referrer-Policy: no-referrer` behavior for outbound requests (the landing should be a
-     no-subresource shell so the code never leaks via a referrer or a third-party request),
-   - calls `GET /api/briefing` with the in-memory code in the `x-briefing-code` header.
-   Document the fragment `/b#<code>` alternative in a comment as the lower-log-risk variant if chosen
-   in task 01.
+     no-subresource shell so the key never leaks via a referrer or a third-party request),
+   - calls `POST /external/briefing/resolve` with the in-memory key in the JSON body `{ key }`.
+   Document the fragment `/b#<accessKey>` alternative in a comment as the lower-log-risk variant if
+   chosen in task 01.
 3. **States:** loading; `ok` → render (renderer is task 07); `unavailable` → generic unavailable
    message; `no_template` → "Briefing isn't published yet"; `429` → rate-limited message. All states
    are mobile-first and free of dashboard chrome.
@@ -56,9 +57,13 @@ loading / unavailable / not-published / rate-limited states. No dashboard chrome
 
 ## Implementation notes
 
-- **Leak controls (mirror 0033):** the code must never enter the API request **path** or query; only
-  the `x-briefing-code` header. Scrub the URL before the first network call resolves. Keep the code in
-  memory (component/router state), never in `localStorage`/`sessionStorage`.
+- **Leak controls (mirror 0033):** the access key must never enter the API request **path** or query; it
+  travels only in the `POST /external/briefing/resolve` JSON body. Scrub the URL before the first network
+  call resolves. Keep the key in memory (component/router state), never in
+  `localStorage`/`sessionStorage`.
+- **Caching (per spec §Logging and Caching Stance):** serve **static assets** (hashed bundles/fonts/images)
+  with `Cache-Control: public, max-age=31536000, immutable`; serve the **`/b/:accessKey` route document**
+  with `Cache-Control: no-store`. The personalized model comes from the `no-store` API and is never cached.
 - Keep the app dependency-light: it must not transitively pull in dashboard-only packages. The shared
   renderer (task 07) is the only briefing-specific UI dependency.
 - Mobile-first: the shell targets ~320–414px first (per `briefing.mobile.png`), expanding to the
@@ -70,19 +75,21 @@ loading / unavailable / not-published / rate-limited states. No dashboard chrome
 
 - [ ] `apps/external` exists (Vite + React + TanStack Router), is registered in the workspace + turbo,
       has dev/build scripts, and builds independently of dashboard auth/chrome.
-- [ ] `/b/:code` scrubs the code from the URL (`history.replaceState`), keeps it in memory only, and
-      calls `GET /api/briefing` with `x-briefing-code`; the code never appears in the request path/query
-      or in storage.
+- [ ] `/b/:accessKey` scrubs the key from the URL (`history.replaceState`), keeps it in memory only, and
+      calls `POST /external/briefing/resolve` with body `{ key }`; the key never appears in the request
+      path/query or in storage.
 - [ ] Loading / `ok` / `unavailable` / `no_template` / `429` states all render, mobile-first, with no
       dashboard chrome, nav, sidebar, profile, or partner/order UI.
 - [ ] The app consumes `@runsheet/ui` + `styles.css`; its origin uses the external carve-out, not
       `DASHBOARD_ORIGIN`.
+- [ ] Static assets are served `public, max-age=31536000, immutable`; the `/b/:accessKey` route document is
+      `no-store` (the personalized briefing model is never HTTP-cached).
 - [ ] Folder/routing structure leaves room for later portals/forms without shipping them.
 
 ## Tests
 
-- **Frontend logic-only (`*.test.ts`):** the landing reducer/state machine — code captured → URL
-  scrubbed → header set; state transitions for `ok`/`unavailable`/`no_template`/`429`. **No JSX render
+- **Frontend logic-only (`*.test.ts`):** the landing reducer/state machine — key captured → URL
+  scrubbed → POST body set; state transitions for `ok`/`unavailable`/`no_template`/`429`. **No JSX render
   tests** (visual verification is task 07 / manual QA).
 - **Build:** `apps/external` typechecks and builds; it imports no dashboard auth/session/urql modules
   (assert via a dependency/lint check if available).

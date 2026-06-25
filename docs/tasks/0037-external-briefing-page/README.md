@@ -4,7 +4,7 @@ Status: **planned** — implementation gated on task **01** (spec alignment + Ap
 
 ## Spec
 
-[`docs/specs/0037-external-briefing-page.md`](../../specs/0037-external-briefing-page.md) — Status: **draft**.
+[`docs/specs/0037-external-briefing-page.md`](../../specs/0037-external-briefing-page.md) — Status: **approved** (amended 2026-06-25 → access-key model).
 
 > **Implementation gate:** Tasks 02+ may only begin once task **01** lands the required spec edits
 > (surface = `apps/external`, OQ-C…OQ-G resolutions, attendee-details block decision) **and** an
@@ -15,28 +15,30 @@ Status: **planned** — implementation gated on task **01** (spec alignment + Ap
 
 `0031` shipped the template **editor** and deferred **all** rendering. `0037` adds the **first runtime
 renderer**: an external attendee opens a personalized briefing page via a secure per-attendee
-**briefing code**; the server resolves + renders the guestlist's selected `briefing_page` template
+**external access key**; the server resolves + renders the guestlist's selected `briefing_page` template
 against that attendee's allowed context only, and a non-credentialed public app renders the
 fully-resolved typed model.
 
 This task set delivers:
 
-- **Data + issuance** — on-attendee briefing columns (`briefing_token_hash`, `briefing_last_opened_at`,
-  `briefing_open_count`), unique partial hash index, code issuance at create (raw link returned once),
-  generate/rotate. Reuses `packages/auth/src/hashing/invitation-token.ts`.
-- **Access + security** — a public `GET /api/briefing` endpoint (`x-briefing-code` header),
-  enumeration-safe resolution mirroring `invitation-by-token.ts`, rate-limit buckets, own-origin
-  carve-out, no-store/no-referrer, fail-closed behavior, **no `requireAuth`**.
+- **Data + issuance** — on-attendee external-access columns (`access_key`, `accessed_at`,
+  `access_count`), unique partial index, access-key issuance at create (link surfaced),
+  generate/regenerate. New `@runsheet/auth` access-key helper (CSPRNG, 24 `[A-Za-z0-9]` chars; **not**
+  the base64url invitation-token hashing module; the key is stored directly, not hashed).
+- **Access + security** — a public `POST /external/briefing/resolve` endpoint (access key in the JSON
+  body `{ key }`), enumeration-safe resolution mirroring `invitation-by-token.ts`, rate-limit buckets,
+  own-origin carve-out, no-store/no-referrer, fail-closed behavior, **no `requireAuth`**.
 - **Resolution + render model** — a single `resolveBriefingTemplateForAttendee` seam, a bounded
   `BriefingData` bag, server-side variable/conditional resolution, dynamic-block expansion, and
   `template_media` URL minting — producing a safe typed render model (no raw HTML).
 - **Smart blocks** — a read-only **Attendee details** smart block (new `attendee_details` block kind,
   description-list layout) and the existing **Assigned items** block (date-grouped, read-only).
-- **External app** — a **new `apps/external`** runtime app (the home of public/personal-link surfaces;
-  briefings first) with the `/b/:code` route and a shared typed-node renderer.
+- **External app** — a **new `apps/external`** runtime app at `external.runsheet.events` (the home of
+  public/personal-link surfaces; briefings first) with the `/b/:accessKey` route and a shared
+  typed-node renderer.
 - **Internal preview + dashboard actions** — preview, generate/regenerate-link UI, and event-scoped
   permissions.
-- **Activity + observability** — debounced open tracking, rotation logging, redaction, admin-alerts.
+- **Activity + observability** — debounced open tracking, regeneration logging, redaction, admin-alerts.
 - **Tests + acceptance** — unit, integration, frontend-logic, manual QA, and the acceptance checklist.
 
 ## Core decisions (frozen for these tasks; ratified in task 01)
@@ -45,12 +47,14 @@ This task set delivers:
   with attendee briefings**. It must be structured so **partner order portals and public forms** can
   be added later — but those are **out of scope** for 0037. This **overrides** spec OQ-D (which
   recommended an `apps/web` route group); task 01 carries the spec edit.
-- **Route `/b/:code`** (OQ-C): landing scrubs the code from the URL (`history.replaceState`), keeps it
-  in memory, calls `GET /api/briefing` with `x-briefing-code`. Fragment `/b#<code>` is the documented
-  lower-log-risk alternative.
-- **Issuance** — option (a) raw-link-once-in-create-result is **recommended**; option (b)
-  store-and-show-on-demand is the fallback if the create UX can't surface a one-time value. **Final
-  call made in task 01.** Existing attendees are **not** backfilled; re-share = **rotate**.
+- **Route `/b/:accessKey`** (OQ-C): landing captures the key, scrubs it from the URL
+  (`history.replaceState`), keeps it in memory, calls `POST /external/briefing/resolve` with body
+  `{ key }`. Fragment `/b#<accessKey>` is the documented lower-log-risk alternative.
+- **Issuance** — option (a) surface-link-in-create-result is **recommended**; option (b)
+  generate-on-demand is the fallback if the create UX can't surface the link. **Final call made in task
+  01.** The access key is **stored directly** as a bearer secret (full key not logged — body `key`
+  redacted by default; never in lists / exports); existing attendees are **not** backfilled; re-share =
+  **regenerate**.
 - **Opens activity actor** = `system` + display-ID label (OQ-G); no new actor enum value.
 - **Attendee details** = a **new dedicated `attendee_details` block kind** (preferred). A description
   list is semantically distinct from the existing multi-attendee `attendee_table`. Fallback: extend
@@ -83,14 +87,14 @@ attendee-detail "Briefing access" area); **10:** all three (visual QA).
 | # | Task file | Layer | Purpose | Dependencies |
 |---|---|---|---|---|
 | 01 | [01-spec-alignment-and-open-decisions.md](01-spec-alignment-and-open-decisions.md) | docs | Reconcile surface → `apps/external`; close OQ-C…OQ-G; block decision; spec edit + Approval Record | — |
-| 02 | [02-data-model-and-token-issuance.md](02-data-model-and-token-issuance.md) | backend + db | Attendee briefing columns, unique index, issuance/rotate, guard update | 01 |
-| 03 | [03-api-access-and-security.md](03-api-access-and-security.md) | backend | Public `GET /api/briefing`, `resolveBriefingContext`, buckets, headers, origin carve-out | 02 |
+| 02 | [02-data-model-and-token-issuance.md](02-data-model-and-token-issuance.md) | backend + db | Attendee external-access columns, unique index, issuance/regenerate, guard update | 01 |
+| 03 | [03-api-access-and-security.md](03-api-access-and-security.md) | backend | Public `POST /external/briefing/resolve`, `resolveBriefingContext`, buckets, headers, origin carve-out | 02 |
 | 04 | [04-template-resolution-and-render-model.md](04-template-resolution-and-render-model.md) | backend | `resolveBriefingTemplateForAttendee` seam + `briefing/render/` + bounded model | 02 |
 | 05 | [05-smart-blocks.md](05-smart-blocks.md) | shared + backend + frontend | `attendee_details` + `assigned_items` resolved models + editor insert menu | 04 |
-| 06 | [06-external-app-shell.md](06-external-app-shell.md) | frontend | Scaffold `apps/external`; `/b/:code`; landing + states | 03 |
+| 06 | [06-external-app-shell.md](06-external-app-shell.md) | frontend | Scaffold `apps/external`; `/b/:accessKey`; landing + states | 03 |
 | 07 | [07-external-renderer-and-design-implementation.md](07-external-renderer-and-design-implementation.md) | frontend | Shared typed-node renderer matching the design | 05, 06 |
 | 08 | [08-internal-preview-and-dashboard-actions.md](08-internal-preview-and-dashboard-actions.md) | backend + frontend | Internal preview + "Briefing access" UI + permissions | 04, 05, 07 |
-| 09 | [09-activity-observability-and-audit.md](09-activity-observability-and-audit.md) | backend | Debounced opens, rotation log, redaction, admin-alerts | 03, 04 |
+| 09 | [09-activity-observability-and-audit.md](09-activity-observability-and-audit.md) | backend | Debounced opens, regeneration log, redaction, admin-alerts | 03, 04 |
 | 10 | [10-tests-and-acceptance.md](10-tests-and-acceptance.md) | all | Unit + integration + frontend-logic + manual QA + acceptance checklist | all |
 
 ## Dependency graph
@@ -106,11 +110,11 @@ attendee-detail "Briefing access" area); **10:** all three (visual QA).
 ## Suggested implementation sequence
 
 1. **01** Ratify decisions; edit spec 0037; add Approval Record (gate for everything else).
-2. **02** Attendee columns + unique partial index + issuance/rotate + guard update.
+2. **02** Attendee columns + unique partial index + issuance/regenerate + guard update.
 3. **03 / 04** Public endpoint + access resolution **and** template seam + render model (parallelizable
    after 02; 04 has no dependency on 03).
 4. **05** Smart-block resolved models + editor insert menu (after 04).
-5. **06** Scaffold `apps/external` + `/b/:code` landing/states (after 03).
+5. **06** Scaffold `apps/external` + `/b/:accessKey` landing/states (after 03).
 6. **07** Shared typed-node renderer + design implementation (after 05 + 06).
 7. **08** Internal preview + dashboard "Briefing access" actions (after 04, 05, 07).
 8. **09** Debounced activity + observability redaction (after 03, 04).
@@ -150,12 +154,12 @@ flows · accommodation flows · forms · login/account UI · profile/avatar UI.
 ## Risks / sequencing notes
 
 - **Migrations write-fenced.** Task 02's columns + the **partial unique index**
-  (`where briefing_token_hash is not null and deleted_at is null`) need
+  (`where access_key is not null and deleted_at is null`) need
   `drizzle-kit generate --custom`; the SQL body is authored by the **user**, not the agent. `db:check`
   is chain-only and won't catch live drift.
-- **`briefing_token_hash` is `varchar(24)`** — the **first 24 base64url chars of
-  `HMAC-SHA256(raw, TOKEN_SECRET)`**, distinct from the 24-char raw code. Do **not** widen it to a
-  full-length hash.
+- **`access_key` is `varchar(24)`** — exactly 24 alphanumeric (`[A-Za-z0-9]`) chars, the access key
+  **stored directly** as a bearer secret (no hash/HMAC; `TOKEN_SECRET` is not used for access keys). Do
+  **not** widen it, and do **not** reintroduce a hash.
 - **New `attendee_details` block has shared-validation blast radius** —
   `block-configs.ts` + `block-registry.ts` + `template-type-sets.ts` + the dashboard editor insert
   menu + tests all consume the same allow-lists. Coordinate with the 0031 editor; keep strict + typed
@@ -182,20 +186,20 @@ pnpm ai:check   # agent/spec/task consistency
 ## Completion checklist
 
 - [ ] Spec 0037 edited (surface = `apps/external`, OQ-C…OQ-G, block decision) with Approval Record (01).
-- [ ] Attendee briefing columns + unique partial index + repo methods; issuance at create (raw once),
-      generate/rotate, no backfill; 0029 negative-schema guard updated (02).
-- [ ] Public `GET /api/briefing` enumeration-safe + fail-closed; buckets/headers/origin carve-out;
-      no `requireAuth` (03).
+- [ ] Attendee external-access columns + unique partial index + repo methods; issuance at create,
+      generate/regenerate, no backfill; 0029 negative-schema guard updated (02).
+- [ ] Public `POST /external/briefing/resolve` enumeration-safe + fail-closed; buckets/headers/origin
+      carve-out; no `requireAuth` (03).
 - [ ] `resolveBriefingTemplateForAttendee` single seam; bounded `BriefingData`; variables/conditionals/
       media resolved server-side; typed model, no raw HTML; no order/partner load (04).
 - [ ] `attendee_details` + `assigned_items` resolved read-only; empty blocks omit themselves; editor
       insert menu exposes "Attendee details" (05).
-- [ ] `apps/external` scaffolded, non-credentialed, `/b/:code` landing scrubs the code; all states (06).
+- [ ] `apps/external` scaffolded, non-credentialed, `/b/:accessKey` landing scrubs the key; all states (06).
 - [ ] Shared typed-node renderer matches the design (720px white box, configurable outer bg, mobile,
       footer); downloads only from explicit blocks; no QR (07).
-- [ ] Internal preview parity + "Briefing access" UI (link shown once, rotate warning, not-published);
-      `attendee.briefing.view`/`.manage` (08).
-- [ ] Debounced `attendee.briefing_opened` + `attendee.briefing_code_rotated`; redaction; admin-alerts (09).
+- [ ] Internal preview parity + "Briefing access" UI (link surfaced at generate time, regenerate
+      warning, not-published); `attendee.briefing.view`/`.manage` (08).
+- [ ] Debounced `attendee.briefing_opened` + `attendee.access_key_regenerated`; redaction; admin-alerts (09).
 - [ ] Unit + integration + frontend-logic green; manual + visual QA vs the 3 design files; acceptance
       checklist satisfied (10).
 - [ ] Every design file is referenced by the frontend tasks; `pnpm verify` + integration green.
@@ -205,7 +209,8 @@ pnpm ai:check   # agent/spec/task consistency
 - [ ] `pnpm verify` green; integration suite green with `TEST_DATABASE_URL`.
 - [ ] External surface grants no workspace/event access and never satisfies `requireAuth`.
 - [ ] No raw HTML in the render pipeline; no `dangerouslySetInnerHTML`; no storage keys/signed URLs in
-      any response or log; no raw code/hash anywhere persisted or logged.
+      any response or log; the full access key is not logged (best effort — body `key` redacted, a
+      diagnostic reference is used) and never exposed in lists/exports.
 - [ ] No order/partner data loaded or rendered; no `briefing_pages` table; no QR; no generic
       multi-column or generic description-list block.
 - [ ] Template selection happens **only** through `resolveBriefingTemplateForAttendee`.
