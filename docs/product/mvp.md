@@ -432,7 +432,8 @@ Templates belong to an event. Templates are not workspace-level records.
 Templates have a type. MVP types:
 
 - briefing_page
-- order_portal
+- order_page
+- attendee_email
 - order_email
 
 Template content is stored as Tiptap JSON.
@@ -440,10 +441,10 @@ Template content is stored as Tiptap JSON.
 Required capabilities:
 
 - Configure briefing page templates (type `briefing_page`)
-- Configure order portal templates (type `order_portal`)
+- Configure order page templates (type `order_page`)
+- Configure attendee email templates (type `attendee_email`)
 - Configure order email templates (type `order_email`)
 - Use variables in templates
-- Preview templates where practical
 
 Template selection:
 
@@ -584,7 +585,7 @@ MVP file kinds:
 - `workspace_logo`
 - `event_image`
 - `user_avatar`
-- `template_media` (uploaded media embedded in `briefing_page`, `order_portal`, and `order_email` templates)
+- `template_media` (uploaded media embedded in `briefing_page`, `order_page`, `attendee_email`, and `order_email` templates)
 - `downloadable_item_file` (downloadable assigned item files generated lazily on first download)
 
 Linking foreign keys are referenced consistently with `*_file_id`:

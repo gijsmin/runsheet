@@ -12,6 +12,7 @@ const EVENT_ROLE_PERMISSION_KEYS = new Set([
   "event.delete",
   "event.settings.manage",
   "event.members.manage",
+  "event.templates.manage",
   "event.activity.view",
   "guestlist.view",
   "guestlist.create",

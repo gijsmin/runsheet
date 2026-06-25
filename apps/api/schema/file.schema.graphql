@@ -2,6 +2,7 @@ enum FileKind {
   WORKSPACE_LOGO
   EVENT_IMAGE
   USER_AVATAR
+  TEMPLATE_MEDIA
 }
 
 enum FileStatus {

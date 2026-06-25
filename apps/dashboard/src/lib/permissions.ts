@@ -15,6 +15,7 @@ const EVENT_UPDATE = "event.update";
 const EVENT_ARCHIVE = "event.archive";
 const EVENT_RESTORE = "event.restore";
 const EVENT_DELETE = "event.delete";
+const EVENT_TEMPLATES_MANAGE = "event.templates.manage";
 const EVENT_ACTIVITY_VIEW = "event.activity.view";
 const GUESTLIST_VIEW = "guestlist.view";
 const GUESTLIST_CREATE = "guestlist.create";
@@ -92,6 +93,15 @@ export const canRemoveWorkspaceMembers = (
 export const canManageEventMembers = (
   permissionKeys: readonly string[],
 ): boolean => permissionKeys.includes(EVENT_MEMBERS_MANAGE);
+
+/** Reads require event.view; template reads ride on it. */
+export const canViewTemplates = (permissionKeys: readonly string[]): boolean =>
+  permissionKeys.includes(EVENT_VIEW);
+
+/** Create/update/archive/restore templates + template media uploads. */
+export const canManageTemplates = (
+  permissionKeys: readonly string[],
+): boolean => permissionKeys.includes(EVENT_TEMPLATES_MANAGE);
 
 /** Returns whether the event Settings nav entry should be visible. */
 export const canManageEventSettings = (

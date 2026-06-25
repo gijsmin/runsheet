@@ -17,6 +17,7 @@ import type {
   RelatedAttendee,
   Repositories,
   Role,
+  Template,
   User,
   Workspace,
   WorkspaceMembership,
@@ -73,6 +74,9 @@ export type DataLoaders = {
   customFieldsByGuestlistId: DataLoader<string, CustomField[]>;
   partnerById: DataLoader<string, Partner | null>;
   contactsByPartnerId: DataLoader<string, PartnerContact[]>;
+  templateById: DataLoader<string, Template | null>;
+  templatesByEventId: DataLoader<string, Template[]>;
+  templateReferenceCountById: DataLoader<string, number>;
   fileById: DataLoader<string, File | null>;
   eventDateById: DataLoader<string, EventDate | null>;
   eventDatesByEventId: DataLoader<string, EventDate[]>;

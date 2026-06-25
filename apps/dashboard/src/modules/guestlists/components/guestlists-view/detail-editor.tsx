@@ -1,3 +1,4 @@
+import type { BriefingTemplateOption } from "@/modules/guestlists/api/use-briefing-templates-query";
 import type {
   CreateGuestlistInput,
   CustomFieldRecord,
@@ -20,6 +21,7 @@ export const GuestlistsDetailEditor = ({
   tab,
   viewOnly,
   workspaceSlug,
+  briefingTemplates = [],
   onArchiveField,
   onArchiveGuestlist,
   onCancelCreate,
@@ -47,6 +49,7 @@ export const GuestlistsDetailEditor = ({
   tab: GuestlistEditorTab;
   viewOnly: boolean;
   workspaceSlug: string;
+  briefingTemplates?: readonly BriefingTemplateOption[];
   onArchiveField: (fieldId: string) => void;
   onArchiveGuestlist: (guestlistId: string) => void;
   onCancelCreate: () => void;
@@ -69,6 +72,7 @@ export const GuestlistsDetailEditor = ({
     mode={detailMode}
     tab={tab}
     workspaceSlug={workspaceSlug}
+    briefingTemplates={briefingTemplates}
     canCreate={canCreate}
     canUpdate={canUpdate}
     canArchive={canArchive}

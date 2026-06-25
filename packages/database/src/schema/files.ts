@@ -81,6 +81,10 @@ export const files = pgTable(
     index("files_storage_cleanup_idx")
       .on(t.deletedAt, t.storageDeletedAt)
       .where(sql`${t.deletedAt} IS NOT NULL AND ${t.storageDeletedAt} IS NULL`),
+    // The `template_media` branch compares `kind::text` (not the enum literal)
+    // so the constraint can be created in the same transaction the enum value
+    // is added — drizzle's migrator runs all migrations in one transaction, and
+    // Postgres rejects an uncommitted enum literal there.
     check(
       "files_kind_scope_check",
       sql`(
@@ -98,6 +102,11 @@ export const files = pgTable(
         AND ${t.userId} IS NOT NULL
         AND ${t.workspaceId} IS NULL
         AND ${t.eventId} IS NULL
+      ) OR (
+        ${t.kind}::text = 'template_media'
+        AND ${t.workspaceId} IS NOT NULL
+        AND ${t.eventId} IS NOT NULL
+        AND ${t.userId} IS NULL
       )`,
     ),
     check(

@@ -1,0 +1,32 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {
+      "type": "conditional_content",
+      "attrs": {
+        "version": 1,
+        "logic": "all",
+        "conditions": [
+          {
+            "source": "guestlist",
+            "field": "id",
+            "operator": "equals",
+            "value": {
+              "kind": "id",
+              "id": "44444444-4444-4444-8444-444444444444"
+            }
+          }
+        ]
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Artists: load-in starts at 14:00." }
+          ]
+        }
+      ]
+    }
+  ]
+}

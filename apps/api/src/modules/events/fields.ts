@@ -6,6 +6,8 @@ import { isUploadedVisibleFile } from "@/modules/files/helpers/visibility";
 import { toFileParent } from "@/modules/files/mapper";
 import { toItemRepoFilter } from "@/modules/items/helpers/filters";
 import { toItemParent } from "@/modules/items/mapper";
+import { toTemplateRepoFilter } from "@/modules/templates/helpers/filters";
+import { toTemplateParent } from "@/modules/templates/mapper";
 import { toGraphQLWorkspace } from "@/modules/workspaces/workspace/mapper";
 import { toGraphQLEventDate } from "./dates/mapper";
 import { eventViewerPermissionsResolver } from "./event/viewer-permissions";
@@ -49,6 +51,24 @@ export const eventFieldResolvers: EventResolvers = {
           filter,
         });
     return rows.map(toItemParent);
+  },
+  templates: async (parent, args, ctx) => {
+    await requireEventPermission(ctx, {
+      workspaceId: parent.workspaceId,
+      eventId: parent.id,
+      requiredKey: "event.view",
+    });
+
+    const filter = toTemplateRepoFilter(args.filter);
+    const useDefaultLoader =
+      filter.status === "active" && filter.includeDeleted === false;
+    const rows = useDefaultLoader
+      ? await ctx.loaders.templatesByEventId.load(parent.id)
+      : await ctx.repos.templates.listForEvent({
+          eventId: parent.id,
+          filter,
+        });
+    return rows.map(toTemplateParent);
   },
   attendees: eventAttendeesResolver,
   checkInRoster: eventCheckInRosterResolver,

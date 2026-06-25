@@ -16,6 +16,7 @@ import type { GuestlistParent } from '../src/modules/guestlists/mapper';
 import type { CustomFieldParent } from '../src/modules/guestlists/custom-fields/mapper';
 import type { PartnerParent } from '../src/modules/partners/mapper';
 import type { PartnerContactParent } from '../src/modules/partners/contacts/mapper';
+import type { TemplateParent } from '../src/modules/templates/mapper';
 import type { UserParent } from '../src/modules/users/mapper';
 import type { GraphQLContext } from '../src/core/graphql/context';
 export type Maybe<T> = T | null;
@@ -484,6 +485,7 @@ export type CreateFileUploadPayload = {
 };
 
 export type CreateGuestlistInput = {
+  briefingTemplateId?: InputMaybe<Scalars['ID']['input']>;
   codePrefix?: InputMaybe<Scalars['String']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -530,6 +532,14 @@ export type CreateRoleInput = {
   name: Scalars['String']['input'];
   permissionKeys?: InputMaybe<Array<Scalars['String']['input']>>;
   scope: RoleScope;
+};
+
+export type CreateTemplateInput = {
+  content?: InputMaybe<Scalars['JSON']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  styleConfiguration?: InputMaybe<Scalars['JSON']['input']>;
+  type: TemplateType;
 };
 
 export type CreateWorkspaceInput = {
@@ -643,6 +653,7 @@ export type Event = {
   scheduleState?: Maybe<EventScheduleState>;
   slug: Scalars['String']['output'];
   status: EventStatus;
+  templates: Array<Template>;
   timezone: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
   workspace: Workspace;
@@ -665,6 +676,11 @@ export type EventCheckInRosterArgs = {
 
 export type EventItemsArgs = {
   filter?: InputMaybe<ItemsFilter>;
+};
+
+
+export type EventTemplatesArgs = {
+  filter?: InputMaybe<TemplatesFilter>;
 };
 
 export type EventAccessSummary = {
@@ -788,6 +804,7 @@ export type File = {
 
 export type FileKind =
   | 'EVENT_IMAGE'
+  | 'TEMPLATE_MEDIA'
   | 'USER_AVATAR'
   | 'WORKSPACE_LOGO';
 
@@ -977,6 +994,7 @@ export type Mutation = {
   archiveItem: Item;
   archivePartner: Partner;
   archivePartnerContact: PartnerContact;
+  archiveTemplate: Template;
   assignItem: Attendee;
   /**
    * Cancels the active pending email-change for the signed-in user. No-op when
@@ -1011,6 +1029,7 @@ export type Mutation = {
   createPartner: Partner;
   createPartnerContact: PartnerContact;
   createRole: Role;
+  createTemplate: Template;
   createWorkspace: Workspace;
   deactivateWorkspace: DeactivateWorkspacePayload;
   declineAssignedItems: Attendee;
@@ -1056,6 +1075,7 @@ export type Mutation = {
   restorePartner: Partner;
   restorePartnerContact: PartnerContact;
   restoreRole: Role;
+  restoreTemplate: Template;
   restoreWorkspace: RestoreWorkspacePayload;
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload;
   revokeAssignedItems: Attendee;
@@ -1089,6 +1109,7 @@ export type Mutation = {
   updatePartnerContact: PartnerContact;
   updateRole: Role;
   updateRolePermissions: Role;
+  updateTemplate: Template;
   updateWorkspace: Workspace;
   updateWorkspaceMember: WorkspaceMember;
   updateWorkspaceMemberRole: WorkspaceMember;
@@ -1149,6 +1170,11 @@ export type MutationArchivePartnerArgs = {
 
 export type MutationArchivePartnerContactArgs = {
   contactId: Scalars['ID']['input'];
+};
+
+
+export type MutationArchiveTemplateArgs = {
+  templateId: Scalars['ID']['input'];
 };
 
 
@@ -1264,6 +1290,12 @@ export type MutationCreatePartnerContactArgs = {
 export type MutationCreateRoleArgs = {
   input: CreateRoleInput;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type MutationCreateTemplateArgs = {
+  eventId: Scalars['ID']['input'];
+  input: CreateTemplateInput;
 };
 
 
@@ -1458,6 +1490,11 @@ export type MutationRestoreRoleArgs = {
 };
 
 
+export type MutationRestoreTemplateArgs = {
+  templateId: Scalars['ID']['input'];
+};
+
+
 export type MutationRestoreWorkspaceArgs = {
   workspaceId: Scalars['ID']['input'];
 };
@@ -1614,6 +1651,12 @@ export type MutationUpdateRoleArgs = {
 export type MutationUpdateRolePermissionsArgs = {
   permissionKeys: Array<Scalars['String']['input']>;
   roleId: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdateTemplateArgs = {
+  input: UpdateTemplateInput;
+  templateId: Scalars['ID']['input'];
 };
 
 
@@ -1827,6 +1870,7 @@ export type Query = {
   restorableWorkspace?: Maybe<Workspace>;
   role?: Maybe<Role>;
   roles: Array<Role>;
+  template?: Maybe<Template>;
   workspace?: Maybe<Workspace>;
   workspaceActivity: ActivityConnection;
   workspaceBilling: WorkspaceBilling;
@@ -1968,6 +2012,11 @@ export type QueryRolesArgs = {
   includeDeleted?: InputMaybe<Scalars['Boolean']['input']>;
   scope?: InputMaybe<RoleScope>;
   workspaceId: Scalars['ID']['input'];
+};
+
+
+export type QueryTemplateArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -2153,6 +2202,40 @@ export type SuccessResponse = {
   success: Scalars['Boolean']['output'];
 };
 
+export type Template = {
+  __typename?: 'Template';
+  /** Structured TemplateDocument JSON (never raw Tiptap JSON). */
+  content: Scalars['JSON']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  event: Event;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  /** Number of non-deleted guestlists referencing this template (briefing slot). */
+  referencedByCount: Scalars['Int']['output'];
+  status: TemplateStatus;
+  /** Simple global style configuration; null until the author sets one. */
+  styleConfiguration?: Maybe<Scalars['JSON']['output']>;
+  type: TemplateType;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type TemplateStatus =
+  | 'ACTIVE'
+  | 'ARCHIVED';
+
+export type TemplateType =
+  | 'ATTENDEE_EMAIL'
+  | 'BRIEFING_PAGE'
+  | 'ORDER_EMAIL'
+  | 'ORDER_PAGE';
+
+export type TemplatesFilter = {
+  includeArchived?: InputMaybe<Scalars['Boolean']['input']>;
+  status?: InputMaybe<TemplateStatus>;
+  type?: InputMaybe<TemplateType>;
+};
+
 export type TransferWorkspaceOwnershipPayload = {
   __typename?: 'TransferWorkspaceOwnershipPayload';
   newOwner: WorkspaceMember;
@@ -2206,6 +2289,7 @@ export type UpdateEventInput = {
 };
 
 export type UpdateGuestlistInput = {
+  briefingTemplateId?: InputMaybe<Scalars['ID']['input']>;
   codePrefix?: InputMaybe<Scalars['String']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -2257,6 +2341,14 @@ export type UpdatePartnerInput = {
 export type UpdateRoleInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateTemplateInput = {
+  content?: InputMaybe<Scalars['JSON']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  styleConfiguration?: InputMaybe<Scalars['JSON']['input']>;
+  type?: InputMaybe<TemplateType>;
 };
 
 export type UpdateWorkspaceInput = {
@@ -2616,6 +2708,7 @@ export type ResolversTypes = {
   CreatePartnerContactInput: CreatePartnerContactInput;
   CreatePartnerInput: CreatePartnerInput;
   CreateRoleInput: CreateRoleInput;
+  CreateTemplateInput: CreateTemplateInput;
   CreateWorkspaceInput: CreateWorkspaceInput;
   CustomField: ResolverTypeWrapper<CustomFieldParent>;
   CustomFieldStatus: CustomFieldStatus;
@@ -2709,6 +2802,10 @@ export type ResolversTypes = {
   Subscription: ResolverTypeWrapper<Record<PropertyKey, never>>;
   SubscriptionStatus: SubscriptionStatus;
   SuccessResponse: ResolverTypeWrapper<SuccessResponse>;
+  Template: ResolverTypeWrapper<TemplateParent>;
+  TemplateStatus: TemplateStatus;
+  TemplateType: TemplateType;
+  TemplatesFilter: TemplatesFilter;
   TransferWorkspaceOwnershipPayload: ResolverTypeWrapper<Omit<TransferWorkspaceOwnershipPayload, 'newOwner' | 'previousOwner' | 'workspace'> & { newOwner: ResolversTypes['WorkspaceMember'], previousOwner: ResolversTypes['WorkspaceMember'], workspace: ResolversTypes['Workspace'] }>;
   UpdateAttendeeInput: UpdateAttendeeInput;
   UpdateAttendeeRemarkInput: UpdateAttendeeRemarkInput;
@@ -2722,6 +2819,7 @@ export type ResolversTypes = {
   UpdatePartnerContactInput: UpdatePartnerContactInput;
   UpdatePartnerInput: UpdatePartnerInput;
   UpdateRoleInput: UpdateRoleInput;
+  UpdateTemplateInput: UpdateTemplateInput;
   UpdateWorkspaceInput: UpdateWorkspaceInput;
   UpdateWorkspaceMemberInput: UpdateWorkspaceMemberInput;
   UploadHeader: ResolverTypeWrapper<UploadHeader>;
@@ -2793,6 +2891,7 @@ export type ResolversParentTypes = {
   CreatePartnerContactInput: CreatePartnerContactInput;
   CreatePartnerInput: CreatePartnerInput;
   CreateRoleInput: CreateRoleInput;
+  CreateTemplateInput: CreateTemplateInput;
   CreateWorkspaceInput: CreateWorkspaceInput;
   CustomField: CustomFieldParent;
   CustomFieldsFilter: CustomFieldsFilter;
@@ -2864,6 +2963,8 @@ export type ResolversParentTypes = {
   String: Scalars['String']['output'];
   Subscription: Record<PropertyKey, never>;
   SuccessResponse: SuccessResponse;
+  Template: TemplateParent;
+  TemplatesFilter: TemplatesFilter;
   TransferWorkspaceOwnershipPayload: Omit<TransferWorkspaceOwnershipPayload, 'newOwner' | 'previousOwner' | 'workspace'> & { newOwner: ResolversParentTypes['WorkspaceMember'], previousOwner: ResolversParentTypes['WorkspaceMember'], workspace: ResolversParentTypes['Workspace'] };
   UpdateAttendeeInput: UpdateAttendeeInput;
   UpdateAttendeeRemarkInput: UpdateAttendeeRemarkInput;
@@ -2877,6 +2978,7 @@ export type ResolversParentTypes = {
   UpdatePartnerContactInput: UpdatePartnerContactInput;
   UpdatePartnerInput: UpdatePartnerInput;
   UpdateRoleInput: UpdateRoleInput;
+  UpdateTemplateInput: UpdateTemplateInput;
   UpdateWorkspaceInput: UpdateWorkspaceInput;
   UpdateWorkspaceMemberInput: UpdateWorkspaceMemberInput;
   UploadHeader: UploadHeader;
@@ -3129,6 +3231,7 @@ export type EventResolvers<ContextType = GraphQLContext, ParentType extends Reso
   scheduleState?: Resolver<Maybe<ResolversTypes['EventScheduleState']>, ParentType, ContextType>;
   slug?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['EventStatus'], ParentType, ContextType>;
+  templates?: Resolver<Array<ResolversTypes['Template']>, ParentType, ContextType, Partial<EventTemplatesArgs>>;
   timezone?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   workspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType>;
@@ -3310,6 +3413,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   archiveItem?: Resolver<ResolversTypes['Item'], ParentType, ContextType, RequireFields<MutationArchiveItemArgs, 'itemId'>>;
   archivePartner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType, RequireFields<MutationArchivePartnerArgs, 'partnerId'>>;
   archivePartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationArchivePartnerContactArgs, 'contactId'>>;
+  archiveTemplate?: Resolver<ResolversTypes['Template'], ParentType, ContextType, RequireFields<MutationArchiveTemplateArgs, 'templateId'>>;
   assignItem?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationAssignItemArgs, 'attendeeId' | 'input'>>;
   cancelEmailChange?: Resolver<ResolversTypes['CancelEmailChangePayload'], ParentType, ContextType>;
   cancelEmailChangeByToken?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationCancelEmailChangeByTokenArgs, 'token'>>;
@@ -3331,6 +3435,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createPartner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType, RequireFields<MutationCreatePartnerArgs, 'input' | 'workspaceId'>>;
   createPartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationCreatePartnerContactArgs, 'input' | 'partnerId'>>;
   createRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationCreateRoleArgs, 'input' | 'workspaceId'>>;
+  createTemplate?: Resolver<ResolversTypes['Template'], ParentType, ContextType, RequireFields<MutationCreateTemplateArgs, 'eventId' | 'input'>>;
   createWorkspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType, RequireFields<MutationCreateWorkspaceArgs, 'input'>>;
   deactivateWorkspace?: Resolver<ResolversTypes['DeactivateWorkspacePayload'], ParentType, ContextType, RequireFields<MutationDeactivateWorkspaceArgs, 'workspaceId'>>;
   declineAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAssignedItemsArgs, 'assignedItemIds'>>;
@@ -3371,6 +3476,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   restorePartner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType, RequireFields<MutationRestorePartnerArgs, 'partnerId'>>;
   restorePartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationRestorePartnerContactArgs, 'contactId'>>;
   restoreRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationRestoreRoleArgs, 'roleId'>>;
+  restoreTemplate?: Resolver<ResolversTypes['Template'], ParentType, ContextType, RequireFields<MutationRestoreTemplateArgs, 'templateId'>>;
   restoreWorkspace?: Resolver<ResolversTypes['RestoreWorkspacePayload'], ParentType, ContextType, RequireFields<MutationRestoreWorkspaceArgs, 'workspaceId'>>;
   revokeAllOtherSessions?: Resolver<ResolversTypes['RevokeAllOtherSessionsPayload'], ParentType, ContextType>;
   revokeAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRevokeAssignedItemsArgs, 'assignedItemIds'>>;
@@ -3400,6 +3506,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updatePartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationUpdatePartnerContactArgs, 'contactId' | 'input'>>;
   updateRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationUpdateRoleArgs, 'input' | 'roleId'>>;
   updateRolePermissions?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationUpdateRolePermissionsArgs, 'permissionKeys' | 'roleId'>>;
+  updateTemplate?: Resolver<ResolversTypes['Template'], ParentType, ContextType, RequireFields<MutationUpdateTemplateArgs, 'input' | 'templateId'>>;
   updateWorkspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceArgs, 'input' | 'workspaceId'>>;
   updateWorkspaceMember?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceMemberArgs, 'input' | 'memberId'>>;
   updateWorkspaceMemberRole?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceMemberRoleArgs, 'memberId' | 'roleId'>>;
@@ -3545,6 +3652,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   restorableWorkspace?: Resolver<Maybe<ResolversTypes['Workspace']>, ParentType, ContextType, RequireFields<QueryRestorableWorkspaceArgs, 'workspaceId'>>;
   role?: Resolver<Maybe<ResolversTypes['Role']>, ParentType, ContextType, RequireFields<QueryRoleArgs, 'roleId' | 'workspaceId'>>;
   roles?: Resolver<Array<ResolversTypes['Role']>, ParentType, ContextType, RequireFields<QueryRolesArgs, 'includeDeleted' | 'workspaceId'>>;
+  template?: Resolver<Maybe<ResolversTypes['Template']>, ParentType, ContextType, RequireFields<QueryTemplateArgs, 'id'>>;
   workspace?: Resolver<Maybe<ResolversTypes['Workspace']>, ParentType, ContextType, Partial<QueryWorkspaceArgs>>;
   workspaceActivity?: Resolver<ResolversTypes['ActivityConnection'], ParentType, ContextType, RequireFields<QueryWorkspaceActivityArgs, 'workspaceId'>>;
   workspaceBilling?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<QueryWorkspaceBillingArgs, 'workspaceId'>>;
@@ -3602,6 +3710,20 @@ export type SubscriptionResolvers<ContextType = GraphQLContext, ParentType exten
 
 export type SuccessResponseResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['SuccessResponse'] = ResolversParentTypes['SuccessResponse']> = {
   success?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+};
+
+export type TemplateResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Template'] = ResolversParentTypes['Template']> = {
+  content?: Resolver<ResolversTypes['JSON'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  event?: Resolver<ResolversTypes['Event'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  referencedByCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TemplateStatus'], ParentType, ContextType>;
+  styleConfiguration?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['TemplateType'], ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
 
 export type TransferWorkspaceOwnershipPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TransferWorkspaceOwnershipPayload'] = ResolversParentTypes['TransferWorkspaceOwnershipPayload']> = {
@@ -3834,6 +3956,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   Role?: RoleResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;
   SuccessResponse?: SuccessResponseResolvers<ContextType>;
+  Template?: TemplateResolvers<ContextType>;
   TransferWorkspaceOwnershipPayload?: TransferWorkspaceOwnershipPayloadResolvers<ContextType>;
   UploadHeader?: UploadHeaderResolvers<ContextType>;
   User?: UserResolvers<ContextType>;

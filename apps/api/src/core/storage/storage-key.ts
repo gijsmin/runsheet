@@ -16,6 +16,12 @@ export type StorageKeyInput =
       kind: "user_avatar";
       fileId: string;
       userId?: string | null | undefined;
+    }
+  | {
+      kind: "template_media";
+      fileId: string;
+      workspaceId?: string | null | undefined;
+      eventId?: string | null | undefined;
     };
 
 /** Generates a server-only object key for one approved file slot. */
@@ -32,6 +38,12 @@ export const createStorageKey = (input: StorageKeyInput): string => {
     assertPresent(input.workspaceId, "workspaceId");
     assertPresent(input.eventId, "eventId");
     return `workspaces/${input.workspaceId}/events/${input.eventId}/images/${input.fileId}/${nonce}`;
+  }
+
+  if (input.kind === "template_media") {
+    assertPresent(input.workspaceId, "workspaceId");
+    assertPresent(input.eventId, "eventId");
+    return `workspaces/${input.workspaceId}/events/${input.eventId}/template-media/${input.fileId}/${nonce}`;
   }
 
   assertPresent(input.userId, "userId");

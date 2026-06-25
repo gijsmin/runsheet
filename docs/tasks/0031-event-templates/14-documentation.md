@@ -23,7 +23,7 @@ Document the editor contracts, type-specific capabilities, and the deferral boun
 - Document the **variable catalog** and **block registry** systems (capabilities `static | dynamic_placeholder | future`; how allow-lists are shared and presentation is dashboard-local).
 - Document the **dashboard-local editor architecture** (no shared editor package; config-driven core; injected dependencies; strict adapter boundary) and the **minimal Tiptap extension policy**.
 - Document **media `fileId` handling** (references only; URLs derived only at future render time).
-- Document the **preview/rendering deferral + future renderer seam**, including email rendering (CID/inline/signed URLs, MIME-safe output) as future work.
+- Document the **rendering deferral + future renderer seam** (render preview is removed from the product, not deferred), including email rendering (CID/inline/signed URLs, MIME-safe output) as future work.
 
 ## Non-scope
 

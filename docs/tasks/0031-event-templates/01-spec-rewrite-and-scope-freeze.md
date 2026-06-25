@@ -23,7 +23,7 @@ Rewrite and promote 0031 from a deferred, foundation-only draft into an approved
 - Update **Goals / Non-Goals**: move into scope — structured Tiptap content, type-scoped variable authoring, type-scoped blocks (static + dynamic placeholder), product-facing simple style configuration, block-level duplicate/delete. Keep out of scope — runtime rendering, preview, variable/dynamic-block resolution, email send/render, `renderTemplatePreview`, `template.previewed`, template-level duplication, advanced styling, a shared editor package.
 - **Replace the type-immutability "lock" language** with the integrity model: type change blocked while referenced; **delete blocked while referenced (FK `onDelete: restrict`)**; **archive allowed while referenced**; "Referenced by N" is informational only (no locked-editor state).
 - Document the **dashboard-local editor** decision (no `@runsheet/editor`/`packages/editor`; editor under `apps/dashboard/src/modules/templates/editor/`) and the **minimal Tiptap extension policy**.
-- Add a **Design References** section to the spec listing **all 13 design screenshot paths** under `docs/designs/templates/` (verbatim file paths), near the Product/Domain Docs Consulted sections, plus the **screenshot scope matrix** with categories in scope / partial / deferred / replaced (and `components.png` as reference only).
+- Add a **Design References** section to the spec listing **all design screenshot paths** under `docs/designs/templates/` (verbatim file paths), near the Product/Domain Docs Consulted sections, plus the **screenshot scope matrix** with categories in scope / partial / replaced / removed (and `components.png` as reference only).
 - Record the **greenfield audit baseline** (link the validation record; 25/27 Missing) and the entity-readiness table (real vs forward-seam scopes).
 - Align terminology in adjacent **draft** docs: rename `order_portal` → `order_page` in `docs/domains/templates.md`, `docs/domains/orders.md`, and drafts `0032`/`0033`; note `attendee_email`/`order_email` as new/renamed types owned by future consuming specs. Record that all four types are creatable in v1 as stored editor templates; only `briefing_page` has a live consumer (guestlist selection).
 
@@ -48,10 +48,10 @@ Rewrite and promote 0031 from a deferred, foundation-only draft into an approved
 
 - [ ] Spec status is `approved` with an Approval Record.
 - [ ] Exactly the four types are documented; no `purpose`/subtype.
-- [ ] Rendering/preview/variable-resolution/email-render explicitly deferred to a named future spec.
+- [ ] Rendering/variable-resolution/email-render explicitly deferred to a named future spec; render preview removed from the product (not deferred).
 - [ ] Integrity model (delete blocked, archive allowed, type-change blocked, no lock) documented.
 - [ ] Dashboard-local editor + minimal-Tiptap policy documented.
-- [ ] Spec **Design References** section lists every PNG in `docs/designs/templates/` (all 13 paths) with the scope matrix; greenfield baseline + entity-readiness table included.
+- [ ] Spec **Design References** section lists every PNG in `docs/designs/templates/` (every path present) with the scope matrix; greenfield baseline + entity-readiness table included.
 - [ ] `pnpm ai:check` and docs-consistency review pass.
 
 ## Test Expectations

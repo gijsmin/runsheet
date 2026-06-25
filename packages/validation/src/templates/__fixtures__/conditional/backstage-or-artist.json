@@ -1,0 +1,44 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {
+      "type": "conditional_content",
+      "attrs": {
+        "version": 1,
+        "logic": "any",
+        "conditions": [
+          {
+            "source": "assignedItems",
+            "field": "item",
+            "operator": "has_assigned_item",
+            "value": {
+              "kind": "id",
+              "id": "22222222-2222-4222-8222-222222222222"
+            }
+          },
+          {
+            "source": "assignedItems",
+            "field": "item",
+            "operator": "has_assigned_item",
+            "value": {
+              "kind": "id",
+              "id": "33333333-3333-4333-8333-333333333333"
+            }
+          }
+        ]
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Backstage access is via the north gate."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

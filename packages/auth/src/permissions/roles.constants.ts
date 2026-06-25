@@ -189,6 +189,7 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       "event.delete",
       "event.settings.manage",
       "event.members.manage",
+      "event.templates.manage",
       "event.activity.view",
       ...ALL_GUESTLIST_PERMISSIONS,
       ...ALL_ITEM_PERMISSIONS,

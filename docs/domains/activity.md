@@ -776,7 +776,6 @@ Reserved for a future template spec. No template activity is recorded in MVP.
 - template.deleted
 - template.media_added
 - template.media_removed
-- template.previewed
 - template.duplicated
 
 ## Guestlist and Custom Field Activity

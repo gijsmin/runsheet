@@ -145,13 +145,13 @@ The event schedule is used for item availability, operational planning, check-in
 
 An event template is an event-level reusable content and presentation record.
 
-A template has a type. MVP types: `briefing_page`, `order_portal`, `order_email`.
+A template has a type. MVP types: `briefing_page`, `order_page`, `attendee_email`, `order_email`.
 
 Template content is stored as Tiptap JSON.
 
 Templates belong to events, not workspaces.
 
-Templates are selected by the domain that uses them: a guestlist selects a `briefing_page` template through `briefing_template_id`; an order selects `order_portal` and `order_email` templates.
+Templates are selected by the domain that uses them: a guestlist selects a `briefing_page` template through `briefing_template_id`; an order selects `order_page` and `order_email` templates.
 
 See [Templates domain](../domains/templates.md).
 

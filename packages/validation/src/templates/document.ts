@@ -1,0 +1,412 @@
+import { z } from "zod";
+import {
+  assignedItemsConfigSchema,
+  attendeeTableConfigSchema,
+  confirmationDetailsConfigSchema,
+  credentialSummaryConfigSchema,
+  type DynamicBlockKind,
+  deadlineNoticeConfigSchema,
+  orderDeadlineConfigSchema,
+  orderItemsTableConfigSchema,
+  orderSummaryConfigSchema,
+  partnerInstructionsConfigSchema,
+} from "./block-configs";
+import { type ConditionalAttrs, conditionalAttrsSchema } from "./conditional";
+import { isSafeHref } from "./safe-url";
+
+/**
+ * The persisted template content contract. The dashboard editor uses Tiptap as
+ * an implementation detail but never persists raw Tiptap JSON — every save is
+ * narrowed to this strict `TemplateDocument` shape and re-validated server-side.
+ *
+ * `variable` atoms and media nodes store references only (`scope`/`key`,
+ * `fileId`) — never resolved values, URLs, or storage keys.
+ */
+
+export const TEMPLATE_DOCUMENT_VERSION = 1;
+
+export const calloutToneValues = [
+  "info",
+  "success",
+  "warning",
+  "danger",
+] as const;
+export type CalloutTone = (typeof calloutToneValues)[number];
+
+export const headingLevelValues = [2, 3] as const;
+export type HeadingLevel = (typeof headingLevelValues)[number];
+
+export const buttonStyleValues = ["primary", "secondary", "link"] as const;
+export type ButtonStyle = (typeof buttonStyleValues)[number];
+
+/** Static button blocks share one attrs shape (generic / email / order). */
+export const staticButtonKinds = [
+  "button",
+  "email_button",
+  "order_button",
+] as const;
+export type StaticButtonKind = (typeof staticButtonKinds)[number];
+
+// ---------------------------------------------------------------------------
+// Marks + inline nodes
+// ---------------------------------------------------------------------------
+
+export type Mark =
+  | { type: "bold" }
+  | { type: "italic" }
+  | { type: "underline" }
+  | { type: "link"; attrs: { href: string } };
+
+export type VariableReference = { scope: string; key: string };
+
+export type TextNode = {
+  type: "text";
+  text: string;
+  marks?: Mark[] | undefined;
+};
+export type VariableNode = { type: "variable"; attrs: VariableReference };
+export type InlineNode = TextNode | VariableNode;
+
+const hrefSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2048)
+  .refine(isSafeHref, { message: "URL scheme is not allowed" });
+
+const markSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("bold") }).strict(),
+  z.object({ type: z.literal("italic") }).strict(),
+  z.object({ type: z.literal("underline") }).strict(),
+  z
+    .object({
+      type: z.literal("link"),
+      attrs: z.object({ href: hrefSchema }).strict(),
+    })
+    .strict(),
+]);
+
+const variableReferenceSchema = z
+  .object({ scope: z.string().min(1).max(64), key: z.string().min(1).max(128) })
+  .strict();
+
+const textNodeSchema = z
+  .object({
+    type: z.literal("text"),
+    text: z.string().max(10000),
+    marks: z.array(markSchema).max(8).optional(),
+  })
+  .strict();
+
+const variableNodeSchema = z
+  .object({ type: z.literal("variable"), attrs: variableReferenceSchema })
+  .strict();
+
+const inlineNodeSchema = z.discriminatedUnion("type", [
+  textNodeSchema,
+  variableNodeSchema,
+]);
+
+// ---------------------------------------------------------------------------
+// Block nodes
+// ---------------------------------------------------------------------------
+
+export type ParagraphNode = {
+  type: "paragraph";
+  content?: InlineNode[] | undefined;
+};
+export type HeadingNode = {
+  type: "heading";
+  attrs: { level: HeadingLevel };
+  content?: InlineNode[] | undefined;
+};
+export type ListItemNode = { type: "listItem"; content: BlockNode[] };
+export type BulletListNode = { type: "bulletList"; content: ListItemNode[] };
+export type OrderedListNode = { type: "orderedList"; content: ListItemNode[] };
+export type CalloutNode = {
+  type: "callout";
+  attrs: { tone: CalloutTone };
+  content: BlockNode[];
+};
+export type ButtonNode = {
+  type: StaticButtonKind;
+  attrs: {
+    label: string;
+    style: ButtonStyle;
+    href?: string | undefined;
+    variableHref?: VariableReference | undefined;
+  };
+};
+export type DividerNode = { type: "divider" };
+export type ImageNode = {
+  type: "image";
+  attrs: {
+    fileId: string;
+    alt?: string | undefined;
+    width?: number | undefined;
+    widthMode?: ImageWidthMode | undefined;
+    alignment?: ImageAlignment | undefined;
+  };
+};
+export type FileDownloadNode = {
+  type: "file_download";
+  attrs: { fileId: string; label?: string | undefined };
+};
+export type MapLinkNode = {
+  type: "map_link";
+  attrs: { href: string; label?: string | undefined };
+};
+type LinkBlockNode = {
+  type: "link_block";
+  attrs: { href: string; label?: string | undefined };
+};
+export type DynamicBlockNode = {
+  type: DynamicBlockKind;
+  attrs: Record<string, unknown>;
+};
+/** Container block whose children render only when its rules match at render
+ *  time (rules stored as definitions; never resolved here). */
+export type ConditionalContentNode = {
+  type: "conditional_content";
+  attrs: ConditionalAttrs;
+  content: BlockNode[];
+};
+
+export type BlockNode =
+  | ParagraphNode
+  | HeadingNode
+  | BulletListNode
+  | OrderedListNode
+  | ListItemNode
+  | CalloutNode
+  | ButtonNode
+  | DividerNode
+  | ImageNode
+  | FileDownloadNode
+  | MapLinkNode
+  | LinkBlockNode
+  | DynamicBlockNode
+  | ConditionalContentNode;
+
+export type TemplateDocument = {
+  type: "doc";
+  version: typeof TEMPLATE_DOCUMENT_VERSION;
+  content: BlockNode[];
+};
+
+const lazyBlockArray = z.array(
+  z.lazy((): z.ZodType<BlockNode> => blockNodeSchema),
+);
+
+const paragraphSchema = z
+  .object({
+    type: z.literal("paragraph"),
+    content: z.array(inlineNodeSchema).optional(),
+  })
+  .strict();
+
+const headingSchema = z
+  .object({
+    type: z.literal("heading"),
+    attrs: z.object({ level: z.union([z.literal(2), z.literal(3)]) }).strict(),
+    content: z.array(inlineNodeSchema).optional(),
+  })
+  .strict();
+
+const listItemSchema = z
+  .object({ type: z.literal("listItem"), content: lazyBlockArray })
+  .strict();
+
+const bulletListSchema = z
+  .object({ type: z.literal("bulletList"), content: z.array(listItemSchema) })
+  .strict();
+
+const orderedListSchema = z
+  .object({ type: z.literal("orderedList"), content: z.array(listItemSchema) })
+  .strict();
+
+const calloutSchema = z
+  .object({
+    type: z.literal("callout"),
+    attrs: z.object({ tone: z.enum(calloutToneValues) }).strict(),
+    content: lazyBlockArray,
+  })
+  .strict();
+
+const conditionalContentSchema = z
+  .object({
+    type: z.literal("conditional_content"),
+    attrs: conditionalAttrsSchema,
+    content: lazyBlockArray,
+  })
+  .strict();
+
+const buttonAttrsSchema = z
+  .object({
+    label: z.string().trim().min(1).max(120),
+    style: z.enum(buttonStyleValues),
+    href: hrefSchema.optional(),
+    variableHref: variableReferenceSchema.optional(),
+  })
+  .strict()
+  // A button's destination is either a static URL or a variable reference, never
+  // both — the future renderer would otherwise have no defined precedence.
+  .refine(
+    (attrs) => attrs.href === undefined || attrs.variableHref === undefined,
+    {
+      message: "A button cannot set both a static and a variable destination.",
+      path: ["variableHref"],
+    },
+  );
+
+const buttonSchema = z
+  .object({ type: z.literal("button"), attrs: buttonAttrsSchema })
+  .strict();
+const emailButtonSchema = z
+  .object({ type: z.literal("email_button"), attrs: buttonAttrsSchema })
+  .strict();
+const orderButtonSchema = z
+  .object({ type: z.literal("order_button"), attrs: buttonAttrsSchema })
+  .strict();
+
+const dividerSchema = z.object({ type: z.literal("divider") }).strict();
+
+export const imageWidthModeValues = ["normal", "full", "bleed"] as const;
+export type ImageWidthMode = (typeof imageWidthModeValues)[number];
+export const imageAlignmentValues = ["left", "center", "right"] as const;
+export type ImageAlignment = (typeof imageAlignmentValues)[number];
+
+const imageSchema = z
+  .object({
+    type: z.literal("image"),
+    attrs: z
+      .object({
+        fileId: z.uuid(),
+        alt: z.string().max(500).optional(),
+        width: z.number().int().min(40).max(2000).optional(),
+        widthMode: z.enum(imageWidthModeValues).optional(),
+        alignment: z.enum(imageAlignmentValues).optional(),
+      })
+      .strict(),
+  })
+  .strict();
+
+const fileDownloadSchema = z
+  .object({
+    type: z.literal("file_download"),
+    attrs: z
+      .object({ fileId: z.uuid(), label: z.string().max(160).optional() })
+      .strict(),
+  })
+  .strict();
+
+const mapLinkSchema = z
+  .object({
+    type: z.literal("map_link"),
+    attrs: z
+      .object({ href: hrefSchema, label: z.string().max(160).optional() })
+      .strict(),
+  })
+  .strict();
+
+const linkBlockSchema = z
+  .object({
+    type: z.literal("link_block"),
+    attrs: z
+      .object({ href: hrefSchema, label: z.string().max(160).optional() })
+      .strict(),
+  })
+  .strict();
+
+const dynamicBlock = <K extends DynamicBlockKind, A extends z.ZodTypeAny>(
+  kind: K,
+  attrs: A,
+) => z.object({ type: z.literal(kind), attrs }).strict();
+
+const attendeeTableSchema = dynamicBlock(
+  "attendee_table",
+  attendeeTableConfigSchema,
+);
+const credentialSummarySchema = dynamicBlock(
+  "credential_summary",
+  credentialSummaryConfigSchema,
+);
+const assignedItemsSchema = dynamicBlock(
+  "assigned_items",
+  assignedItemsConfigSchema,
+);
+const confirmationDetailsSchema = dynamicBlock(
+  "confirmation_details",
+  confirmationDetailsConfigSchema,
+);
+const orderSummarySchema = dynamicBlock(
+  "order_summary",
+  orderSummaryConfigSchema,
+);
+const orderItemsTableSchema = dynamicBlock(
+  "order_items_table",
+  orderItemsTableConfigSchema,
+);
+const orderDeadlineSchema = dynamicBlock(
+  "order_deadline",
+  orderDeadlineConfigSchema,
+);
+const partnerInstructionsSchema = dynamicBlock(
+  "partner_instructions",
+  partnerInstructionsConfigSchema,
+);
+const deadlineNoticeSchema = dynamicBlock(
+  "deadline_notice",
+  deadlineNoticeConfigSchema,
+);
+
+const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
+  paragraphSchema,
+  headingSchema,
+  bulletListSchema,
+  orderedListSchema,
+  listItemSchema,
+  calloutSchema,
+  conditionalContentSchema,
+  buttonSchema,
+  emailButtonSchema,
+  orderButtonSchema,
+  dividerSchema,
+  imageSchema,
+  fileDownloadSchema,
+  mapLinkSchema,
+  linkBlockSchema,
+  attendeeTableSchema,
+  credentialSummarySchema,
+  assignedItemsSchema,
+  confirmationDetailsSchema,
+  orderSummarySchema,
+  orderItemsTableSchema,
+  orderDeadlineSchema,
+  partnerInstructionsSchema,
+  deadlineNoticeSchema,
+]);
+
+export const templateDocumentSchema: z.ZodType<TemplateDocument> = z
+  .object({
+    type: z.literal("doc"),
+    version: z.literal(TEMPLATE_DOCUMENT_VERSION),
+    content: z.array(blockNodeSchema).max(500),
+  })
+  .strict();
+
+/** Minimal valid document (a single empty paragraph). */
+export const emptyTemplateDocument = (): TemplateDocument => ({
+  type: "doc",
+  version: TEMPLATE_DOCUMENT_VERSION,
+  content: [{ type: "paragraph" }],
+});
+
+/**
+ * Tolerant narrowing at the `unknown` JSON boundary: returns the parsed
+ * document when valid, otherwise a minimal empty document. Never throws.
+ */
+export const parseTemplateDocument = (value: unknown): TemplateDocument => {
+  const result = templateDocumentSchema.safeParse(value);
+  return result.success ? result.data : emptyTemplateDocument();
+};

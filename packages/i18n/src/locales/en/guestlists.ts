@@ -116,6 +116,9 @@ export const guestlists = {
       "Optional. Helps team members understand the purpose of this guestlist.",
     slugFallback: "guestlist",
     slugHelp: "Used in readable URLs. Usually you do not need to change this.",
+    briefingTemplateNone: "No briefing page",
+    briefingTemplateHelp:
+      "Choose an active briefing page template for this guestlist's attendees.",
     dirty: "You have unsaved changes.",
     clean: "No unsaved changes.",
   },
@@ -125,6 +128,7 @@ export const guestlists = {
     codePrefix: "Prefix",
     description: "Description",
     color: "Color",
+    briefingTemplate: "Briefing page",
     label: "Field name",
     type: "Field type",
     required: "Required",

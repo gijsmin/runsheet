@@ -13,7 +13,7 @@ Status: **planned** — greenfield build; scope frozen 2026-06-22.
 - Plan approved: 2026-06-22 (owner: Gijs).
 - Canonical spec path: `docs/specs/0031-event-templates-foundation.md` (to be promoted in task 01).
 - Master plan: `docs/tasks/template-editor-implementation-plan.md`.
-- Decisions frozen: four-type enum (`briefing_page | order_page | attendee_email | order_email`); no `purpose`/subtype; rendering/preview deferred; dashboard-local editor (no shared editor package); minimal Tiptap; config-driven core; integrity-not-locking (archive allowed / delete blocked while referenced).
+- Decisions frozen: four-type enum (`briefing_page | order_page | attendee_email | order_email`); no `purpose`/subtype; rendering deferred and render preview removed; dashboard-local editor (no shared editor package); minimal Tiptap; config-driven core; integrity-not-locking (archive allowed / delete blocked while referenced).
 
 ## Overview
 
@@ -28,15 +28,18 @@ Greenfield. Spec 0031 introduces:
 - A dashboard-local, config-driven Tiptap editor under `apps/dashboard/src/modules/templates/editor/`.
 - Guestlist briefing-template selector.
 
-**Non-goals:** runtime rendering, preview, variable resolution, dynamic-block execution, email send/render, `renderTemplatePreview`, `template.previewed`, template-level duplication, advanced styling, a shared editor package, any template type beyond the four, `purpose`/subtype.
+**Non-goals:** runtime rendering, render preview, variable resolution, condition evaluation, dynamic-block execution, email send/render, `renderTemplatePreview`, `template.previewed`, template-level duplication, advanced styling, a shared editor package, any template type beyond the four, `purpose`/subtype.
 
 ## Design References
 
-Design source: `docs/designs/templates/`. **Each frontend task must validate its UI against the relevant screenshots** (cited per task), matching them or intentionally diverging only where this plan says so (simplified styling, referenced indicator instead of a lock, deferred preview).
+Design source: `docs/designs/templates/`. **Each frontend task must validate its UI against the relevant screenshots** (cited per task), matching them or intentionally diverging only where this plan says so (simplified styling, referenced indicator instead of a lock, removed render preview).
 
 - `docs/designs/templates/components.png`
 - `docs/designs/templates/editor.png`
 - `docs/designs/templates/editor.locked-template.png`
+- `docs/designs/templates/conditional-dialog.png`
+- `docs/designs/templates/conditional-dialog.empty-incomplete.png`
+- `docs/designs/templates/conditional-dialog.mobile.png`
 - `docs/designs/templates/editor.preview-mode.png`
 - `docs/designs/templates/editor.properties.png`
 - `docs/designs/templates/editor.scoped-blocks.png`
@@ -48,7 +51,7 @@ Design source: `docs/designs/templates/`. **Each frontend task must validate its
 - `docs/designs/templates/editor.properties.mobile.png`
 - `docs/designs/templates/editor.selected-block.mobile.png`
 
-Per-screenshot scope: master plan §6 ([`template-editor-implementation-plan.md`](../template-editor-implementation-plan.md)). Task references — **09:** `editor.png`, `editor.locked-template.png`, `editor.mobile.png`; **10:** `editor.png`, `editor.scoped-blocks.png`, `editor.variable-picker.png`, `editor.selected-block.png`; **11:** `editor.properties.png`, `editor.selected-block.png`; **12:** `editor.mobile.png`, `editor.insert-block.mobile.png`, `editor.properties.mobile.png`, `editor.selected-block.mobile.png`; **13:** manual QA over all PNGs.
+Per-screenshot scope: master plan §6 ([`template-editor-implementation-plan.md`](../template-editor-implementation-plan.md)). Task references — **09:** `editor.png`, `editor.locked-template.png`, `editor.mobile.png`; **10:** `editor.png`, `editor.scoped-blocks.png`, `editor.variable-picker.png`, `editor.selected-block.png`, `conditional-dialog.png`, `conditional-dialog.empty-incomplete.png`, `conditional-dialog.mobile.png`; **11:** `editor.properties.png`, `editor.selected-block.png`; **12:** `editor.mobile.png`, `editor.insert-block.mobile.png`, `editor.properties.mobile.png`, `editor.selected-block.mobile.png`; **13:** manual QA over all PNGs.
 
 ## Task Order
 

@@ -2,13 +2,18 @@
 
 ## Status
 
-deferred
+accepted — implemented on `feature/template-editor-foundation`
 
-Deferred per the 2026-06-17 owner decision (roadmap WP-26): event templates are **not
-built**. The `guestlists.briefing_template_id` slot stays an **inert forward-seam** (do
-not close the FK or add a write path). When rescheduled, reads would gate on `event.view`
-(no dedicated `event.templates.view`), preview + variable validation are out of scope, and
-the `reusableTemplates` plan flag stays reserved.
+Scope frozen 2026-06-22 (`docs/tasks/template-editor-implementation-plan.md`), superseding
+the earlier 2026-06-17 deferral. Event templates are **built**: the data model, per-event
+CRUD + archive/restore, the `template_media` file kind, the guestlist briefing-template
+write path, the `event.templates.manage` permission, activity, and a **dashboard-local
+Tiptap authoring editor** all ship. The editor authors content **structure and references
+only** — static + dynamic-placeholder blocks, variable tokens, conditional-content
+visibility rules, and a simple style config previewed live on the canvas. Runtime
+**rendering** and variable/condition **resolution** remain out of scope (future specs).
+Reads gate on `event.view` (no dedicated `event.templates.view`); the `reusableTemplates`
+plan flag stays reserved.
 
 ## Context
 
@@ -23,16 +28,18 @@ input** (`packages/database/src/schema/guestlists.ts:41`: "Templates are owned b
 a future spec; this slot is output-only and has no FK yet"), already exposed as
 `briefingTemplateId: ID` in `apps/api/schema/guestlist.schema.graphql`.
 
-This spec introduces the template **data + CRUD foundation** and closes the
-dangling guestlist FK. It is kept **foundation-only**: it does not implement any
-rendering. Orders (`0032`) consume `order_portal`/`order_email` templates by id;
-the future Briefing Pages spec renders `briefing_page` templates. This spec can
-ship in parallel with Attendees (`0029`) and Partners (`0030`).
+This spec introduces the template **data model, per-event CRUD, and a dashboard-local
+authoring editor**, and closes the dangling guestlist FK. Authoring — content structure,
+variable tokens, conditional-content visibility rules, and style — is **in scope**; all
+runtime **rendering** and value **resolution** are not. Orders (`0032`) consume
+`order_page`/`order_email` templates by id; a future attendee-email spec consumes
+`attendee_email`; the future Briefing Pages spec renders `briefing_page` templates. This
+spec can ship in parallel with Attendees (`0029`) and Partners (`0030`).
 
 ## Goals
 
 - New `templates` table scoped to an event, with `type`
-  (`briefing_page`/`order_portal`/`order_email`), `name`, `description`, Tiptap
+  (`briefing_page`/`order_page`/`attendee_email`/`order_email`), `name`, `description`, Tiptap
   JSON `content`, flexible `style_configuration`, `status`, and soft-delete.
 - Per-event template CRUD plus archive/restore, with type-compatibility and
   type-immutability rules.
@@ -43,21 +50,26 @@ ship in parallel with Attendees (`0029`) and Partners (`0030`).
   `guestlists.briefing_template_id` column, and accept it as a write input on
   guestlist create/update.
 - Introduce the `event.templates.manage` permission; record template activity.
-- A basic templates list + editor surface under the `0024` event shell.
+- A templates list + a dashboard-local Tiptap authoring editor (static and
+  dynamic-placeholder blocks, variable and conditional-content authoring, and a simple
+  style config previewed live on the canvas) under the `0024` event shell.
 
 ## Non-Goals / Out of Scope
 
 - **All runtime rendering** — briefing-page rendering (future Briefing Pages
   spec), order-portal rendering (`0033`), and order-email rendering (`0032` send,
   via the email package). This spec stores content; it renders nothing.
-- **Variable resolution / merge-field engine** and **conditional content blocks**
-  (`docs/domains/templates.md` §"Variables"/"Conditional content blocks are not
-  part of MVP").
-- **Template preview.** `docs/domains/templates.md` §"Template Preview" calls
-  preview part of MVP, but preview requires rendering/variable resolution, which
-  this spec excludes. Preview (and `template.previewed` activity) is deferred to
-  the rendering specs. (See Open Questions.)
-- **Advanced editor behavior** beyond basic Tiptap content editing.
+- **Variable resolution / merge-field engine** and **condition evaluation.** Authoring
+  of variable tokens and conditional-content visibility rules **is in scope** (stored as
+  references/definitions); only their runtime *resolution/evaluation* is excluded (future
+  rendering specs).
+- **Render preview.** The design's render preview ("see how it will finally look") is
+  **removed** from the product — not merely deferred: the editor is edit-only and renders
+  nothing. (A device/viewport width simulator — desktop/tablet/mobile — is a separate
+  authoring aid that does ship; it is not a content render.) `template.previewed` activity
+  is not introduced.
+- **Raw JSON / arbitrary-HTML editing surfaces** and Tiptap extensions beyond the curated
+  set — content is authored only through typed blocks; no raw-content escape hatch.
 - **Template duplication / versioning / cross-event cloning / a fixed
   style-config schema** — future (`docs/domains/templates.md` §"Future").
 - **Order portal/email template selection wiring on orders** — `0032` (orders
@@ -96,8 +108,9 @@ dashboard surface; per-screenshot scope is in the matrix below.
 - `docs/designs/templates/editor.properties.mobile.png`
 - `docs/designs/templates/editor.selected-block.mobile.png`
 - `docs/designs/templates/editor.locked-template.png`
-- `docs/designs/templates/editor.preview-mode.png`
-- `docs/designs/templates/editor.preview.mobile.png`
+- `docs/designs/templates/conditional-dialog.png`
+- `docs/designs/templates/conditional-dialog.empty-incomplete.png`
+- `docs/designs/templates/conditional-dialog.mobile.png`
 - `docs/designs/templates/components.png`
 
 Design scope matrix:
@@ -114,25 +127,38 @@ Design scope matrix:
 | `docs/designs/templates/editor.properties.png` | partial (simplified styling) |
 | `docs/designs/templates/editor.properties.mobile.png` | partial (simplified styling) |
 | `docs/designs/templates/editor.locked-template.png` | replaced (referenced indicator, no lock) |
-| `docs/designs/templates/editor.preview-mode.png` | deferred (future rendering spec) |
-| `docs/designs/templates/editor.preview.mobile.png` | deferred (future rendering spec) |
+| `docs/designs/templates/conditional-dialog.png` | in scope (visibility-rule builder) |
+| `docs/designs/templates/conditional-dialog.empty-incomplete.png` | in scope (empty / incomplete-rule states) |
+| `docs/designs/templates/conditional-dialog.mobile.png` | in scope (mobile sheet) |
+| `docs/designs/templates/editor.preview-mode.png` | removed (render preview dropped from product) |
+| `docs/designs/templates/editor.preview.mobile.png` | removed (render preview dropped from product) |
 | `docs/designs/templates/components.png` | reference only |
 
 ## Decisions Applied
 
-- **Foundation only.** This spec ships the template data model, CRUD, the
-  `template_media` files-kind value, the guestlist FK, and selection validation.
-  It does **not** render anything or resolve variables.
+- **Authoring, not rendering.** This spec ships the template data model, per-event CRUD,
+  the `template_media` files-kind value, the guestlist FK + selection validation, and a
+  dashboard-local authoring editor. It stores content **structure and references** only —
+  it does **not** render anything or resolve variables/conditions.
 - **Template record fields** follow `docs/domains/templates.md` §"Template Record"
   verbatim: `id`, `workspace_id`, `event_id`, `type`, `name`, `description`,
   `content`, `style_configuration`, `status`, `created_at`, `updated_at`,
   `deleted_at`. `event_id` is the ownership source; `workspace_id` is denormalized.
-- **Type enum** is `briefing_page`, `order_portal`, `order_email`
-  (`docs/domains/templates.md` §"Template Type"; `docs/product/mvp.md`).
-- **Content is Tiptap JSON; `style_configuration` is flexible JSON.** Content is
-  the source of truth; rendered HTML is output-only and never round-tripped back
-  into stored content (`docs/ai/CONVENTIONS.md` §"Template Conventions";
-  `docs/domains/templates.md`). `style_configuration` has no fixed schema in MVP.
+- **Type enum** is `briefing_page`, `order_page`, `attendee_email`, `order_email`
+  (`docs/tasks/template-editor-implementation-plan.md` §3). All four are creatable/editable
+  in v1; only `briefing_page` has a live consumer (guestlist selection). `order_page`,
+  `attendee_email`, and `order_email` are authorable but not selected by any runtime flow
+  until their consuming specs ship.
+- **Content is a strict, typed `TemplateDocument` (not raw Tiptap JSON);
+  `style_configuration` is a typed simple config.** The editor uses Tiptap as an
+  implementation detail but persists a Zod-validated `TemplateDocument`, never raw Tiptap
+  JSON; every save is validated (`@runsheet/validation`). Content is the source of truth;
+  rendered HTML is output-only and never round-tripped back into stored content
+  (`docs/ai/CONVENTIONS.md` §"Template Conventions"). `style_configuration` is a small
+  typed schema (page/content surfaces, accent/text/muted/border colors, content width,
+  card radius, padding density) previewed live on the editor canvas via `--tpl-*` CSS
+  vars; the editor exposes page background + the accent/text/muted/border colors (width,
+  radius, padding are fixed defaults). This editor preview is **not** runtime rendering.
 - **Type is immutable once referenced.** A template's `type` may be edited only
   while it is **not referenced** by any guestlist (`briefing_template_id`) or order
   (`portal_template_id`/`email_template_id`) (`docs/domains/templates.md`
@@ -166,7 +192,7 @@ Design scope matrix:
 New enum (`packages/database/src/enums/templates.ts`, re-exported from
 `enums/index.ts`; `pgEnum` pattern per `enums/guestlists.ts`):
 
-- `template_type`: `briefing_page`, `order_portal`, `order_email`.
+- `template_type`: `briefing_page`, `order_page`, `attendee_email`, `order_email`.
 - `template_status`: `active`, `archived`.
 
 Extend the existing `files_kind` enum (`packages/database/src/enums/files.ts`) to
@@ -194,12 +220,13 @@ New table `templates` (`packages/database/src/schema/templates.ts`):
 Modify `guestlists` (`packages/database/src/schema/guestlists.ts`):
 
 - Add the FK constraint on the existing `briefing_template_id` column
-  → `references((): AnyPgColumn => templates.id, { onDelete: "set null" })`
-  (`onDelete: set null` so deleting/cleaning a template does not orphan the
-  guestlist row). No new column — the nullable `briefing_template_id` already
-  exists from `0026`. The FK enforces existence only; same-event, `briefing_page`
-  type, active status, and non-deleted checks remain resolver/repository
-  validation because a plain FK cannot express those product constraints.
+  → `references((): AnyPgColumn => templates.id, { onDelete: "restrict" })`
+  (`onDelete: restrict` — a template referenced by a guestlist cannot be hard-deleted;
+  removal is blocked by a resolver preflight, while archive is allowed because archiving
+  keeps existing references valid). No new column — the nullable `briefing_template_id`
+  already exists from `0026`. The FK enforces existence only; same-event, `briefing_page`
+  type, active status, and non-deleted checks remain resolver/repository validation
+  because a plain FK cannot express those product constraints.
 
 Repositories (`packages/database/src/repositories/`, factory + data-access only,
 batch `listByEventIds` for DataLoaders, per `guestlists.repo.ts`):
@@ -209,9 +236,10 @@ type-immutability and delete-safety preflight). Re-export schema from
 
 `@runsheet/validation`: add `event.templates.manage` to
 `OPERATIONAL_EVENT_PERMISSION_KEYS`; add Zod schemas (`createTemplateInputSchema`,
-`updateTemplateInputSchema`) validating `type`, `name`, a structurally-valid
-Tiptap `content` document, and `style_configuration` shape (loose). Extend the
-guestlist input schemas to accept and validate `briefingTemplateId`.
+`updateTemplateInputSchema`) validating `type`, `name`, a strict `TemplateDocument`
+`content` (typed blocks/marks, safe hrefs, type-scoped blocks, conditional definitions),
+and a typed `style_configuration`. Extend the guestlist input schemas to accept and
+validate `briefingTemplateId`.
 
 ## API or Handler Changes
 
@@ -240,7 +268,7 @@ SDL — new `apps/api/schema/template.schema.graphql`:
   status, createdAt, updatedAt). `content`/`styleConfiguration` use the existing
   `JSON` scalar (`apps/api/schema/scalars.schema.graphql`). `archived_at`/
   `deleted_at` are not exposed; `status` is.
-- `enum TemplateType` (BRIEFING_PAGE, ORDER_PORTAL, ORDER_EMAIL);
+- `enum TemplateType` (BRIEFING_PAGE, ORDER_PAGE, ATTENDEE_EMAIL, ORDER_EMAIL);
   `enum TemplateStatus` (ACTIVE, ARCHIVED). `input TemplatesFilter`
   (`type: TemplateType`, `status: TemplateStatus`, `includeArchived: Boolean =
   false`); `Create/Update` inputs.
@@ -295,8 +323,9 @@ future template spec" — **0031 activates them**):
   `content` diff on `updateTemplate` adds/removes a `template_media` `file_id`
   reference)
 
-`template.deleted` (soft/hard), `template.previewed`, and `template.duplicated`
-remain **future** (deletion is administrative; preview/duplication are deferred).
+`template.deleted` (soft/hard) and `template.duplicated` remain **future** (deletion is
+administrative; template-level duplication is deferred). `template.previewed` is **not
+introduced** — render preview is removed from the product.
 
 Recorded via `core/activity/record.ts` inside the mutation transaction, with
 domain wrappers in `apps/api/src/modules/templates/activity.ts`. Target type
@@ -331,10 +360,12 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
 - `name`: required, trimmed, 1–120 chars, case-folded unique per `(event_id,
   type)`.
 - `type`: one of the three enum values; required on create.
-- `content`: required, a structurally-valid Tiptap JSON document (a permissive
-  doc-node check; full schema/variable validation is out of scope). Embedded
+- `content`: required, a strict typed `TemplateDocument` (Zod-validated: typed
+  block/mark union, safe hrefs, type-scoped blocks, conditional-content definitions; no
+  raw-JSON escape hatch). Variable/condition *resolution* is out of scope. Embedded
   `template_media` `file_id` references validated as above.
-- `style_configuration`: optional JSON object; loosely validated (no fixed schema).
+- `style_configuration`: optional; a typed simple style config (Zod-validated; unknown
+  keys rejected), defaulted when absent.
 - `description`: optional, trimmed, ≤ 500 chars, nullable.
 - `briefingTemplateId` (on guestlist create/update): optional/nullable; when set,
   must reference a **same-event, `type = briefing_page`, active, non-deleted**
@@ -350,8 +381,9 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
 
 - Template: `active → archived` (`archiveTemplate`), `archived → active`
   (`restoreTemplate`). Archive/restore are idempotent. Soft-delete via `deleted_at`
-  is administrative, not a product action; existing guestlist references must
-  remain valid (FK `onDelete: set null`).
+  is administrative, not a product action; a guestlist-referenced template cannot be
+  hard-deleted (FK `onDelete: restrict` + resolver preflight), while archive is allowed
+  and keeps existing references valid.
 - Type: editable while unreferenced; frozen once a guestlist (or, from `0032`, an
   order) references the template.
 - Mutations under an archived event are rejected by `assertEventEditable`.
@@ -374,19 +406,21 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
 - List rows show template type (briefing page / order portal / order email), name,
   and status; filter active/archived. Loading / empty / filtered-empty / error via
   the guestlist manual pattern (`guestlist-list-panel.tsx`).
-- Detail editor: name + type (disabled when referenced) + status + a **basic
-  module-local Tiptap content editor**. `style_configuration` is stored/defaulted
-  internally and is not exposed as a raw dashboard JSON field until product-facing
-  style controls exist. Minimal toolbar: paragraph, heading, bold, italic,
-  bulleted list, numbered list, link, undo, redo, and media insert. Media
-  insertion uses the existing files upload hook
-  (`apps/dashboard/src/modules/files/api/use-file-upload.ts`) and embeds the
-  returned `file_id` into the content; **no rendering/preview** is shown in this
-  spec (a non-resolving editor only). The editor has keyboard access for toolbar
-  actions, visible focus, loading/error states for media upload, and no new
-  `@runsheet/ui` primitive unless explicitly approved. Apply the dirty-tracking
-  + unsaved-changes discard dialog (`UnsavedGuestlistChangesDialog` pattern in
-  `guestlists-view.tsx`).
+- Detail editor: name + type (disabled when referenced) + status + a **dashboard-local
+  Tiptap authoring editor** (`apps/dashboard/src/modules/templates/editor/`). The editor
+  core is config-driven (no GraphQL/route/mutation deps) and persists a Zod-validated
+  `TemplateDocument`, never raw Tiptap JSON. Toolbar: paragraph, heading, bold, italic,
+  underline, bulleted/numbered list, link (safe-URL gated), undo/redo, an insert menu
+  (type-scoped static + dynamic-placeholder blocks), a variable picker, and a
+  device/viewport width toggle. Selected blocks expose contextual config (desktop floating
+  toolbar / mobile context bar) plus a config surface; conditional-content blocks open a
+  visibility-rule builder. Dynamic blocks render placeholders and never fetch/resolve.
+  Media insertion uses the existing upload hook
+  (`apps/dashboard/src/modules/files/api/use-file-upload.ts`) and embeds the returned
+  `file_id`; signed URLs resolve only for the authoring-canvas preview. A properties panel
+  exposes the template type + the editable style colors, previewed live on the canvas via
+  `--tpl-*` vars. Keyboard access, visible focus, media upload loading/error states, and
+  the dirty-tracking + unsaved-changes discard dialog (TanStack `useBlocker`) all apply.
 - The guestlist detail editor (`0026` surface) gains a **briefing template
   selector** — a select of the event's active `briefing_page` templates writing
   `briefingTemplateId`. This is the write path `0026` deferred.
@@ -402,9 +436,10 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
 
 ## Test Plan
 
-- Backend unit (`*.test.ts`): Tiptap-document structural validator; embedded
-  `template_media` `file_id` extraction/diff helper; type-immutability predicate;
-  name normalization.
+- Shared/backend unit (`*.test.ts`): strict `TemplateDocument` validator (typed blocks,
+  safe-href rejection of dangerous schemes, type-scoped blocks, conditional definitions);
+  `template_media` `file_id` extraction/diff helper; style-config parse/merge;
+  type-immutability predicate; name normalization.
 - Backend integration (`*.integration.test.ts`):
   - Template create/update/archive/restore per type with `(event_id, type, name)`
     uniqueness (collisions rejected); workspace/event isolation.
@@ -415,8 +450,8 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
   - `guestlists.briefing_template_id` FK: set/clear via guestlist create/update;
     references a same-event active `briefing_page` template; resolver validation
     rejects wrong type/status/event/deleted rows because the FK cannot enforce
-    those rules; deleting/archiving a referenced template leaves the guestlist row
-    valid (FK `set null`/preserved).
+    those rules; archiving a referenced template leaves the guestlist row valid, and
+    hard-deleting a referenced template is blocked (FK `restrict` + resolver preflight).
   - `template_media` `file_id` validation: wrong-kind, cross-event, cross-workspace,
     or user-scoped file references rejected; valid event-scoped media accepted;
     URLs/storage keys never returned.
@@ -432,25 +467,21 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
   type-change blocked once referenced; access-denied without `event.templates.manage`;
   loading/empty/error states.
 
-## Open Questions
+## Resolved Decisions
 
-- **Preview.** `docs/domains/templates.md` §"Template Preview" lists preview as
-  MVP, but preview needs rendering/variable resolution, excluded here. This spec
-  defers preview (and `template.previewed`) to the rendering specs (Briefing /
-  `0032`/`0033`). Confirm.
-- **Variable validation.** `docs/domains/templates.md` requires validating
-  variables on template update, but this foundation spec has no render context or
-  merge-field engine. It stores structurally-valid Tiptap JSON only and defers
-  full variable/schema validation to the rendering specs. Confirm.
-- **`event.templates.view`.** Reads are gated on `event.view`; the docs name only
-  `event.templates.manage`. Confirm whether a dedicated `event.templates.view`
-  key should exist (it would let custom event roles grant template reading without
-  full `event.view`).
-- **`reusableTemplates` feature flag.** `packages/billing/src/plan-catalog.ts`
-  exposes a `reusableTemplates` feature (Scale tier). Event templates are not
-  workspace-reusable in MVP, so this spec does not gate creation by it; confirm
-  the flag is reserved for a future workspace template library, not event
-  templates.
+- **Render preview — removed.** The design's render preview is dropped from the product
+  (not deferred): the editor is edit-only and `template.previewed` is not introduced.
+- **Variable/condition validation — authoring only.** The editor authors variable tokens
+  and conditional-content visibility rules as references/definitions; the persisted
+  `TemplateDocument` is strictly validated (typed blocks, safe hrefs, type-scoped blocks),
+  but full variable/condition *resolution* and its validation are deferred to the
+  rendering specs.
+- **`event.templates.view` — not introduced.** Reads gate on `event.view`; the docs name
+  only `event.templates.manage`.
+- **`reusableTemplates` feature flag — reserved.** `packages/billing/src/plan-catalog.ts`
+  exposes a Scale-tier `reusableTemplates` feature; event templates are not
+  workspace-reusable in MVP, so creation is not gated by it. The flag is reserved for a
+  future workspace template library.
 
 ## Rollout/Migration Notes
 
@@ -470,6 +501,6 @@ rejects `/url$/i`, `/storage_key/i`, etc.).
 - Depends on `0004` (files infra), the events domain, and `0026` (adds the FK to
   the existing `briefing_template_id` column and the guestlist write path).
   Independent of `0029`/`0030`; can ship in parallel. `0032` consumes
-  `order_portal`/`order_email` templates by id and extends the type-immutability
+  `order_page`/`order_email` templates by id and extends the type-immutability
   reference check to orders; the future Briefing Pages spec renders
   `briefing_page` templates.

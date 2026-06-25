@@ -58,6 +58,8 @@ const toGraphQLFileKind = (kind: File["kind"]): GraphQLFileKind => {
       return "EVENT_IMAGE";
     case "user_avatar":
       return "USER_AVATAR";
+    case "template_media":
+      return "TEMPLATE_MEDIA";
   }
 };
 

@@ -14,6 +14,7 @@ describe("OPERATIONAL_EVENT_PERMISSION_KEYS", () => {
       "event.delete",
       "event.settings.manage",
       "event.members.manage",
+      "event.templates.manage",
       "event.activity.view",
       "guestlist.view",
       "guestlist.create",

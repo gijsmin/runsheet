@@ -14,6 +14,7 @@ import {
   assertEventExists,
 } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import { assertSelectableBriefingTemplate } from "@/modules/templates/helpers/briefing";
 import { recordGuestlistCreated } from "../activity";
 import {
   allocateGuestlistCodePrefix,
@@ -59,6 +60,12 @@ export const createGuestlistResolver: NonNullable<
       slug,
       codePrefix,
     });
+    if (parsed.briefingTemplateId != null) {
+      await assertSelectableBriefingTemplate(repos, {
+        eventId,
+        templateId: parsed.briefingTemplateId,
+      });
+    }
 
     const row = await insertGuestlist(repos, {
       workspaceId: event.workspaceId,
@@ -68,6 +75,7 @@ export const createGuestlistResolver: NonNullable<
       codePrefix,
       description: parsed.description ?? null,
       color: parsed.color ?? null,
+      briefingTemplateId: parsed.briefingTemplateId ?? null,
       sortOrder: await repos.guestlists.nextSortOrderForEvent(eventId),
       createdBy: access.membership.userId,
       updatedBy: access.membership.userId,

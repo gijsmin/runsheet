@@ -119,6 +119,10 @@ import {
   createStripeEventsRepository,
   type StripeEventsRepository,
 } from "./stripe-events.repo";
+import {
+  createTemplatesRepository,
+  type TemplatesRepository,
+} from "./templates.repo";
 import { createUsersRepository, type UsersRepository } from "./users.repo";
 import {
   createWorkspaceBillingRepository,
@@ -171,6 +175,7 @@ export type Repositories = {
   permissions: PermissionsRepository;
   roles: RolesRepository;
   stripeEvents: StripeEventsRepository;
+  templates: TemplatesRepository;
   users: UsersRepository;
   workspaceBilling: WorkspaceBillingRepository;
   workspaceInvitations: WorkspaceInvitationsRepository;
@@ -216,6 +221,7 @@ export const createRepositories = (db: DbClient): Repositories => ({
   permissions: createPermissionsRepository(db),
   roles: createRolesRepository(db),
   stripeEvents: createStripeEventsRepository(db),
+  templates: createTemplatesRepository(db),
   users: createUsersRepository(db),
   workspaceBilling: createWorkspaceBillingRepository(db),
   workspaceInvitations: createWorkspaceInvitationsRepository(db),
@@ -313,6 +319,12 @@ export type {
 } from "./partners.repo";
 export type { CreateRelatedAttendeeInput } from "./related-attendees.repo";
 export type { UpdateCustomRoleInput } from "./roles.repo";
+export type {
+  CreateTemplateInput,
+  ListTemplatesFilter,
+  TemplateReferenceCount,
+  UpdateTemplateInput,
+} from "./templates.repo";
 export type {
   WorkspaceMembershipConnectionPage,
   WorkspaceMembershipEventAccessRow,

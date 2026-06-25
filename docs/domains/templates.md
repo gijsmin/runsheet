@@ -4,11 +4,11 @@
 
 A template is an event-level reusable content and presentation record.
 
-Templates drive briefing pages, order portals, and order emails. They define the content and visual presentation an event uses for those surfaces, and they are selected by the domain that uses them.
+Templates drive briefing pages, order portals, attendee emails, and order emails. They define the content and visual presentation an event uses for those surfaces, and they are selected by the domain that uses them.
 
 Templates use Tiptap JSON as the source content format.
 
-Templates define presentation and content, not authorization. Access to a template's output is controlled by the domain that uses the template — guestlists for briefing pages, orders for portals and emails — not by the template itself.
+Templates define presentation and content, not authorization. Access to a template's output is controlled by the domain that uses the template — guestlists for briefing pages, orders for order portals and order emails — not by the template itself.
 
 ## Core Concepts
 
@@ -27,10 +27,11 @@ Template type determines where the template can be used.
 MVP types:
 
 - `briefing_page`
-- `order_portal`
+- `order_page`
+- `attendee_email`
 - `order_email`
 
-A template of one type must not be selected for another purpose. A `briefing_page` template cannot be used as an order portal or order email template, and the same applies in reverse.
+A template of one type must not be selected for another purpose. A `briefing_page` template cannot be used where an `order_page`, `attendee_email`, or `order_email` template is required, and the same restriction applies to every other type.
 
 Template type is immutable once the template is referenced by a guestlist or order. Changing the type of a referenced template is not allowed; create a new template instead.
 
@@ -46,7 +47,7 @@ Unsupported Tiptap nodes or marks should be rejected or sanitized according to r
 
 Implementations may render Tiptap JSON to HTML at view or send time, but must never round-trip user-edited HTML back into the stored content.
 
-Conditional content blocks are not part of MVP. Templates render the same content for all eligible viewers; differences come from variable values and the allowed render context, not from conditional Tiptap nodes.
+Conditional content **authoring** is in scope: a `conditional_content` block stores rule *definitions* (the visibility logic and its conditions) alongside editable child content. The conditions are **not evaluated** here — runtime evaluation of conditional content is deferred to the rendering specs. Until then, a stored conditional block records intended visibility but does not change what any viewer sees; differences in rendered output still come only from variable values and the allowed render context.
 
 Example (illustrative, not exhaustive): a Tiptap document is an object with `type: "doc"` and a `content` array. Inline media uses a node like `type: "image"` (or a custom media node) with an attribute `file_id` referencing a `template_media` file. Variable placeholders use a custom inline node such as `type: "variable"` with an attribute `name` (for example `attendee.name`). Rendering resolves `file_id` references to derived URLs via the [Files domain](files.md) and resolves variable nodes against the allowed render context for the template type.
 
@@ -85,7 +86,7 @@ Examples:
 
 Variables must be validated against the template type and the allowed render context.
 
-A `briefing_page` template should not reference order-only variables unless the briefing render context includes the order. An `order_email` template should not reference attendee-personal variables unless the email is personalized to a single attendee. An `order_portal` template should not reference attendee-personal variables outside the portal's scope.
+A `briefing_page` template should not reference order-only variables unless the briefing render context includes the order. An `order_email` template should not reference attendee-personal variables unless the email is personalized to a single attendee. An `order_page` template should not reference attendee-personal variables outside the portal's scope.
 
 ## Template Media
 
@@ -97,7 +98,7 @@ Template media files are managed through the [Files domain](files.md):
 - Each media file is event-scoped: `workspace_id` and `event_id` match the template's event.
 - The Tiptap JSON references the media file by `file_id` (for example as a custom node attribute), never by a permanent URL.
 - Rendering resolves each `file_id` to a derived URL appropriate for the surface — sanitized HTML for briefing pages and order portals, MIME-safe inline or signed URLs for order emails.
-- Templates of any MVP type (`briefing_page`, `order_portal`, `order_email`) may include template media.
+- Templates of any MVP type (`briefing_page`, `order_page`, `attendee_email`, `order_email`) may include template media.
 - Email rendering may impose additional constraints (CID embedding, public-but-signed URLs for inline rendering). The template still references the file by id; the renderer chooses the URL form per surface.
 
 Template media files cannot be referenced from a template in a different event or workspace. A template's Tiptap content cannot reference files of any other kind (`event_image`, `workspace_logo`, `user_avatar`) for inline media.
@@ -112,18 +113,24 @@ A briefing page template is selected by a guestlist through `briefing_template_i
 
 Allowed render context may include event, event dates, guestlist, attendee, custom field values, assigned items, approved downloadable item links, partner, and order where allowed.
 
-## Order Portal Template
+## Order Page Template
 
-An order portal template renders the partner-facing order portal.
+An order page template (`order_page`) renders the partner-facing order portal.
 
-An order portal template is selected by an order.
+An order page template is selected by an order.
 
-A portal template may define or influence portal content and steps such as:
+An order page template may define or influence portal content and steps such as:
 
 - Welcome
 - Attendees
 - Items
 - Submit
+
+## Attendee Email Template
+
+An attendee email template (`attendee_email`) renders attendee-facing email content.
+
+It is consumed by a future attendee-email flow; no runtime flow selects it in MVP, but it is fully authorable in the editor like the other types.
 
 ## Order Email Template
 
@@ -277,7 +284,7 @@ When a guestlist or order selects a template:
 - The selector must verify event ownership.
 - The selector must verify type compatibility.
 - A guestlist's `briefing_template_id` must reference a template from the same event with type `briefing_page`.
-- An order's portal template id must reference a template from the same event with type `order_portal`.
+- An order's portal template id must reference a template from the same event with type `order_page`.
 - An order's email template id must reference a template from the same event with type `order_email`.
 
 ## Rendering a Template
@@ -295,14 +302,11 @@ When rendering a template:
 
 ## Previewing a Template
 
-Template preview is part of MVP. Recording preview as an activity log entry is future (see `template.previewed` in [activity.md](activity.md)).
+Render preview is **not** part of the product. The template editor is **edit-only**: it authors content structure and references and never renders resolved output. There is no "see how it will finally look" surface, no sample-context selectors, and no `template.previewed` activity.
 
-When previewing a template:
+Two editor aids are **not** content renders: a live style preview on the editing canvas (surfaces and colors applied via `--tpl-*` CSS variables) and a device/viewport width simulator. Both reflect editing state only — they do not resolve variables, conditions, or media.
 
-- Preview must use sample or selected real context.
-- Preview must require an internal permission.
-- Preview must not leak inaccessible attendee, partner, or order data.
-- Preview output should clearly indicate it is a preview where useful.
+Resolved rendering of template output is owned by the consuming specs (briefing pages, orders, attendee email), not by templates.
 
 ## Security Rules
 
@@ -326,7 +330,6 @@ Suggested activity log entries:
 - Template restored
 - Template deleted
 - Template duplicated
-- Template previewed where useful
 - Template media added
 - Template media removed
 
@@ -344,6 +347,6 @@ Activity should include:
 
 - Future: Should templates support versioning?
 - Future: Should templates be cloneable across events?
-- Future: Should conditional content blocks be supported?
+- Future: Should conditional content be evaluated at render time (runtime visibility), now that authoring of conditional-content rules is in scope?
 - Future: Should `style_configuration` move from flexible JSON to a fixed schema?
 - Future: Should order portal steps become configurable through template content or settings?

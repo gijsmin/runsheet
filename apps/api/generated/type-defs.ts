@@ -466,6 +466,7 @@ type CreateFileUploadPayload {
 }
 
 input CreateGuestlistInput {
+  briefingTemplateId: ID
   codePrefix: String
   color: String
   description: String
@@ -512,6 +513,14 @@ input CreateRoleInput {
   name: String!
   permissionKeys: [String!]
   scope: RoleScope!
+}
+
+input CreateTemplateInput {
+  content: JSON
+  description: String
+  name: String!
+  styleConfiguration: JSON
+  type: TemplateType!
 }
 
 input CreateWorkspaceInput {
@@ -627,6 +636,7 @@ type Event {
   scheduleState: EventScheduleState
   slug: String!
   status: EventStatus!
+  templates(filter: TemplatesFilter): [Template!]!
   timezone: String!
   updatedAt: DateTime!
   workspace: Workspace!
@@ -746,6 +756,7 @@ type File {
 
 enum FileKind {
   EVENT_IMAGE
+  TEMPLATE_MEDIA
   USER_AVATAR
   WORKSPACE_LOGO
 }
@@ -932,6 +943,7 @@ type Mutation {
   archiveItem(itemId: ID!): Item!
   archivePartner(partnerId: ID!): Partner!
   archivePartnerContact(contactId: ID!): PartnerContact!
+  archiveTemplate(templateId: ID!): Template!
   assignItem(attendeeId: ID!, input: AssignItemInput!): Attendee!
 
   """
@@ -969,6 +981,7 @@ type Mutation {
   createPartner(input: CreatePartnerInput!, workspaceId: ID!): Partner!
   createPartnerContact(input: CreatePartnerContactInput!, partnerId: ID!): PartnerContact!
   createRole(input: CreateRoleInput!, workspaceId: ID!): Role!
+  createTemplate(eventId: ID!, input: CreateTemplateInput!): Template!
   createWorkspace(input: CreateWorkspaceInput!): Workspace!
   deactivateWorkspace(input: DeactivateWorkspaceInput, workspaceId: ID!): DeactivateWorkspacePayload!
   declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
@@ -1015,6 +1028,7 @@ type Mutation {
   restorePartner(partnerId: ID!): Partner!
   restorePartnerContact(contactId: ID!): PartnerContact!
   restoreRole(roleId: ID!): Role!
+  restoreTemplate(templateId: ID!): Template!
   restoreWorkspace(workspaceId: ID!): RestoreWorkspacePayload!
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
   revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
@@ -1049,6 +1063,7 @@ type Mutation {
   updatePartnerContact(contactId: ID!, input: UpdatePartnerContactInput!): PartnerContact!
   updateRole(input: UpdateRoleInput!, roleId: ID!): Role!
   updateRolePermissions(permissionKeys: [String!]!, roleId: ID!): Role!
+  updateTemplate(input: UpdateTemplateInput!, templateId: ID!): Template!
   updateWorkspace(input: UpdateWorkspaceInput!, workspaceId: ID!): Workspace!
   updateWorkspaceMember(input: UpdateWorkspaceMemberInput!, memberId: ID!): WorkspaceMember!
   updateWorkspaceMemberRole(memberId: ID!, roleId: ID!): WorkspaceMember!
@@ -1239,6 +1254,7 @@ type Query {
   restorableWorkspace(workspaceId: ID!): Workspace
   role(roleId: ID!, workspaceId: ID!): Role
   roles(includeDeleted: Boolean = false, scope: RoleScope, workspaceId: ID!): [Role!]!
+  template(id: ID!): Template
   workspace(id: ID, slug: String): Workspace
   workspaceActivity(after: String, filter: WorkspaceActivityFilterInput, first: Int, workspaceId: ID!): ActivityConnection!
   workspaceBilling(workspaceId: ID!): WorkspaceBilling!
@@ -1355,6 +1371,45 @@ type SuccessResponse {
   success: Boolean!
 }
 
+type Template {
+  """Structured TemplateDocument JSON (never raw Tiptap JSON)."""
+  content: JSON!
+  createdAt: DateTime!
+  description: String
+  event: Event!
+  id: ID!
+  name: String!
+
+  """
+  Number of non-deleted guestlists referencing this template (briefing slot).
+  """
+  referencedByCount: Int!
+  status: TemplateStatus!
+
+  """Simple global style configuration; null until the author sets one."""
+  styleConfiguration: JSON
+  type: TemplateType!
+  updatedAt: DateTime!
+}
+
+enum TemplateStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum TemplateType {
+  ATTENDEE_EMAIL
+  BRIEFING_PAGE
+  ORDER_EMAIL
+  ORDER_PAGE
+}
+
+input TemplatesFilter {
+  includeArchived: Boolean = false
+  status: TemplateStatus
+  type: TemplateType
+}
+
 type TransferWorkspaceOwnershipPayload {
   newOwner: WorkspaceMember!
   previousOwner: WorkspaceMember!
@@ -1408,6 +1463,7 @@ input UpdateEventInput {
 }
 
 input UpdateGuestlistInput {
+  briefingTemplateId: ID
   codePrefix: String
   color: String
   description: String
@@ -1459,6 +1515,14 @@ input UpdatePartnerInput {
 input UpdateRoleInput {
   description: String
   name: String
+}
+
+input UpdateTemplateInput {
+  content: JSON
+  description: String
+  name: String
+  styleConfiguration: JSON
+  type: TemplateType
 }
 
 input UpdateWorkspaceInput {

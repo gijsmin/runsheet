@@ -55,6 +55,7 @@ const config: CodegenConfig = {
           Partner: "../src/modules/partners/mapper#PartnerParent",
           PartnerContact:
             "../src/modules/partners/contacts/mapper#PartnerContactParent",
+          Template: "../src/modules/templates/mapper#TemplateParent",
           User: "../src/modules/users/mapper#UserParent",
         },
       },

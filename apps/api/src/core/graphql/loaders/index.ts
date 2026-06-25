@@ -35,6 +35,11 @@ import {
   createPartnerByIdLoader,
 } from "./partners";
 import { createRoleAssignedCountLoader, createRoleByIdLoader } from "./roles";
+import {
+  createTemplateByIdLoader,
+  createTemplateReferenceCountByIdLoader,
+  createTemplatesByEventIdLoader,
+} from "./templates";
 import type { CreateDataLoadersDeps, DataLoaders } from "./types";
 import { createUserByIdLoader } from "./users";
 import {
@@ -73,6 +78,9 @@ export const createDataLoaders = (
   customFieldsByGuestlistId: createCustomFieldsByGuestlistIdLoader(deps),
   partnerById: createPartnerByIdLoader(deps),
   contactsByPartnerId: createContactsByPartnerIdLoader(deps),
+  templateById: createTemplateByIdLoader(deps),
+  templatesByEventId: createTemplatesByEventIdLoader(deps),
+  templateReferenceCountById: createTemplateReferenceCountByIdLoader(deps),
   fileById: createFileByIdLoader(deps),
   eventDateById: createEventDateByIdLoader(deps),
   eventDatesByEventId: createEventDatesByEventIdLoader(deps),

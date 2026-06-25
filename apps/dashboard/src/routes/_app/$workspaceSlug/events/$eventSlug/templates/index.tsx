@@ -1,24 +1,16 @@
-import { useTranslation } from "@runsheet/i18n";
+import { translate } from "@runsheet/i18n";
 import { createFileRoute } from "@tanstack/react-router";
-import { FileTextIcon } from "lucide-react";
-import { EventSectionPlaceholder } from "@/modules/events/components/event-section-placeholder";
+import { TemplateListPage } from "@/modules/templates/components/template-list-page";
 
 export const Route = createFileRoute(
   "/_app/$workspaceSlug/events/$eventSlug/templates/",
 )({
   staticData: {
     workspaceSection: "events",
+    routeShell: {
+      title: translate("templates.title"),
+      surface: "workspace",
+    },
   },
-  component: EventTemplatesRoute,
+  component: TemplateListPage,
 });
-
-function EventTemplatesRoute() {
-  const t = useTranslation();
-  return (
-    <EventSectionPlaceholder
-      title={t("events.shell.placeholder.templates.title")}
-      description={t("events.shell.placeholder.templates.description")}
-      icon={FileTextIcon}
-    />
-  );
-}

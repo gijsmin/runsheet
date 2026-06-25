@@ -32,15 +32,16 @@ The 0031 spec is a **draft, formally deferred, and entirely unbuilt**. Confirmed
 
 | Conflict | Design | 0031 spec | Resolution |
 |---|---|---|---|
-| Rendering / preview | Render-preview tab, resolved values | "renders nothing" | **Defer entirely.** Editor is edit-only; no `renderTemplatePreview`, no `template.previewed`, no sample selectors. |
+| Rendering / preview | Render-preview tab, resolved values | "renders nothing" | **Removed from the product** (not just deferred). Editor is edit-only; no `renderTemplatePreview`, no `template.previewed`, no sample selectors. A device/viewport width simulator is a separate authoring aid that ships. |
 | Variables | merge-field picker | resolution out of scope | **Authoring only.** Picker inserts `{type:"variable",attrs:{scope,key}}` reference tokens; pills render catalog labels, never resolved values. |
-| Style controls | product-facing styles | "no fixed style-config schema" | **Typed simple config** (§4) stored in the loose JSON column. Config-only — no visible effect until rendering. |
+| Style controls | product-facing styles | "no fixed style-config schema" | **Typed simple config** (§4) stored in the loose JSON column. Global styles are **previewed live in the editor canvas** (page/content surfaces, accents, borders, width, radius via `--tpl-*` CSS vars); this editor preview is not runtime rendering, which stays deferred. |
 | Structured blocks | static + dynamic blocks, block config | "advanced editor behavior out of scope" | **In scope as typed storage.** Dynamic blocks render editor placeholders; no data fetch/resolution. |
+| Conditional content | Visibility-rule blocks | "not part of MVP" | **Authoring in scope** as typed storage: a `conditional_content` block stores rule *definitions* (logic + conditions) and editable children; conditions are never *evaluated* here (deferred to rendering). |
 | Locked template | "Template locked — type & structure" | type immutable when referenced | **No locking.** Type stays editable; show "Referenced by N" indicator only. Integrity instead (§5). |
 | Removal while referenced | — | FK `set null` | **Integrity guard.** FK `onDelete: restrict` + preflight: **delete blocked while referenced**; archive allowed (domain doc: archived keeps existing references valid). |
 | Duplication | per-block duplicate | future | **Block-level duplicate in scope** (in-document edit); **template-level duplication future.** |
 
-Already resolved (2026-06-17), carried forward: preview/variable-validation deferred; no `event.templates.view`; `reusableTemplates` reserved; build the feature.
+Already resolved (2026-06-17), carried forward: render preview removed (not deferred); variable validation deferred; no `event.templates.view`; `reusableTemplates` reserved; build the feature.
 
 ---
 
@@ -80,6 +81,9 @@ Screenshots:
 - `docs/designs/templates/components.png`
 - `docs/designs/templates/editor.png`
 - `docs/designs/templates/editor.locked-template.png`
+- `docs/designs/templates/conditional-dialog.png`
+- `docs/designs/templates/conditional-dialog.empty-incomplete.png`
+- `docs/designs/templates/conditional-dialog.mobile.png`
 - `docs/designs/templates/editor.preview-mode.png`
 - `docs/designs/templates/editor.properties.png`
 - `docs/designs/templates/editor.scoped-blocks.png`
@@ -109,8 +113,11 @@ Per-screenshot scope is the matrix in §6.
 | `docs/designs/templates/editor.properties.png` | partial | Simplified styles only |
 | `docs/designs/templates/editor.properties.mobile.png` | partial | Simplified styles only |
 | `docs/designs/templates/editor.locked-template.png` | replaced | Referenced indicator, not a lock |
-| `docs/designs/templates/editor.preview-mode.png` | deferred | Future rendering spec |
-| `docs/designs/templates/editor.preview.mobile.png` | deferred | Future rendering spec |
+| `docs/designs/templates/conditional-dialog.png` | in scope | Visibility-rule builder |
+| `docs/designs/templates/conditional-dialog.empty-incomplete.png` | in scope | Empty / incomplete-rule states |
+| `docs/designs/templates/conditional-dialog.mobile.png` | in scope | Mobile sheet |
+| `docs/designs/templates/editor.preview-mode.png` | removed | Render preview dropped from product |
+| `docs/designs/templates/editor.preview.mobile.png` | removed | Render preview dropped from product |
 | `docs/designs/templates/components.png` | reference only | Component inventory |
 
 Every design PNG in `docs/designs/templates/` is referenced above; frontend tasks 09–12 cite the specific screenshots they implement, and task 13 runs manual QA over all of them.
@@ -148,4 +155,4 @@ Backend authorization mandatory; workspace isolation server-side; `ctx.repos.*` 
 
 ## 9. Verification
 
-`pnpm codegen && pnpm typecheck` → `pnpm test` + `pnpm test:integration` (disposable PG on :55432; needs `TEST_DATABASE_URL`) covering CRUD, type-scoped validation, permissions, workspace/event isolation, referenced integrity (delete-blocked / archive-allowed), guestlist selection, `template_media` validation, activity (no URLs/storage keys) → dashboard: per-type pickers/menus, dynamic-block placeholders never fetch, save-through-validation, archive/restore, read-only without `manage`, mobile sheets, keyboard/focus → `pnpm verify` → manual QA over the 13 screenshots.
+`pnpm codegen && pnpm typecheck` → `pnpm test` + `pnpm test:integration` (disposable PG on :55432; needs `TEST_DATABASE_URL`) covering CRUD, type-scoped validation, permissions, workspace/event isolation, referenced integrity (delete-blocked / archive-allowed), guestlist selection, `template_media` validation, activity (no URLs/storage keys) → dashboard: per-type pickers/menus, dynamic-block placeholders never fetch, save-through-validation, archive/restore, read-only without `manage`, mobile sheets, keyboard/focus → `pnpm verify` → manual QA over every screenshot.

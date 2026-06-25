@@ -86,7 +86,7 @@ remain future specs.
   stored as `pending` assigned items and recorded with `assigned_item.requested`
   activity)
 - `docs/domains/custom-fields.md` (`portal_editable` fields)
-- `docs/domains/templates.md` (`order_portal` template — presentation only)
+- `docs/domains/templates.md` (`order_page` template — presentation only)
 - `docs/domains/activity.md` (portal/partner-contact actor, portal activity
   strings, portal boundary)
 - `docs/dev/auth.md`, `docs/ai/CONVENTIONS.md` (token hashing, CSRF/origin model,
@@ -483,6 +483,6 @@ polling/refetches do not spam the audit feed.
   (needs `TEST_DATABASE_URL`), and `pnpm verify` before shipping.
 - Depends on `0032` (order model, portal token table, allocations, allowed
   guestlists, internal review), `0029` (attendees, `assigned_items`,
-  `source = order_portal`), `0031` (`order_portal` template), `0026`
+  `source = order_portal`), `0031` (`order_page` template), `0026`
   (custom fields + `portal_editable`). Completes the MVP partner-submission loop;
   Briefing Pages, Check-in, and Reports remain future specs.
