@@ -37,6 +37,21 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
       .for("update")
       .then(([row]) => row ?? null),
 
+  /**
+   * Single live attendee by external access key (spec 0037). Restricted to
+   * non-deleted rows so it rides the partial unique index and never resolves a
+   * soft-deleted attendee; a missing/deleted/foreign key returns null.
+   */
+  findByAccessKey: (accessKey: string): Promise<Attendee | null> =>
+    db
+      .select()
+      .from(attendees)
+      .where(
+        and(eq(attendees.accessKey, accessKey), isNull(attendees.deletedAt)),
+      )
+      .limit(1)
+      .then(([row]) => row ?? null),
+
   findByIds: (args: { ids: readonly string[] }): Promise<Attendee[]> => {
     if (args.ids.length === 0) return Promise.resolve([]);
     return db
