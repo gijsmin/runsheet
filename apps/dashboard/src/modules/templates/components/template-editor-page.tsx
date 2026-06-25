@@ -20,6 +20,7 @@ import type { TemplateUploadHandler } from "../editor/core/editor-state";
 import { getTemplateEditorMode } from "../lib/template-list-state";
 import { TEMPLATE_EDIT_TO, TEMPLATES_INDEX_TO } from "../lib/template-routes";
 import { TemplateEditorForm } from "./template-editor-form";
+import type { TemplateType } from "./types";
 import { UnsavedTemplateChangesDialog } from "./unsaved-template-changes-dialog";
 import { useUnsavedChangesBlocker } from "./use-unsaved-changes-blocker";
 
@@ -49,7 +50,13 @@ const EditorMessage = ({
  * and the create/update/navigate callbacks. The editable form lives in
  * `TemplateEditorForm`, keyed by template id so it remounts on template switch.
  */
-export const TemplateEditorPage = ({ templateId }: { templateId?: string }) => {
+export const TemplateEditorPage = ({
+  templateId,
+  initialType,
+}: {
+  templateId?: string;
+  initialType?: TemplateType | undefined;
+}) => {
   const t = useTranslation();
   const { event: shellEvent, workspaceSlug, isArchived } = useActiveEvent();
   const permissions = shellEvent.permissions;
@@ -187,6 +194,7 @@ export const TemplateEditorPage = ({ templateId }: { templateId?: string }) => {
           <TemplateEditorForm
             key={editorTemplate?.id ?? "new"}
             template={editorTemplate}
+            initialType={initialType}
             canManage={canManage}
             workspaceSlug={workspaceSlug}
             eventSlug={shellEvent.slug}

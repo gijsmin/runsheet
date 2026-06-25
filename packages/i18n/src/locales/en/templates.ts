@@ -1,6 +1,9 @@
 export const templates = {
   title: "Templates",
   subtitle: "Author briefing pages, order pages, and emails for this event.",
+  breadcrumb: {
+    resources: "Resources",
+  },
   accessLimited: {
     title: "You can't view templates",
     description: "You need view access for this event.",
@@ -16,7 +19,8 @@ export const templates = {
     label: "Filter templates",
     active: "Active",
     archived: "Archived",
-    all: "All",
+    allTypes: "All types",
+    typeLabel: "Filter by type",
   },
   types: {
     briefing_page: "Briefing page",
@@ -24,8 +28,31 @@ export const templates = {
     attendee_email: "Attendee email",
     order_email: "Order email",
   },
+  create: {
+    heading: "Create a template",
+    title: "New template",
+    close: "Close",
+    descriptions: {
+      attendee_email: "Send structured emails to attendees.",
+      order_email: "Send structured emails for orders.",
+      briefing_page: "Create a page for guestlist briefings.",
+      order_page: "Create a page for order details.",
+    },
+  },
+  usedBy: {
+    connectedCount: "{count} guestlist(s)",
+    notConnected: "Not connected",
+  },
   actions: {
     newTemplate: "New template",
+    edit: "Edit",
+    duplicate: "Duplicate",
+    delete: "Delete",
+    import: "Import",
+    deleteUnavailable: "Deleting templates isn't available yet.",
+    importUnavailable: "Importing templates isn't available yet.",
+    rowMenuLabel: "Template actions",
+    copySuffix: "copy",
     keepEditing: "Keep editing",
     discardChanges: "Discard changes",
     archive: "Archive",
@@ -37,13 +64,35 @@ export const templates = {
     variable: "Variable",
   },
   list: {
-    searchPlaceholder: "Search templates",
+    searchPlaceholder: "Search templates…",
     error: "Templates couldn't be loaded.",
+    countLabel: "{count} templates",
+    columns: {
+      template: "Template",
+      type: "Type",
+      status: "Status",
+      usedBy: "Used by",
+      lastEdited: "Last edited",
+    },
+    lastEdited: {
+      today: "Today, {time}",
+      yesterday: "Yesterday",
+      daysAgo: "{count} days ago",
+      lastWeek: "Last week",
+    },
+    summary: {
+      active: "{count} active",
+      archived: "{count} archived",
+      connected: "{count} connected",
+    },
     emptyTitle: "No templates yet",
     emptyDescription:
-      "Create a template to start authoring this event's pages and emails.",
-    noResultsTitle: "No matching templates",
-    noResultsDescription: "Try a different search or filter.",
+      "Choose what you want to create first. Templates help you reuse emails, briefing pages, and order pages for this event.",
+    emptyNote: "You can change template content and styling later.",
+    noResultsTitle: "No templates match your filters",
+    noResultsDescription:
+      "Try a different search term, switch the status tab, or clear the type filter.",
+    clearFilters: "Clear filters",
   },
   detail: {
     emptyTitle: "Select a template",

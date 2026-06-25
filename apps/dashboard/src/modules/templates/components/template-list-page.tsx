@@ -4,26 +4,43 @@ import {
   WorkspaceRoot,
 } from "@runsheet/ui/components/layout/workspace";
 import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-topbar";
-import { Button } from "@runsheet/ui/components/ui/button";
+import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { useNavigate } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
-import { filterTemplates } from "../lib/template-list-state";
+import { useTemplateMutations } from "../api/use-template-mutations";
+import {
+  buildDuplicateInput,
+  buildDuplicateName,
+} from "../lib/template-duplicate";
+import {
+  filterTemplates,
+  getTemplateStatusCounts,
+  getTemplateTypeCounts,
+  toTemplateListRow,
+} from "../lib/template-list-state";
 import { TEMPLATE_EDIT_TO, TEMPLATE_NEW_TO } from "../lib/template-routes";
-import { TemplateListPanel } from "./template-list-panel";
-import type { TemplateFilter } from "./types";
+import { TemplateListView } from "./template-list-view/template-list-view";
+import type { TemplateFilter, TemplateType, TemplateTypeFilter } from "./types";
 
+/**
+ * Templates list container. Owns fetching, permissions, local filter state, the
+ * derivation of presentational rows + facet counts, navigation, and the
+ * archive/restore/duplicate mutations. All UI lives in `TemplateListView`.
+ */
 export const TemplateListPage = () => {
   const t = useTranslation();
   const { event: shellEvent, workspaceSlug, isArchived } = useActiveEvent();
   const permissions = shellEvent.permissions;
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
-  const [filter, setFilter] = useState<TemplateFilter>("active");
+  const [statusFilter, setStatusFilter] = useState<TemplateFilter>("active");
+  const [typeFilter, setTypeFilter] = useState<TemplateTypeFilter>("all");
   const [search, setSearch] = useState("");
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
 
   const canView = canViewTemplates(permissions);
   const canManage = canManageTemplates(permissions) && !isArchived;
@@ -35,48 +52,85 @@ export const TemplateListPage = () => {
     pause: !canView,
   });
 
+  const mutations = useTemplateMutations({
+    eventId: shellEvent.id,
+    workspaceSlug,
+    eventSlug: shellEvent.slug,
+    templatesFilter: { includeArchived: true },
+  });
+
   const allTemplates = useMemo(
     () => data?.eventBySlug?.templates ?? [],
     [data],
   );
-  const filteredTemplates = useMemo(
-    () => filterTemplates(allTemplates, filter, search),
-    [allTemplates, filter, search],
+  const filtered = useMemo(
+    () => filterTemplates(allTemplates, statusFilter, typeFilter, search),
+    [allTemplates, statusFilter, typeFilter, search],
+  );
+  const rows = useMemo(() => filtered.map(toTemplateListRow), [filtered]);
+  const statusCounts = useMemo(
+    () => getTemplateStatusCounts(allTemplates),
+    [allTemplates],
+  );
+  const typeCounts = useMemo(
+    () => getTemplateTypeCounts(allTemplates),
+    [allTemplates],
+  );
+  const connectedCount = useMemo(
+    () =>
+      allTemplates.filter((template) => template.referencedByCount > 0).length,
+    [allTemplates],
   );
 
-  const goNew = () =>
-    void navigate({
-      to: TEMPLATE_NEW_TO,
-      params: { workspaceSlug, eventSlug: shellEvent.slug },
-    });
+  const goEdit = useCallback(
+    (templateId: string) =>
+      void navigate({
+        to: TEMPLATE_EDIT_TO,
+        params: { workspaceSlug, eventSlug: shellEvent.slug, templateId },
+      }),
+    [navigate, shellEvent.slug, workspaceSlug],
+  );
 
-  const goEdit = (templateId: string) =>
-    void navigate({
-      to: TEMPLATE_EDIT_TO,
-      params: { workspaceSlug, eventSlug: shellEvent.slug, templateId },
-    });
+  const goCreate = useCallback(
+    (type: TemplateType) =>
+      void navigate({
+        to: TEMPLATE_NEW_TO,
+        params: { workspaceSlug, eventSlug: shellEvent.slug },
+        search: { type },
+      }),
+    [navigate, shellEvent.slug, workspaceSlug],
+  );
 
-  const topbar = (
-    <WorkspacePaneTopbar
-      showSidebarTrigger
-      sidebarTriggerLabel={t("shell.topbar.openSidebar")}
-      breadcrumbs={[{ label: t("templates.title") }]}
-      action={
-        canManage && allTemplates.length > 0 ? (
-          <Button type="button" size="sm" onClick={goNew}>
-            <PlusIcon className="size-4" data-icon="inline-start" />
-            {t("templates.actions.newTemplate")}
-          </Button>
-        ) : null
-      }
-    />
+  const clearFilters = useCallback(() => {
+    setStatusFilter("active");
+    setTypeFilter("all");
+    setSearch("");
+  }, []);
+
+  const duplicate = useCallback(
+    (templateId: string) => {
+      const source = allTemplates.find(
+        (template) => template.id === templateId,
+      );
+      if (!source) return;
+      const sameTypeNames = allTemplates
+        .filter((template) => template.type === source.type)
+        .map((template) => template.name);
+      const name = buildDuplicateName(sameTypeNames, source.name);
+      void mutations.createTemplate(buildDuplicateInput(source, name));
+    },
+    [allTemplates, mutations],
   );
 
   if (!canView) {
     return (
       <WorkspaceRoot>
         <WorkspaceMain className="flex-1">
-          {topbar}
+          <WorkspacePaneTopbar
+            showSidebarTrigger
+            sidebarTriggerLabel={t("shell.topbar.openSidebar")}
+            breadcrumbs={[{ label: t("templates.title") }]}
+          />
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
             <p className="font-medium text-sm text-text-1">
               {t("templates.accessLimited.title")}
@@ -91,23 +145,32 @@ export const TemplateListPage = () => {
   }
 
   return (
-    <WorkspaceRoot>
-      <WorkspaceMain className="flex-1">
-        {topbar}
-        <TemplateListPanel
-          templates={allTemplates}
-          filteredTemplates={filteredTemplates}
-          fetching={fetching}
-          hasError={error !== undefined}
-          search={search}
-          filter={filter}
-          canCreate={canManage}
-          onSearchChange={setSearch}
-          onFilterChange={setFilter}
-          onSelect={goEdit}
-          onCreate={goNew}
-        />
-      </WorkspaceMain>
-    </WorkspaceRoot>
+    <TemplateListView
+      rows={rows}
+      totalCount={allTemplates.length}
+      filteredCount={rows.length}
+      statusFilter={statusFilter}
+      typeFilter={typeFilter}
+      search={search}
+      statusCounts={statusCounts}
+      typeCounts={typeCounts}
+      connectedCount={connectedCount}
+      fetching={fetching && allTemplates.length === 0}
+      hasError={error !== undefined}
+      canManage={canManage}
+      isMobile={isMobile}
+      createSheetOpen={createSheetOpen}
+      onSearchChange={setSearch}
+      onStatusFilterChange={setStatusFilter}
+      onTypeFilterChange={setTypeFilter}
+      onClearFilters={clearFilters}
+      onSelect={goEdit}
+      onCreate={goCreate}
+      onDuplicate={duplicate}
+      onArchive={(id) => void mutations.archiveTemplate(id)}
+      onRestore={(id) => void mutations.restoreTemplate(id)}
+      onOpenCreateSheet={() => setCreateSheetOpen(true)}
+      onCreateSheetOpenChange={setCreateSheetOpen}
+    />
   );
 };

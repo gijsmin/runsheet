@@ -106,6 +106,8 @@ const EditorBreadcrumb = ({
 
 type FormProps = {
   template: TemplateRecord | null;
+  /** Preselected type for a new template (from the create menu's `?type=`). */
+  initialType?: GqlTemplateType | undefined;
   canManage: boolean;
   workspaceSlug: string;
   eventSlug: string;
@@ -130,6 +132,7 @@ type FormProps = {
  */
 export const TemplateEditorForm = ({
   template,
+  initialType,
   canManage,
   workspaceSlug,
   eventSlug,
@@ -146,7 +149,7 @@ export const TemplateEditorForm = ({
   const [name, setName] = useState(template?.name ?? "");
   const [description, setDescription] = useState(template?.description ?? "");
   const [type, setType] = useState<GqlTemplateType>(
-    template?.type ?? "BRIEFING_PAGE",
+    template?.type ?? initialType ?? "BRIEFING_PAGE",
   );
   const [initialContent] = useState<TemplateDocument>(() =>
     template
