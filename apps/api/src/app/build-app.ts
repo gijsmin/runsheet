@@ -70,6 +70,13 @@ export const buildApp = async (
     if (request.url.startsWith("/webhooks/stripe")) {
       return;
     }
+    // The public briefing resolve endpoint is non-credentialed (cookieless; the
+    // bearer access key travels in the body) so it has no CSRF surface and is
+    // reachable from the apps/external origin. It is exempt from the dashboard
+    // origin check; dashboard CORS is never broadened (spec 0037, task 03).
+    if (request.url.startsWith("/external/briefing/resolve")) {
+      return;
+    }
 
     return reply.code(403).send({
       error: {
