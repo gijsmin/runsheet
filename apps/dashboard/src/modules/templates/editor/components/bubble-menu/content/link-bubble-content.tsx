@@ -10,6 +10,7 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { ExternalLinkIcon, Trash2Icon } from "lucide-react";
 import type { KeyboardEvent, Ref } from "react";
+import { EDITOR_ICON_BUTTON_CLASS } from "../../../lib/editor-control-styles";
 
 export type LinkBubbleContentProps = {
   /** Desktop compact bar vs mobile sheet form. */
@@ -135,6 +136,7 @@ export const LinkBubbleContent = ({
           type="button"
           size="icon-sm"
           variant="ghost"
+          className={EDITOR_ICON_BUTTON_CLASS}
           disabled={disabled || !canOpen}
           aria-label={t("templates.editor.link.open")}
           onClick={onOpen}
@@ -146,6 +148,7 @@ export const LinkBubbleContent = ({
             type="button"
             size="icon-sm"
             variant="ghost"
+            className={EDITOR_ICON_BUTTON_CLASS}
             disabled={disabled}
             aria-label={t("templates.editor.link.remove")}
             onClick={onRemove}

@@ -10,6 +10,7 @@ import type { Editor } from "@tiptap/react";
 import { Trash2Icon } from "lucide-react";
 import type { SelectedBlock } from "../../../core/editor-state";
 import { deleteVariableToken } from "../../../lib/editor-actions";
+import { EDITOR_ICON_BUTTON_CLASS } from "../../../lib/editor-control-styles";
 import type { VariableScopeGroup } from "../../../registries/template-variable-catalog";
 import { VariableSelect } from "../../variable-select";
 
@@ -39,6 +40,7 @@ export const VariableBubbleContent = ({
         type="button"
         size="icon-xs"
         variant="ghost"
+        className={EDITOR_ICON_BUTTON_CLASS}
         disabled={disabled}
         aria-label={t("templates.editor.block.delete")}
         onClick={() => deleteVariableToken(editor, selected.pos)}

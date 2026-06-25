@@ -22,6 +22,7 @@ import {
   TrashIcon,
 } from "lucide-react";
 import type { SelectedBlock } from "../core/editor-state";
+import { EDITOR_ICON_BUTTON_CLASS } from "../lib/editor-control-styles";
 
 const topLevelIndexAtPos = (editor: Editor, pos: number): number => {
   let found = -1;
@@ -62,6 +63,7 @@ const IconAction = ({
           type="button"
           size={size}
           variant="ghost"
+          className={EDITOR_ICON_BUTTON_CLASS}
           disabled={disabled ?? false}
           aria-label={label}
           onClick={onClick}
@@ -153,6 +155,7 @@ export const SelectedBlockControls = ({
               type="button"
               size={size}
               variant="ghost"
+              className={EDITOR_ICON_BUTTON_CLASS}
               disabled={disabled}
               aria-label={t("templates.editor.block.moreActions")}
             >

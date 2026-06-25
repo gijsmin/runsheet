@@ -33,10 +33,12 @@ const StatefulEditor = ({
   initialType,
   readOnly,
   initialContent,
+  initialStyle,
 }: {
   initialType: TemplateType;
   readOnly: boolean;
   initialContent?: TemplateDocument;
+  initialStyle?: TemplateStyleConfiguration;
 }) => {
   const t = useTranslation();
   const [type, setType] = useState<TemplateType>(initialType);
@@ -44,7 +46,7 @@ const StatefulEditor = ({
     () => initialContent ?? emptyTemplateDocument(),
   );
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
-    DEFAULT_TEMPLATE_STYLE,
+    initialStyle ?? DEFAULT_TEMPLATE_STYLE,
   );
   return (
     <div className="h-[720px] w-full overflow-hidden border-border-1 border-t bg-surface">
@@ -231,8 +233,8 @@ export const BleedImage: Story = {
     const firstWrapper = canvasElement
       .querySelector('img[alt="Opening banner"]')
       ?.closest<HTMLElement>("[data-node-view-wrapper]");
-    expect(firstWrapper?.className).toContain("-mx-6");
-    expect(firstWrapper?.className).toContain("-mt-6");
+    expect(firstWrapper?.className).toContain("-mx-[var(--tpl-pad)]");
+    expect(firstWrapper?.className).toContain("-mt-[var(--tpl-pad)]");
     // Clicking a bleed image selects it and opens its contextual bubble.
     const mid = canvasElement
       .querySelector('img[alt="Mid banner"]')
@@ -248,8 +250,8 @@ export const BleedImage: Story = {
       within(bar).getByRole("combobox", { name: "Width" }),
     ).toHaveTextContent("Stretched");
     // Mid-document bleed is horizontal only (no top/bottom padding offset).
-    expect(mid.className).toContain("-mx-6");
-    expect(mid.className).not.toContain("-mt-6");
+    expect(mid.className).toContain("-mx-[var(--tpl-pad)]");
+    expect(mid.className).not.toContain("-mt-[var(--tpl-pad)]");
   },
 };
 
@@ -403,6 +405,53 @@ export const ConditionalIncompleteWarning: Story = {
     await expect(
       await body.findByText("Complete or remove this condition before saving."),
     ).toBeInTheDocument();
+  },
+};
+
+/** The document card reflects the Layout sliders — Pill corners + Roomy padding.
+ *  The styles panel shows semantic step labels only, and there is no
+ *  content-width control on the canvas. */
+export const LayoutPillRoomy: Story = {
+  args: {
+    initialStyle: {
+      ...DEFAULT_TEMPLATE_STYLE,
+      cardRadius: 24,
+      paddingDensity: "spacious",
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Corners")).toBeInTheDocument();
+    await expect(canvas.getByText("Pill")).toBeInTheDocument();
+    await expect(canvas.getByText("Roomy")).toBeInTheDocument();
+    expect(canvas.queryByText("Content width")).toBeNull();
+  },
+};
+
+/** The opposite extreme — Square corners + Compact padding. */
+export const LayoutSquareCompact: Story = {
+  args: {
+    initialStyle: {
+      ...DEFAULT_TEMPLATE_STYLE,
+      cardRadius: 0,
+      paddingDensity: "compact",
+    },
+  },
+};
+
+/** Edge-to-edge ("bleed") images must still reach the card edges when the padding
+ *  density changes — the bleed margins read the same `--tpl-pad` variable as the
+ *  card, so they track it automatically (here at the roomy/spacious step). */
+export const BleedImagesRoomyPadding: Story = {
+  args: {
+    initialContent: bleedImageDocument,
+    initialStyle: { ...DEFAULT_TEMPLATE_STYLE, paddingDensity: "spacious" },
+  },
+  play: async ({ canvas }) => {
+    // The bleed document renders and the panel reflects the roomy padding.
+    await expect(
+      await canvas.findByText("Edge to edge, mid-document:"),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Roomy")).toBeInTheDocument();
   },
 };
 

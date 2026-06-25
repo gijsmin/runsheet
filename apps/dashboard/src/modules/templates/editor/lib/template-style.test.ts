@@ -1,6 +1,17 @@
 import { DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
-import { CONTENT_PADDING, getTemplateStyleVars } from "./template-style";
+import {
+  CARD_RADIUS_STEPS,
+  cardRadiusToStepIndex,
+  contentSpacingToStepIndex,
+  getTemplateContentSpacingClass,
+  getTemplatePaddingClass,
+  getTemplateStyleVars,
+  paddingDensityToStepIndex,
+  stepIndexToCardRadius,
+  stepIndexToContentSpacing,
+  stepIndexToPaddingDensity,
+} from "./template-style";
 
 describe("getTemplateStyleVars", () => {
   it("maps the default configuration to --tpl-* CSS variables", () => {
@@ -73,11 +84,148 @@ describe("getTemplateStyleVars", () => {
   });
 });
 
-describe("CONTENT_PADDING", () => {
-  it("is a fixed, balanced (equal-axis) padding class", () => {
-    // Uses a single `p-*` utility, never per-axis `px-/py-`, so the document
-    // card has equal padding on every side.
-    expect(CONTENT_PADDING).toContain("p-");
-    expect(CONTENT_PADDING).not.toMatch(/\bp[xy]-/);
+describe("getTemplatePaddingClass", () => {
+  it("maps each density to a responsive, var-driven padding class", () => {
+    expect(
+      getTemplatePaddingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        paddingDensity: "compact",
+      }),
+    ).toBe("[--tpl-pad:1rem] md:[--tpl-pad:1.5rem] p-[var(--tpl-pad)]");
+    expect(
+      getTemplatePaddingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        paddingDensity: "comfortable",
+      }),
+    ).toBe("[--tpl-pad:1.5rem] md:[--tpl-pad:2rem] p-[var(--tpl-pad)]");
+    expect(
+      getTemplatePaddingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        paddingDensity: "spacious",
+      }),
+    ).toBe("[--tpl-pad:2rem] md:[--tpl-pad:3rem] p-[var(--tpl-pad)]");
+  });
+
+  it("applies padding on every side via the var (balanced, never per-axis)", () => {
+    for (const density of ["compact", "comfortable", "spacious"] as const) {
+      const cls = getTemplatePaddingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        paddingDensity: density,
+      });
+      // Bleed images escape via -m-[var(--tpl-pad)], so the card must publish the
+      // padding as the variable and apply it uniformly — never per-axis.
+      expect(cls).toContain("p-[var(--tpl-pad)]");
+      expect(cls).not.toMatch(/\bp[xy]-/);
+    }
+  });
+
+  it("falls back to comfortable for missing/untrusted input", () => {
+    const comfortable =
+      "[--tpl-pad:1.5rem] md:[--tpl-pad:2rem] p-[var(--tpl-pad)]";
+    expect(getTemplatePaddingClass(null)).toBe(comfortable);
+    expect(
+      getTemplatePaddingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        paddingDensity: undefined,
+      }),
+    ).toBe(comfortable);
+  });
+});
+
+describe("card radius step mapping", () => {
+  it("round-trips each canonical step", () => {
+    CARD_RADIUS_STEPS.forEach((radius, index) => {
+      expect(cardRadiusToStepIndex(radius)).toBe(index);
+      expect(stepIndexToCardRadius(index)).toBe(radius);
+    });
+  });
+
+  it("maps an arbitrary stored radius to the nearest step (ties round up)", () => {
+    expect(cardRadiusToStepIndex(3)).toBe(0); // nearer Square (0) than Soft (8)
+    expect(cardRadiusToStepIndex(12)).toBe(2); // legacy default -> Rounded
+    expect(cardRadiusToStepIndex(48)).toBe(3); // beyond Pill -> Pill
+  });
+
+  it("clamps out-of-range step indices", () => {
+    expect(stepIndexToCardRadius(-1)).toBe(0);
+    expect(stepIndexToCardRadius(99)).toBe(24);
+  });
+});
+
+describe("padding density step mapping", () => {
+  it("round-trips each density", () => {
+    (["compact", "comfortable", "spacious"] as const).forEach(
+      (density, index) => {
+        expect(paddingDensityToStepIndex(density)).toBe(index);
+        expect(stepIndexToPaddingDensity(index)).toBe(density);
+      },
+    );
+  });
+
+  it("defaults to comfortable for missing density", () => {
+    expect(paddingDensityToStepIndex(undefined)).toBe(1);
+    expect(stepIndexToPaddingDensity(1)).toBe("comfortable");
+  });
+
+  it("clamps out-of-range step indices", () => {
+    expect(stepIndexToPaddingDensity(-1)).toBe("compact");
+    expect(stepIndexToPaddingDensity(99)).toBe("spacious");
+  });
+});
+
+describe("getTemplateContentSpacingClass", () => {
+  it("normal reproduces the historical block rhythm", () => {
+    expect(
+      getTemplateContentSpacingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        contentSpacing: "normal",
+      }),
+    ).toContain("[&_p]:my-2");
+  });
+
+  it("scales the paragraph rhythm per step", () => {
+    expect(
+      getTemplateContentSpacingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        contentSpacing: "tight",
+      }),
+    ).toContain("[&_p]:my-1");
+    expect(
+      getTemplateContentSpacingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        contentSpacing: "relaxed",
+      }),
+    ).toContain("[&_p]:my-3");
+    expect(
+      getTemplateContentSpacingClass({
+        ...DEFAULT_TEMPLATE_STYLE,
+        contentSpacing: "airy",
+      }),
+    ).toContain("[&_p]:my-4");
+  });
+
+  it("falls back to normal for missing/untrusted input", () => {
+    expect(getTemplateContentSpacingClass(null)).toContain("[&_p]:my-2");
+  });
+});
+
+describe("content spacing step mapping", () => {
+  it("round-trips each spacing step", () => {
+    (["tight", "snug", "normal", "relaxed", "airy"] as const).forEach(
+      (spacing, index) => {
+        expect(contentSpacingToStepIndex(spacing)).toBe(index);
+        expect(stepIndexToContentSpacing(index)).toBe(spacing);
+      },
+    );
+  });
+
+  it("defaults to normal (the middle step) for missing spacing", () => {
+    expect(contentSpacingToStepIndex(undefined)).toBe(2);
+    expect(stepIndexToContentSpacing(2)).toBe("normal");
+  });
+
+  it("clamps out-of-range step indices", () => {
+    expect(stepIndexToContentSpacing(-1)).toBe("tight");
+    expect(stepIndexToContentSpacing(99)).toBe("airy");
   });
 });

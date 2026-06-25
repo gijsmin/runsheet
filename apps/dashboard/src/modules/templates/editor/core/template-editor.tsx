@@ -32,7 +32,11 @@ import {
   type PreviewDevice,
 } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
-import { CONTENT_PADDING, getTemplateStyleVars } from "../lib/template-style";
+import {
+  getTemplateContentSpacingClass,
+  getTemplatePaddingClass,
+  getTemplateStyleVars,
+} from "../lib/template-style";
 import { TemplatesEditorProvider } from "./editor-context";
 import { useEditorContextValue } from "./editor-context-value";
 import type { SelectedBlock, TemplateEditorCoreProps } from "./editor-state";
@@ -67,14 +71,17 @@ export type TemplateEditorProps = TemplateEditorCoreProps & {
  * paragraphs inherit it, and links pick up the template accent. The last block
  * renders the empty-canvas placeholder written by the Tiptap Placeholder mark.
  */
+// Static canvas typography (sizes, weights, list markers, link, placeholder).
+// The vertical block rhythm (margins between paragraphs / headings / lists) is
+// applied separately via `getTemplateContentSpacingClass`, driven by the Spacing
+// slider, so it can change without touching this constant.
 const CANVAS_CONTENT_CLASS = cn(
   "text-sm leading-6",
   "[&_.ProseMirror]:min-h-[320px] [&_.ProseMirror]:outline-none",
-  "[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-xl",
-  "[&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_h3]:text-base",
-  "[&_p]:my-2",
-  "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6",
-  "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6",
+  "[&_h2]:font-semibold [&_h2]:text-xl",
+  "[&_h3]:font-semibold [&_h3]:text-base",
+  "[&_ul]:list-disc [&_ul]:pl-6",
+  "[&_ol]:list-decimal [&_ol]:pl-6",
   "[&_a]:text-[color:var(--tpl-accent)] [&_a]:underline",
   "[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-[color:var(--tpl-muted)] [&_.is-editor-empty:first-child]:before:[content:attr(data-placeholder)]",
 );
@@ -241,7 +248,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
               transition={{ type: "spring", stiffness: 260, damping: 30 }}
             >
               <div
-                className={cn("mt-6 mb-8 w-full border", CONTENT_PADDING)}
+                className={cn(
+                  "mt-6 mb-8 w-full border",
+                  getTemplatePaddingClass(props.styleConfiguration),
+                )}
                 style={{
                   backgroundColor: "var(--tpl-content-bg)",
                   borderColor: "var(--tpl-border)",
@@ -251,7 +261,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
               >
                 <EditorContent
                   editor={editor}
-                  className={CANVAS_CONTENT_CLASS}
+                  className={cn(
+                    CANVAS_CONTENT_CLASS,
+                    getTemplateContentSpacingClass(props.styleConfiguration),
+                  )}
                 />
                 {/* Desktop block drag/select handle in the card's left gutter.
                     Not rendered while a config Dialog/Sheet is open (its "lock")

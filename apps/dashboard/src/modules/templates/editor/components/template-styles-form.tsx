@@ -4,11 +4,21 @@ import type {
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
+import {
+  cardRadiusToStepIndex,
+  contentSpacingToStepIndex,
+  paddingDensityToStepIndex,
+  stepIndexToCardRadius,
+  stepIndexToContentSpacing,
+  stepIndexToPaddingDensity,
+} from "../lib/template-style";
 import { ColorSwatchRow } from "./color-swatch-row";
+import { StepSliderField } from "./step-slider-field";
 import { TemplateTypeSection } from "./template-type-section";
 
-/** Editable colour fields. Content background and the layout values (width,
- *  radius, padding) stay fixed from `DEFAULT_TEMPLATE_STYLE` and are not exposed. */
+/** Editable colour fields. Content background and content width stay fixed from
+ *  `DEFAULT_TEMPLATE_STYLE` and are not exposed; card radius and padding density
+ *  are edited via the Layout sliders below. */
 const SURFACE_FIELDS = ["pageBackground"] as const;
 const COLOR_FIELDS = [
   "accentColor",
@@ -87,10 +97,12 @@ const SectionLabel = ({ children }: { children: string }) => (
 );
 
 /**
- * Template styles panel: template type + the editable colour fields (page
- * background under Surfaces; accent / text / muted / border under Colors). Each
- * field is an inline swatch strip with a custom spectrum picker. Content
- * background and the layout sliders are intentionally fixed and not shown.
+ * Template styles panel: template type, the editable colour fields (page
+ * background under Surfaces; accent / text / muted / border under Colors), and
+ * the Layout sliders (Corners → cardRadius, Padding → paddingDensity). Colour
+ * fields are inline swatch strips with a custom spectrum picker; the layout
+ * controls are semantic stepped sliders (no pixel values). Content background and
+ * content width are intentionally fixed and not shown.
  */
 export const TemplateStylesForm = ({
   value,
@@ -108,6 +120,26 @@ export const TemplateStylesForm = ({
   disabled: boolean;
 }) => {
   const t = useTranslation();
+
+  // Semantic step labels — order matches CARD_RADIUS_STEPS / PADDING_DENSITY_STEPS.
+  const cornerSteps = [
+    t("templates.properties.cornersSquare"),
+    t("templates.properties.cornersSoft"),
+    t("templates.properties.cornersRounded"),
+    t("templates.properties.cornersPill"),
+  ];
+  const paddingSteps = [
+    t("templates.properties.paddingCompact"),
+    t("templates.properties.paddingComfortable"),
+    t("templates.properties.paddingRoomy"),
+  ];
+  const spacingSteps = [
+    t("templates.properties.spacingTight"),
+    t("templates.properties.spacingSnug"),
+    t("templates.properties.spacingNormal"),
+    t("templates.properties.spacingRelaxed"),
+    t("templates.properties.spacingAiry"),
+  ];
 
   const colorRow = (field: ColorField) => (
     <ColorSwatchRow
@@ -141,6 +173,45 @@ export const TemplateStylesForm = ({
       <section className="flex flex-col gap-4">
         <SectionLabel>{t("templates.properties.colors")}</SectionLabel>
         {COLOR_FIELDS.map((field) => colorRow(field))}
+      </section>
+
+      <Separator orientation="horizontal" className="mx-[-16px]" />
+
+      <section className="flex flex-col gap-4">
+        <SectionLabel>{t("templates.properties.layout")}</SectionLabel>
+        <StepSliderField
+          label={t("templates.properties.corners")}
+          steps={cornerSteps}
+          index={cardRadiusToStepIndex(value.cardRadius)}
+          onIndexChange={(next) =>
+            onChange({ ...value, cardRadius: stepIndexToCardRadius(next) })
+          }
+          disabled={disabled}
+        />
+        <StepSliderField
+          label={t("templates.properties.padding")}
+          steps={paddingSteps}
+          index={paddingDensityToStepIndex(value.paddingDensity)}
+          onIndexChange={(next) =>
+            onChange({
+              ...value,
+              paddingDensity: stepIndexToPaddingDensity(next),
+            })
+          }
+          disabled={disabled}
+        />
+        <StepSliderField
+          label={t("templates.properties.spacing")}
+          steps={spacingSteps}
+          index={contentSpacingToStepIndex(value.contentSpacing)}
+          onIndexChange={(next) =>
+            onChange({
+              ...value,
+              contentSpacing: stepIndexToContentSpacing(next),
+            })
+          }
+          disabled={disabled}
+        />
       </section>
     </div>
   );

@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import type { TemplateUploadHandler } from "../core/editor-state";
+import { EDITOR_ICON_BUTTON_CLASS } from "../lib/editor-control-styles";
 import type { BlockPresentation } from "../registries/template-block-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import { InsertMenu } from "./insert-menu";
@@ -89,7 +90,8 @@ const ToolbarButton = ({
         <Button
           type="button"
           size="icon-sm"
-          variant={active ? "secondary" : "ghost"}
+          variant="ghost"
+          className={EDITOR_ICON_BUTTON_CLASS}
           disabled={disabled}
           aria-label={label}
           aria-pressed={active ?? false}
@@ -314,7 +316,8 @@ export const EditorToolbar = ({
                     <Button
                       type="button"
                       size="icon-xs"
-                      variant={device === d ? "secondary" : "ghost"}
+                      variant="ghost"
+                      className={EDITOR_ICON_BUTTON_CLASS}
                       aria-label={t(DEVICE_LABEL_KEY[d])}
                       aria-pressed={device === d}
                       onClick={() => onDeviceChange(d)}

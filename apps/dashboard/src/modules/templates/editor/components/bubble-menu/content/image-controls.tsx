@@ -41,6 +41,7 @@ import type {
   TemplateUploadHandler,
 } from "../../../core/editor-state";
 import { liveBlockAttrs } from "../../../lib/editor-actions";
+import { EDITOR_ICON_BUTTON_CLASS } from "../../../lib/editor-control-styles";
 import { str } from "../../node-views/shared";
 
 type ImageControlProps = {
@@ -153,7 +154,8 @@ export const ImageAlignControl = ({
                 <Button
                   type="button"
                   size="icon-sm"
-                  variant={active ? "secondary" : "ghost"}
+                  variant="ghost"
+                  className={EDITOR_ICON_BUTTON_CLASS}
                   aria-pressed={active}
                   aria-label={label}
                   disabled={alignDisabled}
@@ -262,6 +264,7 @@ export const ImageReplaceButton = ({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
+                className={EDITOR_ICON_BUTTON_CLASS}
                 aria-label={replaceLabel}
                 aria-invalid={errored}
                 disabled={disabled || busy}

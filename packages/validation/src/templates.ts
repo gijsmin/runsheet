@@ -115,6 +115,8 @@ export {
   updateTemplateInputSchema,
 } from "./templates/schemas";
 export {
+  type ContentSpacing,
+  contentSpacingValues,
   DEFAULT_TEMPLATE_STYLE,
   mergeTemplateStyleConfiguration,
   type PaddingDensity,

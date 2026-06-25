@@ -12,22 +12,24 @@ export type ImageBlockEdges = { isFirst: boolean; isLast: boolean };
 
 /**
  * Wrapper classes for a "bleed" image. The image escapes the content card's
- * padding (`CONTENT_PADDING` = `p-6 md:p-8` → 1.5rem / 2rem) via negative
- * margins: a block-level, auto-width box grows by its negative side margins, so
- * the image spans the full card width with no `calc()`. The top / bottom
- * padding is only offset when the image is the first / last top-level block —
- * otherwise normal vertical rhythm (`my-2`) keeps it flush against its
- * neighbours. Mirrors the card padding in
- * {@link ../../lib/template-style.CONTENT_PADDING}; keep the two in sync.
+ * padding via negative margins that read the live `--tpl-pad` variable
+ * (`-m-[var(--tpl-pad)]`), so it spans the full card width at any padding
+ * density: the card publishes `--tpl-pad` per density (see
+ * {@link ../../lib/template-style.getTemplatePaddingClass}) and these margins
+ * track it automatically — no per-density values to keep in sync here. A
+ * block-level, auto-width box grows by its negative side margins. The top /
+ * bottom padding is only offset when the image is the first / last top-level
+ * block — otherwise normal vertical rhythm (`my-2`) keeps it flush against its
+ * neighbours.
  */
 export const getImageBleedWrapperClass = ({
   isFirst,
   isLast,
 }: ImageBlockEdges): string =>
   cn(
-    "-mx-6 block md:-mx-8",
-    isFirst ? "-mt-6 md:-mt-8" : "mt-2",
-    isLast ? "-mb-6 md:-mb-8" : "mb-2",
+    "-mx-[var(--tpl-pad)] block",
+    isFirst ? "-mt-[var(--tpl-pad)]" : "mt-4",
+    isLast ? "-mb-[var(--tpl-pad)]" : "mb-4",
   );
 
 /**

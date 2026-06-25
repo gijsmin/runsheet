@@ -38,7 +38,11 @@ export const TemplateTypeSection = ({
         disabled={disabled || locked}
         onValueChange={(next) => onChange(next as TemplateType)}
       >
-        <SelectTrigger size="sm" aria-label={t("templates.detail.typeLabel")}>
+        <SelectTrigger
+          size="sm"
+          className="w-full"
+          aria-label={t("templates.detail.typeLabel")}
+        >
           <SelectValue>
             {(selected) =>
               selected

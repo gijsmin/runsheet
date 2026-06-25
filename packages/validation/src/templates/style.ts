@@ -12,6 +12,15 @@ export const paddingDensityValues = [
 ] as const;
 export type PaddingDensity = (typeof paddingDensityValues)[number];
 
+export const contentSpacingValues = [
+  "tight",
+  "snug",
+  "normal",
+  "relaxed",
+  "airy",
+] as const;
+export type ContentSpacing = (typeof contentSpacingValues)[number];
+
 /**
  * Simple, product-facing global style configuration. Stored in the loose
  * `style_configuration` JSON column. The dashboard editor previews these values
@@ -30,6 +39,7 @@ export const templateStyleConfigurationSchema = z
     contentWidth: z.number().int().min(320).max(1200),
     cardRadius: z.number().int().min(0).max(48),
     paddingDensity: z.enum(paddingDensityValues).optional(),
+    contentSpacing: z.enum(contentSpacingValues).optional(),
   })
   .strict();
 
@@ -49,6 +59,7 @@ export const DEFAULT_TEMPLATE_STYLE: TemplateStyleConfiguration = {
   contentWidth: 720,
   cardRadius: 12,
   paddingDensity: "comfortable",
+  contentSpacing: "normal",
 };
 
 /**

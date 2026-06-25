@@ -288,6 +288,7 @@ describe("mergeTemplateStyleConfiguration", () => {
         contentWidth: 99999,
         cardRadius: -4,
         paddingDensity: "huge",
+        contentSpacing: "nope",
       }),
     ).toEqual(DEFAULT_TEMPLATE_STYLE);
   });
@@ -297,6 +298,7 @@ describe("mergeTemplateStyleConfiguration", () => {
       ...DEFAULT_TEMPLATE_STYLE,
       pageBackground: "#000000",
       paddingDensity: "spacious" as const,
+      contentSpacing: "airy" as const,
     };
     expect(mergeTemplateStyleConfiguration(full)).toEqual(full);
   });

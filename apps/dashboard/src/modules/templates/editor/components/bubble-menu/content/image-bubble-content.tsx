@@ -21,6 +21,7 @@ import type {
   SelectedBlock,
   TemplateUploadHandler,
 } from "../../../core/editor-state";
+import { EDITOR_ICON_BUTTON_CLASS } from "../../../lib/editor-control-styles";
 import { SelectedBlockControls } from "../../selected-block-controls";
 import {
   ImageAlignControl,
@@ -87,7 +88,8 @@ export const ImageBubbleContent = ({
               <Button
                 type="button"
                 size="icon-sm"
-                variant={altOpen ? "secondary" : "ghost"}
+                variant="ghost"
+                className={EDITOR_ICON_BUTTON_CLASS}
                 aria-pressed={altOpen}
                 aria-expanded={altOpen}
                 aria-label={t("templates.editor.media.editAlt")}
