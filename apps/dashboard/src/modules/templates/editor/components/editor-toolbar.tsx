@@ -37,6 +37,7 @@ import {
 import { useState } from "react";
 import type { TemplateUploadHandler } from "../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../lib/editor-control-styles";
+import type { PreviewDevice } from "../lib/preview-width";
 import type { BlockPresentation } from "../registries/template-block-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import { InsertMenu } from "./insert-menu";
@@ -57,7 +58,9 @@ type ToolbarProps = {
 const BLOCK_TYPE_VALUES = ["paragraph", "h2", "h3"] as const;
 type BlockTypeValue = (typeof BLOCK_TYPE_VALUES)[number];
 
-export type PreviewDevice = "mobile" | "tablet" | "desktop";
+// Re-exported for back-compat: the canonical definition lives in the neutral
+// `preview-width` lib so width helpers can share it without importing the toolbar.
+export type { PreviewDevice };
 
 const DEVICE_ICON: Record<PreviewDevice, typeof MonitorIcon> = {
   mobile: SmartphoneIcon,

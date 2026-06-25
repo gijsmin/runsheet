@@ -455,6 +455,93 @@ export const BleedImagesRoomyPadding: Story = {
   },
 };
 
+// --- Preview width presets per template type / device ------------------------
+// Width is a non-editable preset keyed by template type — emails preview at the
+// ~600px HTML-email container width, pages progressively wider but still boxed.
+// Tablet/mobile are clamped so a device can never preview wider than the type's
+// desktop. The numbers live only in invisible `data-*` attributes (read below);
+// no px value is ever shown to the user.
+
+/** Reads the invisible preview-width data attributes off the canvas wrapper.
+ *  Guarded (no `!`) so a missing wrapper fails loudly instead of silently. */
+const readPreviewState = (canvasElement: HTMLElement) => {
+  const wrapper = canvasElement.querySelector("[data-preview-width]");
+  if (!wrapper) {
+    throw new Error("preview wrapper ([data-preview-width]) not found");
+  }
+  return {
+    width: wrapper.getAttribute("data-preview-width"),
+    device: wrapper.getAttribute("data-preview-device"),
+  };
+};
+
+/** Attendee email previews at the ~600px email width on desktop, and the canvas
+ *  shows no raw px metadata. */
+export const EmailDesktopWidth: Story = {
+  args: { initialType: "attendee_email" },
+  play: async ({ canvas, canvasElement }) => {
+    const { width, device } = readPreviewState(canvasElement);
+    expect(device).toBe("desktop");
+    expect(width).toBe("600");
+    expect(canvas.queryByText(/\d+\s*px/)).toBeNull();
+  },
+};
+
+/** Order email shares the email width preset. */
+export const OrderEmailDesktopWidth: Story = {
+  args: { initialType: "order_email" },
+  play: async ({ canvasElement }) => {
+    const { width, device } = readPreviewState(canvasElement);
+    expect(device).toBe("desktop");
+    expect(width).toBe("600");
+  },
+};
+
+/** Briefing page previews a little wider than email. */
+export const BriefingDesktopWidth: Story = {
+  args: { initialType: "briefing_page" },
+  play: async ({ canvasElement }) => {
+    const { width, device } = readPreviewState(canvasElement);
+    expect(device).toBe("desktop");
+    expect(width).toBe("720");
+  },
+};
+
+/** Order page is the widest preset but still boxed (not a full dashboard page). */
+export const OrderPageDesktopWidth: Story = {
+  args: { initialType: "order_page" },
+  play: async ({ canvasElement }) => {
+    const { width, device } = readPreviewState(canvasElement);
+    expect(device).toBe("desktop");
+    expect(width).toBe("880");
+  },
+};
+
+/** Regression guard for the original bug: switching an email from desktop to
+ *  tablet must NOT widen the preview. Email desktop is 600 and the 768 tablet
+ *  preset clamps down to 600, so tablet is never wider than desktop. Pinned to
+ *  the desktop viewport so the `md:`-gated device toggle is visible. */
+export const EmailTabletNotWiderThanDesktop: Story = {
+  args: { initialType: "attendee_email" },
+  parameters: { viewport: { defaultViewport: "desktop" } },
+  play: async ({ canvas, canvasElement }) => {
+    const desktop = readPreviewState(canvasElement);
+    expect(desktop.device).toBe("desktop");
+    expect(desktop.width).toBe("600");
+
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Tablet preview width" }),
+    );
+
+    await waitFor(() => {
+      const tablet = readPreviewState(canvasElement);
+      expect(tablet.device).toBe("tablet");
+      expect(Number(tablet.width)).toBeLessThanOrEqual(Number(desktop.width));
+      expect(tablet.width).toBe("600");
+    });
+  },
+};
+
 // The drag handle's hover-reveal, drag-reorder, drop-position line, and "hidden
 // while a config surface is open" behaviors are verified via live Playwright +
 // manual QA — the Tiptap handle only enters the DOM on real pointer movement,

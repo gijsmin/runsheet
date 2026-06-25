@@ -8,10 +8,9 @@ import {
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { AnimatePresence, motion } from "@runsheet/ui/motion/react";
-import {
-  DEFAULT_TEMPLATE_STYLE,
-  type TemplateStyleConfiguration,
-  type TemplateType,
+import type {
+  TemplateStyleConfiguration,
+  TemplateType,
 } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
 import { SlidersHorizontalIcon } from "lucide-react";
@@ -27,11 +26,12 @@ import { BlockConfigSurface } from "../components/block-config-surface";
 import { BlockDragHandle } from "../components/block-drag-handle";
 import { EditorContextualSurfaces } from "../components/bubble-menu";
 import { ConfigureVisibilityRuleDialog } from "../components/configure-visibility-rule-dialog";
-import {
-  EditorToolbar,
-  type PreviewDevice,
-} from "../components/editor-toolbar";
+import { EditorToolbar } from "../components/editor-toolbar";
 import { PropertiesPanel } from "../components/properties-panel";
+import {
+  getTemplateDevicePreviewWidth,
+  type PreviewDevice,
+} from "../lib/preview-width";
 import {
   getTemplateContentSpacingClass,
   getTemplatePaddingClass,
@@ -86,7 +86,6 @@ const CANVAS_CONTENT_CLASS = cn(
   "[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-[color:var(--tpl-muted)] [&_.is-editor-empty:first-child]:before:[content:attr(data-placeholder)]",
 );
 
-const PREVIEW_WIDTH = { mobile: 390, tablet: 768 } as const;
 /** Desktop properties-panel width, animated between open and collapsed. */
 const DESKTOP_PANEL_WIDTH = 384;
 
@@ -158,10 +157,12 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
 
   if (!editor) return null;
 
-  const previewWidthPx =
-    device === "desktop"
-      ? DEFAULT_TEMPLATE_STYLE.contentWidth
-      : PREVIEW_WIDTH[device];
+  // Preview width is a preset keyed by template type (not the user-editable style),
+  // with tablet/mobile clamped so they never render wider than the type's desktop.
+  const previewWidthPx = getTemplateDevicePreviewWidth(
+    props.templateType,
+    device,
+  );
 
   const propertiesPanel = (
     <PropertiesPanel
@@ -246,6 +247,10 @@ export const TemplateEditor = (props: TemplateEditorProps) => {
               initial={false}
               animate={{ maxWidth: previewWidthPx }}
               transition={{ type: "spring", stiffness: 260, damping: 30 }}
+              // Invisible hooks for tests/inspection only — never rendered as text.
+              data-preview-width={previewWidthPx}
+              data-preview-device={device}
+              data-template-type={props.templateType}
             >
               <div
                 className={cn(
