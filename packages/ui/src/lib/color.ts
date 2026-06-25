@@ -6,9 +6,6 @@
 
 const HEX_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-export const isValidHex = (raw: string): boolean =>
-  HEX_PATTERN.test(raw.trim());
-
 /** Normalize a valid 3/6-digit hex to uppercase `#RRGGBB`; `null` if invalid. */
 export const normalizeHex = (raw: string): string | null => {
   const value = raw.trim();

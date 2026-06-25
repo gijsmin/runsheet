@@ -13,12 +13,12 @@ import {
   useState,
 } from "react";
 import { useTemplatesEditorContext } from "../../core/editor-context";
+import { str } from "../../lib/node-attrs";
 import {
   getImageBleedRadiusStyle,
   getImageBleedWrapperClass,
   type ImageBlockEdges,
 } from "./image-block-style";
-import { str } from "./shared";
 
 const MIN_WIDTH = 40;
 const FALLBACK_WIDTH = 320;

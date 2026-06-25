@@ -1,5 +1,12 @@
 import type { DynamicBlockKind } from "./block-configs";
 import type { TemplateType } from "./enums";
+import {
+  ALL_TYPES,
+  BRIEFING_AND_ATTENDEE_EMAIL,
+  NONE,
+  ORDER_TYPES,
+  PAGE_TYPES,
+} from "./template-type-sets";
 
 /**
  * `static` blocks render directly from stored structure; `container` blocks wrap
@@ -50,20 +57,6 @@ export type BlockDescriptor = {
   capability: BlockCapability;
   requiresContext?: readonly BlockRenderContext[];
 };
-
-const ALL_TYPES: readonly TemplateType[] = [
-  "briefing_page",
-  "order_page",
-  "attendee_email",
-  "order_email",
-];
-const PAGE_TYPES: readonly TemplateType[] = ["briefing_page", "order_page"];
-const ORDER_TYPES: readonly TemplateType[] = ["order_page", "order_email"];
-const NONE: readonly TemplateType[] = [];
-const BRIEFING_AND_ATTENDEE_EMAIL: readonly TemplateType[] = [
-  "briefing_page",
-  "attendee_email",
-];
 
 /**
  * Single source of truth for which blocks each template type allows. Email

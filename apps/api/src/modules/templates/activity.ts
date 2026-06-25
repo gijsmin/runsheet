@@ -96,7 +96,7 @@ export const recordTemplateMediaAdded = (
     summary: args.templateName,
     targetType: "template",
     targetId: args.templateId,
-    metadata: { added: [...args.added] },
+    metadata: { added: args.added },
   });
 
 export const recordTemplateMediaRemoved = (
@@ -112,5 +112,5 @@ export const recordTemplateMediaRemoved = (
     summary: args.templateName,
     targetType: "template",
     targetId: args.templateId,
-    metadata: { removed: [...args.removed] },
+    metadata: { removed: args.removed },
   });

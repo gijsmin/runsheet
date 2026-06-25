@@ -1,4 +1,9 @@
 import type { TemplateType } from "./enums";
+import {
+  ALL_TYPES,
+  BRIEFING_AND_ATTENDEE_EMAIL,
+  ORDER_TYPES,
+} from "./template-type-sets";
 
 /**
  * Whether a variable scope can be resolved by a shipped subsystem (`real`) or
@@ -25,18 +30,6 @@ export type VariableCatalogEntry = {
   allowedTemplateTypes: readonly TemplateType[];
   availability: VariableAvailability;
 };
-
-const BRIEFING_AND_ATTENDEE_EMAIL: readonly TemplateType[] = [
-  "briefing_page",
-  "attendee_email",
-];
-const ORDER_TYPES: readonly TemplateType[] = ["order_page", "order_email"];
-const ALL_TYPES: readonly TemplateType[] = [
-  "briefing_page",
-  "order_page",
-  "attendee_email",
-  "order_email",
-];
 
 /**
  * The single source of truth for which variables each template type allows.

@@ -4,7 +4,7 @@ import {
   type NodeViewProps,
   NodeViewWrapper,
 } from "@tiptap/react";
-import { str } from "./shared";
+import { str } from "../../lib/node-attrs";
 
 const CALLOUT_TONE: Record<string, string> = {
   info: "border-status-blue/40 bg-status-blue-soft",

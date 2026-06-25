@@ -1,27 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent } from "storybook/test";
-import type { TemplateListRow } from "../types";
-import { TEMPLATE_ARCHIVED_FIXTURE_ROW } from "./__fixtures__/template-list-fixtures";
+import {
+  TEMPLATE_ARCHIVED_FIXTURE_ROW,
+  TEMPLATE_CONNECTED_FIXTURE_ROW,
+  TEMPLATE_UNCONNECTED_FIXTURE_ROW,
+} from "./__fixtures__/template-list-fixtures";
 import { TemplateMobileRow } from "./template-mobile-row";
 
-const connectedRow: TemplateListRow = {
-  id: "tpl-1",
-  name: "Attendee confirmation email",
-  description: "Sent when an attendee is approved.",
-  type: "ATTENDEE_EMAIL",
-  status: "ACTIVE",
-  usedBy: { kind: "named", label: "Default attendee flow" },
-  updatedAt: new Date().toISOString(),
-};
-
-const unconnectedRow: TemplateListRow = {
-  ...connectedRow,
-  id: "tpl-3",
-  name: "Crew access briefing",
-  description: "Load-in, parking and gate procedure.",
-  type: "BRIEFING_PAGE",
-  usedBy: { kind: "none" },
-};
+const connectedRow = TEMPLATE_CONNECTED_FIXTURE_ROW;
+const unconnectedRow = TEMPLATE_UNCONNECTED_FIXTURE_ROW;
 
 const meta = {
   title: "Dashboard/Templates/List/TemplateMobileRow",

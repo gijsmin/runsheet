@@ -1,6 +1,5 @@
 export const templates = {
   title: "Templates",
-  subtitle: "Author briefing pages, order pages, and emails for this event.",
   breadcrumb: {
     resources: "Resources",
   },
@@ -285,9 +284,6 @@ export const templates = {
     saving: "Saving…",
     saved: "Saved",
     error: "Couldn't save. Try again.",
-  },
-  errors: {
-    unknown: "Something went wrong. Try again.",
   },
   scopes: {
     event: "Event",

@@ -12,10 +12,8 @@ import type { Editor } from "@tiptap/react";
 import { useMemo } from "react";
 import type { SelectedBlock } from "../core/editor-state";
 import { liveBlockAttrs } from "../lib/editor-actions";
+import { str } from "../lib/node-attrs";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
-
-const str = (value: unknown): string =>
-  typeof value === "string" ? value : "";
 
 /**
  * Dropdown that swaps the selected inline variable for another from the catalog.

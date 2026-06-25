@@ -1,6 +1,6 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
-import { str } from "./shared";
+import { str } from "../../lib/node-attrs";
 
 /** Static button block (generic / email / order variants share this view). */
 export const ButtonBlockView = ({ node, selected }: NodeViewProps) => {

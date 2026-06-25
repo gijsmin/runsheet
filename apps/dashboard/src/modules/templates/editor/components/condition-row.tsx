@@ -30,14 +30,16 @@ const FIELD_SEP = "::";
 /** Each condition source gets a distinct, subtle dot colour; amber while the
  *  row still needs a value. Global tokens — the dialog portals outside the
  *  canvas `--tpl-*` scope, so `--tpl-*` would resolve transparent here. */
-const SOURCE_DOT: Record<string, string> = {
+const SOURCE_DOT_CLASS: Record<string, string> = {
   attendee: "bg-status-green",
   "attendee.customField": "bg-status-blue",
   assignedItems: "bg-status-orange",
   guestlist: "bg-status-purple",
 };
 const dotColor = (source: string, incomplete: boolean): string =>
-  incomplete ? "bg-status-yellow-fg" : (SOURCE_DOT[source] ?? "bg-primary");
+  incomplete
+    ? "bg-status-yellow-fg"
+    : (SOURCE_DOT_CLASS[source] ?? "bg-primary");
 
 const Dot = ({ className }: { className: string }) => (
   <span

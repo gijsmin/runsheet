@@ -1,7 +1,7 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { LinkIcon } from "lucide-react";
-import { str } from "./shared";
+import { str } from "../../lib/node-attrs";
 
 /**
  * Standalone link block: an authoring chip showing the link label (or href) as

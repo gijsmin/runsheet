@@ -4,31 +4,31 @@ import {
   getImageBleedWrapperClass,
 } from "./image-block-style";
 
+// Bleed margins read the live `--tpl-pad` variable so they track the card's
+// padding density (see image-block-style.ts); the top/bottom only bleed on the
+// first/last block, otherwise normal `mt-4`/`mb-4` rhythm applies.
 describe("getImageBleedWrapperClass", () => {
   it("offsets top and bottom padding for an only-child image", () => {
     const cls = getImageBleedWrapperClass({ isFirst: true, isLast: true });
-    expect(cls).toContain("-mx-6");
-    expect(cls).toContain("md:-mx-8");
-    expect(cls).toContain("-mt-6");
-    expect(cls).toContain("md:-mt-8");
-    expect(cls).toContain("-mb-6");
-    expect(cls).toContain("md:-mb-8");
+    expect(cls).toContain("-mx-[var(--tpl-pad)]");
+    expect(cls).toContain("-mt-[var(--tpl-pad)]");
+    expect(cls).toContain("-mb-[var(--tpl-pad)]");
   });
 
   it("keeps inner vertical rhythm for a mid-document image", () => {
     const cls = getImageBleedWrapperClass({ isFirst: false, isLast: false });
-    expect(cls).toContain("-mx-6");
-    expect(cls).toContain("mt-2");
-    expect(cls).toContain("mb-2");
-    expect(cls).not.toMatch(/-mt-6/);
-    expect(cls).not.toMatch(/-mb-6/);
+    expect(cls).toContain("-mx-[var(--tpl-pad)]");
+    expect(cls).toContain("mt-4");
+    expect(cls).toContain("mb-4");
+    expect(cls).not.toContain("-mt-[var(--tpl-pad)]");
+    expect(cls).not.toContain("-mb-[var(--tpl-pad)]");
   });
 
   it("offsets only the top for a first-but-not-last image", () => {
     const cls = getImageBleedWrapperClass({ isFirst: true, isLast: false });
-    expect(cls).toContain("-mt-6");
-    expect(cls).toContain("mb-2");
-    expect(cls).not.toMatch(/-mb-6/);
+    expect(cls).toContain("-mt-[var(--tpl-pad)]");
+    expect(cls).toContain("mb-4");
+    expect(cls).not.toContain("-mb-[var(--tpl-pad)]");
   });
 });
 

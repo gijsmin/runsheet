@@ -2,7 +2,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { FileDownIcon, type LucideIcon, MapPinIcon } from "lucide-react";
 import { useTemplatesEditorContext } from "../../core/editor-context";
-import { str } from "./shared";
+import { str } from "../../lib/node-attrs";
 
 type MediaConfig = {
   icon: LucideIcon;

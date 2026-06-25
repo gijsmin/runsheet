@@ -50,7 +50,7 @@ import { type SaveState, TemplateSaveBar } from "./save-bar";
 
 type GqlTemplateType = TemplateRecord["type"];
 
-const GQL_TO_TYPE: Record<string, TemplateType> = {
+const GQL_TO_TYPE: Record<GqlTemplateType, TemplateType> = {
   BRIEFING_PAGE: "briefing_page",
   ORDER_PAGE: "order_page",
   ATTENDEE_EMAIL: "attendee_email",
@@ -176,7 +176,7 @@ export const TemplateEditorForm = ({
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
 
-  const lowerType = GQL_TO_TYPE[type] ?? "briefing_page";
+  const lowerType = GQL_TO_TYPE[type];
   const referenced = template?.referencedByCount ?? 0;
   const typeLocked = referenced > 0;
   const readOnly = !canManage;

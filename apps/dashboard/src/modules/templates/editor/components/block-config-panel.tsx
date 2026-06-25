@@ -17,15 +17,8 @@ import { GripVerticalIcon } from "lucide-react";
 import { useId } from "react";
 import type { SelectedBlock } from "../core/editor-state";
 import { liveBlockAttrs } from "../lib/editor-actions";
+import { arr, bool, str } from "../lib/node-attrs";
 import { normalizeLinkHref } from "../lib/safe-url";
-
-const str = (value: unknown): string =>
-  typeof value === "string" ? value : "";
-const bool = (value: unknown): boolean => value === true;
-const arr = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === "string")
-    : [];
 
 const titleCase = (value: string): string =>
   value

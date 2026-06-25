@@ -1,5 +1,6 @@
 import type { ConditionValueKind } from "./conditional";
 import type { TemplateType } from "./enums";
+import { BRIEFING_AND_ATTENDEE_EMAIL } from "./template-type-sets";
 
 /**
  * Allow-list for `conditional_content` rules: which `source.field`s an author may
@@ -46,11 +47,6 @@ export type ConditionFieldEntry = {
   allowedTemplateTypes: readonly TemplateType[];
   operators: readonly ConditionOperatorSpec[];
 };
-
-const BRIEFING_AND_ATTENDEE_EMAIL: readonly TemplateType[] = [
-  "briefing_page",
-  "attendee_email",
-];
 
 const equality = (
   ...valueKinds: ConditionValueKind[]

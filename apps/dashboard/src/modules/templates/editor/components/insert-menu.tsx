@@ -1,4 +1,4 @@
-import { useTranslation } from "@runsheet/i18n";
+import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
 import { type BlockKind, CONDITIONAL_RULE_VERSION } from "@runsheet/validation";
@@ -50,7 +50,12 @@ const defaultNodeFor = (kind: BlockKind): JSONContent => {
   }
 };
 
-const SECTION_ORDER: BlockSection[] = ["basic", "media", "smart"];
+/** Insert-menu sections in display order, paired with their heading copy. */
+const BLOCK_SECTIONS: { key: BlockSection; labelKey: TranslationKey }[] = [
+  { key: "basic", labelKey: "templates.editor.insert.basicSection" },
+  { key: "media", labelKey: "templates.editor.insert.mediaSection" },
+  { key: "smart", labelKey: "templates.editor.insert.smartSection" },
+];
 
 export const InsertMenu = ({
   editor,
@@ -67,12 +72,6 @@ export const InsertMenu = ({
   const [search, setSearch] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingKind = useRef<"image" | "file_download">("image");
-
-  const sectionLabel: Record<BlockSection, string> = {
-    basic: t("templates.editor.insert.basicSection"),
-    media: t("templates.editor.insert.mediaSection"),
-    smart: t("templates.editor.insert.smartSection"),
-  };
 
   const filtered = useMemo(
     () =>
@@ -160,13 +159,13 @@ export const InsertMenu = ({
         />
       </div>
       <div className="no-scrollbar overflow-y-auto overscroll-contain p-1">
-        {SECTION_ORDER.map((section) => {
+        {BLOCK_SECTIONS.map(({ key: section, labelKey }) => {
           const items = filtered.filter((block) => block.section === section);
           if (items.length === 0) return null;
           return (
             <div key={section} className="mb-1">
               <p className="px-2 py-1 font-medium text-text-3 text-xxs uppercase tracking-wide">
-                {sectionLabel[section]}
+                {t(labelKey)}
               </p>
               {items.map((block) => {
                 const Icon = block.icon;

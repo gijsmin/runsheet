@@ -42,7 +42,7 @@ import type {
 } from "../../../core/editor-state";
 import { liveBlockAttrs } from "../../../lib/editor-actions";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../../lib/editor-control-styles";
-import { str } from "../../node-views/shared";
+import { str } from "../../../lib/node-attrs";
 
 type ImageControlProps = {
   editor: Editor;

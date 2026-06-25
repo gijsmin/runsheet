@@ -5,6 +5,7 @@ import {
   getTemplateEditorMode,
   getTemplateStatusCounts,
   getTemplateTypeCounts,
+  toTemplateListRow,
 } from "./template-list-state";
 
 const template = (over: Partial<TemplateRecord>): TemplateRecord =>
@@ -105,6 +106,37 @@ describe("template facet counts", () => {
       BRIEFING_PAGE: 2,
       ORDER_PAGE: 1,
     });
+  });
+});
+
+describe("toTemplateListRow", () => {
+  it("maps record fields and derives the used-by descriptor", () => {
+    const row = toTemplateListRow(
+      template({
+        id: "r1",
+        name: "Briefing",
+        description: "Gate info",
+        type: "BRIEFING_PAGE",
+        status: "ACTIVE",
+        referencedByCount: 3,
+        updatedAt: "2026-06-20T00:00:00.000Z",
+      }),
+    );
+    expect(row).toEqual({
+      id: "r1",
+      name: "Briefing",
+      description: "Gate info",
+      type: "BRIEFING_PAGE",
+      status: "ACTIVE",
+      usedBy: { kind: "count", count: 3 },
+      updatedAt: "2026-06-20T00:00:00.000Z",
+    });
+  });
+
+  it("resolves a 'none' used-by when nothing references the template", () => {
+    expect(
+      toTemplateListRow(template({ referencedByCount: 0 })).usedBy,
+    ).toEqual({ kind: "none" });
   });
 });
 

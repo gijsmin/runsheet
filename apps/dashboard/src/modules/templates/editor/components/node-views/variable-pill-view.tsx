@@ -2,7 +2,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { BracesIcon } from "lucide-react";
 import { useTemplatesEditorContext } from "../../core/editor-context";
-import { str } from "./shared";
+import { str } from "../../lib/node-attrs";
 
 /**
  * Inline variable token. A neutral light-grey pill with a subtle border and a
