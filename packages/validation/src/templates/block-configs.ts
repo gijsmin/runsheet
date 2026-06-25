@@ -78,9 +78,20 @@ export const deadlineNoticeConfigSchema = z
   })
   .strict();
 
+// Single-attendee description list (spec 0037). A dedicated kind — semantically
+// distinct from the multi-attendee `attendee_table`. v1 uses a fixed field set
+// (standard attendee fields + guestlist + custom-field values); `showCustomFields`
+// is the only toggle, so the editor inserts it with defaults (no field-picker UI).
+export const attendeeDetailsConfigSchema = z
+  .object({
+    showCustomFields: z.boolean().default(true),
+  })
+  .strict();
+
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [
   "attendee_table",
+  "attendee_details",
   "credential_summary",
   "assigned_items",
   "confirmation_details",
@@ -95,6 +106,7 @@ export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];
 /** Per-kind config schema for the dynamic placeholder blocks. */
 export const DYNAMIC_BLOCK_CONFIG_SCHEMAS = {
   attendee_table: attendeeTableConfigSchema,
+  attendee_details: attendeeDetailsConfigSchema,
   credential_summary: credentialSummaryConfigSchema,
   assigned_items: assignedItemsConfigSchema,
   confirmation_details: confirmationDetailsConfigSchema,

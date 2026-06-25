@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   assignedItemsConfigSchema,
+  attendeeDetailsConfigSchema,
   attendeeTableConfigSchema,
   confirmationDetailsConfigSchema,
   credentialSummaryConfigSchema,
@@ -327,6 +328,10 @@ const attendeeTableSchema = dynamicBlock(
   "attendee_table",
   attendeeTableConfigSchema,
 );
+const attendeeDetailsSchema = dynamicBlock(
+  "attendee_details",
+  attendeeDetailsConfigSchema,
+);
 const credentialSummarySchema = dynamicBlock(
   "credential_summary",
   credentialSummaryConfigSchema,
@@ -377,6 +382,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   mapLinkSchema,
   linkBlockSchema,
   attendeeTableSchema,
+  attendeeDetailsSchema,
   credentialSummarySchema,
   assignedItemsSchema,
   confirmationDetailsSchema,

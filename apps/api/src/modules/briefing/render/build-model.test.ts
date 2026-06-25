@@ -20,7 +20,9 @@ const data = (): BriefingData => ({
   } as unknown as BriefingData["guestlist"],
   event: { name: "Launch Night" } as unknown as BriefingData["event"],
   customFieldValues: new Map(),
+  customFields: [],
   assignedItems: [],
+  eventDates: [],
 });
 
 type FakeFile = {
@@ -177,20 +179,17 @@ describe("buildBriefingModel", () => {
     expect(model.content).toHaveLength(1);
   });
 
-  it("emits a typed placeholder for dynamic blocks with validated config", async () => {
+  it("emits a typed placeholder for still-unresolved dynamic blocks (e.g. attendee_table)", async () => {
+    // attendee_details + assigned_items resolve to their own models (task 05);
+    // other dynamic kinds remain a typed, config-validated placeholder.
     const model = await buildBriefingModel(
-      doc([
-        {
-          type: "assigned_items",
-          attrs: { groupBy: "date", showStatus: true },
-        },
-      ]),
+      doc([{ type: "attendee_table", attrs: { columns: ["name", "email"] } }]),
       makeDeps({}),
     );
     expect(model.content[0]).toMatchObject({
       type: "dynamic_block",
-      kind: "assigned_items",
-      config: { groupBy: "date", showStatus: true },
+      kind: "attendee_table",
+      config: { columns: ["name", "email"] },
     });
   });
 });

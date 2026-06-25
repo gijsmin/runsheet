@@ -49,7 +49,10 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
     await seedSystemData(testApp.getDb());
   });
 
-  const seed = async (opts: { withTemplate: boolean }) => {
+  const seed = async (opts: {
+    withTemplate: boolean;
+    content?: TemplateDocument;
+  }) => {
     const db = testApp.getDb();
     const user = one(
       await db
@@ -90,7 +93,7 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
             eventId: event.id,
             type: "briefing_page",
             name: "Briefing",
-            content: briefingContent,
+            content: opts.content ?? briefingContent,
             status: "active",
           })
           .returning(),
@@ -123,7 +126,13 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
     });
     const accessKey = generateAccessKey();
     await testApp.repos.attendees.setAccessKey({ id: attendee.id, accessKey });
-    return { attendee, accessKey };
+    return {
+      attendee,
+      accessKey,
+      workspaceId: workspace.id,
+      eventId: event.id,
+      guestlistId: guestlist.id,
+    };
   };
 
   it("resolves an Approved attendee to an ok model, touches counters, sets headers", async () => {
@@ -169,5 +178,95 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
     await testApp.repos.attendees.update(attendee.id, { status: "declined" });
     const res = await resolve(testApp.app, { key: accessKey });
     expect(res.json().state).toBe("unavailable");
+  });
+
+  it("includes resolved smart-block models (attendee_details + assigned_items), not placeholders", async () => {
+    const smartContent: TemplateDocument = {
+      type: "doc",
+      version: 1,
+      content: [
+        { type: "attendee_details", attrs: {} },
+        {
+          type: "assigned_items",
+          attrs: { groupBy: "date", showStatus: false },
+        },
+      ],
+    };
+    const seeded = await seed({ withTemplate: true, content: smartContent });
+
+    const field = await testApp.repos.customFields.create({
+      workspaceId: seeded.workspaceId,
+      eventId: seeded.eventId,
+      guestlistId: seeded.guestlistId,
+      label: "Company",
+      key: "company",
+      type: "text",
+      sortOrder: 0,
+    });
+    await testApp.repos.attendeeCustomFieldValues.upsert({
+      workspaceId: seeded.workspaceId,
+      eventId: seeded.eventId,
+      attendeeId: seeded.attendee.id,
+      customFieldId: field.id,
+      value: "Acme",
+    });
+
+    // One date-less item, assigned as two units → aggregates to "2 ×".
+    const item = await testApp.repos.items.create({
+      workspaceId: seeded.workspaceId,
+      eventId: seeded.eventId,
+      name: "Drink token",
+      category: "voucher",
+      appliesToMode: "not_date_specific",
+      description: "Collect at the bar",
+    });
+    await testApp.repos.assignedItems.createMany([
+      {
+        workspaceId: seeded.workspaceId,
+        eventId: seeded.eventId,
+        attendeeId: seeded.attendee.id,
+        itemId: item.id,
+        status: "approved",
+      },
+      {
+        workspaceId: seeded.workspaceId,
+        eventId: seeded.eventId,
+        attendeeId: seeded.attendee.id,
+        itemId: item.id,
+        status: "approved",
+      },
+    ]);
+
+    const res = await resolve(testApp.app, { key: seeded.accessKey });
+    const body = res.json() as {
+      state: string;
+      model: { content: Array<Record<string, unknown>> };
+    };
+    expect(body.state).toBe("ok");
+    const nodes = body.model.content;
+
+    const details = nodes.find((node) => node.type === "attendee_details") as
+      | { rows: Array<{ label: string; value: string }> }
+      | undefined;
+    expect(details?.rows).toContainEqual({ label: "Company", value: "Acme" });
+    expect(details?.rows).toContainEqual({ label: "Guestlist", value: "Crew" });
+
+    const assigned = nodes.find((node) => node.type === "assigned_items") as
+      | {
+          groups: Array<{
+            label: string;
+            items: Array<Record<string, unknown>>;
+          }>;
+        }
+      | undefined;
+    expect(assigned?.groups[0]?.label).toBe("All event days");
+    expect(assigned?.groups[0]?.items).toContainEqual({
+      quantity: 2,
+      name: "Drink token",
+      note: "Collect at the bar",
+    });
+
+    // The smart blocks resolved to models — no raw placeholder leaked.
+    expect(JSON.stringify(body.model)).not.toContain("dynamic_block");
   });
 });

@@ -23,8 +23,10 @@ type BriefingRenderRepos = Pick<
   | "templates"
   | "files"
   | "attendeeCustomFieldValues"
+  | "customFields"
   | "assignedItems"
   | "items"
+  | "eventDates"
 >;
 
 export type RenderBriefingDeps = {

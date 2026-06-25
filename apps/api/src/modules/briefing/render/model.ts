@@ -92,9 +92,37 @@ export type ResolvedLinkBlock = {
   label: string | null;
 };
 
+/** One row of the attendee_details description list (`<dt>`/`<dd>`). */
+export type AttendeeDetailRow = { label: string; value: string };
+
+/** Resolved single-attendee description list (spec 0037, task 05). */
+export type ResolvedAttendeeDetails = {
+  type: "attendee_details";
+  rows: AttendeeDetailRow[];
+};
+
+/** One aggregated assigned-items row (one row per unit, aggregated to a quantity). */
+export type AssignedItemRow = {
+  quantity: number;
+  name: string;
+  note?: string;
+  status?: string;
+};
+
+/** A date/category group of assigned items (date-less group label = "All event days"). */
+export type AssignedItemGroup = { label: string; items: AssignedItemRow[] };
+
+/** Resolved assigned-items list (spec 0037, task 05). */
+export type ResolvedAssignedItems = {
+  type: "assigned_items";
+  groups: AssignedItemGroup[];
+};
+
 /**
- * A dynamic/smart block with its validated config. Phase 2 emits the typed
- * placeholder; task 05 fills in the resolved read-only data per kind.
+ * A dynamic/smart block with its validated config — the typed placeholder for
+ * kinds whose data resolution is not yet implemented (e.g. `attendee_table`,
+ * `credential_summary`). `attendee_details` and `assigned_items` resolve to
+ * their own typed models (above) instead.
  */
 export type ResolvedDynamicBlock = {
   type: "dynamic_block";
@@ -114,6 +142,8 @@ export type ResolvedBlockNode =
   | ResolvedImage
   | ResolvedFileDownload
   | ResolvedLinkBlock
+  | ResolvedAttendeeDetails
+  | ResolvedAssignedItems
   | ResolvedDynamicBlock;
 
 export type BriefingModel = {

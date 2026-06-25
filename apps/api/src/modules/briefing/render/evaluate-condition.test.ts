@@ -19,7 +19,9 @@ const data = (
   guestlist: { id: "gl-1" } as unknown as BriefingData["guestlist"],
   event: {} as unknown as BriefingData["event"],
   customFieldValues: over.customFieldValues ?? new Map(),
+  customFields: [],
   assignedItems: over.assignedItems ?? [],
+  eventDates: [],
 });
 
 const attrs = (
@@ -149,7 +151,14 @@ describe("evaluateConditional", () => {
   it("evaluates assignedItems item / category", () => {
     const d = data({
       assignedItems: [
-        { itemId: "item-1", category: "credential", status: "approved" },
+        {
+          itemId: "item-1",
+          itemName: "Wristband",
+          note: null,
+          category: "credential",
+          status: "approved",
+          eventDateId: null,
+        },
       ],
     });
     expect(

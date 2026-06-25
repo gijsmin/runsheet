@@ -1,5 +1,7 @@
 import type { Repositories } from "@runsheet/database";
 import {
+  assignedItemsConfigSchema,
+  attendeeDetailsConfigSchema,
   type BlockNode,
   DYNAMIC_BLOCK_CONFIG_SCHEMAS,
   type DynamicBlockKind,
@@ -21,6 +23,8 @@ import type {
   ResolvedListItem,
   ResolvedMark,
 } from "./model";
+import { resolveAssignedItemsBlock } from "./resolve-assigned-items";
+import { resolveAttendeeDetailsBlock } from "./resolve-attendee-details";
 import { resolveBriefingVariable } from "./resolve-variables";
 
 export type BuildModelDeps = {
@@ -178,24 +182,38 @@ const resolveBlock = async (
       if (!evaluateConditional(node.attrs, data)) return []; // hidden → omitted
       return resolveBlocks(node.content, deps);
     default: {
-      // Dynamic/smart blocks: emit the typed placeholder with validated config.
-      // Per-kind data resolution lands in task 05.
-      if (isDynamicBlockKind(node.type)) {
-        const schema = DYNAMIC_BLOCK_CONFIG_SCHEMAS[node.type];
-        const parsed = schema.safeParse(
-          (node as { attrs?: unknown }).attrs ?? {},
+      if (!isDynamicBlockKind(node.type)) return [];
+      const attrs = (node as { attrs?: unknown }).attrs ?? {};
+
+      // Smart blocks with resolved data models (task 05); empty → omitted.
+      if (node.type === "attendee_details") {
+        const config = attendeeDetailsConfigSchema.safeParse(attrs);
+        const resolved = resolveAttendeeDetailsBlock(
+          config.success ? config.data : attendeeDetailsConfigSchema.parse({}),
+          data,
         );
-        return [
-          {
-            type: "dynamic_block",
-            kind: node.type,
-            config: parsed.success
-              ? (parsed.data as Record<string, unknown>)
-              : {},
-          },
-        ];
+        return resolved ? [resolved] : [];
       }
-      return [];
+      if (node.type === "assigned_items") {
+        const config = assignedItemsConfigSchema.safeParse(attrs);
+        const resolved = resolveAssignedItemsBlock(
+          config.success ? config.data : assignedItemsConfigSchema.parse({}),
+          data,
+        );
+        return resolved ? [resolved] : [];
+      }
+
+      // Other dynamic kinds: typed, config-validated placeholder (later tasks).
+      const parsed = DYNAMIC_BLOCK_CONFIG_SCHEMAS[node.type].safeParse(attrs);
+      return [
+        {
+          type: "dynamic_block",
+          kind: node.type,
+          config: parsed.success
+            ? (parsed.data as Record<string, unknown>)
+            : {},
+        },
+      ];
     }
   }
 };

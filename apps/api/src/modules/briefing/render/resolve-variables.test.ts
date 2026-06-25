@@ -21,7 +21,9 @@ const data = (
   } as unknown as BriefingData["guestlist"],
   event: { name: "Launch Night" } as unknown as BriefingData["event"],
   customFieldValues: over.customFieldValues ?? new Map(),
+  customFields: [],
   assignedItems: over.assignedItems ?? [],
+  eventDates: [],
 });
 
 describe("resolveBriefingVariable", () => {
@@ -66,8 +68,22 @@ describe("resolveBriefingVariable", () => {
   it("resolves assignedItems.count", () => {
     const d = data({
       assignedItems: [
-        { itemId: "i1", category: "credential", status: "approved" },
-        { itemId: "i2", category: null, status: "approved" },
+        {
+          itemId: "i1",
+          itemName: "Token",
+          note: null,
+          category: "credential",
+          status: "approved",
+          eventDateId: null,
+        },
+        {
+          itemId: "i2",
+          itemName: "Pass",
+          note: null,
+          category: null,
+          status: "approved",
+          eventDateId: null,
+        },
       ],
     });
     expect(
