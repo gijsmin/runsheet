@@ -11,6 +11,7 @@ import Fastify, {
 } from "fastify";
 import { registerGraphqlRoute } from "@/core/graphql/route";
 import { registerHttpRoutes } from "@/core/http/routes";
+import { BRIEFING_RESOLVE_PATH } from "@/modules/briefing/constants";
 import type { AppContext } from "./app-context";
 import { env } from "./config";
 import {
@@ -44,14 +45,30 @@ export const buildApp = async (
   });
 
   await app.register(helmet, { contentSecurityPolicy: false });
+
+  // CORS
   await app.register(cors, {
-    origin: env.dashboardOrigins,
-    credentials: true,
+    delegator: (req, cb) => {
+      if (req.url.startsWith(BRIEFING_RESOLVE_PATH)) {
+        cb(null, {
+          origin: env.externalOrigins,
+          credentials: false,
+          methods: ["POST", "OPTIONS"],
+          allowedHeaders: ["content-type"],
+        });
+        return;
+      }
+      cb(null, { origin: env.dashboardOrigins, credentials: true });
+    },
   });
+
+  // Cookies
   await app.register(cookie, {
     secret: env.TOKEN_SECRET,
     hook: "onRequest",
   });
+
+  // Rate limiting
   await app.register(rateLimit, { global: false });
 
   app.addHook("onRequest", async (request, reply) => {

@@ -1,7 +1,6 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { AppContext } from "@/app/app-context";
 import {
-  BRIEFING_ALLOWED_ORIGINS,
   BRIEFING_ATTENDEE_RATE_LIMIT_PER_MINUTE,
   BRIEFING_INVALID_KEY_ATTEMPTS_PER_IP_PER_HOUR,
   BRIEFING_IP_RATE_LIMIT_PER_MINUTE,
@@ -19,17 +18,12 @@ const readBodyKey = (body: unknown): string | null => {
   return typeof key === "string" ? key : null;
 };
 
-const applySecurityHeaders = (
-  request: FastifyRequest,
-  reply: FastifyReply,
-): void => {
+const applySecurityHeaders = (reply: FastifyReply): void => {
+  // CORS (Access-Control-*, Vary: Origin) is applied by the per-path
+  // @fastify/cors delegate in build-app; these are the briefing-specific
+  // response headers that must accompany every personalized response.
   reply.header("Cache-Control", "no-store");
   reply.header("Referrer-Policy", "no-referrer");
-  reply.header("Vary", "Origin");
-  const origin = request.headers.origin;
-  if (origin !== undefined && BRIEFING_ALLOWED_ORIGINS.includes(origin)) {
-    reply.header("Access-Control-Allow-Origin", origin);
-  }
 };
 
 /**
@@ -63,15 +57,9 @@ export const registerBriefingResolveRoute: FastifyPluginAsync<
   const sendUnavailable = (reply: FastifyReply): FastifyReply =>
     reply.send({ state: "unavailable" });
 
-  app.options(BRIEFING_RESOLVE_PATH, async (request, reply) => {
-    applySecurityHeaders(request, reply);
-    reply.header("Access-Control-Allow-Methods", "POST, OPTIONS");
-    reply.header("Access-Control-Allow-Headers", "content-type");
-    return reply.code(204).send();
-  });
-
+  // OPTIONS preflight is handled by the per-path @fastify/cors delegate.
   app.post(BRIEFING_RESOLVE_PATH, async (request, reply) => {
-    applySecurityHeaders(request, reply);
+    applySecurityHeaders(reply);
 
     const ip = await ipRateLimit(request);
     if (!ip.isAllowed && ip.isExceeded) {

@@ -1,13 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1782419214260,
-      "tag": "0000_kind_stryfe",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }

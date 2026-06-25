@@ -16,12 +16,6 @@ export const BRIEFING_ATTENDEE_RATE_LIMIT_PER_MINUTE = 30;
 /** Per-IP per-hour cap on invalid/unknown-key attempts — the enumeration brake. */
 export const BRIEFING_INVALID_KEY_ATTEMPTS_PER_IP_PER_HOUR = 60;
 
-/**
- * Browser origins allowed to call the resolve endpoint (the future `apps/external`
- * app). Kept separate from dashboard CORS — never broadened. The dev/staging
- * origins are wired when `apps/external` lands (task 06); for now the production
- * external host is the single allowlisted origin.
- */
-export const BRIEFING_ALLOWED_ORIGINS: readonly string[] = [
-  "https://external.runsheet.events",
-];
+// CORS for this endpoint is configured per-path in `build-app` from the
+// `EXTERNAL_ORIGIN` env var (the `apps/external` origin) — never from the
+// dashboard origin. See `app/config/external.ts`.
