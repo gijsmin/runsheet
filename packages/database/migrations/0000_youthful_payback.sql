@@ -8,7 +8,7 @@ CREATE TYPE "public"."custom_field_type" AS ENUM('text', 'long_text', 'email', '
 CREATE TYPE "public"."email_outbox_status" AS ENUM('queued', 'processing', 'sent', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."email_provider" AS ENUM('resend', 'capture');--> statement-breakpoint
 CREATE TYPE "public"."event_status" AS ENUM('draft', 'active', 'archived');--> statement-breakpoint
-CREATE TYPE "public"."file_kind" AS ENUM('workspace_logo', 'event_image', 'user_avatar');--> statement-breakpoint
+CREATE TYPE "public"."file_kind" AS ENUM('workspace_logo', 'event_image', 'user_avatar', 'template_media');--> statement-breakpoint
 CREATE TYPE "public"."file_status" AS ENUM('pending', 'uploaded', 'failed');--> statement-breakpoint
 CREATE TYPE "public"."guestlist_status" AS ENUM('active', 'archived');--> statement-breakpoint
 CREATE TYPE "public"."issue_source" AS ENUM('check_in', 'internal', 'portal_download', 'briefing_page_download');--> statement-breakpoint
@@ -21,6 +21,8 @@ CREATE TYPE "public"."partner_contact_status" AS ENUM('active', 'archived');--> 
 CREATE TYPE "public"."partner_status" AS ENUM('active', 'archived');--> statement-breakpoint
 CREATE TYPE "public"."partner_type" AS ENUM('artist', 'agency', 'crew_company', 'supplier', 'sponsor', 'press', 'security', 'hospitality', 'volunteer_organization', 'other');--> statement-breakpoint
 CREATE TYPE "public"."role_scope" AS ENUM('workspace', 'event');--> statement-breakpoint
+CREATE TYPE "public"."template_status" AS ENUM('active', 'archived');--> statement-breakpoint
+CREATE TYPE "public"."template_type" AS ENUM('briefing_page', 'order_page', 'attendee_email', 'order_email');--> statement-breakpoint
 CREATE TYPE "public"."user_language" AS ENUM('en');--> statement-breakpoint
 CREATE TYPE "public"."workspace_membership_status" AS ENUM('active', 'removed');--> statement-breakpoint
 CREATE TYPE "public"."workspace_start_of_week" AS ENUM('sunday', 'monday');--> statement-breakpoint
@@ -101,6 +103,9 @@ CREATE TABLE "attendees" (
 	"name" text NOT NULL,
 	"email" text,
 	"status" "attendee_status" DEFAULT 'approved' NOT NULL,
+	"access_key" varchar(24),
+	"accessed_at" timestamp with time zone,
+	"access_count" integer DEFAULT 0 NOT NULL,
 	"created_by" uuid,
 	"updated_by" uuid,
 	"deleted_at" timestamp with time zone,
@@ -347,6 +352,11 @@ CREATE TABLE "files" (
         AND "files"."user_id" IS NOT NULL
         AND "files"."workspace_id" IS NULL
         AND "files"."event_id" IS NULL
+      ) OR (
+        "files"."kind"::text = 'template_media'
+        AND "files"."workspace_id" IS NOT NULL
+        AND "files"."event_id" IS NOT NULL
+        AND "files"."user_id" IS NULL
       )),
 	CONSTRAINT "files_uploaded_metadata_check" CHECK ("files"."status" <> 'uploaded' OR (
         "files"."mime_type" IS NOT NULL
@@ -544,6 +554,24 @@ CREATE TABLE "stripe_events" (
 	CONSTRAINT "stripe_events_status_check" CHECK (processing_status IN ('pending', 'processed', 'failed'))
 );
 --> statement-breakpoint
+CREATE TABLE "templates" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"workspace_id" uuid NOT NULL,
+	"event_id" uuid NOT NULL,
+	"type" "template_type" NOT NULL,
+	"name" text NOT NULL,
+	"description" text,
+	"content" jsonb NOT NULL,
+	"style_configuration" jsonb,
+	"status" "template_status" DEFAULT 'active' NOT NULL,
+	"created_by" uuid,
+	"updated_by" uuid,
+	"archived_at" timestamp with time zone,
+	"deleted_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "users" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"email" text NOT NULL,
@@ -696,6 +724,7 @@ ALTER TABLE "files" ADD CONSTRAINT "files_user_id_users_id_fk" FOREIGN KEY ("use
 ALTER TABLE "files" ADD CONSTRAINT "files_uploaded_by_users_id_fk" FOREIGN KEY ("uploaded_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "guestlists" ADD CONSTRAINT "guestlists_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "guestlists" ADD CONSTRAINT "guestlists_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "guestlists" ADD CONSTRAINT "guestlists_briefing_template_id_templates_id_fk" FOREIGN KEY ("briefing_template_id") REFERENCES "public"."templates"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "guestlists" ADD CONSTRAINT "guestlists_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "guestlists" ADD CONSTRAINT "guestlists_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "item_date_limits" ADD CONSTRAINT "item_date_limits_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -726,6 +755,10 @@ ALTER TABLE "related_attendees" ADD CONSTRAINT "related_attendees_attendee_id_at
 ALTER TABLE "related_attendees" ADD CONSTRAINT "related_attendees_related_attendee_id_attendees_id_fk" FOREIGN KEY ("related_attendee_id") REFERENCES "public"."attendees"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "related_attendees" ADD CONSTRAINT "related_attendees_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "roles" ADD CONSTRAINT "roles_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "templates" ADD CONSTRAINT "templates_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "templates" ADD CONSTRAINT "templates_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "templates" ADD CONSTRAINT "templates_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "templates" ADD CONSTRAINT "templates_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "users" ADD CONSTRAINT "users_avatar_file_id_files_id_fk" FOREIGN KEY ("avatar_file_id") REFERENCES "public"."files"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_billing" ADD CONSTRAINT "workspace_billing_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_invitations" ADD CONSTRAINT "workspace_invitations_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -751,13 +784,15 @@ CREATE INDEX "attendee_remarks_attendee_deleted_idx" ON "attendee_remarks" USING
 CREATE UNIQUE INDEX "attendees_event_display_number_unique" ON "attendees" USING btree ("event_id","display_number");--> statement-breakpoint
 CREATE INDEX "attendees_event_listing_idx" ON "attendees" USING btree ("event_id","deleted_at","status","display_number","id");--> statement-breakpoint
 CREATE INDEX "attendees_event_guestlist_listing_idx" ON "attendees" USING btree ("event_id","guestlist_id","deleted_at","status","display_number","id");--> statement-breakpoint
+CREATE UNIQUE INDEX "attendees_access_key_unique" ON "attendees" USING btree ("access_key") WHERE "attendees"."access_key" IS NOT NULL AND "attendees"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_identities_provider_account_unique" ON "auth_identities" USING btree ("provider","provider_account_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_identities_user_provider_unique" ON "auth_identities" USING btree ("user_id","provider");--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_sessions_refresh_token_hash_unique" ON "auth_sessions" USING btree ("refresh_token_hash");--> statement-breakpoint
 CREATE INDEX "auth_sessions_user_id_idx" ON "auth_sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "billing_action_outbox_drain_idx" ON "billing_action_outbox" USING btree ("next_retry_at") WHERE "billing_action_outbox"."status" IN ('pending', 'failed');--> statement-breakpoint
 CREATE INDEX "billing_action_outbox_processing_idx" ON "billing_action_outbox" USING btree ("locked_at") WHERE "billing_action_outbox"."status" = 'processing';--> statement-breakpoint
-CREATE UNIQUE INDEX "check_ins_active_attendee_unique" ON "check_ins" USING btree ("attendee_id") WHERE "check_ins"."undone_at" IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "check_ins_active_attendee_date_unique" ON "check_ins" USING btree ("attendee_id","event_date_id") WHERE "check_ins"."undone_at" IS NULL AND "check_ins"."event_date_id" IS NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "check_ins_active_attendee_nodate_unique" ON "check_ins" USING btree ("attendee_id") WHERE "check_ins"."undone_at" IS NULL AND "check_ins"."event_date_id" IS NULL;--> statement-breakpoint
 CREATE INDEX "check_ins_workspace_event_date_idx" ON "check_ins" USING btree ("workspace_id","event_id","event_date_id");--> statement-breakpoint
 CREATE INDEX "check_ins_attendee_idx" ON "check_ins" USING btree ("attendee_id");--> statement-breakpoint
 CREATE INDEX "check_ins_event_checked_in_idx" ON "check_ins" USING btree ("event_id","checked_in_at");--> statement-breakpoint
@@ -827,6 +862,8 @@ CREATE INDEX "roles_workspace_scope_idx" ON "roles" USING btree ("workspace_id",
 CREATE INDEX "roles_scope_is_system_idx" ON "roles" USING btree ("scope","is_system");--> statement-breakpoint
 CREATE UNIQUE INDEX "stripe_events_event_id_unique" ON "stripe_events" USING btree ("stripe_event_id");--> statement-breakpoint
 CREATE INDEX "stripe_events_status_received_idx" ON "stripe_events" USING btree ("processing_status","received_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "templates_event_type_name_ci_unique" ON "templates" USING btree ("event_id","type",lower("name"));--> statement-breakpoint
+CREATE INDEX "templates_event_type_status_deleted_idx" ON "templates" USING btree ("event_id","type","status","deleted_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree ("email");--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_billing_stripe_customer_unique" ON "workspace_billing" USING btree ("stripe_customer_id") WHERE "workspace_billing"."stripe_customer_id" IS NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_billing_stripe_subscription_unique" ON "workspace_billing" USING btree ("stripe_subscription_id") WHERE "workspace_billing"."stripe_subscription_id" IS NOT NULL;--> statement-breakpoint

@@ -1,6 +1,6 @@
 {
-  "id": "db4a71f0-848d-4122-9795-d6f6dd4497d1",
-  "prevId": "27cd74af-77c4-46c1-abc2-a6e8b8e7872d",
+  "id": "8b42fce3-9546-4c11-90e1-b4ee33ac6d5f",
+  "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -884,6 +884,25 @@
           "notNull": true,
           "default": "'approved'"
         },
+        "access_key": {
+          "name": "access_key",
+          "type": "varchar(24)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accessed_at": {
+          "name": "accessed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_count": {
+          "name": "access_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -1019,6 +1038,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "attendees_access_key_unique": {
+          "name": "attendees_access_key_unique",
+          "columns": [
+            {
+              "expression": "access_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"attendees\".\"access_key\" IS NOT NULL AND \"attendees\".\"deleted_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}

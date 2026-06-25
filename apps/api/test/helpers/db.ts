@@ -62,7 +62,6 @@ export const truncateAll = async (db: Db): Promise<void> => {
       workspace_billing,
       stripe_events,
       billing_action_outbox,
-      domain_events,
       roles,
       workspaces,
       auth_sessions,
