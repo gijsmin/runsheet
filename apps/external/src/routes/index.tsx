@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NoticeScreen } from "@/components/notice-screen";
+import { ExternalStatePage } from "@/components/external-state-page";
 
 /**
  * Bare index. The external app is reached through personal links (e.g.
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
 
 function ExternalIndex() {
   return (
-    <NoticeScreen
+    <ExternalStatePage
       title="Open your personal link"
       body="Use the link you were sent to view your briefing."
     />

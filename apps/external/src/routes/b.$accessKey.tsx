@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BriefingLanding } from "@/modules/briefing/briefing-landing";
+import { BriefingPage } from "@/pages/briefing-page";
 
 /**
  * Personal briefing link. The `accessKey` path param is read once, then scrubbed
@@ -12,5 +12,5 @@ export const Route = createFileRoute("/b/$accessKey")({
 
 function BriefingRoute() {
   const { accessKey } = Route.useParams();
-  return <BriefingLanding accessKey={accessKey} />;
+  return <BriefingPage accessKey={accessKey} />;
 }
