@@ -62,7 +62,7 @@ describe("resolveAssignedItemsBlock", () => {
     ]);
   });
 
-  it("groups by date with 'All event days' for date-less items, in date order", () => {
+  it("groups by date with 'Event' for date-less items, in date order", () => {
     const block = resolveAssignedItemsBlock(
       cfg({ groupBy: "date" }),
       data({
@@ -78,7 +78,7 @@ describe("resolveAssignedItemsBlock", () => {
     );
     expect(block?.groups.map((group) => group.label)).toEqual([
       "Saturday 16 May",
-      "All event days",
+      "Event",
     ]);
     expect(block?.groups[0]?.items).toEqual([
       { quantity: 1, name: "Wristband" },

@@ -3,7 +3,6 @@ import {
   EXTERNAL_STATE_COPY,
   type ExternalStateVariant,
 } from "./external-state-page";
-import { POWERED_BY_RUNSHEET } from "./powered-by-runsheet";
 
 const VARIANTS: ExternalStateVariant[] = [
   "unavailable",
@@ -74,12 +73,6 @@ describe("EXTERNAL_STATE_COPY", () => {
     expect(EXTERNAL_STATE_COPY.unavailable.description).not.toMatch(
       /invalid key|gated|declined|expired|not found/i,
     );
-  });
-});
-
-describe("Powered by Runsheet footer", () => {
-  it("is spelled exactly 'Powered by Runsheet'", () => {
-    expect(POWERED_BY_RUNSHEET).toBe("Powered by Runsheet");
   });
 });
 

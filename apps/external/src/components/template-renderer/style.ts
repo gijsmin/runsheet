@@ -27,18 +27,20 @@ export const templateRootStyle = (style: TemplateRenderStyle): CSSProperties =>
     "--tpl-text": style.textColor,
     "--tpl-muted": style.mutedTextColor,
     "--tpl-border": style.borderColor,
+    "--tpl-radius": `${style.cardRadius}px`,
   }) as CSSProperties;
 
 /**
  * Inline style for the centered content box. Uses the configured (theme-
  * independent) `contentBackground` — defaults to white — so the card never
- * follows a dark theme. Width/radius/border come from the style config.
+ * follows a dark theme. Width/border color come from the style config; the
+ * corner radius is applied responsively via the `--tpl-radius` custom property
+ * (set in {@link templateRootStyle}) so the card can go full-bleed on mobile.
  */
 export const templateContentStyle = (
   style: TemplateRenderStyle,
 ): CSSProperties => ({
   background: style.contentBackground,
   maxWidth: `${templateContentWidth(style)}px`,
-  borderRadius: `${style.cardRadius}px`,
   borderColor: style.borderColor,
 });

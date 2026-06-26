@@ -53,7 +53,7 @@ dashboard/profile styling, no raw HTML, and no invented CTAs.
    accent color from `style_configuration`.
 4. **Smart blocks (visual implementation of task 05's models):** Attendee details (description list:
    desktop label+value same row, mobile stacked, subtle `borderColor` separators, normal text color
-   only) and Assigned items (date-grouped, "All event days" bucket, fixed-width quantity alignment,
+   only) and Assigned items (date-grouped, "Event" bucket, fixed-width quantity alignment,
    group separators only, notes below name in smaller normal text). Empty blocks render nothing.
 5. **Accessibility:** semantic heading levels; description-list semantics (`<dl>`/`<dt>`/`<dd>`); real
    `<a>` links and `<button>`/link buttons; file downloads as real links with discernible names;

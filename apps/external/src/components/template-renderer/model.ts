@@ -115,7 +115,7 @@ export type AssignedItemRow = {
   status?: string;
 };
 
-/** A date/category group of assigned items ("All event days" = date-less). */
+/** A date/category group of assigned items ("Event" = date-less). */
 export type AssignedItemGroup = { label: string; items: AssignedItemRow[] };
 
 export type ResolvedAssignedItems = {

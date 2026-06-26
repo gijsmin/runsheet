@@ -10,15 +10,19 @@ export const AttendeeDetails = ({
 }) => {
   if (node.rows.length === 0) return null;
   return (
-    <dl className="text-[15px]" style={{ color: "var(--tpl-text)" }}>
+    <dl style={{ color: "var(--tpl-text)" }}>
       {node.rows.map((row, index) => (
         <div
           key={index}
-          className="flex flex-col gap-0.5 border-b py-2.5 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+          className="flex flex-col gap-0.5 border-t py-2 first:border-t-0 sm:grid sm:grid-cols-[168px_1fr] sm:items-baseline sm:gap-[18px]"
           style={borderStyle}
         >
-          <dt className="font-normal">{row.label}</dt>
-          <dd className="font-medium sm:text-right">{row.value}</dd>
+          <dt className="text-[13px] font-normal sm:text-[14px]">
+            {row.label}
+          </dt>
+          <dd className="text-[15px] font-medium leading-[1.45]">
+            {row.value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -28,24 +32,30 @@ export const AttendeeDetails = ({
 export const AssignedItems = ({ node }: { node: ResolvedAssignedItems }) => {
   if (node.groups.length === 0) return null;
   return (
-    <div className="text-[15px]" style={{ color: "var(--tpl-text)" }}>
+    <div className="mt-3.5 space-y-5" style={{ color: "var(--tpl-text)" }}>
       {node.groups.map((group, groupIndex) => (
-        <div
-          key={groupIndex}
-          className="mt-5 border-t pt-5 first:mt-0 first:border-t-0 first:pt-0"
-          style={borderStyle}
-        >
-          <h4 className="mb-2 font-semibold">{group.label}</h4>
-          <ul className="space-y-1.5">
+        <div key={groupIndex}>
+          <h4
+            className="border-b pb-2 text-[13px] font-semibold"
+            style={borderStyle}
+          >
+            {group.label}
+          </h4>
+          <ul className="mt-2.5 space-y-1.5">
             {group.items.map((item, itemIndex) => (
-              <li key={itemIndex} className="flex gap-3">
-                <span className="w-9 shrink-0 font-medium tabular-nums">
+              <li key={itemIndex} className="flex items-baseline gap-1.5">
+                <span className="shrink-0 text-[15px] tabular-nums">
                   {item.quantity} &times;
                 </span>
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium">{item.name}</div>
+                <div className="min-w-0 flex-1 text-[15px]">
+                  <div>{item.name}</div>
                   {item.note ? (
-                    <div className="text-sm leading-6">{item.note}</div>
+                    <div
+                      className="mt-px text-[14px] leading-[1.55]"
+                      style={{ color: "var(--tpl-muted)" }}
+                    >
+                      {item.note}
+                    </div>
                   ) : null}
                   {item.status ? (
                     <div className="mt-0.5 text-xs font-medium uppercase tracking-wide">

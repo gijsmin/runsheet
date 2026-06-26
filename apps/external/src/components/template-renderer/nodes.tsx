@@ -32,7 +32,9 @@ import { AssignedItems, AttendeeDetails } from "./smart-blocks";
 
 const Heading = ({ node }: { node: ResolvedHeading }) => {
   const className =
-    node.level === 2 ? "text-xl font-semibold" : "text-lg font-semibold";
+    node.level === 2
+      ? "text-[clamp(28px,3.6vw,34px)] font-semibold leading-[1.14] tracking-[-0.028em] max-sm:text-[26px]"
+      : "mt-3.5 text-[19px] font-semibold leading-[1.3] tracking-[-0.018em] sm:mt-[18px]";
   return node.level === 2 ? (
     <h2 className={className} style={{ color: "var(--tpl-text)" }}>
       <InlineContent content={node.content} inHeading />
@@ -45,7 +47,10 @@ const Heading = ({ node }: { node: ResolvedHeading }) => {
 };
 
 const Paragraph = ({ node }: { node: ResolvedParagraph }) => (
-  <p className="text-[15px] leading-7" style={{ color: "var(--tpl-text)" }}>
+  <p
+    className="text-[15.5px] leading-[1.68]"
+    style={{ color: "var(--tpl-text)" }}
+  >
     <InlineContent content={node.content} />
   </p>
 );
@@ -85,21 +90,21 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
   const Icon = CALLOUT_ICON[node.tone] ?? InfoIcon;
   return (
     <div
-      className="flex gap-3 rounded-lg border p-4"
+      className="flex gap-3 rounded-[10px] border px-[17px] py-[15px]"
       style={{
         backgroundColor: palette.background,
         borderColor: palette.border,
       }}
     >
       <Icon
-        className="mt-0.5 size-5 shrink-0"
+        className="mt-px size-5 shrink-0"
         style={{ color: "var(--tpl-text)" }}
       />
-      <div
-        className="min-w-0 flex-1 space-y-2"
-        style={{ color: "var(--tpl-text)" }}
-      >
-        <Blocks content={node.content} />
+      <div className="min-w-0 flex-1" style={{ color: "var(--tpl-text)" }}>
+        <Blocks
+          content={node.content}
+          className="flex flex-col gap-[3px] [&_p]:text-[14px] [&_p]:leading-[1.55]"
+        />
       </div>
     </div>
   );
@@ -107,7 +112,7 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
 
 const Button = ({ node }: { node: ResolvedButton }) => {
   const base =
-    "inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors";
+    "inline-flex h-11 w-full items-center justify-center gap-2 rounded-[9px] px-[18px] text-sm font-medium transition-colors sm:w-fit";
   if (node.style === "link") {
     const linkClass = "underline underline-offset-2";
     return node.href ? (
@@ -171,7 +176,7 @@ const ImageBlock = ({
     // page it also escapes the top padding and clips to the card's rounded top
     // (the content box sets `overflow-hidden`).
     return (
-      <div className={cn("-mx-6 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8")}>
+      <div className={cn("-mx-6 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8 mb-4")}>
         <img src={node.url} alt={alt} className="block w-full" />
       </div>
     );
@@ -198,37 +203,43 @@ const FileDownload = ({ node }: { node: ResolvedFileDownload }) => (
     download
     target="_blank"
     rel="noreferrer noopener"
-    className="flex items-center gap-3 rounded-lg border p-3 text-[15px]"
+    className="flex items-center gap-[13px] rounded-[10px] border px-[15px] py-[13px] hover:bg-[color-mix(in_srgb,var(--tpl-accent)_3%,#fff)] transition-colors"
     style={{ ...borderStyle, color: "var(--tpl-text)" }}
   >
-    <FileTextIcon
-      className="size-5 shrink-0"
-      style={{ color: "var(--tpl-accent)" }}
-    />
-    <span className="min-w-0 flex-1 truncate font-medium">
+    <span
+      className="flex size-10 shrink-0 items-center justify-center rounded-[10px]"
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--tpl-accent) 9%, #fff)",
+      }}
+    >
+      <FileTextIcon className="size-5" style={{ color: "var(--tpl-accent)" }} />
+    </span>
+    <span className="min-w-0 flex-1 truncate text-[14px] font-medium">
       {node.label ?? "Download"}
     </span>
     <DownloadIcon
       className="size-4 shrink-0"
-      style={{ color: "var(--tpl-text)" }}
+      style={{ color: "var(--tpl-muted)" }}
     />
   </a>
 );
 
 const LinkRow = ({ node }: { node: ResolvedLinkBlock }) => {
-  const Icon = node.type === "map_link" ? MapPinIcon : ExternalLinkIcon;
-  const label =
-    node.label ?? (node.type === "map_link" ? "View map" : node.href);
+  const isMap = node.type === "map_link";
+  const Icon = isMap ? MapPinIcon : ExternalLinkIcon;
+  const label = node.label ?? (isMap ? "View map" : node.href);
+  const icon = <Icon className="size-[15px] shrink-0 opacity-85" />;
   return (
     <a
       href={node.href}
       target="_blank"
       rel="noreferrer noopener"
-      className="inline-flex items-center gap-1.5 text-[15px] underline underline-offset-2"
+      className="inline-flex w-fit items-center gap-[7px] text-[15px] font-medium"
       style={{ color: "var(--tpl-accent)" }}
     >
-      <Icon className="size-4 shrink-0" />
+      {isMap ? icon : null}
       <span className="min-w-0 truncate">{label}</span>
+      {isMap ? null : icon}
     </a>
   );
 };
@@ -280,12 +291,20 @@ const BlockNode = ({
 
 /**
  * Renders a list of resolved blocks. Unsupported kinds are filtered out
- * defensively (never raw HTML). Vertical rhythm comes from the wrapper.
+ * defensively (never raw HTML). Vertical rhythm comes from the wrapper: the
+ * document flow uses the design's block gap, while nested contexts (e.g. a
+ * callout body) pass a tighter `className`.
  */
-export const Blocks = ({ content }: { content: ResolvedBlockNode[] }) => {
+export const Blocks = ({
+  content,
+  className = "flex flex-col gap-5 sm:gap-[22px]",
+}: {
+  content: ResolvedBlockNode[];
+  className?: string;
+}) => {
   const nodes = content.filter(isSupportedNode);
   return (
-    <div className="space-y-5">
+    <div className={className}>
       {nodes.map((node, index) => (
         // Index key is safe: resolved content is immutable per render (no reorder).
         <BlockNode key={index} node={node} isFirst={index === 0} />

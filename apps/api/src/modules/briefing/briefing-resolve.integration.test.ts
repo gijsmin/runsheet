@@ -269,7 +269,7 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
           }>;
         }
       | undefined;
-    expect(assigned?.groups[0]?.label).toBe("All event days");
+    expect(assigned?.groups[0]?.label).toBe("Event");
     expect(assigned?.groups[0]?.items).toContainEqual({
       quantity: 2,
       name: "Drink token",

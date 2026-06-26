@@ -22,7 +22,7 @@ acceptance criterion plus the design-specific criteria are met.
 1. **Unit (`*.test.ts`, pure):** key format/liveness; variable allow/deny + missing→empty;
    conditional `ALL`/`ANY` + hidden-branch omission + stale-id→false; media kind/event/uploaded gating;
    resolved-model shape (no unresolved refs, no storage keys, **no order/partner data**); fallback
-   classification; seam returns; smart-block models (grouping, "All event days", quantity aggregation,
+   classification; seam returns; smart-block models (grouping, "Event", quantity aggregation,
    empty→omit, missing→omit, notes); debounce window; redaction builder.
 2. **Integration (`*.integration.test.ts`, `TEST_DATABASE_URL`):** end-to-end render for an Approved
    attendee; **every** failure condition → byte-identical generic `unavailable`; **isolation** (a key
@@ -99,7 +99,7 @@ acceptance criterion plus the design-specific criteria are met.
 - [ ] Attendee details = description list (desktop label+value same row / mobile stacked), subtle
       `borderColor` separators, **normal text color only**, missing omitted, long values wrap; **empty
       → block omitted**.
-- [ ] Assigned items = date-grouped with **"All event days"** bucket, fixed-width quantity alignment,
+- [ ] Assigned items = date-grouped with **"Event"** bucket, fixed-width quantity alignment,
       group separators only, notes below name; **empty → block omitted**.
 - [ ] Supported blocks (text/heading/callout/button/divider/link/email button/image/file-download)
       render per the design; callout info+warning tones; no dashboard/profile styling.

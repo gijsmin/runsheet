@@ -5,7 +5,7 @@ import type {
   ResolvedAssignedItems,
 } from "./model";
 
-const ALL_DAYS_LABEL = "All event days";
+const ALL_DAYS_LABEL = "Event";
 const DATE_LESS_KEY = "__all__";
 const UNCATEGORIZED_KEY = "__uncat__";
 const NO_GROUP_KEY = "__none__";
@@ -82,7 +82,7 @@ export const resolveAssignedItemsBlock = (
   };
 
   if (config.groupBy === "date") {
-    // Dated groups in event-date order, then the date-less "All event days".
+    // Dated groups in event-date order, then the date-less "Event".
     for (const date of data.eventDates) pushGroup(date.id);
     pushGroup(DATE_LESS_KEY);
   } else if (config.groupBy === "category") {

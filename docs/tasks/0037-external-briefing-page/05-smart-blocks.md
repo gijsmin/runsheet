@@ -47,7 +47,7 @@ kind, description-list layout) and **Assigned items** (the existing `assigned_it
 ### Assigned items block (existing `assigned_items`)
 
 - Use the existing block with `groupBy: "date"` and **status off** (the design shows no status).
-- **Resolved model:** items grouped by date; the date-less group label is **"All event days"**;
+- **Resolved model:** items grouped by date; the date-less group label is **"Event"**;
   each row is `{ quantity, name, note? }`. Because assignment is one row per unit, **aggregate** equal
   (item, date, note) rows into a quantity (e.g. `2 × Drink tokens`).
 
@@ -84,7 +84,7 @@ a new muted color setting just for this.**
   preference · T-shirt size.
 
 **Assigned items (grouped list):**
-- Date group headings (e.g. "Saturday 16 May", "Sunday 17 May"), date-less group = **"All event days"**.
+- Date group headings (e.g. "Saturday 16 May", "Sunday 17 May"), date-less group = **"Event"**.
 - **Quantity has fixed-width alignment** so item names line up (e.g. a fixed-width `N ×` column).
 - **Group separators only** — separators between date groups, **not** between every item.
 - **Notes** render **below** the item name in **smaller normal text** when present.
@@ -104,7 +104,7 @@ a new muted color setting just for this.**
       guestlist ("Partner"), renders as `<dl>`/`<dt>`/`<dd>`, desktop label+value same row / mobile
       stacked, subtle separators from `borderColor`, **missing omitted**, long values wrap, **normal
       text color only**.
-- [ ] Assigned items renders date-grouped (date-less = "All event days"), fixed-width quantity
+- [ ] Assigned items renders date-grouped (date-less = "Event"), fixed-width quantity
       alignment, **group separators only**, notes below the name in smaller normal text, read-only.
 - [ ] Quantities aggregate one-row-per-unit assignments into `N × Item`.
 - [ ] Empty Attendee details → block omitted; empty Assigned items → block omitted (no "No items"
@@ -116,7 +116,7 @@ a new muted color setting just for this.**
 
 - **Unit (`*.test.ts`):** attendee-details model — missing values omitted, long values preserved,
   custom fields included, guestlist→Partner mapping, empty → block omitted. Assigned-items model —
-  date grouping + "All event days" bucket, quantity aggregation + fixed-width data, notes present/
+  date grouping + "Event" bucket, quantity aggregation + fixed-width data, notes present/
   absent, date-specific vs date-less, empty → block omitted.
 - **Validation tests:** the new block schema is `.strict()` / typed; it's allowed on `briefing_page`
   and rejected on disallowed types; default config round-trips through `validateTemplateContent`.
