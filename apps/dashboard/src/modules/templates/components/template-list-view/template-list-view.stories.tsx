@@ -34,6 +34,7 @@ const meta = {
     fetching: false,
     hasError: false,
     canManage: true,
+    canOpenAssignments: true,
     isMobile: false,
     createSheetOpen: false,
     onSearchChange: fn(),
@@ -109,7 +110,9 @@ export const DesktopNoResults: Story = {
 
 export const Loading: Story = { args: { fetching: true } };
 
-export const ReadOnly: Story = { args: { canManage: false } };
+export const ReadOnly: Story = {
+  args: { canManage: false, canOpenAssignments: false },
+};
 
 export const MobileList: Story = {
   args: { isMobile: true },

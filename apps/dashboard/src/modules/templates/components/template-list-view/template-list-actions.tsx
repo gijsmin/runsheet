@@ -5,14 +5,15 @@ import type { TemplateType } from "../types";
 import { TemplateCreateMenu } from "./template-create-menu";
 
 /**
- * Top-right header actions. Desktop: an Assignments link, a disabled Import
- * placeholder, plus the New template dropdown (hidden in the true-empty state,
- * where the cards create). Mobile: a single plus button that opens the create
- * sheet. The Assignments entry is view-only convenience — the matrix gates its
- * own mutations on `event.templates.manage`.
+ * Top-right header actions. Desktop: an Assignments link — shown only with
+ * `event.templates.manage`, since the assignments page's query and mutations both
+ * require it — a disabled Import placeholder, plus the New template dropdown
+ * (hidden in the true-empty state, where the cards create). Mobile: a single plus
+ * button that opens the create sheet.
  */
 export const TemplateListActions = ({
   canManage,
+  canOpenAssignments,
   isMobile,
   isEmpty,
   onCreate,
@@ -20,6 +21,7 @@ export const TemplateListActions = ({
   onOpenAssignments,
 }: {
   canManage: boolean;
+  canOpenAssignments: boolean;
   isMobile: boolean;
   isEmpty: boolean;
   onCreate: (type: TemplateType) => void;
@@ -43,15 +45,17 @@ export const TemplateListActions = ({
 
   return (
     <div className="flex items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onOpenAssignments}
-      >
-        <ListChecksIcon aria-hidden="true" />
-        {t("templates.assignments.open")}
-      </Button>
+      {canOpenAssignments ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onOpenAssignments}
+        >
+          <ListChecksIcon aria-hidden="true" />
+          {t("templates.assignments.open")}
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant="outline"

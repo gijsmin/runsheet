@@ -50,7 +50,11 @@ export const TemplateListPage = () => {
   const [archiveImpactId, setArchiveImpactId] = useState<string | null>(null);
 
   const canView = canViewTemplates(permissions);
-  const canManage = canManageTemplates(permissions) && !isArchived;
+  // event.templates.manage, independent of archived state: gates the Assignments
+  // nav entry (its page query requires manage) on its own, and the mutating
+  // template controls together with `!isArchived`.
+  const canManageTemplatesPermission = canManageTemplates(permissions);
+  const canManage = canManageTemplatesPermission && !isArchived;
 
   const [{ data, error, fetching }] = useEventTemplatesQuery({
     workspaceSlug,
@@ -207,6 +211,7 @@ export const TemplateListPage = () => {
         fetching={fetching && allTemplates.length === 0}
         hasError={error !== undefined}
         canManage={canManage}
+        canOpenAssignments={canManageTemplatesPermission}
         isMobile={isMobile}
         createSheetOpen={createSheetOpen}
         onSearchChange={setSearch}
