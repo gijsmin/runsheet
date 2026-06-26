@@ -1,9 +1,9 @@
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { BriefingRenderer } from "@/components/briefing-renderer";
+import { TemplateRenderer } from "@/components/template-renderer";
 import { ExternalStatePage } from "@/components/external-state-page";
-import { captureAccessKey, scrubAccessKeyFromUrl } from "@/lib/access-key";
+import { scrubAccessKeyFromUrl } from "@/lib/access-key";
 import { briefingQueryOptions } from "@/lib/queries/briefing";
 import { briefingStateView } from "./briefing-states";
 
@@ -14,14 +14,14 @@ const BRIEFING_SCRUBBED_PATH = "/b";
  * The `/b/:accessKey` page. Captures the access key into memory once, scrubs it
  * from the URL on mount (so it can't leak via the address bar / history / referer
  * — and is never written to storage), then resolves the briefing via TanStack
- * Query with the key sent only in the POST body. Renders loading → the briefing
+ * Query with the key sent only in the POST body. Renders loading → the template
  * renderer (`ok`) or a generic external state page (`no_template` /
  * `rate_limited` / `unavailable`).
  */
 export const BriefingPage = ({ accessKey }: { accessKey: string }) => {
   // Capture once so a re-render (after the scrub removes the route param) can't
   // resurface an undefined key.
-  const [key] = useState(() => captureAccessKey(accessKey));
+  const [key] = useState(() => accessKey);
 
   useEffect(() => {
     scrubAccessKeyFromUrl(BRIEFING_SCRUBBED_PATH);
@@ -41,7 +41,7 @@ export const BriefingPage = ({ accessKey }: { accessKey: string }) => {
   }
 
   if (outcome.state === "ok") {
-    return <BriefingRenderer model={outcome.model} />;
+    return <TemplateRenderer model={outcome.model} />;
   }
 
   const view = briefingStateView(outcome.state);

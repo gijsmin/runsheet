@@ -7,13 +7,6 @@
  */
 
 /**
- * Captures the access key into app memory (the capture-once seam). Pure: returns
- * the key unchanged and touches no storage — a single named place for "the raw
- * key enters memory here".
- */
-export const captureAccessKey = (accessKey: string): string => accessKey;
-
-/**
  * Native (unpatched) `History.prototype.replaceState`, bound to `window.history`.
  *
  * TanStack Router patches the `window.history` **instance** `replaceState` /

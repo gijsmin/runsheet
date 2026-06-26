@@ -16,6 +16,7 @@ export type ApiErrorKind = "network" | "rate_limited" | "http" | "parse";
  */
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
+  /** HTTP status — set for `http`/`rate_limited`; undefined for `network`/`parse`. */
   readonly status: number | undefined;
 
   constructor(kind: ApiErrorKind, status?: number) {

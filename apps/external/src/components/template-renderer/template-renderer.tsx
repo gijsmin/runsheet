@@ -1,15 +1,15 @@
 import { PoweredByRunsheet } from "@/components/powered-by-runsheet";
-import type { BriefingModel } from "./model";
+import type { TemplateRenderModel } from "./model";
 import { Blocks } from "./nodes";
 import {
-  briefingContentStyle,
-  briefingContentWidth,
-  briefingRootStyle,
+  templateContentStyle,
+  templateContentWidth,
+  templateRootStyle,
 } from "./style";
 
 /**
- * The app-local, presentational briefing renderer (spec 0037). A pure function
- * of the resolved {@link BriefingModel}: a centered white content box (max-width
+ * The app-local, presentational template renderer (spec 0037). A pure function
+ * of the resolved {@link TemplateRenderModel}: a centered white content box (max-width
  * from the style config, default 720px) on a configurable outer background, with
  * a "Powered by Runsheet" footer beneath. Mobile-first single column. No data
  * fetching, no `dangerouslySetInnerHTML`; unsupported node kinds are skipped
@@ -18,14 +18,14 @@ import {
  * Lives in `apps/external` (the only consumer); depends on no dashboard, router,
  * or auth code — only React + the local `cn` and a few lucide icons.
  */
-export const BriefingRenderer = ({ model }: { model: BriefingModel }) => (
+export const TemplateRenderer = ({ model }: { model: TemplateRenderModel }) => (
   <div
     className="min-h-dvh w-full px-4 py-8 sm:py-14"
-    style={briefingRootStyle(model.style)}
+    style={templateRootStyle(model.style)}
   >
     <main
       className="mx-auto w-full overflow-hidden border"
-      style={briefingContentStyle(model.style)}
+      style={templateContentStyle(model.style)}
     >
       <div className="p-6 sm:p-8">
         <Blocks content={model.content} />
@@ -34,8 +34,8 @@ export const BriefingRenderer = ({ model }: { model: BriefingModel }) => (
     <footer
       className="mx-auto mt-6 w-full text-center text-xs"
       style={{
-        maxWidth: `${briefingContentWidth(model.style)}px`,
-        color: "var(--bf-muted)",
+        maxWidth: `${templateContentWidth(model.style)}px`,
+        color: "var(--tpl-muted)",
       }}
     >
       <PoweredByRunsheet />

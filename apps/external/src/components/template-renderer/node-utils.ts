@@ -1,5 +1,5 @@
 import type {
-  BriefingCalloutTone,
+  CalloutTone,
   ResolvedFileDownload,
   ResolvedInlineNode,
 } from "./model";
@@ -9,7 +9,7 @@ import type {
  * node whose type is absent (e.g. a `dynamic_block` placeholder, or a future
  * kind this client predates) is skipped defensively — never rendered raw.
  */
-export const SUPPORTED_BRIEFING_NODE_TYPES = [
+export const SUPPORTED_NODE_TYPES = [
   "paragraph",
   "heading",
   "bulletList",
@@ -27,14 +27,14 @@ export const SUPPORTED_BRIEFING_NODE_TYPES = [
   "assigned_items",
 ] as const;
 
-const supportedTypes = new Set<string>(SUPPORTED_BRIEFING_NODE_TYPES);
+const supportedTypes = new Set<string>(SUPPORTED_NODE_TYPES);
 
 /** Whether a node kind maps to a component (else it is skipped defensively). */
-export const isSupportedBriefingNode = (node: { type: string }): boolean =>
+export const isSupportedNode = (node: { type: string }): boolean =>
   supportedTypes.has(node.type);
 
-/** Shared inline border color for dividers/separators (themed via --bf-border). */
-export const borderStyle = { borderColor: "var(--bf-border)" } as const;
+/** Shared inline border color for dividers/separators (themed via --tpl-border). */
+export const borderStyle = { borderColor: "var(--tpl-border)" } as const;
 
 /**
  * The link target for a file-download block: the minted, time-bounded URL from
@@ -47,7 +47,7 @@ export const fileDownloadHref = (node: ResolvedFileDownload): string =>
 /** Fixed, theme-independent tint per callout tone (lavender info, amber warning). */
 export type CalloutPalette = { background: string; border: string };
 
-const CALLOUT_PALETTE: Record<BriefingCalloutTone, CalloutPalette> = {
+const CALLOUT_PALETTE: Record<CalloutTone, CalloutPalette> = {
   info: { background: "#EEF0FB", border: "#C9CEF3" },
   success: { background: "#E7F6EF", border: "#B7E2CC" },
   warning: { background: "#FBF1DD", border: "#EFD9A8" },
@@ -55,7 +55,7 @@ const CALLOUT_PALETTE: Record<BriefingCalloutTone, CalloutPalette> = {
 };
 
 /** Maps a callout tone to its tint; unknown tones fall back to the info tint. */
-export const calloutPalette = (tone: BriefingCalloutTone): CalloutPalette =>
+export const calloutPalette = (tone: CalloutTone): CalloutPalette =>
   CALLOUT_PALETTE[tone] ?? CALLOUT_PALETTE.info;
 
 /** True when an inline run should render in the accent color inside a heading. */

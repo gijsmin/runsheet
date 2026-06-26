@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { briefingStateView } from "./briefing-states";
 
 describe("briefingStateView", () => {
-  it("maps loading to a spinner-led title and the loading flag", () => {
+  it("maps loading to its title", () => {
     expect(briefingStateView("loading")).toEqual({
       title: "Loading your briefing…",
-      loading: true,
     });
   });
 
@@ -24,7 +23,6 @@ describe("briefingStateView", () => {
       "unavailable",
     ] as const) {
       expect(briefingStateView(state).body).toBeTruthy();
-      expect(briefingStateView(state).loading).toBeUndefined();
     }
   });
 

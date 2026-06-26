@@ -1,9 +1,9 @@
-export { BriefingRenderer } from "./briefing-renderer";
+export { TemplateRenderer } from "./template-renderer";
 export type {
   AssignedItemGroup,
   AssignedItemRow,
   AttendeeDetailRow,
-  BriefingModel,
-  BriefingStyle,
   ResolvedBlockNode,
+  TemplateRenderModel,
+  TemplateRenderStyle,
 } from "./model";

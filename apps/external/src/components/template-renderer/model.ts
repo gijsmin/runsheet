@@ -1,5 +1,6 @@
 /**
- * Render model for the external attendee briefing page (spec 0037).
+ * Resolved render model for the external app's template surfaces (spec 0037 —
+ * briefing first; order/other surfaces reuse the same resolved-document shape).
  *
  * This is the **consumer-side mirror** of the resolved model produced by the
  * API (`apps/api/src/modules/briefing/render/model.ts`). Both declarations
@@ -12,11 +13,11 @@
  * evaluated. The renderer emits typed nodes only — never `dangerouslySetInnerHTML`.
  */
 
-export type BriefingHeadingLevel = 2 | 3;
-export type BriefingCalloutTone = "info" | "success" | "warning" | "danger";
-export type BriefingButtonStyle = "primary" | "secondary" | "link";
-export type BriefingImageWidthMode = "normal" | "full" | "bleed";
-export type BriefingImageAlignment = "left" | "center" | "right";
+export type HeadingLevel = 2 | 3;
+export type CalloutTone = "info" | "success" | "warning" | "danger";
+export type ButtonStyle = "primary" | "secondary" | "link";
+export type ImageWidthMode = "normal" | "full" | "bleed";
+export type ImageAlignment = "left" | "center" | "right";
 
 export type ResolvedMark =
   | { type: "bold" }
@@ -41,7 +42,7 @@ export type ResolvedParagraph = {
 
 export type ResolvedHeading = {
   type: "heading";
-  level: BriefingHeadingLevel;
+  level: HeadingLevel;
   content: ResolvedInlineNode[];
 };
 
@@ -62,14 +63,14 @@ export type ResolvedOrderedList = {
 
 export type ResolvedCallout = {
   type: "callout";
-  tone: BriefingCalloutTone;
+  tone: CalloutTone;
   content: ResolvedBlockNode[];
 };
 
 export type ResolvedButton = {
   type: "button" | "email_button";
   label: string;
-  style: BriefingButtonStyle;
+  style: ButtonStyle;
   href: string | null;
 };
 
@@ -81,8 +82,8 @@ export type ResolvedImage = {
   expiresAt: string;
   alt: string | null;
   width: number | null;
-  widthMode: BriefingImageWidthMode | null;
-  alignment: BriefingImageAlignment | null;
+  widthMode: ImageWidthMode | null;
+  alignment: ImageAlignment | null;
 };
 
 export type ResolvedFileDownload = {
@@ -154,7 +155,7 @@ export type ResolvedBlockNode =
  * The renderer themes the outer page background, accents, text, and
  * border/separator colors from these; the content box stays white regardless.
  */
-export type BriefingStyle = {
+export type TemplateRenderStyle = {
   pageBackground: string;
   contentBackground: string;
   accentColor: string;
@@ -165,8 +166,8 @@ export type BriefingStyle = {
   cardRadius: number;
 };
 
-export type BriefingModel = {
+export type TemplateRenderModel = {
   type: "doc";
-  style: BriefingStyle;
+  style: TemplateRenderStyle;
   content: ResolvedBlockNode[];
 };

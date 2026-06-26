@@ -1,19 +1,20 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { BriefingModel } from "@/components/briefing-renderer";
+import type { TemplateRenderModel } from "@/components/template-renderer";
 import { postJson } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 
 /** Wire shape of `POST /external/briefing/resolve` (HTTP 200). */
 export type BriefingResolveResponse =
-  | { state: "ok"; model: BriefingModel }
+  | { state: "ok"; model: TemplateRenderModel }
   | { state: "no_template" }
   | { state: "unavailable" };
 
-/** A resolved briefing outcome: a terminal state, with the model when `ok`. */
+/**
+ * A resolved briefing outcome: the wire states plus `rate_limited` (HTTP 429 is
+ * thrown as an {@link ApiError} and mapped here).
+ */
 export type BriefingOutcome =
-  | { state: "ok"; model: BriefingModel }
-  | { state: "no_template" }
-  | { state: "unavailable" }
+  | BriefingResolveResponse
   | { state: "rate_limited" };
 
 const RESOLVE_PATH = "/external/briefing/resolve";

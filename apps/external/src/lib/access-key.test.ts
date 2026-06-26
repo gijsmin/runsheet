@@ -1,13 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { captureAccessKey, scrubAccessKeyFromUrl } from "./access-key";
-
-const KEY = "k".repeat(24);
-
-describe("captureAccessKey", () => {
-  it("returns the key unchanged (capture-once seam)", () => {
-    expect(captureAccessKey(KEY)).toBe(KEY);
-  });
-});
+import { scrubAccessKeyFromUrl } from "./access-key";
 
 describe("scrubAccessKeyFromUrl", () => {
   it("replaces the history entry with the key-free path via the injected writer", () => {
@@ -27,10 +19,8 @@ describe("scrubAccessKeyFromUrl", () => {
     vi.stubGlobal("sessionStorage", { setItem } as unknown as Storage);
     const replaceUrl = vi.fn();
 
-    const key = captureAccessKey(KEY);
     scrubAccessKeyFromUrl("/b", replaceUrl);
 
-    expect(key).toBe(KEY);
     expect(setItem).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

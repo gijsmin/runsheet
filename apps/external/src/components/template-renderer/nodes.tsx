@@ -9,7 +9,7 @@ import {
 import { cn } from "@/lib/cn";
 import { InlineContent } from "./inline";
 import type {
-  BriefingCalloutTone,
+  CalloutTone,
   ResolvedBlockNode,
   ResolvedButton,
   ResolvedCallout,
@@ -24,7 +24,7 @@ import {
   borderStyle,
   calloutPalette,
   fileDownloadHref,
-  isSupportedBriefingNode,
+  isSupportedNode,
 } from "./node-utils";
 import { AssignedItems, AttendeeDetails } from "./smart-blocks";
 
@@ -34,18 +34,18 @@ const Heading = ({ node }: { node: ResolvedHeading }) => {
   const className =
     node.level === 2 ? "text-xl font-semibold" : "text-lg font-semibold";
   return node.level === 2 ? (
-    <h2 className={className} style={{ color: "var(--bf-text)" }}>
+    <h2 className={className} style={{ color: "var(--tpl-text)" }}>
       <InlineContent content={node.content} inHeading />
     </h2>
   ) : (
-    <h3 className={className} style={{ color: "var(--bf-text)" }}>
+    <h3 className={className} style={{ color: "var(--tpl-text)" }}>
       <InlineContent content={node.content} inHeading />
     </h3>
   );
 };
 
 const Paragraph = ({ node }: { node: ResolvedParagraph }) => (
-  <p className="text-[15px] leading-7" style={{ color: "var(--bf-text)" }}>
+  <p className="text-[15px] leading-7" style={{ color: "var(--tpl-text)" }}>
     <InlineContent content={node.content} />
   </p>
 );
@@ -62,7 +62,7 @@ const List = ({
     ordered ? "list-decimal" : "list-disc",
   );
   const body = items.map((item, index) => (
-    <li key={index} style={{ color: "var(--bf-text)" }}>
+    <li key={index} style={{ color: "var(--tpl-text)" }}>
       <Blocks content={item.content} />
     </li>
   ));
@@ -73,7 +73,7 @@ const List = ({
   );
 };
 
-const CALLOUT_ICON: Record<BriefingCalloutTone, typeof InfoIcon> = {
+const CALLOUT_ICON: Record<CalloutTone, typeof InfoIcon> = {
   info: InfoIcon,
   success: InfoIcon,
   warning: TriangleAlertIcon,
@@ -93,11 +93,11 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
     >
       <Icon
         className="mt-0.5 size-5 shrink-0"
-        style={{ color: "var(--bf-text)" }}
+        style={{ color: "var(--tpl-text)" }}
       />
       <div
         className="min-w-0 flex-1 space-y-2"
-        style={{ color: "var(--bf-text)" }}
+        style={{ color: "var(--tpl-text)" }}
       >
         <Blocks content={node.content} />
       </div>
@@ -114,22 +114,22 @@ const Button = ({ node }: { node: ResolvedButton }) => {
       <a
         href={node.href}
         className={linkClass}
-        style={{ color: "var(--bf-accent)" }}
+        style={{ color: "var(--tpl-accent)" }}
         target="_blank"
         rel="noreferrer noopener"
       >
         {node.label}
       </a>
     ) : (
-      <span className={linkClass} style={{ color: "var(--bf-accent)" }}>
+      <span className={linkClass} style={{ color: "var(--tpl-accent)" }}>
         {node.label}
       </span>
     );
   }
   const isPrimary = node.style === "primary";
   const visual = isPrimary
-    ? { backgroundColor: "var(--bf-accent)", color: "#FFFFFF" }
-    : { borderColor: "var(--bf-border)", color: "var(--bf-text)" };
+    ? { backgroundColor: "var(--tpl-accent)", color: "#FFFFFF" }
+    : { borderColor: "var(--tpl-border)", color: "var(--tpl-text)" };
   const className = cn(base, isPrimary ? "" : "border bg-transparent");
   return (
     <div>
@@ -199,18 +199,18 @@ const FileDownload = ({ node }: { node: ResolvedFileDownload }) => (
     target="_blank"
     rel="noreferrer noopener"
     className="flex items-center gap-3 rounded-lg border p-3 text-[15px]"
-    style={{ ...borderStyle, color: "var(--bf-text)" }}
+    style={{ ...borderStyle, color: "var(--tpl-text)" }}
   >
     <FileTextIcon
       className="size-5 shrink-0"
-      style={{ color: "var(--bf-accent)" }}
+      style={{ color: "var(--tpl-accent)" }}
     />
     <span className="min-w-0 flex-1 truncate font-medium">
       {node.label ?? "Download"}
     </span>
     <DownloadIcon
       className="size-4 shrink-0"
-      style={{ color: "var(--bf-text)" }}
+      style={{ color: "var(--tpl-text)" }}
     />
   </a>
 );
@@ -225,7 +225,7 @@ const LinkRow = ({ node }: { node: ResolvedLinkBlock }) => {
       target="_blank"
       rel="noreferrer noopener"
       className="inline-flex items-center gap-1.5 text-[15px] underline underline-offset-2"
-      style={{ color: "var(--bf-accent)" }}
+      style={{ color: "var(--tpl-accent)" }}
     >
       <Icon className="size-4 shrink-0" />
       <span className="min-w-0 truncate">{label}</span>
@@ -283,10 +283,11 @@ const BlockNode = ({
  * defensively (never raw HTML). Vertical rhythm comes from the wrapper.
  */
 export const Blocks = ({ content }: { content: ResolvedBlockNode[] }) => {
-  const nodes = content.filter(isSupportedBriefingNode);
+  const nodes = content.filter(isSupportedNode);
   return (
     <div className="space-y-5">
       {nodes.map((node, index) => (
+        // Index key is safe: resolved content is immutable per render (no reorder).
         <BlockNode key={index} node={node} isFirst={index === 0} />
       ))}
     </div>

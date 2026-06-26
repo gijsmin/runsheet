@@ -10,7 +10,7 @@ export const AttendeeDetails = ({
 }) => {
   if (node.rows.length === 0) return null;
   return (
-    <dl className="text-[15px]" style={{ color: "var(--bf-text)" }}>
+    <dl className="text-[15px]" style={{ color: "var(--tpl-text)" }}>
       {node.rows.map((row, index) => (
         <div
           key={index}
@@ -28,7 +28,7 @@ export const AttendeeDetails = ({
 export const AssignedItems = ({ node }: { node: ResolvedAssignedItems }) => {
   if (node.groups.length === 0) return null;
   return (
-    <div className="text-[15px]" style={{ color: "var(--bf-text)" }}>
+    <div className="text-[15px]" style={{ color: "var(--tpl-text)" }}>
       {node.groups.map((group, groupIndex) => (
         <div
           key={groupIndex}

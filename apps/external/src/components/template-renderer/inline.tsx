@@ -22,7 +22,7 @@ const withMarks = (
             key={markIndex}
             href={mark.href}
             className="underline underline-offset-2"
-            style={{ color: "var(--bf-accent)" }}
+            style={{ color: "var(--tpl-accent)" }}
             target="_blank"
             rel="noreferrer noopener"
           >
@@ -50,7 +50,7 @@ export const InlineContent = ({
   <>
     {content.map((node, index) => {
       const run: ReactNode = isAccentedInlineName(node, inHeading) ? (
-        <span style={{ color: "var(--bf-accent)" }}>{node.text}</span>
+        <span style={{ color: "var(--tpl-accent)" }}>{node.text}</span>
       ) : (
         node.text
       );

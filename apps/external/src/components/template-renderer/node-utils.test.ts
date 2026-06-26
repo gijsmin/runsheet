@@ -4,25 +4,25 @@ import {
   calloutPalette,
   fileDownloadHref,
   isAccentedInlineName,
-  isSupportedBriefingNode,
-  SUPPORTED_BRIEFING_NODE_TYPES,
+  isSupportedNode,
+  SUPPORTED_NODE_TYPES,
 } from "./node-utils";
 
-describe("isSupportedBriefingNode", () => {
+describe("isSupportedNode", () => {
   it("recognizes every renderable block kind", () => {
-    for (const type of SUPPORTED_BRIEFING_NODE_TYPES) {
-      expect(isSupportedBriefingNode({ type })).toBe(true);
+    for (const type of SUPPORTED_NODE_TYPES) {
+      expect(isSupportedNode({ type })).toBe(true);
     }
   });
 
   it("skips dynamic_block placeholders and unknown kinds defensively", () => {
-    expect(isSupportedBriefingNode({ type: "dynamic_block" })).toBe(false);
-    expect(isSupportedBriefingNode({ type: "script" })).toBe(false);
-    expect(isSupportedBriefingNode({ type: "totally_new_kind" })).toBe(false);
+    expect(isSupportedNode({ type: "dynamic_block" })).toBe(false);
+    expect(isSupportedNode({ type: "script" })).toBe(false);
+    expect(isSupportedNode({ type: "totally_new_kind" })).toBe(false);
   });
 
   it("covers the renderable kinds and excludes the placeholder", () => {
-    expect(new Set(SUPPORTED_BRIEFING_NODE_TYPES)).toEqual(
+    expect(new Set(SUPPORTED_NODE_TYPES)).toEqual(
       new Set([
         "paragraph",
         "heading",
@@ -41,7 +41,7 @@ describe("isSupportedBriefingNode", () => {
         "assigned_items",
       ]),
     );
-    expect(SUPPORTED_BRIEFING_NODE_TYPES).not.toContain("dynamic_block");
+    expect(SUPPORTED_NODE_TYPES).not.toContain("dynamic_block");
   });
 });
 

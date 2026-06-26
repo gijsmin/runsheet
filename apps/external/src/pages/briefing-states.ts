@@ -14,7 +14,6 @@ export type BriefingViewState =
 export type BriefingStateView = {
   title: string;
   body?: string;
-  loading?: boolean;
 };
 
 export const briefingStateView = (
@@ -22,7 +21,7 @@ export const briefingStateView = (
 ): BriefingStateView => {
   switch (state) {
     case "loading":
-      return { title: "Loading your briefing…", loading: true };
+      return { title: "Loading your briefing…" };
     case "no_template":
       return {
         title: "Your briefing isn’t published yet",
