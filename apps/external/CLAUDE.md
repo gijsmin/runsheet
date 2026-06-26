@@ -13,7 +13,7 @@ and the [operating manual](../../docs/dev/operating-manual.md). Spec:
 Vite + React 19 + **TanStack Router** (file-based; generated `routeTree.gen.ts`) +
 **TanStack Query**. No urql, no auth/session, no cookies. Design tokens come from
 `@runsheet/ui/styles.css` (the shared design-system seam); the `Spinner` primitive
-is the only `@runsheet/ui` *component* used — the briefing renderer is app-local.
+is the only `@runsheet/ui` *component* used — the template renderer is app-local.
 
 ## Folder structure — flat, no feature folders
 
@@ -22,7 +22,7 @@ src/
   app/         query-client.ts · providers.tsx · router.tsx
   lib/         env.ts · cn.ts · access-key.ts · api/{client,types}.ts · queries/briefing.ts
   pages/       briefing-page.tsx · briefing-states.ts
-  components/  external-state-page.tsx · powered-by-runsheet.tsx · briefing-renderer/
+  components/  external-state-page.tsx · powered-by-runsheet.tsx · template-renderer/
   routes/      __root.tsx · index.tsx · b.$accessKey.tsx
   main.tsx · styles.css
 ```
@@ -39,7 +39,7 @@ cross-surface code **generically** and keep surface code named for its surface:
   `lib/api/{client,types}.ts` (no surface types here),
   `components/external-state-page.tsx`, `components/powered-by-runsheet.tsx`.
 - **Briefing-specific:** `lib/queries/briefing.ts`, `pages/briefing-page.tsx` +
-  `pages/briefing-states.ts`, `routes/b.$accessKey.tsx`, `components/briefing-renderer/`.
+  `pages/briefing-states.ts`, `routes/b.$accessKey.tsx`, `components/template-renderer/`.
 - A second surface adds `lib/queries/<surface>.ts`, `pages/<surface>-page.tsx`,
   `routes/<x>.$accessKey.tsx` — no renames. Promote the renderer's page shell to a
   generic `external-page-shell` only when a second surface actually needs it.
@@ -68,12 +68,14 @@ cross-surface code **generically** and keep surface code named for its surface:
 - Failure copy gives **no enumeration signal** (a bad key, a gated attendee, and a
   missing event all read as "unavailable"); 429 → "too many requests".
 
-## Briefing renderer (app-local)
+## Template renderer (app-local)
 
-Lives in [`components/briefing-renderer/`](src/components/briefing-renderer/) — it
-was un-shared from `@runsheet/ui/briefing` (external is its only consumer). **Do not
-import `@runsheet/ui/briefing`; it no longer exists.** It renders the resolved
-`BriefingModel` as typed nodes only — no `dangerouslySetInnerHTML`, unknown node
+Lives in [`components/template-renderer/`](src/components/template-renderer/) — it
+was un-shared from `@runsheet/ui/briefing` (external is its only consumer) and is
+generic (orders render the same resolved-document model; briefing is the first
+consumer). **Do not import `@runsheet/ui/briefing`; it no longer exists.** It renders
+the resolved `TemplateRenderModel` as typed nodes only — no `dangerouslySetInnerHTML`,
+unknown node
 kinds skipped defensively (`default: return null`), no QR, no inferred CTA.
 Dependency-light: React + a few lucide icons + the local `cn` ([`lib/cn.ts`](src/lib/cn.ts)).
 

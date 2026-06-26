@@ -65,7 +65,7 @@ loading / unavailable / not-published / rate-limited states. No dashboard chrome
   with `Cache-Control: public, max-age=31536000, immutable`; serve the **`/b/:accessKey` route document**
   with `Cache-Control: no-store`. The personalized model comes from the `no-store` API and is never cached.
 - Keep the app dependency-light: it must not transitively pull in dashboard-only packages. The app-local
-  briefing renderer (task 07; relocated into `apps/external` on `2026-06-26`) is the only briefing-specific
+  template renderer (task 07; relocated into `apps/external` on `2026-06-26`) is the only briefing-specific
   UI dependency.
 - Mobile-first: the shell targets ~320–414px first (per `briefing.mobile.png`), expanding to the
   720px desktop container in task 07.

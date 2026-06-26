@@ -14,7 +14,7 @@ Event guestlist SaaS in a pnpm monorepo.
 - Dashboard: `@runsheet/dashboard` — Vite, React, TanStack Router, urql, gql.tada.
 - External: `@runsheet/external` — Vite, React, TanStack Router, TanStack Query.
   Non-credentialed public runtime for attendee personal links (briefing
-  `/b/:accessKey`; `/a` `/f` `/o` reserved). Renders its own briefing renderer.
+  `/b/:accessKey`; `/a` `/f` `/o` reserved). Renders its own template renderer.
 - Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`,
   `@runsheet/events`, `@runsheet/billing`, `@runsheet/email`,
   `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`,
@@ -158,7 +158,7 @@ apps/
       routes/               # TanStack Router file routes (b.$accessKey, index)
       pages/                # surface page logic (briefing-page, briefing-states)
       lib/                  # api client, queries, access-key, env, cn
-      components/           # external-state-page, powered-by-runsheet, briefing-renderer/
+      components/           # external-state-page, powered-by-runsheet, template-renderer/
       routeTree.gen.ts      # committed TanStack Router generated artifact
 packages/
   database/                 # Drizzle schema, migrations, repos, DB provider

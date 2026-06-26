@@ -1,7 +1,7 @@
 # 07. External renderer and design implementation
 
 > **Update (`2026-06-26`):** the renderer was **un-shared** after this task — it now lives app-local in
-> `apps/external/src/components/briefing-renderer/`, not a shared `@runsheet/ui` module. This supersedes
+> `apps/external/src/components/template-renderer/`, not a shared `@runsheet/ui` module. This supersedes
 > "decision I (shared typed-node renderer)" below; external is the only consumer (the dashboard never
 > imported it). See the [spec Approval Record](../../specs/0037-external-briefing-page.md). The render
 > behavior, model wire contract, and node kinds described here are unchanged.
@@ -31,7 +31,7 @@ dashboard/profile styling, no raw HTML, and no invented CTAs.
 ## Scope
 
 1. **App-local typed-node renderer** (decision I, reversed `2026-06-26` — see the top note). The React
-   renderer lives in `apps/external/src/components/briefing-renderer/` (external is the only consumer; the
+   renderer lives in `apps/external/src/components/template-renderer/` (external is the only consumer; the
    dashboard never imported it). It takes the resolved model and emits typed nodes only (**no
    `dangerouslySetInnerHTML`**). **`apps/external` must not import dashboard chrome/auth/session code**, and
    the renderer stays dependency-light (React + a few lucide icons + a local `cn`).
@@ -89,7 +89,7 @@ dashboard/profile styling, no raw HTML, and no invented CTAs.
 
 ## Acceptance criteria
 
-- [ ] The typed-node renderer lives app-local in `apps/external/src/components/briefing-renderer/`
+- [ ] The typed-node renderer lives app-local in `apps/external/src/components/template-renderer/`
       (un-shared `2026-06-26`); `apps/external` imports no dashboard chrome/auth/session code; no
       `dangerouslySetInnerHTML`.
 - [ ] Desktop: centered **white** content box, **max-width 720px**, configurable outer background,
