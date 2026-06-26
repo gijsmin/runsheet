@@ -6,7 +6,7 @@ import { seedAppEventMemberships } from "./app/event-memberships";
 import { seedAppInvitations } from "./app/invitations";
 import { seedAppPartners } from "./app/partners";
 import { resolveAppSeedRoles } from "./app/roles";
-import { seedAppTemplates } from "./app/templates";
+import { seedAppTemplates, seedBriefingAssignments } from "./app/templates";
 import { seedAppUsers } from "./app/users";
 import { seedAppWorkspace } from "./app/workspace";
 import { buildEventBlueprints } from "./fixtures/events";
@@ -97,6 +97,14 @@ export const seedAppData = async (
     // Realistic templates (briefing/order pages + attendee/order emails) on the
     // showcase event so the editor is reviewable without authoring from scratch.
     await seedAppTemplates(repos, {
+      workspaceId,
+      eventId: festival.id,
+      createdBy: users.admin.id,
+    });
+
+    // Assign the briefing template to the festival's guestlists via
+    // template_assignments so seeded attendees' briefings resolve.
+    await seedBriefingAssignments(repos, {
       workspaceId,
       eventId: festival.id,
       createdBy: users.admin.id,
