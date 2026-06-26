@@ -63,6 +63,12 @@ const CREATE_GUESTLIST = /* GraphQL */ `
   }
 `;
 
+const ARCHIVE_TEMPLATE = /* GraphQL */ `
+  mutation ArchiveTemplate($templateId: ID!) {
+    archiveTemplate(templateId: $templateId) { id }
+  }
+`;
+
 describeWithTestApp("template assignment resolvers", (getTestApp) => {
   let testApp: TestApp;
 
@@ -234,6 +240,62 @@ describeWithTestApp("template assignment resolvers", (getTestApp) => {
           guestlistId,
           templateId: orderTemplate,
         },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
+  it("rejects a cross-event template", async () => {
+    const { me, eventId } = await setup();
+    const guestlistId = await createGuestlist(me.auth, eventId);
+    // A second workspace/event avoids the per-workspace event plan limit.
+    const workspaceB = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventB = await createGraphQLEvent(testApp.app, me.auth, {
+      workspaceId: workspaceB,
+      name: `Other ${randomUUID()}`,
+    });
+    const otherTemplate = await createTemplate(me.auth, eventB.id, {
+      name: "Other briefing",
+      type: "BRIEFING_PAGE",
+    });
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: SET_ASSIGNMENT,
+      variables: {
+        eventId,
+        input: {
+          templateType: "BRIEFING_PAGE",
+          guestlistId,
+          templateId: otherTemplate,
+        },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
+  it("rejects an archived template", async () => {
+    const { me, eventId } = await setup();
+    const guestlistId = await createGuestlist(me.auth, eventId);
+    const templateId = await createTemplate(me.auth, eventId, {
+      name: "Briefing",
+      type: "BRIEFING_PAGE",
+    });
+    await postGraphQL({
+      app: testApp.app,
+      query: ARCHIVE_TEMPLATE,
+      variables: { templateId },
+      headers: me.auth,
+    }).then(expectNoGraphQLErrors);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: SET_ASSIGNMENT,
+      variables: {
+        eventId,
+        input: { templateType: "BRIEFING_PAGE", guestlistId, templateId },
       },
       headers: me.auth,
     });

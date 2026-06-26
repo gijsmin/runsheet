@@ -6,22 +6,13 @@ export type CreateGuestlistInput = Pick<
   "workspaceId" | "eventId" | "name" | "slug" | "codePrefix" | "sortOrder"
 > &
   Partial<
-    Pick<
-      NewGuestlist,
-      "description" | "color" | "briefingTemplateId" | "createdBy" | "updatedBy"
-    >
+    Pick<NewGuestlist, "description" | "color" | "createdBy" | "updatedBy">
   >;
 
 export type UpdateGuestlistInput = Partial<
   Pick<
     NewGuestlist,
-    | "name"
-    | "slug"
-    | "codePrefix"
-    | "description"
-    | "color"
-    | "briefingTemplateId"
-    | "updatedBy"
+    "name" | "slug" | "codePrefix" | "description" | "color" | "updatedBy"
   >
 >;
 

@@ -471,7 +471,6 @@ type CreateFileUploadPayload {
 }
 
 input CreateGuestlistInput {
-  briefingTemplateId: ID
   codePrefix: String
   color: String
   description: String
@@ -789,7 +788,6 @@ type Guestlist {
   Count of non-deleted attendees in this guestlist (all statuses). Requires attendee.view.
   """
   attendeeCount: Int!
-  briefingTemplateId: ID
   codePrefix: String!
   color: String
   createdAt: DateTime!
@@ -1504,7 +1502,6 @@ input UpdateEventInput {
 }
 
 input UpdateGuestlistInput {
-  briefingTemplateId: ID
   codePrefix: String
   color: String
   description: String

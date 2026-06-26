@@ -1,5 +1,4 @@
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
-import type { BriefingTemplateOption } from "@/modules/guestlists/api/use-briefing-templates-query";
 import type {
   CreateCustomFieldInput,
   CreateGuestlistInput,
@@ -20,7 +19,6 @@ import type { GuestlistEditorTab } from "@/modules/guestlists/lib/guestlist-rout
 
 export type GuestlistsViewProps = {
   workspaceSlug: string;
-  briefingTemplates?: readonly BriefingTemplateOption[];
   eventName: string;
   isArchived: boolean;
   canView: boolean;
@@ -90,7 +88,6 @@ export type GuestlistsViewProps = {
  *  `WorkspaceMain` itself. Receives all data + callbacks via props. */
 export const GuestlistsView = ({
   workspaceSlug,
-  briefingTemplates = [],
   eventName,
   isArchived,
   canView,
@@ -210,7 +207,6 @@ export const GuestlistsView = ({
       tab={tab}
       viewOnly={viewOnly}
       workspaceSlug={workspaceSlug}
-      briefingTemplates={briefingTemplates}
       onArchiveField={onArchiveField}
       onArchiveGuestlist={onArchiveGuestlist}
       onCancelCreate={onCancelCreate}

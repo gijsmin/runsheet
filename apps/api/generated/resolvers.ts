@@ -490,7 +490,6 @@ export type CreateFileUploadPayload = {
 };
 
 export type CreateGuestlistInput = {
-  briefingTemplateId?: InputMaybe<Scalars['ID']['input']>;
   codePrefix?: InputMaybe<Scalars['String']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -835,7 +834,6 @@ export type Guestlist = {
   __typename?: 'Guestlist';
   /** Count of non-deleted attendees in this guestlist (all statuses). Requires attendee.view. */
   attendeeCount: Scalars['Int']['output'];
-  briefingTemplateId?: Maybe<Scalars['ID']['output']>;
   codePrefix: Scalars['String']['output'];
   color?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['DateTime']['output'];
@@ -2345,7 +2343,6 @@ export type UpdateEventInput = {
 };
 
 export type UpdateGuestlistInput = {
-  briefingTemplateId?: InputMaybe<Scalars['ID']['input']>;
   codePrefix?: InputMaybe<Scalars['String']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -3380,7 +3377,6 @@ export type GoogleIdentityResolvers<ContextType = GraphQLContext, ParentType ext
 
 export type GuestlistResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Guestlist'] = ResolversParentTypes['Guestlist']> = {
   attendeeCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
-  briefingTemplateId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   codePrefix?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   color?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;

@@ -60,7 +60,6 @@ const CREATE_GUESTLIST_FIELD_KEYS = [
   "codePrefix",
   "description",
   "color",
-  "briefingTemplateId",
 ] as const;
 
 export const createGuestlistInputSchema = z
@@ -70,7 +69,6 @@ export const createGuestlistInputSchema = z
     codePrefix: guestlistCodePrefixSchema.optional(),
     description: guestlistDescriptionSchema.optional(),
     color: guestlistColorSchema.optional(),
-    briefingTemplateId: z.uuid().nullable().optional(),
   })
   .refine(
     (value) =>
@@ -86,7 +84,6 @@ const UPDATE_GUESTLIST_FIELD_KEYS = [
   "codePrefix",
   "description",
   "color",
-  "briefingTemplateId",
 ] as const;
 
 export const updateGuestlistInputSchema = z
@@ -96,7 +93,6 @@ export const updateGuestlistInputSchema = z
     codePrefix: guestlistCodePrefixSchema.optional(),
     description: guestlistDescriptionSchema.optional(),
     color: guestlistColorSchema.optional(),
-    briefingTemplateId: z.uuid().nullable().optional(),
   })
   .refine(
     (value) =>

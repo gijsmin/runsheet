@@ -160,9 +160,14 @@ const one = <T>(rows: T[], what: string): T => {
 const seedLiveAttendee = async (
   ctx: Awaited<ReturnType<typeof import("@/app/app-context").createAppContext>>,
 ): Promise<string> => {
-  const { events, guestlists, templates, users, workspaces } = await import(
-    "@runsheet/database"
-  );
+  const {
+    events,
+    guestlists,
+    templateAssignments,
+    templates,
+    users,
+    workspaces,
+  } = await import("@runsheet/database");
   const { seedSystemData } = await import("@runsheet/database/seed/system");
   const { generateAccessKey } = await import("@runsheet/auth/access-key");
   const { truncateAll } = await import("@test/helpers/db");
@@ -230,11 +235,18 @@ const seedLiveAttendee = async (
         slug: `crew-${randomUUID()}`,
         codePrefix: "CRW",
         sortOrder: 0,
-        briefingTemplateId: template.id,
       })
       .returning(),
     "guestlist",
   );
+  await db.insert(templateAssignments).values({
+    workspaceId: workspace.id,
+    eventId: event.id,
+    templateType: "briefing_page",
+    guestlistId: guestlist.id,
+    mode: "use_template",
+    templateId: template.id,
+  });
   const attendee = await ctx.repos.attendees.create({
     workspaceId: workspace.id,
     eventId: event.id,

@@ -12,7 +12,6 @@ export const GuestlistFieldsFragment = graphql(
       color
       sortOrder
       status
-      briefingTemplateId
       customFields(filter: { includeArchived: true }) {
         ...CustomFieldFields
       }

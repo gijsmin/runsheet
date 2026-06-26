@@ -29,9 +29,6 @@ export const createGuestlistWriteRepository = (db: DbClient) => ({
     if (input.codePrefix !== undefined) patch.codePrefix = input.codePrefix;
     if (input.description !== undefined) patch.description = input.description;
     if (input.color !== undefined) patch.color = input.color;
-    if (input.briefingTemplateId !== undefined) {
-      patch.briefingTemplateId = input.briefingTemplateId;
-    }
     if (input.updatedBy !== undefined) {
       patch.updatedBy = input.updatedBy;
     }

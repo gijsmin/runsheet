@@ -3,7 +3,7 @@ import type { Repositories, Template, TemplateType } from "@runsheet/database";
 /**
  * Where a resolved template (or the decision not to resolve one) came from.
  * Logged for observability; never includes secrets. There is deliberately no
- * `legacy_column` source — `template_assignments` is the only source of truth.
+ * legacy fallback source — `template_assignments` is the only source of truth.
  */
 export type TemplateResolutionSource =
   | "segment"

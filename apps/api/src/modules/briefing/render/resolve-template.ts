@@ -20,8 +20,8 @@ type TemplateRepos = Pick<Repositories, "templates" | "templateAssignments">;
  * `template_assignments` — the guestlist slot only; event-default is excluded
  * for briefing (`includeEventDefault: false`). The public signature +
  * `ResolveTemplateResult` shape are unchanged. `template_assignments` is the
- * only source; there is no legacy fallback and `briefing_template_id` is never
- * read. Backend statuses are `active|archived` only (no `draft`).
+ * only source; there is no legacy fallback and the removed guestlist briefing
+ * column is never read. Backend statuses are `active|archived` only (no `draft`).
  */
 export const resolveBriefingTemplateForAttendee = async (
   repos: TemplateRepos,
@@ -35,7 +35,7 @@ export const resolveBriefingTemplateForAttendee = async (
     includeEventDefault: false,
   });
 
-  // Resolution-source observability (no secrets, no access_key, no legacy_column).
+  // Resolution-source observability (no secrets, no access_key, no legacy fallback).
   logger.debug({
     msg: "briefing.template_resolved",
     source: outcome.source,
