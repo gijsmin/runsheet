@@ -1,6 +1,7 @@
 variable "project_id" {
   type        = string
   description = "Shared GCP project ID. EXAMPLE PLACEHOLDER: ado-shared. No real project ID is committed; set it in terraform.tfvars."
+  default     = "ado-shared"
 }
 
 variable "region" {
@@ -29,6 +30,7 @@ variable "enabled_services" {
 variable "state_bucket_name" {
   type        = string
   description = "Globally-unique GCS bucket name for Terraform remote state. EXAMPLE: ado-shared-tfstate."
+  default     = "ado-tfstate"
 }
 
 variable "state_bucket_location" {
@@ -56,11 +58,13 @@ variable "artifact_registry_immutable_tags" {
 variable "github_org" {
   type        = string
   description = "GitHub organization/owner of the repository. EXAMPLE PLACEHOLDER (set in terraform.tfvars)."
+  default     = "gijsmin"
 }
 
 variable "github_repo" {
   type        = string
   description = "GitHub repository name permitted to impersonate the deploy SA. EXAMPLE PLACEHOLDER (set in terraform.tfvars)."
+  default     = "runsheet"
 }
 
 variable "wif_pool_id" {

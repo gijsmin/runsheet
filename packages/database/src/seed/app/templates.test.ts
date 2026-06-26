@@ -91,4 +91,38 @@ describe("demo seed templates", () => {
       });
     });
   }
+
+  it("briefing_page reproduces the approved design block order", () => {
+    const briefing = DEMO_TEMPLATE_DEFINITIONS.find(
+      (def) => def.type === "briefing_page",
+    );
+    expect(briefing).toBeDefined();
+    const order = (briefing?.content.content ?? []).map((block) => block.type);
+    // The design has no conditionals or media, so this content order is also
+    // the resolved render order (banner/map/PDF blocks are intentionally absent
+    // — they need seeded template_media; see briefing template comment).
+    expect(order).toEqual([
+      "heading", // Guest list confirmation {{ attendee.fullName }}
+      "paragraph", // intro
+      "divider",
+      "heading", // General information
+      "paragraph",
+      "callout", // info: Guest Desk
+      "heading", // Attendee details
+      "attendee_details",
+      "heading", // Assigned items
+      "assigned_items",
+      "button", // Download ticket(s)
+      "heading", // Guest list information
+      "paragraph",
+      "heading", // Sustainability
+      "paragraph",
+      "callout", // warning: cup deposit
+      "link_block", // sustainability charter
+      "heading", // Social safety
+      "paragraph",
+      "heading", // Practical info & how to travel
+      "paragraph",
+    ]);
+  });
 });

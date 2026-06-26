@@ -81,7 +81,7 @@ export const seedAppData = async (
   // Grant the manager + viewer event roles on the multi-date festival.
   const festival = await repos.events.findNonDeletedByWorkspaceAndSlug({
     workspaceId,
-    slug: toWorkspaceSlugBase("Solaris Open Air"),
+    slug: toWorkspaceSlugBase("Upclose 2026"),
   });
   if (festival) {
     await seedAppEventMemberships(repos, {

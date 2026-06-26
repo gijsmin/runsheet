@@ -11,6 +11,7 @@ import {
   type HeadingNode,
   type InlineNode,
   type ListItemNode,
+  type Mark,
   type ParagraphNode,
   type StaticButtonKind,
   TEMPLATE_DOCUMENT_VERSION,
@@ -28,6 +29,11 @@ import type { Repositories } from "../../index";
 // ---------------------------------------------------------------------------
 
 const text = (value: string): TextNode => ({ type: "text", text: value });
+const bold = (value: string): TextNode => ({
+  type: "text",
+  text: value,
+  marks: [{ type: "bold" } satisfies Mark],
+});
 const variable = (scope: string, key: string): VariableNode => ({
   type: "variable",
   attrs: { scope, key },
@@ -70,6 +76,10 @@ const dynamic = (
   kind: DynamicBlockNode["type"],
   attrs: Record<string, unknown>,
 ): DynamicBlockNode => ({ type: kind, attrs });
+const linkBlock = (href: string, label: string): BlockNode => ({
+  type: "link_block",
+  attrs: { href, label },
+});
 const doc = (...content: BlockNode[]): TemplateDocument => ({
   type: "doc",
   version: TEMPLATE_DOCUMENT_VERSION,
@@ -94,91 +104,112 @@ export type DemoTemplateDefinition = {
   styleConfiguration: TemplateStyleConfiguration;
 };
 
+/**
+ * Shared briefing-template name so the create step and the assignment lookup
+ * (`seedBriefingAssignments`) never drift.
+ */
+export const BRIEFING_TEMPLATE_NAME = "Guest list confirmation";
+
+/**
+ * The seeded briefing page reproduces the approved external design
+ * (`docs/designs/external/briefing/`). It is variable-driven: the attendee name
+ * resolves through `{{ attendee.fullName }}` and the per-attendee data renders
+ * through the `attendee_details` + `assigned_items` smart blocks. The copy is
+ * Upclose-specific (the festival event is seeded as "Upclose 2026"). The design's
+ * banner/map images and PDF download rows are intentionally omitted: those need
+ * seeded `template_media` files + uploaded bytes (a separate follow-up); the
+ * schema has no external-URL image/file block.
+ */
 const briefingPage: DemoTemplateDefinition = {
   type: "briefing_page",
-  name: "Arrival & access briefing",
-  description: "On-site arrival instructions for crew and invited attendees.",
+  name: BRIEFING_TEMPLATE_NAME,
+  description:
+    "Guest-list confirmation briefing for Upclose 2026 attendees (seeded design demo).",
   content: doc(
-    heading(2, text("Welcome to "), variable("event", "name")),
-    paragraph(
-      text("Hi "),
-      variable("attendee", "firstName"),
-      text(", here's everything you need for "),
-      variable("event", "name"),
-      text(" on "),
-      variable("event", "date"),
-      text(" at "),
-      variable("event", "location"),
-      text("."),
+    heading(
+      2,
+      text("Guest list confirmation "),
+      variable("attendee", "fullName"),
     ),
     paragraph(
-      text("You're on the "),
-      variable("guestlist", "name"),
-      text(" list. Crew check-in opens at "),
-      variable("guestlist", "callTime"),
-      text("."),
+      text(
+        "We would like to confirm your guest list request for Upclose 2026, taking place on Saturday 16th & Sunday 17th of May. Everything you need for the weekend is below.",
+      ),
+    ),
+    divider(),
+    heading(3, text("General information")),
+    paragraph(
+      text(
+        "Upclose 2026 runs across two days at the Spaarnwoude event terrain. Doors open at 13:00 and the last entry is 22:00. Your guest list spot is valid for Sunday 17 May.",
+      ),
+    ),
+    callout(
+      "info",
+      paragraph(bold("Collect your accreditation at the Guest Desk")),
+      paragraph(
+        text(
+          "West entrance, open from 12:00. Bring this confirmation and photo ID.",
+        ),
+      ),
+    ),
+    heading(3, text("Attendee details")),
+    dynamic("attendee_details", { showCustomFields: true }),
+    heading(3, text("Assigned items")),
+    dynamic("assigned_items", { groupBy: "date", showStatus: false }),
+    button("button", {
+      label: "Download ticket(s)",
+      style: "primary",
+      href: "https://runsheet.events",
+    }),
+    heading(3, text("Guest list information")),
+    paragraph(
+      text(
+        "Your accreditation is personal and non-transferable. The name on the accreditation must match your ID. Re-entry is permitted with your wristband on the same day.",
+      ),
+    ),
+    heading(3, text("Sustainability")),
+    paragraph(
+      text(
+        "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
+      ),
     ),
     callout(
       "warning",
+      paragraph(bold("Cup deposit is €1 per cup")),
       paragraph(
         text(
-          "Photo ID is mandatory. Entry is refused without a government-issued ID matching your registration name, ",
-        ),
-        variable("attendee", "fullName"),
-        text("."),
-      ),
-    ),
-    heading(3, text("Before you arrive")),
-    bulletList(
-      listItem(
-        paragraph(
-          text("Save this page — you'll show it at the accreditation desk."),
-        ),
-      ),
-      listItem(
-        paragraph(
-          text("Questions? Email "),
-          variable("event", "contactEmail"),
-          text("."),
+          "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
         ),
       ),
     ),
-    heading(3, text("Your credential")),
-    dynamic("credential_summary", {
-      variant: "detailed",
-      showCollectionPoint: true,
-    }),
+    linkBlock(
+      "https://runsheet.events",
+      "Read our full sustainability charter",
+    ),
+    heading(3, text("Social safety")),
     paragraph(
-      text("Collect your "),
-      variable("credential", "name"),
-      text(" at "),
-      variable("credential", "collectionPoint"),
-      text("."),
+      text(
+        "Everyone deserves a safe and respectful weekend. Our Awareness Team is on site throughout the festival. If anything feels wrong — for you or someone else — reach out. No question is too small.",
+      ),
     ),
-    heading(3, text("Items assigned to you")),
+    heading(3, text("Practical info & how to travel")),
     paragraph(
-      text("You have "),
-      variable("assignedItems", "count"),
-      text(" item(s) assigned for this event."),
+      text(
+        "The terrain is a 12-minute shuttle ride from Haarlem station. Shuttles run every 10 minutes from 12:00 until 02:00. We strongly recommend public transport — there is no public parking on site.",
+      ),
     ),
-    dynamic("assigned_items", { groupBy: "category", showStatus: true }),
-    heading(3, text("Who else is on your list")),
-    dynamic("attendee_table", {
-      dataSource: "guestlist_attendees",
-      renderMode: "row_per_attendee",
-      sortBy: "name_asc",
-      columns: ["name", "email", "status"],
-      emptyBehavior: "show_message",
-    }),
-    divider(),
-    paragraph(text("See you there!")),
   ),
   styleConfiguration: style({
-    pageBackground: "#F4F3EF",
-    accentColor: "#1E5C7E",
-    contentWidth: 760,
+    pageBackground: "#F2F2F1",
+    contentBackground: "#FFFFFF",
+    accentColor: "#4F46E5",
+    textColor: "#1A1A1A",
+    mutedTextColor: "#6B7280",
+    borderColor: "#E7E5E4",
+    contentWidth: 720,
     cardRadius: 16,
     paddingDensity: "comfortable",
+    contentSpacing: "normal",
   }),
 };
 
@@ -422,7 +453,7 @@ export const seedBriefingAssignments = async (
   const briefing = await repos.templates.findByEventTypeAndName({
     eventId: args.eventId,
     type: "briefing_page",
-    name: briefingPage.name,
+    name: BRIEFING_TEMPLATE_NAME,
   });
   if (!briefing) return;
   const guestlists = await repos.guestlists.listForEvent({

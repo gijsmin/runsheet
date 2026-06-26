@@ -203,15 +203,18 @@ const festivalGuestlists: readonly GuestlistBlueprint[] = [
   },
 ];
 
-const buildFestival = (now: Date): EventBlueprint => {
-  const sat = saturdayWeeksAhead(now, 4);
+const buildFestival = (): EventBlueprint => {
+  // Explicit show weekend (2026-05-16 / -17, a Saturday & Sunday) so the seeded
+  // briefing demo reads "Saturday 16 May" / "Sunday 17 May" and matches the
+  // Upclose 2026 design copy, independent of when the seed runs.
+  const sat = new Date(2026, 4, 16);
   const sun = addDays(sat, 1);
   return {
     ref: "festival",
-    name: "Solaris Open Air",
+    name: "Upclose 2026",
     status: "active",
     timezone: "Europe/Amsterdam",
-    location: "Westergas, Amsterdam",
+    location: "Spaarnwoude",
     createdDaysAgo: 42,
     dates: [
       {
@@ -509,7 +512,7 @@ const buildArchived = (now: Date): EventBlueprint => {
 
 /** The four seeded events, with dates resolved relative to `now`. */
 export const buildEventBlueprints = (now: Date): readonly EventBlueprint[] => [
-  buildFestival(now),
+  buildFestival(),
   buildSingle(now),
   buildDraft(),
   buildArchived(now),
