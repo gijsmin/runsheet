@@ -53,3 +53,18 @@ resource "google_service_account_iam_member" "wif_impersonation" {
   role               = "roles/iam.workloadIdentityUser"
   member             = local.principal_set
 }
+
+# Read-only PLAN identity for the infra-plan workflow (PR previews). Separate from the deploy SA so
+# a plan can never mutate: it is granted only project viewer + state read (see iam.md / bootstrap).
+resource "google_service_account" "plan" {
+  project      = var.project_id
+  account_id   = var.plan_service_account_id
+  display_name = var.plan_service_account_display_name
+  description  = "GitHub Actions read-only plan identity (impersonated via Workload Identity Federation; no JSON keys)."
+}
+
+resource "google_service_account_iam_member" "plan_wif_impersonation" {
+  service_account_id = google_service_account.plan.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = local.principal_set
+}

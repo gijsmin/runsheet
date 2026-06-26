@@ -35,6 +35,8 @@
     "check:pubsub-sync": "node scripts/check-pubsub-registry-sync.mjs",
     "check:required-env": "node scripts/check-required-env.mjs",
     "check:source-boundaries": "node scripts/check-source-boundaries.mjs",
+    "check:migrations-safety": "node scripts/check-migrations-safety.mjs",
+    "check:changeset": "node scripts/check-changeset.mjs",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "lint:fix:unsafe": "turbo run lint:fix:unsafe",
@@ -46,6 +48,8 @@
     "verify": "pnpm codegen:check && pnpm db:check && pnpm typecheck && pnpm lint && pnpm test:all && pnpm build",
     "verify:fast": "pnpm check:source-boundaries && turbo run typecheck lint",
     "ai:check": "node scripts/check-agent-parity.mjs && pnpm check:source-boundaries && node --check .claude/hooks/*.mjs",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
     "clean": "pnpm run clean:dist",
     "clean:dist": "pnpm -r exec rm -rf dist coverage .tsbuildinfo *.tsbuildinfo",
     "clean:cache": "pnpm -r exec rm -rf .turbo && rm -rf .turbo",
@@ -53,6 +57,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.0",
+    "@changesets/cli": "^2.31.0",
     "knip": "^6.17.1",
     "turbo": "^2.9.18"
   }

@@ -1,0 +1,36 @@
+name: Version packages
+
+# Maintains the "Version Packages" PR from accumulated changesets. When changesets exist on main,
+# this opens/updates a PR that runs `changeset version` (bumps versions + writes CHANGELOGs). Apps
+# are PRIVATE (no npm publish) — this is release METADATA only; the deploy source of truth stays the
+# git SHA + image digest + Cloud Run revision. Merging the PR is the prd release signal (promote the
+# tested digest with release-production.yml).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: version-packages
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version Packages PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Create or update the Version Packages PR
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
+        with:
+          version: pnpm version-packages
+          commit: "chore: version packages"
+          title: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

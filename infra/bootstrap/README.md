@@ -18,6 +18,7 @@ The one-time **shared-project foundation** that every other Terraform stack depe
 | Artifact Registry **Docker repo** | [`artifact-registry`](../modules/artifact-registry) | `…/<project>/runsheet/<service>`. |
 | GitHub **Workload Identity Federation** pool + provider | [`github-oidc`](../modules/github-oidc) | Restricted to one repository. |
 | **Deploy service account** + WIF impersonation binding | [`github-oidc`](../modules/github-oidc) | Keyless CI auth — no JSON keys. |
+| **Plan service account** (read-only) + WIF impersonation | [`github-oidc`](../modules/github-oidc) | infra-plan PR previews; granted state read here + project viewer later. |
 | **SOPS KMS** key ring + crypto key | [`sops-kms`](../modules/sops-kms) | For CI decryption of SOPS secrets. |
 | Scoped IAM for the deploy SA | this stack | AR writer (repo), state objectAdmin (bucket), KMS decrypt (key). |
 
@@ -57,7 +58,8 @@ tofu output
 | --- | --- |
 | `state_bucket_name` | `bucket` in each dev/prd stack's `backend "gcs"` block (with a per-stack `prefix`). |
 | `workload_identity_provider` | `google-github-actions/auth` input `workload_identity_provider` (CI). |
-| `deploy_service_account_email` | `google-github-actions/auth` input `service_account` (CI). |
+| `deploy_service_account_email` | `google-github-actions/auth` input `service_account` (deploy/apply CI). |
+| `plan_service_account_email` | `service_account` for the read-only infra-plan workflow (`vars.GCP_PLAN_SERVICE_ACCOUNT`). |
 | `artifact_registry_image_path_prefix` | Base for image references: append `/<service>@sha256:<digest>`. |
 | `sops_kms_key_id` | `gcp_kms` value in `.sops.yaml`. |
 

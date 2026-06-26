@@ -2,8 +2,8 @@ name: Deploy (Cloud Run)
 
 # Proves the plan (detect-and-plan gate) BEFORE anything mutates, then builds changed
 # services and has Terraform apply the digest (ADR 0006: Terraform owns the image).
-# Jobs: plan -> build -> deploy. Migrations run ONCE, before any apply. For prd the deploy
-# job's Environment approval gates BOTH migrate and apply. Pull requests run plan only (dry-run).
+# Jobs: plan -> build -> deploy. Migrations run ONCE, before any apply. Routine deploys target
+# dev; prd promotion is a separate workflow (release-production.yml). PRs run plan only (dry-run).
 #
 # Required GitHub VARIABLES (vars.*):
 #   repo-level: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT,
@@ -20,7 +20,7 @@ on:
       environment:
         description: Target environment
         type: choice
-        options: [dev, prd]
+        options: [dev] # prd promotion is a separate workflow: release-production.yml
         default: dev
       service:
         description: Service(s) to deploy
@@ -57,13 +57,13 @@ jobs:
       migrate: ${{ steps.plan.outputs.migrate }}
       any_deploy: ${{ steps.plan.outputs.any_deploy }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: 24
 
-      - uses: dorny/paths-filter@6852f92c20ea7fd3b0c25de3b5112db3a98da050 # v3
+      - uses: dorny/paths-filter@d1c1ffe0248fe513906c8e24db8ea791d46f8590 # v3
         id: changes
         with:
           # Env-agnostic code + module filters, and dev live-config filters (push targets dev).
@@ -197,32 +197,32 @@ jobs:
       api_image: ${{ steps.images.outputs.api_image }}
       worker_image: ${{ steps.images.outputs.worker_image }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Authenticate to GCP (Workload Identity Federation)
         id: auth
-        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
           token_format: access_token
 
-      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
       - name: Log in to Artifact Registry
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
         with:
           registry: ${{ vars.GCP_REGION }}-docker.pkg.dev
           username: oauth2accesstoken
           password: ${{ steps.auth.outputs.access_token }}
 
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
         if: needs.plan.outputs.api_mode == 'new' || needs.plan.outputs.worker_mode == 'new'
 
       - name: Build & push api
         id: build_api
         if: needs.plan.outputs.api_mode == 'new'
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           context: .
           file: apps/api/Dockerfile
@@ -239,7 +239,7 @@ jobs:
       - name: Build & push worker
         id: build_worker
         if: needs.plan.outputs.worker_mode == 'new'
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           context: .
           file: apps/worker/Dockerfile
@@ -265,16 +265,8 @@ jobs:
           WORKER_BUILT: ${{ steps.build_worker.outputs.digest }}
         run: |
           set -euo pipefail
-          resolve_current() { # $1 = service -> full @sha256 ref of the currently-deployed image
-            local cur
-            cur=$(gcloud run services describe "${ENVIRONMENT}-$1" \
-              --project "$PROJECT" --region "$REGION" \
-              --format='value(spec.template.spec.containers[0].image)')
-            case "$cur" in
-              *@sha256:*) echo "$cur" ;;
-              *) local d ; d=$(gcloud artifacts docker images describe "$cur" --format='value(image_summary.digest)') ; echo "${cur%%:*}@${d}" ;;
-            esac
-          }
+          # Shared resolver (currently-deployed image by digest). PROJECT/REGION come from this step's env.
+          resolve_current() { infra/scripts/resolve-image-digest.sh current "$ENVIRONMENT" "$1"; }
           api_image="" ; worker_image=""
           if   [ "$API_MODE" = new ];     then api_image="${AR}/api@${API_BUILT}"
           elif [ "$API_MODE" = current ]; then api_image=$(resolve_current api) ; fi
@@ -298,18 +290,18 @@ jobs:
       API_IMAGE: ${{ needs.build.outputs.api_image }}
       WORKER_IMAGE: ${{ needs.build.outputs.worker_image }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Authenticate to GCP (Workload Identity Federation)
         id: auth
-        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
           token_format: access_token
 
-      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
-      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0
 
       - name: Record current digests (rollback evidence)
         run: |
@@ -334,7 +326,7 @@ jobs:
       - name: Fetch migration DB URL
         if: needs.plan.outputs.migrate == 'true'
         id: dbsecret
-        uses: google-github-actions/get-secretmanager-secrets@2b5f97c5a4b9c105e64646762ad4fc3f5128e6f5 # v2
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: |-
             database_url:${{ vars.GCP_PROJECT_ID }}/DATABASE_URL
@@ -346,22 +338,7 @@ jobs:
           INSTANCE_CONNECTION: ${{ vars.GCP_PROJECT_ID }}:${{ vars.GCP_REGION }}:${{ vars.CLOUD_SQL_INSTANCE }}
         run: |
           set -euo pipefail
-          CLOUD_SQL_PROXY_VERSION="v2.14.1"
-          CLOUD_SQL_PROXY_SHA256="e48115261929445f468ae7ae86be199781bafda56837c9f33644892df8d46997"
-          curl -fsSLo cloud-sql-proxy \
-            "https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/${CLOUD_SQL_PROXY_VERSION}/cloud-sql-proxy.linux.amd64"
-          echo "${CLOUD_SQL_PROXY_SHA256}  cloud-sql-proxy" | sha256sum -c -
-          chmod +x cloud-sql-proxy
-          ./cloud-sql-proxy --port 5432 "$INSTANCE_CONNECTION" &
-          PROXY_PID=$!
-          trap 'kill "$PROXY_PID" 2>/dev/null || true' EXIT
-          for _ in $(seq 1 30); do
-            if (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null; then break; fi
-            sleep 1
-          done
-          # Migrate through the local proxy, never the private IP (unreachable from the runner).
-          MIGRATION_DATABASE_URL=$(node -e "const u=new URL(process.env.RUNTIME_DATABASE_URL); u.host='127.0.0.1:5432'; process.stdout.write(u.toString());")
-          DATABASE_URL="$MIGRATION_DATABASE_URL" pnpm --filter @runsheet/database db:migrate
+          infra/scripts/migrate-via-proxy.sh
           count=$(find packages/database/migrations -name '*.sql' | wc -l | tr -d ' ')
           echo "- migrations applied (total migration files: \`$count\`)" >> "$GITHUB_STEP_SUMMARY"
 

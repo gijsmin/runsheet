@@ -48,3 +48,15 @@ variable "allowed_branch" {
   description = "If set (e.g. \"main\"), only workflows on this branch may impersonate the deploy SA. If null, any ref in the repository may (still gated to this repository by the provider attribute condition). Recommended: set to your default branch for deploys."
   default     = null
 }
+
+variable "plan_service_account_id" {
+  type        = string
+  description = "Account ID (local part) for the read-only plan service account used by the infra-plan / PR-preview workflow. Kept SEPARATE from the deploy SA so a plan can never mutate. Granted only state read (here) + project viewer (by the dev/prd stacks or the operator — see iam.md)."
+  default     = "github-plan"
+}
+
+variable "plan_service_account_display_name" {
+  type        = string
+  description = "Display name for the read-only plan service account."
+  default     = "GitHub Actions plan (read-only)"
+}

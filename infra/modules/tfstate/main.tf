@@ -37,3 +37,12 @@ resource "google_storage_bucket_iam_member" "object_admin" {
   role   = "roles/storage.objectAdmin"
   member = each.value
 }
+
+# Bucket-scoped READ-ONLY IAM: the plan SA can read state for plans but never write it.
+resource "google_storage_bucket_iam_member" "object_viewer" {
+  for_each = toset(var.object_viewer_members)
+
+  bucket = google_storage_bucket.this.name
+  role   = "roles/storage.objectViewer"
+  member = each.value
+}

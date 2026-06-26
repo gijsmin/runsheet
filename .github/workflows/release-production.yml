@@ -1,0 +1,208 @@
+name: Release to production
+
+# Promotes EXISTING tested image digests (built by deploy.yml on the dev deploy) to prd. It NEVER
+# rebuilds: it resolves api:sha-<sha> / worker:sha-<sha> from Artifact Registry and FAILS if absent.
+# Optionally version-tags the same digest, runs prd migrations once (controlled, before the new
+# revision), applies the prd Cloud Run stacks with the promoted digests, and smokes prod. The prd
+# GitHub Environment approval gates the deploy job (and thus migrate + apply).
+#
+# Responsibilities are split from deploy.yml: deploy.yml builds + deploys DEV; this workflow only
+# PROMOTES an already-tested digest to prd. (A Changesets Version-Packages merge can call this
+# later — see the CI-hardening work.)
+#
+# Required GitHub config:
+#   vars (repo):            GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT,
+#                           GCP_ARTIFACT_REGISTRY (…/ado-shared/runsheet), GCP_REGION
+#   vars (prd Environment): GCP_PROJECT_ID (ado-prd), CLOUD_SQL_INSTANCE (runsheet-db)
+
+on:
+  workflow_dispatch:
+    inputs:
+      git_sha:
+        description: Source commit SHA whose images to promote (default = current main HEAD)
+        type: string
+        default: ""
+      version:
+        description: Optional version to also tag on the promoted digests (e.g. 1.2.3)
+        type: string
+        default: ""
+      services:
+        description: Services to promote
+        type: choice
+        options: [all, api, worker]
+        default: all
+      migrate:
+        description: Run prd migrations before applying (controlled, before the new revision)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+env:
+  ENVIRONMENT: prd
+  TG_TF_PATH: tofu
+
+jobs:
+  resolve:
+    name: Resolve digests (no rebuild)
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      promote_api: ${{ steps.sel.outputs.promote_api }}
+      promote_worker: ${{ steps.sel.outputs.promote_worker }}
+      api_image: ${{ steps.resolve.outputs.api_image }}
+      worker_image: ${{ steps.resolve.outputs.worker_image }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Determine source SHA
+        id: sha
+        env:
+          INPUT_SHA: ${{ github.event.inputs.git_sha }}
+        run: |
+          set -euo pipefail
+          echo "sha=${INPUT_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Select services
+        id: sel
+        env:
+          SERVICES: ${{ github.event.inputs.services }}
+        run: |
+          set -euo pipefail
+          a=false; w=false
+          case "$SERVICES" in
+            all) a=true; w=true ;;
+            api) a=true ;;
+            worker) w=true ;;
+          esac
+          echo "promote_api=$a" >> "$GITHUB_OUTPUT"
+          echo "promote_worker=$w" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to GCP (Workload Identity Federation)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Resolve promoted digests (fail if image missing — never rebuild)
+        id: resolve
+        env:
+          GCP_ARTIFACT_REGISTRY: ${{ vars.GCP_ARTIFACT_REGISTRY }}
+          SHA: ${{ steps.sha.outputs.sha }}
+          PROMOTE_API: ${{ steps.sel.outputs.promote_api }}
+          PROMOTE_WORKER: ${{ steps.sel.outputs.promote_worker }}
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          api_image=""; worker_image=""
+          if [ "$PROMOTE_API" = true ]; then
+            api_image="$(infra/scripts/resolve-image-digest.sh tag api "sha-${SHA}")"
+          fi
+          if [ "$PROMOTE_WORKER" = true ]; then
+            worker_image="$(infra/scripts/resolve-image-digest.sh tag worker "sha-${SHA}")"
+          fi
+          # Optional: also tag the SAME digest with the release version (traceability only).
+          if [ -n "$VERSION" ]; then
+            [ -n "$api_image" ] && { gcloud artifacts docker tags add "$api_image" "${GCP_ARTIFACT_REGISTRY}/api:${VERSION}" || echo "::warning::failed to tag api:${VERSION}"; }
+            [ -n "$worker_image" ] && { gcloud artifacts docker tags add "$worker_image" "${GCP_ARTIFACT_REGISTRY}/worker:${VERSION}" || echo "::warning::failed to tag worker:${VERSION}"; }
+          fi
+          echo "api_image=$api_image" >> "$GITHUB_OUTPUT"
+          echo "worker_image=$worker_image" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Promote to prd"
+            echo ""
+            echo "source sha: \`$SHA\`${VERSION:+ · version: \`$VERSION\`}"
+            [ -n "$api_image" ] && echo "- api: \`$api_image\`"
+            [ -n "$worker_image" ] && echo "- worker: \`$worker_image\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy prd
+    needs: resolve
+    runs-on: ubuntu-latest
+    # The prd Environment approval gates this whole job, so it precedes migrate AND apply.
+    environment: prd
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      API_IMAGE: ${{ needs.resolve.outputs.api_image }}
+      WORKER_IMAGE: ${{ needs.resolve.outputs.worker_image }}
+      PROMOTE_API: ${{ needs.resolve.outputs.promote_api }}
+      PROMOTE_WORKER: ${{ needs.resolve.outputs.promote_worker }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Authenticate to GCP (Workload Identity Federation)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0
+
+      - name: Record current digests (rollback evidence)
+        run: |
+          set -euo pipefail
+          prev() { gcloud run services describe "prd-$1" --project "$PROJECT" --region "$REGION" \
+            --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || echo "(none)"; }
+          {
+            echo "## prd deploy"
+            echo ""
+            echo "| service | previous image | new image |"
+            echo "| --- | --- | --- |"
+            [ "$PROMOTE_API" = true ] && echo "| api | \`$(prev api)\` | \`$API_IMAGE\` |"
+            [ "$PROMOTE_WORKER" = true ] && echo "| worker | \`$(prev worker)\` | \`$WORKER_IMAGE\` |"
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Controlled migration BEFORE the new revision (only when api is promoted + migrate=true).
+      - name: Set up workspace
+        if: github.event.inputs.migrate == 'true' && needs.resolve.outputs.promote_api == 'true'
+        uses: ./.github/actions/setup-workspace
+
+      - name: Fetch migration DB URL
+        if: github.event.inputs.migrate == 'true' && needs.resolve.outputs.promote_api == 'true'
+        id: dbsecret
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |-
+            database_url:${{ vars.GCP_PROJECT_ID }}/DATABASE_URL
+
+      - name: Run prd migrations (Cloud SQL Auth Proxy)
+        if: github.event.inputs.migrate == 'true' && needs.resolve.outputs.promote_api == 'true'
+        env:
+          RUNTIME_DATABASE_URL: ${{ steps.dbsecret.outputs.database_url }}
+          INSTANCE_CONNECTION: ${{ vars.GCP_PROJECT_ID }}:${{ vars.GCP_REGION }}:${{ vars.CLOUD_SQL_INSTANCE }}
+        run: infra/scripts/migrate-via-proxy.sh
+
+      - name: Apply api (promoted digest)
+        if: needs.resolve.outputs.promote_api == 'true'
+        run: TF_VAR_image="$API_IMAGE" terragrunt apply -auto-approve --working-dir "infra/live/prd/cloud-run-api"
+
+      - name: Apply worker (promoted digest)
+        if: needs.resolve.outputs.promote_worker == 'true'
+        run: TF_VAR_image="$WORKER_IMAGE" terragrunt apply -auto-approve --working-dir "infra/live/prd/cloud-run-worker"
+
+      - name: Smoke prod
+        run: |
+          set -euo pipefail
+          if [ "$PROMOTE_API" = true ]; then
+            URL=$(gcloud run services describe prd-api --project "$PROJECT" --region "$REGION" --format='value(status.url)')
+            ok=0; for _ in $(seq 1 30); do if curl -fsS "${URL}/readiness"; then ok=1; break; fi; sleep 2; done
+            [ "$ok" = 1 ] || { echo "::error::prd api /readiness did not pass"; exit 1; }
+          fi
+          if [ "$PROMOTE_WORKER" = true ]; then
+            READY=$(gcloud run services describe prd-worker --project "$PROJECT" --region "$REGION" --format=json \
+              | jq -r '.status.conditions[]? | select(.type=="Ready") | .status')
+            [ "$READY" = "True" ] || { echo "::error::prd worker is not Ready (status=$READY)"; exit 1; }
+          fi
