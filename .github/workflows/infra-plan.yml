@@ -44,9 +44,10 @@ jobs:
 
       - name: Terragrunt plan (${{ matrix.env }})
         run: |
-          terragrunt run-all plan \
+          terragrunt run --all \
             --working-dir "infra/live/${{ matrix.env }}" \
             --non-interactive \
             --queue-exclude-dir "infra/live/${{ matrix.env }}/cloud-run-api" \
             --queue-exclude-dir "infra/live/${{ matrix.env }}/cloud-run-worker" \
-            --queue-exclude-dir "infra/live/${{ matrix.env }}/pubsub-worker-subscriptions"
+            --queue-exclude-dir "infra/live/${{ matrix.env }}/pubsub-worker-subscriptions" \
+            -- plan

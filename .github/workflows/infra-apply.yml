@@ -76,12 +76,13 @@ jobs:
       - name: Terragrunt apply (foundation, ${{ env.ENVIRONMENT }})
         run: |
           set -euo pipefail
-          terragrunt run-all apply \
+          terragrunt run --all \
             --working-dir "infra/live/${ENVIRONMENT}" \
             --non-interactive \
             --queue-exclude-dir "infra/live/${ENVIRONMENT}/cloud-run-api" \
             --queue-exclude-dir "infra/live/${ENVIRONMENT}/cloud-run-worker" \
-            --queue-exclude-dir "infra/live/${ENVIRONMENT}/pubsub-worker-subscriptions"
+            --queue-exclude-dir "infra/live/${ENVIRONMENT}/pubsub-worker-subscriptions" \
+            -- apply
 
       - name: Summary
         if: always()
