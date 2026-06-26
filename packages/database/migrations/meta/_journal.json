@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1782485665977,
+      "tag": "0000_demonic_doomsday",
+      "breakpoints": true
+    }
+  ]
 }
