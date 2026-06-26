@@ -45,6 +45,6 @@ case "$kind" in
   config | manual) export RUNSHEET_DEPLOY_KIND="$kind" RUNSHEET_CONFIG_REVISION="$rev" ;;
 esac
 
-echo "rolling $name with current image (digest ${image##*@}); deploy-kind=${kind:-secret} revision=$rev"
+echo "rolling $name with current image (digest ${image##*@}); deploy-kind=${kind:-\"(omitted legacy secret roll)\"} revision=$rev"
 TF_VAR_image="$image" \
   terragrunt apply -auto-approve --working-dir "$root/infra/live/$env/cloud-run-$svc"
