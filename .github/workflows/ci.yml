@@ -189,3 +189,93 @@ jobs:
 
       - name: Ensure dashboard bundle has no localhost API
         run: '! grep -R "http://localhost:3000" apps/dashboard/dist'
+
+  docker-build:
+    name: Docker build validation
+    # Validate the api/worker production Dockerfiles build on PRs. On push to main, deploy.yml builds
+    # (and pushes) the real images, so this is PR-only to avoid double work. Shares the gha cache
+    # scope with deploy.yml, so a PR build also warms the cache the eventual deploy reuses.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: dorny/paths-filter@6852f92c20ea7fd3b0c25de3b5112db3a98da050 # v3
+        id: changes
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            worker:
+              - 'apps/worker/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        if: steps.changes.outputs.api == 'true' || steps.changes.outputs.worker == 'true'
+
+      - name: Build api image (validate; no push)
+        if: steps.changes.outputs.api == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build worker image (validate; no push)
+        if: steps.changes.outputs.worker == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: apps/worker/Dockerfile
+          push: false
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
+
+  migration-safety:
+    name: Migration safety
+    # Block destructive DB migrations that aren't explicitly acknowledged (see the script). Needs
+    # history to diff the migrations added on this PR/push.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - name: Check for unacknowledged destructive migrations
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/check-migrations-safety.mjs "${BASE:-origin/main}"
+
+  changeset-check:
+    name: Changeset present
+    # Require a changeset when releasable app/package code changed. Skipped for non-PR events and
+    # for PRs labelled `no-release-impact`. Changesets are release metadata only — never the deploy
+    # source of truth.
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-release-impact')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - name: Require a changeset for releasable changes
+        run: node scripts/check-changeset.mjs "${{ github.event.pull_request.base.sha }}"
