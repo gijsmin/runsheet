@@ -51,11 +51,13 @@ inputs = {
 
   # Revision-roll annotations (template-level). A changed value forces a NEW revision with the SAME
   # image so a secret-only change (secret_env mounts "latest") takes effect without a rebuild. Empty
-  # unless CI exports RUNSHEET_SECRETS_REVISION / RUNSHEET_CONFIG_REVISION, so ordinary applies don't
-  # churn revisions. See infra/scripts/{sync-secrets,roll-cloud-run}.sh.
+  # unless CI exports RUNSHEET_SECRETS_REVISION / RUNSHEET_CONFIG_REVISION / RUNSHEET_DEPLOY_KIND, so
+  # ordinary applies don't churn revisions. See infra/scripts/{sync-secrets,roll-cloud-run}.sh and the
+  # manual roll-service.yml workflow.
   revision_annotations = { for k, v in {
     "runsheet.events/secrets-revision" = get_env("RUNSHEET_SECRETS_REVISION", "")
     "runsheet.events/config-revision"  = get_env("RUNSHEET_CONFIG_REVISION", "")
+    "runsheet.events/deploy-kind"      = get_env("RUNSHEET_DEPLOY_KIND", "")
   } : k => v if v != "" }
 
   # `image` is supplied ONLY by CI via TF_VAR_image (a digest); never set here (ADR 0006).

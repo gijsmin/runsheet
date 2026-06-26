@@ -33,7 +33,8 @@ Docker builds, blocks unacknowledged destructive migrations, and requires a chan
 | `deploy.yml` | push `main` (**dev**) / manual | Build changed **Cloud Run** services (`api`/`worker`), push SHA images, resolve digest, Terraform-apply the dev service stack. prd is a separate workflow. |
 | `infra-plan.yml` | PR touching `infra/` | Read-only `tofu plan` (plan SA) for foundation stacks. |
 | `infra-apply.yml` | push `main` (dev) / dispatch (prd) | Apply foundation stacks with the deploy SA; prd Environment-gated. |
-| `sync-secrets.yml` | SOPS dev change (auto) / dispatch (prd) | Decrypt SOPS via KMS → Secret Manager versions → roll affected Cloud Run revisions (prd protected). |
+| `sync-secrets.yml` | SOPS dev change (auto) / dispatch (prd) | Decrypt SOPS via KMS → Secret Manager versions → roll affected Cloud Run revisions (prd protected). **Default reviewed secret path.** |
+| `roll-service.yml` | manual dispatch | Roll **one** Cloud Run service by reusing its current digest — config / break-glass-secret / manual rolls, **no rebuild, no SM writes**. Not the default secret path (that's `sync-secrets.yml`); prd Environment-gated. |
 | `version-packages.yml` | push `main` | Changesets opens/updates the **Version Packages** PR. |
 | `release-production.yml` | manual dispatch (later: Version Packages PR merge) | Resolve `sha-<git-sha>` digests (fail if missing — **never rebuild**), optional version tag; **GitHub Environment approval**, then prd migrate + apply the prd Cloud Run stacks with the promoted digests. |
 
