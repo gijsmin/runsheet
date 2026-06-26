@@ -115,7 +115,7 @@ Event templates have a type. MVP types:
 
 Template content is stored as Tiptap JSON.
 
-A guestlist selects a briefing template through `briefing_template_id`. Orders select portal and email templates through their respective template ids. See [docs/domains/guestlists.md](guestlists.md) and [docs/domains/orders.md](orders.md) for selection rules.
+A guestlist's briefing template is assigned through `template_assignments` (a guestlist-level `briefing_page` row). Orders select portal and email templates through their respective template ids. See [docs/domains/guestlists.md](guestlists.md) and [docs/domains/orders.md](orders.md) for selection rules.
 
 ## Event Member
 

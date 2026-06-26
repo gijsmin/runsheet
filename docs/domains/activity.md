@@ -765,9 +765,9 @@ Suggested activity types:
 - event.membership_granted
 - event.membership_revoked
 
-## Template Activity (future)
+## Template Activity
 
-Reserved for a future template spec. No template activity is recorded in MVP.
+Spec `0031` records template lifecycle activity; spec `0038A` records template **assignment** activity.
 
 - template.created
 - template.updated
@@ -777,6 +777,12 @@ Reserved for a future template spec. No template activity is recorded in MVP.
 - template.media_added
 - template.media_removed
 - template.duplicated
+- template.assignment_set — recorded when a template assignment is set, or a slot
+  is marked `disabled`. Target type `event` (or `guestlist` for a guestlist-level
+  slot). Metadata: `{ template_type, guestlist_id?, segment_id?, mode, template_id? }`
+  (no secrets; `template_id` is null when `mode='disabled'`).
+- template.assignment_cleared — recorded when a template assignment is removed.
+  Target type `event`/`guestlist`. Metadata: `{ template_type, guestlist_id?, segment_id? }`.
 
 ## Guestlist and Custom Field Activity
 

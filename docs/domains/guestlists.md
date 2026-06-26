@@ -147,15 +147,15 @@ Sticky fields may be shown in places such as:
 
 Sticky fields do not create duplicate data. They only affect presentation priority.
 
-## Briefing Template Selection
+## Briefing Template Assignment
 
-A guestlist may select a briefing template by setting `briefing_template_id` on guestlist settings.
+A guestlist's briefing template is assigned through `template_assignments` (a guestlist-level `briefing_page` row), not a column on the guestlist. The `guestlists.briefing_template_id` column was removed in 0038A; assignment management lives in the template assignment API (gated by `event.templates.manage`).
 
-The selected template must be an event template of type `briefing_page` and must belong to the same event as the guestlist.
+The assigned template must be an event template of type `briefing_page` and must belong to the same event as the guestlist.
 
-Attendees in the guestlist use this template when their briefing page is rendered. See [docs/domains/briefing-pages.md](briefing-pages.md) for the rendering flow and [docs/domains/templates.md](templates.md) for the template model.
+Briefing resolution follows precedence **guestlist → event-default → none**. A guestlist may **opt out** with a `disabled` assignment (no template, no fall-through). For briefing, the **event-default slot is excluded by default** (gated; see OQ-A in spec 0038) — only the guestlist slot resolves today. See [docs/domains/briefing-pages.md](briefing-pages.md) for the rendering flow and [docs/domains/templates.md](templates.md) for the template model.
 
-If `briefing_template_id` is not set, briefing links should not be usable unless an event-level default briefing template is later introduced.
+If a guestlist has no usable briefing assignment, briefing links are not usable (resolution returns none).
 
 ## Attendee
 
@@ -301,7 +301,7 @@ A deleted or archived guestlist should not break attendee history.
 - Custom field values that do not belong to the attendee’s current guestlist are preserved but not visible in normal guestlist-specific views.
 - Moving an attendee between guestlists must preserve `display_number`. Only the rendered display ID prefix changes.
 - Guestlists with dependent data should not be hard-deleted.
-- A guestlist's `briefing_template_id`, if set, must reference a template that belongs to the same event and has type `briefing_page`.
+- A guestlist's briefing assignment, if set, must reference a template that belongs to the same event and has type `briefing_page` (enforced via `template_assignments`).
 
 ## Permissions
 
@@ -381,7 +381,6 @@ Suggested fields:
 - `color`
 - `sort_order`
 - `status`
-- `briefing_template_id`
 - `created_by_user_id`
 - `updated_by_user_id`
 - `archived_at`
@@ -395,7 +394,7 @@ Suggested fields:
 
 `color` is the optional MVP presentation field and does not affect behavior.
 
-`briefing_template_id` is optional. When set, it must reference an event template of type `briefing_page` belonging to the same event as the guestlist. There is no event-level default briefing template in MVP; briefing links require `briefing_template_id` to be set on the attendee's guestlist.
+Briefing template assignment is **not** a column on the guestlist. The `briefing_template_id` column was removed in 0038A; a guestlist's briefing template is a guestlist-level `briefing_page` row in `template_assignments` (see [Briefing Pages domain](briefing-pages.md)). An event-default slot exists in the model but is **excluded for briefing by default** (gated, OQ-A), so today briefing resolves only via the guestlist assignment.
 
 ## Guestlist Status Field
 
