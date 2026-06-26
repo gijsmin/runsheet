@@ -1,4 +1,4 @@
-import type { BriefingModel } from "@runsheet/ui/briefing";
+import type { BriefingModel } from "@/components/briefing-renderer";
 import type { ResolveBriefingResult } from "./briefing-api";
 
 /**

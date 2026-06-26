@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { ResolvedInlineNode, ResolvedMark } from "./model";
-import { isAccentedInlineName } from "./nodes";
+import { isAccentedInlineName } from "./node-utils";
 
 /** Wraps a text run in its marks (bold/italic/underline/link), innermost last. */
 const withMarks = (

@@ -1,4 +1,4 @@
-import { BriefingRenderer } from "@runsheet/ui/briefing";
+import { BriefingRenderer } from "@/components/briefing-renderer";
 import { useEffect, useReducer } from "react";
 import { resolveBriefing } from "./briefing-api";
 import {

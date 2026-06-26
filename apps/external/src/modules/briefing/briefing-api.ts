@@ -1,4 +1,4 @@
-import type { BriefingModel } from "@runsheet/ui/briefing";
+import type { BriefingModel } from "@/components/briefing-renderer";
 import { apiBaseUrl } from "@/lib/env";
 
 /** The public resolve endpoint (task 03). Body carries the key; the URL never does. */

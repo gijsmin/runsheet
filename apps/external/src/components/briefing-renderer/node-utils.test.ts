@@ -6,7 +6,7 @@ import {
   isAccentedInlineName,
   isSupportedBriefingNode,
   SUPPORTED_BRIEFING_NODE_TYPES,
-} from "./nodes";
+} from "./node-utils";
 
 describe("isSupportedBriefingNode", () => {
   it("recognizes every renderable block kind", () => {

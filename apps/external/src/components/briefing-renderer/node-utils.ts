@@ -33,6 +33,9 @@ const supportedTypes = new Set<string>(SUPPORTED_BRIEFING_NODE_TYPES);
 export const isSupportedBriefingNode = (node: { type: string }): boolean =>
   supportedTypes.has(node.type);
 
+/** Shared inline border color for dividers/separators (themed via --bf-border). */
+export const borderStyle = { borderColor: "var(--bf-border)" } as const;
+
 /**
  * The link target for a file-download block: the minted, time-bounded URL from
  * the resolved model. Storage keys never reach the client, so this is the only

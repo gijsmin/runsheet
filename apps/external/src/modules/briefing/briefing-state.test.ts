@@ -1,4 +1,4 @@
-import type { BriefingModel } from "@runsheet/ui/briefing";
+import type { BriefingModel } from "@/components/briefing-renderer";
 import { describe, expect, it } from "vitest";
 import {
   briefingReducer,

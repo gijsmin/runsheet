@@ -4,8 +4,8 @@
  * This is the **consumer-side mirror** of the resolved model produced by the
  * API (`apps/api/src/modules/briefing/render/model.ts`). Both declarations
  * describe the same JSON wire contract; the API is the producer, this is what
- * `apps/external` and the dashboard preview render. Kept self-contained (no
- * `@runsheet/validation` dependency) so `@runsheet/ui` stays dependency-light.
+ * `apps/external` renders. Kept self-contained (no `@runsheet/validation`
+ * dependency) so the renderer stays dependency-light.
  *
  * Everything here is already resolved and safe: variables substituted, media
  * minted to time-bounded `{ url, expiresAt }` (never storage keys), conditionals

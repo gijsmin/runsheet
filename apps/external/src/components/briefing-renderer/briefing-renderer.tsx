@@ -1,5 +1,6 @@
-import { Blocks } from "./blocks";
+import { PoweredByRunsheet } from "@/components/powered-by-runsheet";
 import type { BriefingModel } from "./model";
+import { Blocks } from "./nodes";
 import {
   briefingContentStyle,
   briefingContentWidth,
@@ -7,15 +8,15 @@ import {
 } from "./style";
 
 /**
- * The shared, presentational briefing renderer (spec 0037, task 07). A pure
- * function of the resolved {@link BriefingModel}: a centered white content box
- * (max-width from the style config, default 720px) on a configurable outer
- * background, with a "Powered by Runsheet" footer beneath. Mobile-first single
- * column. No data fetching, no `dangerouslySetInnerHTML`; unsupported node
- * kinds are skipped defensively in {@link Blocks}.
+ * The app-local, presentational briefing renderer (spec 0037). A pure function
+ * of the resolved {@link BriefingModel}: a centered white content box (max-width
+ * from the style config, default 720px) on a configurable outer background, with
+ * a "Powered by Runsheet" footer beneath. Mobile-first single column. No data
+ * fetching, no `dangerouslySetInnerHTML`; unsupported node kinds are skipped
+ * defensively in {@link Blocks}.
  *
- * Consumed by `apps/external` and the dashboard internal preview, so it must
- * not depend on any dashboard/router/auth code.
+ * Lives in `apps/external` (the only consumer); depends on no dashboard, router,
+ * or auth code — only React + the local `cn` and a few lucide icons.
  */
 export const BriefingRenderer = ({ model }: { model: BriefingModel }) => (
   <div
@@ -37,7 +38,7 @@ export const BriefingRenderer = ({ model }: { model: BriefingModel }) => (
         color: "var(--bf-muted)",
       }}
     >
-      Powered by Runsheet
+      <PoweredByRunsheet />
     </footer>
   </div>
 );
