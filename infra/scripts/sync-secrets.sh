@@ -30,7 +30,18 @@ PROJECT="${GCP_PROJECT_ID:-}"
 [ -n "$PROJECT" ] || [ -n "$DRY_RUN" ] || { echo "error: GCP_PROJECT_ID is required" >&2; exit 2; }
 
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
-mask() { [ -n "${GITHUB_ACTIONS:-}" ] && printf '::add-mask::%s\n' "$1" || true; }
+# Register a value to be masked in GitHub Actions logs. Mask EACH line separately (a multi-line
+# secret like a PEM key would not match as one blob) and escape the workflow-command metacharacters
+# `%` and `\r` so the value can't break or inject the `::add-mask::` command.
+mask() {
+  [ -n "${GITHUB_ACTIONS:-}" ] || return 0
+  printf '%s' "$1" | while IFS= read -r line || [ -n "$line" ]; do
+    [ -n "$line" ] || continue
+    line=${line//'%'/'%25'}
+    line=${line//$'\r'/'%0D'}
+    printf '::add-mask::%s\n' "$line"
+  done
+}
 
 # Files to sync: explicit SYNC_FILES (filtered to *.enc.yaml), else every *.enc.yaml in the env dir.
 files=()

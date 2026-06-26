@@ -33,7 +33,8 @@ const isReleasable = (f) =>
   !/(^|\/)(test|tests|__tests__|__mocks__)\//.test(f) &&
   !/\.(test|spec|stories)\.[cm]?[tj]sx?$/.test(f) &&
   !/\.stories\./.test(f) &&
-  !/(^|\/)(README|CHANGELOG)\.md$/i.test(f);
+  !/\.mdx?$/i.test(f) &&
+  !/(^|\/)docs\//.test(f);
 
 const releasable = changed.filter(isReleasable);
 if (releasable.length === 0) {

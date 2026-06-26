@@ -24,11 +24,12 @@ file (no duplicates, so sync is unambiguous).
 ## Create the real encrypted files (operator, after bootstrap)
 
 ```sh
-gcloud auth application-default login                       # operator creds with KMS encrypt/decrypt
-cp dev/api.enc.yaml.example dev/api.enc.yaml
-$EDITOR dev/api.enc.yaml                                    # replace the REPLACE_ME values
+# run from the repo root
+gcloud auth application-default login                          # operator creds with KMS encrypt/decrypt
+cp infra/secrets/dev/api.enc.yaml.example infra/secrets/dev/api.enc.yaml
+$EDITOR infra/secrets/dev/api.enc.yaml                         # replace the REPLACE_ME values
 infra/scripts/encrypt-secret.sh infra/secrets/dev/api.enc.yaml
-git add infra/secrets/dev/api.enc.yaml                      # now ciphertext
+git add infra/secrets/dev/api.enc.yaml                         # now ciphertext
 ```
 
 Edit later with `infra/scripts/edit-secret.sh <file>` (decrypts in memory only). Read a value with
