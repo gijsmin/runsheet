@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted — 2026-05-28
+Accepted — 2026-05-28. The engine binary is pinned to OpenTofu by [ADR 0012](0012-use-opentofu-as-iac-engine.md)
+(modules, Terragrunt, and GCS remote state are unchanged).
 
 ## Context
 

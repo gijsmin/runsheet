@@ -2,7 +2,9 @@
 
 Infrastructure as code with **Terraform modules** + **Terragrunt** live stacks, **GCS remote state** in the shared
 project ([ADR 0005](../adr/0005-use-terraform-terragrunt.md)). Terraform also owns Cloud Run image + config
-([ADR 0006](../adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md)).
+([ADR 0006](../adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md)). The engine is **OpenTofu**
+(`tofu`), orchestrated by Terragrunt ([ADR 0012](../adr/0012-use-opentofu-as-iac-engine.md)); the `.tf` modules and GCS
+state are engine-neutral.
 
 > Much of this is now implemented. The layout below remains the intended structure,
 > but use the live stack directories and workflow files as the source of truth for
@@ -54,11 +56,10 @@ infra/live/
     cloudflare-dns              # apex/app/www records + www->apex redirect
     cloudflare-r2               # EU object-storage bucket
   prd/
-    cloudflare-pages-web        # cloudflare-* stacks exist for prd (no GCP dependency)
-    cloudflare-pages-dashboard
-    cloudflare-dns
-    cloudflare-r2
-    # GCP foundation stacks (project-services/network/iam/secrets/pubsub/cloud-sql/cloud-run-*) mirror dev
+    # symmetric with dev — all foundation, cloud-run, and cloudflare stacks now present
+    project-services / network / iam / secrets / pubsub / cloud-sql
+    cloud-run-api / cloud-run-worker
+    cloudflare-pages-web / cloudflare-pages-dashboard / cloudflare-dns / cloudflare-r2
 ```
 
 Cloudflare stacks are environment-aware (each reads its own `env.hcl`). The `cloudflare` provider is generated for

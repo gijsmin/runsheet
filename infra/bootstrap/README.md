@@ -7,7 +7,7 @@ The one-time **shared-project foundation** that every other Terraform stack depe
 
 > **Local state, rarely touched, no runtime infra.** This stack uses **local Terraform state** (it creates the bucket
 > remote state will live in) and must **never** contain Cloud Run, Cloud SQL, Pub/Sub, VPC, or Secret Manager runtime
-> resources. Those belong to the dev/prd stacks (not yet implemented).
+> resources. Those belong to the dev/prd stacks (now implemented under `live/dev` and `live/prd`).
 
 ## What it creates
 
@@ -31,7 +31,8 @@ The one-time **shared-project foundation** that every other Terraform stack depe
 - `gcloud` authenticated as a human with enough rights to create these resources the **first** time
   (e.g. project Owner, or a tailored admin set). **This is the one intentional broad-permission moment** — it is a human
   operator running bootstrap locally, not a stored credential. After bootstrap, CI uses the least-privilege deploy SA.
-- Terraform `>= 1.5` and the Google provider `~> 6.0` (pinned in [`versions.tf`](versions.tf)).
+- OpenTofu `>= 1.5` (engine — ADR 0012; Terraform also works) and the Google provider `~> 7.0` (pinned in
+  [`versions.tf`](versions.tf)).
 
 ## Usage
 
@@ -41,15 +42,15 @@ cd infra/bootstrap
 cp terraform.tfvars.example terraform.tfvars   # then edit — DO NOT commit terraform.tfvars
 gcloud auth application-default login           # human creds for the first run only
 
-terraform init       # local state (no backend block)
-terraform plan
-terraform apply
+tofu init       # local state (no backend block; bootstrap is plain tofu, no Terragrunt)
+tofu plan
+tofu apply
 ```
 
 ## After apply — wire the outputs
 
 ```sh
-terraform output
+tofu output
 ```
 
 | Output | Use it for |
@@ -78,7 +79,7 @@ GitHub Actions workflows, `.sops.yaml`, Dockerfiles, and the dev/prd stacks are 
 Bootstrap can keep local state indefinitely. To move it into the bucket it created, add a backend block and migrate:
 
 ```hcl
-# versions.tf (add later, then run: terraform init -migrate-state)
+# versions.tf (add later, then run: tofu init -migrate-state)
 # terraform {
 #   backend "gcs" {
 #     bucket = "ado-shared-tfstate" # = output state_bucket_name
