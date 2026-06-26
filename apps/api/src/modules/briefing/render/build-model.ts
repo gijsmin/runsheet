@@ -17,8 +17,8 @@ import type { BriefingData } from "./briefing-data";
 import { evaluateConditional } from "./evaluate-condition";
 import { resolveTemplateMedia } from "./media";
 import type {
-  BriefingModel,
-  BriefingStyle,
+  TemplateRenderModel,
+  TemplateRenderStyle,
   ResolvedBlockNode,
   ResolvedInlineNode,
   ResolvedListItem,
@@ -34,7 +34,7 @@ export type BuildModelDeps = {
   data: BriefingData;
   eventId: string;
   /** Resolved page style (from the template's `style_configuration`). */
-  style: BriefingStyle;
+  style: TemplateRenderStyle;
 };
 
 const isDynamicBlockKind = (type: string): type is DynamicBlockKind =>
@@ -235,13 +235,13 @@ const resolveBlocks = async (
 
 /**
  * Walks the validated `TemplateDocument` (same node kinds as the validator) and
- * produces the resolved, safe `BriefingModel` — variables substituted,
+ * produces the resolved, safe `TemplateRenderModel` — variables substituted,
  * conditionals evaluated, media minted/dropped, dynamic blocks placeheld.
  */
-export const buildBriefingModel = async (
+export const buildTemplateRenderModel = async (
   document: TemplateDocument,
   deps: BuildModelDeps,
-): Promise<BriefingModel> => ({
+): Promise<TemplateRenderModel> => ({
   type: "doc",
   style: deps.style,
   content: await resolveBlocks(document.content, deps),

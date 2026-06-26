@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { resolveBriefingStyle } from "./resolve-style";
+import { resolveTemplateRenderStyle } from "./resolve-style";
 
-describe("resolveBriefingStyle", () => {
+describe("resolveTemplateRenderStyle", () => {
   it("fills neutral defaults for null/invalid configuration", () => {
     for (const raw of [null, undefined, { bogus: true }, "nope"]) {
-      const style = resolveBriefingStyle(raw);
+      const style = resolveTemplateRenderStyle(raw);
       expect(style).toMatchObject({
         contentBackground: "#FFFFFF",
         contentWidth: 720,
@@ -16,7 +16,7 @@ describe("resolveBriefingStyle", () => {
   });
 
   it("projects a stored configuration onto the flat briefing style", () => {
-    const style = resolveBriefingStyle({
+    const style = resolveTemplateRenderStyle({
       version: 1,
       pageBackground: "#EFECE6",
       contentBackground: "#FFFFFF",

@@ -7,7 +7,7 @@ import type {
   ImageWidthMode,
 } from "@runsheet/validation";
 
-// The resolved, safe, typed briefing render model (spec 0037). What crosses the
+// The resolved, safe, typed template render model (spec 0037). What crosses the
 // wire: variables substituted into text, conditionals evaluated (hidden subtrees
 // omitted), media resolved to time-bounded `{url, expiresAt}` (or dropped), and
 // dynamic/smart blocks carrying validated config only (data resolution = task
@@ -153,13 +153,14 @@ export type ResolvedBlockNode =
   | ResolvedDynamicBlock;
 
 /**
- * The resolved page style for the briefing surface — a flat projection of the
- * template's `style_configuration` (spec 0031). The renderer themes the outer
- * page background, the white content box, accents, text, and border/separator
- * colors from these values; the content box stays white regardless of theme.
- * Mirror of `BriefingStyle` in `@runsheet/ui/briefing` (the JSON wire contract).
+ * The resolved page style — a flat projection of the template's
+ * `style_configuration` (spec 0031). The renderer themes the outer page
+ * background, the white content box, accents, text, and border/separator colors
+ * from these values; the content box stays white regardless of theme. This is the
+ * JSON wire contract; `apps/external` declares a consumer-side mirror
+ * (`components/template-renderer/model.ts`).
  */
-export type BriefingStyle = {
+export type TemplateRenderStyle = {
   pageBackground: string;
   contentBackground: string;
   accentColor: string;
@@ -170,8 +171,8 @@ export type BriefingStyle = {
   cardRadius: number;
 };
 
-export type BriefingModel = {
+export type TemplateRenderModel = {
   type: "doc";
-  style: BriefingStyle;
+  style: TemplateRenderStyle;
   content: ResolvedBlockNode[];
 };

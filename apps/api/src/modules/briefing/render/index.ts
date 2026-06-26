@@ -3,16 +3,16 @@ import { logger } from "@runsheet/observability";
 import { validateTemplateContent } from "@runsheet/validation";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import { loadBriefingData } from "./briefing-data";
-import { buildBriefingModel } from "./build-model";
-import type { BriefingModel } from "./model";
-import { resolveBriefingStyle } from "./resolve-style";
+import { buildTemplateRenderModel } from "./build-model";
+import type { TemplateRenderModel } from "./model";
+import { resolveTemplateRenderStyle } from "./resolve-style";
 import { resolveBriefingTemplateForAttendee } from "./resolve-template";
 
-export type { BriefingModel } from "./model";
+export type { TemplateRenderModel } from "./model";
 export { resolveBriefingContext } from "./resolve-context";
 
 export type RenderedBriefing =
-  | { state: "ok"; model: BriefingModel }
+  | { state: "ok"; model: TemplateRenderModel }
   | { state: "no_template" }
   | { state: "unavailable" };
 
@@ -91,12 +91,12 @@ export const renderResolvedBriefing = async (
     }
 
     const data = await loadBriefingData(repos, { attendee, guestlist, event });
-    const model = await buildBriefingModel(validation.document, {
+    const model = await buildTemplateRenderModel(validation.document, {
       repos,
       storage,
       data,
       eventId: attendee.eventId,
-      style: resolveBriefingStyle(resolved.template.styleConfiguration),
+      style: resolveTemplateRenderStyle(resolved.template.styleConfiguration),
     });
     return { state: "ok", model };
   } catch (err) {

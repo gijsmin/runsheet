@@ -3,7 +3,7 @@ import type { TemplateDocument } from "@runsheet/validation";
 import { describe, expect, it, vi } from "vitest";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import type { BriefingData } from "./briefing-data";
-import { type BuildModelDeps, buildBriefingModel } from "./build-model";
+import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
 
 const STORAGE_KEY = "SECRET_STORAGE_KEY_DO_NOT_LEAK";
 
@@ -67,9 +67,9 @@ const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
 const doc = (content: unknown[]): TemplateDocument =>
   ({ type: "doc", version: 1, content }) as unknown as TemplateDocument;
 
-describe("buildBriefingModel", () => {
+describe("buildTemplateRenderModel", () => {
   it("substitutes variables into text", async () => {
-    const model = await buildBriefingModel(
+    const model = await buildTemplateRenderModel(
       doc([
         {
           type: "paragraph",
@@ -89,7 +89,7 @@ describe("buildBriefingModel", () => {
   });
 
   it("carries the resolved page style on the model", async () => {
-    const model = await buildBriefingModel(doc([]), makeDeps({}));
+    const model = await buildTemplateRenderModel(doc([]), makeDeps({}));
     expect(model.style).toMatchObject({
       pageBackground: "#F4F3EF",
       contentBackground: "#FFFFFF",
@@ -99,7 +99,7 @@ describe("buildBriefingModel", () => {
   });
 
   it("flags variable-resolved text so the renderer can accent the name", async () => {
-    const model = await buildBriefingModel(
+    const model = await buildTemplateRenderModel(
       doc([
         {
           type: "heading",
@@ -140,7 +140,7 @@ describe("buildBriefingModel", () => {
       },
       content: [{ type: "paragraph", content: [{ type: "text", text }] }],
     });
-    const model = await buildBriefingModel(
+    const model = await buildTemplateRenderModel(
       doc([branch("approved", "SHOWN"), branch("declined", "HIDDEN")]),
       makeDeps({}),
     );
@@ -159,7 +159,7 @@ describe("buildBriefingModel", () => {
         storageKey: STORAGE_KEY,
       },
     });
-    const model = await buildBriefingModel(
+    const model = await buildTemplateRenderModel(
       doc([{ type: "image", attrs: { fileId: "file-1", alt: "banner" } }]),
       deps,
     );
@@ -203,7 +203,7 @@ describe("buildBriefingModel", () => {
       },
     ];
     for (const file of cases) {
-      const model = await buildBriefingModel(
+      const model = await buildTemplateRenderModel(
         doc([{ type: "image", attrs: { fileId: "file-1" } }]),
         makeDeps({ "file-1": file }),
       );
@@ -212,7 +212,7 @@ describe("buildBriefingModel", () => {
   });
 
   it("nulls an unsafe button href and drops an unsafe link block", async () => {
-    const model = await buildBriefingModel(
+    const model = await buildTemplateRenderModel(
       doc([
         {
           type: "button",
@@ -232,7 +232,7 @@ describe("buildBriefingModel", () => {
   it("emits a typed placeholder for still-unresolved dynamic blocks (e.g. attendee_table)", async () => {
     // attendee_details + assigned_items resolve to their own models (task 05);
     // other dynamic kinds remain a typed, config-validated placeholder.
-    const model = await buildBriefingModel(
+    const model = await buildTemplateRenderModel(
       doc([{ type: "attendee_table", attrs: { columns: ["name", "email"] } }]),
       makeDeps({}),
     );
