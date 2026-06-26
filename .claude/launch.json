@@ -14,6 +14,12 @@
       "port": 3300
     },
     {
+      "name": "external",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@runsheet/external", "dev"],
+      "port": 3401
+    },
+    {
       "name": "api",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@runsheet/api", "dev"],
