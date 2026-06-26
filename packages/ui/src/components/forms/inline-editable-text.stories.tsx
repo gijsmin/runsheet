@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
+import type { InlineValidator } from "./inline-edit-types";
 import { InlineEditableText } from "./inline-editable-text";
 
-const noopValidate = (draft: string) => ({
-  ok: true as const,
+const noopValidate: InlineValidator<string, string | null> = (draft) => ({
+  ok: true,
   value: draft.trim() === "" ? null : draft.trim(),
 });
 

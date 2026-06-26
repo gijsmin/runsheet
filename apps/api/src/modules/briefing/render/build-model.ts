@@ -17,12 +17,12 @@ import type { BriefingData } from "./briefing-data";
 import { evaluateConditional } from "./evaluate-condition";
 import { resolveTemplateMedia } from "./media";
 import type {
-  TemplateRenderModel,
-  TemplateRenderStyle,
   ResolvedBlockNode,
   ResolvedInlineNode,
   ResolvedListItem,
   ResolvedMark,
+  TemplateRenderModel,
+  TemplateRenderStyle,
 } from "./model";
 import { resolveAssignedItemsBlock } from "./resolve-assigned-items";
 import { resolveAttendeeDetailsBlock } from "./resolve-attendee-details";

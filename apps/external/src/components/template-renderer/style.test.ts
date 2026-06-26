@@ -6,7 +6,9 @@ import {
   templateRootStyle,
 } from "./style";
 
-const style = (overrides: Partial<TemplateRenderStyle> = {}): TemplateRenderStyle => ({
+const style = (
+  overrides: Partial<TemplateRenderStyle> = {},
+): TemplateRenderStyle => ({
   pageBackground: "#EFECE6",
   contentBackground: "#FFFFFF",
   accentColor: "#6E56CF",

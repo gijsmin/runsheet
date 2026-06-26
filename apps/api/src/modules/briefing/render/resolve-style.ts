@@ -8,7 +8,9 @@ import type { TemplateRenderStyle } from "./model";
  * null/invalid input, so this never throws and always yields a complete style.
  * Only presentational colors/metrics cross the wire — never template internals.
  */
-export const resolveTemplateRenderStyle = (raw: unknown): TemplateRenderStyle => {
+export const resolveTemplateRenderStyle = (
+  raw: unknown,
+): TemplateRenderStyle => {
   const style = parseTemplateStyleConfiguration(raw);
   return {
     pageBackground: style.pageBackground,
