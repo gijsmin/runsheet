@@ -31,3 +31,16 @@ terraform.rc
 
 # OS cruft.
 .DS_Store
+
+# SOPS secrets (secrets/<env>/*.enc.yaml). Commit ONLY the encrypted *.enc.yaml and the
+# *.enc.yaml.example templates — never a decrypted file or any private key material.
+secrets/**/*.decrypted.*
+secrets/**/*.dec.yaml
+secrets/**/*.dec.yml
+secrets/**/*.plain.yaml
+# age / KMS private key material (KMS-only setup, but guard regardless).
+*.agekey
+secrets/**/age.key
+secrets/**/keys.txt
+# Tracked on purpose (documentation; these are not matched by the rules above):
+#   secrets/.sops.yaml, secrets/<env>/*.enc.yaml, secrets/<env>/*.enc.yaml.example

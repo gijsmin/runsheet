@@ -2,8 +2,8 @@ name: Deploy (Cloud Run)
 
 # Proves the plan (detect-and-plan gate) BEFORE anything mutates, then builds changed
 # services and has Terraform apply the digest (ADR 0006: Terraform owns the image).
-# Jobs: plan -> build -> deploy. Migrations run ONCE, before any apply. For prd the deploy
-# job's Environment approval gates BOTH migrate and apply. Pull requests run plan only (dry-run).
+# Jobs: plan -> build -> deploy. Migrations run ONCE, before any apply. Routine deploys target
+# dev; prd promotion is a separate workflow (release-production.yml). PRs run plan only (dry-run).
 #
 # Required GitHub VARIABLES (vars.*):
 #   repo-level: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT,
@@ -20,7 +20,7 @@ on:
       environment:
         description: Target environment
         type: choice
-        options: [dev, prd]
+        options: [dev] # prd promotion is a separate workflow: release-production.yml
         default: dev
       service:
         description: Service(s) to deploy
@@ -265,16 +265,8 @@ jobs:
           WORKER_BUILT: ${{ steps.build_worker.outputs.digest }}
         run: |
           set -euo pipefail
-          resolve_current() { # $1 = service -> full @sha256 ref of the currently-deployed image
-            local cur
-            cur=$(gcloud run services describe "${ENVIRONMENT}-$1" \
-              --project "$PROJECT" --region "$REGION" \
-              --format='value(spec.template.spec.containers[0].image)')
-            case "$cur" in
-              *@sha256:*) echo "$cur" ;;
-              *) local d ; d=$(gcloud artifacts docker images describe "$cur" --format='value(image_summary.digest)') ; echo "${cur%%:*}@${d}" ;;
-            esac
-          }
+          # Shared resolver (currently-deployed image by digest). PROJECT/REGION come from this step's env.
+          resolve_current() { infra/scripts/resolve-image-digest.sh current "$ENVIRONMENT" "$1"; }
           api_image="" ; worker_image=""
           if   [ "$API_MODE" = new ];     then api_image="${AR}/api@${API_BUILT}"
           elif [ "$API_MODE" = current ]; then api_image=$(resolve_current api) ; fi
@@ -346,22 +338,7 @@ jobs:
           INSTANCE_CONNECTION: ${{ vars.GCP_PROJECT_ID }}:${{ vars.GCP_REGION }}:${{ vars.CLOUD_SQL_INSTANCE }}
         run: |
           set -euo pipefail
-          CLOUD_SQL_PROXY_VERSION="v2.14.1"
-          CLOUD_SQL_PROXY_SHA256="e48115261929445f468ae7ae86be199781bafda56837c9f33644892df8d46997"
-          curl -fsSLo cloud-sql-proxy \
-            "https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/${CLOUD_SQL_PROXY_VERSION}/cloud-sql-proxy.linux.amd64"
-          echo "${CLOUD_SQL_PROXY_SHA256}  cloud-sql-proxy" | sha256sum -c -
-          chmod +x cloud-sql-proxy
-          ./cloud-sql-proxy --port 5432 "$INSTANCE_CONNECTION" &
-          PROXY_PID=$!
-          trap 'kill "$PROXY_PID" 2>/dev/null || true' EXIT
-          for _ in $(seq 1 30); do
-            if (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null; then break; fi
-            sleep 1
-          done
-          # Migrate through the local proxy, never the private IP (unreachable from the runner).
-          MIGRATION_DATABASE_URL=$(node -e "const u=new URL(process.env.RUNTIME_DATABASE_URL); u.host='127.0.0.1:5432'; process.stdout.write(u.toString());")
-          DATABASE_URL="$MIGRATION_DATABASE_URL" pnpm --filter @runsheet/database db:migrate
+          infra/scripts/migrate-via-proxy.sh
           count=$(find packages/database/migrations -name '*.sql' | wc -l | tr -d ' ')
           echo "- migrations applied (total migration files: \`$count\`)" >> "$GITHUB_STEP_SUMMARY"
 

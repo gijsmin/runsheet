@@ -54,3 +54,11 @@ ds-bundle/
 .design-sync/node_modules/
 .design-sync/ui-shim/d/
 .design-sync/ui-shim/node_modules
+
+# SOPS / secrets — only encrypted *.enc.yaml (+ *.example templates) are committed.
+# Never commit decrypted output or private key material. (Detailed rules: infra/.gitignore.)
+*.decrypted.*
+*.dec.yaml
+*.dec.yml
+*.agekey
+

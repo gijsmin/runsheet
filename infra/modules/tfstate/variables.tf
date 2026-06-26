@@ -32,6 +32,12 @@ variable "object_admin_members" {
   default     = []
 }
 
+variable "object_viewer_members" {
+  type        = list(string)
+  description = "IAM members granted roles/storage.objectViewer on this bucket (e.g. the read-only CI plan SA so it can READ remote state for plans but never write it)."
+  default     = []
+}
+
 variable "noncurrent_version_retention_days" {
   type        = number
   description = "If set, delete archived (noncurrent) state versions older than N days. Null keeps all versions."

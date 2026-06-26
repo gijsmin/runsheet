@@ -40,6 +40,9 @@ module "tfstate_bucket" {
   # is broader than a single stack — narrow with per-stack buckets/conditions later if needed.)
   object_admin_members = [module.github_oidc.deploy_service_account_member]
 
+  # The read-only plan SA can READ state for PR-preview plans, but never write it.
+  object_viewer_members = [module.github_oidc.plan_service_account_member]
+
   depends_on = [module.project_services]
 }
 
