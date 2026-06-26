@@ -35,15 +35,21 @@ flowchart LR
 | `dev` | Auto on `main` when dev SOPS files change | None |
 | `prd` | Manual / protected workflow | **Required** |
 
+Implemented as [`.github/workflows/sync-secrets.yml`](../../.github/workflows/sync-secrets.yml) +
+[`infra/scripts/sync-secrets.sh`](../scripts/sync-secrets.sh): it decrypts via KMS (OIDC, no keys), writes a Secret
+Manager version per changed key (best-effort value dedup — full dedup needs `secretmanager.secretAccessor` on each
+secret), then rolls the affected Cloud Run revisions via [`infra/scripts/roll-cloud-run.sh`](../scripts/roll-cloud-run.sh)
+so `latest` is picked up without a rebuild. prd is gated by the `prd` GitHub Environment approval.
+
 ## 4. Secret Manager version behavior (Decided)
 
 - On change, **add a new version**; reference services at `latest` or pin a version.
 - **Do not destroy old versions immediately** — keep them for rollback.
 - **Optionally disable** old versions after a successful deploy.
 - **Never print secret values in CI logs** (mask, and write via stdin/files, not args).
-- Cloud Run picks up a changed secret/env only on a **new revision/restart**. A secret-only change that must take effect
-  may require a redeploy of the affected service — see the secret-only release type in
-  [releases-and-versioning.md](releases-and-versioning.md).
+- Cloud Run picks up a changed secret only on a **new revision**. `sync-secrets` rolls it automatically by bumping a
+  template annotation (`runsheet.events/secrets-revision`) on the affected services — same image digest, no rebuild
+  (see the secret-only release type in [releases-and-versioning.md](releases-and-versioning.md)).
 
 ## 5. Runtime secrets (names only, never values)
 

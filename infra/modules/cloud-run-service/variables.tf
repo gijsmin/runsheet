@@ -137,3 +137,9 @@ variable "deletion_protection" {
   description = "Protect the service from deletion. Dev default false; set true for prd."
   default     = false
 }
+
+variable "revision_annotations" {
+  type        = map(string)
+  description = "Annotations set on the Cloud Run revision TEMPLATE (not the service). Changing a value forces a NEW revision with the SAME image — used to roll a revision after a secret-only sync (secret_env mounts version \"latest\", which does not roll on its own). Keys must NOT use the run.googleapis.com / cloud.googleapis.com / *.knative.dev namespaces (Cloud Run v2 rejects them); use a custom namespace, e.g. { \"runsheet.events/secrets-revision\" = \"<id>\" }. Default empty so ordinary applies don't churn revisions; CI supplies values (see infra/scripts/roll-cloud-run.sh)."
+  default     = {}
+}

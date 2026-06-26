@@ -19,6 +19,12 @@ resource "google_cloud_run_v2_service" "this" {
     service_account                  = var.runtime_service_account_email
     max_instance_request_concurrency = var.concurrency
 
+    # Revision-roll trigger: a changed value here mints a NEW revision with the SAME image (used
+    # by sync-secrets so a secret-only change takes effect — secret_env mounts "latest"). Custom
+    # namespace only; run.googleapis.com/* etc. are rejected by Cloud Run v2. Empty by default
+    # (var.revision_annotations) so ordinary applies don't churn revisions.
+    annotations = var.revision_annotations
+
     scaling {
       min_instance_count = var.min_instances
       max_instance_count = var.max_instances
