@@ -53,6 +53,65 @@ Never remove schema in the same release that stops using it:
 Because rollback of an app is just "deploy the previous digest," keeping immutable sha-tagged images
 ([releases-and-versioning.md](releases-and-versioning.md)) is what makes rollback safe and fast.
 
+## 4.1 Per-service rollback — commands (Decided)
+
+Each Cloud Run service has its own stack and state, so rolling one **never touches the other**, and no
+path rebuilds. Set `ENV` (dev|prd), `PROJECT` (ado-dev|ado-prd), `REGION=europe-west4`, `SVC` (api|worker),
+and `NAME` (a Secret Manager id, e.g. `DATABASE_URL`).
+
+### API or Worker image rollback
+
+Terraform owns the deployed digest (ADR 0006), so the durable rollback is **re-applying the previous
+digest** to that one stack:
+
+```sh
+# 1. Find the previous good digest (revisions + images are immutable, sha-tagged):
+gcloud run revisions list --service "$ENV-$SVC" --region "$REGION" --project "$PROJECT" \
+  --format='table(metadata.name, spec.containers[0].image, metadata.creationTimestamp)'
+# 2. Re-apply ONLY that service with the previous digest (operator with deploy creds):
+TF_VAR_image="<…/$SVC@sha256:PREV>" terragrunt apply --working-dir "infra/live/$ENV/cloud-run-$SVC"
+```
+
+**Emergency stopgap** (instant, but Terraform still records the bad image — follow with the re-apply
+above, or the next apply rolls forward):
+
+```sh
+gcloud run services update-traffic "$ENV-$SVC" --region "$REGION" --project "$PROJECT" \
+  --to-revisions "<PREVIOUS_REVISION>=100"
+```
+
+The other service is untouched in both paths.
+
+### Config rollback
+
+Non-secret config lives in Terraform. **Revert the terragrunt/Terraform change in a PR** and let the
+normal apply re-run (dev: push to `main`; prd: `release-production.yml` / `infra-apply.yml`). To force a
+revision when the runtime config source already changed, [`roll-service.yml`](../../.github/workflows/roll-service.yml)
+`reason=config` rolls the current digest with a `config-revision` bump.
+
+### Secret rollback
+
+- **Preferred (reviewed):** revert/fix the value in a SOPS PR → merge → `sync-secrets.yml` writes a new
+  Secret Manager version and rolls the service. No rebuild.
+- **Break-glass (incident):** restore the previous value directly, then roll, then reconcile via PR:
+
+```sh
+gcloud secrets versions list "$NAME" --project "$PROJECT"                          # find the previous version N
+gcloud secrets versions access "<N>" --secret "$NAME" --project "$PROJECT" \
+  | gcloud secrets versions add "$NAME" --project "$PROJECT" --data-file=-          # promote it as newest
+```
+
+Then run [`roll-service.yml`](../../.github/workflows/roll-service.yml) `reason=secret` for the affected
+service and open a SOPS reconciliation PR ([secrets-sops.md §3.1](secrets-sops.md)). Handle secret
+values only in a secure session — never echo them or pass them as command-line arguments.
+
+### Migration rollback
+
+Default is **forward-fix** (write a new migration) — there are no automatic down-migrations. Use the
+two-step destructive pattern (§3) so a release never needs a schema rollback. A destructive rollback or
+a **PITR/restore** ([cloud-sql.md](cloud-sql.md)) is for **severe incidents only** and requires explicit
+approval.
+
 ## 5. Event-night runbook (Decided triggers, Tentative thresholds)
 
 Before a serious paid live event where downtime would damage reputation:

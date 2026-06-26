@@ -21,6 +21,16 @@ flowchart LR
 - **CI identity:** **GitHub OIDC / Workload Identity Federation** — **no long-lived JSON service-account keys**.
 - **Runtime:** Cloud Run reads secret values from Secret Manager by reference.
 
+**The model in one place (canonical):**
+
+1. **SOPS/Git is the reviewed source of intended secret values.**
+2. **Secret Manager is the runtime source of truth** consumed by Cloud Run.
+3. **`sync-secrets.yml` writes Secret Manager versions and rolls Cloud Run without rebuilding.**
+4. **Terraform owns** secret containers, IAM, Cloud Run secret references, and revision metadata.
+5. **Terraform never owns** secret payloads or secret versions.
+6. **Direct Secret Manager edits are break-glass/manual overrides only** and must be followed by a SOPS
+   reconciliation PR (see §3.1).
+
 ## 2. Terraform vs. payloads (Decided — important)
 
 - Terraform **creates** the Secret Manager secret *container* and the IAM bindings (who can read it).
@@ -40,6 +50,23 @@ Implemented as [`.github/workflows/sync-secrets.yml`](../../.github/workflows/sy
 Manager version per changed key (best-effort value dedup — full dedup needs `secretmanager.secretAccessor` on each
 secret), then rolls the affected Cloud Run revisions via [`infra/scripts/roll-cloud-run.sh`](../scripts/roll-cloud-run.sh)
 so `latest` is picked up without a rebuild. prd is gated by the `prd` GitHub Environment approval.
+
+## 3.1 Break-glass / manual override (not the normal path)
+
+The reviewed path above is the default for **every** secret change. In an incident you may need a value
+live **before** a SOPS PR can merge. Then, and only then:
+
+1. Edit the value directly in **Secret Manager** (add a new version) —
+   `gcloud secrets versions add <NAME> --data-file=-` (stdin; never echo the value or pass it as an argument).
+2. Make the service pick it up with **no rebuild**: run
+   [`roll-service.yml`](../../.github/workflows/roll-service.yml) with `service=<api|worker>`,
+   `reason=secret` — it rolls the **current digest** and bumps `runsheet.events/secrets-revision` +
+   `deploy-kind=secret`. It writes **no** Secret Manager value itself.
+3. **Reconcile:** open a follow-up SOPS PR so `infra/secrets/<env>/*.enc.yaml` matches the live value, so
+   Git stays the reviewed source of truth.
+
+`roll-service.yml` is **not** an alternative secret-deploy mechanism — it carries no secret value, it only
+triggers a revision roll. Normal secret changes still go through a SOPS PR + `sync-secrets.yml`.
 
 ## 4. Secret Manager version behavior (Decided)
 
