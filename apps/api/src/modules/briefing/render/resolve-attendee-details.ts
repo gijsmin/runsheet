@@ -9,7 +9,8 @@ const valueToText = (value: unknown): string => {
 
 /**
  * Resolves the personalized single-attendee description list (spec 0037, task
- * 05). v1 field set: Attendee (full name), Guestlist, Email, then custom-field
+ * 05). v1 field set: Attendee (full name), Partner (the attendee's guestlist),
+ * Email, then custom-field
  * values (when `showCustomFields`). Missing values are omitted (no empty rows);
  * if nothing resolves the block is omitted entirely (returns null). The fixed
  * labels are English — the briefing is single-language (multi-language is a spec
@@ -25,9 +26,9 @@ export const resolveAttendeeDetailsBlock = (
   };
 
   push("Attendee", data.attendee.name ?? "");
-  // The design's "Partner" row maps to the attendee's guestlist; the domain name
-  // is "guestlist", so the label is "Guestlist".
-  push("Guestlist", data.guestlist.name ?? "");
+  // The design's "Partner" row maps to the attendee's guestlist (task 05
+  // acceptance: "guestlist→Partner mapping"); the value is the guestlist name.
+  push("Partner", data.guestlist.name ?? "");
   push("Email", data.attendee.email ?? "");
 
   if (config.showCustomFields) {

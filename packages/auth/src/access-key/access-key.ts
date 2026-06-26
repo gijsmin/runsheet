@@ -19,12 +19,16 @@ const MAX_UNBIASED_BYTE = 256 - (256 % ACCESS_KEY_ALPHABET.length);
 /**
  * Generates a 24-char `[A-Za-z0-9]` external access key using a CSPRNG
  * (`crypto.randomBytes`), rejection-sampled to avoid modulo bias. The result is
- * stored directly as a bearer secret and is never hashed.
+ * stored directly as a bearer secret and is never hashed. `randomBytesImpl` is
+ * an injection seam for deterministic tests of the rejection sampling; callers
+ * use the default CSPRNG.
  */
-export const generateAccessKey = (): string => {
+export const generateAccessKey = (
+  randomBytesImpl: (size: number) => Uint8Array = randomBytes,
+): string => {
   let key = "";
   while (key.length < ACCESS_KEY_LENGTH) {
-    for (const byte of randomBytes(ACCESS_KEY_LENGTH)) {
+    for (const byte of randomBytesImpl(ACCESS_KEY_LENGTH)) {
       if (byte >= MAX_UNBIASED_BYTE) continue;
       key += ACCESS_KEY_ALPHABET.charAt(byte % ACCESS_KEY_ALPHABET.length);
       if (key.length === ACCESS_KEY_LENGTH) break;

@@ -249,7 +249,7 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
       | { rows: Array<{ label: string; value: string }> }
       | undefined;
     expect(details?.rows).toContainEqual({ label: "Company", value: "Acme" });
-    expect(details?.rows).toContainEqual({ label: "Guestlist", value: "Crew" });
+    expect(details?.rows).toContainEqual({ label: "Partner", value: "Crew" });
 
     const assigned = nodes.find((node) => node.type === "assigned_items") as
       | {

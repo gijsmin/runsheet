@@ -31,18 +31,23 @@ describe("generateAccessKey", () => {
     }
   });
 
-  it("is effectively unique across many draws", () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 1000; i++) seen.add(generateAccessKey());
-    expect(seen.size).toBe(1000);
-  });
+  it("rejection-samples biased bytes and maps accepted bytes through the alphabet", () => {
+    // Deterministic instead of probabilistic: inject the byte source. For a
+    // 62-char alphabet the rejection threshold is 248 (256 - 256 % 62), so bytes
+    // >= 248 are skipped to avoid modulo bias. Feed a rejected 248, then 0..22
+    // (→ "A".."W"), and supply byte 23 (→ "X") on the refill draw.
+    const alphabet =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const draws = [
+      Uint8Array.from([248, ...Array.from({ length: 23 }, (_, i) => i)]),
+      Uint8Array.from(Array.from({ length: 24 }, (_, i) => 23 + i)),
+    ];
+    const nextDraw = (): Uint8Array => {
+      const buf = draws.shift();
+      if (!buf) throw new Error("ran out of mocked bytes");
+      return buf;
+    };
 
-  it("covers the full 62-char alphabet over many draws (rejection sampling leaves no gaps)", () => {
-    const chars = new Set<string>();
-    for (let i = 0; i < 500; i++) {
-      for (const ch of generateAccessKey()) chars.add(ch);
-    }
-    // 500 * 24 = 12000 chars over a 62-char alphabet: every char should appear.
-    expect(chars.size).toBe(62);
+    expect(generateAccessKey(nextDraw)).toBe(alphabet.slice(0, 24));
   });
 });

@@ -57,6 +57,25 @@ export const registerBriefingResolveRoute: FastifyPluginAsync<
   const sendUnavailable = (reply: FastifyReply): FastifyReply =>
     reply.send({ state: "unavailable" });
 
+  // Count an invalid/malformed/missing-key attempt toward the enumeration-brake
+  // bucket and return a 429 reply once it tips over the limit, else null. Used
+  // for both a missing body key and a well-formed-but-unknown key so malformed
+  // probes can't bypass the per-IP/hour cap.
+  const enforceInvalidKeyLimit = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<FastifyReply | null> => {
+    const invalid = await invalidKeyRateLimit(request);
+    if (!invalid.isAllowed && invalid.isExceeded) {
+      request.log.warn({
+        bucket: "briefing-invalid-key",
+        msg: "rate_limit.exceeded",
+      });
+      return sendRateLimited(reply);
+    }
+    return null;
+  };
+
   // OPTIONS preflight is handled by the per-path @fastify/cors delegate.
   app.post(BRIEFING_RESOLVE_PATH, async (request, reply) => {
     applySecurityHeaders(reply);
@@ -69,21 +88,16 @@ export const registerBriefingResolveRoute: FastifyPluginAsync<
 
     const key = readBodyKey(request.body);
     if (key === null) {
-      await invalidKeyRateLimit(request);
-      return sendUnavailable(reply);
+      return (
+        (await enforceInvalidKeyLimit(request, reply)) ?? sendUnavailable(reply)
+      );
     }
 
     const context = await resolveBriefingContext(appContext.repos, key);
     if (context.kind === "invalid_key") {
-      const invalid = await invalidKeyRateLimit(request);
-      if (!invalid.isAllowed && invalid.isExceeded) {
-        request.log.warn({
-          bucket: "briefing-invalid-key",
-          msg: "rate_limit.exceeded",
-        });
-        return sendRateLimited(reply);
-      }
-      return sendUnavailable(reply);
+      return (
+        (await enforceInvalidKeyLimit(request, reply)) ?? sendUnavailable(reply)
+      );
     }
     if (context.kind === "gated") return sendUnavailable(reply);
 

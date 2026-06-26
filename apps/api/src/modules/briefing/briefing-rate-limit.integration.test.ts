@@ -100,6 +100,29 @@ describe.skipIf(!getTestDatabaseUrl())("briefing resolve rate limiting", () => {
   );
 
   it(
+    "counts a missing/malformed body key toward the invalid-key bucket",
+    async () => {
+      // Regression guard: a request with no `key` in the body must still count
+      // toward (and be capped by) the invalid-key bucket, not bypass it.
+      const { ctx, app } = await bootApp({
+        BRIEFING_INVALID_KEY_ATTEMPTS_PER_IP_PER_HOUR: 1,
+      });
+      try {
+        const first = await resolve(app, {});
+        expect(first.statusCode).not.toBe(429);
+        expect(first.json()).toEqual({ state: "unavailable" });
+
+        const second = await resolve(app, {});
+        expectRateLimited(second);
+      } finally {
+        await app.close();
+        await ctx.db.closeDb();
+      }
+    },
+    RATE_LIMIT_TEST_TIMEOUT_MS,
+  );
+
+  it(
     "limits per resolved attendee (a valid request under the cap still resolves)",
     async () => {
       const { ctx, app } = await bootApp({

@@ -32,14 +32,14 @@ const cf = (
 ): BriefingCustomField => ({ id: label, label, value });
 
 describe("resolveAttendeeDetailsBlock", () => {
-  it("resolves the standard rows (Attendee, Guestlist, Email)", () => {
+  it("resolves the standard rows (Attendee, Partner, Email)", () => {
     const block = resolveAttendeeDetailsBlock(
       { showCustomFields: true },
       data(),
     );
     expect(block?.rows).toEqual([
       { label: "Attendee", value: "Ada Lovelace" },
-      { label: "Guestlist", value: "Crew" },
+      { label: "Partner", value: "Crew" },
       { label: "Email", value: "ada@example.com" },
     ]);
   });
@@ -58,7 +58,7 @@ describe("resolveAttendeeDetailsBlock", () => {
     );
     expect(block?.rows).toEqual([
       { label: "Attendee", value: "Ada Lovelace" },
-      { label: "Guestlist", value: "Crew" },
+      { label: "Partner", value: "Crew" },
       { label: "Email", value: "ada@example.com" },
       { label: "Company", value: "Acme" },
       { label: "Sizes", value: "M, L" },
@@ -80,7 +80,7 @@ describe("resolveAttendeeDetailsBlock", () => {
     );
     expect(block?.rows.map((row) => row.label)).toEqual([
       "Attendee",
-      "Guestlist",
+      "Partner",
     ]);
   });
 
