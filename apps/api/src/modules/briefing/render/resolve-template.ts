@@ -1,4 +1,6 @@
 import type { Guestlist, Repositories, Template } from "@runsheet/database";
+import { logger } from "@runsheet/observability";
+import { resolveTemplate } from "@/modules/templates/resolve/resolve-template";
 
 /**
  * Outcome of briefing-template selection. `no_template` drives "not published
@@ -10,35 +12,45 @@ export type ResolveTemplateResult =
   | { kind: "no_template" }
   | { kind: "unavailable_logged"; reason: string; templateId: string | null };
 
-type TemplateRepos = Pick<Repositories, "templates">;
+type TemplateRepos = Pick<Repositories, "templates" | "templateAssignments">;
 
 /**
- * SINGLE SEAM for briefing template selection (spec 0037 §Template Resolution).
- * The ONLY place `guestlist.briefingTemplateId` is interpreted for selection;
- * 0038 later replaces only this body with `resolveTemplate(attendee,
- * "briefing_page")`. Backend statuses are `active|archived` only (no `draft`).
+ * SINGLE SEAM for briefing template selection (spec 0037 §Template Resolution,
+ * upgraded by 0038A). Delegates to the generic `resolveTemplate` over
+ * `template_assignments` — the guestlist slot only; event-default is excluded
+ * for briefing (`includeEventDefault: false`). The public signature +
+ * `ResolveTemplateResult` shape are unchanged. `template_assignments` is the
+ * only source; there is no legacy fallback and `briefing_template_id` is never
+ * read. Backend statuses are `active|archived` only (no `draft`).
  */
 export const resolveBriefingTemplateForAttendee = async (
   repos: TemplateRepos,
   args: { guestlist: Guestlist; eventId: string },
 ): Promise<ResolveTemplateResult> => {
-  const templateId = args.guestlist.briefingTemplateId;
-  if (!templateId) return { kind: "no_template" };
+  const outcome = await resolveTemplate(repos, {
+    workspaceId: args.guestlist.workspaceId,
+    eventId: args.eventId,
+    templateType: "briefing_page",
+    guestlistId: args.guestlist.id,
+    includeEventDefault: false,
+  });
 
-  const template = await repos.templates.findById(templateId);
-  if (
-    !template ||
-    template.deletedAt !== null ||
-    template.status === "archived" ||
-    template.eventId !== args.eventId ||
-    template.type !== "briefing_page"
-  ) {
+  // Resolution-source observability (no secrets, no access_key, no legacy_column).
+  logger.debug({
+    msg: "briefing.template_resolved",
+    source: outcome.source,
+    guestlist_id: args.guestlist.id,
+    event_id: args.eventId,
+  });
+
+  if (outcome.template) return { kind: "ok", template: outcome.template };
+  if (outcome.source === "unusable_assignment_fallthrough") {
     return {
       kind: "unavailable_logged",
-      reason: !template ? "missing" : "invalid",
-      templateId,
+      reason: outcome.unusableReason ?? "invalid",
+      templateId: outcome.unusableTemplateId ?? null,
     };
   }
-
-  return { kind: "ok", template };
+  // none | disabled → not published yet.
+  return { kind: "no_template" };
 };
