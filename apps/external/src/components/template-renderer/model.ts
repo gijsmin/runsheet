@@ -127,6 +127,10 @@ export type ResolvedAssignedItems = {
  * A dynamic/smart block carrying only its validated config — the typed
  * placeholder for kinds whose data resolution is not implemented yet. The
  * renderer skips these defensively (renders nothing).
+ *
+ * `kind` is intentionally widened to `string` here (the API producer types it
+ * as `DynamicBlockKind`) so this mirror stays free of the `@runsheet/validation`
+ * dependency; the renderer skips the block regardless of its kind.
  */
 export type ResolvedDynamicBlock = {
   type: "dynamic_block";

@@ -83,7 +83,19 @@ describe("isAccentedInlineName", () => {
   });
 });
 
-// Type-level reminder: every member of the block union has a `type` string the
-// guard above can classify. (Compile-time only; no runtime assertion.)
-const _exhaustive = (node: ResolvedBlockNode): string => node.type;
-void _exhaustive;
+// Compile-time drift guard between the resolved model union (the producer-side
+// wire contract in apps/api/.../render/model.ts, mirrored in ./model) and
+// SUPPORTED_NODE_TYPES (the kinds this renderer has a branch for). The renderer
+// intentionally skips only `dynamic_block`. If the API adds or renames a node
+// type, the first assertion stops compiling until the allowlist — and a render
+// branch — is updated, instead of the node being silently dropped at runtime.
+const _everyModelTypeIsSupported = (
+  node: ResolvedBlockNode,
+): (typeof SUPPORTED_NODE_TYPES)[number] | "dynamic_block" => node.type;
+void _everyModelTypeIsSupported;
+
+// Reverse guard: the allowlist carries no kind the model no longer emits.
+const _everySupportedTypeIsInModel = (
+  type: (typeof SUPPORTED_NODE_TYPES)[number],
+): ResolvedBlockNode["type"] => type;
+void _everySupportedTypeIsInModel;

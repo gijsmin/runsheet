@@ -36,6 +36,8 @@ export const resolveBriefing = async (
       { key },
       options,
     );
+    // Trust-boundary guard: a malformed 200 (state "ok" without a usable model)
+    // falls through to the generic `unavailable` rather than rendering undefined.
     if (body.state === "ok" && body.model && typeof body.model === "object") {
       return { state: "ok", model: body.model };
     }
@@ -58,7 +60,12 @@ export const resolveBriefing = async (
 export const briefingQueryOptions = (key: string | null) =>
   queryOptions({
     queryKey: ["briefing", "resolve"] as const,
-    queryFn: ({ signal }) => resolveBriefing(key as string, { signal }),
+    queryFn: ({ signal }) => {
+      // `enabled` below prevents this running with a null key; the guard keeps
+      // the type honest without a cast.
+      if (key === null) throw new Error("briefing query ran without a key");
+      return resolveBriefing(key, { signal });
+    },
     enabled: Boolean(key),
     retry: false,
     staleTime: 0,
