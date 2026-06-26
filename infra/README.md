@@ -55,12 +55,21 @@ Anything not yet built is described in the present-tense **target** with the cur
 | [0002](adr/0002-use-cloud-run-not-kubernetes.md) | Cloud Run for `api` + `worker`; no GKE/Kubernetes. *(Amended by 0010.)* |
 | [0003](adr/0003-use-cloud-sql-not-self-hosted-postgres.md) | Managed Cloud SQL, not self-hosted Postgres. |
 | [0004](adr/0004-use-sops-secret-manager.md) | SOPS in Git for editing; Secret Manager for runtime. |
-| [0005](adr/0005-use-terraform-terragrunt.md) | Terraform modules + Terragrunt live stacks, GCS remote state. |
+| [0005](adr/0005-use-terraform-terragrunt.md) | Terraform modules + Terragrunt live stacks, GCS remote state. *(Engine refined by 0012.)* |
 | [0006](adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md) | Deploy Cloud Run image + config through Terraform; no deployment manifest. |
 | [0007](adr/0007-use-changesets-for-release-prs.md) | Changesets for versioning/release PRs; prd stays approval-gated. |
 | [0008](adr/0008-adopt-pubsub-push-as-async-target.md) | Pub/Sub push is the target async model (directional, non-urgent). |
 | [0009](adr/0009-ssr-web-on-cloud-run.md) | ~~SSR `web` on Cloud Run~~ — **superseded by [0010](adr/0010-separate-marketing-and-dashboard.md)**. |
 | [0010](adr/0010-separate-marketing-and-dashboard.md) | Marketing + dashboard are separate, static **Cloudflare Pages**; only `api` + `worker` run on Cloud Run. |
+| [0011](adr/0011-keep-dev-prd-environment-naming.md) | Keep `dev` / `prd` naming (brief `test`→`dev`, `production`→`prd`); local dev is separate. |
+| [0012](adr/0012-use-opentofu-as-iac-engine.md) | OpenTofu is the IaC engine; Terragrunt retained. *(Refines 0005.)* |
+
+## Conventions
+
+- **Environments:** `dev` (shared cloud integration/test) and `prd` (production); local dev is separate. External
+  briefs that say `test` / `production` map to `dev` / `prd` — see [ADR 0011](adr/0011-keep-dev-prd-environment-naming.md).
+- **Engine:** OpenTofu, orchestrated by Terragrunt — see [ADR 0012](adr/0012-use-opentofu-as-iac-engine.md). Run stacks
+  with `terragrunt …` (engine pinned to `tofu` in [`live/root.hcl`](live/root.hcl)); format with `tofu fmt`.
 
 ## Guardrails for this directory
 
@@ -69,11 +78,11 @@ Anything not yet built is described in the present-tense **target** with the cur
 - Code and config snippets are **illustrative**, not runnable scripts.
 - No `latest` image tags anywhere — deploy by digest (see [releases-and-versioning.md](docs/releases-and-versioning.md)).
 
-## Repo reality (today, 2026-06-08)
+## Repo reality (today, 2026-06-26)
 
 The repo has production Dockerfiles for `apps/api` and `apps/worker`, Cloud Run stacks under `infra/live/*/cloud-run-*`,
-Cloudflare Pages stacks for `apps/web` and `apps/dashboard`, and deploy workflows under `.github/workflows/`. CI is
-`.github/workflows/ci.yml` (quality gate + integration + production smoke). Async messaging goes through
-**`@runsheet/pubsub`** (GCP Pub/Sub push); the worker has no email/billing outbox poller fallback and the domain-event
-relay is inactive because there are no producers — see [pubsub-worker.md](docs/pubsub-worker.md) and
-[`../docs/pubsub-migration.md`](../docs/pubsub-migration.md).
+**symmetric `dev`/`prd`** Terragrunt foundations, Cloudflare Pages stacks for `apps/web` and `apps/dashboard`, and deploy
+workflows under `.github/workflows/`. CI is `.github/workflows/ci.yml` (quality gate + integration + production smoke).
+Async messaging goes through **`@runsheet/pubsub`** (GCP Pub/Sub push); the worker runs the email and billing **outbox
+backstop workers** and the **over-limit reconciliation** worker (`apps/worker/src/server.ts`), while the domain-event
+relay remains inactive pending producers — see [pubsub-worker.md](docs/pubsub-worker.md).

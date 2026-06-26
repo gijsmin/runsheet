@@ -17,6 +17,12 @@ locals {
   state_project = local.env_vars.locals.state_project
 }
 
+# IaC engine: OpenTofu (ADR 0012). Terragrunt 1.0.6 already defaults to `tofu`, but pinning it here makes every
+# stack resolve the same engine regardless of PATH (e.g. a machine that also has HashiCorp `terraform` installed).
+# `terraform_binary` is honored and NOT flagged by the `deprecated-configs` strict control in 1.0.6; CI may also set
+# TG_TF_PATH=tofu. Applies to every live stack via `include "root"`.
+terraform_binary = "tofu"
+
 # One state file per stack. The bucket is the shared bootstrap state bucket
 # (output: state_bucket_name); the prefix isolates each stack's state.
 remote_state {
