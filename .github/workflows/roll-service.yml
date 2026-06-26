@@ -1,0 +1,134 @@
+name: Roll service (no rebuild)
+
+# Manually roll a NEW Cloud Run revision for ONE service by reusing its CURRENT image digest and
+# bumping a revision annotation. It NEVER builds, pushes, decrypts SOPS, or writes Secret Manager:
+# it reads the currently deployed digest and runs `terragrunt apply` for the one selected service
+# stack with a deploy-kind annotation so Cloud Run mints a new revision without a rebuild.
+#
+# This is NOT the default secret-change path. Normal reviewed secret changes go through a SOPS PR +
+# sync-secrets.yml (SOPS -> Secret Manager version -> revision roll). Use this workflow for:
+#   - config:  a runtime config change needs a config-revision roll
+#   - secret:  break-glass — an operator changed a Secret Manager value directly, outside SOPS, and
+#              the service must pick it up. Follow up with a SOPS reconciliation PR.
+#   - manual:  operator-forced redeploy of the current image (operational retry; no config/secret meaning)
+#
+# Required GitHub config (same identity as deploy.yml / sync-secrets.yml):
+#   vars (repo):            GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT, GCP_REGION
+#   vars (per-Environment): GCP_PROJECT_ID  (dev -> ado-dev | prd -> ado-prd)
+# The `prd` Environment approval gates the whole job, so it precedes the apply. `dev` has no gate.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prd]
+        default: dev
+      service:
+        description: Service to roll
+        type: choice
+        options: [api, worker]
+      reason:
+        description: Why — config (config roll) | secret (break-glass SM pickup) | manual (forced redeploy)
+        type: choice
+        options: [manual, config, secret]
+        default: manual
+      revision_id:
+        description: Optional revision id/timestamp for the annotation (default <sha>-<run-id>)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: roll-service-${{ github.event.inputs.environment }}-${{ github.event.inputs.service }}
+  cancel-in-progress: false
+
+env:
+  ENVIRONMENT: ${{ github.event.inputs.environment }}
+  SERVICE: ${{ github.event.inputs.service }}
+  REASON: ${{ github.event.inputs.reason }}
+  TG_TF_PATH: tofu
+
+jobs:
+  roll:
+    name: Roll ${{ github.event.inputs.environment }}-${{ github.event.inputs.service }} (${{ github.event.inputs.reason }})
+    runs-on: ubuntu-latest
+    # The Environment approval (prd) gates the WHOLE job, so it precedes the apply. dev has no gate.
+    environment: ${{ github.event.inputs.environment }}
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Validate inputs (fail fast)
+        run: |
+          set -euo pipefail
+          case "$ENVIRONMENT" in dev | prd) ;; *) echo "::error::environment must be dev|prd"; exit 1 ;; esac
+          case "$SERVICE" in api | worker) ;; *) echo "::error::service must be api|worker"; exit 1 ;; esac
+          case "$REASON" in config | secret | manual) ;; *) echo "::error::reason must be config|secret|manual"; exit 1 ;; esac
+          test -d "infra/live/${ENVIRONMENT}/cloud-run-${SERVICE}" \
+            || { echo "::error::no terragrunt stack at infra/live/${ENVIRONMENT}/cloud-run-${SERVICE}"; exit 1; }
+
+      - name: Authenticate to GCP (Workload Identity Federation)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0 # tofu + terragrunt for the apply
+
+      - name: Resolve current image digest + previous revision (fail fast if not deployed)
+        id: pre
+        env:
+          REVISION_ID: ${{ github.event.inputs.revision_id }}
+        run: |
+          set -euo pipefail
+          # Fails (exit 1) if the service is not deployed — there is nothing to roll.
+          image="$(infra/scripts/resolve-image-digest.sh current "$ENVIRONMENT" "$SERVICE")"
+          prev="$(gcloud run services describe "${ENVIRONMENT}-${SERVICE}" --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" --format='value(status.latestReadyRevisionName)' 2>/dev/null || echo "")"
+          rev="$REVISION_ID"
+          [ -n "$rev" ] || rev="${GITHUB_SHA::12}-${GITHUB_RUN_ID}"
+          {
+            echo "image=$image"
+            echo "prev=$prev"
+            echo "rev=$rev"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Roll the revision (current digest, no rebuild)
+        env:
+          ROLL_REV: ${{ steps.pre.outputs.rev }}
+        run: infra/scripts/roll-cloud-run.sh "$ENVIRONMENT" "$SERVICE" "$ROLL_REV" "$REASON"
+
+      - name: Summary
+        if: always()
+        env:
+          IMAGE: ${{ steps.pre.outputs.image }}
+          PREV: ${{ steps.pre.outputs.prev }}
+          ROLL_REV: ${{ steps.pre.outputs.rev }}
+        run: |
+          new="$(gcloud run services describe "${ENVIRONMENT}-${SERVICE}" --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" --format='value(status.latestReadyRevisionName)' 2>/dev/null || echo "")"
+          {
+            echo "## Roll service — \`${ENVIRONMENT}-${SERVICE}\`"
+            echo ""
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| environment | \`${ENVIRONMENT}\` |"
+            echo "| service | \`${SERVICE}\` |"
+            echo "| reason (deploy-kind) | \`${REASON}\` |"
+            echo "| revision id | \`${ROLL_REV}\` |"
+            echo "| current image (reused) | \`${IMAGE:-(unresolved)}\` |"
+            echo "| previous revision | \`${PREV:-(none)}\` |"
+            echo "| new revision | \`${new:-(unchanged)}\` |"
+            echo ""
+            echo "_No build/push, no SOPS decrypt, no Secret Manager writes — image digest unchanged."
+            echo "Reviewed secret changes still go through a SOPS PR + sync-secrets.yml._"
+          } >> "$GITHUB_STEP_SUMMARY"
