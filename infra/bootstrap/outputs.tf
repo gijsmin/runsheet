@@ -23,6 +23,11 @@ output "deploy_service_account_email" {
   value       = module.github_oidc.deploy_service_account_email
 }
 
+output "plan_service_account_email" {
+  description = "Pass to google-github-actions/auth as `service_account` in the infra-plan workflow (set vars.GCP_PLAN_SERVICE_ACCOUNT)."
+  value       = module.github_oidc.plan_service_account_email
+}
+
 output "sops_kms_key_id" {
   description = "Full KMS crypto key resource ID. Use as `gcp_kms` in .sops.yaml."
   value       = module.sops_kms.crypto_key_id
