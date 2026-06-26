@@ -8,15 +8,16 @@ bridges the two. Terraform manages secret *containers and IAM*, never secret *pa
 
 ```mermaid
 flowchart LR
-  dev[Developer] -->|age key, edit| sops[SOPS-encrypted files in Git]
+  dev[Developer] -->|GCP KMS via ADC, edit| sops[SOPS-encrypted files in Git]
   sops -->|CI decrypts via KMS| ci[CI/CD]
   ci -->|create new version| sm[(Secret Manager)]
   sm -->|runtime read| run[Cloud Run api/worker]
   tf[Terraform] -->|creates container + IAM only| sm
 ```
 
-- **Editing:** developers edit SOPS files locally using **age** keys.
-- **CI decryption:** CI decrypts using **GCP KMS** (not a developer age key).
+- **Editing:** developers edit SOPS files locally with **GCP KMS** (no age keys) — SOPS uses Application Default
+  Credentials, so an operator needs `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the SOPS key (see §7).
+- **CI decryption:** CI decrypts using the **same GCP KMS** key via OIDC → deploy SA (decrypt-only).
 - **CI identity:** **GitHub OIDC / Workload Identity Federation** — **no long-lived JSON service-account keys**.
 - **Runtime:** Cloud Run reads secret values from Secret Manager by reference.
 
@@ -64,3 +65,45 @@ Not secrets; belongs in Terraform/env and **should** be visible in `terraform pl
 - static config values
 
 Keeping secret values out of this set is what makes plans reviewable without leaking anything.
+
+## 7. Local developer flow (Decided — KMS only)
+
+Source of truth: `infra/secrets/<env>/*.enc.yaml`, encrypted by the shared SOPS KMS key (rules in
+`infra/secrets/.sops.yaml`). **No age keys.** The `*.enc.yaml.example` files are plaintext templates listing the keys.
+
+**One-time setup**
+
+1. Be granted `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the SOPS key — add your principal to
+   `sops_kms_encrypter_decrypter_members` in `infra/bootstrap` and apply. (Read-only/CI identities get
+   `cryptoKeyDecrypter` instead and cannot edit.)
+2. `gcloud auth application-default login` — SOPS reads these ADC credentials for KMS.
+3. Put the real key id in `.sops.yaml`: `tofu -chdir=infra/bootstrap output -raw sops_kms_key_id`.
+
+**Edit a secret** (never writes plaintext to disk):
+
+```sh
+infra/scripts/edit-secret.sh infra/secrets/dev/api.enc.yaml   # opens $EDITOR; re-encrypts on save
+```
+
+**Create a new secret file** from its template:
+
+```sh
+cp infra/secrets/dev/api.enc.yaml.example infra/secrets/dev/api.enc.yaml
+$EDITOR infra/secrets/dev/api.enc.yaml                        # fill the REPLACE_ME values
+infra/scripts/encrypt-secret.sh infra/secrets/dev/api.enc.yaml
+```
+
+**Read one value** (to stdout only): `infra/scripts/decrypt-secret.sh infra/secrets/dev/api.enc.yaml`.
+
+**Verify nothing leaked before committing**
+
+- `git diff` shows only ciphertext (`ENC[...]`) and a `sops:` metadata block — never a plaintext value.
+- `grep -L "sops:" infra/secrets/<env>/*.enc.yaml` lists any file missing SOPS metadata (still plaintext) — it must
+  print nothing.
+
+**Recover from an accidental decrypted file**
+
+- Decrypted / `*.dec.*` / `*.decrypted.*` files and key material are git-ignored, so they normally can't be committed.
+- If you wrote one: delete it. If it was ever `git add`-ed or committed, treat the secret as **exposed** — rotate it
+  (new value → re-encrypt → sync → redeploy) and scrub history if it was pushed.
+- Never pass secret values on the command line or `echo` them; use the scripts (stdin / `$EDITOR` only).
