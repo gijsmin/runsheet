@@ -47,6 +47,7 @@ export type TemplateListViewProps = {
   onRestore: (id: string) => void;
   onOpenCreateSheet: () => void;
   onCreateSheetOpenChange: (open: boolean) => void;
+  onOpenAssignments: () => void;
 };
 
 /**
@@ -81,6 +82,7 @@ export const TemplateListView = ({
   onRestore,
   onOpenCreateSheet,
   onCreateSheetOpenChange,
+  onOpenAssignments,
 }: TemplateListViewProps) => {
   const t = useTranslation();
   const isEmpty = totalCount === 0;
@@ -174,6 +176,7 @@ export const TemplateListView = ({
                 isEmpty={isEmpty}
                 onCreate={onCreate}
                 onOpenCreateSheet={onOpenCreateSheet}
+                onOpenAssignments={onOpenAssignments}
               />
             }
           />

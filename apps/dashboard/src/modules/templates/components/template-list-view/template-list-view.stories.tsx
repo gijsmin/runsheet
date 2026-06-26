@@ -47,6 +47,7 @@ const meta = {
     onRestore: fn(),
     onOpenCreateSheet: fn(),
     onCreateSheetOpenChange: fn(),
+    onOpenAssignments: fn(),
   },
   decorators: [
     (Story) => (
