@@ -12,6 +12,9 @@ export const EXEMPT_EXACT_PATHS = [
   // Unsubscribe is authenticated by its own signed token and is reachable from
   // an email client that cannot carry the dashboard CSRF cookie/header.
   "/email/unsubscribe",
+  // Public briefing resolve: non-credentialed/cookieless, authenticated by a
+  // bearer access key in the body — no ambient-auth CSRF surface (spec 0037).
+  "/external/briefing/resolve",
 ] as const;
 export const EXEMPT_PREFIX_PATHS: string[] = [];
 

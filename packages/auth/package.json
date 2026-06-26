@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./permissions": "./src/permissions/index.ts",
-    "./hashing": "./src/hashing/index.ts"
+    "./hashing": "./src/hashing/index.ts",
+    "./access-key": "./src/access-key/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

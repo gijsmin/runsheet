@@ -9,6 +9,7 @@ import {
 } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAttendeeCreated } from "../activity";
+import { createWithUniqueAccessKey } from "../helpers/access-key";
 import { resolveAttendeeEventDateIds } from "../helpers/attendee-dates";
 import { resolveAttendeeCustomFieldValues } from "../helpers/custom-field-values";
 import { requireTargetGuestlist } from "../helpers/guestlist";
@@ -38,76 +39,81 @@ export const createAttendeeResolver: NonNullable<
   const parsed = parseInput(createAttendeeInputSchema, input);
   const actorUserId = ctx.user.id;
 
-  const created = await ctx.db.transaction(async ({ repos }) => {
-    await repos.attendees.lockEventAttendees(eventId);
+  // The attendee's external access key is allocated by the schema CSPRNG default
+  // at insert; retry the whole create on the (≈2^-143) access-key collision so a
+  // fresh key is generated, without touching the other writes' semantics.
+  const created = await createWithUniqueAccessKey(() =>
+    ctx.db.transaction(async ({ repos }) => {
+      await repos.attendees.lockEventAttendees(eventId);
 
-    const guestlist = await requireTargetGuestlist(repos, {
-      guestlistId: parsed.guestlistId,
-      eventId,
-      workspaceId: event.workspaceId,
-    });
+      const guestlist = await requireTargetGuestlist(repos, {
+        guestlistId: parsed.guestlistId,
+        eventId,
+        workspaceId: event.workspaceId,
+      });
 
-    const { values } = await resolveAttendeeCustomFieldValues({
-      repos,
-      guestlistId: guestlist.id,
-      inputValues: parsed.customFieldValues,
-    });
+      const { values } = await resolveAttendeeCustomFieldValues({
+        repos,
+        guestlistId: guestlist.id,
+        inputValues: parsed.customFieldValues,
+      });
 
-    // Resolve selected event dates before allocating a display number so an
-    // invalid selection (e.g. a multi-date event with no dates picked) aborts early.
-    const eventDates = await repos.eventDates.listForEvent(eventId);
-    const eventDateIds = resolveAttendeeEventDateIds({
-      eventDates,
-      inputEventDateIds: parsed.eventDateIds,
-    });
+      // Resolve selected event dates before allocating a display number so an
+      // invalid selection (e.g. a multi-date event with no dates picked) aborts early.
+      const eventDates = await repos.eventDates.listForEvent(eventId);
+      const eventDateIds = resolveAttendeeEventDateIds({
+        eventDates,
+        inputEventDateIds: parsed.eventDateIds,
+      });
 
-    const displayNumber =
-      await repos.attendees.nextDisplayNumberForEvent(eventId);
+      const displayNumber =
+        await repos.attendees.nextDisplayNumberForEvent(eventId);
 
-    const attendee = await repos.attendees.create({
-      workspaceId: event.workspaceId,
-      eventId,
-      guestlistId: guestlist.id,
-      displayNumber,
-      name: parsed.name,
-      email: parsed.email ?? null,
-      source: "internal",
-      createdBy: actorUserId,
-      updatedBy: actorUserId,
-    });
-
-    await repos.attendeeDates.replaceForAttendee({
-      workspaceId: event.workspaceId,
-      attendeeId: attendee.id,
-      eventDateIds,
-    });
-
-    for (const value of values) {
-      await repos.attendeeCustomFieldValues.upsert({
+      const attendee = await repos.attendees.create({
         workspaceId: event.workspaceId,
         eventId,
-        attendeeId: attendee.id,
-        customFieldId: value.customFieldId,
-        value: value.value,
+        guestlistId: guestlist.id,
+        displayNumber,
+        name: parsed.name,
+        email: parsed.email ?? null,
+        source: "internal",
         createdBy: actorUserId,
         updatedBy: actorUserId,
       });
-    }
 
-    await recordAttendeeCreated(repos, {
-      workspaceId: event.workspaceId,
-      eventId,
-      actorUserId,
-      attendeeId: attendee.id,
-      guestlistId: guestlist.id,
-    });
+      await repos.attendeeDates.replaceForAttendee({
+        workspaceId: event.workspaceId,
+        attendeeId: attendee.id,
+        eventDateIds,
+      });
 
-    // Attendees are a soft (over-limit) plan limit, not a hard create block:
-    // recompute in-tx so the new count flips the workspace flag when it crosses.
-    await recomputeOverLimit(repos, event.workspaceId);
+      for (const value of values) {
+        await repos.attendeeCustomFieldValues.upsert({
+          workspaceId: event.workspaceId,
+          eventId,
+          attendeeId: attendee.id,
+          customFieldId: value.customFieldId,
+          value: value.value,
+          createdBy: actorUserId,
+          updatedBy: actorUserId,
+        });
+      }
 
-    return attendee;
-  });
+      await recordAttendeeCreated(repos, {
+        workspaceId: event.workspaceId,
+        eventId,
+        actorUserId,
+        attendeeId: attendee.id,
+        guestlistId: guestlist.id,
+      });
+
+      // Attendees are a soft (over-limit) plan limit, not a hard create block:
+      // recompute in-tx so the new count flips the workspace flag when it crosses.
+      await recomputeOverLimit(repos, event.workspaceId);
+
+      return attendee;
+    }),
+  );
 
   return toAttendeeParent(created);
 };

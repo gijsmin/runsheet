@@ -1,3 +1,0 @@
-DROP INDEX "check_ins_active_attendee_unique";--> statement-breakpoint
-CREATE UNIQUE INDEX "check_ins_active_attendee_date_unique" ON "check_ins" USING btree ("attendee_id","event_date_id") WHERE "check_ins"."undone_at" IS NULL AND "check_ins"."event_date_id" IS NOT NULL;--> statement-breakpoint
-CREATE UNIQUE INDEX "check_ins_active_attendee_nodate_unique" ON "check_ins" USING btree ("attendee_id") WHERE "check_ins"."undone_at" IS NULL AND "check_ins"."event_date_id" IS NULL;

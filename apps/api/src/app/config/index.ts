@@ -14,6 +14,7 @@ import {
 } from "./dashboard";
 import { buildDatabase, databaseFields } from "./database";
 import { buildEmail } from "./email";
+import { buildExternal, externalFields } from "./external";
 import { buildGoogleOAuth, googleOAuthFields } from "./google-oauth";
 import { buildObservability } from "./observability";
 import { buildPubsub, pubsubFields } from "./pubsub";
@@ -30,6 +31,7 @@ const parsed = parseEnv(
     ...serverFields,
     ...databaseFields,
     ...dashboardFields,
+    ...externalFields,
     ...authFields,
     ...googleOAuthFields,
     ...storageFields,
@@ -57,6 +59,7 @@ const config = {
   ...buildDatabase(parsed, ctx),
   ...auth,
   ...dashboard,
+  ...buildExternal(parsed, ctx),
   ...buildStorage(parsed, ctx),
   ...buildStripe(parsed, ctx),
   ...buildGoogleOAuth(parsed, ctx, { tokenSecret: auth.TOKEN_SECRET }),

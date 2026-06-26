@@ -209,6 +209,7 @@ export {
 } from "./reserved-slugs";
 export {
   assignedItemsConfigSchema,
+  attendeeDetailsConfigSchema,
   attendeeTableConfigSchema,
   type BlockCapability,
   type BlockDescriptor,

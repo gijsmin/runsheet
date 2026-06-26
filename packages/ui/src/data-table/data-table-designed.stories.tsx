@@ -105,7 +105,7 @@ const DesignedTable = () => {
       id: "status",
       header: "",
       width: "128px",
-      align: "end",
+      align: "right",
       cell: ({ row }) => (
         <span className="flex items-center justify-end gap-1.5 text-text-3 text-xs">
           <StatusCircle status={row.status} className="size-3.5" />

@@ -7,13 +7,16 @@ import { sql } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 
 /**
- * Negative schema guarantees (spec 0029 §Non-Goals / §Token Handling; Task 15):
- * - the `attendees` table has NO `briefing_token_hash` column and no briefing /
- *   order-linkage columns (those belong to future Briefing / Orders specs);
+ * Schema guarantees (spec 0029 §Non-Goals; spec 0037 §Data Model Changes):
+ * - the `attendees` table carries the spec 0037 external-access columns
+ *   (`access_key`, `accessed_at`, `access_count`) but NO order-linkage column and
+ *   none of the dropped hash-model names; the access key is never exposed in the
+ *   GraphQL SDL (it is a bearer secret stored directly);
  * - the `assigned_items` table carries the 0035 issuing columns but still no
  *   download / order columns (those belong to future Briefing / Orders specs);
- * - the GraphQL SDL exposes no briefing/token output field, and the AssignedItem
- *   type carries no order-request surface (the request flow stays out of scope).
+ * - the GraphQL SDL exposes no briefing token/code output field, and the
+ *   AssignedItem type carries no order-request surface (the request flow stays
+ *   out of scope).
  */
 
 const SCHEMA_DIR = path.resolve(__dirname, "../../../schema");
@@ -39,9 +42,14 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     return new Set(rows.map((r) => r.column_name));
   };
 
-  it("attendees table has no briefing or order-linkage columns", async () => {
+  it("attendees table has the 0037 external-access columns but no order-linkage column", async () => {
     const columns = await columnsOf("attendees");
     expect(columns.has("display_number")).toBe(true); // sanity: table exists
+    // Spec 0037 external-access columns are now present.
+    for (const present of ["access_key", "accessed_at", "access_count"]) {
+      expect(columns.has(present), present).toBe(true);
+    }
+    // The dropped hash-model names were never shipped; order linkage stays out of scope.
     for (const forbidden of [
       "briefing_token_hash",
       "briefing_last_opened_at",
@@ -80,6 +88,9 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
       /briefingToken|briefingHash|briefingLastOpened|briefingOpenCount|briefingCode|downloadFile/i,
     );
     expect(sdl.toLowerCase()).not.toContain("token");
+    // The external access key is a bearer secret: it is never exposed in the SDL
+    // (no accessKey / access_key output field anywhere), per spec 0037.
+    expect(sdl).not.toMatch(/access_?key/i);
     // Internal delete/order markers are not exposed either.
     expect(sdl).not.toContain("deletedAt");
     expect(sdl.toLowerCase()).not.toContain("orderid");

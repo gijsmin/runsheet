@@ -3,6 +3,9 @@ export const REDACT_PATHS = [
   "req.headers.cookie",
   "req.url",
   "req.originalUrl",
+  // Briefing access key (spec 0037) — targeted body-field redaction; the route
+  // never logs the body, so this is defense-in-depth, not key-scanning.
+  "req.body.key",
   "res.headers.set-cookie",
   "*.password",
   "*.currentPassword",

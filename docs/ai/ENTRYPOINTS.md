@@ -7,7 +7,7 @@ live in the linked canonical docs, not here.
 
 ## Project orientation
 
-- pnpm monorepo: `apps/api`, `apps/dashboard`, `apps/web`, `apps/worker`, and shared `packages/*`.
+- pnpm monorepo: `apps/api`, `apps/dashboard`, `apps/web`, `apps/external`, `apps/worker`, and shared `packages/*`.
 - `apps/api` is producer-only; `apps/worker` consumes Pub/Sub push deliveries for email/billing outbox rows and runs over-limit reconciliation. Domain-event relay code is present but dormant.
 - See [`README.md`](../../README.md) for the stack, repository layout, and environment variables.
 

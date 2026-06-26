@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { throwRepoInvariant } from "../../errors";
 import { type Attendee, attendees, type NewAttendee } from "../../schema";
 import type { DbClient } from "../../types";
@@ -91,6 +91,45 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
           return throwRepoInvariant(
             "attendees",
             "restore",
+            "update returned no rows",
+          );
+        }
+        return row;
+      }),
+
+  /**
+   * Records an external briefing open (spec 0037): sets `accessed_at = now()` and
+   * increments `access_count` on every open. The activity-event debounce lives in
+   * the briefing layer, not here; this does not bump `updated_at` (open tracking
+   * is not an attendee edit).
+   */
+  touchExternalAccess: (id: string): Promise<void> =>
+    db
+      .update(attendees)
+      .set({
+        accessedAt: new Date(),
+        accessCount: sql`${attendees.accessCount} + 1`,
+      })
+      .where(eq(attendees.id, id))
+      .then(() => undefined),
+
+  /**
+   * Sets/replaces the attendee's external access key in a single atomic update
+   * (spec 0037 issuance/regeneration; last-writer-wins). Throws on the partial-
+   * unique collision so the caller can retry generation — never silently
+   * overwrites a colliding key.
+   */
+  setAccessKey: (args: { id: string; accessKey: string }): Promise<Attendee> =>
+    db
+      .update(attendees)
+      .set({ accessKey: args.accessKey, updatedAt: new Date() })
+      .where(eq(attendees.id, args.id))
+      .returning()
+      .then(([row]) => {
+        if (!row) {
+          return throwRepoInvariant(
+            "attendees",
+            "setAccessKey",
             "update returned no rows",
           );
         }

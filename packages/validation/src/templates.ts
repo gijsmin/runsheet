@@ -1,5 +1,6 @@
 export {
   assignedItemsConfigSchema,
+  attendeeDetailsConfigSchema,
   attendeeTableConfigSchema,
   confirmationDetailsConfigSchema,
   credentialSummaryConfigSchema,
