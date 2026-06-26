@@ -83,6 +83,8 @@ export const activityTypeValues = [
   "template.restored",
   "template.media_added",
   "template.media_removed",
+  "template.assignment_set",
+  "template.assignment_cleared",
   "file.uploaded",
   "file.linked",
   "file.replaced",

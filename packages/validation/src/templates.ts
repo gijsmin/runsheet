@@ -112,6 +112,8 @@ export { isSafeHref } from "./templates/safe-url";
 export {
   type CreateTemplateInput,
   createTemplateInputSchema,
+  type SetTemplateAssignmentInput,
+  setTemplateAssignmentInputSchema,
   type UpdateTemplateInput,
   updateTemplateInputSchema,
 } from "./templates/schemas";
