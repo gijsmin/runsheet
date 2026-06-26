@@ -22,6 +22,7 @@ type BriefingRenderRepos = Pick<
   | "guestlists"
   | "events"
   | "templates"
+  | "templateAssignments"
   | "files"
   | "attendeeCustomFieldValues"
   | "customFields"

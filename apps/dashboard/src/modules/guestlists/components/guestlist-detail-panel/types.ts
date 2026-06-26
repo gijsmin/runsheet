@@ -1,4 +1,3 @@
-import type { BriefingTemplateOption } from "@/modules/guestlists/api/use-briefing-templates-query";
 import type {
   CreateGuestlistInput,
   CustomFieldRecord,
@@ -11,7 +10,6 @@ export type GuestlistDetailPanelProps = {
   mode: GuestlistDetailMode;
   tab: GuestlistEditorTab;
   workspaceSlug: string;
-  briefingTemplates?: readonly BriefingTemplateOption[];
   canCreate: boolean;
   canUpdate: boolean;
   canArchive: boolean;

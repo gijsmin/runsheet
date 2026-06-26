@@ -87,6 +87,10 @@ export {
   roleScopeValues,
 } from "./roles";
 export {
+  type AssignmentMode,
+  assignmentModeValues,
+} from "./template-assignments";
+export {
   type TemplateStatus,
   type TemplateType,
   templateStatusValues,

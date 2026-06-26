@@ -182,6 +182,12 @@ export {
   stripeEvents,
 } from "./stripe-events";
 export {
+  assignmentModeEnum,
+  type NewTemplateAssignment,
+  type TemplateAssignment,
+  templateAssignments,
+} from "./template-assignments";
+export {
   type NewTemplate,
   type Template,
   templateStatusEnum,

@@ -407,3 +407,37 @@ export const seedAppTemplates = async (
     });
   }
 };
+
+/**
+ * Assigns the seeded briefing-page template to every guestlist on the event via
+ * `template_assignments` (guestlist-level slot). Idempotent. Writes no legacy
+ * briefing column (removed in 0038A) and no event-default assignment, so
+ * `db:seed`/`db:reset` yields attendees whose briefing resolves through
+ * `resolveTemplate`.
+ */
+export const seedBriefingAssignments = async (
+  repos: Repositories,
+  args: { workspaceId: string; eventId: string; createdBy: string },
+): Promise<void> => {
+  const briefing = await repos.templates.findByEventTypeAndName({
+    eventId: args.eventId,
+    type: "briefing_page",
+    name: briefingPage.name,
+  });
+  if (!briefing) return;
+  const guestlists = await repos.guestlists.listForEvent({
+    eventId: args.eventId,
+  });
+  for (const guestlist of guestlists) {
+    await repos.templateAssignments.upsertAssignmentBySlot({
+      workspaceId: args.workspaceId,
+      eventId: args.eventId,
+      templateType: "briefing_page",
+      guestlistId: guestlist.id,
+      segmentId: null,
+      mode: "use_template",
+      templateId: briefing.id,
+      actorUserId: args.createdBy,
+    });
+  }
+};

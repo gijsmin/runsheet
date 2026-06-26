@@ -1,0 +1,51 @@
+enum AssignmentMode {
+  USE_TEMPLATE
+  DISABLED
+}
+
+type TemplateAssignment {
+  id: ID!
+  templateType: TemplateType!
+  mode: AssignmentMode!
+  "The guestlist this slot targets; null is an event-level slot."
+  guestlist: Guestlist
+  "The assigned template; null when the slot is disabled."
+  template: Template
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+Set or replace a briefing template assignment for a slot. A non-null templateId
+sets the slot to that template (use_template); omitting templateId disables the
+slot (opt-out). segmentId is reserved for a later release. 0038A supports
+guestlist-level briefing_page slots only.
+"""
+input SetTemplateAssignmentInput {
+  templateType: TemplateType!
+  guestlistId: ID
+  segmentId: ID
+  templateId: ID
+}
+
+extend type Query {
+  "Briefing template assignments for an event + template type (event.templates.manage)."
+  templateAssignments(
+    eventId: ID!
+    templateType: TemplateType!
+  ): [TemplateAssignment!]!
+}
+
+extend type Mutation {
+  setTemplateAssignment(
+    eventId: ID!
+    input: SetTemplateAssignmentInput!
+  ): TemplateAssignment!
+  "Removes a slot's assignment; returns true when a row was deleted."
+  clearTemplateAssignment(
+    eventId: ID!
+    templateType: TemplateType!
+    guestlistId: ID
+    segmentId: ID
+  ): Boolean!
+}

@@ -137,7 +137,6 @@ export const createMockGuestlist = (
   color: "#5E6AD2",
   sortOrder: 0,
   status: "ACTIVE",
-  briefingTemplateId: null,
   customFields: [
     {
       id: "field_company",

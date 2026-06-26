@@ -3,6 +3,10 @@ import type {
   QueryResolvers,
   Resolvers,
 } from "@generated/resolvers";
+import { templateAssignmentFieldResolvers } from "./assignments/fields";
+import { clearTemplateAssignmentResolver } from "./assignments/mutations/clear-template-assignment";
+import { setTemplateAssignmentResolver } from "./assignments/mutations/set-template-assignment";
+import { templateAssignmentsResolver } from "./assignments/queries/template-assignments";
 import { templateFieldResolvers } from "./fields";
 import { archiveTemplateResolver } from "./mutations/archive-template";
 import { createTemplateResolver } from "./mutations/create-template";
@@ -10,18 +14,21 @@ import { restoreTemplateResolver } from "./mutations/restore-template";
 import { updateTemplateResolver } from "./mutations/update-template";
 import { templateResolver } from "./queries/template";
 
-type TemplateQueryKey = "template";
+type TemplateQueryKey = "template" | "templateAssignments";
 
 type TemplateMutationKey =
   | "createTemplate"
   | "updateTemplate"
   | "archiveTemplate"
-  | "restoreTemplate";
+  | "restoreTemplate"
+  | "setTemplateAssignment"
+  | "clearTemplateAssignment";
 
-type TemplateTypeKey = "Template";
+type TemplateTypeKey = "Template" | "TemplateAssignment";
 
 export const templateQueryResolvers = {
   template: templateResolver,
+  templateAssignments: templateAssignmentsResolver,
 } satisfies Pick<QueryResolvers, TemplateQueryKey>;
 
 export const templateMutationResolvers = {
@@ -29,8 +36,11 @@ export const templateMutationResolvers = {
   updateTemplate: updateTemplateResolver,
   archiveTemplate: archiveTemplateResolver,
   restoreTemplate: restoreTemplateResolver,
+  setTemplateAssignment: setTemplateAssignmentResolver,
+  clearTemplateAssignment: clearTemplateAssignmentResolver,
 } satisfies Pick<MutationResolvers, TemplateMutationKey>;
 
 export const templateTypeResolvers = {
   Template: templateFieldResolvers,
+  TemplateAssignment: templateAssignmentFieldResolvers,
 } satisfies Pick<Resolvers, TemplateTypeKey>;

@@ -1,5 +1,6 @@
 CREATE TYPE "public"."actor_type" AS ENUM('user', 'system', 'partner_contact');--> statement-breakpoint
 CREATE TYPE "public"."assigned_item_status" AS ENUM('pending', 'approved', 'declined', 'revoked');--> statement-breakpoint
+CREATE TYPE "public"."assignment_mode" AS ENUM('use_template', 'disabled');--> statement-breakpoint
 CREATE TYPE "public"."attendee_source" AS ENUM('internal', 'order_portal');--> statement-breakpoint
 CREATE TYPE "public"."attendee_status" AS ENUM('pending', 'approved', 'declined');--> statement-breakpoint
 CREATE TYPE "public"."custom_field_activity_audit_visibility" AS ENUM('none', 'field_only', 'field_and_values');--> statement-breakpoint
@@ -554,6 +555,23 @@ CREATE TABLE "stripe_events" (
 	CONSTRAINT "stripe_events_status_check" CHECK (processing_status IN ('pending', 'processed', 'failed'))
 );
 --> statement-breakpoint
+CREATE TABLE "template_assignments" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"workspace_id" uuid NOT NULL,
+	"event_id" uuid NOT NULL,
+	"template_type" "template_type" NOT NULL,
+	"guestlist_id" uuid,
+	"segment_id" uuid,
+	"mode" "assignment_mode" DEFAULT 'use_template' NOT NULL,
+	"template_id" uuid,
+	"created_by" uuid,
+	"updated_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "template_assignments_segment_requires_guestlist_check" CHECK ("template_assignments"."segment_id" IS NULL OR "template_assignments"."guestlist_id" IS NOT NULL),
+	CONSTRAINT "template_assignments_mode_template_check" CHECK (("template_assignments"."mode"::text = 'use_template') = ("template_assignments"."template_id" IS NOT NULL))
+);
+--> statement-breakpoint
 CREATE TABLE "templates" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"workspace_id" uuid NOT NULL,
@@ -755,6 +773,12 @@ ALTER TABLE "related_attendees" ADD CONSTRAINT "related_attendees_attendee_id_at
 ALTER TABLE "related_attendees" ADD CONSTRAINT "related_attendees_related_attendee_id_attendees_id_fk" FOREIGN KEY ("related_attendee_id") REFERENCES "public"."attendees"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "related_attendees" ADD CONSTRAINT "related_attendees_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "roles" ADD CONSTRAINT "roles_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_assignments" ADD CONSTRAINT "template_assignments_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_assignments" ADD CONSTRAINT "template_assignments_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_assignments" ADD CONSTRAINT "template_assignments_guestlist_id_guestlists_id_fk" FOREIGN KEY ("guestlist_id") REFERENCES "public"."guestlists"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_assignments" ADD CONSTRAINT "template_assignments_template_id_templates_id_fk" FOREIGN KEY ("template_id") REFERENCES "public"."templates"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_assignments" ADD CONSTRAINT "template_assignments_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "template_assignments" ADD CONSTRAINT "template_assignments_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "templates" ADD CONSTRAINT "templates_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "templates" ADD CONSTRAINT "templates_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "templates" ADD CONSTRAINT "templates_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -862,6 +886,10 @@ CREATE INDEX "roles_workspace_scope_idx" ON "roles" USING btree ("workspace_id",
 CREATE INDEX "roles_scope_is_system_idx" ON "roles" USING btree ("scope","is_system");--> statement-breakpoint
 CREATE UNIQUE INDEX "stripe_events_event_id_unique" ON "stripe_events" USING btree ("stripe_event_id");--> statement-breakpoint
 CREATE INDEX "stripe_events_status_received_idx" ON "stripe_events" USING btree ("processing_status","received_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "template_assignments_event_default_unique" ON "template_assignments" USING btree ("event_id","template_type") WHERE "template_assignments"."guestlist_id" IS NULL AND "template_assignments"."segment_id" IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "template_assignments_guestlist_unique" ON "template_assignments" USING btree ("event_id","template_type","guestlist_id") WHERE "template_assignments"."guestlist_id" IS NOT NULL AND "template_assignments"."segment_id" IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "template_assignments_guestlist_segment_unique" ON "template_assignments" USING btree ("event_id","template_type","guestlist_id","segment_id") WHERE "template_assignments"."segment_id" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "template_assignments_lookup_idx" ON "template_assignments" USING btree ("event_id","template_type","guestlist_id","segment_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "templates_event_type_name_ci_unique" ON "templates" USING btree ("event_id","type",lower("name"));--> statement-breakpoint
 CREATE INDEX "templates_event_type_status_deleted_idx" ON "templates" USING btree ("event_id","type","status","deleted_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree ("email");--> statement-breakpoint

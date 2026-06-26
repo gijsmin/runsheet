@@ -109,7 +109,7 @@ Template media files cannot be referenced from a template in a different event o
 
 A briefing page template renders attendee-facing briefing pages.
 
-A briefing page template is selected by a guestlist through `briefing_template_id`.
+A briefing page template is assigned to a guestlist through a guestlist-level `briefing_page` row in `template_assignments` (see [docs/domains/guestlists.md](guestlists.md)).
 
 Allowed render context may include event, event dates, guestlist, attendee, custom field values, assigned items, approved downloadable item links, partner, and order where allowed.
 
@@ -283,7 +283,7 @@ When a guestlist or order selects a template:
 
 - The selector must verify event ownership.
 - The selector must verify type compatibility.
-- A guestlist's `briefing_template_id` must reference a template from the same event with type `briefing_page`.
+- A guestlist's briefing `template_assignments` row must reference a template from the same event with type `briefing_page`.
 - An order's portal template id must reference a template from the same event with type `order_page`.
 - An order's email template id must reference a template from the same event with type `order_email`.
 

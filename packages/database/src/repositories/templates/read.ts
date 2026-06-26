@@ -1,6 +1,6 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { TemplateType } from "../../enums";
-import { guestlists, templates } from "../../schema";
+import { guestlists, templateAssignments, templates } from "../../schema";
 import type { DbClient } from "../../types";
 import type { ListTemplatesFilter, TemplateReferenceCount } from "./types";
 
@@ -82,25 +82,34 @@ export const createTemplatesReadRepository = (db: DbClient) => ({
       .orderBy(asc(templates.type), asc(templates.name), asc(templates.id));
   },
 
-  /** Non-deleted guestlists currently referencing a template (briefing slot). */
+  /**
+   * Non-deleted guestlists whose briefing slot uses this template, via
+   * `template_assignments` (the legacy guestlist briefing-template column was
+   * removed in 0038A).
+   */
   findReferencingGuestlists: (templateId: string) =>
     db
-      .select()
-      .from(guestlists)
+      .select({ guestlist: guestlists })
+      .from(templateAssignments)
+      .innerJoin(guestlists, eq(guestlists.id, templateAssignments.guestlistId))
       .where(
         and(
-          eq(guestlists.briefingTemplateId, templateId),
+          eq(templateAssignments.templateId, templateId),
+          isNull(templateAssignments.segmentId),
           isNull(guestlists.deletedAt),
         ),
-      ),
+      )
+      .then((rows) => rows.map((row) => row.guestlist)),
 
   countReferencingGuestlists: (templateId: string) =>
     db
       .select({ value: count() })
-      .from(guestlists)
+      .from(templateAssignments)
+      .innerJoin(guestlists, eq(guestlists.id, templateAssignments.guestlistId))
       .where(
         and(
-          eq(guestlists.briefingTemplateId, templateId),
+          eq(templateAssignments.templateId, templateId),
+          isNull(templateAssignments.segmentId),
           isNull(guestlists.deletedAt),
         ),
       )
@@ -113,17 +122,19 @@ export const createTemplatesReadRepository = (db: DbClient) => ({
     if (args.templateIds.length === 0) return Promise.resolve([]);
     return db
       .select({
-        templateId: guestlists.briefingTemplateId,
+        templateId: templateAssignments.templateId,
         value: count(),
       })
-      .from(guestlists)
+      .from(templateAssignments)
+      .innerJoin(guestlists, eq(guestlists.id, templateAssignments.guestlistId))
       .where(
         and(
-          inArray(guestlists.briefingTemplateId, [...args.templateIds]),
+          inArray(templateAssignments.templateId, [...args.templateIds]),
+          isNull(templateAssignments.segmentId),
           isNull(guestlists.deletedAt),
         ),
       )
-      .groupBy(guestlists.briefingTemplateId)
+      .groupBy(templateAssignments.templateId)
       .then((rows) =>
         rows.flatMap((row) =>
           row.templateId

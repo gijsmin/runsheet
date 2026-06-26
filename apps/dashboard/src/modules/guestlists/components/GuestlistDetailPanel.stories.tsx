@@ -9,10 +9,6 @@ const baseArgs = {
   mode: { kind: "edit" as const, guestlist: baseGuestlist },
   tab: "details" as const,
   workspaceSlug: "runsheet",
-  briefingTemplates: [
-    { id: "tpl_briefing", name: "Arrival & access briefing" },
-    { id: "tpl_crew", name: "Crew briefing" },
-  ],
   canCreate: true,
   canUpdate: true,
   canArchive: true,

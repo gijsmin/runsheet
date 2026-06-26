@@ -120,6 +120,43 @@ export const templates = {
       "Archived templates stay linked to existing guestlists but can't be selected for new ones.",
     restoreTitle: "Restore template?",
     restoreDescription: "This template will become selectable again.",
+    archiveImpactTitle: "Archive this briefing template?",
+    archiveImpactDescription:
+      "{count} guestlist(s) use this template. Archiving it means those guestlists fall back to a less-specific template or no briefing at all.",
+    archiveImpactConfirm: "Archive anyway",
+    archiveImpactConfirming: "Archiving…",
+    archiveImpactCancel: "Keep template",
+  },
+  assignments: {
+    title: "Assignments",
+    breadcrumbBack: "Templates",
+    open: "Assignments",
+    description:
+      "Choose the briefing page each guestlist's attendees see. Guestlists with no choice inherit a less-specific briefing.",
+    error: "Assignments couldn't be loaded.",
+    columns: {
+      guestlist: "Guestlist",
+      briefing: "Briefing page",
+    },
+    selectLabel: "Briefing page for {guestlist}",
+    optionDisabled: "Disabled (no briefing)",
+    optionNotSet: "Not set / inherits",
+    optionsTemplatesLabel: "Use a template",
+    resolved: {
+      disabled: "Disabled",
+      notSet: "Not set / inherits",
+    },
+    noTemplates: "No active briefing page templates yet.",
+    empty: {
+      title: "No guestlists yet",
+      description:
+        "Create a guestlist for this event before assigning briefing pages.",
+    },
+    eventDefault: {
+      label: "Event default",
+      stateOff: "Off",
+      help: "Event-default briefing is off; enabling it is a separate decision.",
+    },
   },
   editor: {
     toolbar: {

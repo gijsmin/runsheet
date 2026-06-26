@@ -11,6 +11,7 @@ import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
 import { useTemplateMutations } from "../api/use-template-mutations";
+import { templateArchiveNeedsImpactWarning } from "../lib/template-archive-impact";
 import {
   buildDuplicateInput,
   buildDuplicateName,
@@ -21,7 +22,12 @@ import {
   getTemplateTypeCounts,
   toTemplateListRow,
 } from "../lib/template-list-state";
-import { TEMPLATE_EDIT_TO, TEMPLATE_NEW_TO } from "../lib/template-routes";
+import {
+  TEMPLATE_ASSIGNMENTS_TO,
+  TEMPLATE_EDIT_TO,
+  TEMPLATE_NEW_TO,
+} from "../lib/template-routes";
+import { TemplateArchiveImpactDialog } from "./template-archive-impact-dialog";
 import { TemplateListView } from "./template-list-view/template-list-view";
 import type { TemplateFilter, TemplateType, TemplateTypeFilter } from "./types";
 
@@ -41,9 +47,14 @@ export const TemplateListPage = () => {
   const [typeFilter, setTypeFilter] = useState<TemplateTypeFilter>("all");
   const [search, setSearch] = useState("");
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [archiveImpactId, setArchiveImpactId] = useState<string | null>(null);
 
   const canView = canViewTemplates(permissions);
-  const canManage = canManageTemplates(permissions) && !isArchived;
+  // event.templates.manage, independent of archived state: gates the Assignments
+  // nav entry (its page query requires manage) on its own, and the mutating
+  // template controls together with `!isArchived`.
+  const canManageTemplatesPermission = canManageTemplates(permissions);
+  const canManage = canManageTemplatesPermission && !isArchived;
 
   const [{ data, error, fetching }] = useEventTemplatesQuery({
     workspaceSlug,
@@ -101,11 +112,52 @@ export const TemplateListPage = () => {
     [navigate, shellEvent.slug, workspaceSlug],
   );
 
+  const goAssignments = useCallback(
+    () =>
+      void navigate({
+        to: TEMPLATE_ASSIGNMENTS_TO,
+        params: { workspaceSlug, eventSlug: shellEvent.slug },
+      }),
+    [navigate, shellEvent.slug, workspaceSlug],
+  );
+
   const clearFilters = useCallback(() => {
     setStatusFilter("active");
     setTypeFilter("all");
     setSearch("");
   }, []);
+
+  // Archiving a briefing template still referenced by guestlist slots first warns
+  // about broadened exposure (impact dialog); unreferenced templates archive
+  // directly. The dialog confirm runs the same archive mutation.
+  const requestArchive = useCallback(
+    (templateId: string) => {
+      const target = allTemplates.find(
+        (template) => template.id === templateId,
+      );
+      if (
+        target &&
+        templateArchiveNeedsImpactWarning(target.referencedByCount)
+      ) {
+        setArchiveImpactId(templateId);
+        return;
+      }
+      void mutations.archiveTemplate(templateId);
+    },
+    [allTemplates, mutations],
+  );
+
+  const archiveImpactTemplate = useMemo(
+    () => allTemplates.find((template) => template.id === archiveImpactId),
+    [allTemplates, archiveImpactId],
+  );
+
+  const confirmArchiveImpact = useCallback(() => {
+    if (!archiveImpactId) return;
+    void mutations.archiveTemplate(archiveImpactId).finally(() => {
+      setArchiveImpactId(null);
+    });
+  }, [archiveImpactId, mutations]);
 
   const duplicate = useCallback(
     (templateId: string) => {
@@ -145,32 +197,45 @@ export const TemplateListPage = () => {
   }
 
   return (
-    <TemplateListView
-      rows={rows}
-      totalCount={allTemplates.length}
-      filteredCount={rows.length}
-      statusFilter={statusFilter}
-      typeFilter={typeFilter}
-      search={search}
-      statusCounts={statusCounts}
-      typeCounts={typeCounts}
-      connectedCount={connectedCount}
-      fetching={fetching && allTemplates.length === 0}
-      hasError={error !== undefined}
-      canManage={canManage}
-      isMobile={isMobile}
-      createSheetOpen={createSheetOpen}
-      onSearchChange={setSearch}
-      onStatusFilterChange={setStatusFilter}
-      onTypeFilterChange={setTypeFilter}
-      onClearFilters={clearFilters}
-      onSelect={goEdit}
-      onCreate={goCreate}
-      onDuplicate={duplicate}
-      onArchive={(id) => void mutations.archiveTemplate(id)}
-      onRestore={(id) => void mutations.restoreTemplate(id)}
-      onOpenCreateSheet={() => setCreateSheetOpen(true)}
-      onCreateSheetOpenChange={setCreateSheetOpen}
-    />
+    <>
+      <TemplateListView
+        rows={rows}
+        totalCount={allTemplates.length}
+        filteredCount={rows.length}
+        statusFilter={statusFilter}
+        typeFilter={typeFilter}
+        search={search}
+        statusCounts={statusCounts}
+        typeCounts={typeCounts}
+        connectedCount={connectedCount}
+        fetching={fetching && allTemplates.length === 0}
+        hasError={error !== undefined}
+        canManage={canManage}
+        canOpenAssignments={canManageTemplatesPermission}
+        isMobile={isMobile}
+        createSheetOpen={createSheetOpen}
+        onSearchChange={setSearch}
+        onStatusFilterChange={setStatusFilter}
+        onTypeFilterChange={setTypeFilter}
+        onClearFilters={clearFilters}
+        onSelect={goEdit}
+        onCreate={goCreate}
+        onDuplicate={duplicate}
+        onArchive={requestArchive}
+        onRestore={(id) => void mutations.restoreTemplate(id)}
+        onOpenCreateSheet={() => setCreateSheetOpen(true)}
+        onCreateSheetOpenChange={setCreateSheetOpen}
+        onOpenAssignments={goAssignments}
+      />
+      <TemplateArchiveImpactDialog
+        open={archiveImpactId !== null}
+        referencedByCount={archiveImpactTemplate?.referencedByCount ?? 0}
+        confirming={mutations.fetching}
+        onConfirm={confirmArchiveImpact}
+        onOpenChange={(open) => {
+          if (!open) setArchiveImpactId(null);
+        }}
+      />
+    </>
   );
 };

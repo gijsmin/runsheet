@@ -53,3 +53,22 @@ export const updateTemplateInputSchema = z
   });
 
 export type UpdateTemplateInput = z.infer<typeof updateTemplateInputSchema>;
+
+/**
+ * Set/replace a template assignment for a slot. `templateType` is transformed to
+ * the persisted value and the ids are uuid-validated. Slot rules (guestlist-level
+ * briefing only, no segments yet) and template selectability are enforced in the
+ * resolver.
+ */
+export const setTemplateAssignmentInputSchema = z
+  .object({
+    templateType: templateTypeInputSchema,
+    guestlistId: z.uuid().nullish(),
+    segmentId: z.uuid().nullish(),
+    templateId: z.uuid().nullish(),
+  })
+  .strict();
+
+export type SetTemplateAssignmentInput = z.infer<
+  typeof setTemplateAssignmentInputSchema
+>;

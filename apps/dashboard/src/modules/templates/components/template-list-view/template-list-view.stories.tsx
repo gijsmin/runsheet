@@ -34,6 +34,7 @@ const meta = {
     fetching: false,
     hasError: false,
     canManage: true,
+    canOpenAssignments: true,
     isMobile: false,
     createSheetOpen: false,
     onSearchChange: fn(),
@@ -47,6 +48,7 @@ const meta = {
     onRestore: fn(),
     onOpenCreateSheet: fn(),
     onCreateSheetOpenChange: fn(),
+    onOpenAssignments: fn(),
   },
   decorators: [
     (Story) => (
@@ -108,7 +110,9 @@ export const DesktopNoResults: Story = {
 
 export const Loading: Story = { args: { fetching: true } };
 
-export const ReadOnly: Story = { args: { canManage: false } };
+export const ReadOnly: Story = {
+  args: { canManage: false, canOpenAssignments: false },
+};
 
 export const MobileList: Story = {
   args: { isMobile: true },

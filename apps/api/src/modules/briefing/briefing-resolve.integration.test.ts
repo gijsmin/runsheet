@@ -3,6 +3,7 @@ import { generateAccessKey } from "@runsheet/auth/access-key";
 import {
   events,
   guestlists,
+  templateAssignments,
   templates,
   users,
   workspaces,
@@ -111,11 +112,20 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
           slug: `crew-${randomUUID()}`,
           codePrefix: "CRW",
           sortOrder: 0,
-          briefingTemplateId: templateId,
         })
         .returning(),
       "guestlist",
     );
+    if (templateId) {
+      await db.insert(templateAssignments).values({
+        workspaceId: workspace.id,
+        eventId: event.id,
+        templateType: "briefing_page",
+        guestlistId: guestlist.id,
+        mode: "use_template",
+        templateId,
+      });
+    }
     const attendee = await testApp.repos.attendees.create({
       workspaceId: workspace.id,
       eventId: event.id,

@@ -21,7 +21,7 @@ export const assertSelectableBriefingTemplate = async (
     throw new ApiError(
       "INVALID_INPUT",
       "Briefing template must be an active briefing page in this event",
-      { path: ["briefingTemplateId"] },
+      { path: ["templateId"] },
     );
   }
 };

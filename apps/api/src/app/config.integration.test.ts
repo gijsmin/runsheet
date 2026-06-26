@@ -346,6 +346,7 @@ const setCompleteProductionEnv = (): void => {
   process.env.EMAIL_CHANGE_CANCEL_TOKEN_SECRET =
     "prod-test-email-change-cancel-secret-32";
   process.env.DASHBOARD_ORIGIN = "https://app.example.invalid";
+  process.env.EXTERNAL_ORIGIN = "https://briefing.example.invalid";
   process.env.DATABASE_URL = "postgres://example.invalid/runsheet";
   process.env.S3_BUCKET = "prod-test-bucket";
   process.env.S3_ACCESS_KEY_ID = "prod-test-access-key";

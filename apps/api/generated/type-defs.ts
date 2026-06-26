@@ -105,6 +105,11 @@ enum AssignedItemStatus {
   REVOKED
 }
 
+enum AssignmentMode {
+  DISABLED
+  USE_TEMPLATE
+}
+
 type Attendee {
   """
   Latest active (not-undone) check-in for this attendee, or null. Requires
@@ -466,7 +471,6 @@ type CreateFileUploadPayload {
 }
 
 input CreateGuestlistInput {
-  briefingTemplateId: ID
   codePrefix: String
   color: String
   description: String
@@ -784,7 +788,6 @@ type Guestlist {
   Count of non-deleted attendees in this guestlist (all statuses). Requires attendee.view.
   """
   attendeeCount: Int!
-  briefingTemplateId: ID
   codePrefix: String!
   color: String
   createdAt: DateTime!
@@ -962,6 +965,9 @@ type Mutation {
   changePassword(input: ChangePasswordInput!): SuccessResponse!
   changeWorkspaceSubscriptionPlan(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): WorkspaceBilling!
   checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!
+
+  """Removes a slot's assignment; returns true when a row was deleted."""
+  clearTemplateAssignment(eventId: ID!, guestlistId: ID, segmentId: ID, templateType: TemplateType!): Boolean!
   completeFileUpload(fileId: ID!): File!
 
   """
@@ -1038,6 +1044,7 @@ type Mutation {
   setAttendeeCustomFieldValues(attendeeId: ID!, input: SetAttendeeCustomFieldValuesInput!): Attendee!
   setEventImage(eventId: ID!, fileId: ID): Event!
   setPrimaryPartnerContact(contactId: ID!): PartnerContact!
+  setTemplateAssignment(eventId: ID!, input: SetTemplateAssignmentInput!): TemplateAssignment!
   setUserAvatar(fileId: ID): User!
   setWorkspaceLogo(fileId: ID, workspaceId: ID!): Workspace!
   startWorkspaceCheckout(interval: BillingInterval!, planKey: PlanKey!, workspaceId: ID!): CheckoutSessionPayload!
@@ -1255,6 +1262,11 @@ type Query {
   role(roleId: ID!, workspaceId: ID!): Role
   roles(includeDeleted: Boolean = false, scope: RoleScope, workspaceId: ID!): [Role!]!
   template(id: ID!): Template
+
+  """
+  Briefing template assignments for an event + template type (event.templates.manage).
+  """
+  templateAssignments(eventId: ID!, templateType: TemplateType!): [TemplateAssignment!]!
   workspace(id: ID, slug: String): Workspace
   workspaceActivity(after: String, filter: WorkspaceActivityFilterInput, first: Int, workspaceId: ID!): ActivityConnection!
   workspaceBilling(workspaceId: ID!): WorkspaceBilling!
@@ -1343,6 +1355,19 @@ input SetAttendeeCustomFieldValuesInput {
   values: [AttendeeCustomFieldValueInput!]!
 }
 
+"""
+Set or replace a briefing template assignment for a slot. A non-null templateId
+sets the slot to that template (use_template); omitting templateId disables the
+slot (opt-out). segmentId is reserved for a later release. 0038A supports
+guestlist-level briefing_page slots only.
+"""
+input SetTemplateAssignmentInput {
+  guestlistId: ID
+  segmentId: ID
+  templateId: ID
+  templateType: TemplateType!
+}
+
 enum SortDirection {
   ASC
   DESC
@@ -1389,6 +1414,20 @@ type Template {
   """Simple global style configuration; null until the author sets one."""
   styleConfiguration: JSON
   type: TemplateType!
+  updatedAt: DateTime!
+}
+
+type TemplateAssignment {
+  createdAt: DateTime!
+
+  """The guestlist this slot targets; null is an event-level slot."""
+  guestlist: Guestlist
+  id: ID!
+  mode: AssignmentMode!
+
+  """The assigned template; null when the slot is disabled."""
+  template: Template
+  templateType: TemplateType!
   updatedAt: DateTime!
 }
 
@@ -1463,7 +1502,6 @@ input UpdateEventInput {
 }
 
 input UpdateGuestlistInput {
-  briefingTemplateId: ID
   codePrefix: String
   color: String
   description: String

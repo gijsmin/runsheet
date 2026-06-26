@@ -13,7 +13,6 @@ export type GuestlistParent = {
   color: string | null;
   sortOrder: number;
   status: GuestlistStatus;
-  briefingTemplateId: string | null;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -30,7 +29,6 @@ export const toGuestlistParent = (row: Guestlist): GuestlistParent => ({
   color: row.color,
   sortOrder: row.sortOrder,
   status: toGqlGuestlistStatus(row.status),
-  briefingTemplateId: row.briefingTemplateId,
   deletedAt: row.deletedAt,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

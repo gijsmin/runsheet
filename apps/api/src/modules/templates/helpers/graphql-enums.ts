@@ -1,8 +1,13 @@
 import type {
+  AssignmentMode as GraphQLAssignmentMode,
   TemplateStatus as GraphQLTemplateStatus,
   TemplateType as GraphQLTemplateType,
 } from "@generated/resolvers";
-import type { TemplateStatus, TemplateType } from "@runsheet/database";
+import type {
+  AssignmentMode,
+  TemplateStatus,
+  TemplateType,
+} from "@runsheet/database";
 
 export const toGqlTemplateType = (type: TemplateType): GraphQLTemplateType => {
   switch (type) {
@@ -51,5 +56,16 @@ export const fromGqlTemplateStatus = (
       return "active";
     case "ARCHIVED":
       return "archived";
+  }
+};
+
+export const toGqlAssignmentMode = (
+  mode: AssignmentMode,
+): GraphQLAssignmentMode => {
+  switch (mode) {
+    case "use_template":
+      return "USE_TEMPLATE";
+    case "disabled":
+      return "DISABLED";
   }
 };

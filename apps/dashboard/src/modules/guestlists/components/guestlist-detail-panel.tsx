@@ -20,7 +20,6 @@ export const GuestlistDetailPanel = ({
   mode,
   tab,
   workspaceSlug,
-  briefingTemplates = [],
   canCreate,
   canUpdate,
   canArchive,
@@ -114,7 +113,6 @@ export const GuestlistDetailPanel = ({
             prefixChanged={controller.prefixChanged}
             detailsDisabled={controller.detailsDisabled}
             showSlugEditor={controller.showSlugEditor}
-            briefingTemplates={briefingTemplates}
             onToggleSlugEditor={controller.toggleSlugEditor}
             onCodePrefixEdited={controller.onCodePrefixEdited}
           />

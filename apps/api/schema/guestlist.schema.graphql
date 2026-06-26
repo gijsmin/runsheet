@@ -30,7 +30,6 @@ type Guestlist {
   color: String
   sortOrder: Int!
   status: GuestlistStatus!
-  briefingTemplateId: ID
   customFields(filter: CustomFieldsFilter): [CustomField!]!
   "Count of non-deleted attendees in this guestlist (all statuses). Requires attendee.view."
   attendeeCount: Int!
@@ -72,7 +71,6 @@ input CreateGuestlistInput {
   codePrefix: String
   description: String
   color: String
-  briefingTemplateId: ID
 }
 
 input UpdateGuestlistInput {
@@ -81,7 +79,6 @@ input UpdateGuestlistInput {
   codePrefix: String
   description: String
   color: String
-  briefingTemplateId: ID
 }
 
 input ReorderGuestlistsInput {

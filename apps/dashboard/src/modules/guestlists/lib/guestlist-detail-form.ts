@@ -18,8 +18,6 @@ export type GuestlistDraft = {
   codePrefix: string;
   description: string;
   color: string;
-  /** Selected briefing-page template id, or null when none is selected. */
-  briefingTemplateId: string | null;
 };
 
 export type GuestlistErrors = Partial<
@@ -33,7 +31,6 @@ export const emptyGuestlistDraft = (): GuestlistDraft => ({
   codePrefix: "",
   description: "",
   color: defaultColor,
-  briefingTemplateId: null,
 });
 
 /** Map a server-side `GuestlistRecord` into an editable draft. */
@@ -45,7 +42,6 @@ export const draftFromGuestlist = (
   codePrefix: guestlist.codePrefix,
   description: guestlist.description ?? "",
   color: guestlist.color ?? defaultColor,
-  briefingTemplateId: guestlist.briefingTemplateId ?? null,
 });
 
 /** Build a `CreateGuestlistInput` from a validated draft. */
@@ -59,7 +55,6 @@ export const draftToCreateInput = (
     : {}),
   description: nullableTrim(draft.description),
   color: draft.color,
-  briefingTemplateId: draft.briefingTemplateId,
 });
 
 /** Build an `UpdateGuestlistInput` from a validated draft. */
@@ -71,7 +66,6 @@ export const draftToUpdateInput = (
   codePrefix: draft.codePrefix.trim(),
   description: nullableTrim(draft.description),
   color: draft.color,
-  briefingTemplateId: draft.briefingTemplateId,
 });
 
 /** Validate a draft and return per-field error message keys. */

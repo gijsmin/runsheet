@@ -55,7 +55,7 @@ Briefing templates use the generic event template model defined in [docs/domains
 
 Briefing templates belong to an event. They do not belong directly to the workspace.
 
-Guestlists select the briefing template their attendees use through `briefing_template_id`.
+A guestlist's briefing template is assigned through `template_assignments` (a guestlist-level `briefing_page` row), resolved at render time by `resolveTemplate`. The legacy `guestlists.briefing_template_id` column was removed in 0038A.
 
 Template content is stored as Tiptap JSON. Static content and variables both live inside the Tiptap document.
 
@@ -191,13 +191,13 @@ Briefing templates are created as event templates of type `briefing_page`. The f
 
 Briefing templates are updated through the generic event template lifecycle in [docs/domains/templates.md](templates.md).
 
-Updating a briefing template affects every guestlist that has selected that template as its `briefing_template_id`.
+Updating a briefing template affects every guestlist whose briefing assignment points to that template.
 
-## Guestlist Selection
+## Guestlist Assignment
 
-A guestlist selects the briefing template its attendees use by setting `briefing_template_id` on guestlist settings.
+A guestlist's briefing template is assigned through a guestlist-level `briefing_page` row in `template_assignments` (managed via the template assignment API, gated by `event.templates.manage`).
 
-The selected template must belong to the same event and have type `briefing_page`. See [docs/domains/guestlists.md](guestlists.md) for guestlist-side rules.
+The assigned template must belong to the same event and have type `briefing_page`. A guestlist may opt out with a `disabled` assignment. See [docs/domains/guestlists.md](guestlists.md) for guestlist-side rules.
 
 ## Briefing Code Issuance
 
@@ -224,7 +224,7 @@ Briefing codes do not expire by time in MVP. Rotation is the only mechanism that
 
 ## Briefing Page View
 
-When a briefing page is opened, the system resolves the attendee from the briefing code, loads the guestlist and the guestlist’s selected briefing template, and renders the Tiptap content with the allowed context. The full step-by-step is described under Rendering a Briefing Page below.
+When a briefing page is opened, the system resolves the attendee from the briefing code, loads the guestlist, resolves the briefing template through `resolveTemplate` (guestlist assignment precedence), and renders the Tiptap content with the allowed context. The full step-by-step is described under Rendering a Briefing Page below.
 
 ## Briefing Download
 
@@ -253,7 +253,7 @@ Existing activity history should remain visible internally.
 - Every personalized briefing page is scoped to one attendee.
 - Briefing pages are rendered on demand. There is no `briefing_pages` table in MVP.
 - There is no separate attendee briefing access record in MVP. Briefing access fields live on the attendee record.
-- A guestlist's `briefing_template_id`, if set, must reference a template from the same event with type `briefing_page`.
+- A guestlist's briefing assignment, if set, must reference a template from the same event with type `briefing_page` (enforced via `template_assignments`).
 - A briefing code must not grant workspace access.
 - A briefing code must not grant access to unrelated attendees.
 - A briefing code must not grant access to unrelated orders.
@@ -326,7 +326,7 @@ An attendee can access a briefing page if:
 
 - The briefing code resolves to the attendee.
 - The attendee belongs to the event.
-- The attendee's guestlist has a `briefing_template_id` pointing to a template in the same event with type `briefing_page`. There is no event-level default briefing template in MVP; the guestlist must have `briefing_template_id` set.
+- The attendee's guestlist has a usable briefing assignment (a guestlist-level `briefing_page` `template_assignments` row) pointing to a template in the same event with type `briefing_page`. The event-default slot is excluded for briefing by default (gated, OQ-A), so the guestlist must have a usable assignment.
 - Briefing access is enabled.
 - The attendee is not Pending (pending attendees cannot access briefing pages in MVP) and is not Declined.
 
@@ -350,9 +350,9 @@ Briefing page templates have type `briefing_page`. Their content is stored as Ti
 
 There is no separate briefing template record in this domain.
 
-## Guestlist Briefing Template Selection
+## Guestlist Briefing Template Assignment
 
-A guestlist selects its briefing template by storing `briefing_template_id` on guestlist settings.
+A guestlist's briefing template is a guestlist-level `briefing_page` row in `template_assignments` (the `guestlists.briefing_template_id` column was removed in 0038A).
 
 The referenced template must:
 
@@ -360,7 +360,7 @@ The referenced template must:
 - Have type `briefing_page`
 - Be active
 
-There is no separate `briefing_template_assignments` table in MVP.
+Resolution precedence is guestlist → event-default → none, with the event-default slot excluded for briefing by default (gated, OQ-A). A guestlist may opt out via a `disabled` assignment. Assignments are the single source of truth — there is no `briefing_template_id` column and no compatibility fallback.
 
 ## Attendee Briefing Fields
 
@@ -439,8 +439,8 @@ When rendering a briefing page:
 2. Reject unknown, expired, revoked, or mismatched codes according to product rules.
 3. Load the attendee’s event.
 4. Load the attendee’s guestlist.
-5. Resolve the guestlist’s `briefing_template_id`.
-6. Verify the selected template belongs to the same event and has type `briefing_page`.
+5. Resolve the briefing template through `resolveTemplate` (guestlist `briefing_page` assignment; event-default excluded by default).
+6. Verify the resolved template belongs to the same event and has type `briefing_page` (the resolver falls through archived/deleted/wrong-type/cross-event assignments).
 7. Render the Tiptap JSON template with the allowed context.
 8. Allowed context may include event, event dates, guestlist, attendee, custom field values, assigned items, approved downloadable item links, partner, and order where allowed.
 9. Resolve any template media `file_id` references inside the Tiptap content to derived URLs through the [Files domain](files.md). Each referenced file must have kind `template_media` and belong to the same event as the template; references that do not satisfy these rules are rejected. The event image, if shown, is resolved through `events.image_file_id`.
@@ -450,12 +450,12 @@ When rendering a briefing page:
 
 Do not expose internal notes by default. Do not expose unrelated attendee data by default. Do not store raw permanent file URLs in rendered source data; URLs are derived at render time and may be signed and time-bounded.
 
-## Fallback When No Briefing Template Is Selected
+## Fallback When No Briefing Template Is Assigned
 
-If the guestlist has no `briefing_template_id`:
+If `resolveTemplate` returns no usable template for the guestlist (no assignment, a `disabled` opt-out, or all candidates unusable):
 
-- The system rejects rendering.
-- There is no event-level default briefing template in MVP. The guestlist must have `briefing_template_id` set for briefing links to be usable.
+- The system rejects rendering ("not published yet").
+- The event-default slot is excluded for briefing by default (gated, OQ-A), so a guestlist-level `briefing_page` assignment is required for briefing links to be usable.
 
 ## Downloading an Item from Briefing
 

@@ -17,6 +17,7 @@ describe("csrf helpers", () => {
       "/auth/logout",
       "/webhooks/stripe",
       "/email/unsubscribe",
+      "/external/briefing/resolve",
     ]);
     expect(EXEMPT_PREFIX_PATHS).toEqual([]);
 
@@ -24,6 +25,7 @@ describe("csrf helpers", () => {
     expect(isCsrfExempt("POST", "/auth/logout")).toBe(true);
     expect(isCsrfExempt("POST", "/webhooks/stripe?pretty=1")).toBe(true);
     expect(isCsrfExempt("POST", "/email/unsubscribe?token=abc")).toBe(true);
+    expect(isCsrfExempt("POST", "/external/briefing/resolve")).toBe(true);
     expect(isCsrfExempt("POST", "/webhooks/stripe-trap")).toBe(false);
     expect(isCsrfExempt("POST", "/auth/csrf")).toBe(false);
     expect(isCsrfExempt("POST", "/auth/oauth/google/callback")).toBe(false);

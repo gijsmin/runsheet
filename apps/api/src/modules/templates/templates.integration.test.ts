@@ -56,19 +56,13 @@ const TEMPLATE = /* GraphQL */ `
 
 const CREATE_GUESTLIST = /* GraphQL */ `
   mutation CreateGuestlist($eventId: ID!, $input: CreateGuestlistInput!) {
-    createGuestlist(eventId: $eventId, input: $input) {
-      id
-      briefingTemplateId
-    }
+    createGuestlist(eventId: $eventId, input: $input) { id }
   }
 `;
 
-const UPDATE_GUESTLIST = /* GraphQL */ `
-  mutation UpdateGuestlist($guestlistId: ID!, $input: UpdateGuestlistInput!) {
-    updateGuestlist(guestlistId: $guestlistId, input: $input) {
-      id
-      briefingTemplateId
-    }
+const SET_ASSIGNMENT = /* GraphQL */ `
+  mutation SetTemplateAssignment($eventId: ID!, $input: SetTemplateAssignmentInput!) {
+    setTemplateAssignment(eventId: $eventId, input: $input) { id }
   }
 `;
 
@@ -211,7 +205,7 @@ describeWithTestApp("template resolvers", (getTestApp) => {
     expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
 
-  it("blocks a type change while referenced by a guestlist", async () => {
+  it("blocks a type change while referenced by an assignment", async () => {
     const me = await registerGraphQLUser(testApp.app);
     const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
     const eventId = await createEvent(testApp, me.auth, workspaceId);
@@ -219,12 +213,23 @@ describeWithTestApp("template resolvers", (getTestApp) => {
       name: "Referenced briefing",
       type: "BRIEFING_PAGE",
     });
-    await postGraphQL({
+    const guestlist = await postGraphQL<{ createGuestlist: { id: string } }>({
       app: testApp.app,
       query: CREATE_GUESTLIST,
+      variables: { eventId, input: { name: "VIP" } },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(guestlist);
+    await postGraphQL({
+      app: testApp.app,
+      query: SET_ASSIGNMENT,
       variables: {
         eventId,
-        input: { name: "VIP", briefingTemplateId: template?.id },
+        input: {
+          templateType: "BRIEFING_PAGE",
+          guestlistId: guestlist.data?.createGuestlist.id,
+          templateId: template?.id,
+        },
       },
       headers: me.auth,
     }).then(expectNoGraphQLErrors);
@@ -236,117 +241,6 @@ describeWithTestApp("template resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(change, "INVALID_INPUT");
-  });
-
-  it("sets and clears a guestlist briefing template", async () => {
-    const me = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
-    const eventId = await createEvent(testApp, me.auth, workspaceId);
-    const template = await createTemplate(me.auth, eventId, {
-      name: "Briefing",
-      type: "BRIEFING_PAGE",
-    });
-
-    const created = await postGraphQL<{
-      createGuestlist: { id: string; briefingTemplateId: string | null };
-    }>({
-      app: testApp.app,
-      query: CREATE_GUESTLIST,
-      variables: {
-        eventId,
-        input: { name: "Crew", briefingTemplateId: template?.id },
-      },
-      headers: me.auth,
-    });
-    expectNoGraphQLErrors(created);
-    expect(created.data?.createGuestlist.briefingTemplateId).toBe(template?.id);
-
-    const cleared = await postGraphQL<{
-      updateGuestlist: { briefingTemplateId: string | null };
-    }>({
-      app: testApp.app,
-      query: UPDATE_GUESTLIST,
-      variables: {
-        guestlistId: created.data?.createGuestlist.id,
-        input: { briefingTemplateId: null },
-      },
-      headers: me.auth,
-    });
-    expectNoGraphQLErrors(cleared);
-    expect(cleared.data?.updateGuestlist.briefingTemplateId).toBeNull();
-  });
-
-  it("rejects a non-briefing template as a guestlist briefing template", async () => {
-    const me = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
-    const eventId = await createEvent(testApp, me.auth, workspaceId);
-    const orderTemplate = await createTemplate(me.auth, eventId, {
-      name: "Order page",
-      type: "ORDER_PAGE",
-    });
-
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: CREATE_GUESTLIST,
-      variables: {
-        eventId,
-        input: { name: "VIP", briefingTemplateId: orderTemplate?.id },
-      },
-      headers: me.auth,
-    });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
-
-  it("rejects a cross-event template as a guestlist briefing template", async () => {
-    const me = await registerGraphQLUser(testApp.app);
-    // Separate workspaces avoid the per-workspace event plan limit while still
-    // exercising the same-event briefing-template rule.
-    const workspaceA = await createGraphQLWorkspace(testApp.app, me.auth);
-    const workspaceB = await createGraphQLWorkspace(testApp.app, me.auth);
-    const eventA = await createEvent(testApp, me.auth, workspaceA);
-    const eventB = await createEvent(testApp, me.auth, workspaceB);
-    const templateA = await createTemplate(me.auth, eventA, {
-      name: "Briefing A",
-      type: "BRIEFING_PAGE",
-    });
-
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: CREATE_GUESTLIST,
-      variables: {
-        eventId: eventB,
-        input: { name: "VIP", briefingTemplateId: templateA?.id },
-      },
-      headers: me.auth,
-    });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
-
-  it("rejects an archived template as a guestlist briefing template", async () => {
-    const me = await registerGraphQLUser(testApp.app);
-    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
-    const eventId = await createEvent(testApp, me.auth, workspaceId);
-    const template = await createTemplate(me.auth, eventId, {
-      name: "Briefing",
-      type: "BRIEFING_PAGE",
-    });
-    await postGraphQL({
-      app: testApp.app,
-      query: ARCHIVE_TEMPLATE,
-      variables: { templateId: template?.id },
-      headers: me.auth,
-    }).then(expectNoGraphQLErrors);
-
-    const body = await postGraphQL({
-      app: testApp.app,
-      query: CREATE_GUESTLIST,
-      variables: {
-        eventId,
-        input: { name: "VIP", briefingTemplateId: template?.id },
-      },
-      headers: me.auth,
-    });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
 
   it("rejects a template_media reference to a non-existent file", async () => {

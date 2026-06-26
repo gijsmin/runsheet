@@ -34,6 +34,7 @@ export type TemplateListViewProps = {
   fetching: boolean;
   hasError: boolean;
   canManage: boolean;
+  canOpenAssignments: boolean;
   isMobile: boolean;
   createSheetOpen: boolean;
   onSearchChange: (value: string) => void;
@@ -47,6 +48,7 @@ export type TemplateListViewProps = {
   onRestore: (id: string) => void;
   onOpenCreateSheet: () => void;
   onCreateSheetOpenChange: (open: boolean) => void;
+  onOpenAssignments: () => void;
 };
 
 /**
@@ -68,6 +70,7 @@ export const TemplateListView = ({
   fetching,
   hasError,
   canManage,
+  canOpenAssignments,
   isMobile,
   createSheetOpen,
   onSearchChange,
@@ -81,6 +84,7 @@ export const TemplateListView = ({
   onRestore,
   onOpenCreateSheet,
   onCreateSheetOpenChange,
+  onOpenAssignments,
 }: TemplateListViewProps) => {
   const t = useTranslation();
   const isEmpty = totalCount === 0;
@@ -170,10 +174,12 @@ export const TemplateListView = ({
             action={
               <TemplateListActions
                 canManage={canManage}
+                canOpenAssignments={canOpenAssignments}
                 isMobile={isMobile}
                 isEmpty={isEmpty}
                 onCreate={onCreate}
                 onOpenCreateSheet={onOpenCreateSheet}
+                onOpenAssignments={onOpenAssignments}
               />
             }
           />
