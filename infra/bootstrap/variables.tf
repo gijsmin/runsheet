@@ -122,3 +122,26 @@ variable "sops_kms_encrypter_decrypter_members" {
   description = "Optional members (e.g. an operator group) granted encrypt+decrypt on the SOPS key. The CI deploy SA gets decrypt-only automatically. EXAMPLE: [\"group:platform@example.com\"]."
   default     = []
 }
+
+# --- CI deploy-SA foundation roles on the per-environment projects (see ci-foundation-iam.tf) ---
+
+variable "ci_foundation_env_project_ids" {
+  type        = list(string)
+  description = "Per-environment GCP project IDs whose FOUNDATION stacks the CI deploy SA applies via infra-apply.yml. The deploy SA is granted ci_foundation_roles on each (operator-run; see iam.md §3)."
+  default     = ["ado-dev", "ado-prd"]
+}
+
+variable "ci_foundation_roles" {
+  type        = list(string)
+  description = "Roles granted to the CI deploy SA on each ci_foundation_env_project_ids project so infra-apply can manage the foundation stacks (project-services, network, cloud-sql, iam, secrets, pubsub). Least-broad set that works; tighten if a stack's needs shrink."
+  default = [
+    "roles/serviceusage.serviceUsageAdmin",
+    "roles/compute.networkAdmin",
+    "roles/servicenetworking.networksAdmin",
+    "roles/cloudsql.admin",
+    "roles/secretmanager.admin",
+    "roles/pubsub.admin",
+    "roles/iam.serviceAccountAdmin",
+    "roles/resourcemanager.projectIamAdmin",
+  ]
+}

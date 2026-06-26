@@ -85,7 +85,9 @@ module "sops_kms" {
 }
 
 # IAM SCOPE NOTE (least privilege):
-# The deploy SA is granted ONLY what bootstrap needs — Artifact Registry writer (repo-scoped),
-# Terraform state objectAdmin (bucket-scoped), and SOPS KMS decrypt (key-scoped). It is NOT given
-# any project-wide owner/editor role here, and NOT given dev/prd apply permissions. Those are
-# granted later, narrowly, by the per-environment stacks. Revisit and tighten as stacks land.
+# In the SHARED project the deploy SA gets ONLY what bootstrap needs — Artifact Registry writer
+# (repo-scoped), Terraform state objectAdmin (bucket-scoped), and SOPS KMS decrypt (key-scoped); no
+# project-wide owner/editor. Its dev/prd FOUNDATION-apply roles are granted here too — operator-run,
+# owner on dev/prd — in ci-foundation-iam.tf, because a per-env stack can't grant the deploy SA the
+# rights it needs to run that very stack (chicken-and-egg). Cloud Run RUNTIME SAs and their grants
+# still come from the per-env stacks. Revisit and tighten as stacks land.
