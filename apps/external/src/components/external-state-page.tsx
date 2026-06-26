@@ -1,6 +1,5 @@
-import { Clock, Hourglass, SearchX, Unlink2 } from "lucide-react";
+import { Clock, Hourglass, Link2Off, SearchX } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
-import { PoweredByRunsheet } from "@/components/powered-by-runsheet";
 import { cn } from "@/lib/cn";
 
 /**
@@ -40,7 +39,7 @@ export const EXTERNAL_STATE_COPY: Record<
     title: "We couldn’t open this page.",
     description:
       "The link may be incorrect or no longer valid. Check the address, or contact the organiser.",
-    Icon: Unlink2,
+    Icon: Link2Off,
   },
   not_published: {
     status: "NOT PUBLISHED",
@@ -65,12 +64,73 @@ export const EXTERNAL_STATE_COPY: Record<
 };
 
 /**
+ * The Runsheet brand mark for the footer — a dark rounded tile with the white
+ * "list" glyph (from `apps/web/public/logo/icon-canvas-black.svg`). Inlined as
+ * an SVG (no asset pipeline) and marked decorative; the adjacent wordmark text
+ * carries the meaning.
+ */
+const RunsheetMark = ({ className }: { className?: string }) => (
+  <svg
+    aria-hidden
+    className={className}
+    role="presentation"
+    viewBox="0 0 28 28"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect fill="#18181b" height="28" rx="7" ry="7" width="28" />
+    <path
+      d="M6.84444,7.15556h0c.7732,0,1.4.6268,1.4,1.4v10.42222c0,.7732-.6268,1.4-1.4,1.4h0c-.7732,0-1.4-.6268-1.4-1.4v-10.42222c0-.7732.6268-1.4,1.4-1.4Z"
+      fill="#fff"
+    />
+    <path
+      d="M12.21111,7.15556h8.24444c.94502,0,1.71111.76609,1.71111,1.71111h0c0,.94502-.76609,1.71111-1.71111,1.71111h-8.24444c-.94502,0-1.71111-.76609-1.71111-1.71111h0c0-.94502.76609-1.71111,1.71111-1.71111Z"
+      fill="#fff"
+    />
+    <path
+      d="M12.21111,12.36667h5.52222c.94502,0,1.71111.76609,1.71111,1.71111h0c0,.94502-.76609,1.71111-1.71111,1.71111h-5.52222c-.94502,0-1.71111-.76609-1.71111-1.71111h0c0-.94502.76609-1.71111,1.71111-1.71111Z"
+      fill="#fff"
+    />
+    <path
+      d="M12.21111,17.57778h3.18889c.94502,0,1.71111.76609,1.71111,1.71111h0c0,.94502-.76609,1.71111-1.71111,1.71111h-3.18889c-.94502,0-1.71111-.76609-1.71111-1.71111h0c0-.94502.76609-1.71111,1.71111-1.71111Z"
+      fill="#fff"
+    />
+  </svg>
+);
+
+/**
+ * The accent icon tile that leads every external state screen — a rounded,
+ * accent-tinted square holding a single decorative lucide icon. Exported so the
+ * neutral landing page can lead with the same tile (e.g. a link glyph).
+ */
+export const ExternalStateIconTile = ({
+  Icon,
+}: {
+  Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+}) => (
+  <div
+    aria-hidden
+    className="flex size-[72px] items-center justify-center rounded-2xl border border-primary/20 bg-accent"
+  >
+    <Icon className="size-[30px] text-primary" aria-hidden />
+  </div>
+);
+
+/** The branded footer wordmark used on every external state screen. */
+const StateFooter = () => (
+  <footer className="flex shrink-0 items-center justify-center gap-2 pb-8 text-sm">
+    <RunsheetMark className="size-[18px]" />
+    <span className="text-[#9a9aa3]">Powered by</span>
+    <span className="font-semibold text-[#3f3f46]">Runsheet</span>
+  </footer>
+);
+
+/**
  * Full-screen, centered layout shell shared by every external state screen — the
  * variant error pages, plus the neutral index notice and the briefing loading
- * screen. Light neutral page, no dashboard chrome / nav / account UI / cards /
- * shadows. The state group sits slightly above true centre (it grows from the
- * top of the `flex-1` region); the muted "Powered by Runsheet" wordmark is
- * pinned near the bottom on tall screens and follows the content on short ones.
+ * screen. Light neutral page (`#f3f3f4`), no dashboard chrome / nav / account UI
+ * / cards / shadows. The state group sits slightly above true centre; the
+ * branded "Powered by Runsheet" wordmark is pinned near the bottom on tall
+ * screens and follows the content on short ones.
  */
 export const ExternalStateScreen = ({
   media,
@@ -83,31 +143,32 @@ export const ExternalStateScreen = ({
   title: string;
   body?: string;
 }) => (
-  <main className="flex min-h-dvh flex-col items-center bg-[#f3f3f4] px-6 text-center text-foreground">
-    <div className="flex flex-1 flex-col items-center justify-center pt-16 pb-10">
+  <main className="flex min-h-dvh flex-col items-center bg-[#f3f3f4] px-6 text-center">
+    {/* Spacers bias the group slightly above true centre (≈38% from top). */}
+    <div className="grow-[12]" />
+    <div className="flex flex-col items-center">
       {media}
       {status ? (
-        <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-primary md:mt-6 md:text-[13px]">
+        <p className="mt-6 font-mono text-[13px] font-medium uppercase tracking-wider text-primary">
           {status}
         </p>
       ) : null}
       <h1
         className={cn(
-          "max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl",
+          "max-w-xl text-xl font-semibold leading-tight tracking-tight text-foreground md:text-[1.75rem]",
           status ? "mt-4" : media ? "mt-6" : undefined,
         )}
       >
         {title}
       </h1>
       {body ? (
-        <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
+        <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
           {body}
         </p>
       ) : null}
     </div>
-    <footer className="shrink-0 pb-10 text-sm text-muted-foreground">
-      <PoweredByRunsheet />
-    </footer>
+    <div className="grow-[13]" />
+    <StateFooter />
   </main>
 );
 
@@ -126,14 +187,7 @@ export const ExternalStatePage = ({
   const { status, title, description, Icon } = EXTERNAL_STATE_COPY[variant];
   return (
     <ExternalStateScreen
-      media={
-        <div
-          aria-hidden
-          className="flex size-16 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10 md:size-[72px]"
-        >
-          <Icon className="size-7 text-primary md:size-8" aria-hidden />
-        </div>
-      }
+      media={<ExternalStateIconTile Icon={Icon} />}
       status={status}
       title={title}
       body={description}
