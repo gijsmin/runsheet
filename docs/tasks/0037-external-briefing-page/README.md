@@ -59,8 +59,9 @@ This task set delivers:
 - **Attendee details** = a **new dedicated `attendee_details` block kind** (preferred). A description
   list is semantically distinct from the existing multi-attendee `attendee_table`. Fallback: extend
   `attendee_table` with `renderMode: "single_attendee_details"`. **No generic description-list block.**
-- **Shared typed-node renderer** consumed by both `apps/external` and the dashboard internal preview;
-  `apps/external` never imports dashboard chrome/auth/session code.
+- **App-local typed-node renderer** in `apps/external` (un-shared from `@runsheet/ui` on `2026-06-26`;
+  external is its only consumer — see spec Approval Record). `apps/external` never imports dashboard
+  chrome/auth/session code; the deferred dashboard preview (task 08) is not implemented.
 - **No `briefing_pages` table.** Pages render on demand. **No order/partner data is loaded** anywhere
   in 0037, even for order-sourced attendees.
 

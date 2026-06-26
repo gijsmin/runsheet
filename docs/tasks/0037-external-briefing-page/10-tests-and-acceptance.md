@@ -40,8 +40,8 @@ acceptance criterion plus the design-specific criteria are met.
    comparison** of the rendered page against `briefing.png` / `briefing.mobile.png` and the live
    `briefing.html` (desktop card shape/width/spacing/footer; mobile single-column; attendee-details
    description-list; assigned-items grouped list; button/file/callout/image treatments; absence of
-   dashboard/profile styling). If Storybook stories exist for the shared renderer, run story tests as
-   the automated visual proxy.
+   dashboard/profile styling). If Storybook stories exist for the app-local briefing renderer, run story
+   tests as the automated visual proxy.
 
 ## Out of scope
 

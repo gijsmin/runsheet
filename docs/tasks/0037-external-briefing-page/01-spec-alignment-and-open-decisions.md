@@ -67,9 +67,10 @@ Ratify and record these decisions in the spec:
      radius (block registry + template-type-sets + editor insert menu + tests) is judged too large.
    Either way it stays a **dedicated** smart block (no generic description-list block), strict + typed
    (no `z.any()`). Record which option was chosen and why; task 05 implements it.
-7. **Shared typed-node renderer placement** (decision I): note that the React renderer lives in a
-   shared module consumed by both `apps/external` and the dashboard preview, and that `apps/external`
-   must not import dashboard chrome/auth/session code. Final location decided in task 07.
+7. **Typed-node renderer placement** (decision I, later reversed): the renderer was first placed in a
+   shared `@runsheet/ui` module, then **un-shared into `apps/external` on `2026-06-26`** (external is its
+   only consumer; see the spec Approval Record). `apps/external` imports no dashboard chrome/auth/session
+   code; the dashboard preview (task 08) is deferred.
 8. **Explicit exclusions reaffirmed in the spec:** **no order/partner data** is loaded or rendered
    (even for order-sourced attendees); **no `briefing_pages` table**; no QR; no generic multi-column
    block; no generic description-list block; no downloadable-item issuing.
