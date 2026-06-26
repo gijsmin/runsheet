@@ -30,6 +30,7 @@ import {
   TableIcon,
   TriangleAlertIcon,
   TypeIcon,
+  UserIcon,
   UsersIcon,
 } from "lucide-react";
 
@@ -59,6 +60,7 @@ const ICON_BY_KIND: Partial<Record<BlockKind, LucideIcon>> = {
   email_button: MailIcon,
   order_button: SquareMousePointerIcon,
   attendee_table: TableIcon,
+  attendee_details: UserIcon,
   credential_summary: IdCardIcon,
   assigned_items: PackageIcon,
   confirmation_details: CheckIcon,

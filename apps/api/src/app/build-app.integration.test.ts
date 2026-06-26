@@ -44,6 +44,41 @@ describeWithTestApp("transport hardening (inject harness)", (getTestApp) => {
     expect(allowOrigin).not.toBe("*");
   });
 
+  it("allows the external origin on the briefing endpoint, but not on dashboard routes", async () => {
+    const testApp = getTestApp();
+    // The external app origin is allowed to preflight the public briefing endpoint.
+    const briefing = await testApp.app.inject({
+      method: "OPTIONS",
+      url: "/external/briefing/resolve",
+      headers: {
+        origin: "http://localhost:3401",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type",
+      },
+    });
+    expect(briefing.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:3401",
+    );
+    // Non-credentialed: no allow-credentials echoed for the external surface.
+    expect(
+      briefing.headers["access-control-allow-credentials"],
+    ).toBeUndefined();
+
+    // The same external origin is NOT granted CORS on credentialed dashboard routes.
+    const dashboard = await testApp.app.inject({
+      method: "OPTIONS",
+      url: "/graphql",
+      headers: {
+        origin: "http://localhost:3401",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type",
+      },
+    });
+    expect(dashboard.headers["access-control-allow-origin"]).not.toBe(
+      "http://localhost:3401",
+    );
+  });
+
   it("rejects unsafe browser-origin requests outside the allow-list", async () => {
     const testApp = getTestApp();
     const response = await testApp.app.inject({

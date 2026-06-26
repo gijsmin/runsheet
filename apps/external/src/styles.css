@@ -1,0 +1,10 @@
+/**
+ * External app stylesheet. All design tokens, fonts, and Tailwind primitives
+ * come from @runsheet/ui; the app-local template renderer
+ * (components/template-renderer/) themes itself from the template
+ * `style_configuration` at runtime. Keep this file thin — app-specific shell
+ * styling only.
+ */
+@import "@runsheet/ui/styles.css";
+
+@source "./**/*.{ts,tsx}";

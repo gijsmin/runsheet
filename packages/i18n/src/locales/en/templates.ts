@@ -351,6 +351,7 @@ export const templates = {
     email_button: "Email button",
     order_button: "Order button",
     attendee_table: "Attendee table",
+    attendee_details: "Attendee details",
     credential_summary: "Credential summary",
     assigned_items: "Assigned items",
     confirmation_details: "Confirmation details",

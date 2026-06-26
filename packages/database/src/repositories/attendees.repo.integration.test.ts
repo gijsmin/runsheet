@@ -347,6 +347,87 @@ describeRepository("attendee repositories", (ctx) => {
       await ctx.repos.attendees.countLargestActiveForWorkspace(a.workspaceId),
     ).toEqual({ eventId: a.eventId, eventName: "Launch", count: 0 });
   });
+
+  it("issues, finds, and rotates an external access key; touch bumps accessed_at + access_count (spec 0037)", async () => {
+    const a = await seedEventWithGuestlist(ctx.db);
+    const attendee = await ctx.repos.attendees.create({
+      workspaceId: a.workspaceId,
+      eventId: a.eventId,
+      guestlistId: a.guestlistId,
+      displayNumber: 1,
+      name: "Ada",
+    });
+    // Every attendee is born with a unique 24-char key; tracking starts at zero.
+    expect(attendee.accessKey).toMatch(/^[A-Za-z0-9]{24}$/);
+    expect(attendee.accessCount).toBe(0);
+    expect(attendee.accessedAt).toBeNull();
+
+    const key = "Abcdefghijklmnopqrstuvwx"; // 24 [A-Za-z0-9]
+    const issued = await ctx.repos.attendees.setAccessKey({
+      id: attendee.id,
+      accessKey: key,
+    });
+    expect(issued.accessKey).toBe(key);
+    expect((await ctx.repos.attendees.findByAccessKey(key))?.id).toBe(
+      attendee.id,
+    );
+    expect(
+      await ctx.repos.attendees.findByAccessKey("Zzzzzzzzzzzzzzzzzzzzzzzz"),
+    ).toBeNull();
+
+    await ctx.repos.attendees.touchExternalAccess(attendee.id);
+    await ctx.repos.attendees.touchExternalAccess(attendee.id);
+    const opened = await ctx.repos.attendees.findById(attendee.id);
+    expect(opened?.accessCount).toBe(2);
+    expect(opened?.accessedAt).not.toBeNull();
+
+    // Regeneration replaces the key; the prior key no longer resolves.
+    const rotated = "Zyxwvutsrqponmlkjihgfedc";
+    await ctx.repos.attendees.setAccessKey({
+      id: attendee.id,
+      accessKey: rotated,
+    });
+    expect(await ctx.repos.attendees.findByAccessKey(key)).toBeNull();
+    expect((await ctx.repos.attendees.findByAccessKey(rotated))?.id).toBe(
+      attendee.id,
+    );
+  });
+
+  it("enforces the access-key partial unique index among live rows but frees it on soft-delete (spec 0037)", async () => {
+    const a = await seedEventWithGuestlist(ctx.db);
+    const mk = (displayNumber: number, name: string) =>
+      ctx.repos.attendees.create({
+        workspaceId: a.workspaceId,
+        eventId: a.eventId,
+        guestlistId: a.guestlistId,
+        displayNumber,
+        name,
+      });
+    const first = await mk(1, "First");
+    const second = await mk(2, "Second");
+    // Each create allocated its own distinct key from the CSPRNG default.
+    expect(first.accessKey).not.toBe(second.accessKey);
+
+    const shared = "Keykeykeykeykeykeykeykey"; // 24 chars
+    await ctx.repos.attendees.setAccessKey({ id: first.id, accessKey: shared });
+
+    // A second LIVE row cannot take the same key.
+    await expect(
+      ctx.repos.attendees.setAccessKey({ id: second.id, accessKey: shared }),
+    ).rejects.toThrow();
+
+    // Soft-deleting the holder frees the key (the partial index skips deleted rows).
+    await ctx.repos.attendees.softDelete({ id: first.id });
+    const reissued = await ctx.repos.attendees.setAccessKey({
+      id: second.id,
+      accessKey: shared,
+    });
+    expect(reissued.accessKey).toBe(shared);
+    // findByAccessKey resolves only the live holder, never the soft-deleted one.
+    expect((await ctx.repos.attendees.findByAccessKey(shared))?.id).toBe(
+      second.id,
+    );
+  });
 });
 
 const seedEventWithGuestlist = async (db: DbClient) => {

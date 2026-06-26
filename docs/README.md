@@ -92,7 +92,7 @@ in `infra/adr/*`; these pages are the high-level map.
 
 - [architecture/hosting.md](architecture/hosting.md) — Where each surface runs (Cloudflare Pages vs GCP Cloud Run).
 - [architecture/domains.md](architecture/domains.md) — Per-environment domain map (prd `runsheet.events`, dev `dev.runsheet.events`).
-- [architecture/frontend-apps.md](architecture/frontend-apps.md) — `apps/web` (marketing) vs `apps/dashboard` (app), and why they're separate.
+- [architecture/frontend-apps.md](architecture/frontend-apps.md) — `apps/web` (marketing), `apps/dashboard` (app), `apps/external` (public runtime), and why they're separate.
 - [architecture/seo-marketing.md](architecture/seo-marketing.md) — SEO-first marketing site; environment-gated indexability.
 
 ## Infrastructure & Deployment

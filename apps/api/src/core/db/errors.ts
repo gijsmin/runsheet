@@ -23,6 +23,23 @@ type UniqueViolationMapping = {
 export const isUniqueViolation = (err: unknown): boolean =>
   hasPostgresCode(err, POSTGRES_UNIQUE_VIOLATION);
 
+/**
+ * The constraint name of a unique violation (23505), or null if `err` is not a
+ * unique violation. Lets a caller retry only on a specific constraint (e.g. the
+ * attendee access-key index) instead of any unique conflict in a transaction.
+ */
+export const uniqueViolationConstraint = (err: unknown): string | null => {
+  const postgresError = findPostgresError(err);
+  if (!postgresError || postgresError.code !== POSTGRES_UNIQUE_VIOLATION) {
+    return null;
+  }
+  return (
+    getStringField(postgresError.source, "constraint_name") ??
+    getStringField(postgresError.source, "constraint") ??
+    null
+  );
+};
+
 /** True for Postgres foreign-key violation errors (SQLSTATE 23503). */
 export const isForeignKeyViolation = (err: unknown): boolean =>
   hasPostgresCode(err, POSTGRES_FOREIGN_KEY_VIOLATION);

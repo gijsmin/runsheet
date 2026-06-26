@@ -1,0 +1,245 @@
+import type { Repositories } from "@runsheet/database";
+import type { TemplateDocument } from "@runsheet/validation";
+import { describe, expect, it, vi } from "vitest";
+import type { StorageProvider } from "@/core/storage/storage.types";
+import type { BriefingData } from "./briefing-data";
+import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
+
+const STORAGE_KEY = "SECRET_STORAGE_KEY_DO_NOT_LEAK";
+
+const data = (): BriefingData => ({
+  attendee: {
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    status: "approved",
+    source: "internal",
+  } as unknown as BriefingData["attendee"],
+  guestlist: {
+    id: "gl-1",
+    name: "Crew",
+  } as unknown as BriefingData["guestlist"],
+  event: { name: "Launch Night" } as unknown as BriefingData["event"],
+  customFieldValues: new Map(),
+  customFields: [],
+  assignedItems: [],
+  eventDates: [],
+});
+
+type FakeFile = {
+  kind: string;
+  status: string;
+  eventId: string;
+  deletedAt: Date | null;
+  storageKey: string;
+};
+
+const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
+  const storage = {
+    downloadTtlSeconds: 300,
+    createPresignedGetUrl: vi.fn(async () => ({
+      url: "https://cdn.example/signed-token",
+      expiresAt: new Date("2030-01-01T00:00:00Z"),
+    })),
+  } as unknown as StorageProvider;
+  const repos = {
+    files: { findById: vi.fn(async (id: string) => files[id] ?? null) },
+  } as unknown as Pick<Repositories, "files">;
+  return {
+    repos,
+    storage,
+    data: data(),
+    eventId: "ev-1",
+    style: {
+      pageBackground: "#F4F3EF",
+      contentBackground: "#FFFFFF",
+      accentColor: "#1E5C7E",
+      textColor: "#1F2933",
+      mutedTextColor: "#6B7280",
+      borderColor: "#E5E7EB",
+      contentWidth: 720,
+      cardRadius: 12,
+    },
+  };
+};
+
+// Test fixtures are partial node shapes; the runtime shapes match the document
+// types, so cast the content array rather than fully type each literal.
+const doc = (content: unknown[]): TemplateDocument =>
+  ({ type: "doc", version: 1, content }) as unknown as TemplateDocument;
+
+describe("buildTemplateRenderModel", () => {
+  it("substitutes variables into text", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Hi " },
+            {
+              type: "variable",
+              attrs: { scope: "attendee", key: "firstName" },
+            },
+          ],
+        },
+      ]),
+      makeDeps({}),
+    );
+    const para = model.content[0] as { content: { text: string }[] };
+    expect(para.content.map((node) => node.text).join("")).toBe("Hi Ada");
+  });
+
+  it("carries the resolved page style on the model", async () => {
+    const model = await buildTemplateRenderModel(doc([]), makeDeps({}));
+    expect(model.style).toMatchObject({
+      pageBackground: "#F4F3EF",
+      contentBackground: "#FFFFFF",
+      accentColor: "#1E5C7E",
+      contentWidth: 720,
+    });
+  });
+
+  it("flags variable-resolved text so the renderer can accent the name", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [
+            { type: "text", text: "Welcome " },
+            {
+              type: "variable",
+              attrs: { scope: "attendee", key: "firstName" },
+            },
+          ],
+        },
+      ]),
+      makeDeps({}),
+    );
+    const heading = model.content[0] as {
+      content: { text: string; variable?: boolean }[];
+    };
+    expect(heading.content[0]).toMatchObject({ text: "Welcome " });
+    expect(heading.content[0]?.variable).toBeUndefined();
+    expect(heading.content[1]).toMatchObject({ text: "Ada", variable: true });
+  });
+
+  it("omits hidden conditional subtrees and keeps shown ones", async () => {
+    const branch = (status: string, text: string) => ({
+      type: "conditional_content",
+      attrs: {
+        version: 1,
+        logic: "all",
+        conditions: [
+          {
+            source: "attendee",
+            field: "status",
+            operator: "equals",
+            value: { kind: "enum", value: status },
+          },
+        ],
+      },
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    });
+    const model = await buildTemplateRenderModel(
+      doc([branch("approved", "SHOWN"), branch("declined", "HIDDEN")]),
+      makeDeps({}),
+    );
+    const serialized = JSON.stringify(model);
+    expect(serialized).toContain("SHOWN");
+    expect(serialized).not.toContain("HIDDEN");
+  });
+
+  it("mints a time-bounded URL for valid media and never leaks storage keys", async () => {
+    const deps = makeDeps({
+      "file-1": {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: STORAGE_KEY,
+      },
+    });
+    const model = await buildTemplateRenderModel(
+      doc([{ type: "image", attrs: { fileId: "file-1", alt: "banner" } }]),
+      deps,
+    );
+    expect(model.content[0]).toMatchObject({
+      type: "image",
+      url: "https://cdn.example/signed-token",
+      expiresAt: expect.any(String),
+    });
+    expect(JSON.stringify(model)).not.toContain(STORAGE_KEY);
+  });
+
+  it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {
+    const cases: FakeFile[] = [
+      {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "OTHER",
+        deletedAt: null,
+        storageKey: STORAGE_KEY,
+      },
+      {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: new Date(),
+        storageKey: STORAGE_KEY,
+      },
+      {
+        kind: "event_image",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: STORAGE_KEY,
+      },
+      {
+        kind: "template_media",
+        status: "pending",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: STORAGE_KEY,
+      },
+    ];
+    for (const file of cases) {
+      const model = await buildTemplateRenderModel(
+        doc([{ type: "image", attrs: { fileId: "file-1" } }]),
+        makeDeps({ "file-1": file }),
+      );
+      expect(model.content).toHaveLength(0);
+    }
+  });
+
+  it("nulls an unsafe button href and drops an unsafe link block", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "button",
+          attrs: { label: "Go", style: "primary", href: "javascript:alert(1)" },
+        },
+        {
+          type: "link_block",
+          attrs: { href: "javascript:alert(1)", label: "x" },
+        },
+      ]),
+      makeDeps({}),
+    );
+    expect(model.content[0]).toMatchObject({ type: "button", href: null });
+    expect(model.content).toHaveLength(1);
+  });
+
+  it("emits a typed placeholder for still-unresolved dynamic blocks (e.g. attendee_table)", async () => {
+    // attendee_details + assigned_items resolve to their own models (task 05);
+    // other dynamic kinds remain a typed, config-validated placeholder.
+    const model = await buildTemplateRenderModel(
+      doc([{ type: "attendee_table", attrs: { columns: ["name", "email"] } }]),
+      makeDeps({}),
+    );
+    expect(model.content[0]).toMatchObject({
+      type: "dynamic_block",
+      kind: "attendee_table",
+      config: { columns: ["name", "email"] },
+    });
+  });
+});

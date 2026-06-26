@@ -12,6 +12,9 @@ Event guestlist SaaS in a pnpm monorepo.
 - Web: `@runsheet/web` — TanStack Start static marketing site for the public
   acquisition surface.
 - Dashboard: `@runsheet/dashboard` — Vite, React, TanStack Router, urql, gql.tada.
+- External: `@runsheet/external` — Vite, React, TanStack Router, TanStack Query.
+  Non-credentialed public runtime for attendee personal links (briefing
+  `/b/:accessKey`; `/a` `/f` `/o` reserved). Renders its own template renderer.
 - Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`,
   `@runsheet/events`, `@runsheet/billing`, `@runsheet/email`,
   `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`,
@@ -36,8 +39,8 @@ pnpm codegen
 pnpm dev
 ```
 
-`pnpm dev` starts the API, worker, web, and dashboard through Turbo. Run only the
-API process and email/billing background work will not progress.
+`pnpm dev` starts the API, worker, web, dashboard, and external through Turbo. Run
+only the API process and email/billing background work will not progress.
 
 URLs:
 
@@ -90,11 +93,12 @@ Pages assets control indexing behavior.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Run all apps (API, worker, web, dashboard) through Turbo. |
+| `pnpm dev` | Run all apps (API, worker, web, dashboard, external) through Turbo. |
 | `pnpm dev:api` | Run just the API. |
 | `pnpm --filter @runsheet/worker dev` | Run just the worker. |
 | `pnpm dev:web` | Run the marketing site on port 3400. |
 | `pnpm dev:dashboard` | Run the dashboard on port 3300. |
+| `pnpm dev:external` | Run the external public app on port 3401. |
 | `pnpm storybook` | Run dashboard Storybook on port 6006, restarting it if it exits unexpectedly. |
 | `pnpm build` | Build all workspaces. |
 | `pnpm typecheck` | Run `gql.tada check`, then TypeScript checks. |
@@ -148,6 +152,14 @@ apps/
       components/           # app-level reusable UI
       graphql/              # handwritten gql.tada documents
       lib/                  # browser/client helpers
+  external/
+    src/
+      app/                  # query-client, providers, router
+      routes/               # TanStack Router file routes (b.$accessKey, index)
+      pages/                # surface page logic (briefing-page, briefing-states)
+      lib/                  # api client, queries, access-key, env, cn
+      components/           # external-state-page, powered-by-runsheet, template-renderer/
+      routeTree.gen.ts      # committed TanStack Router generated artifact
 packages/
   database/                 # Drizzle schema, migrations, repos, DB provider
   pubsub/                   # provider-agnostic messaging (topics, envelope, GCP provider)
@@ -213,6 +225,7 @@ pnpm typecheck
 | `@generated/type-defs` | API | `apps/api/generated/type-defs.ts` |
 | `@/*` | Dashboard | `apps/dashboard/src/*` |
 | `@/*` | Web | `apps/web/src/*` |
+| `@/*` | External | `apps/external/src/*` |
 | `@runsheet/<pkg>` | all workspaces | workspace packages under `packages/*` |
 
 Do not deep-import package internals; import through each package's public

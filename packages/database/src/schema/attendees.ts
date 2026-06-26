@@ -1,3 +1,5 @@
+import { generateAccessKey } from "@runsheet/auth/access-key";
+import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   index,
@@ -8,6 +10,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { attendeeSourceValues, attendeeStatusValues } from "../enums";
 import { events } from "./events";
@@ -44,6 +47,16 @@ export const attendees = pgTable(
     name: text("name").notNull(),
     email: text("email"),
     status: attendeeStatusEnum("status").notNull().default("approved"),
+    // External access (spec 0037): a per-attendee bearer access key powering the
+    // clean external URLs (/a /b /f /o), stored directly (24 [A-Za-z0-9] chars,
+    // never hashed) + open tracking. Required for every attendee — allocated by
+    // the CSPRNG default at insert (like `id`); rotate via `setAccessKey`. Backed
+    // by the partial unique index below.
+    accessKey: varchar("access_key", { length: 24 })
+      .notNull()
+      .$defaultFn(() => generateAccessKey()),
+    accessedAt: timestamp("accessed_at", { withTimezone: true }),
+    accessCount: integer("access_count").notNull().default(0),
     createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),
@@ -81,6 +94,13 @@ export const attendees = pgTable(
       t.displayNumber,
       t.id,
     ),
+    // External access key: unique only among live (non-deleted) rows, so a
+    // soft-deleted row keeps its key without blocking reuse and a collision is a
+    // hard insert failure retried at creation/rotation (spec 0037). The key is
+    // NOT NULL, so the partial predicate only needs the live-row filter.
+    uniqueIndex("attendees_access_key_unique")
+      .on(t.accessKey)
+      .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 

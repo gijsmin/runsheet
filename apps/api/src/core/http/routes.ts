@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { AppContext } from "@/app/app-context";
 import { authRoutes } from "@/modules/auth/module";
 import { billingRoutes } from "@/modules/billing/module";
+import { briefingRoutes } from "@/modules/briefing/routes";
 import { emailRoutes } from "@/modules/email/module";
 import { isApiError } from "../errors/api-error";
 import { STATUS_BY_CODE } from "../errors/http-status";
@@ -50,4 +51,5 @@ export const registerHttpRoutes: FastifyPluginAsync<
   await app.register(authRoutes, { appContext });
   await app.register(emailRoutes, { appContext });
   await app.register(billingRoutes, { appContext });
+  await app.register(briefingRoutes, { appContext });
 };
