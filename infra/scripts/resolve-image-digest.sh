@@ -4,6 +4,8 @@
 #
 # Modes:
 #   tag      resolve-image-digest.sh tag <service> <tag>       # e.g. api sha-<gitsha>; FAILS if absent
+#            (retained for explicit pin/rollback; no workflow uses it now — release-production promotes
+#             via `current dev`. deploy.yml + roll-cloud-run.sh use `current`.)
 #   current  resolve-image-digest.sh current <env> <service>   # the currently-deployed <env>-<svc> image
 #
 # Env:
