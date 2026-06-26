@@ -45,9 +45,10 @@ Never remove schema in the same release that stops using it:
 | Layer | Rollback |
 | --- | --- |
 | **App** | Re-apply the Cloud Run service stack with the **previous image digest/version**. |
-| **Config** | **Revert the Terraform commit** and apply. |
+| **Config** | **Revert the Terraform commit** and re-apply the stack (`deploy.yml` config-only for Cloud Run, `infra-apply.yml` for foundation). |
 | **Database** | **No automatic down-migrations.** Prefer a **forward fix**. Restore from **backup/PITR only for severe incidents** ([cloud-sql.md](cloud-sql.md)). |
-| **Secret** | Promote the **previous Secret Manager version**, or re-sync the old value from SOPS history; redeploy the service if needed to pick it up. |
+| **Secret** | Promote the **previous Secret Manager version** (or re-sync the old value from SOPS history), then **roll the revision** — `sync-secrets` bumps the `runsheet.events/secrets-revision` annotation so Cloud Run picks up `latest` without a rebuild. |
+| **Infra (foundation)** | Revert the Terraform commit and re-apply via `infra-apply.yml`; the GCS state bucket is versioned for recovery. |
 
 Because rollback of an app is just "deploy the previous digest," keeping immutable sha-tagged images
 ([releases-and-versioning.md](releases-and-versioning.md)) is what makes rollback safe and fast.

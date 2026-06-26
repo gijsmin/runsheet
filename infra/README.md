@@ -2,10 +2,12 @@
 
 Target hosting, deployment, release, and secrets strategy for Runsheet on **GCP + Cloudflare**.
 
-> **Status: partially implemented.** Terraform modules + Terragrunt stacks exist for bootstrap, the GCP `dev` and
-> `prd` foundations, Cloud Run API/worker, Cloud SQL, Pub/Sub, secrets, and the Cloudflare Pages/DNS/R2 stacks.
-> Cloudflare Pages deploy workflows and the Cloud Run deploy workflow exist; secret-sync and some hardening work remain
-> future items. See [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) for historical build order.
+> **Status: substantially implemented.** Terraform modules + Terragrunt stacks exist for bootstrap, the GCP `dev` and
+> `prd` foundations, Cloud Run API/worker, Cloud SQL, Pub/Sub, secrets, and the Cloudflare Pages/DNS/R2 stacks. The
+> deploy, **secret-sync**, **infra-apply**, and **production-promotion** workflows all exist, and CI validates Docker
+> builds, migration safety, and changesets. Remaining operator steps: create the real GCP project + run `bootstrap`,
+> populate the SOPS secrets with live KMS, and (optional) the `apps/external` Pages stack. See
+> [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) for build order.
 
 ## How to read these docs
 
