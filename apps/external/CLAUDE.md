@@ -20,7 +20,7 @@ is the only `@runsheet/ui` *component* used — the template renderer is app-loc
 ```
 src/
   app/         query-client.ts · providers.tsx · router.tsx
-  lib/         env.ts · cn.ts · access-key.ts · api/{client,types}.ts · queries/briefing.ts
+  lib/         env.ts · cn.ts · api/{client,types}.ts · queries/briefing.ts
   pages/       briefing-page.tsx · briefing-states.ts
   components/  external-state-page.tsx · powered-by-runsheet.tsx · template-renderer/
   routes/      __root.tsx · index.tsx · b.$accessKey.tsx
@@ -35,7 +35,7 @@ files alongside the existing ones.
 The reserved `/a` `/f` `/o` surfaces will reuse the same infrastructure, so name
 cross-surface code **generically** and keep surface code named for its surface:
 
-- **Generic (reuse as-is):** `app/*`, `lib/{env,cn,access-key}.ts`,
+- **Generic (reuse as-is):** `app/*`, `lib/{env,cn}.ts`,
   `lib/api/{client,types}.ts` (no surface types here),
   `components/external-state-page.tsx`, `components/powered-by-runsheet.tsx`.
 - **Briefing-specific:** `lib/queries/briefing.ts`, `pages/briefing-page.tsx` +
@@ -59,12 +59,16 @@ cross-surface code **generically** and keep surface code named for its surface:
 
 ## Security (personal links)
 
-- The access key travels **only in the POST body** (`postJson`), never the URL.
-- All requests are non-credentialed: `credentials: "omit"`, no cookies.
-- On a surface page, capture the key into memory and immediately
-  `scrubAccessKeyFromUrl(path)` ([`lib/access-key.ts`](src/lib/access-key.ts)) so it
-  can't leak via the address bar / history / referer. **Never** write the key to
-  `localStorage`/`sessionStorage`.
+- The access key is sent to the API **only in the POST body** (`postJson`), never
+  in the API path/query. It **does** stay in the browser URL (`/b/:accessKey`): the
+  key is **not** scrubbed or redirected away, for valid and invalid keys alike.
+- `index.html` sets `<meta name="referrer" content="no-referrer">` + `noindex,
+  nofollow`, so the key-bearing URL is not sent as a Referer on outbound requests
+  nor indexed. The accepted cost (spec 0037 §Logging) is the URL appearing in
+  browser history / edge / low-level access logs.
+- All requests are non-credentialed: `credentials: "omit"`, no cookies. **Never**
+  write the key to `localStorage`/`sessionStorage` — it lives only in the URL and
+  in-memory query state.
 - Failure copy gives **no enumeration signal** (a bad key, a gated attendee, and a
   missing event all read as "unavailable"); 429 → "too many requests".
 
