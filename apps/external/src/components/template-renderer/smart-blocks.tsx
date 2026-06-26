@@ -32,7 +32,7 @@ export const AttendeeDetails = ({
 export const AssignedItems = ({ node }: { node: ResolvedAssignedItems }) => {
   if (node.groups.length === 0) return null;
   return (
-    <div className="mt-3.5 space-y-5" style={{ color: "var(--tpl-text)" }}>
+    <div className="space-y-5" style={{ color: "var(--tpl-text)" }}>
       {node.groups.map((group, groupIndex) => (
         <div key={groupIndex}>
           <h4

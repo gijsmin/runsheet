@@ -31,10 +31,15 @@ import { AssignedItems, AttendeeDetails } from "./smart-blocks";
 // --- leaf blocks -----------------------------------------------------------
 
 const Heading = ({ node }: { node: ResolvedHeading }) => {
-  const className =
+  // Negative bottom margin tightens the gap to the block a heading introduces
+  // (it composes with the flow's flex `gap`), grouping the heading with its
+  // content while the section lead above it keeps the between-section rhythm.
+  const className = cn(
+    "-mb-2",
     node.level === 2
       ? "text-[clamp(28px,3.6vw,34px)] font-semibold leading-[1.14] tracking-[-0.028em] max-sm:text-[26px]"
-      : "mt-3.5 text-[19px] font-semibold leading-[1.3] tracking-[-0.018em] sm:mt-[18px]";
+      : "mt-3.5 text-[19px] font-semibold leading-[1.3] tracking-[-0.018em] sm:mt-[18px]",
+  );
   return node.level === 2 ? (
     <h2 className={className} style={{ color: "var(--tpl-text)" }}>
       <InlineContent content={node.content} inHeading />
