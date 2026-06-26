@@ -1,14 +1,20 @@
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ExternalStatePage } from "@/components/external-state-page";
+import {
+  ExternalStatePage,
+  ExternalStateScreen,
+} from "@/components/external-state-page";
 import { TemplateRenderer } from "@/components/template-renderer";
 import { scrubAccessKeyFromUrl } from "@/lib/access-key";
 import { briefingQueryOptions } from "@/lib/queries/briefing";
-import { briefingStateView } from "./briefing-states";
+import { briefingErrorVariant } from "./briefing-states";
 
 /** The key-free path the briefing access key is scrubbed to (OQ-C clean URL). */
 const BRIEFING_SCRUBBED_PATH = "/b";
+
+/** Loading copy (the pending state isn't an error variant). */
+const LOADING_TITLE = "Loading your briefing…";
 
 /**
  * The `/b/:accessKey` page. Captures the access key into memory once, scrubs it
@@ -33,9 +39,9 @@ export const BriefingPage = ({ accessKey }: { accessKey: string }) => {
   // Pending (or the impossible no-data case) → loading screen.
   if (query.isPending || !outcome) {
     return (
-      <ExternalStatePage
-        title={briefingStateView("loading").title}
-        icon={<Spinner className="size-6 text-muted-foreground" />}
+      <ExternalStateScreen
+        media={<Spinner className="size-6 text-muted-foreground" />}
+        title={LOADING_TITLE}
       />
     );
   }
@@ -44,6 +50,5 @@ export const BriefingPage = ({ accessKey }: { accessKey: string }) => {
     return <TemplateRenderer model={outcome.model} />;
   }
 
-  const view = briefingStateView(outcome.state);
-  return <ExternalStatePage title={view.title} body={view.body} />;
+  return <ExternalStatePage variant={briefingErrorVariant(outcome.state)} />;
 };

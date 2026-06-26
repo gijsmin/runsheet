@@ -1,34 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { briefingStateView } from "./briefing-states";
+import { briefingErrorVariant } from "./briefing-states";
 
-describe("briefingStateView", () => {
-  it("maps loading to its title", () => {
-    expect(briefingStateView("loading")).toEqual({
-      title: "Loading your briefing…",
-    });
+describe("briefingErrorVariant", () => {
+  it("maps no_template to the friendlier not_published variant", () => {
+    expect(briefingErrorVariant("no_template")).toBe("not_published");
   });
 
-  it("maps each terminal state to its generic copy", () => {
-    expect(briefingStateView("no_template").title).toBe(
-      "Your briefing isn’t published yet",
-    );
-    expect(briefingStateView("rate_limited").title).toBe("Too many requests");
-    expect(briefingStateView("unavailable").title).toBe(
-      "This briefing isn’t available",
-    );
-
-    for (const state of [
-      "no_template",
-      "rate_limited",
-      "unavailable",
-    ] as const) {
-      expect(briefingStateView(state).body).toBeTruthy();
-    }
+  it("maps rate_limited (HTTP 429) to the rate_limited variant", () => {
+    expect(briefingErrorVariant("rate_limited")).toBe("rate_limited");
   });
 
-  it("gives no enumeration signal for unavailable", () => {
-    expect(briefingStateView("unavailable").body).not.toMatch(
-      /invalid key|gated|declined|not found/i,
-    );
+  it("maps unavailable to the unavailable variant", () => {
+    expect(briefingErrorVariant("unavailable")).toBe("unavailable");
   });
 });

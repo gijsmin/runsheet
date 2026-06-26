@@ -1,41 +1,27 @@
+import type { ExternalStateVariant } from "@/components/external-state-page";
+
 /**
- * Maps a non-`ok` briefing outcome (plus the pending "loading" pseudo-state) to
- * the copy shown on the generic external state page. All copy is intentionally
- * generic — "unavailable" gives no enumeration signal (a bad key, a gated
- * attendee, and a missing event all read the same).
+ * The non-`ok` briefing outcome states that resolve to a generic external state
+ * page (the `ok` and pending "loading" cases are handled directly by the page).
  */
+export type BriefingErrorState = "no_template" | "unavailable" | "rate_limited";
 
-export type BriefingViewState =
-  | "loading"
-  | "no_template"
-  | "unavailable"
-  | "rate_limited";
-
-export type BriefingStateView = {
-  title: string;
-  body?: string;
-};
-
-export const briefingStateView = (
-  state: BriefingViewState,
-): BriefingStateView => {
+/**
+ * Maps a non-`ok` briefing outcome to the {@link ExternalStateVariant} shown on
+ * the external state page. Intentionally lossy on the `unavailable` side — a bad
+ * key, a gated attendee and a missing event all collapse to the same variant
+ * (no enumeration signal). `no_template` surfaces as the friendlier
+ * "not published" state; 429 maps to `rate_limited`.
+ */
+export const briefingErrorVariant = (
+  state: BriefingErrorState,
+): ExternalStateVariant => {
   switch (state) {
-    case "loading":
-      return { title: "Loading your briefing…" };
     case "no_template":
-      return {
-        title: "Your briefing isn’t published yet",
-        body: "It hasn’t been shared yet — please check back later.",
-      };
+      return "not_published";
     case "rate_limited":
-      return {
-        title: "Too many requests",
-        body: "Please wait a moment, then refresh to try again.",
-      };
+      return "rate_limited";
     default:
-      return {
-        title: "This briefing isn’t available",
-        body: "The link may be invalid or no longer active. Check the link you were sent.",
-      };
+      return "unavailable";
   }
 };
