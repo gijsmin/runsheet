@@ -10,29 +10,25 @@ describe("captureAccessKey", () => {
 });
 
 describe("scrubAccessKeyFromUrl", () => {
-  it("replaces the history entry with the key-free path, preserving state", () => {
-    const state = { foo: 1 };
-    const replaceState = vi.fn();
-    const history = { state, replaceState } as unknown as History;
+  it("replaces the history entry with the key-free path via the injected writer", () => {
+    const replaceUrl = vi.fn();
 
-    scrubAccessKeyFromUrl("/b", history);
+    scrubAccessKeyFromUrl("/b", replaceUrl);
 
-    expect(replaceState).toHaveBeenCalledWith(state, "", "/b");
+    // In node (no window) the preserved state is null; the URL is the scrubbed path.
+    expect(replaceUrl).toHaveBeenCalledWith(null, "/b");
     // the scrubbed path carries no 24-char access key
-    expect(replaceState.mock.calls[0]?.[2]).not.toMatch(/[A-Za-z0-9]{24}/);
+    expect(replaceUrl.mock.calls[0]?.[1]).not.toMatch(/[A-Za-z0-9]{24}/);
   });
 
   it("never writes the access key to storage", () => {
     const setItem = vi.fn();
     vi.stubGlobal("localStorage", { setItem } as unknown as Storage);
     vi.stubGlobal("sessionStorage", { setItem } as unknown as Storage);
-    const replaceState = vi.fn();
+    const replaceUrl = vi.fn();
 
     const key = captureAccessKey(KEY);
-    scrubAccessKeyFromUrl("/b", {
-      state: null,
-      replaceState,
-    } as unknown as History);
+    scrubAccessKeyFromUrl("/b", replaceUrl);
 
     expect(key).toBe(KEY);
     expect(setItem).not.toHaveBeenCalled();
