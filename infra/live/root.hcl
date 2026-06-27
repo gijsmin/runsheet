@@ -42,13 +42,20 @@ remote_state {
 }
 
 # Provider is generated per stack so reusable modules stay provider-block-free.
+# user_project_override + billing_project: CI's deploy SA lives in the SHARED project, so without
+# this, its cross-project API calls quota against ado-shared (which doesn't enable pubsub /
+# servicenetworking / sqladmin / ...) and fail "API not enabled". Billing them to THIS env project —
+# which enables those APIs via its own project-services stack — is the standard cross-project-SA
+# pattern, and is a no-op for an operator already running in the env project.
 generate "provider" {
   path      = "provider.tf"
   if_exists = "overwrite_terragrunt"
   contents  = <<-EOT
     provider "google" {
-      project = "${local.project_id}"
-      region  = "${local.region}"
+      project               = "${local.project_id}"
+      region                = "${local.region}"
+      user_project_override = true
+      billing_project       = "${local.project_id}"
     }
   EOT
 }
