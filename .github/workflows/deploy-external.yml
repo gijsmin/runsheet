@@ -1,0 +1,62 @@
+name: Deploy external (Cloudflare Pages)
+
+# Attendee-facing external app -> Cloudflare Pages (direct upload via wrangler).
+# Push to main deploys PRD; use the manual trigger to deploy DEV (external.dev.runsheet.events).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/external/**"
+      - "packages/ui/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-external.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prd]
+        default: prd
+
+concurrency:
+  group: deploy-external-${{ github.event.inputs.environment || 'prd' }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & deploy external app
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'prd' }}
+    env:
+      CI: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Resolve environment config
+        run: |
+          ENV="${{ github.event.inputs.environment || 'prd' }}"
+          echo "Deploying external to: $ENV"
+          if [ "$ENV" = "prd" ]; then
+            {
+              echo "VITE_API_URL=https://api.runsheet.events"
+              echo "CF_PROJECT=runsheet-external-prd"
+            } >> "$GITHUB_ENV"
+          else
+            {
+              echo "VITE_API_URL=https://api.dev.runsheet.events"
+              echo "CF_PROJECT=runsheet-external-dev"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Build external app
+        run: pnpm --filter @runsheet/external build
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@4 pages deploy apps/external/dist --project-name="$CF_PROJECT" --branch=main
