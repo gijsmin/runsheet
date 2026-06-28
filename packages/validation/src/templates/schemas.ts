@@ -19,7 +19,8 @@ export const createTemplateInputSchema = z
     type: templateTypeInputSchema,
     description: templateDescriptionSchema.optional(),
     // Email subject; only stored for email types (resolver normalizes others to
-    // null). Not required in Phase 2A — required-subject enforcement is 2B.
+    // null). Optional in the schema, but create/update reject a missing/empty
+    // subject for email types (definition `hasSubject`).
     subject: templateSubjectSchema.optional(),
     content: templateDocumentSchema.optional(),
     styleConfiguration: templateStyleConfigurationSchema.optional(),
@@ -39,8 +40,8 @@ const UPDATE_TEMPLATE_FIELD_KEYS = [
 
 /**
  * Patch-style update input: omitted fields are left unchanged; explicit `null`
- * clears nullable fields. `type` may be changed only while the template is
- * unreferenced (enforced in the resolver, not here).
+ * clears nullable fields. `type` is immutable — the resolver rejects any change
+ * (it stays in the schema only because the dashboard echoes it back on update).
  */
 export const updateTemplateInputSchema = z
   .object({

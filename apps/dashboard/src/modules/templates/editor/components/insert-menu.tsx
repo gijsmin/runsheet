@@ -83,14 +83,13 @@ export const InsertMenu = ({
   );
 
   // Block kinds already in the document — a non-duplicatable required/hybrid block
-  // (e.g. the email action button) can't be added a second time.
-  const presentKinds = useMemo(() => {
-    const kinds = new Set<string>();
-    editor.state.doc.descendants((node) => {
-      kinds.add(node.type.name);
-    });
-    return kinds;
-  }, [editor]);
+  // (e.g. the email action button) can't be added a second time. Recomputed each
+  // render (the editor instance is stable, so memoizing on it would go stale as
+  // the document changes).
+  const presentKinds = new Set<string>();
+  editor.state.doc.descendants((node) => {
+    presentKinds.add(node.type.name);
+  });
 
   const insertBlock = (block: BlockPresentation) => {
     if (block.disabled) return;
