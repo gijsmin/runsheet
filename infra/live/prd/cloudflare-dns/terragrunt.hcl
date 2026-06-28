@@ -32,9 +32,12 @@ dependency "dashboard" {
 }
 
 inputs = {
-  zone_id             = local.env.locals.cloudflare_zone_id
-  domain              = local.domain
-  enable_www_redirect = true
+  zone_id               = local.env.locals.cloudflare_zone_id
+  domain                = local.domain
+  enable_www_redirect   = true
+  # prd domain IS the zone apex (runsheet.events); the web Pages project auto-manages a
+  # Workers record there, so this module skips its own apex record (avoids 400 managed-by-Workers).
+  apex_managed_by_pages = true
 
   records = {
     # Marketing on the apex — the acquisition surface.

@@ -24,3 +24,9 @@ variable "enable_www_redirect" {
   description = "Create a www -> apex 301 dynamic-redirect rule. The records map must still include the www record so Cloudflare answers for it."
   default     = true
 }
+
+variable "apex_managed_by_pages" {
+  type        = bool
+  description = "Set true when var.domain is the zone APEX attached to a Cloudflare Pages project; Pages auto-creates a Workers-managed record at the apex, so this module skips its own record at that host (else apply fails with 400 record managed by Workers already exists on that host). Subdomain envs leave this false."
+  default     = false
+}

@@ -2,7 +2,9 @@
 # at the relevant Pages project's *.pages.dev subdomain (passed in as record content).
 # Proxied (orange-cloud) records get Cloudflare's CDN/WAF/TLS and must use ttl = 1 (auto).
 resource "cloudflare_dns_record" "this" {
-  for_each = var.records
+  # When var.domain (the apex) is itself a Pages custom domain, Cloudflare already manages a
+  # Workers record at that host — skip our own apex record to avoid a 400. See variables.tf.
+  for_each = var.apex_managed_by_pages ? { for k, r in var.records : k => r if r.name != var.domain } : var.records
 
   zone_id = var.zone_id
   name    = each.value.name
