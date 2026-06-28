@@ -1,4 +1,3 @@
-import { getBlockCategory } from "./block-categories";
 import { isBlockAllowedForType } from "./block-registry";
 import {
   getConditionFieldEntry,
@@ -85,13 +84,19 @@ const validateCondition = (
 };
 
 /**
- * A `section`'s body holds editable content only — never another section, a
- * system/hybrid block, the legacy conditional wrapper, or a future kind.
+ * A `section`'s body is a single rich-text region, so it holds only text-
+ * structural blocks (paragraph / heading / lists). Standalone editable blocks
+ * (image, divider, callout, button, …) live at top level beside sections, not
+ * inside them. `listItem` is validated within its list, never as a direct child.
  */
+const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+]);
 const isAllowedSectionChild = (kind: BlockNode["type"]): boolean =>
-  getBlockCategory(kind) === "editable" &&
-  kind !== "section" &&
-  kind !== "conditional_content";
+  SECTION_BODY_KINDS.has(kind);
 
 const validateBlock = (
   node: BlockNode,

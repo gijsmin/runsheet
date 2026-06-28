@@ -106,6 +106,31 @@ describe("normalizeTemplateDocument", () => {
     expect(twice).toEqual(once);
   });
 
+  it("pulls non-text editable blocks out to standalone top level", () => {
+    const result = normalizeTemplateDocument(
+      docOf([
+        paragraph("intro"),
+        {
+          type: "callout",
+          attrs: { tone: "info" },
+          content: [paragraph("note")],
+        },
+        paragraph("outro"),
+      ]),
+      "attendee_email",
+    );
+    // The callout splits the run: section, standalone callout, section — never a
+    // callout inside a section body.
+    expect(result.content.map((node) => node.type)).toEqual([
+      "section",
+      "callout",
+      "section",
+    ]);
+    expect(validateTemplateContent(result, "attendee_email").success).toBe(
+      true,
+    );
+  });
+
   it("leaves order templates untouched (no sections)", () => {
     const orderDoc = docOf([heading("Order"), paragraph("body")]);
     expect(normalizeTemplateDocument(orderDoc, "order_page")).toEqual(orderDoc);

@@ -173,20 +173,12 @@ const briefingPage: DemoTemplateDefinition = {
           "Upclose 2026 runs across two days at the Spaarnwoude event terrain. Doors open at 13:00 and the last entry is 22:00. Your guest list spot is valid for Sunday 17 May.",
         ),
       ),
-      callout(
-        "info",
-        paragraph(bold("Collect your accreditation at the Guest Desk")),
-        paragraph(
-          text(
-            "West entrance, open from 12:00. Bring this confirmation and photo ID.",
-          ),
+      paragraph(
+        bold("Collect your accreditation at the Guest Desk. "),
+        text(
+          "West entrance, open from 12:00. Bring this confirmation and photo ID.",
         ),
       ),
-      button("button", {
-        label: "Download ticket(s)",
-        style: "primary",
-        href: "https://runsheet.events",
-      }),
     ),
     section(
       { showTitle: true, title: "Guest list information" },
@@ -212,19 +204,17 @@ const briefingPage: DemoTemplateDefinition = {
           "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
         ),
       ),
-      callout(
-        "warning",
-        paragraph(bold("Cup deposit is €1 per cup")),
-        paragraph(
-          text(
-            "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
-          ),
+      paragraph(
+        bold("Cup deposit is €1 per cup. "),
+        text(
+          "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
         ),
       ),
-      linkBlock(
-        "https://runsheet.events",
-        "Read our full sustainability charter",
-      ),
+    ),
+    // Standalone editable block (sits between sections, outside any section body).
+    linkBlock(
+      "https://runsheet.events",
+      "Read our full sustainability charter",
     ),
     section(
       { showTitle: true, title: "Social safety" },
@@ -342,12 +332,9 @@ const attendeeEmail: DemoTemplateDefinition = {
     }),
     section(
       { showTitle: true, title: "What's next" },
-      callout(
-        "info",
-        paragraph(
-          text(
-            "Keep this email handy — you'll need it, along with photo ID, at the accreditation desk.",
-          ),
+      paragraph(
+        text(
+          "Keep this email handy — you'll need it, along with photo ID, at the accreditation desk.",
         ),
       ),
       bulletList(

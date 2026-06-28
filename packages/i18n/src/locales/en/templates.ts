@@ -225,6 +225,8 @@ export const templates = {
     addSection: "Add section",
     addBlock: "Add block",
     untitledSection: "Untitled section",
+    applyLink: "Apply",
+    removeLink: "Remove",
     managedByRunsheet: "Managed by Runsheet",
     blockSettings: "Block settings",
     devicePreview: {

@@ -68,12 +68,6 @@ export const normalizeTemplateDocument = (
       out.push(node);
       continue;
     }
-    // Standalone editable blocks live between sections at top level.
-    if (node.type === "divider" || node.type === "image") {
-      flush();
-      out.push(node);
-      continue;
-    }
     // A plain-text heading starts a new titled section.
     if (node.type === "heading") {
       const text = headingPlainText(node);
@@ -85,9 +79,15 @@ export const normalizeTemplateDocument = (
         continue;
       }
     }
-    // Any other editable block is section body content.
-    open = true;
-    buffer.push(node);
+    // Text-structural blocks make up a section body; everything else editable
+    // (image, divider, callout, button, …) lives standalone at top level.
+    if (isSectionBodyKind(node.type)) {
+      open = true;
+      buffer.push(node);
+      continue;
+    }
+    flush();
+    out.push(node);
   }
   flush();
 
@@ -112,11 +112,15 @@ const headingPlainText = (heading: HeadingNode): string | null => {
   return text.length > 0 ? text : null;
 };
 
-/** A section's body holds editable content only (mirrors content-validation). */
+/** A section body holds only text-structural blocks (mirrors content-validation). */
+const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+]);
 const isSectionBodyKind = (kind: BlockNode["type"]): boolean =>
-  getBlockCategory(kind) === "editable" &&
-  kind !== "section" &&
-  kind !== "conditional_content";
+  SECTION_BODY_KINDS.has(kind);
 
 const conditionalToSection = (node: ConditionalContentNode): SectionNode => ({
   type: "section",

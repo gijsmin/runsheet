@@ -98,19 +98,29 @@ describe("demo seed templates", () => {
     );
     expect(briefing).toBeDefined();
     const order = (briefing?.content.content ?? []).map((block) => block.type);
-    // System · required blocks first (event header + the per-attendee general
-    // information + assigned items), then the editable sections.
-    expect(order).toEqual([
+    // System · required blocks lead (event header + the per-attendee general
+    // information + assigned items), then editable sections (+ a standalone
+    // link block between sections).
+    expect(order.slice(0, 3)).toEqual([
       "event_header",
       "attendee_details",
       "assigned_items",
-      "section", // intro (no title)
-      "section", // General information
-      "section", // Guest list information
-      "section", // Travel & access (visibility example)
-      "section", // Sustainability
-      "section", // Social safety
     ]);
+    expect(
+      order.filter((type) => type === "section").length,
+    ).toBeGreaterThanOrEqual(5);
+    // Section bodies are text-only: no non-text block sits inside a section.
+    const sections = (briefing?.content.content ?? []).filter(
+      (block) => block.type === "section",
+    );
+    for (const block of sections) {
+      if (block.type !== "section") continue;
+      for (const child of block.content) {
+        expect(["paragraph", "heading", "bulletList", "orderedList"]).toContain(
+          child.type,
+        );
+      }
+    }
   });
 
   it("briefing_page seeds a section-level visibility example", () => {

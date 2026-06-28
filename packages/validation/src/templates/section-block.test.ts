@@ -115,19 +115,41 @@ describe("section content validation", () => {
     ).toBe(false);
   });
 
-  it("accepts editable content inside a section", () => {
+  it("accepts text-structural content inside a section", () => {
     expect(
       validateTemplateContent(
         doc([
           section({ showTitle: true, title: "Parking" }, [
             { type: "paragraph" },
-            { type: "divider" },
-            { type: "image", attrs: { fileId: ITEM } },
+            { type: "heading", attrs: { level: 3 } },
+            {
+              type: "bulletList",
+              content: [{ type: "listItem", content: [{ type: "paragraph" }] }],
+            },
           ]),
         ]),
         "briefing_page",
       ).success,
     ).toBe(true);
+  });
+
+  it("rejects standalone-only blocks (image/divider) inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false }, [{ type: "divider" }])]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            { type: "image", attrs: { fileId: ITEM } },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
   });
 });
 
