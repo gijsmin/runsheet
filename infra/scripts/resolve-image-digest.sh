@@ -35,7 +35,10 @@ case "$mode" in
     project="${GCP_PROJECT_ID:-${PROJECT:-}}"
     region="${GCP_REGION:-${REGION:-}}"
     [ -n "$project" ] && [ -n "$region" ] || { echo "error: GCP_PROJECT_ID/GCP_REGION (or PROJECT/REGION) required" >&2; exit 2; }
-    cur="$(gcloud run services describe "${env}-${svc}" --project "$project" --region "$region" \
+    # Bill the run.googleapis.com quota to the service's own (env) project, not the deploy SA's home
+    # (shared) project, so shared need not enable run. The `gcloud artifacts` call below deliberately
+    # keeps the default quota (shared), where the registry lives.
+    cur="$(CLOUDSDK_BILLING_QUOTA_PROJECT="$project" gcloud run services describe "${env}-${svc}" --project "$project" --region "$region" \
       --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || true)"
     [ -n "$cur" ] || { echo "error: ${env}-${svc} is not deployed" >&2; exit 1; }
     case "$cur" in

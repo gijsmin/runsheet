@@ -336,7 +336,7 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           set -euo pipefail
-          prev=$(gcloud run services describe "${ENVIRONMENT}-${SERVICE}" --project "$PROJECT" --region "$REGION" \
+          prev=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe "${ENVIRONMENT}-${SERVICE}" --project "$PROJECT" --region "$REGION" \
             --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || echo "(none)")
           {
             echo "### Deploy \`$SERVICE\` — env=\`$ENVIRONMENT\` (mode: \`$MODE\`)"
@@ -359,7 +359,7 @@ jobs:
           set -euo pipefail
           if [ "$SERVICE" = api ]; then
             ok=0
-            URL=$(gcloud run services describe "${ENVIRONMENT}-api" --project "$PROJECT" --region "$REGION" --format='value(status.url)')
+            URL=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe "${ENVIRONMENT}-api" --project "$PROJECT" --region "$REGION" --format='value(status.url)')
             for _ in $(seq 1 30); do if curl -fsS "${URL}/readiness"; then ok=1; break; fi; sleep 2; done
             [ "$ok" = 1 ] || { echo "::error::api /readiness did not pass"; exit 1; }
             # Drift evidence: a post-apply plan should be empty (Terraform owns the image).
@@ -371,7 +371,7 @@ jobs:
             fi
           else
             # Worker is private (no public invoker) — assert the Cloud Run Ready condition specifically.
-            READY=$(gcloud run services describe "${ENVIRONMENT}-worker" --project "$PROJECT" --region "$REGION" --format=json \
+            READY=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe "${ENVIRONMENT}-worker" --project "$PROJECT" --region "$REGION" --format=json \
               | jq -r '.status.conditions[]? | select(.type=="Ready") | .status')
             [ "$READY" = "True" ] || { echo "::error::worker is not Ready (status=$READY)"; exit 1; }
             echo "- worker revision Ready ✅ (dev canary: publish a handled event + check unacked→0)" >> "$GITHUB_STEP_SUMMARY"

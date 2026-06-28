@@ -21,7 +21,11 @@ curl -fsSLo cloud-sql-proxy \
 echo "${CLOUD_SQL_PROXY_SHA256}  cloud-sql-proxy" | sha256sum -c -
 chmod +x cloud-sql-proxy
 
-./cloud-sql-proxy --port 5432 "$INSTANCE_CONNECTION" &
+# --quota-project bills the Cloud SQL Admin API calls to the instance's own (env) project, not the
+# deploy SA's home (shared) project — so the shared project need not enable sqladmin. The project is
+# the first field of INSTANCE_CONNECTION (<project>:<region>:<instance>); the caller needs
+# serviceusage.services.use there (the deploy SA's serviceUsageAdmin covers it).
+./cloud-sql-proxy --quota-project "${INSTANCE_CONNECTION%%:*}" --port 5432 "$INSTANCE_CONNECTION" &
 PROXY_PID=$!
 trap 'kill "$PROXY_PID" 2>/dev/null || true' EXIT
 

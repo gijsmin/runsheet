@@ -203,7 +203,7 @@ jobs:
           set -euo pipefail
           # prd's current image per service (empty when never deployed). Captured BEFORE apply, so it is
           # both the rollback evidence and the basis for the promoted/kept result.
-          prev() { gcloud run services describe "prd-$1" --project "$PROJECT" --region "$REGION" \
+          prev() { CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe "prd-$1" --project "$PROJECT" --region "$REGION" \
             --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || echo ""; }
           result() { # $1=promote_flag $2=new(dev) image $3=prev(prd) image
             if [ "$1" != true ] || [ -z "$2" ]; then echo "not selected"; return; fi
@@ -261,12 +261,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PROMOTE_API" = true ]; then
-            URL=$(gcloud run services describe prd-api --project "$PROJECT" --region "$REGION" --format='value(status.url)')
+            URL=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe prd-api --project "$PROJECT" --region "$REGION" --format='value(status.url)')
             ok=0; for _ in $(seq 1 30); do if curl -fsS "${URL}/readiness"; then ok=1; break; fi; sleep 2; done
             [ "$ok" = 1 ] || { echo "::error::prd api /readiness did not pass"; exit 1; }
           fi
           if [ "$PROMOTE_WORKER" = true ]; then
-            READY=$(gcloud run services describe prd-worker --project "$PROJECT" --region "$REGION" --format=json \
+            READY=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe prd-worker --project "$PROJECT" --region "$REGION" --format=json \
               | jq -r '.status.conditions[]? | select(.type=="Ready") | .status')
             [ "$READY" = "True" ] || { echo "::error::prd worker is not Ready (status=$READY)"; exit 1; }
           fi
