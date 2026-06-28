@@ -95,20 +95,20 @@ inputs = {
     EXTERNAL_ORIGIN           = "https://external.${local.env.locals.domain}"
     MAIL_PUBLIC_API_ORIGIN    = "https://api.${local.env.locals.domain}"
     GOOGLE_OAUTH_REDIRECT_URI = "https://api.${local.env.locals.domain}/auth/oauth/google/callback"
-    GOOGLE_CLIENT_ID          = "set-real-google-oauth-client-id" # operator: set real value
+    GOOGLE_CLIENT_ID          = "261896177389-8phmaojkoadqtlkb295hqd9jvbb46a9u.apps.googleusercontent.com" # operator: set real value
 
     S3_REGION           = "auto"
     S3_FORCE_PATH_STYLE = "true"
     S3_ENDPOINT         = "https://set-real-r2-account.r2.cloudflarestorage.com" # operator: set real value
     S3_BUCKET           = "runsheet-prd"
 
-    MAIL_FROM_ADDRESS = "noreply@${local.env.locals.domain}"
+    MAIL_FROM_ADDRESS = "info@runsheet.events"
     MAIL_FROM_NAME    = "Runsheet"
 
-    STRIPE_PRICE_PRO_MONTHLY   = "price_set_me" # operator: set real Stripe price IDs
-    STRIPE_PRICE_PRO_YEARLY    = "price_set_me"
-    STRIPE_PRICE_SCALE_MONTHLY = "price_set_me"
-    STRIPE_PRICE_SCALE_YEARLY  = "price_set_me"
+    STRIPE_PRICE_PRO_MONTHLY   = "price_1TZFMU31NceHtDbxlz1ejTwc" # operator: set real Stripe price IDs
+    STRIPE_PRICE_PRO_YEARLY    = "price_1TZFOP31NceHtDbxtM0JLm81"
+    STRIPE_PRICE_SCALE_MONTHLY = "price_1TZFPo31NceHtDbxmdkM0FL4"
+    STRIPE_PRICE_SCALE_YEARLY  = "price_1TZFNg31NceHtDbxsPdIpaOM"
   }
 
   # Secret-backed env. The Secret Manager container id == the env var name (1:1); payloads
