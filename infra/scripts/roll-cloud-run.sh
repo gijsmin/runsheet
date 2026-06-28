@@ -27,7 +27,7 @@ case "$kind" in secret | config | manual | "") ;; *) echo "error: kind must be s
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 : "${GCP_PROJECT_ID:?GCP_PROJECT_ID is required}"
 : "${GCP_REGION:?GCP_REGION is required}"
-name="${env}-${svc}"
+name="$svc"
 
 # Reuse the current image by digest via the shared resolver. Skip gracefully if not deployed yet.
 image="$("$root/infra/scripts/resolve-image-digest.sh" current "$env" "$svc" 2>/dev/null || true)"

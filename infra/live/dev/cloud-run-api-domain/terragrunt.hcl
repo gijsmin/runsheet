@@ -16,7 +16,7 @@ locals {
 inputs = {
   project_id   = local.env.locals.project_id
   region       = local.env.locals.region
-  service_name = "${local.env.locals.env}-api"
+  service_name = "api"
   domain       = "api.${local.env.locals.domain}"
   zone_id      = local.env.locals.cloudflare_zone_id
 }

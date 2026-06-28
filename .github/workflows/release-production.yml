@@ -261,12 +261,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PROMOTE_API" = true ]; then
-            URL=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe prd-api --project "$PROJECT" --region "$REGION" --format='value(status.url)')
+            URL=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe api --project "$PROJECT" --region "$REGION" --format='value(status.url)')
             ok=0; for _ in $(seq 1 30); do if curl -fsS "${URL}/readiness"; then ok=1; break; fi; sleep 2; done
             [ "$ok" = 1 ] || { echo "::error::prd api /readiness did not pass"; exit 1; }
           fi
           if [ "$PROMOTE_WORKER" = true ]; then
-            READY=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe prd-worker --project "$PROJECT" --region "$REGION" --format=json \
+            READY=$(CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT" gcloud run services describe worker --project "$PROJECT" --region "$REGION" --format=json \
               | jq -r '.status.conditions[]? | select(.type=="Ready") | .status')
             [ "$READY" = "True" ] || { echo "::error::prd worker is not Ready (status=$READY)"; exit 1; }
           fi

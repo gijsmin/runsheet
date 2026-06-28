@@ -10,7 +10,7 @@ variable "region" {
 
 variable "service_name" {
   type        = string
-  description = "Name of the EXISTING Cloud Run service to map (e.g. dev-api). Owned elsewhere (deploy.yml)."
+  description = "Name of the EXISTING Cloud Run service to map (e.g. api). Owned elsewhere (deploy.yml)."
 }
 
 variable "domain" {

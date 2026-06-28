@@ -5,8 +5,8 @@ Maps the API Cloud Run service to a stable custom host so the Cloudflare Pages a
 
 | Env | Domain | Service | Project / region |
 | --- | --- | --- | --- |
-| dev | `api.dev.runsheet.events` | `dev-api` | `ado-dev` / `europe-west4` |
-| prd | `api.runsheet.events`     | `prd-api` | `ado-prd` / `europe-west4` |
+| dev | `api.dev.runsheet.events` | `api` | `ado-dev` / `europe-west4` |
+| prd | `api.runsheet.events`     | `api` | `ado-prd` / `europe-west4` |
 
 ## Why domain mapping (not a raw Cloudflare CNAME to `*.run.app`)
 

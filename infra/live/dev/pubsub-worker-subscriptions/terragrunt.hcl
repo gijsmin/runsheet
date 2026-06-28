@@ -40,7 +40,7 @@ dependency "cloud_run_worker" {
   config_path = "../cloud-run-worker"
 
   mock_outputs = {
-    uri = "https://dev-worker-example.a.run.app"
+    uri = "https://worker-example.a.run.app"
   }
   mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }

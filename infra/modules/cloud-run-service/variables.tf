@@ -11,7 +11,7 @@ variable "region" {
 
 variable "service_name" {
   type        = string
-  description = "Cloud Run service name (e.g. dev-api, prd-worker)."
+  description = "Cloud Run service name (e.g. api, worker)."
 }
 
 variable "image" {

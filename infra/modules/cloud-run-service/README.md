@@ -19,7 +19,7 @@ module "cloud_run_api" {
   source = "../modules/cloud-run-service"
 
   project_id                    = "ado-dev" # example placeholder
-  service_name                  = "dev-api"
+  service_name                  = "api"
   image                         = var.image # …/api@sha256:… via TF_VAR_image
   runtime_service_account_email = "api-runtime@ado-dev.iam.gserviceaccount.com"
 
@@ -46,7 +46,7 @@ module "cloud_run_api" {
 | --- | --- | --- | --- |
 | `project_id` | string | — | Runtime project that owns the service. |
 | `region` | string | `europe-west4` | Service region. |
-| `service_name` | string | — | e.g. `dev-api`, `prd-worker`. |
+| `service_name` | string | — | e.g. `api`, `worker`. |
 | `image` | string | — | Image **by digest** (`…@sha256:…`); via `TF_VAR_image`. |
 | `runtime_service_account_email` | string | — | SA the revision runs as. |
 | `ingress` | string | `INGRESS_TRAFFIC_ALL` | Ingress setting. |

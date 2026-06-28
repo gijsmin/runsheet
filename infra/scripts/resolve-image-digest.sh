@@ -6,7 +6,7 @@
 #   tag      resolve-image-digest.sh tag <service> <tag>       # e.g. api sha-<gitsha>; FAILS if absent
 #            (retained for explicit pin/rollback; no workflow uses it now — release-production promotes
 #             via `current dev`. deploy.yml + roll-cloud-run.sh use `current`.)
-#   current  resolve-image-digest.sh current <env> <service>   # the currently-deployed <env>-<svc> image
+#   current  resolve-image-digest.sh current <env> <service>   # the currently-deployed <svc> image
 #
 # Env:
 #   tag mode:      GCP_ARTIFACT_REGISTRY (…/<project>/runsheet)
@@ -38,9 +38,9 @@ case "$mode" in
     # Bill the run.googleapis.com quota to the service's own (env) project, not the deploy SA's home
     # (shared) project, so shared need not enable run. The `gcloud artifacts` call below deliberately
     # keeps the default quota (shared), where the registry lives.
-    cur="$(CLOUDSDK_BILLING_QUOTA_PROJECT="$project" gcloud run services describe "${env}-${svc}" --project "$project" --region "$region" \
+    cur="$(CLOUDSDK_BILLING_QUOTA_PROJECT="$project" gcloud run services describe "$svc" --project "$project" --region "$region" \
       --format='value(spec.template.spec.containers[0].image)' 2>/dev/null || true)"
-    [ -n "$cur" ] || { echo "error: ${env}-${svc} is not deployed" >&2; exit 1; }
+    [ -n "$cur" ] || { echo "error: $svc is not deployed" >&2; exit 1; }
     case "$cur" in
       *@sha256:*) echo "$cur" ;;
       *)
