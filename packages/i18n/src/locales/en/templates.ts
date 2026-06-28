@@ -216,6 +216,17 @@ export const templates = {
     canvas: {
       placeholder: "Start writing…",
     },
+    groups: {
+      systemRequired: "System · required",
+      editableSections: "Sections · editable",
+      editableBlocks: "Email body",
+      dragToReorder: "drag to reorder",
+    },
+    addSection: "Add section",
+    addBlock: "Add block",
+    untitledSection: "Untitled section",
+    managedByRunsheet: "Managed by Runsheet",
+    blockSettings: "Block settings",
     devicePreview: {
       mobile: "Mobile preview width",
       tablet: "Tablet preview width",
@@ -420,6 +431,8 @@ export const templates = {
     orderedList: "Numbered list",
     listItem: "List item",
     callout: "Callout",
+    section: "Section",
+    event_header: "Event header",
     button: "Button",
     divider: "Divider",
     image: "Image",

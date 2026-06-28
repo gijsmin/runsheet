@@ -1,0 +1,254 @@
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useTranslation } from "@runsheet/i18n";
+import { Badge } from "@runsheet/ui/components/ui/badge";
+import { Button } from "@runsheet/ui/components/ui/button";
+import { cn } from "@runsheet/ui/lib/utils";
+import {
+  type BlockNode,
+  resolveBlockCapabilities,
+  type TemplateType,
+} from "@runsheet/validation";
+import { GripVerticalIcon, PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { blockLabelKey } from "../registries/block-card-registry";
+import type { EditorBlock } from "../state/editor-block";
+import { BlockCardShell } from "./block-card-shell";
+
+type CardHandlers = {
+  templateType: TemplateType;
+  readOnly: boolean;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onMove: (id: string, direction: "up" | "down") => void;
+  onDuplicate: (id: string) => void;
+  onRemove: (id: string) => void;
+};
+
+const useBlockLabel = () => {
+  const t = useTranslation();
+  return (node: BlockNode): string =>
+    node.type === "section"
+      ? node.attrs.title?.trim() || t("templates.editor.untitledSection")
+      : t(blockLabelKey(node.type));
+};
+
+const ManagedBadge = () => {
+  const t = useTranslation();
+  return (
+    <Badge variant="secondary" className="shrink-0">
+      {t("templates.editor.managedByRunsheet")}
+    </Badge>
+  );
+};
+
+const cardCommon = (block: EditorBlock, handlers: CardHandlers) => ({
+  selected: handlers.selectedId === block.id,
+  readOnly: handlers.readOnly,
+  capabilities: resolveBlockCapabilities(
+    block.node.type,
+    handlers.templateType,
+  ),
+  onSelect: () => handlers.onSelect(block.id),
+  onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
+  onDuplicate: () => handlers.onDuplicate(block.id),
+  onRemove: () => handlers.onRemove(block.id),
+});
+
+/** A non-draggable card (system / hybrid blocks in the "System · required" group). */
+const StaticBlockCard = ({
+  block,
+  handlers,
+  label,
+}: {
+  block: EditorBlock;
+  handlers: CardHandlers;
+  label: string;
+}) => (
+  <BlockCardShell
+    label={label}
+    badge={<ManagedBadge />}
+    {...cardCommon(block, handlers)}
+  />
+);
+
+/** A draggable card (editable sections + standalone editable blocks). */
+const SortableBlockCard = ({
+  block,
+  handlers,
+  label,
+}: {
+  block: EditorBlock;
+  handlers: CardHandlers;
+  label: string;
+}) => {
+  const t = useTranslation();
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: block.id, disabled: handlers.readOnly });
+  const common = cardCommon(block, handlers);
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+      }}
+    >
+      <BlockCardShell
+        label={label}
+        dragHandle={
+          common.capabilities.movable && !handlers.readOnly ? (
+            <button
+              type="button"
+              aria-label={t("templates.editor.block.dragHandle")}
+              className="cursor-grab touch-none rounded p-0.5 text-text-4 opacity-0 transition-opacity hover:text-text-2 focus-visible:opacity-100 group-hover/card:opacity-100"
+              onClick={(event) => event.stopPropagation()}
+              {...attributes}
+              {...listeners}
+            >
+              <GripVerticalIcon className="size-4" aria-hidden="true" />
+            </button>
+          ) : undefined
+        }
+        {...common}
+      />
+    </div>
+  );
+};
+
+const CanvasGroup = ({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string | undefined;
+  children: ReactNode;
+}) => (
+  <section className="space-y-2">
+    <div className="flex items-center gap-2 px-1">
+      <span className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+        {label}
+      </span>
+      {hint ? (
+        <span className="text-[11px] text-text-4 normal-case">· {hint}</span>
+      ) : null}
+    </div>
+    <div className="space-y-2">{children}</div>
+  </section>
+);
+
+export type BlockCanvasProps = CardHandlers & {
+  systemBlocks: EditorBlock[];
+  editableBlocks: EditorBlock[];
+  /** Label for the editable group (sections for pages, "Email body" for emails). */
+  editableGroupLabel: string;
+  /** Label for the add button ("Add section" / "Add block"). */
+  addLabel: string;
+  /** Reorders only the editable group, by the new id order. */
+  onReorderEditable: (orderedIds: string[]) => void;
+  onAdd: () => void;
+};
+
+/**
+ * The block-card canvas: a "System · required" group (system + hybrid blocks,
+ * not reorderable) and an editable group (drag-to-reorder via dnd-kit). Selection
+ * is click-to-select; reordering also has a keyboard path via each card's menu.
+ */
+export const BlockCanvas = (props: BlockCanvasProps) => {
+  const t = useTranslation();
+  const label = useBlockLabel();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+  );
+  const handlers: CardHandlers = props;
+  const editableIds = props.editableBlocks.map((block) => block.id);
+
+  const onDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const from = editableIds.indexOf(String(active.id));
+    const to = editableIds.indexOf(String(over.id));
+    if (from === -1 || to === -1) return;
+    const next = editableIds.slice();
+    const [moved] = next.splice(from, 1);
+    if (moved) next.splice(to, 0, moved);
+    props.onReorderEditable(next);
+  };
+
+  return (
+    <div className="space-y-6">
+      {props.systemBlocks.length > 0 ? (
+        <CanvasGroup label={t("templates.editor.groups.systemRequired")}>
+          {props.systemBlocks.map((block) => (
+            <StaticBlockCard
+              key={block.id}
+              block={block}
+              handlers={handlers}
+              label={label(block.node)}
+            />
+          ))}
+        </CanvasGroup>
+      ) : null}
+
+      <CanvasGroup
+        label={props.editableGroupLabel}
+        hint={
+          props.readOnly
+            ? undefined
+            : t("templates.editor.groups.dragToReorder")
+        }
+      >
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+        >
+          <SortableContext
+            items={editableIds}
+            strategy={verticalListSortingStrategy}
+          >
+            {props.editableBlocks.map((block) => (
+              <SortableBlockCard
+                key={block.id}
+                block={block}
+                handlers={handlers}
+                label={label(block.node)}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
+        {props.readOnly ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            className={cn("w-full border-dashed")}
+            onClick={props.onAdd}
+          >
+            <PlusIcon className="size-4" data-icon="inline-start" />
+            {props.addLabel}
+          </Button>
+        )}
+      </CanvasGroup>
+    </div>
+  );
+};
