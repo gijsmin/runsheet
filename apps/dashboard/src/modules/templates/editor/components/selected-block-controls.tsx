@@ -22,6 +22,7 @@ import {
   TrashIcon,
 } from "lucide-react";
 import type { SelectedBlock } from "../core/editor-state";
+import { editorBlockCapabilities } from "../lib/block-capabilities";
 import { EDITOR_ICON_BUTTON_CLASS } from "../lib/editor-control-styles";
 
 const topLevelIndexAtPos = (editor: Editor, pos: number): number => {
@@ -91,6 +92,13 @@ export const SelectedBlockControls = ({
 }) => {
   const t = useTranslation();
   const iconClass = size === "icon-sm" ? "size-4" : "size-3.5";
+
+  // System/hybrid blocks are protected: not removable or duplicatable. The
+  // backend (validateAgainstTemplateDefinition) enforces this on save; here we
+  // disable the affordances so the user can't try. Unknown kinds → unrestricted.
+  const caps = editorBlockCapabilities(selected.kind);
+  const canDelete = caps?.removable ?? true;
+  const canDuplicate = caps?.duplicateable ?? true;
 
   // Swap the selected block with its neighbour via a single ProseMirror
   // transaction (replace the two-node range with the nodes reversed) — no
@@ -176,15 +184,19 @@ export const SelectedBlockControls = ({
       </DropdownMenu>
       <IconAction
         label={t("templates.editor.block.duplicate")}
-        disabled={disabled}
+        disabled={disabled || !canDuplicate}
         onClick={duplicate}
         size={size}
       >
         <CopyIcon className={iconClass} />
       </IconAction>
       <IconAction
-        label={t("templates.editor.block.delete")}
-        disabled={disabled}
+        label={
+          canDelete
+            ? t("templates.editor.block.delete")
+            : t("templates.editor.block.deleteProtected")
+        }
+        disabled={disabled || !canDelete}
         onClick={remove}
         size={size}
       >

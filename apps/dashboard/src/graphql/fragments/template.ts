@@ -6,6 +6,7 @@ export const TemplateFieldsFragment = graphql(`
     type
     name
     description
+    subject
     content
     styleConfiguration
     status

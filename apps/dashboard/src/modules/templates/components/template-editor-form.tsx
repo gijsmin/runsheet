@@ -9,14 +9,13 @@ import {
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import {
+  createDefaultDocument,
   DEFAULT_TEMPLATE_STYLE,
-  emptyTemplateDocument,
   parseTemplateDocument,
   parseTemplateStyleConfiguration,
   type TemplateDocument,
   type TemplateStyleConfiguration,
   type TemplateType,
-  validateTemplateContent,
 } from "@runsheet/validation";
 import { Link } from "@tanstack/react-router";
 import {
@@ -46,6 +45,10 @@ import {
 } from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
 import { TEMPLATES_INDEX_TO } from "../lib/template-routes";
+import {
+  templateSupportsSubject,
+  validateTemplateForSave,
+} from "../lib/template-save";
 import { type SaveState, TemplateSaveBar } from "./save-bar";
 
 type GqlTemplateType = TemplateRecord["type"];
@@ -148,13 +151,18 @@ export const TemplateEditorForm = ({
   const t = useTranslation();
   const [name, setName] = useState(template?.name ?? "");
   const [description, setDescription] = useState(template?.description ?? "");
+  const [subject, setSubject] = useState(template?.subject ?? "");
   const [type, setType] = useState<GqlTemplateType>(
     template?.type ?? initialType ?? "BRIEFING_PAGE",
   );
+  // New templates start from the type's default document (it includes the
+  // enforced required blocks), not a blank doc, so they satisfy the backend's
+  // definition validation. The chosen type is fixed (the create menu sets it),
+  // so the default never needs reseeding.
   const [initialContent] = useState<TemplateDocument>(() =>
     template
       ? parseTemplateDocument(template.content)
-      : emptyTemplateDocument(),
+      : createDefaultDocument(GQL_TO_TYPE[initialType ?? "BRIEFING_PAGE"]),
   );
   const [style, setStyle] = useState<TemplateStyleConfiguration>(() =>
     template
@@ -178,7 +186,9 @@ export const TemplateEditorForm = ({
 
   const lowerType = GQL_TO_TYPE[type];
   const referenced = template?.referencedByCount ?? 0;
-  const typeLocked = referenced > 0;
+  // Type is chosen at creation (via the create menu) and is immutable thereafter.
+  const typeLocked = true;
+  const isEmailType = templateSupportsSubject(lowerType);
   const readOnly = !canManage;
 
   const variableCatalog = useMemo(
@@ -232,13 +242,25 @@ export const TemplateEditorForm = ({
     // valid by construction, so this is a safety net that also avoids a doomed
     // server round-trip on a malformed document.
     const currentDocument = getDocumentRef.current?.() ?? initialContent;
-    const validation = validateTemplateContent(currentDocument, lowerType);
-    if (!validation.success) {
+    // Definition-aware validation mirrors the backend contract (required blocks +
+    // required email subject), so an invalid document never makes a doomed round
+    // trip. The backend remains the source of truth.
+    const validation = validateTemplateForSave({
+      type: lowerType,
+      rawSubject: subject,
+      content: currentDocument,
+    });
+    if (!validation.ok) {
       setSaveState("error");
-      setError(validation.error.message);
+      setError(
+        validation.reason === "subject"
+          ? t("templates.detail.subjectRequired")
+          : validation.message,
+      );
       return;
     }
-    const validContent = validation.document;
+    const validContent = validation.content;
+    const subjectValue = validation.subject;
     setSaveState("saving");
     setError(null);
     try {
@@ -247,6 +269,7 @@ export const TemplateEditorForm = ({
           name,
           type,
           description: description.trim() ? description : null,
+          subject: subjectValue,
           content: validContent,
           styleConfiguration: style,
         });
@@ -261,6 +284,7 @@ export const TemplateEditorForm = ({
           name,
           type,
           description: description.trim() ? description : null,
+          subject: subjectValue,
           content: validContent,
           styleConfiguration: style,
         });
@@ -387,6 +411,12 @@ export const TemplateEditorForm = ({
               readOnly={readOnly}
               name={name}
               description={description}
+              showSubject={isEmailType}
+              subject={subject}
+              onSubjectChange={(next) => {
+                setSubject(next);
+                markDirty();
+              }}
               type={lowerType}
               status={
                 template
@@ -420,7 +450,10 @@ export const TemplateEditorForm = ({
             canManage ? (
               <TemplateSaveBar
                 state={saveState}
-                canSave={name.trim().length > 0}
+                canSave={
+                  name.trim().length > 0 &&
+                  (!isEmailType || subject.trim().length > 0)
+                }
                 onCancel={onCancel}
                 onSave={() => void save()}
               />
