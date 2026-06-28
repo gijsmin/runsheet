@@ -92,6 +92,7 @@ inputs = {
     GOOGLE_CLOUD_PROJECT = local.env.locals.project_id
 
     DASHBOARD_ORIGIN          = "https://app.${local.env.locals.domain}"
+    EXTERNAL_ORIGIN           = "https://external.${local.env.locals.domain}"
     MAIL_PUBLIC_API_ORIGIN    = "https://api.${local.env.locals.domain}"
     GOOGLE_OAUTH_REDIRECT_URI = "https://api.${local.env.locals.domain}/auth/oauth/google/callback"
     GOOGLE_CLIENT_ID          = "set-real-google-oauth-client-id" # operator: set real value
