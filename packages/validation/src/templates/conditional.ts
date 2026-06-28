@@ -11,6 +11,14 @@ import { z } from "zod";
 export const conditionLogicValues = ["all", "any"] as const;
 export type ConditionLogic = (typeof conditionLogicValues)[number];
 
+/**
+ * Whether a matched rule shows or hides its target. `show` (default) reveals the
+ * target to the matching audience; `hide` ("Hide if these match") inverts it —
+ * the target is hidden from the matching audience and shown to everyone else.
+ */
+export const conditionModeValues = ["show", "hide"] as const;
+export type ConditionMode = (typeof conditionModeValues)[number];
+
 /** How a condition's operand is typed. Presence operators carry no operand. */
 export const conditionValueKinds = [
   "none",
@@ -71,14 +79,25 @@ export type Condition = z.infer<typeof conditionSchema>;
 
 /**
  * Block attributes. `version` is an extensibility seam (bump when the rule
- * grammar changes). An empty `conditions` array is structurally valid and means
- * "always shown".
+ * grammar changes). `mode` is optional; an omitted `mode` means `"show"` (so
+ * documents written before the show/hide split stay valid). An empty
+ * `conditions` array is structurally valid: with `show` it means "always shown";
+ * with `hide` it hides nothing.
  */
 export const conditionalAttrsSchema = z
   .object({
     version: z.literal(CONDITIONAL_RULE_VERSION),
+    mode: z.enum(conditionModeValues).optional(),
     logic: z.enum(conditionLogicValues),
     conditions: z.array(conditionSchema).max(20),
   })
   .strict();
 export type ConditionalAttrs = z.infer<typeof conditionalAttrsSchema>;
+
+/**
+ * A section's audience rule is the same shape as a conditional block's attrs
+ * (`version`/`mode`/`logic`/`conditions`); an omitted section visibility means
+ * "everyone".
+ */
+export const sectionVisibilitySchema = conditionalAttrsSchema;
+export type SectionVisibility = ConditionalAttrs;

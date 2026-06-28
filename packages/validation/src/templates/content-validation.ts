@@ -1,3 +1,4 @@
+import { getBlockCategory } from "./block-categories";
 import { isBlockAllowedForType } from "./block-registry";
 import {
   getConditionFieldEntry,
@@ -83,6 +84,15 @@ const validateCondition = (
   }
 };
 
+/**
+ * A `section`'s body holds editable content only — never another section, a
+ * system/hybrid block, the legacy conditional wrapper, or a future kind.
+ */
+const isAllowedSectionChild = (kind: BlockNode["type"]): boolean =>
+  getBlockCategory(kind) === "editable" &&
+  kind !== "section" &&
+  kind !== "conditional_content";
+
 const validateBlock = (
   node: BlockNode,
   templateType: TemplateType,
@@ -141,6 +151,37 @@ const validateBlock = (
         );
       });
       return;
+    case "section": {
+      if (depth > 0) {
+        throw new ContentValidationFailure("Sections cannot be nested", path);
+      }
+      node.attrs.visibility?.conditions.forEach((condition, index) => {
+        validateCondition(condition, templateType, [
+          ...path,
+          "attrs",
+          "visibility",
+          "conditions",
+          index,
+        ]);
+      });
+      node.content.forEach((child, index) => {
+        if (!isAllowedSectionChild(child.type)) {
+          throw new ContentValidationFailure(
+            `Block "${child.type}" is not allowed inside a section`,
+            [...path, "content", index],
+          );
+        }
+        validateBlock(
+          child,
+          templateType,
+          [...path, "content", index],
+          depth + 1,
+          state,
+          insideConditional,
+        );
+      });
+      return;
+    }
     case "conditional_content": {
       if (insideConditional) {
         throw new ContentValidationFailure(

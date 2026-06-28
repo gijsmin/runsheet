@@ -19,6 +19,7 @@ export {
   type DynamicBlockKind,
   deadlineNoticeConfigSchema,
   dynamicBlockKinds,
+  eventHeaderConfigSchema,
   orderDeadlineConfigSchema,
   orderItemsTableConfigSchema,
   orderSummaryConfigSchema,
@@ -52,11 +53,15 @@ export {
   type Condition,
   type ConditionalAttrs,
   type ConditionLogic,
+  type ConditionMode,
   type ConditionValue,
   type ConditionValueKind,
   conditionalAttrsSchema,
   conditionLogicValues,
+  conditionModeValues,
   conditionValueKinds,
+  type SectionVisibility,
+  sectionVisibilitySchema,
 } from "./templates/conditional";
 export {
   type TemplateContentError,
@@ -96,6 +101,7 @@ export {
   type OrderedListNode,
   type ParagraphNode,
   parseTemplateDocument,
+  type SectionNode,
   type StaticButtonKind,
   staticButtonKinds,
   TEMPLATE_DOCUMENT_VERSION,
@@ -119,6 +125,7 @@ export {
   extractTemplateMediaFileIds,
   type TemplateMediaDiff,
 } from "./templates/media";
+export { normalizeTemplateDocument } from "./templates/normalize";
 export {
   templateDescriptionSchema,
   templateNameSchema,

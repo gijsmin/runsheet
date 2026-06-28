@@ -88,8 +88,18 @@ export const attendeeDetailsConfigSchema = z
   })
   .strict();
 
+// Briefing event header (system block) — event identity shown at the top of every
+// briefing. Render-time data (event name/date/venue); the editor shows a placeholder.
+// `showVenue` is the only display toggle.
+export const eventHeaderConfigSchema = z
+  .object({
+    showVenue: z.boolean().default(true),
+  })
+  .strict();
+
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [
+  "event_header",
   "attendee_table",
   "attendee_details",
   "credential_summary",
@@ -105,6 +115,7 @@ export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];
 
 /** Per-kind config schema for the dynamic placeholder blocks. */
 export const DYNAMIC_BLOCK_CONFIG_SCHEMAS = {
+  event_header: eventHeaderConfigSchema,
   attendee_table: attendeeTableConfigSchema,
   attendee_details: attendeeDetailsConfigSchema,
   credential_summary: credentialSummaryConfigSchema,

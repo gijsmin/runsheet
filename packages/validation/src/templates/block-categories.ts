@@ -35,7 +35,9 @@ export const BLOCK_CATEGORY_BY_KIND: Record<BlockKind, BlockCategory> = {
   // The generic body button is editable (the author owns its destination); the
   // context action buttons below are hybrid (locked, server-managed action).
   button: "editable",
-  // The visibility-rule wrapper is user-authored structure.
+  // The editable section unit and the legacy visibility-rule wrapper are
+  // user-authored structure.
+  section: "editable",
   conditional_content: "editable",
 
   // Hybrid — locked action, editable label / style / position.
@@ -43,6 +45,7 @@ export const BLOCK_CATEGORY_BY_KIND: Record<BlockKind, BlockCategory> = {
   order_button: "hybrid",
 
   // System — data-driven blocks resolved from event / attendee / order context.
+  event_header: "system",
   attendee_table: "system",
   attendee_details: "system",
   credential_summary: "system",

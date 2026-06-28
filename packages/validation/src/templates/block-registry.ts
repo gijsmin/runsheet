@@ -41,9 +41,11 @@ export type StaticBlockKind =
 
 export type FutureBlockKind = "qr_code" | "payment_summary" | "calendar_invite";
 
-/** Container blocks wrap other blocks (children render from stored structure;
- *  the container governs whether they appear). */
-export type ContainerBlockKind = "conditional_content";
+/** Container blocks wrap other blocks (children render from stored structure).
+ *  `section` is the editable unit (title + body + section-level visibility);
+ *  `conditional_content` is the legacy visibility wrapper (retained, not
+ *  inserted). */
+export type ContainerBlockKind = "conditional_content" | "section";
 
 export type BlockKind =
   | StaticBlockKind
@@ -100,7 +102,21 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
     capability: "static",
   },
 
-  // Briefing-page dynamic blocks.
+  // Editable section unit (title + body + section-level visibility).
+  {
+    kind: "section",
+    allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
+    capability: "container",
+    requiresContext: ["attendee", "guestlist"],
+  },
+
+  // Briefing-page system / dynamic blocks.
+  {
+    kind: "event_header",
+    allowedTemplateTypes: ["briefing_page"],
+    capability: "dynamic_placeholder",
+    requiresContext: ["attendee"],
+  },
   {
     kind: "attendee_table",
     allowedTemplateTypes: ["briefing_page"],

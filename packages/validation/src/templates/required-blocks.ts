@@ -22,14 +22,13 @@ export const REQUIRED_BLOCKS_BY_TYPE: Record<
   briefing_page: [
     {
       status: "enforced",
-      kind: "attendee_details",
-      label: "General information",
+      kind: "event_header",
+      label: "Event header",
     },
     {
-      status: "forward_seam",
-      seam: "event_header",
-      label: "Event header",
-      note: "No dedicated event-header block kind yet; today represented by an author-added heading/image.",
+      status: "enforced",
+      kind: "attendee_details",
+      label: "General information",
     },
   ],
   attendee_email: [

@@ -19,6 +19,7 @@ const attendeeDetails = {
   type: "attendee_details",
   attrs: { showCustomFields: true },
 };
+const eventHeader = { type: "event_header", attrs: { showVenue: true } };
 
 describe("validateAgainstTemplateDefinition — required blocks", () => {
   it("rejects a briefing page missing its general-information block", () => {
@@ -32,13 +33,24 @@ describe("validateAgainstTemplateDefinition — required blocks", () => {
     }
   });
 
-  it("accepts a briefing page that includes the general-information block", () => {
+  it("accepts a briefing page that includes the required system blocks", () => {
     expect(
       validateAgainstTemplateDefinition(
-        doc([attendeeDetails, paragraph]),
+        doc([eventHeader, attendeeDetails, paragraph]),
         "briefing_page",
       ).success,
     ).toBe(true);
+  });
+
+  it("rejects a briefing page missing its event header", () => {
+    const result = validateAgainstTemplateDefinition(
+      doc([attendeeDetails, paragraph]),
+      "briefing_page",
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.code).toBe("MISSING_REQUIRED_BLOCK");
+    }
   });
 
   it("rejects an attendee email missing its required action block", () => {
@@ -97,8 +109,10 @@ describe("validateAgainstTemplateDefinition — required blocks", () => {
       content: [attendeeDetails],
     };
     expect(
-      validateAgainstTemplateDefinition(doc([callout]), "briefing_page")
-        .success,
+      validateAgainstTemplateDefinition(
+        doc([eventHeader, callout]),
+        "briefing_page",
+      ).success,
     ).toBe(true);
   });
 });
@@ -123,6 +137,7 @@ describe("validateAgainstTemplateDefinition — content rules (passthrough)", ()
     expect(
       validateAgainstTemplateDefinition(
         doc([
+          eventHeader,
           { type: "map_link", attrs: { href: "https://maps.example/x" } },
           attendeeDetails,
         ]),
