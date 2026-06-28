@@ -64,7 +64,9 @@ jobs:
       - uses: ./.github/actions/setup-workspace
 
       - name: Build marketing site (static prerender)
-        run: pnpm --filter @runsheet/web build
+        run: |
+          pnpm --filter @runsheet/i18n2 build  # generate paraglide/*.js (gitignored) before vite
+          pnpm --filter @runsheet/web build
 
       # Gate: never deploy unless every route prerendered to real static HTML.
       - name: Verify prerendered output
