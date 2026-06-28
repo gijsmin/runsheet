@@ -20,4 +20,5 @@ locals {
   domain                       = "dev.runsheet.events"
   web_pages_project_name       = "runsheet-web-dev"
   dashboard_pages_project_name = "runsheet-dashboard-dev"
+  external_pages_project_name  = "runsheet-external-dev"
 }

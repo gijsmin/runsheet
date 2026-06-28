@@ -12,3 +12,16 @@ resource "cloudflare_r2_bucket" "this" {
   location      = var.location
   storage_class = var.storage_class
 }
+
+# Public custom domain for the bucket (e.g. files.<domain>). Connecting it makes Cloudflare serve
+# the bucket's objects over HTTPS at this hostname and manage the proxied DNS record automatically.
+resource "cloudflare_r2_custom_domain" "this" {
+  count = var.custom_domain == "" ? 0 : 1
+
+  account_id  = var.account_id
+  bucket_name = cloudflare_r2_bucket.this.name
+  zone_id     = var.zone_id
+  domain      = var.custom_domain
+  enabled     = true
+  min_tls     = "1.2"
+}

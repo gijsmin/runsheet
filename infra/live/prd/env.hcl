@@ -23,4 +23,5 @@ locals {
   domain                       = "runsheet.events"
   web_pages_project_name       = "runsheet-web-prd"
   dashboard_pages_project_name = "runsheet-dashboard-prd"
+  external_pages_project_name  = "runsheet-external-prd"
 }

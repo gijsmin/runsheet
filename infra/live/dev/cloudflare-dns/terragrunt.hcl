@@ -31,6 +31,15 @@ dependency "dashboard" {
   mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }
 
+dependency "external" {
+  config_path = "../cloudflare-pages-external"
+
+  mock_outputs = {
+    subdomain = "external-mock.pages.dev"
+  }
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
+}
+
 inputs = {
   zone_id             = local.env.locals.cloudflare_zone_id
   domain              = local.domain
@@ -50,6 +59,12 @@ inputs = {
     app = {
       name    = "app.${local.domain}"
       content = dependency.dashboard.outputs.subdomain
+      proxied = true
+    }
+    # Attendee-facing external app on external.<domain>.
+    external = {
+      name    = "external.${local.domain}"
+      content = dependency.external.outputs.subdomain
       proxied = true
     }
     # www points at the marketing project; the ruleset 301s it to the apex.
