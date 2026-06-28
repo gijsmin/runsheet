@@ -15,7 +15,6 @@ const ImageBody = ({
   const url = resolveImageUrl?.(node.attrs.fileId);
   if (url) {
     return (
-      // biome-ignore lint/performance/noImgElement: editor preview of template media (no Next.js here).
       <img
         src={url}
         alt={node.attrs.alt ?? ""}
