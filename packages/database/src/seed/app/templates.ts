@@ -4,6 +4,7 @@ import {
   type ButtonStyle,
   type CalloutNode,
   type CalloutTone,
+  type ConditionalAttrs,
   DEFAULT_TEMPLATE_STYLE,
   type DividerNode,
   type DynamicBlockNode,
@@ -13,6 +14,7 @@ import {
   type ListItemNode,
   type Mark,
   type ParagraphNode,
+  type SectionNode,
   type StaticButtonKind,
   TEMPLATE_DOCUMENT_VERSION,
   type TemplateDocument,
@@ -80,11 +82,34 @@ const linkBlock = (href: string, label: string): BlockNode => ({
   type: "link_block",
   attrs: { href, label },
 });
+const eventHeader = (): DynamicBlockNode => ({
+  type: "event_header",
+  attrs: { showVenue: true },
+});
+const section = (
+  attrs: { title?: string; showTitle: boolean; visibility?: ConditionalAttrs },
+  ...content: BlockNode[]
+): SectionNode => ({ type: "section", attrs, content });
 const doc = (...content: BlockNode[]): TemplateDocument => ({
   type: "doc",
   version: TEMPLATE_DOCUMENT_VERSION,
   content,
 });
+
+/** A visibility example: shown only to approved attendees (no runtime ids). */
+const approvedOnly: ConditionalAttrs = {
+  version: 1,
+  mode: "show",
+  logic: "all",
+  conditions: [
+    {
+      source: "attendee",
+      field: "status",
+      operator: "equals",
+      value: { kind: "enum", value: "approved" },
+    },
+  ],
+};
 
 /** Builds a style configuration from the neutral default plus a few overrides. */
 const style = (
@@ -128,76 +153,85 @@ const briefingPage: DemoTemplateDefinition = {
   description:
     "Guest-list confirmation briefing for Upclose 2026 attendees (seeded design demo).",
   content: doc(
-    heading(
-      2,
-      text("Guest list confirmation "),
-      variable("attendee", "fullName"),
-    ),
-    paragraph(
-      text(
-        "We would like to confirm your guest list request for Upclose 2026, taking place on Saturday 16th & Sunday 17th of May. Everything you need for the weekend is below.",
-      ),
-    ),
-    divider(),
-    heading(3, text("General information")),
-    paragraph(
-      text(
-        "Upclose 2026 runs across two days at the Spaarnwoude event terrain. Doors open at 13:00 and the last entry is 22:00. Your guest list spot is valid for Sunday 17 May.",
-      ),
-    ),
-    callout(
-      "info",
-      paragraph(bold("Collect your accreditation at the Guest Desk")),
-      paragraph(
-        text(
-          "West entrance, open from 12:00. Bring this confirmation and photo ID.",
-        ),
-      ),
-    ),
-    heading(3, text("Attendee details")),
+    // System · required: event identity + the per-attendee general information.
+    eventHeader(),
     dynamic("attendee_details", { showCustomFields: true }),
-    heading(3, text("Assigned items")),
     dynamic("assigned_items", { groupBy: "date", showStatus: false }),
-    button("button", {
-      label: "Download ticket(s)",
-      style: "primary",
-      href: "https://runsheet.events",
-    }),
-    heading(3, text("Guest list information")),
-    paragraph(
-      text(
-        "Your accreditation is personal and non-transferable. The name on the accreditation must match your ID. Re-entry is permitted with your wristband on the same day.",
-      ),
-    ),
-    heading(3, text("Sustainability")),
-    paragraph(
-      text(
-        "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
-      ),
-    ),
-    callout(
-      "warning",
-      paragraph(bold("Cup deposit is €1 per cup")),
+    // Editable sections.
+    section(
+      { showTitle: false },
       paragraph(
         text(
-          "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
+          "We would like to confirm your guest list request for Upclose 2026, taking place on Saturday 16th & Sunday 17th of May. Everything you need for the weekend is below.",
         ),
       ),
     ),
-    linkBlock(
-      "https://runsheet.events",
-      "Read our full sustainability charter",
+    section(
+      { showTitle: true, title: "General information" },
+      paragraph(
+        text(
+          "Upclose 2026 runs across two days at the Spaarnwoude event terrain. Doors open at 13:00 and the last entry is 22:00. Your guest list spot is valid for Sunday 17 May.",
+        ),
+      ),
+      callout(
+        "info",
+        paragraph(bold("Collect your accreditation at the Guest Desk")),
+        paragraph(
+          text(
+            "West entrance, open from 12:00. Bring this confirmation and photo ID.",
+          ),
+        ),
+      ),
+      button("button", {
+        label: "Download ticket(s)",
+        style: "primary",
+        href: "https://runsheet.events",
+      }),
     ),
-    heading(3, text("Social safety")),
-    paragraph(
-      text(
-        "Everyone deserves a safe and respectful weekend. Our Awareness Team is on site throughout the festival. If anything feels wrong — for you or someone else — reach out. No question is too small.",
+    section(
+      { showTitle: true, title: "Guest list information" },
+      paragraph(
+        text(
+          "Your accreditation is personal and non-transferable. The name on the accreditation must match your ID. Re-entry is permitted with your wristband on the same day.",
+        ),
       ),
     ),
-    heading(3, text("Practical info & how to travel")),
-    paragraph(
-      text(
-        "The terrain is a 12-minute shuttle ride from Haarlem station. Shuttles run every 10 minutes from 12:00 until 02:00. We strongly recommend public transport — there is no public parking on site.",
+    section(
+      // Visibility example: shown only to approved attendees.
+      { showTitle: true, title: "Travel & access", visibility: approvedOnly },
+      paragraph(
+        text(
+          "The terrain is a 12-minute shuttle ride from Haarlem station. Shuttles run every 10 minutes from 12:00 until 02:00. We strongly recommend public transport — there is no public parking on site.",
+        ),
+      ),
+    ),
+    section(
+      { showTitle: true, title: "Sustainability" },
+      paragraph(
+        text(
+          "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
+        ),
+      ),
+      callout(
+        "warning",
+        paragraph(bold("Cup deposit is €1 per cup")),
+        paragraph(
+          text(
+            "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
+          ),
+        ),
+      ),
+      linkBlock(
+        "https://runsheet.events",
+        "Read our full sustainability charter",
+      ),
+    ),
+    section(
+      { showTitle: true, title: "Social safety" },
+      paragraph(
+        text(
+          "Everyone deserves a safe and respectful weekend. Our Awareness Team is on site throughout the festival. If anything feels wrong — for you or someone else — reach out. No question is too small.",
+        ),
       ),
     ),
   ),
@@ -281,45 +315,55 @@ const attendeeEmail: DemoTemplateDefinition = {
   name: "Attendee confirmation email",
   description:
     "Confirmation email sent after an attendee is added or approved.",
-  subject: "You're confirmed",
+  subject: "You're confirmed for {{ event.name }}",
   content: doc(
-    heading(2, text("You're confirmed for "), variable("event", "name")),
-    paragraph(text("Hi "), variable("attendee", "firstName"), text(",")),
-    paragraph(
-      text("Great news — your spot on the "),
-      variable("guestlist", "name"),
-      text(" list for "),
-      variable("event", "name"),
-      text(" on "),
-      variable("event", "date"),
-      text(" is confirmed."),
+    section(
+      { showTitle: false },
+      paragraph(text("Hi "), variable("attendee", "firstName"), text(",")),
+      paragraph(
+        text("Great news — your spot on the "),
+        variable("guestlist", "name"),
+        text(" list for "),
+        variable("event", "name"),
+        text(" on "),
+        variable("event", "date"),
+        text(" is confirmed."),
+      ),
     ),
+    // Required hybrid action block (action URL is server-managed at send time).
+    button("email_button", {
+      label: "Confirm attendance",
+      style: "primary",
+      href: "https://app.example.com/briefing",
+    }),
     dynamic("confirmation_details", {
       showEventDetails: true,
       showGuestlist: true,
     }),
-    callout(
-      "info",
-      paragraph(
-        text(
-          "Keep this email handy — you'll need it, along with photo ID, at the accreditation desk.",
+    section(
+      { showTitle: true, title: "What's next" },
+      callout(
+        "info",
+        paragraph(
+          text(
+            "Keep this email handy — you'll need it, along with photo ID, at the accreditation desk.",
+          ),
         ),
       ),
-    ),
-    heading(3, text("What's next")),
-    bulletList(
-      listItem(
-        paragraph(
-          text("Arrive at "),
-          variable("event", "location"),
-          text(" in good time."),
+      bulletList(
+        listItem(
+          paragraph(
+            text("Arrive at "),
+            variable("event", "location"),
+            text(" in good time."),
+          ),
         ),
-      ),
-      listItem(
-        paragraph(
-          text("Bring photo ID matching "),
-          variable("attendee", "fullName"),
-          text("."),
+        listItem(
+          paragraph(
+            text("Bring photo ID matching "),
+            variable("attendee", "fullName"),
+            text("."),
+          ),
         ),
       ),
     ),
@@ -327,16 +371,13 @@ const attendeeEmail: DemoTemplateDefinition = {
       variant: "compact",
       showCollectionPoint: true,
     }),
-    button("email_button", {
-      label: "View your briefing",
-      style: "primary",
-      href: "https://app.example.com/briefing",
-    }),
-    divider(),
-    paragraph(
-      text("Questions? Just reply to this email or contact "),
-      variable("event", "contactEmail"),
-      text("."),
+    section(
+      { showTitle: false },
+      paragraph(
+        text("Questions? Just reply to this email or contact "),
+        variable("event", "contactEmail"),
+        text("."),
+      ),
     ),
   ),
   styleConfiguration: style({

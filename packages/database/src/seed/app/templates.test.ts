@@ -92,37 +92,47 @@ describe("demo seed templates", () => {
     });
   }
 
-  it("briefing_page reproduces the approved design block order", () => {
+  it("briefing_page leads with system blocks then editable sections", () => {
     const briefing = DEMO_TEMPLATE_DEFINITIONS.find(
       (def) => def.type === "briefing_page",
     );
     expect(briefing).toBeDefined();
     const order = (briefing?.content.content ?? []).map((block) => block.type);
-    // The design has no conditionals or media, so this content order is also
-    // the resolved render order (banner/map/PDF blocks are intentionally absent
-    // — they need seeded template_media; see briefing template comment).
+    // System · required blocks first (event header + the per-attendee general
+    // information + assigned items), then the editable sections.
     expect(order).toEqual([
-      "heading", // Guest list confirmation {{ attendee.fullName }}
-      "paragraph", // intro
-      "divider",
-      "heading", // General information
-      "paragraph",
-      "callout", // info: Guest Desk
-      "heading", // Attendee details
+      "event_header",
       "attendee_details",
-      "heading", // Assigned items
       "assigned_items",
-      "button", // Download ticket(s)
-      "heading", // Guest list information
-      "paragraph",
-      "heading", // Sustainability
-      "paragraph",
-      "callout", // warning: cup deposit
-      "link_block", // sustainability charter
-      "heading", // Social safety
-      "paragraph",
-      "heading", // Practical info & how to travel
-      "paragraph",
+      "section", // intro (no title)
+      "section", // General information
+      "section", // Guest list information
+      "section", // Travel & access (visibility example)
+      "section", // Sustainability
+      "section", // Social safety
     ]);
+  });
+
+  it("briefing_page seeds a section-level visibility example", () => {
+    const briefing = DEMO_TEMPLATE_DEFINITIONS.find(
+      (def) => def.type === "briefing_page",
+    );
+    const sections = (briefing?.content.content ?? []).filter(
+      (block) => block.type === "section",
+    );
+    const withVisibility = sections.filter(
+      (block) =>
+        block.type === "section" && block.attrs.visibility !== undefined,
+    );
+    expect(withVisibility).toHaveLength(1);
+  });
+
+  it("attendee_email keeps a required action button at top level", () => {
+    const email = DEMO_TEMPLATE_DEFINITIONS.find(
+      (def) => def.type === "attendee_email",
+    );
+    const order = (email?.content.content ?? []).map((block) => block.type);
+    expect(order).toContain("email_button");
+    expect(order).toContain("section");
   });
 });

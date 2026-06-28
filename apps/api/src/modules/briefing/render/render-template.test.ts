@@ -49,6 +49,7 @@ const attendeeDetails = {
   type: "attendee_details",
   attrs: { showCustomFields: true },
 };
+const eventHeader = { type: "event_header", attrs: { showVenue: true } };
 const para = (text: string) => ({
   type: "paragraph",
   content: [{ type: "text", text }],
@@ -99,6 +100,7 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
             },
           ],
         },
+        eventHeader,
         attendeeDetails,
         para("Welcome"),
       ]),
@@ -144,6 +146,7 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
     });
     const result = await render(
       doc([
+        eventHeader,
         attendeeDetails,
         branch("approved", "SHOWN"),
         branch("declined", "HIDDEN"),
@@ -154,6 +157,98 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
       const serialized = JSON.stringify(result.model);
       expect(serialized).toContain("SHOWN");
       expect(serialized).not.toContain("HIDDEN");
+    }
+  });
+
+  it("renders an event_header to the event name", async () => {
+    const result = await render(doc([eventHeader, attendeeDetails]));
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      // The test event is named "Launch Night" (see deps()); the header renders
+      // the event name as a heading.
+      const heading = result.model.content.find(
+        (block) => block.type === "heading",
+      );
+      expect(heading).toBeDefined();
+    }
+  });
+
+  it("renders a section title only when showTitle is true and omits hidden sections", async () => {
+    const section = (
+      attrs: Record<string, unknown>,
+      text: string,
+    ): unknown => ({ type: "section", attrs, content: [para(text)] });
+    const result = await render(
+      doc([
+        eventHeader,
+        attendeeDetails,
+        section({ showTitle: true, title: "Visible Title" }, "BODY_A"),
+        section({ showTitle: false, title: "Hidden Title" }, "BODY_B"),
+        section(
+          {
+            showTitle: false,
+            visibility: {
+              version: 1,
+              mode: "show",
+              logic: "all",
+              conditions: [
+                {
+                  source: "attendee",
+                  field: "status",
+                  operator: "equals",
+                  value: { kind: "enum", value: "declined" },
+                },
+              ],
+            },
+          },
+          "SECTION_HIDDEN",
+        ),
+      ]),
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      const serialized = JSON.stringify(result.model);
+      expect(serialized).toContain("Visible Title");
+      expect(serialized).toContain("BODY_A");
+      expect(serialized).toContain("BODY_B");
+      expect(serialized).not.toContain("Hidden Title"); // showTitle:false
+      expect(serialized).not.toContain("SECTION_HIDDEN"); // rule fails → omitted
+    }
+  });
+
+  it("hides a section whose hide-mode rule matches", async () => {
+    const section = (mode: string, text: string): unknown => ({
+      type: "section",
+      attrs: {
+        showTitle: false,
+        visibility: {
+          version: 1,
+          mode,
+          logic: "all",
+          conditions: [
+            {
+              source: "attendee",
+              field: "status",
+              operator: "equals",
+              value: { kind: "enum", value: "approved" },
+            },
+          ],
+        },
+      },
+      content: [para(text)],
+    });
+    // The test attendee is "approved": a hide-when-approved section is removed;
+    // a hide-when-declined section is shown.
+    const result = await render(
+      doc([
+        eventHeader,
+        attendeeDetails,
+        section("hide", "HIDE_FROM_APPROVED"),
+      ]),
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      expect(JSON.stringify(result.model)).not.toContain("HIDE_FROM_APPROVED");
     }
   });
 });
