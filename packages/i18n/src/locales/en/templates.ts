@@ -75,6 +75,20 @@ export const templates = {
     noSendNotice:
       "Preview only — no email is sent. The action button is managed by Runsheet.",
   },
+  send: {
+    title: "Send email",
+    description: "Queue this email to send to one attendee now.",
+    templateLabel: "Template",
+    attendeeLabel: "Attendee",
+    attendeePlaceholder: "Select an attendee",
+    recipientLabel: "Recipient",
+    noAttendees: "This event has no attendees to send to yet.",
+    noEmailWarning:
+      "This attendee has no email address, so this email can't be sent.",
+    confirm: "Send email",
+    successToast: "Email queued for delivery.",
+    errorFallback: "This email couldn't be sent. Please try again.",
+  },
   list: {
     searchPlaceholder: "Search templates…",
     error: "Templates couldn't be loaded.",

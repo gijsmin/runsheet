@@ -24,6 +24,7 @@ import {
   EyeIcon,
   MoreHorizontalIcon,
   RotateCcwIcon,
+  SendIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -45,13 +46,17 @@ import {
   type ConditionCatalogData,
 } from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
-import { supportsAttendeePreview } from "../lib/template-preview-support";
+import {
+  supportsAttendeeEmailSend,
+  supportsAttendeePreview,
+} from "../lib/template-preview-support";
 import { TEMPLATES_INDEX_TO } from "../lib/template-routes";
 import {
   templateSupportsSubject,
   validateTemplateForSave,
 } from "../lib/template-save";
 import { PreviewAsAttendeeDialog } from "../preview/preview-as-attendee-dialog";
+import { SendAttendeeEmailDialog } from "../send/send-attendee-email-dialog";
 import { type SaveState, TemplateSaveBar } from "./save-bar";
 
 type GqlTemplateType = TemplateRecord["type"];
@@ -187,6 +192,7 @@ export const TemplateEditorForm = ({
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
 
   const lowerType = GQL_TO_TYPE[type];
   const referenced = template?.referencedByCount ?? 0;
@@ -196,6 +202,8 @@ export const TemplateEditorForm = ({
   // Preview-as-attendee renders a SAVED attendee-context template (briefing page
   // or attendee email) via the production render path.
   const canPreview = template !== null && supportsAttendeePreview(lowerType);
+  // Send is a manage-only action for a SAVED attendee_email template.
+  const canSend = template !== null && supportsAttendeeEmailSend(lowerType);
   const readOnly = !canManage;
 
   const variableCatalog = useMemo(
@@ -339,6 +347,17 @@ export const TemplateEditorForm = ({
               >
                 <EyeIcon className="size-4" data-icon="inline-start" />
                 {t("templates.actions.preview")}
+              </Button>
+            ) : null}
+            {canSend && canManage ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setSendOpen(true)}
+              >
+                <SendIcon className="size-4" data-icon="inline-start" />
+                {t("templates.send.title")}
               </Button>
             ) : null}
             <Button
@@ -486,6 +505,16 @@ export const TemplateEditorForm = ({
           templateId={template.id}
           eventId={eventId}
           isEmail={isEmailType}
+        />
+      ) : null}
+      {canSend && canManage && template ? (
+        <SendAttendeeEmailDialog
+          open={sendOpen}
+          onOpenChange={setSendOpen}
+          templateId={template.id}
+          templateName={template.name}
+          subject={template.subject ?? ""}
+          eventId={eventId}
         />
       ) : null}
     </div>
