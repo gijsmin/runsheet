@@ -120,3 +120,7 @@ workflows (fork PRs can run attacker-controlled code). While the repo stays priv
 safety by default: `infra-plan.yml` should default to **read-only or no-cloud** validation — `terraform validate`/format,
 or `plan` only with a read-scoped, short-lived OIDC identity — **never** an identity that can `apply`. The
 **`CLOUDFLARE_API_TOKEN`** is likewise withheld from untrusted-fork PR workflows.
+
+### Cloud Run API custom domain
+
+`infra/live/{dev,prd}/cloud-run-api-domain` is a foundation stack applied by `infra-apply` (dev on push, prd on dispatch). It maps `api.<domain>` to the `<env>-api` Cloud Run service and creates the required DNS-only CNAME in Cloudflare. Requires a one-time domain verification — see [cloud-run-domain-mapping.md](cloud-run-domain-mapping.md).
