@@ -63,6 +63,7 @@ enum TemplatePreviewStatus {
   ATTENDEE_NOT_FOUND
   MISSING_REQUIRED_BLOCK
   INVALID_CONTENT
+  MISSING_SUBJECT
   UNAVAILABLE
 }
 
@@ -71,6 +72,8 @@ type TemplatePreviewResult {
   status: TemplatePreviewStatus!
   "Resolved TemplateRenderModel JSON; present only when status is OK."
   model: JSON
+  "Resolved email subject; present only for email templates when status is OK."
+  subject: String
   "Member-friendly explanation when status is not OK."
   message: String
 }
@@ -81,7 +84,7 @@ extend type Event {
 
 extend type Query {
   template(id: ID!): Template
-  "Preview a briefing-page template rendered for a selected attendee (internal)."
+  "Preview a briefing-page or attendee-email template rendered for a selected attendee (internal)."
   templatePreview(templateId: ID!, attendeeId: ID!): TemplatePreviewResult!
 }
 

@@ -1895,7 +1895,7 @@ export type Query = {
   template?: Maybe<Template>;
   /** Briefing template assignments for an event + template type (event.templates.manage). */
   templateAssignments: Array<TemplateAssignment>;
-  /** Preview a briefing-page template rendered for a selected attendee (internal). */
+  /** Preview a briefing-page or attendee-email template rendered for a selected attendee (internal). */
   templatePreview: TemplatePreviewResult;
   workspace?: Maybe<Workspace>;
   workspaceActivity: ActivityConnection;
@@ -2294,12 +2294,15 @@ export type TemplatePreviewResult = {
   /** Resolved TemplateRenderModel JSON; present only when status is OK. */
   model?: Maybe<Scalars['JSON']['output']>;
   status: TemplatePreviewStatus;
+  /** Resolved email subject; present only for email templates when status is OK. */
+  subject?: Maybe<Scalars['String']['output']>;
 };
 
 export type TemplatePreviewStatus =
   | 'ATTENDEE_NOT_FOUND'
   | 'INVALID_CONTENT'
   | 'MISSING_REQUIRED_BLOCK'
+  | 'MISSING_SUBJECT'
   | 'OK'
   | 'TEMPLATE_NOT_FOUND'
   | 'UNAVAILABLE'
@@ -3839,6 +3842,7 @@ export type TemplatePreviewResultResolvers<ContextType = GraphQLContext, ParentT
   message?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   model?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TemplatePreviewStatus'], ParentType, ContextType>;
+  subject?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type TransferWorkspaceOwnershipPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TransferWorkspaceOwnershipPayload'] = ResolversParentTypes['TransferWorkspaceOwnershipPayload']> = {

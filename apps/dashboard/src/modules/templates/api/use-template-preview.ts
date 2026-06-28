@@ -12,7 +12,7 @@ export type TemplatePreviewStatus = PreviewPayload["status"];
 export type TemplatePreviewState =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "ok"; model: TemplateRenderModel }
+  | { kind: "ok"; model: TemplateRenderModel; subject: string | null }
   | { kind: "error"; status: TemplatePreviewStatus; message: string | null };
 
 /**
@@ -48,6 +48,7 @@ export const useTemplatePreview = () => {
           setState({
             kind: "ok",
             model: preview.model as TemplateRenderModel,
+            subject: preview.subject ?? null,
           });
           return;
         }

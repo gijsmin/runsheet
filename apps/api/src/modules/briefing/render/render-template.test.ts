@@ -62,6 +62,23 @@ const render = (document: unknown) =>
     context: { kind: "attendee", deps: deps() },
   });
 
+const emailButton = (href?: string) => ({
+  type: "email_button",
+  attrs: {
+    label: "Confirm attendance",
+    style: "primary",
+    ...(href ? { href } : {}),
+  },
+});
+
+const renderEmail = (document: unknown, subject?: string) =>
+  renderTemplate({
+    document,
+    type: "attendee_email",
+    subject,
+    context: { kind: "attendee", deps: deps() },
+  });
+
 describe("renderTemplate (briefing_page, attendee context)", () => {
   it("renders a valid briefing document to the template render model", async () => {
     const result = await render(
@@ -133,5 +150,59 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
       expect(serialized).toContain("SHOWN");
       expect(serialized).not.toContain("HIDDEN");
     }
+  });
+});
+
+describe("renderTemplate (attendee_email, attendee context)", () => {
+  it("renders a valid attendee email with a resolved subject", async () => {
+    const result = await renderEmail(
+      doc([para("Hello"), emailButton()]),
+      "Welcome {{ attendee.firstName }}",
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      expect(result.subject).toBe("Welcome Ada");
+      expect(JSON.stringify(result.model)).toContain("Confirm attendance");
+    }
+  });
+
+  it("resolves subject variables consistently with the body (unknown → empty)", async () => {
+    const result = await renderEmail(
+      doc([para("Hi"), emailButton()]),
+      "{{ attendee.fullName }} · {{ order.total }}",
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      expect(result.subject).toBe("Ada Lovelace · ");
+    }
+  });
+
+  it("neutralizes the email action button href (server-managed, not author-set)", async () => {
+    const result = await renderEmail(
+      doc([para("Hi"), emailButton("https://author.example.com/confirm")]),
+      "Subject",
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      const button = result.model.content.find(
+        (block) => block.type === "email_button",
+      );
+      expect(button?.type).toBe("email_button");
+      if (button?.type === "email_button") {
+        expect(button.href).toBeNull();
+      }
+    }
+  });
+
+  it("returns missing_subject when an email template has no usable subject", async () => {
+    const blank = await renderEmail(doc([para("Hi"), emailButton()]), "   ");
+    expect(blank.status).toBe("missing_subject");
+    const absent = await renderEmail(doc([para("Hi"), emailButton()]));
+    expect(absent.status).toBe("missing_subject");
+  });
+
+  it("returns missing_required_block when the email action button is absent", async () => {
+    const result = await renderEmail(doc([para("No button here")]), "Subject");
+    expect(result.status).toBe("missing_required_block");
   });
 });

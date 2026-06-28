@@ -5,7 +5,7 @@ import { loadBriefingData } from "./briefing-data";
 import { type RenderTemplateResult, renderTemplate } from "./render-template";
 import { resolveTemplateRenderStyle } from "./resolve-style";
 
-type BriefingPreviewRepos = Pick<
+type AttendeePreviewRepos = Pick<
   Repositories,
   | "guestlists"
   | "events"
@@ -17,31 +17,36 @@ type BriefingPreviewRepos = Pick<
   | "eventDates"
 >;
 
-export type RenderBriefingPreviewDeps = {
-  repos: BriefingPreviewRepos;
+export type RenderAttendeePreviewDeps = {
+  repos: AttendeePreviewRepos;
   storage: StorageProvider;
 };
 
-export type BriefingPreviewResult =
+export type AttendeePreviewResult =
   | RenderTemplateResult
   | { status: "unavailable" };
 
 /**
- * Internal preview render of a *specific* briefing template for a *specific*
- * attendee, through the shared `renderTemplate` foundation (definition-validated).
+ * Internal preview render of a *specific* attendee-context template
+ * (`briefing_page` or `attendee_email`) for a *specific* attendee, through the
+ * shared `renderTemplate` foundation (definition-validated). Email templates also
+ * resolve their subject and neutralize the action button (see `renderTemplate`).
  *
  * Unlike the public route (`renderResolvedBriefing`) it does NOT bump access
  * counters and does NOT resolve the template via assignment precedence — the
  * member explicitly chose the template and attendee. Fails closed to
  * `unavailable`; never throws to the resolver.
  */
-export const renderBriefingPreview = async (
-  deps: RenderBriefingPreviewDeps,
+export const renderAttendeePreview = async (
+  deps: RenderAttendeePreviewDeps,
   args: {
-    template: Pick<Template, "content" | "styleConfiguration">;
+    template: Pick<
+      Template,
+      "type" | "content" | "subject" | "styleConfiguration"
+    >;
     attendee: Attendee;
   },
-): Promise<BriefingPreviewResult> => {
+): Promise<AttendeePreviewResult> => {
   const { repos, storage } = deps;
   try {
     const guestlist = await repos.guestlists.findById(
@@ -58,7 +63,8 @@ export const renderBriefingPreview = async (
     });
     return await renderTemplate({
       document: args.template.content,
-      type: "briefing_page",
+      type: args.template.type,
+      subject: args.template.subject ?? undefined,
       context: {
         kind: "attendee",
         deps: {
@@ -71,7 +77,7 @@ export const renderBriefingPreview = async (
       },
     });
   } catch (err) {
-    logger.error({ msg: "briefing.preview_failed", err });
+    logger.error({ msg: "template.preview_failed", err });
     return { status: "unavailable" };
   }
 };

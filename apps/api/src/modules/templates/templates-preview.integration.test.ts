@@ -27,6 +27,7 @@ const TEMPLATE_PREVIEW = /* GraphQL */ `
       status
       message
       model
+      subject
     }
   }
 `;
@@ -87,6 +88,7 @@ describeWithTestApp("templatePreview (preview as attendee)", (getTestApp) => {
         status: string;
         message: string | null;
         model: unknown;
+        subject: string | null;
       };
     }>({
       app: testApp.app,
@@ -124,16 +126,75 @@ describeWithTestApp("templatePreview (preview as attendee)", (getTestApp) => {
     expect(body.data?.templatePreview.model).toBeNull();
   });
 
-  it("rejects previewing a non-briefing template", async () => {
+  it("renders an attendee email for a selected attendee (OK + resolved subject)", async () => {
     const f = await seedAttendeeFixture(testApp);
+    // No content → create seeds the attendee_email default doc (incl. the
+    // required email action button).
     const templateId = await createTemplate(f.owner.auth, f.eventId, {
       name: "Email",
       type: "ATTENDEE_EMAIL",
-      subject: "Hi",
+      subject: "Welcome {{ attendee.firstName }}",
     });
     const attendee = await seedAttendee(f);
 
     const body = await preview(f.owner.auth, templateId, attendee.id);
+    expectNoGraphQLErrors(body);
+    expect(body.data?.templatePreview.status).toBe("OK");
+    expect(body.data?.templatePreview.model).toBeTruthy();
+    expect(body.data?.templatePreview.subject).toBe("Welcome Ada");
+  });
+
+  it("returns MISSING_SUBJECT for an email template with no subject", async () => {
+    const f = await seedAttendeeFixture(testApp);
+    // Insert directly (the create mutation enforces a subject for email types).
+    const [email] = await testApp
+      .getDb()
+      .insert(templates)
+      .values({
+        workspaceId: f.workspaceId,
+        eventId: f.eventId,
+        type: "attendee_email",
+        name: "Subjectless email",
+        content: parseTemplateDocument({
+          type: "doc",
+          version: 1,
+          content: [
+            { type: "paragraph" },
+            {
+              type: "email_button",
+              attrs: { label: "Confirm attendance", style: "primary" },
+            },
+          ],
+        }),
+      })
+      .returning();
+    const attendee = await seedAttendee(f);
+
+    const body = await preview(f.owner.auth, email?.id ?? "", attendee.id);
+    expectNoGraphQLErrors(body);
+    expect(body.data?.templatePreview.status).toBe("MISSING_SUBJECT");
+  });
+
+  it("rejects previewing an order template (unsupported until order rendering ships)", async () => {
+    const f = await seedAttendeeFixture(testApp);
+    const [order] = await testApp
+      .getDb()
+      .insert(templates)
+      .values({
+        workspaceId: f.workspaceId,
+        eventId: f.eventId,
+        type: "order_page",
+        name: "Order worksheet",
+        content: parseTemplateDocument({
+          type: "doc",
+          version: 1,
+          content: [{ type: "paragraph" }],
+        }),
+      })
+      .returning();
+    const attendee = await seedAttendee(f);
+
+    const body = await preview(f.owner.auth, order?.id ?? "", attendee.id);
     expectNoGraphQLErrors(body);
     expect(body.data?.templatePreview.status).toBe("UNSUPPORTED_TYPE");
   });

@@ -65,12 +65,15 @@ export const templates = {
   },
   preview: {
     title: "Preview as attendee",
-    description: "See how this briefing renders for a real attendee.",
+    description: "See how this template renders for a real attendee.",
     attendeeLabel: "Attendee",
     attendeePlaceholder: "Select an attendee",
-    selectPrompt: "Select an attendee to preview their briefing.",
+    selectPrompt: "Select an attendee to see their preview.",
     noAttendees: "This event has no attendees to preview yet.",
-    errorFallback: "This briefing can't be previewed right now.",
+    errorFallback: "This template can't be previewed right now.",
+    subjectLabel: "Subject",
+    noSendNotice:
+      "Preview only — no email is sent. The action button is managed by Runsheet.",
   },
   list: {
     searchPlaceholder: "Search templates…",

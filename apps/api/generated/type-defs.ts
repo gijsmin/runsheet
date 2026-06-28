@@ -1274,7 +1274,7 @@ type Query {
   templateAssignments(eventId: ID!, templateType: TemplateType!): [TemplateAssignment!]!
 
   """
-  Preview a briefing-page template rendered for a selected attendee (internal).
+  Preview a briefing-page or attendee-email template rendered for a selected attendee (internal).
   """
   templatePreview(attendeeId: ID!, templateId: ID!): TemplatePreviewResult!
   workspace(id: ID, slug: String): Workspace
@@ -1454,12 +1454,18 @@ type TemplatePreviewResult {
   """Resolved TemplateRenderModel JSON; present only when status is OK."""
   model: JSON
   status: TemplatePreviewStatus!
+
+  """
+  Resolved email subject; present only for email templates when status is OK.
+  """
+  subject: String
 }
 
 enum TemplatePreviewStatus {
   ATTENDEE_NOT_FOUND
   INVALID_CONTENT
   MISSING_REQUIRED_BLOCK
+  MISSING_SUBJECT
   OK
   TEMPLATE_NOT_FOUND
   UNAVAILABLE

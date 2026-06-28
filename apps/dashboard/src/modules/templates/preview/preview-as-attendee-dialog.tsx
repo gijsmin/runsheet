@@ -28,18 +28,23 @@ type PreviewAsAttendeeDialogProps = {
   onOpenChange: (open: boolean) => void;
   templateId: string;
   eventId: string;
+  /** Email templates show the resolved subject + a "no email is sent" notice. */
+  isEmail: boolean;
 };
 
 /**
- * "Preview as attendee" for a saved briefing-page template. Selecting an attendee
- * renders the template through the production `templatePreview` path (the same
- * render model the external briefing page uses) and surfaces friendly errors.
+ * "Preview as attendee" for a saved briefing-page or attendee-email template.
+ * Selecting an attendee renders the template through the production
+ * `templatePreview` path (the same render model the external surfaces use) and
+ * surfaces friendly errors. For email templates it also shows the resolved subject
+ * and a non-sending notice; the action button previews as non-clickable.
  */
 export const PreviewAsAttendeeDialog = ({
   open,
   onOpenChange,
   templateId,
   eventId,
+  isEmail,
 }: PreviewAsAttendeeDialogProps) => {
   const t = useTranslation();
   const { state, run, reset } = useTemplatePreview();
@@ -104,6 +109,11 @@ export const PreviewAsAttendeeDialog = ({
               {t("templates.preview.noAttendees")}
             </p>
           ) : null}
+          {isEmail ? (
+            <p className="text-text-3 text-xs">
+              {t("templates.preview.noSendNotice")}
+            </p>
+          ) : null}
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border-1">
@@ -116,7 +126,23 @@ export const PreviewAsAttendeeDialog = ({
               <Spinner />
             </div>
           ) : state.kind === "ok" ? (
-            <PreviewModelRenderer model={state.model} />
+            isEmail ? (
+              <div className="flex min-h-0 flex-col">
+                {state.subject !== null ? (
+                  <div className="shrink-0 border-border-1 border-b bg-surface px-4 py-2.5">
+                    <div className="text-text-3 text-xs">
+                      {t("templates.preview.subjectLabel")}
+                    </div>
+                    <div className="font-medium text-foreground text-sm">
+                      {state.subject}
+                    </div>
+                  </div>
+                ) : null}
+                <PreviewModelRenderer model={state.model} />
+              </div>
+            ) : (
+              <PreviewModelRenderer model={state.model} />
+            )
           ) : (
             <div className="p-4">
               <AlertMessage tone="error" size="sm">

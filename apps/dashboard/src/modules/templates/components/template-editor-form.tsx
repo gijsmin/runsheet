@@ -45,6 +45,7 @@ import {
   type ConditionCatalogData,
 } from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
+import { supportsAttendeePreview } from "../lib/template-preview-support";
 import { TEMPLATES_INDEX_TO } from "../lib/template-routes";
 import {
   templateSupportsSubject,
@@ -192,8 +193,9 @@ export const TemplateEditorForm = ({
   // Type is chosen at creation (via the create menu) and is immutable thereafter.
   const typeLocked = true;
   const isEmailType = templateSupportsSubject(lowerType);
-  // Preview-as-attendee renders a SAVED briefing template via the production path.
-  const canPreview = template !== null && lowerType === "briefing_page";
+  // Preview-as-attendee renders a SAVED attendee-context template (briefing page
+  // or attendee email) via the production render path.
+  const canPreview = template !== null && supportsAttendeePreview(lowerType);
   const readOnly = !canManage;
 
   const variableCatalog = useMemo(
@@ -483,6 +485,7 @@ export const TemplateEditorForm = ({
           onOpenChange={setPreviewOpen}
           templateId={template.id}
           eventId={eventId}
+          isEmail={isEmailType}
         />
       ) : null}
     </div>
