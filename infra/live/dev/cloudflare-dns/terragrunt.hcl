@@ -34,7 +34,10 @@ dependency "dashboard" {
 inputs = {
   zone_id             = local.env.locals.cloudflare_zone_id
   domain              = local.domain
-  enable_www_redirect = true
+  # dev shares the runsheet.events zone (9a07) with prd. A Cloudflare zone has ONE
+  # http_request_dynamic_redirect entrypoint ruleset (prd's cloudflare-dns owns it); a second
+  # from dev would clobber it. So dev skips the redirect — www.dev.<domain> serves web-dev directly.
+  enable_www_redirect = false
 
   records = {
     # Marketing on the apex — the acquisition surface.
