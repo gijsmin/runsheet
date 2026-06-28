@@ -1,5 +1,7 @@
 # Event Templates — Design Proposal
 
+> **Superseded (2026-06-28).** This is a historical greenfield-era proposal (foundation-only: "stores Tiptap JSON, does not render/preview/resolve variables/conditions"). The shipped model is different and authoritative: the persisted source of truth is the strict, versioned **`TemplateDocument`** (Tiptap is the editor runtime/adapter only), and rendering, variable resolution, conditional evaluation, and preview are **built**. See [docs/domains/templates.md](../../../domains/templates.md), [docs/domains/template-rendering.md](../../../domains/template-rendering.md), and [docs/specs/0031](../../../specs/0031-event-templates-foundation.md). Read the prose below as a visual/UX reference only.
+
 Companion spec for **`Settings - Templates v1.html`** (interactive prototype). Use the state switcher in the topbar to walk every state described below. This module is **foundation-only**: it stores template data + Tiptap JSON. It does **not** render templates, resolve variables, preview, or implement conditional content.
 
 The visual language, tokens, components and master/detail behavior are inherited verbatim from `Settings - Guestlists v4.html`. Nothing here is a redesign — it's a native event-settings module.
