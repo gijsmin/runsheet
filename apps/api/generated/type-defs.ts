@@ -1046,6 +1046,11 @@ type Mutation {
   revokeEventMembership(eventMembershipId: ID!): ID!
   revokeSession(sessionId: ID!): RevokeSessionPayload!
   revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!
+
+  """
+  Render and queue an attendee email template for delivery to one attendee (internal).
+  """
+  sendAttendeeTemplateEmail(attendeeId: ID!, templateId: ID!): SendAttendeeTemplateEmailResult!
   setAttendeeCustomFieldValues(attendeeId: ID!, input: SetAttendeeCustomFieldValuesInput!): Attendee!
   setEventImage(eventId: ID!, fileId: ID): Event!
   setPrimaryPartnerContact(contactId: ID!): PartnerContact!
@@ -1359,6 +1364,31 @@ type Role {
 enum RoleScope {
   EVENT
   WORKSPACE
+}
+
+"""
+Result of queuing an attendee email template for delivery to one attendee (internal).
+"""
+type SendAttendeeTemplateEmailResult {
+  """Outbox id of the queued email; present only when status is QUEUED."""
+  emailId: ID
+
+  """Member-friendly explanation when status is not QUEUED."""
+  message: String
+  status: SendAttendeeTemplateEmailStatus!
+}
+
+enum SendAttendeeTemplateEmailStatus {
+  ATTENDEE_NOT_FOUND
+  INVALID_CONTENT
+  MISSING_ACTION_URL
+  MISSING_RECIPIENT
+  MISSING_REQUIRED_BLOCK
+  MISSING_SUBJECT
+  QUEUED
+  TEMPLATE_NOT_FOUND
+  UNAVAILABLE
+  UNSUPPORTED_TYPE
 }
 
 input SetAttendeeCustomFieldValuesInput {

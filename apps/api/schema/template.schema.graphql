@@ -88,9 +88,36 @@ extend type Query {
   templatePreview(templateId: ID!, attendeeId: ID!): TemplatePreviewResult!
 }
 
+enum SendAttendeeTemplateEmailStatus {
+  QUEUED
+  TEMPLATE_NOT_FOUND
+  UNSUPPORTED_TYPE
+  ATTENDEE_NOT_FOUND
+  MISSING_RECIPIENT
+  MISSING_REQUIRED_BLOCK
+  INVALID_CONTENT
+  MISSING_SUBJECT
+  MISSING_ACTION_URL
+  UNAVAILABLE
+}
+
+"Result of queuing an attendee email template for delivery to one attendee (internal)."
+type SendAttendeeTemplateEmailResult {
+  status: SendAttendeeTemplateEmailStatus!
+  "Outbox id of the queued email; present only when status is QUEUED."
+  emailId: ID
+  "Member-friendly explanation when status is not QUEUED."
+  message: String
+}
+
 extend type Mutation {
   createTemplate(eventId: ID!, input: CreateTemplateInput!): Template!
   updateTemplate(templateId: ID!, input: UpdateTemplateInput!): Template!
   archiveTemplate(templateId: ID!): Template!
   restoreTemplate(templateId: ID!): Template!
+  "Render and queue an attendee email template for delivery to one attendee (internal)."
+  sendAttendeeTemplateEmail(
+    templateId: ID!
+    attendeeId: ID!
+  ): SendAttendeeTemplateEmailResult!
 }

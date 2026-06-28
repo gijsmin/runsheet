@@ -11,6 +11,7 @@ import { templateFieldResolvers } from "./fields";
 import { archiveTemplateResolver } from "./mutations/archive-template";
 import { createTemplateResolver } from "./mutations/create-template";
 import { restoreTemplateResolver } from "./mutations/restore-template";
+import { sendAttendeeTemplateEmailResolver } from "./mutations/send-attendee-template-email";
 import { updateTemplateResolver } from "./mutations/update-template";
 import { templateResolver } from "./queries/template";
 import { templatePreviewResolver } from "./queries/template-preview";
@@ -22,6 +23,7 @@ type TemplateMutationKey =
   | "updateTemplate"
   | "archiveTemplate"
   | "restoreTemplate"
+  | "sendAttendeeTemplateEmail"
   | "setTemplateAssignment"
   | "clearTemplateAssignment";
 
@@ -38,6 +40,7 @@ export const templateMutationResolvers = {
   updateTemplate: updateTemplateResolver,
   archiveTemplate: archiveTemplateResolver,
   restoreTemplate: restoreTemplateResolver,
+  sendAttendeeTemplateEmail: sendAttendeeTemplateEmailResolver,
   setTemplateAssignment: setTemplateAssignmentResolver,
   clearTemplateAssignment: clearTemplateAssignmentResolver,
 } satisfies Pick<MutationResolvers, TemplateMutationKey>;

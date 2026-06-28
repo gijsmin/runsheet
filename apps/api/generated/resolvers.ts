@@ -1089,6 +1089,8 @@ export type Mutation = {
   revokeEventMembership: Scalars['ID']['output'];
   revokeSession: RevokeSessionPayload;
   revokeWorkspaceInvitation: WorkspaceInvitation;
+  /** Render and queue an attendee email template for delivery to one attendee (internal). */
+  sendAttendeeTemplateEmail: SendAttendeeTemplateEmailResult;
   setAttendeeCustomFieldValues: Attendee;
   setEventImage: Event;
   setPrimaryPartnerContact: PartnerContact;
@@ -1533,6 +1535,12 @@ export type MutationRevokeSessionArgs = {
 
 export type MutationRevokeWorkspaceInvitationArgs = {
   invitationId: Scalars['ID']['input'];
+};
+
+
+export type MutationSendAttendeeTemplateEmailArgs = {
+  attendeeId: Scalars['ID']['input'];
+  templateId: Scalars['ID']['input'];
 };
 
 
@@ -2207,6 +2215,28 @@ export type RoleAssignedMembersArgs = {
 export type RoleScope =
   | 'EVENT'
   | 'WORKSPACE';
+
+/** Result of queuing an attendee email template for delivery to one attendee (internal). */
+export type SendAttendeeTemplateEmailResult = {
+  __typename?: 'SendAttendeeTemplateEmailResult';
+  /** Outbox id of the queued email; present only when status is QUEUED. */
+  emailId?: Maybe<Scalars['ID']['output']>;
+  /** Member-friendly explanation when status is not QUEUED. */
+  message?: Maybe<Scalars['String']['output']>;
+  status: SendAttendeeTemplateEmailStatus;
+};
+
+export type SendAttendeeTemplateEmailStatus =
+  | 'ATTENDEE_NOT_FOUND'
+  | 'INVALID_CONTENT'
+  | 'MISSING_ACTION_URL'
+  | 'MISSING_RECIPIENT'
+  | 'MISSING_REQUIRED_BLOCK'
+  | 'MISSING_SUBJECT'
+  | 'QUEUED'
+  | 'TEMPLATE_NOT_FOUND'
+  | 'UNAVAILABLE'
+  | 'UNSUPPORTED_TYPE';
 
 export type SetAttendeeCustomFieldValuesInput = {
   values: Array<AttendeeCustomFieldValueInput>;
@@ -2887,6 +2917,8 @@ export type ResolversTypes = {
   RevokeSessionPayload: ResolverTypeWrapper<RevokeSessionPayload>;
   Role: ResolverTypeWrapper<RoleParent>;
   RoleScope: RoleScope;
+  SendAttendeeTemplateEmailResult: ResolverTypeWrapper<SendAttendeeTemplateEmailResult>;
+  SendAttendeeTemplateEmailStatus: SendAttendeeTemplateEmailStatus;
   SetAttendeeCustomFieldValuesInput: SetAttendeeCustomFieldValuesInput;
   SetTemplateAssignmentInput: SetTemplateAssignmentInput;
   SortDirection: SortDirection;
@@ -3054,6 +3086,7 @@ export type ResolversParentTypes = {
   RevokeAllOtherSessionsPayload: RevokeAllOtherSessionsPayload;
   RevokeSessionPayload: RevokeSessionPayload;
   Role: RoleParent;
+  SendAttendeeTemplateEmailResult: SendAttendeeTemplateEmailResult;
   SetAttendeeCustomFieldValuesInput: SetAttendeeCustomFieldValuesInput;
   SetTemplateAssignmentInput: SetTemplateAssignmentInput;
   String: Scalars['String']['output'];
@@ -3581,6 +3614,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   revokeEventMembership?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRevokeEventMembershipArgs, 'eventMembershipId'>>;
   revokeSession?: Resolver<ResolversTypes['RevokeSessionPayload'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'sessionId'>>;
   revokeWorkspaceInvitation?: Resolver<ResolversTypes['WorkspaceInvitation'], ParentType, ContextType, RequireFields<MutationRevokeWorkspaceInvitationArgs, 'invitationId'>>;
+  sendAttendeeTemplateEmail?: Resolver<ResolversTypes['SendAttendeeTemplateEmailResult'], ParentType, ContextType, RequireFields<MutationSendAttendeeTemplateEmailArgs, 'attendeeId' | 'templateId'>>;
   setAttendeeCustomFieldValues?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationSetAttendeeCustomFieldValuesArgs, 'attendeeId' | 'input'>>;
   setEventImage?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationSetEventImageArgs, 'eventId'>>;
   setPrimaryPartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationSetPrimaryPartnerContactArgs, 'contactId'>>;
@@ -3803,6 +3837,12 @@ export type RoleResolvers<ContextType = GraphQLContext, ParentType extends Resol
   permissions?: Resolver<Array<ResolversTypes['Permission']>, ParentType, ContextType>;
   scope?: Resolver<ResolversTypes['RoleScope'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+};
+
+export type SendAttendeeTemplateEmailResultResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['SendAttendeeTemplateEmailResult'] = ResolversParentTypes['SendAttendeeTemplateEmailResult']> = {
+  emailId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  message?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['SendAttendeeTemplateEmailStatus'], ParentType, ContextType>;
 };
 
 export type SubscriptionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
@@ -4073,6 +4113,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   RevokeAllOtherSessionsPayload?: RevokeAllOtherSessionsPayloadResolvers<ContextType>;
   RevokeSessionPayload?: RevokeSessionPayloadResolvers<ContextType>;
   Role?: RoleResolvers<ContextType>;
+  SendAttendeeTemplateEmailResult?: SendAttendeeTemplateEmailResultResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;
   SuccessResponse?: SuccessResponseResolvers<ContextType>;
   Template?: TemplateResolvers<ContextType>;
