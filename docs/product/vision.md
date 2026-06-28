@@ -134,7 +134,7 @@ An event contains:
 - Reports
 - Activity history
 
-Templates belong to an event and have a type. MVP types: `briefing_page`, `order_page`, `attendee_email`, `order_email`. Template content is stored as Tiptap JSON. Templates may include uploaded media; that media is referenced inside Tiptap JSON by `file_id`, never by permanent URLs.
+Templates belong to an event and have a type. MVP types: `briefing_page`, `order_page`, `attendee_email`, `order_email`. Template content is stored as a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime only). Templates may include uploaded media; that media is referenced inside the template content by `file_id`, never by permanent URLs.
 
 Event templates are used to style and personalize:
 

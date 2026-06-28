@@ -95,7 +95,7 @@ MVP references:
 - `workspaces.logo_file_id` → `files.id` (kind `workspace_logo`, file's `workspace_id` matches the workspace, file's `event_id` and `user_id` are null)
 - `users.avatar_file_id` → `files.id` (kind `user_avatar`, file's `user_id` matches the user)
 - `assigned_items.download_file_id` → `files.id` (kind `downloadable_item_file`, file's `workspace_id` and `event_id` match the assigned item's event)
-- Template media is referenced from inside Tiptap JSON through file id references. The referenced file must have kind `template_media` and belong to the same event as the template. See [Templates domain](templates.md).
+- Template media is referenced from inside template content (the typed `TemplateDocument`) through file id references. The referenced file must have kind `template_media` and belong to the same event as the template. See [Templates domain](templates.md).
 
 Records do not store file URLs, MIME types, or storage keys. They store only the file id and look up the rest through the file record.
 
@@ -103,7 +103,7 @@ Records do not store file URLs, MIME types, or storage keys. They store only the
 
 Template media is the set of uploaded files referenced from inside template content.
 
-Briefing page, order portal, and order email templates may include uploaded media. Tiptap JSON stores file id references rather than permanent URLs. Rendering resolves each file id to a derived URL appropriate for the surface (briefing page, portal, email).
+Briefing page, order portal, and order email templates may include uploaded media. Template content stores file id references rather than permanent URLs. Rendering resolves each file id to a derived URL appropriate for the surface (briefing page, portal, email).
 
 Template media files are event-scoped: they have `workspace_id` and `event_id` matching the template's event. A template cannot reference media files from another event or workspace.
 
@@ -189,7 +189,7 @@ MVP upload pipeline rules:
 
 ## Link
 
-A linking record (event, workspace, user, template) sets its foreign key to the file id once the upload completes and validation passes. Templates link media inside Tiptap JSON.
+A linking record (event, workspace, user, template) sets its foreign key to the file id once the upload completes and validation passes. Templates link media inside their template content (the typed `TemplateDocument`).
 
 ## Replace
 
@@ -197,7 +197,7 @@ A linking record replaces its file by uploading a new file and updating its fore
 
 ## Unlink
 
-A linking record clears its foreign key (or removes the Tiptap node referencing the media) to remove the linked file. The file itself may be retained, deleted, or hard-deleted depending on cleanup rules.
+A linking record clears its foreign key (or removes the media node from the template content) to remove the linked file. The file itself may be retained, deleted, or hard-deleted depending on cleanup rules.
 
 ## Delete
 
@@ -216,7 +216,7 @@ Hard deletion is administrative and reserved for cleanup of deleted, unreference
 - A file's `kind` must match its ownership scope and the kind expected by the linking slot.
 - A file is identified by id; clients receive URLs derived from the file record, not raw storage keys.
 - Linking records reference a file through a dedicated foreign key (`image_file_id`, `logo_file_id`, `avatar_file_id`). Records do not embed file URLs, MIME types, or storage keys.
-- Tiptap JSON template content stores file id references for media, never permanent URLs.
+- Template content (the typed `TemplateDocument`) stores file id references for media, never permanent URLs.
 - Template media files must belong to the same event as the template.
 - A linking record cannot reference a file from another workspace, another event (where event scope applies), or another user (where user scope applies).
 - Storage keys must not be exposed to unauthorized actors.
@@ -323,7 +323,7 @@ The following MVP records reference files:
 - `events.image_file_id` → `files.id`
 - `workspaces.logo_file_id` → `files.id`
 - `users.avatar_file_id` → `files.id`
-- Template content references template media files inside Tiptap JSON via file id references (see [Templates domain](templates.md)).
+- Template content references template media files via file id references (see [Templates domain](templates.md)).
 
 Each linking record stores only the foreign key. Display URL, MIME type, dimensions, and alt text are looked up from the file record.
 
@@ -354,7 +354,7 @@ When `assigned_items.download_file_id` is set, the referenced file must satisfy:
 - `files.event_id = assigned_items.event_id`
 - `files.user_id` is null
 
-When a Tiptap node inside a template references a media file, the referenced file must satisfy:
+When a media node inside a template's content references a media file, the referenced file must satisfy:
 
 - `files.kind = "template_media"`
 - `files.workspace_id = templates.workspace_id`
@@ -387,7 +387,7 @@ When a record links to a file:
 
 - The file's ownership scope must satisfy the slot's rules.
 - The file's `kind` must match the slot's expected kind.
-- The linking record updates its foreign key, or the template's Tiptap content adds a node referencing the file id.
+- The linking record updates its foreign key, or the template's content (the typed `TemplateDocument`) adds a node referencing the file id.
 - Activity should be recorded on the linking record.
 
 ## Replacing a Linked File
@@ -396,7 +396,7 @@ When replacing a linked file:
 
 - The actor must have permission to update the linking record.
 - A new file is uploaded as described above.
-- The linking record's foreign key (or the corresponding Tiptap node) is updated to the new file id.
+- The linking record's foreign key (or the corresponding media node in the template content) is updated to the new file id.
 - The previous file may be deleted as a follow-up step.
 
 ## Unlinking a File
@@ -404,7 +404,7 @@ When replacing a linked file:
 When unlinking a file:
 
 - The actor must have permission to update the linking record.
-- The linking record's foreign key is set to null, or the corresponding Tiptap node is removed from template content.
+- The linking record's foreign key is set to null, or the corresponding media node is removed from the template content.
 - The file itself may be retained, deleted, or hard-deleted depending on cleanup rules.
 
 ## Deleting a File
@@ -431,7 +431,7 @@ When the application returns a file to a client:
 ## Security Rules
 
 - Never expose raw storage keys to clients.
-- Never store raw permanent URLs on linking records or inside Tiptap JSON; store file ids and derive URLs at read time.
+- Never store raw permanent URLs on linking records or inside template content; store file ids and derive URLs at read time.
 - Never return a file URL without verifying the linking record's access rules.
 - Never let an event image reference a file whose kind is not `event_image`.
 - Never let a workspace logo reference a file whose kind is not `workspace_logo`.

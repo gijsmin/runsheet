@@ -79,7 +79,7 @@ Allow a workspace to configure an event before attendee operations start.
 9. User marks important custom fields as sticky for relevant views.
 10. User creates event items.
 11. User configures item scopes for the whole event or for specific event dates.
-12. User configures event templates for emails, order portals, and briefing pages. Templates may include uploaded template media; media files are event-scoped and referenced from Tiptap JSON by `file_id`.
+12. User configures event templates for emails, order portals, and briefing pages. Templates may include uploaded template media; media files are event-scoped and referenced from template content by `file_id`.
 13. User grants event memberships to workspace members, selecting an event role (system or custom) for each.
 14. User reviews event setup from the event overview.
 
@@ -497,7 +497,7 @@ Provide attendees with personalized event information.
 
 ## Steps
 
-1. Event team creates a briefing template as an event template of type `briefing_page`. Template content is Tiptap JSON.
+1. Event team creates a briefing template as an event template of type `briefing_page`. Template content is a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime only).
 2. Guestlist is configured with `briefing_template_id` pointing at that template.
 3. Attendee receives a briefing link containing the briefing code.
 4. Attendee opens the briefing link.
@@ -505,7 +505,7 @@ Provide attendees with personalized event information.
 6. System loads the attendee’s guestlist and the selected briefing template.
 7. System validates that the template belongs to the same event and has type `briefing_page`.
 8. Rendering decides whether the attendee is allowed to view the briefing page based on event, attendee, and product rules.
-9. System renders the Tiptap template with allowed context: event, event dates, guestlist, attendee, custom fields, assigned items, partner, and order where allowed.
+9. System renders the typed `TemplateDocument` with allowed context (resolving variables and evaluating visibility rules): event, event dates, guestlist, attendee, custom fields, assigned items, partner, and order where allowed.
 10. System updates `briefing_last_opened_at` and increments `briefing_open_count`.
 11. System records briefing opened activity where useful.
 

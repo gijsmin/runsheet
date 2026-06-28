@@ -1,0 +1,226 @@
+import { type CSSProperties, Fragment, type ReactNode } from "react";
+import type {
+  RenderedBlock,
+  RenderedStyle,
+  RenderedText,
+  TemplateRenderModel,
+} from "./preview-model";
+
+/**
+ * Minimal renderer for the resolved `TemplateRenderModel` (preview only). It
+ * consumes the SAME model the external briefing page renders, applying the
+ * template's style as inline `--tpl-*` variables. This is a compact preview
+ * surface, not the final external visual — see Phase 3A notes.
+ */
+
+const renderText = (node: RenderedText, key: number): ReactNode => {
+  let content: ReactNode = node.text;
+  for (const mark of node.marks ?? []) {
+    if (mark.type === "bold") content = <strong>{content}</strong>;
+    else if (mark.type === "italic") content = <em>{content}</em>;
+    else if (mark.type === "underline") content = <u>{content}</u>;
+    else if (mark.type === "link")
+      content = (
+        <a
+          href={mark.href}
+          rel="noreferrer"
+          target="_blank"
+          className="underline"
+          style={{ color: "var(--tpl-accent)" }}
+        >
+          {content}
+        </a>
+      );
+  }
+  return <Fragment key={key}>{content}</Fragment>;
+};
+
+const Inline = ({ nodes }: { nodes: RenderedText[] }) => (
+  <>{nodes.map((node, index) => renderText(node, index))}</>
+);
+
+const PreviewBlock = ({ block }: { block: RenderedBlock }): ReactNode => {
+  switch (block.type) {
+    case "heading":
+      return block.level === 2 ? (
+        <h2 className="font-semibold text-xl">
+          <Inline nodes={block.content} />
+        </h2>
+      ) : (
+        <h3 className="font-semibold text-base">
+          <Inline nodes={block.content} />
+        </h3>
+      );
+    case "paragraph":
+      return (
+        <p className="text-sm leading-6">
+          <Inline nodes={block.content} />
+        </p>
+      );
+    case "bulletList":
+      return (
+        <ul className="list-disc pl-6 text-sm">
+          {block.content.map((item, index) => (
+            <li key={index}>
+              <PreviewBlocks blocks={item.content} />
+            </li>
+          ))}
+        </ul>
+      );
+    case "orderedList":
+      return (
+        <ol className="list-decimal pl-6 text-sm">
+          {block.content.map((item, index) => (
+            <li key={index}>
+              <PreviewBlocks blocks={item.content} />
+            </li>
+          ))}
+        </ol>
+      );
+    case "listItem":
+      return <PreviewBlocks blocks={block.content} />;
+    case "callout":
+      return (
+        <div
+          className="rounded-md border p-3"
+          style={{ borderColor: "var(--tpl-border)" }}
+        >
+          <PreviewBlocks blocks={block.content} />
+        </div>
+      );
+    case "button":
+    case "email_button":
+      return (
+        <div>
+          <span
+            className="inline-flex rounded-md px-4 py-2 font-medium text-sm text-white"
+            style={{ backgroundColor: "var(--tpl-accent)" }}
+          >
+            {block.label}
+          </span>
+        </div>
+      );
+    case "divider":
+      return <hr style={{ borderColor: "var(--tpl-border)" }} />;
+    case "image":
+      return (
+        <img
+          src={block.url}
+          alt={block.alt ?? ""}
+          className="max-w-full rounded-md"
+        />
+      );
+    case "file_download":
+      return (
+        <a
+          href={block.url}
+          rel="noreferrer"
+          target="_blank"
+          className="underline"
+          style={{ color: "var(--tpl-accent)" }}
+        >
+          {block.label ?? block.url}
+        </a>
+      );
+    case "link_block":
+    case "map_link":
+      return (
+        <a
+          href={block.href}
+          rel="noreferrer"
+          target="_blank"
+          className="underline"
+          style={{ color: "var(--tpl-accent)" }}
+        >
+          {block.label ?? block.href}
+        </a>
+      );
+    case "attendee_details":
+      return (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          {block.rows.map((row, index) => (
+            <Fragment key={index}>
+              <dt className="font-medium" style={{ color: "var(--tpl-muted)" }}>
+                {row.label}
+              </dt>
+              <dd>{row.value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      );
+    case "assigned_items":
+      return (
+        <div className="flex flex-col gap-3 text-sm">
+          {block.groups.map((group, gi) => (
+            <div key={gi}>
+              <div
+                className="font-medium"
+                style={{ color: "var(--tpl-muted)" }}
+              >
+                {group.label}
+              </div>
+              <ul className="list-disc pl-6">
+                {group.items.map((item, ii) => (
+                  <li key={ii}>
+                    {item.quantity > 1 ? `${item.quantity}× ` : ""}
+                    {item.name}
+                    {item.status ? ` (${item.status})` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      );
+    default:
+      // dynamic_block placeholder (kinds whose data resolution isn't shipped).
+      return (
+        <div
+          className="rounded-md border border-dashed p-3 text-text-3 text-xs"
+          style={{ borderColor: "var(--tpl-border)" }}
+        >
+          {block.kind}
+        </div>
+      );
+  }
+};
+
+const PreviewBlocks = ({ blocks }: { blocks: RenderedBlock[] }) => (
+  <div className="flex flex-col gap-3">
+    {blocks.map((block, index) => (
+      <PreviewBlock key={index} block={block} />
+    ))}
+  </div>
+);
+
+const pageStyle = (s: RenderedStyle): CSSProperties =>
+  ({
+    backgroundColor: s.pageBackground,
+    "--tpl-accent": s.accentColor,
+    "--tpl-border": s.borderColor,
+    "--tpl-muted": s.mutedTextColor,
+  }) as CSSProperties;
+
+export const PreviewModelRenderer = ({
+  model,
+}: {
+  model: TemplateRenderModel;
+}) => {
+  const s = model.style;
+  return (
+    <div className="flex justify-center overflow-auto p-6" style={pageStyle(s)}>
+      <div
+        className="w-full border p-6"
+        style={{
+          maxWidth: s.contentWidth,
+          backgroundColor: s.contentBackground,
+          color: s.textColor,
+          borderColor: s.borderColor,
+          borderRadius: s.cardRadius,
+        }}
+      >
+        <PreviewBlocks blocks={model.content} />
+      </div>
+    </div>
+  );
+};

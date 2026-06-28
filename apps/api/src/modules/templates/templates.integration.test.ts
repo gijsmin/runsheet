@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { templates } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
+import { parseTemplateDocument } from "@runsheet/validation";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import { createGraphQLEvent } from "@test/helpers/events";
@@ -19,6 +21,7 @@ const CREATE_TEMPLATE = /* GraphQL */ `
       id
       name
       type
+      subject
       status
       referencedByCount
     }
@@ -31,6 +34,7 @@ const UPDATE_TEMPLATE = /* GraphQL */ `
       id
       name
       type
+      subject
       status
     }
   }
@@ -50,19 +54,7 @@ const RESTORE_TEMPLATE = /* GraphQL */ `
 
 const TEMPLATE = /* GraphQL */ `
   query Template($id: ID!) {
-    template(id: $id) { id name type status referencedByCount }
-  }
-`;
-
-const CREATE_GUESTLIST = /* GraphQL */ `
-  mutation CreateGuestlist($eventId: ID!, $input: CreateGuestlistInput!) {
-    createGuestlist(eventId: $eventId, input: $input) { id }
-  }
-`;
-
-const SET_ASSIGNMENT = /* GraphQL */ `
-  mutation SetTemplateAssignment($eventId: ID!, $input: SetTemplateAssignmentInput!) {
-    setTemplateAssignment(eventId: $eventId, input: $input) { id }
+    template(id: $id) { id name type subject status referencedByCount }
   }
 `;
 
@@ -70,6 +62,22 @@ const paragraph = (text: string) => ({
   type: "doc",
   version: 1,
   content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+
+const attendeeDetails = {
+  type: "attendee_details",
+  attrs: { showCustomFields: true },
+};
+
+// A briefing document that satisfies the enforced required block
+// (general information = the attendee_details block).
+const briefingDoc = (text: string) => ({
+  type: "doc",
+  version: 1,
+  content: [
+    attendeeDetails,
+    { type: "paragraph", content: [{ type: "text", text }] },
+  ],
 });
 
 describeWithTestApp("template resolvers", (getTestApp) => {
@@ -106,7 +114,7 @@ describeWithTestApp("template resolvers", (getTestApp) => {
     const created = await createTemplate(me.auth, eventId, {
       name: "Arrival briefing",
       type: "BRIEFING_PAGE",
-      content: paragraph("Welcome"),
+      content: briefingDoc("Welcome"),
     });
     expect(created).toMatchObject({
       type: "BRIEFING_PAGE",
@@ -128,7 +136,7 @@ describeWithTestApp("template resolvers", (getTestApp) => {
       query: UPDATE_TEMPLATE,
       variables: {
         templateId: created?.id,
-        input: { name: "Updated briefing", content: paragraph("Updated") },
+        input: { name: "Updated briefing", content: briefingDoc("Updated") },
       },
       headers: me.auth,
     });
@@ -205,35 +213,16 @@ describeWithTestApp("template resolvers", (getTestApp) => {
     expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
 
-  it("blocks a type change while referenced by an assignment", async () => {
+  it("rejects changing the template type (immutable after creation)", async () => {
     const me = await registerGraphQLUser(testApp.app);
     const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
     const eventId = await createEvent(testApp, me.auth, workspaceId);
     const template = await createTemplate(me.auth, eventId, {
-      name: "Referenced briefing",
+      name: "Immutable type",
       type: "BRIEFING_PAGE",
     });
-    const guestlist = await postGraphQL<{ createGuestlist: { id: string } }>({
-      app: testApp.app,
-      query: CREATE_GUESTLIST,
-      variables: { eventId, input: { name: "VIP" } },
-      headers: me.auth,
-    });
-    expectNoGraphQLErrors(guestlist);
-    await postGraphQL({
-      app: testApp.app,
-      query: SET_ASSIGNMENT,
-      variables: {
-        eventId,
-        input: {
-          templateType: "BRIEFING_PAGE",
-          guestlistId: guestlist.data?.createGuestlist.id,
-          templateId: template?.id,
-        },
-      },
-      headers: me.auth,
-    }).then(expectNoGraphQLErrors);
 
+    // Changing the type is rejected even when the template is unreferenced.
     const change = await postGraphQL({
       app: testApp.app,
       query: UPDATE_TEMPLATE,
@@ -241,6 +230,255 @@ describeWithTestApp("template resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(change, "INVALID_INPUT");
+
+    // Re-sending the SAME type alongside a real edit (as the dashboard does on
+    // every save) is a no-op and succeeds.
+    const same = await postGraphQL<{ updateTemplate: { name: string } }>({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: {
+        templateId: template?.id,
+        input: { type: "BRIEFING_PAGE", name: "Renamed briefing" },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(same);
+    expect(same.data?.updateTemplate.name).toBe("Renamed briefing");
+  });
+
+  it("stores subject for email types, trims it, and normalizes non-email to null", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    // Email type: subject is stored, trimmed, and returned.
+    const email = await postGraphQL<{
+      createTemplate: { id: string; subject: string | null };
+    }>({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: {
+          name: "Welcome email",
+          type: "ATTENDEE_EMAIL",
+          subject: "  Welcome to the event  ",
+        },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(email);
+    expect(email.data?.createTemplate.subject).toBe("Welcome to the event");
+
+    // Updating the subject on an email template persists.
+    const updated = await postGraphQL<{
+      updateTemplate: { subject: string | null };
+    }>({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: {
+        templateId: email.data?.createTemplate.id,
+        input: { subject: "Updated subject" },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(updated);
+    expect(updated.data?.updateTemplate.subject).toBe("Updated subject");
+
+    // Non-email type: a supplied subject is normalized to null.
+    const page = await postGraphQL<{
+      createTemplate: { subject: string | null };
+    }>({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: {
+          name: "Briefing with subject",
+          type: "BRIEFING_PAGE",
+          subject: "ignored",
+        },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(page);
+    expect(page.data?.createTemplate.subject).toBeNull();
+  });
+
+  it("seeds the type's default document when no content is provided", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    const cases: Array<{ type: string; subject?: string }> = [
+      { type: "BRIEFING_PAGE" },
+      { type: "ATTENDEE_EMAIL", subject: "Hello" },
+      { type: "ORDER_PAGE" },
+      { type: "ORDER_EMAIL", subject: "Order ready" },
+    ];
+    for (const [i, c] of cases.entries()) {
+      const created = await createTemplate(me.auth, eventId, {
+        name: `Default ${c.type} ${i}`,
+        type: c.type,
+        ...(c.subject ? { subject: c.subject } : {}),
+      });
+      expect(created?.id).toBeTruthy();
+    }
+  });
+
+  it("enforces required blocks on create with explicit content", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    // briefing_page requires the general-information (attendee_details) block.
+    const missing = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: {
+          name: "Missing required",
+          type: "BRIEFING_PAGE",
+          content: paragraph("No general info"),
+        },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(missing, "INVALID_INPUT");
+
+    // The same content plus the required block is accepted.
+    const ok = await createTemplate(me.auth, eventId, {
+      name: "Has required",
+      type: "BRIEFING_PAGE",
+      content: briefingDoc("Welcome"),
+    });
+    expect(ok?.id).toBeTruthy();
+  });
+
+  it("validates provided content on update but not omitted content (legacy-safe)", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    // Insert a briefing whose stored content predates the required-block rule,
+    // directly (bypassing the create resolver's definition validation).
+    const [legacy] = await testApp
+      .getDb()
+      .insert(templates)
+      .values({
+        workspaceId,
+        eventId,
+        type: "briefing_page",
+        name: "Legacy briefing",
+        content: parseTemplateDocument(paragraph("Legacy body")),
+      })
+      .returning();
+
+    // A metadata-only update (no content) succeeds despite the stored content
+    // missing the now-required block.
+    const renamed = await postGraphQL<{ updateTemplate: { name: string } }>({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: {
+        templateId: legacy?.id,
+        input: { name: "Legacy briefing (renamed)" },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(renamed);
+    expect(renamed.data?.updateTemplate.name).toBe("Legacy briefing (renamed)");
+
+    // But an update that PROVIDES content is validated and fails when the
+    // provided content omits the required block.
+    const contentEdit = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: {
+        templateId: legacy?.id,
+        input: { content: paragraph("Still no general info") },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(contentEdit, "INVALID_INPUT");
+
+    // Providing valid content succeeds.
+    const fixed = await postGraphQL<{ updateTemplate: { id: string } }>({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: {
+        templateId: legacy?.id,
+        input: { content: briefingDoc("Now valid") },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(fixed);
+  });
+
+  it("requires a non-empty subject for email types and rejects blanks", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    // Create email without a subject → rejected.
+    const noSubject = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: { name: "No subject email", type: "ATTENDEE_EMAIL" },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(noSubject, "INVALID_INPUT");
+
+    const orderNoSubject = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: { name: "No subject order email", type: "ORDER_EMAIL" },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(orderNoSubject, "INVALID_INPUT");
+
+    // Whitespace-only subject is treated as empty → rejected.
+    const whitespace = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: { name: "Whitespace", type: "ATTENDEE_EMAIL", subject: "   " },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(whitespace, "INVALID_INPUT");
+
+    // A valid subject succeeds.
+    const created = await createTemplate(me.auth, eventId, {
+      name: "Valid email",
+      type: "ATTENDEE_EMAIL",
+      subject: "Welcome",
+    });
+    expect(created?.id).toBeTruthy();
+
+    // Updating subject to blank or null is rejected.
+    const blank = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: { templateId: created?.id, input: { subject: "  " } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(blank, "INVALID_INPUT");
+
+    const nulled = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_TEMPLATE,
+      variables: { templateId: created?.id, input: { subject: null } },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(nulled, "INVALID_INPUT");
   });
 
   it("rejects a template_media reference to a non-existent file", async () => {
@@ -259,7 +497,10 @@ describeWithTestApp("template resolvers", (getTestApp) => {
           content: {
             type: "doc",
             version: 1,
-            content: [{ type: "image", attrs: { fileId: randomUUID() } }],
+            content: [
+              attendeeDetails,
+              { type: "image", attrs: { fileId: randomUUID() } },
+            ],
           },
         },
       },

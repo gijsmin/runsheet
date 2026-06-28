@@ -1,10 +1,11 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Repositories, Template } from "@runsheet/database";
 import {
+  createDefaultDocument,
   createTemplateInputSchema,
-  emptyTemplateDocument,
   extractTemplateMediaFileIds,
-  validateTemplateContent,
+  getTemplateDefinition,
+  validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
@@ -34,11 +35,30 @@ export const createTemplateResolver: NonNullable<
   assertEventEditable(event);
 
   const parsed = parseInput(createTemplateInputSchema, input);
-  const content = parsed.content ?? emptyTemplateDocument();
-  const contentResult = validateTemplateContent(content, parsed.type);
+  const definition = getTemplateDefinition(parsed.type);
+
+  // Email types require a non-empty subject; non-email types store null.
+  // (templateSubjectSchema trims, so "" / whitespace arrive as "".)
+  let subject: string | null = null;
+  if (definition.supportsSubject) {
+    if (!parsed.subject) {
+      throw new ApiError(
+        "INVALID_INPUT",
+        "An email template requires a subject",
+        { path: ["subject"] },
+      );
+    }
+    subject = parsed.subject;
+  }
+
+  // Seed the type's default document when no content is supplied, then validate
+  // the content that will actually be stored against the template definition
+  // (structure + per-type allow-lists + required blocks).
+  const content = parsed.content ?? createDefaultDocument(parsed.type);
+  const contentResult = validateAgainstTemplateDefinition(content, parsed.type);
   if (!contentResult.success) {
     throw new ApiError("INVALID_INPUT", contentResult.error.message, {
-      path: ["content", ...contentResult.error.path.map(String)],
+      path: contentResult.error.path.map(String),
     });
   }
   await validateTemplateMediaReferences(ctx, {
@@ -59,6 +79,7 @@ export const createTemplateResolver: NonNullable<
       type: parsed.type,
       name: parsed.name,
       description: parsed.description ?? null,
+      subject,
       content: contentResult.document,
       styleConfiguration: parsed.styleConfiguration ?? null,
       createdBy: access.membership.userId,

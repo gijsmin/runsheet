@@ -543,6 +543,8 @@ export type CreateTemplateInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
   styleConfiguration?: InputMaybe<Scalars['JSON']['input']>;
+  /** Email subject (email types only); ignored/normalized to null for page/portal types. */
+  subject?: InputMaybe<Scalars['String']['input']>;
   type: TemplateType;
 };
 
@@ -1087,6 +1089,8 @@ export type Mutation = {
   revokeEventMembership: Scalars['ID']['output'];
   revokeSession: RevokeSessionPayload;
   revokeWorkspaceInvitation: WorkspaceInvitation;
+  /** Render and queue an attendee email template for delivery to one attendee (internal). */
+  sendAttendeeTemplateEmail: SendAttendeeTemplateEmailResult;
   setAttendeeCustomFieldValues: Attendee;
   setEventImage: Event;
   setPrimaryPartnerContact: PartnerContact;
@@ -1534,6 +1538,12 @@ export type MutationRevokeWorkspaceInvitationArgs = {
 };
 
 
+export type MutationSendAttendeeTemplateEmailArgs = {
+  attendeeId: Scalars['ID']['input'];
+  templateId: Scalars['ID']['input'];
+};
+
+
 export type MutationSetAttendeeCustomFieldValuesArgs = {
   attendeeId: Scalars['ID']['input'];
   input: SetAttendeeCustomFieldValuesInput;
@@ -1893,6 +1903,8 @@ export type Query = {
   template?: Maybe<Template>;
   /** Briefing template assignments for an event + template type (event.templates.manage). */
   templateAssignments: Array<TemplateAssignment>;
+  /** Preview a briefing-page or attendee-email template rendered for a selected attendee (internal). */
+  templatePreview: TemplatePreviewResult;
   workspace?: Maybe<Workspace>;
   workspaceActivity: ActivityConnection;
   workspaceBilling: WorkspaceBilling;
@@ -2048,6 +2060,12 @@ export type QueryTemplateAssignmentsArgs = {
 };
 
 
+export type QueryTemplatePreviewArgs = {
+  attendeeId: Scalars['ID']['input'];
+  templateId: Scalars['ID']['input'];
+};
+
+
 export type QueryWorkspaceArgs = {
   id?: InputMaybe<Scalars['ID']['input']>;
   slug?: InputMaybe<Scalars['String']['input']>;
@@ -2198,6 +2216,28 @@ export type RoleScope =
   | 'EVENT'
   | 'WORKSPACE';
 
+/** Result of queuing an attendee email template for delivery to one attendee (internal). */
+export type SendAttendeeTemplateEmailResult = {
+  __typename?: 'SendAttendeeTemplateEmailResult';
+  /** Outbox id of the queued email; present only when status is QUEUED. */
+  emailId?: Maybe<Scalars['ID']['output']>;
+  /** Member-friendly explanation when status is not QUEUED. */
+  message?: Maybe<Scalars['String']['output']>;
+  status: SendAttendeeTemplateEmailStatus;
+};
+
+export type SendAttendeeTemplateEmailStatus =
+  | 'ATTENDEE_NOT_FOUND'
+  | 'INVALID_CONTENT'
+  | 'MISSING_ACTION_URL'
+  | 'MISSING_RECIPIENT'
+  | 'MISSING_REQUIRED_BLOCK'
+  | 'MISSING_SUBJECT'
+  | 'QUEUED'
+  | 'TEMPLATE_NOT_FOUND'
+  | 'UNAVAILABLE'
+  | 'UNSUPPORTED_TYPE';
+
 export type SetAttendeeCustomFieldValuesInput = {
   values: Array<AttendeeCustomFieldValueInput>;
 };
@@ -2257,6 +2297,8 @@ export type Template = {
   status: TemplateStatus;
   /** Simple global style configuration; null until the author sets one. */
   styleConfiguration?: Maybe<Scalars['JSON']['output']>;
+  /** Email subject — present only for email template types; null otherwise. */
+  subject?: Maybe<Scalars['String']['output']>;
   type: TemplateType;
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -2273,6 +2315,28 @@ export type TemplateAssignment = {
   templateType: TemplateType;
   updatedAt: Scalars['DateTime']['output'];
 };
+
+/** Result of previewing a template rendered for a selected attendee (internal). */
+export type TemplatePreviewResult = {
+  __typename?: 'TemplatePreviewResult';
+  /** Member-friendly explanation when status is not OK. */
+  message?: Maybe<Scalars['String']['output']>;
+  /** Resolved TemplateRenderModel JSON; present only when status is OK. */
+  model?: Maybe<Scalars['JSON']['output']>;
+  status: TemplatePreviewStatus;
+  /** Resolved email subject; present only for email templates when status is OK. */
+  subject?: Maybe<Scalars['String']['output']>;
+};
+
+export type TemplatePreviewStatus =
+  | 'ATTENDEE_NOT_FOUND'
+  | 'INVALID_CONTENT'
+  | 'MISSING_REQUIRED_BLOCK'
+  | 'MISSING_SUBJECT'
+  | 'OK'
+  | 'TEMPLATE_NOT_FOUND'
+  | 'UNAVAILABLE'
+  | 'UNSUPPORTED_TYPE';
 
 export type TemplateStatus =
   | 'ACTIVE'
@@ -2401,6 +2465,9 @@ export type UpdateTemplateInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   styleConfiguration?: InputMaybe<Scalars['JSON']['input']>;
+  /** Email subject (email types only); ignored/normalized to null for page/portal types. */
+  subject?: InputMaybe<Scalars['String']['input']>;
+  /** Type is immutable after creation; an attempt to change it is rejected. */
   type?: InputMaybe<TemplateType>;
 };
 
@@ -2850,6 +2917,8 @@ export type ResolversTypes = {
   RevokeSessionPayload: ResolverTypeWrapper<RevokeSessionPayload>;
   Role: ResolverTypeWrapper<RoleParent>;
   RoleScope: RoleScope;
+  SendAttendeeTemplateEmailResult: ResolverTypeWrapper<SendAttendeeTemplateEmailResult>;
+  SendAttendeeTemplateEmailStatus: SendAttendeeTemplateEmailStatus;
   SetAttendeeCustomFieldValuesInput: SetAttendeeCustomFieldValuesInput;
   SetTemplateAssignmentInput: SetTemplateAssignmentInput;
   SortDirection: SortDirection;
@@ -2859,6 +2928,8 @@ export type ResolversTypes = {
   SuccessResponse: ResolverTypeWrapper<SuccessResponse>;
   Template: ResolverTypeWrapper<TemplateParent>;
   TemplateAssignment: ResolverTypeWrapper<TemplateAssignmentParent>;
+  TemplatePreviewResult: ResolverTypeWrapper<TemplatePreviewResult>;
+  TemplatePreviewStatus: TemplatePreviewStatus;
   TemplateStatus: TemplateStatus;
   TemplateType: TemplateType;
   TemplatesFilter: TemplatesFilter;
@@ -3015,6 +3086,7 @@ export type ResolversParentTypes = {
   RevokeAllOtherSessionsPayload: RevokeAllOtherSessionsPayload;
   RevokeSessionPayload: RevokeSessionPayload;
   Role: RoleParent;
+  SendAttendeeTemplateEmailResult: SendAttendeeTemplateEmailResult;
   SetAttendeeCustomFieldValuesInput: SetAttendeeCustomFieldValuesInput;
   SetTemplateAssignmentInput: SetTemplateAssignmentInput;
   String: Scalars['String']['output'];
@@ -3022,6 +3094,7 @@ export type ResolversParentTypes = {
   SuccessResponse: SuccessResponse;
   Template: TemplateParent;
   TemplateAssignment: TemplateAssignmentParent;
+  TemplatePreviewResult: TemplatePreviewResult;
   TemplatesFilter: TemplatesFilter;
   TransferWorkspaceOwnershipPayload: Omit<TransferWorkspaceOwnershipPayload, 'newOwner' | 'previousOwner' | 'workspace'> & { newOwner: ResolversParentTypes['WorkspaceMember'], previousOwner: ResolversParentTypes['WorkspaceMember'], workspace: ResolversParentTypes['Workspace'] };
   UpdateAttendeeInput: UpdateAttendeeInput;
@@ -3541,6 +3614,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   revokeEventMembership?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRevokeEventMembershipArgs, 'eventMembershipId'>>;
   revokeSession?: Resolver<ResolversTypes['RevokeSessionPayload'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'sessionId'>>;
   revokeWorkspaceInvitation?: Resolver<ResolversTypes['WorkspaceInvitation'], ParentType, ContextType, RequireFields<MutationRevokeWorkspaceInvitationArgs, 'invitationId'>>;
+  sendAttendeeTemplateEmail?: Resolver<ResolversTypes['SendAttendeeTemplateEmailResult'], ParentType, ContextType, RequireFields<MutationSendAttendeeTemplateEmailArgs, 'attendeeId' | 'templateId'>>;
   setAttendeeCustomFieldValues?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationSetAttendeeCustomFieldValuesArgs, 'attendeeId' | 'input'>>;
   setEventImage?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationSetEventImageArgs, 'eventId'>>;
   setPrimaryPartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationSetPrimaryPartnerContactArgs, 'contactId'>>;
@@ -3713,6 +3787,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   roles?: Resolver<Array<ResolversTypes['Role']>, ParentType, ContextType, RequireFields<QueryRolesArgs, 'includeDeleted' | 'workspaceId'>>;
   template?: Resolver<Maybe<ResolversTypes['Template']>, ParentType, ContextType, RequireFields<QueryTemplateArgs, 'id'>>;
   templateAssignments?: Resolver<Array<ResolversTypes['TemplateAssignment']>, ParentType, ContextType, RequireFields<QueryTemplateAssignmentsArgs, 'eventId' | 'templateType'>>;
+  templatePreview?: Resolver<ResolversTypes['TemplatePreviewResult'], ParentType, ContextType, RequireFields<QueryTemplatePreviewArgs, 'attendeeId' | 'templateId'>>;
   workspace?: Resolver<Maybe<ResolversTypes['Workspace']>, ParentType, ContextType, Partial<QueryWorkspaceArgs>>;
   workspaceActivity?: Resolver<ResolversTypes['ActivityConnection'], ParentType, ContextType, RequireFields<QueryWorkspaceActivityArgs, 'workspaceId'>>;
   workspaceBilling?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<QueryWorkspaceBillingArgs, 'workspaceId'>>;
@@ -3764,6 +3839,12 @@ export type RoleResolvers<ContextType = GraphQLContext, ParentType extends Resol
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
 
+export type SendAttendeeTemplateEmailResultResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['SendAttendeeTemplateEmailResult'] = ResolversParentTypes['SendAttendeeTemplateEmailResult']> = {
+  emailId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  message?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['SendAttendeeTemplateEmailStatus'], ParentType, ContextType>;
+};
+
 export type SubscriptionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
   _empty?: SubscriptionResolver<Maybe<ResolversTypes['String']>, "_empty", ParentType, ContextType>;
 };
@@ -3782,6 +3863,7 @@ export type TemplateResolvers<ContextType = GraphQLContext, ParentType extends R
   referencedByCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TemplateStatus'], ParentType, ContextType>;
   styleConfiguration?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+  subject?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   type?: Resolver<ResolversTypes['TemplateType'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
@@ -3794,6 +3876,13 @@ export type TemplateAssignmentResolvers<ContextType = GraphQLContext, ParentType
   template?: Resolver<Maybe<ResolversTypes['Template']>, ParentType, ContextType>;
   templateType?: Resolver<ResolversTypes['TemplateType'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+};
+
+export type TemplatePreviewResultResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TemplatePreviewResult'] = ResolversParentTypes['TemplatePreviewResult']> = {
+  message?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  model?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TemplatePreviewStatus'], ParentType, ContextType>;
+  subject?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type TransferWorkspaceOwnershipPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TransferWorkspaceOwnershipPayload'] = ResolversParentTypes['TransferWorkspaceOwnershipPayload']> = {
@@ -4024,10 +4113,12 @@ export type Resolvers<ContextType = GraphQLContext> = {
   RevokeAllOtherSessionsPayload?: RevokeAllOtherSessionsPayloadResolvers<ContextType>;
   RevokeSessionPayload?: RevokeSessionPayloadResolvers<ContextType>;
   Role?: RoleResolvers<ContextType>;
+  SendAttendeeTemplateEmailResult?: SendAttendeeTemplateEmailResultResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;
   SuccessResponse?: SuccessResponseResolvers<ContextType>;
   Template?: TemplateResolvers<ContextType>;
   TemplateAssignment?: TemplateAssignmentResolvers<ContextType>;
+  TemplatePreviewResult?: TemplatePreviewResultResolvers<ContextType>;
   TransferWorkspaceOwnershipPayload?: TransferWorkspaceOwnershipPayloadResolvers<ContextType>;
   UploadHeader?: UploadHeaderResolvers<ContextType>;
   User?: UserResolvers<ContextType>;

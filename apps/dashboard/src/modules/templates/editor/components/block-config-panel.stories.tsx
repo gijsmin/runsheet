@@ -96,7 +96,7 @@ export const OrderButton: Story = {
     templateType: "order_email",
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("The order page")).toBeInTheDocument();
+    await expect(canvas.getByText("The partner worksheet")).toBeInTheDocument();
   },
 };
 

@@ -1,4 +1,15 @@
 export {
+  BLOCK_CAPABILITY_OVERRIDES,
+  type BlockCapabilities,
+  CATEGORY_DEFAULT_CAPABILITIES,
+  resolveBaseBlockCapabilities,
+} from "./templates/block-capabilities";
+export {
+  BLOCK_CATEGORY_BY_KIND,
+  type BlockCategory,
+  getBlockCategory,
+} from "./templates/block-categories";
+export {
   assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
   attendeeTableConfigSchema,
@@ -52,6 +63,10 @@ export {
   type TemplateContentValidationResult,
   validateTemplateContent,
 } from "./templates/content-validation";
+export {
+  createDefaultDocument,
+  DEFAULT_BLOCK_KINDS_BY_TYPE,
+} from "./templates/default-blocks";
 export {
   type BlockNode,
   type BulletListNode,
@@ -107,7 +122,14 @@ export {
 export {
   templateDescriptionSchema,
   templateNameSchema,
+  templateSubjectSchema,
 } from "./templates/primitives";
+export {
+  listEnforcedRequiredKinds,
+  listRequiredBlocks,
+  REQUIRED_BLOCKS_BY_TYPE,
+  type RequiredBlock,
+} from "./templates/required-blocks";
 export { isSafeHref } from "./templates/safe-url";
 export {
   type CreateTemplateInput,
@@ -128,6 +150,22 @@ export {
   type TemplateStyleConfiguration,
   templateStyleConfigurationSchema,
 } from "./templates/style";
+export {
+  getTemplateDefinition,
+  listTemplateDefinitions,
+  resolveBlockCapabilities,
+  TEMPLATE_DEFINITIONS,
+  type TemplateContext,
+  type TemplateDefinition,
+  type TemplateSurface,
+} from "./templates/template-definitions";
+export {
+  collectBlockKinds,
+  type TemplateDefinitionError,
+  type TemplateDefinitionErrorCode,
+  type TemplateDefinitionValidationResult,
+  validateAgainstTemplateDefinition,
+} from "./templates/validate-template-definition";
 export {
   isVariableAllowedForType,
   listVariablesForType,

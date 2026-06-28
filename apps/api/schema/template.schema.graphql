@@ -16,6 +16,8 @@ type Template {
   type: TemplateType!
   name: String!
   description: String
+  "Email subject — present only for email template types; null otherwise."
+  subject: String
   "Structured TemplateDocument JSON (never raw Tiptap JSON)."
   content: JSON!
   "Simple global style configuration; null until the author sets one."
@@ -37,16 +39,43 @@ input CreateTemplateInput {
   name: String!
   type: TemplateType!
   description: String
+  "Email subject (email types only); ignored/normalized to null for page/portal types."
+  subject: String
   content: JSON
   styleConfiguration: JSON
 }
 
 input UpdateTemplateInput {
   name: String
+  "Type is immutable after creation; an attempt to change it is rejected."
   type: TemplateType
   description: String
+  "Email subject (email types only); ignored/normalized to null for page/portal types."
+  subject: String
   content: JSON
   styleConfiguration: JSON
+}
+
+enum TemplatePreviewStatus {
+  OK
+  TEMPLATE_NOT_FOUND
+  UNSUPPORTED_TYPE
+  ATTENDEE_NOT_FOUND
+  MISSING_REQUIRED_BLOCK
+  INVALID_CONTENT
+  MISSING_SUBJECT
+  UNAVAILABLE
+}
+
+"Result of previewing a template rendered for a selected attendee (internal)."
+type TemplatePreviewResult {
+  status: TemplatePreviewStatus!
+  "Resolved TemplateRenderModel JSON; present only when status is OK."
+  model: JSON
+  "Resolved email subject; present only for email templates when status is OK."
+  subject: String
+  "Member-friendly explanation when status is not OK."
+  message: String
 }
 
 extend type Event {
@@ -55,6 +84,30 @@ extend type Event {
 
 extend type Query {
   template(id: ID!): Template
+  "Preview a briefing-page or attendee-email template rendered for a selected attendee (internal)."
+  templatePreview(templateId: ID!, attendeeId: ID!): TemplatePreviewResult!
+}
+
+enum SendAttendeeTemplateEmailStatus {
+  QUEUED
+  TEMPLATE_NOT_FOUND
+  UNSUPPORTED_TYPE
+  ATTENDEE_NOT_FOUND
+  MISSING_RECIPIENT
+  MISSING_REQUIRED_BLOCK
+  INVALID_CONTENT
+  MISSING_SUBJECT
+  MISSING_ACTION_URL
+  UNAVAILABLE
+}
+
+"Result of queuing an attendee email template for delivery to one attendee (internal)."
+type SendAttendeeTemplateEmailResult {
+  status: SendAttendeeTemplateEmailStatus!
+  "Outbox id of the queued email; present only when status is QUEUED."
+  emailId: ID
+  "Member-friendly explanation when status is not QUEUED."
+  message: String
 }
 
 extend type Mutation {
@@ -62,4 +115,9 @@ extend type Mutation {
   updateTemplate(templateId: ID!, input: UpdateTemplateInput!): Template!
   archiveTemplate(templateId: ID!): Template!
   restoreTemplate(templateId: ID!): Template!
+  "Render and queue an attendee email template for delivery to one attendee (internal)."
+  sendAttendeeTemplateEmail(
+    templateId: ID!
+    attendeeId: ID!
+  ): SendAttendeeTemplateEmailResult!
 }

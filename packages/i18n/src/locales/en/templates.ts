@@ -23,9 +23,9 @@ export const templates = {
   },
   types: {
     briefing_page: "Briefing page",
-    order_page: "Order page",
+    order_page: "Partner worksheet",
     attendee_email: "Attendee email",
-    order_email: "Order email",
+    order_email: "Partner worksheet email",
   },
   create: {
     heading: "Create a template",
@@ -33,9 +33,10 @@ export const templates = {
     close: "Close",
     descriptions: {
       attendee_email: "Send structured emails to attendees.",
-      order_email: "Send structured emails for orders.",
+      order_email: "Send partner worksheet workflow emails.",
       briefing_page: "Create a page for guestlist briefings.",
-      order_page: "Create a page for order details.",
+      order_page:
+        "Build the worksheet partners use to manage attendees, items, dates, and requests.",
     },
   },
   usedBy: {
@@ -59,8 +60,35 @@ export const templates = {
     save: "Save changes",
     cancel: "Cancel",
     properties: "Properties",
+    preview: "Preview",
     insert: "Insert",
     variable: "Variable",
+  },
+  preview: {
+    title: "Preview as attendee",
+    description: "See how this template renders for a real attendee.",
+    attendeeLabel: "Attendee",
+    attendeePlaceholder: "Select an attendee",
+    selectPrompt: "Select an attendee to see their preview.",
+    noAttendees: "This event has no attendees to preview yet.",
+    errorFallback: "This template can't be previewed right now.",
+    subjectLabel: "Subject",
+    noSendNotice:
+      "Preview only — no email is sent. The action button is managed by Runsheet.",
+  },
+  send: {
+    title: "Send email",
+    description: "Queue this email to send to one attendee now.",
+    templateLabel: "Template",
+    attendeeLabel: "Attendee",
+    attendeePlaceholder: "Select an attendee",
+    recipientLabel: "Recipient",
+    noAttendees: "This event has no attendees to send to yet.",
+    noEmailWarning:
+      "This attendee has no email address, so this email can't be sent.",
+    confirm: "Send email",
+    successToast: "Email queued for delivery.",
+    errorFallback: "This email couldn't be sent. Please try again.",
   },
   list: {
     searchPlaceholder: "Search templates…",
@@ -104,8 +132,12 @@ export const templates = {
     namePlaceholder: "Template name",
     descriptionLabel: "Description",
     descriptionPlaceholder: "Optional description",
+    subjectLabel: "Subject",
+    subjectPlaceholder: "Email subject",
+    subjectRequired: "An email template needs a subject.",
     typeLabel: "Type",
-    typeLockedHint: "Type can't change while referenced by a guestlist.",
+    typeLockedHint:
+      "Type is set when a template is created and can't be changed.",
     statusLabel: "Status",
     statusActive: "Active",
     statusArchived: "Archived",
@@ -198,6 +230,7 @@ export const templates = {
       badgeNow: "Now",
       badgeRender: "Requires rendering",
       badgeFuture: "Future",
+      alreadyAdded: "Added",
     },
     variablePicker: {
       title: "Insert variable",
@@ -218,12 +251,17 @@ export const templates = {
       dragHandle: "Drag to reorder block",
       moreActions: "More actions",
       delete: "Delete",
+      deleteProtected: "Required block — can't be removed",
       duplicate: "Duplicate",
       resolvesAtRenderTime: "Resolves at render time",
-      placeholderOnly: "Placeholder only — renders when rendered",
+      placeholderOnly: "Filled in automatically when the page is rendered",
       wrapInCondition: "Wrap in visibility rule",
       removeCondition: "Remove visibility rule",
       alwaysShown: "Always shown",
+      shownTo: "Shown to",
+      shownToEveryone: "Everyone",
+      shownToCustom: "Custom visibility",
+      editDetailedVisibility: "Edit detailed visibility…",
     },
     media: {
       insertImage: "Insert image",
@@ -260,7 +298,10 @@ export const templates = {
       destinationHelp:
         "Set by the template type. Use a link block for other URLs.",
       buttonDestinationBriefing: "The attendee briefing page",
-      buttonDestinationOrder: "The order page",
+      buttonDestinationOrder: "The partner worksheet",
+      buttonDestinationEmailAction: "The attendee's personal link",
+      buttonDestinationEmailHelp:
+        "Runsheet creates the personal link when the email is sent.",
       tone: "Tone",
       dataSource: "Data source",
       dataSourceHelp:

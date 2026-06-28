@@ -36,8 +36,21 @@ export const useEditorContextValue = ({
   onConfigureBlock,
 }: UseEditorContextValueArgs): TemplatesEditorContextValue => {
   const t = useTranslation();
+  // The event's guestlists (the guestlist condition field's value options) power
+  // the conditional block's "Shown to" quick picker + audience labels.
+  const audienceGuestlists = useMemo(() => {
+    const sourceGroup = conditionCatalog.find(
+      (entry) => entry.source === "guestlist",
+    );
+    const idField = sourceGroup?.fields.find((field) => field.field === "id");
+    return (idField?.valueOptions ?? []).map((option) => ({
+      id: option.value,
+      name: option.label,
+    }));
+  }, [conditionCatalog]);
   return useMemo(
     () => ({
+      audienceGuestlists,
       resolveVariableLabel: (scope: string, key: string) =>
         resolveVariableLabel(variableCatalog, scope, key),
       resolveImageUrl: (fileId: string) => resolveImageUrl?.(fileId),
@@ -73,6 +86,12 @@ export const useEditorContextValue = ({
           "templates.editor.media.fileDownloadPlaceholder",
         ),
         mapLinkPlaceholder: t("templates.editor.media.mapLinkPlaceholder"),
+        shownTo: t("templates.editor.block.shownTo"),
+        shownToEveryone: t("templates.editor.block.shownToEveryone"),
+        shownToCustom: t("templates.editor.block.shownToCustom"),
+        editDetailedVisibility: t(
+          "templates.editor.block.editDetailedVisibility",
+        ),
       },
       formatRowsCount: (shown: number, total: number) =>
         t("templates.editor.sample.rowsCount", { shown, total }),
@@ -82,6 +101,7 @@ export const useEditorContextValue = ({
       readOnly,
     }),
     [
+      audienceGuestlists,
       variableCatalog,
       conditionCatalog,
       readOnly,

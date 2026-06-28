@@ -2,6 +2,8 @@
 
 Cross-cutting synthesis of the per-spec validation reports in this folder. Covers all **35 specs** (0001–0036; 0003 retired). Generated 2026-06-17.
 
+> **Update note (2026-06-28).** Since this audit, **0031 templates shipped its foundation** (the typed `TemplateDocument` editor, briefing rendering [0037], and template assignment [0038]); the typed-block **formalization** layer (definitions, capabilities, required-block validation, subject, hybrid locked-action, preview) is pending. Treat the "0031 templates unbuilt / Missing" references below as **audit-time** status — see the current [0031 validation record](0031-event-templates-foundation.validation.md) and the rewritten [0031 spec](../0031-event-templates-foundation.md). (0033/0035/0032-order-layer remain unbuilt as stated.)
+
 Each spec was deep-validated against its task directory (where one exists) and the **actual code + tests**, then every serious finding was **adversarially re-verified** against the source before inclusion. Test commands were run for real: `pnpm typecheck`/`lint`/`source-boundaries` ✅, unit (api 532 / dashboard 1449 / worker 32) ✅, `apps/api` integration 569/569 ✅, `packages/database` integration 74/74 ✅.
 
 ## Executive summary

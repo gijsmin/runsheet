@@ -20,7 +20,9 @@ export const CreatesType: Story = {
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: /New template/ }));
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: /Order page/ }),
+      await screen.findByRole("menuitem", {
+        name: /Partner worksheet(?! email)/,
+      }),
     );
     await expect(args.onCreate).toHaveBeenCalledWith("ORDER_PAGE");
   },

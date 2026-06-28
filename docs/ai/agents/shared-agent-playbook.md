@@ -73,8 +73,8 @@ Mandatory rules for any permissions-sensitive feature:
 
 - Activity type strings are canonical in `docs/domains/activity.md`. Other docs may mention activity log entries for context; if they disagree with `activity.md`, `activity.md` wins.
 - Permission keys are listed per domain. The cross-cutting format and conventions are in `docs/ai/CONVENTIONS.md`.
-- Template content is Tiptap JSON. Rendered HTML is output only and is never round-tripped into stored content.
-- File references use `*_file_id` foreign keys (or `file_id` references inside Tiptap JSON for template media). Records never store raw permanent URLs, MIME types, or storage keys.
+- Template content is a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime/adapter only; raw Tiptap JSON is never persisted). Rendered HTML is output only and is never round-tripped into stored content.
+- File references use `*_file_id` foreign keys (or `file_id` references inside template content for template media). Records never store raw permanent URLs, MIME types, or storage keys.
 
 ## MVP limits
 
@@ -184,7 +184,7 @@ Owns small, behavior-preserving cleanup after verification: naming alignment, de
 - Backend authorization is mandatory for permissions-sensitive features.
 - Frontend permission guards are convenience only.
 - Activity metadata respects the denylist.
-- Tiptap JSON is canonical for templates.
+- A typed `TemplateDocument` is canonical for template content; Tiptap is the dashboard editor runtime only.
 - Soft delete using `deleted_at` is the product action unless existing docs say otherwise.
 - Hard delete is administrative only unless existing docs say otherwise.
 - Implementation work follows the stop conditions in [implementation-flow.md](implementation-flow.md#stop-conditions). Stop reports beat partial implementations.

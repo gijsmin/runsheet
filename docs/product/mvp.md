@@ -436,7 +436,7 @@ Templates have a type. MVP types:
 - attendee_email
 - order_email
 
-Template content is stored as Tiptap JSON.
+Template content is stored as a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime only).
 
 Required capabilities:
 
@@ -594,7 +594,7 @@ Linking foreign keys are referenced consistently with `*_file_id`:
 - `events.image_file_id`
 - `users.avatar_file_id`
 - `assigned_items.download_file_id` (kind `downloadable_item_file`)
-- Template content references uploaded media inside Tiptap JSON via `file_id` references; permanent URLs are not stored.
+- Template content references uploaded media inside the template content via `file_id` references; permanent URLs are not stored.
 
 Files have an ownership scope: workspace-scoped (workspace logo), event-scoped (event image, template media, downloadable item file), or user-scoped (user avatar). User avatars are user-scoped and do not require a workspace. Records do not store image URLs, MIME types, or storage keys; those are looked up from the file record at read time. See the [Files domain](../domains/files.md).
 

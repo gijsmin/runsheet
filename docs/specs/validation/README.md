@@ -21,7 +21,7 @@ prioritized action plan.
   email verification is required but `login.ts` doesn't gate it (0017); the 0036 `0006`
   backfill is an empty no-op; the 0013 activity cursor drops rows on µs collisions; 0018
   OAuth routes/flows have no integration tests.
-- **Unbuilt roadmap:** 0031 templates, 0035 check-in/issuing, 0032 order layer, 0033 portal.
+- **Unbuilt roadmap:** 0035 check-in/issuing, 0032 order layer, 0033 portal. (0031 templates: foundation **since shipped** — the typed `TemplateDocument` editor + briefing render [0037] + assignment [0038]; the typed-block formalization layer is pending. See the [0031 validation record](0031-event-templates-foundation.validation.md).)
 - The 2026-05-21 `status-audit.md` is **superseded** by this folder (it covered only 0001–0023).
 
 ## Source-of-truth precedence (important)
@@ -86,7 +86,7 @@ after it** and have **no prior audit baseline** (marked _n/a (post-audit)_).
 | [0028](../0028-event-create-and-lifecycle.md) | Event Create & Lifecycle | in progress | _n/a (post-audit)_ | ✅ 16 | ✅ | [`0028-…`](0028-event-create-and-lifecycle.validation.md) — Mostly complete, Low (atomic-create solid; item guestlist-targeting UI missing) |
 | [0029](../0029-attendees-custom-field-values-and-basic-item-assignment.md) | Attendees, CF Values & Item Assignment | draft | _n/a (post-audit)_ | ✅ 19 | ✅ | [`0029-…`](0029-attendees-custom-field-values-and-basic-item-assignment.validation.md) — Complete, Low (0032 review-lifecycle landed early → ratify pending-default) |
 | [0030](../0030-workspace-partners-and-partner-contacts.md) | Workspace Partners & Contacts | draft | _n/a (post-audit)_ | ✅ 17 | ✅ | [`0030-…`](0030-workspace-partners-and-partner-contacts.validation.md) — Complete, Low (seeded role matrix = product decision) |
-| [0031](../0031-event-templates-foundation.md) | Event Templates Foundation | draft | _n/a (post-audit)_ | ❌ none | ✅ | [`0031-…`](0031-event-templates-foundation.validation.md) — **Missing/not-started** (draft; entire feature unbuilt; deps available) |
+| [0031](../0031-event-templates-foundation.md) | Typed Block-Based Template Editor | active draft | `0031-event-templates` | ✅ | ✅ | [`0031-…`](0031-event-templates-foundation.validation.md) — **Foundation implemented** (editor + briefing render [0037] + assignment [0038]); typed-block formalization layer pending |
 | [0032](../0032-partner-orders-and-internal-review.md) | Partner Orders & Internal Review | draft | _n/a (post-audit)_ | ❌ none | ✅ | [`0032-…`](0032-partner-orders-and-internal-review.validation.md) — **Partial** (order layer unbuilt; assigned-item lifecycle landed w/ 2 Medium bugs) |
 | [0033](../0033-external-order-portal.md) | External Order Portal | draft | _n/a (post-audit)_ | ❌ none | ✅ | [`0033-…`](0033-external-order-portal.validation.md) — **Missing/not-startable** (hard-blocked by 0032) |
 | [0034](../0034-attendee-notes-remarks-redesign-and-member-title.md) | Attendee Remarks Redesign + Member Title | in progress | _n/a (post-audit)_ | ❌ none | ✅ | [`0034-…`](0034-attendee-notes-remarks-redesign-and-member-title.validation.md) — Mostly complete, Low (dead timestamp helper; residual 'note' naming) |

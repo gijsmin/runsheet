@@ -9,6 +9,10 @@ export type TemplateEditorHeaderProps = {
   readOnly: boolean;
   name: string;
   description: string;
+  /** Whether to show the email-subject field (email template types only). */
+  showSubject?: boolean;
+  subject?: string;
+  onSubjectChange?: (value: string) => void;
   type: TemplateType;
   /** Lifecycle status of a saved template; `null` for an unsaved/new one. */
   status: "active" | "archived" | null;
@@ -29,6 +33,9 @@ export const TemplateEditorHeader = ({
   readOnly,
   name,
   description,
+  showSubject = false,
+  subject = "",
+  onSubjectChange,
   type,
   status,
   referencedCount,
@@ -94,6 +101,23 @@ export const TemplateEditorHeader = ({
               </span>
             ) : null}
           </div>
+
+          {showSubject ? (
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="shrink-0 font-medium text-text-3 text-xs uppercase tracking-wide">
+                {t("templates.detail.subjectLabel")}
+              </span>
+              <input
+                value={subject}
+                disabled={readOnly}
+                maxLength={200}
+                placeholder={t("templates.detail.subjectPlaceholder")}
+                aria-label={t("templates.detail.subjectLabel")}
+                onChange={(event) => onSubjectChange?.(event.target.value)}
+                className="min-w-0 flex-1 border-none bg-transparent p-0 text-foreground text-sm outline-none placeholder:text-text-4 disabled:opacity-100"
+              />
+            </div>
+          ) : null}
 
           <input
             value={description}

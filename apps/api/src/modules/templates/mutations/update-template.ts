@@ -2,9 +2,10 @@ import type { MutationResolvers } from "@generated/resolvers";
 import type { Repositories, Template } from "@runsheet/database";
 import {
   diffTemplateMedia,
+  getTemplateDefinition,
   type TemplateDocument,
   updateTemplateInputSchema,
-  validateTemplateContent,
+  validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
@@ -18,7 +19,7 @@ import {
 } from "../activity";
 import { requireEditableTemplateAccess } from "../helpers/access";
 import { validateTemplateMediaReferences } from "../helpers/media";
-import { assertTemplateTypeChangeAllowed } from "../helpers/references";
+import { assertTemplateTypeUnchanged } from "../helpers/references";
 import { assertTemplateNameAvailable } from "../helpers/uniqueness";
 import { toTemplateParent } from "../mapper";
 
@@ -38,23 +39,26 @@ export const updateTemplateResolver: NonNullable<
   );
   const parsed = parseInput(updateTemplateInputSchema, input);
 
-  const nextType = parsed.type ?? template.type;
-  if (parsed.type !== undefined) {
-    await assertTemplateTypeChangeAllowed(ctx.repos, {
-      templateId,
-      currentType: template.type,
-      nextType: parsed.type,
-    });
-  }
+  // Type is immutable after creation. The dashboard re-sends the current type on
+  // every save (a no-op); supplying a different type is rejected.
+  assertTemplateTypeUnchanged({
+    currentType: template.type,
+    nextType: parsed.type,
+  });
 
-  // Validate content against the resolved type. If only the type changed, the
-  // existing content must still be valid for the new type.
+  // Validate provided content against the template definition (structure +
+  // per-type allow-lists + required blocks). When content is omitted, the stored
+  // content is NOT revalidated — a metadata-only update of an older template must
+  // not fail on a required-block rule introduced after it was created.
   let validatedContent: TemplateDocument | undefined;
   if (parsed.content !== undefined) {
-    const result = validateTemplateContent(parsed.content, nextType);
+    const result = validateAgainstTemplateDefinition(
+      parsed.content,
+      template.type,
+    );
     if (!result.success) {
       throw new ApiError("INVALID_INPUT", result.error.message, {
-        path: ["content", ...result.error.path.map(String)],
+        path: result.error.path.map(String),
       });
     }
     validatedContent = result.document;
@@ -64,25 +68,35 @@ export const updateTemplateResolver: NonNullable<
       workspaceId: template.workspaceId,
       eventId: template.eventId,
     });
-  } else if (nextType !== template.type) {
-    const result = validateTemplateContent(template.content, nextType);
-    if (!result.success) {
+  }
+
+  // Subject: email types require a non-empty subject *when it is provided* (it
+  // may be omitted to leave the stored value unchanged); non-email types
+  // normalize any provided subject to null. Omitting subject never fails an
+  // update, so a legacy null-subject email template still takes metadata/content
+  // edits. `undefined` means "field omitted" (leave unchanged).
+  const supportsSubject = getTemplateDefinition(template.type).supportsSubject;
+  let nextSubject: string | null | undefined;
+  if (parsed.subject === undefined) {
+    nextSubject = undefined;
+  } else if (supportsSubject) {
+    if (!parsed.subject) {
       throw new ApiError(
         "INVALID_INPUT",
-        `Existing content is not valid for ${nextType}: ${result.error.message}`,
-        { path: ["type"] },
+        "An email template subject cannot be empty",
+        { path: ["subject"] },
       );
     }
+    nextSubject = parsed.subject;
+  } else {
+    nextSubject = null;
   }
 
   const nextName = parsed.name ?? template.name;
-  if (
-    (parsed.name !== undefined && parsed.name !== template.name) ||
-    (parsed.type !== undefined && parsed.type !== template.type)
-  ) {
+  if (parsed.name !== undefined && parsed.name !== template.name) {
     await assertTemplateNameAvailable(ctx.repos, {
       eventId: template.eventId,
-      type: nextType,
+      type: template.type,
       name: nextName,
       excludeTemplateId: templateId,
     });
@@ -90,10 +104,6 @@ export const updateTemplateResolver: NonNullable<
 
   const patch: TemplateUpdatePatch = {};
   const changes: TemplateChangeMetadata = {};
-  if (parsed.type !== undefined && parsed.type !== template.type) {
-    patch.type = parsed.type;
-    changes.type = { from: template.type, to: parsed.type };
-  }
   if (parsed.name !== undefined && parsed.name !== template.name) {
     patch.name = parsed.name;
     changes.name = { changed: true };
@@ -104,6 +114,10 @@ export const updateTemplateResolver: NonNullable<
   ) {
     patch.description = parsed.description;
     changes.description = { changed: true };
+  }
+  if (nextSubject !== undefined && nextSubject !== template.subject) {
+    patch.subject = nextSubject;
+    changes.subject = { changed: true };
   }
   if (
     validatedContent !== undefined &&

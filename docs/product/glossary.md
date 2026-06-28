@@ -147,7 +147,7 @@ An event template is an event-level reusable content and presentation record.
 
 A template has a type. MVP types: `briefing_page`, `order_page`, `attendee_email`, `order_email`.
 
-Template content is stored as Tiptap JSON.
+Template content is stored as a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime only).
 
 Templates belong to events, not workspaces.
 
@@ -157,9 +157,9 @@ See [Templates domain](../domains/templates.md).
 
 ## Tiptap Content
 
-Tiptap content is the source-of-truth representation for template content in Runsheet.
+The strict, typed `TemplateDocument` is the source-of-truth representation for template content in Runsheet. Tiptap is the dashboard editor runtime and adapter layer only; raw Tiptap JSON is never persisted.
 
-Templates store Tiptap JSON. Rendered HTML is output, not source.
+Templates store a typed `TemplateDocument`. Rendered HTML is output, not source.
 
 User-edited HTML must never be round-tripped back into stored content.
 
@@ -179,7 +179,7 @@ MVP file kinds: `workspace_logo`, `event_image`, `user_avatar`, `template_media`
 
 Future file kinds: `order_attachment`, `report_export`. Order attachments and order uploads are not part of MVP.
 
-Other records reference a file through a dedicated foreign key (`events.image_file_id`, `workspaces.logo_file_id`, `users.avatar_file_id`, `assigned_items.download_file_id`). Template content references uploaded media inside Tiptap JSON through `file_id` references. Records do not store file URLs, MIME types, or storage keys; those are looked up from the file record, and URLs are derived at read time.
+Other records reference a file through a dedicated foreign key (`events.image_file_id`, `workspaces.logo_file_id`, `users.avatar_file_id`, `assigned_items.download_file_id`). Template content references uploaded media through `file_id` references. Records do not store file URLs, MIME types, or storage keys; those are looked up from the file record, and URLs are derived at read time.
 
 See [Files domain](../domains/files.md).
 
@@ -209,7 +209,7 @@ See [Files domain](../domains/files.md) and [Items domain](../domains/items.md).
 
 Template media is the set of uploaded files referenced from inside template content.
 
-Briefing page, order portal, and order email templates may include uploaded media (banners, logos, inline imagery). Tiptap JSON stores `file_id` references to template media files; rendering resolves those references to derived URLs appropriate for the surface.
+Briefing page, order portal, and order email templates may include uploaded media (banners, logos, inline imagery). Template content stores `file_id` references to template media files; rendering resolves those references to derived URLs appropriate for the surface.
 
 Template media files have kind `template_media` and are event-scoped: they belong to the same workspace and event as the template. A template cannot reference media files from another event or workspace.
 

@@ -56,7 +56,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Dynamic block: label, Configure, move/duplicate/delete, and deselect. */
+/** System block: label, Configure, more actions, and deselect. Delete is
+ *  protected (attendee_table is a required system block, not removable). */
 export const AttendeeTableSelected: Story = {
   args: {
     selected: {
@@ -69,7 +70,9 @@ export const AttendeeTableSelected: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("Attendee table")).toBeInTheDocument();
     await expect(canvas.getByLabelText("More actions")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Delete")).toBeInTheDocument();
+    await expect(
+      canvas.getByLabelText("Required block — can't be removed"),
+    ).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
     await expect(args.onConfigure).toHaveBeenCalled();
