@@ -99,7 +99,7 @@ inputs = {
 
     S3_REGION           = "auto"
     S3_FORCE_PATH_STYLE = "true"
-    S3_ENDPOINT         = "https://set-real-r2-account.r2.cloudflarestorage.com" # operator: set real value
+    S3_ENDPOINT         = "https://1bfee1daa398cd0d6f9a8f09ed4e4de5.r2.cloudflarestorage.com" # operator: set real value
     S3_BUCKET           = "runsheet-prd"
 
     MAIL_FROM_ADDRESS = "info@runsheet.events"

@@ -41,6 +41,7 @@ concurrency:
 env:
   ENVIRONMENT: ${{ github.event.inputs.environment || 'dev' }}
   TG_TF_PATH: tofu
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
 jobs:
   apply:
