@@ -193,6 +193,10 @@ jobs:
     needs: plan
     if: needs.plan.outputs.any_deploy == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # Needs the Environment so per-Environment GCP_PROJECT_ID/CLOUD_SQL_INSTANCE resolve for the
+    # config-only path (resolve-image-digest.sh current). deploy.yml is dev-only and dev has no
+    # required reviewers, so this adds no approval gate.
+    environment: ${{ needs.plan.outputs.env }}
     outputs:
       api_image: ${{ steps.images.outputs.api_image }}
       worker_image: ${{ steps.images.outputs.worker_image }}
