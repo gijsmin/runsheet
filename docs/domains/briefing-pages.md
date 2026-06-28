@@ -57,7 +57,7 @@ Briefing templates belong to an event. They do not belong directly to the worksp
 
 A guestlist's briefing template is assigned through `template_assignments` (a guestlist-level `briefing_page` row), resolved at render time by `resolveTemplate`. The legacy `guestlists.briefing_template_id` column was removed in 0038A.
 
-Template content is stored as a strict, versioned `TemplateDocument` (typed blocks), validated per type. Tiptap is the dashboard editor runtime only; it is not the stored model. Static content, variables, and visibility rules live inside the typed document. See [docs/domains/templates.md](templates.md) and [docs/domains/template-rendering.md](template-rendering.md).
+Template content is stored as a strict, versioned `TemplateDocument` (typed blocks), validated per type. The dashboard editor is a typed block-card editor; Tiptap is confined to the active rich-text section body and is not the stored model. A briefing document has an `event_header` system block, a `attendee_details` ("general information") system block, and editable `section` cards (each with a title, a show-title toggle, a rich-text body, and an optional section-level visibility rule). Static content, variables, and visibility rules live inside the typed document. See [docs/domains/templates.md](templates.md) and [docs/domains/template-rendering.md](template-rendering.md).
 
 ## Briefing Variable
 

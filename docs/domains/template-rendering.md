@@ -28,8 +28,9 @@ The built briefing pipeline (`apps/api/src/modules/briefing/render/*`) is the re
 3. **Load the bounded context.** Load only the data the type's context allows (attendee data bag, or partner-order data bag). Nothing outside scope.
 4. **Build the typed render model.** Walk the `BlockNode` tree and produce a typed render model (no HTML string concatenation, no `dangerouslySetInnerHTML`):
    - **Resolve variables** (below).
-   - **Evaluate visibility rules** (below) — drop blocks whose conditions are false.
-   - **Expand data-driven/system blocks** — fill the system blocks (e.g. attendee details, assigned items, partner order header) from the bounded context. These never fetch beyond scope.
+   - **Resolve sections** — a `section` renders its `title` only when `showTitle` is true (the title is otherwise an editor-only label), then its body; a section with a `visibility` rule is evaluated (below) and the whole section is dropped when it does not apply.
+   - **Evaluate visibility rules** (below) — drop sections/blocks whose conditions are false.
+   - **Expand data-driven/system blocks** — fill the system blocks (e.g. `event_header`, attendee details, assigned items, partner order header) from the bounded context. These never fetch beyond scope.
    - **Inject hybrid action URLs** (below) — server-managed targets for action blocks.
    - **Resolve media** — map each `template_media` `file_id` to a derived, surface-appropriate URL via the [Files domain](files.md); reject references of the wrong kind/event/workspace.
    - **Apply style** — apply the typed `TemplateStyleConfiguration` (surfaces, colors, width, radius, spacing).
@@ -56,12 +57,13 @@ Attendee-context variables (`attendee.*`, `attendee.customField.*`, `assignedIte
 
 ## Visibility-Rule Evaluation
 
-Visibility rules (`conditional_content`) are stored as definitions and **evaluated at render time** (this corrects the earlier "conditions are never evaluated" framing — evaluation is built for briefing in `apps/api/src/modules/briefing/render/evaluate-condition.ts`).
+Visibility rules are stored as definitions and **evaluated at render time** (this corrects the earlier "conditions are never evaluated" framing — evaluation is built for briefing in `apps/api/src/modules/briefing/render/evaluate-condition.ts`). A rule lives on a `section` (`section.attrs.visibility`); the legacy `conditional_content` block carries the same shape.
 
-- A rule has `logic` (`all`/`any`) and a list of `conditions` (`{source, field, operator, value}`).
+- A rule has `mode` (`show`/`hide`), `logic` (`all`/`any`), and a list of `conditions` (`{source, field, operator, value}`).
+- The conditions evaluate to a boolean via `logic`; **`mode: "show"`** (default) keeps the section when true; **`mode: "hide"`** keeps the section when **false** (the section is hidden from the matching audience and shown to everyone else).
 - Evaluation is bounded by the type's `allowedVisibilityRules`. Built sources/operators (attendee context): `attendee.status`/`source` (equals/not_equals), `guestlist.id` (equals/not_equals), `attendee.customField.*` (exists/not_exists/equals/not_equals/includes/not_includes), `assignedItems` (has/has_any/has_all/does_not_have).
-- A block whose conditions evaluate false is **omitted** from the render model (not hidden client-side).
-- Unknown/stale references evaluate to false (the branch is hidden), never an error.
+- A section whose rule resolves to "hidden" is **omitted** from the render model (not hidden client-side).
+- Unknown/stale references evaluate to false (then `mode` is applied), never an error.
 
 Visibility rules apply mainly to **page/briefing** sections. Email and order surfaces restrict or disallow visibility rules by definition (`allowedVisibilityRules`), so the editor does not offer them where they don't apply.
 
@@ -97,5 +99,5 @@ The existing `packages/email` render path (`renderEmail`) serves **system** tran
 ## Built vs. New vs. Future-seam
 
 - **Built:** the full briefing render pipeline — template resolution, content validation, bounded data loading, typed render-model building, variable resolution, **conditional evaluation**, media resolution, style application, and the typed render states ([0037](../specs/0037-external-briefing-page.md)); the external typed-block renderer in `apps/external` (no HTML injection); the briefing internal preview seam.
-- **New (formalization — [0031](../specs/0031-event-templates-foundation.md)):** a shared `renderTemplate` generalized from briefing; **required-block validation before render**; **server-managed hybrid action-URL injection**; **preview-as-attendee** through the production path for briefing + attendee email; **`attendee_email` render-to-email + send** through the existing outbox (`renderAttendeeEmailTemplate` → `enqueuePrerenderedEmail` → `sendAttendeeTemplateEmail` + dashboard send action).
+- **New (formalization — [0031](../specs/0031-event-templates-foundation.md)):** a shared `renderTemplate` generalized from briefing; **required-block validation before render**; **`section` rendering** (`showTitle`-gated titles + section-level visibility with `show`/`hide` mode); **`event_header`** resolution; **`normalizeTemplateDocument` on render input** (flat documents render as section-shaped); **server-managed hybrid action-URL injection**; **preview-as-attendee** through the production path for briefing + attendee email; **`attendee_email` render-to-email + send** through the existing outbox (`renderAttendeeEmailTemplate` → `enqueuePrerenderedEmail` → `sendAttendeeTemplateEmail` + dashboard send action).
 - **Future-seam (depends on Orders 0032/0033):** `order_page` worksheet rendering; `order_email` render-to-email + **send**; `order.*` variable resolution end-to-end; **preview-as-partner-order**.

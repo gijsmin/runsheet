@@ -11,7 +11,7 @@ This is a **controlled operational template system**, not a general-purpose CMS,
 ### Architecture at a glance (read this first)
 
 - **The persisted content is a strict, versioned `TemplateDocument`** — a typed tree of blocks (`BlockNode[]`), validated on every write (`@runsheet/validation`). It is the source of truth for template content.
-- **Tiptap is an editor runtime and adapter layer only — Tiptap is not the domain model.** The dashboard editor uses Tiptap to author content and converts to/from the strict `TemplateDocument` at the adapter boundary (`templateDocumentToTiptapDoc` / `tiptapDocToTemplateDocument`). Raw Tiptap JSON is never persisted.
+- **The dashboard editor is a typed block-card editor, not a rich-text document editor.** The canvas is a React list of typed block **cards** driven by `TemplateDocument.content` (grouped "system/required" vs "editable sections"), with a selection-driven properties panel. There is **no global rich-text toolbar**. **Tiptap is an editor runtime confined to the body of the rich-text `section` being edited** — it never owns the whole canvas — and an inline floating toolbar appears only while a text block is active. Each section body round-trips to the strict `TemplateDocument` (no whole-document Tiptap doc); raw Tiptap JSON is never persisted. On load, older flat documents are passed through `normalizeTemplateDocument` to the section-shaped model.
 - **Rendering is real and owned by the consuming surfaces.** Attendee briefing pages already render through a typed render pipeline ([0037](../specs/0037-external-briefing-page.md)); the same pipeline generalizes to the other surfaces. Rendering resolves variables against the allowed context and **evaluates** visibility rules. See [docs/domains/template-rendering.md](template-rendering.md).
 - **The block model is typed and capability-driven.** Each block belongs to a category (system, editable, hybrid) and carries capabilities (removable, movable, editable, …). See [docs/domains/template-blocks.md](template-blocks.md).
 
@@ -62,18 +62,18 @@ Today the per-type allow-lists exist as separate catalogs keyed by `allowedTempl
 
 A template block is one typed node in the `TemplateDocument`. Every block has a `kind` and belongs to a **category**:
 
-- **System** — required, data-driven blocks (for example the briefing event header, the partner order header, attendee details). Usually cannot be removed; may be movable and/or style-editable depending on the type.
-- **Editable** — fully user-owned content blocks (rich-text section, image, divider, and named informational sections such as travel, parking, contact). Can be added, edited, reordered, duplicated, deleted, and — on page surfaces — given visibility rules.
+- **System** — required, data-driven blocks (for example the briefing `event_header`, the partner order header, `attendee_details`). Usually cannot be removed; may be movable and/or style-editable depending on the type.
+- **Editable** — fully user-owned content. The primary editable unit is the **`section`** — a titled, individually-visible card holding a body of rich-text/content blocks (travel & access, parking, contact, etc.); standalone editable blocks (image, divider) may sit between sections. Sections can be added, edited, reordered, duplicated, deleted, and — on page surfaces — given a section-level visibility rule.
 - **Hybrid** — locked behavior, editable presentation (for example the attendee email confirmation/action button, the order email "open worksheet" button). The system action and its URL are locked and server-managed; the label, styling, alignment, and position may be editable.
 
-Block kinds, categories, the capability matrix, and the required system blocks per type are specified in [docs/domains/template-blocks.md](template-blocks.md).
+The `section` block (`attrs: { title?, showTitle, visibility? }`, `content: BlockNode[]`) is the persisted editable unit; visibility is a property of the section (the standalone `conditional_content` wrapper is retained for compatibility but no longer inserted). Block kinds, categories, the capability matrix, the section model, and the required system blocks per type are specified in [docs/domains/template-blocks.md](template-blocks.md).
 
 ### Template Content (`TemplateDocument`)
 
 Template content is stored as a strict, versioned `TemplateDocument`:
 
 - `type: "doc"`, `version: <n>`, `content: BlockNode[]`.
-- Blocks are a typed discriminated union (paragraphs, headings, lists, callouts, buttons, dividers, images, file downloads, map/link blocks, dynamic/data-driven blocks, and `conditional_content` containers).
+- Blocks are a typed discriminated union: `section` containers (the editable unit), paragraphs, headings, lists, callouts, buttons, dividers, images, file downloads, map/link blocks, dynamic/data-driven/system blocks (incl. `event_header`), and legacy `conditional_content` containers.
 - Inline content uses typed nodes: `text` (with marks bold/italic/underline/link) and `variable` (a `{scope,key}` reference, never a resolved value).
 - Inline media is referenced by `file_id` (kind `template_media`), never by a permanent URL.
 - Every save is validated against the template type: allowed blocks, allowed variables, allowed conditions, safe hrefs, size/depth caps, and (new) **required-block presence**.
@@ -94,7 +94,7 @@ Template variables are inline `{scope,key}` reference tokens that resolve dynami
 
 ### Visibility Rules
 
-Editable page sections can carry **visibility rules** (`conditional_content`): a stored definition of `logic` (all/any) + `conditions` ({source, field, operator, value}). Rules are stored as definitions and **evaluated at render time** against the allowed context. Visibility rules apply mainly to page/briefing sections; they are restricted or unavailable for email and order surfaces by definition. See [docs/domains/template-blocks.md](template-blocks.md) (authoring) and [docs/domains/template-rendering.md](template-rendering.md) (evaluation).
+Editable page sections can carry a **section-level visibility rule** (`section.attrs.visibility`): a stored definition of `mode` (show/hide) + `logic` (all/any) + `conditions` ({source, field, operator, value}). `mode: "hide"` ("Hide if these match") inverts the result. Rules are stored as definitions and **evaluated at render time** against the allowed context. Visibility applies mainly to page/briefing sections; it is restricted or unavailable for email and order surfaces by definition. (The legacy `conditional_content` block carries the same shape and is retained for compatibility but is no longer inserted by the editor.) See [docs/domains/template-blocks.md](template-blocks.md) (authoring) and [docs/domains/template-rendering.md](template-rendering.md) (evaluation).
 
 ### Template Media
 
@@ -301,7 +301,7 @@ Activity includes actor, workspace, event, template, action type, timestamp, and
 To keep this doc honest about the current codebase:
 
 - **Built:** the `templates` table + `template_type`/`template_status` enums; strict `TemplateDocument` + typed `TemplateStyleConfiguration`; the dashboard Tiptap-backed editor with adapters; per-type variable/condition/block catalogs (`allowedTemplateTypes`); dynamic/data-driven block placeholders; `template_media`; the `event.templates.manage` permission; template activity; the briefing render pipeline with variable resolution and conditional evaluation ([0037](../specs/0037-external-briefing-page.md)); template assignment + resolver ([0038](../specs/0038-template-assignment-and-guestlist-segment-matching.md)).
-- **New (formalization — [0031](../specs/0031-event-templates-foundation.md)):** the unified **template definition** registry; the **block category** taxonomy (system/editable/hybrid); the **`BlockCapabilities`** matrix; **required + default blocks** per type and **required-block validation**; **hybrid locked-action** block semantics + required action blocks; the email **`subject`** field; **type-locked-at-creation**; **preview-as-attendee** through the production render path.
+- **New (formalization — [0031](../specs/0031-event-templates-foundation.md)):** the unified **template definition** registry; the **block category** taxonomy (system/editable/hybrid); the **`BlockCapabilities`** matrix; **required + default blocks** per type and **required-block validation**; **hybrid locked-action** block semantics + required action blocks; the email **`subject`** field; **type-locked-at-creation**; **preview-as-attendee** through the production render path; the first-class **`section`** editable-unit block (title/showTitle/visibility) and **`event_header`** system block; **section-level visibility** with a `show`/`hide` mode; the **`normalizeTemplateDocument`** flat→section migration; the **typed block-card dashboard editor** (Tiptap confined to rich-text section bodies, no global toolbar).
 - **Future-seam (depends on Orders 0032/0033 + an email send path):** `order_page` worksheet rendering and its system blocks; `order_email` and `attendee_email` render + **send**; `order.*` variables exercised end-to-end; **preview-as-partner-order**.
 
 ## Open Questions

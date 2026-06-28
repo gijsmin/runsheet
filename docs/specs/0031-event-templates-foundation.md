@@ -24,6 +24,10 @@ What is **missing** is the **product formalization** around that document model:
 
 - **Template definitions.** A single per-type definition (surface, context, requiredBlocks, defaultBlocks, allowedBlocks, allowedVariables, allowedVisibilityRules, capabilities, hasSubject, supportsSectionTitles) that the editor, validator, and renderer all consume — unifying today's separate `variable-catalog`/`condition-catalog`/`block-registry`/`template-type-sets`.
 - **Block categories.** Formalize **system / editable / hybrid** per block kind and type.
+- **Section editable unit.** A first-class **`section`** container block (`title`, `showTitle`, `visibility`) as the editable card unit in `briefing_page`/`attendee_email`, plus a first-class **`event_header`** briefing system block. `conditional_content` is retained for compatibility but no longer inserted by the editor.
+- **Section-level visibility with show/hide.** Visibility is a property of the `section` and gains a `mode: "show" | "hide"` ("Hide if these match").
+- **Document normalizer.** A pure `normalizeTemplateDocument(doc, type)` that maps older flat documents to the section-shaped model (consumed by the editor on load and by the renderer), so no destructive content migration is required.
+- **Typed block-card editor.** Replace the single-Tiptap-document canvas (with a global rich-text toolbar) with a typed block-card editor: grouped system/required vs editable sections, a selection-driven properties panel, and Tiptap confined to the active rich-text section body.
 - **Block capabilities.** A `BlockCapabilities` matrix (removable, movable, duplicateable, contentEditable, titleEditable, styleEditable, visibilityEditable, actionEditable) enforced server-side.
 - **Required & default blocks.** Required system/hybrid blocks per type; default blocks seeding a new template; **required-block validation** in `validateTemplateContent`.
 - **Hybrid locked-action blocks.** Confirmation/action buttons (attendee email), open-worksheet button (order email), submit action (order page): action URLs server-managed, label/style editable per capability, not removable when required.
@@ -75,6 +79,8 @@ Design source: `docs/designs/templates/`. The editor screenshots inform the dash
 - **Four types, closed; type chosen at creation and immutable.** No `purpose`/subtype/category/alias. Type fixes the definition (required blocks + capabilities + allowed variables/visibility + subject), so it cannot change after creation.
 - **Template definition registry.** Add a per-type definition in `@runsheet/validation` that unifies the existing catalogs and adds requiredBlocks, defaultBlocks, the capability matrix, `hasSubject`, and `supportsSectionTitles`. Single source of truth for editor + validator + renderer.
 - **Block categories + capabilities.** Each block resolves to system/editable/hybrid with a `BlockCapabilities` struct per type. Capability violations are rejected server-side; UI affordances are convenience only. (Keep the existing render-classification `capability` field distinct — see Open Questions on naming.)
+- **Section editable unit + section-level visibility.** Editable content is authored as `section` cards (`title`, `showTitle`, `visibility`); visibility is a section property with a `show`/`hide` mode. `briefing_page` gains the `event_header` system block (enforced) alongside `attendee_details`. `conditional_content` stays schema-valid (gains the same `mode`) but is no longer inserted; the normalizer folds legacy flat documents into sections. Content-shape only — no DB migration.
+- **Typed block-card editor.** The dashboard editor is rebuilt as a typed block-card editor (no whole-document Tiptap canvas, no global rich-text toolbar); Tiptap is confined to the active rich-text section body and serializes to the strict `TemplateDocument`. Order types (`order_page`/`order_email`) are deferred to a friendly "coming with Orders" state with correct partner-worksheet labels.
 - **Required + default blocks; required-block validation.** `validateTemplateContent` enforces required-block presence and capability integrity in addition to today's structural/allow-list/safe-href/size checks.
 - **Hybrid locked-action blocks.** Required action blocks (attendee email action button, order email open-worksheet button, order page submit action) cannot be removed and their action URLs are server-managed (`actionEditable: false`, injected at render); label/style/position editable per capability.
 - **Email subject.** `attendee_email`/`order_email` have a required, non-empty subject (may contain allowed variables). Add a `subject` column; expose on SDL; validate.
@@ -90,7 +96,7 @@ New:
 
 - **`templates.subject`** (text, nullable). Required (non-empty) for `attendee_email`/`order_email` at validation; null/ignored for page types. Additive column.
 - **Template definition + capability registry** in `@runsheet/validation`: a per-type `TemplateDefinition` (surface, context, requiredBlocks, defaultBlocks, allowedBlocks, allowedVariables, allowedVisibilityRules, capabilities, hasSubject, supportsSectionTitles) and a `BlockCapabilities` type + per-type matrix. No React/Tiptap in shared. This unifies `variable-catalog.ts`, `condition-catalog.ts`, `block-registry.ts`, `block-configs.ts`, `template-type-sets.ts`.
-- **No content migration of shape** — stored content is already a strict `TemplateDocument`. The only data migration is the additive `subject` column and (optionally) a guarded **required-block backfill** for existing templates that pre-date required blocks (see Migration).
+- **Section model (jsonb content only — no DB-column migration).** New block kinds `section` (container; `attrs: { title?, showTitle, visibility? }`) and `event_header` (briefing system block) in the strict `TemplateDocument`; `section.attrs.visibility` (and `conditional_content.attrs`) gain `mode: "show" | "hide"`. These are content-shape changes inside the existing `content` jsonb column — **no Drizzle schema/column change**. Older flat documents are migrated by the pure `normalizeTemplateDocument(doc, type)` (applied on editor load and on render input) + reseeded demo data; a persisted SQL backfill is **not** required (and, if ever wanted, its body is author-written per the migration write-fence). The only additive column remains `subject`.
 
 ## API or Handler Changes
 
@@ -128,7 +134,7 @@ No template-owned tokens. Hybrid action URLs are produced by the consuming surfa
 - `name`: required, 1–120 chars, case-folded unique per `(event_id, type)`.
 - `type`: one of the four; required on create; **immutable** thereafter.
 - `subject` (email types): required, non-empty; allowed variables only.
-- `content`: strict `TemplateDocument` valid for the type — allowed blocks/variables/conditions, safe hrefs, size/depth caps, **required system/hybrid blocks present**, capability integrity (no removing non-removable blocks, no editing locked action URLs), valid `template_media` references.
+- `content`: strict `TemplateDocument` valid for the type — allowed blocks/variables/conditions, safe hrefs, size/depth caps, **required system/hybrid blocks present** (incl. `event_header` + `attendee_details` for `briefing_page`), **section structure** (`section` top-level only, never nested, body excludes section/system/hybrid; `section.attrs.visibility` valid incl. `mode`), capability integrity (no removing non-removable blocks, no editing locked action URLs), valid `template_media` references.
 - `style_configuration`: optional typed config; unknown keys rejected.
 - Error states: `MISSING_REQUIRED_BLOCK`, `BLOCK_NOT_ALLOWED_FOR_TYPE`, `CAPABILITY_VIOLATION`, `INVALID_VARIABLE`, `INVALID_CONDITION`, `UNSAFE_HREF`, `INVALID_MEDIA_REFERENCE`, `MISSING_SUBJECT`, `DOCUMENT_TOO_LARGE`/`DOCUMENT_TOO_DEEP`.
 
@@ -140,11 +146,17 @@ No template-owned tokens. Hybrid action URLs are produced by the consuming surfa
 
 ## UI Notes
 
-The editor exists (`apps/dashboard/src/modules/templates/editor/`). This spec aligns it to the formalized model:
+The editor is **rebuilt** as a typed block-card editor (`apps/dashboard/src/modules/templates/editor/`), replacing the single-Tiptap-document canvas + global toolbar:
 
+- **Canvas = a React list of typed block cards** from `TemplateDocument.content`, grouped "SYSTEM · REQUIRED" (system/hybrid) vs "SECTIONS · EDITABLE" (sections + standalone editable blocks, drag-to-reorder). No global rich-text toolbar.
+- **Tiptap only inside the active rich-text `section` body**; an inline floating toolbar appears only while a text block is active (desktop floating, mobile docked). On load, content passes through `normalizeTemplateDocument`.
+- **Selection-driven right panel:** no selection → Template styles; `section` → section settings (title, show-title toggle, visibility picker, arrange); system block → "Managed by Runsheet" panel (no delete); hybrid action → action-button settings (label/style/alignment; action locked).
 - Drive add/remove/move/duplicate/style/visibility affordances from the block's `BlockCapabilities` for the template's type. Required system/hybrid blocks render as **non-removable**; reordering disabled where `movable: false`.
 - **Hybrid action blocks**: editable label/style/position per capability; the action URL is not user-editable (no href field; show it as system-managed).
-- **Subject field** for email types; **section titles** where `supportsSectionTitles`.
+- **Subject field** for email types; **section titles** (with a per-section show-on-page toggle).
+- **Visibility**: a simple right-panel "Who should see this section?" audience picker (Everyone / guestlists) + a separate **Custom visibility** dialog (rule type incl. "Hide if these match", condition rows, summary).
+- **Mobile**: no global toolbar; block actions/settings/add/visibility open as bottom sheets; contextual inline toolbar only when editing text; sticky save bar.
+- **Order types deferred**: `order_page`/`order_email` open in a friendly "coming with Orders" state with correct "Partner worksheet" labels (no payment framing, no faked worksheet blocks).
 - **PreviewAsDialog**: select a real attendee (now) / partner order (future) and render through the production path; clearly marked as preview; respects scope and "unavailable" states.
 - Keep the live style/width canvas preview (CSS `--tpl-*`) as a separate authoring aid (not a content render).
 - Permission-aware affordances; i18n keys + design-system tokens only; reuse `@runsheet/ui`.
@@ -161,6 +173,7 @@ The editor exists (`apps/dashboard/src/modules/templates/editor/`). This spec al
 
 - **Additive `subject` column** via `pnpm db:generate` (migrations write-fenced — the SQL body is authored by the user). Backfill empty; enforce non-empty for email types at validation/send.
 - **Template definitions + capabilities** are code/registry changes in `@runsheet/validation` — no data migration; stored content is already a strict `TemplateDocument` (no Tiptap→blocks migration).
+- **Section model is content-shape only.** `section`/`event_header`/visibility-`mode` live in the `content` jsonb — **no Drizzle/column change**. Older flat documents are migrated by `normalizeTemplateDocument` on editor load and on render input (idempotent), plus reseeded demo data; no persisted SQL backfill is required. If a one-off backfill is ever wanted, its SQL is author-written (write-fence).
 - **Required-block backfill (decision pending — see Open Questions):** existing templates created before required blocks may lack them. Options: (a) a guarded migration that inserts missing required system/hybrid blocks per type; (b) enforce on next edit + treat as unavailable at render until fixed. Recommend (a) for shipped types (briefing) and (b) for not-yet-rendered types.
 - **Type immutability** tightened to creation-time; only future type-change attempts are blocked; existing rows unaffected.
 - **No new permission keys / activity types.** Run `pnpm codegen`, `pnpm typecheck`, `pnpm test` + `pnpm test:integration` (needs `TEST_DATABASE_URL`), `pnpm verify`, `pnpm ai:check`.
@@ -173,7 +186,7 @@ The editor exists (`apps/dashboard/src/modules/templates/editor/`). This spec al
 - **Required-block backfill — DECIDED: not needed now.** The required-block model ships only on this (unmerged) branch; dev/prd run prior digests, new templates are created compliant (`createDefaultDocument` + create/update validation), and any pre-enforcement document degrades safely to `MISSING_REQUIRED_BLOCK` at render/preview. Revisit only at merge if real pre-enforcement templates exist; the migration stays write-fenced (SQL authored by the user).
 - **`BlockCapability` naming.** The existing render-classification field (`static|container|dynamic_placeholder|future`) collides conceptually with the new affordance `BlockCapabilities`. Decide whether to rename the classification (e.g. `renderClass`).
 - **Configurable order-worksheet steps.** MVP order portal steps are fixed (Welcome/Attendees/Items/Submit); whether the `order_page` template ever configures steps is future.
-- **Visibility editor — future gaps.** The scoped right-panel "Shown to" control covers Everyone and guestlist audiences (mapping to existing `guestlist.id equals` conditions, single or `any`) + Custom (the existing detailed-visibility dialog). It uses only existing persisted condition semantics. Deferred until they have schema/render support: a **hide/exclude** visibility mode (negation); **conditional section titles** (a title attr + show-title toggle on `conditional_content`); a **richer preset system**; **more audience sources** in the quick picker (attendee type/status, custom fields, assigned items, dates); and a friendlier **rule-builder UX** once those land.
+- **Visibility editor.** The scoped right-panel "Shown to" control covers Everyone and guestlist audiences (mapping to `guestlist.id` conditions, single or `any`) + Custom (the detailed-visibility dialog). Visibility now lives on the `section` and supports a **show/hide mode** ("Hide if these match"), and **section titles** with a per-section show-on-page toggle are part of the `section` model (both promoted out of the earlier deferred list). Still deferred: a **richer preset system**; **more audience sources** in the quick picker beyond guestlists (attendee type/status, custom fields, assigned items, dates) — surfaced only when backed by the existing condition catalog.
 
 ## History
 
