@@ -63,3 +63,7 @@ Full sizing tables: [cloud-run.md](cloud-run.md) and [cloud-sql.md](cloud-sql.md
 - A `staging` environment. Not needed for beta; dev plus prd-with-approval is enough. Revisit if pre-prd verification
   becomes a bottleneck.
 - Per-customer / per-region project isolation. Out of scope until customer requirements demand it.
+
+## API custom domain
+
+The API Cloud Run service is reachable at `api.<domain>` (`api.dev.runsheet.events`, `api.runsheet.events`) via a Cloud Run domain mapping with a Google-managed certificate; the Pages apps use `VITE_API_URL=https://api.<domain>`. See [cloud-run-domain-mapping.md](cloud-run-domain-mapping.md) (note its one-time Search Console verification prerequisite).
