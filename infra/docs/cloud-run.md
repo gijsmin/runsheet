@@ -10,17 +10,17 @@ Two services run on Cloud Run — **`api` and `worker`**. Terraform owns the ser
 
 | Service | min | max | CPU | Memory | Concurrency | DB pool max | Trigger |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | --- |
-| `prd-api` | 1 | 3 | 1 vCPU | 512 MiB | ~40 | 3–5 | HTTP (Cloudflare) |
-| `prd-worker` | 1\* | 1–3 (start 1) | 1 vCPU | 512 MiB | 1–5 | 1–3 | Pub/Sub push |
+| `api` | 1 | 3 | 1 vCPU | 512 MiB | ~40 | 3–5 | HTTP (Cloudflare) |
+| `worker` | 1\* | 1–3 (start 1) | 1 vCPU | 512 MiB | 1–5 | 1–3 | Pub/Sub push |
 
 ## 2. Sizing — dev (Decided)
 
 | Service | min | max | CPU | Memory | Trigger |
 | --- | :-: | :-: | :-: | :-: | --- |
-| `dev-api` | 0 | 1–2 | 1 vCPU | 512 MiB | HTTP |
-| `dev-worker` | 0 | 1 | 1 vCPU | 512 MiB | Pub/Sub push |
+| `api` | 0 | 1–2 | 1 vCPU | 512 MiB | HTTP |
+| `worker` | 0 | 1 | 1 vCPU | 512 MiB | Pub/Sub push |
 
-> **\* `prd-worker` min instances — do not set to `0` yet.**
+> **\* `worker` min instances — do not set to `0` yet.**
 >
 > - **Current beta reality: `1`.** While the worker runs always-on loops (the domain-event relay,
 >   email/billing outbox drains, over-limit reconciliation), it needs a continuously running instance. Setting prd
@@ -28,7 +28,7 @@ Two services run on Cloud Run — **`api` and `worker`**. Terraform owns the ser
 > - **Target: `0`.** Only **after** Pub/Sub push + Cloud Scheduler replace the always-on loops (see
 >   [pubsub-worker.md](pubsub-worker.md)); this migration is non-urgent.
 >
-> `dev-worker` may stay min `0` (dev tolerates cold async — work is processed only while the worker is awake). The hard
+> `worker` may stay min `0` (dev tolerates cold async — work is processed only while the worker is awake). The hard
 > rule is about **prd**. Tracked in [open-questions.md](open-questions.md).
 
 ## 3. Health probes (Decided — map to real endpoints)
@@ -75,6 +75,6 @@ Terraform owns the Cloud Run image, so the **first** apply of a service needs an
 
 ## 6. Scaling notes (Tentative)
 
-- Keep `prd-api` at min `1` to avoid cold-start latency on customer traffic.
+- Keep `api` at min `1` to avoid cold-start latency on customer traffic.
 - For important event nights, temporarily raise min instances (see the runbook in [operations.md](operations.md)).
 - Concurrency values are starting points; tune from real latency/CPU once we have traffic.

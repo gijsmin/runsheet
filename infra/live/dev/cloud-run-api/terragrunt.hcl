@@ -46,7 +46,7 @@ dependency "secrets" {
 inputs = {
   project_id   = local.env.locals.project_id
   region       = local.env.locals.region
-  service_name = "${local.env.locals.env}-api"
+  service_name = "api"
 
   # Revision-roll annotations (template-level). A changed value forces a NEW revision with the SAME
   # image so a secret-only change (secret_env mounts "latest") takes effect without a rebuild. Empty

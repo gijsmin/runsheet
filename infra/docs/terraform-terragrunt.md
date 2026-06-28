@@ -106,7 +106,7 @@ Example (illustrative, not a script):
 
 ```sh
 # config-only apply: read current image, reuse it
-CURRENT_IMAGE=$(gcloud run services describe dev-api \
+CURRENT_IMAGE=$(gcloud run services describe api \
   --region europe-west4 --format='value(spec.template.spec.containers[0].image)')
 terragrunt apply -var "image=${CURRENT_IMAGE}"   # in live/dev/cloud-run-api
 ```
