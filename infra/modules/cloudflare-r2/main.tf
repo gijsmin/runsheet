@@ -18,10 +18,11 @@ resource "cloudflare_r2_bucket" "this" {
 resource "cloudflare_r2_custom_domain" "this" {
   count = var.custom_domain == "" ? 0 : 1
 
-  account_id  = var.account_id
-  bucket_name = cloudflare_r2_bucket.this.name
-  zone_id     = var.zone_id
-  domain      = var.custom_domain
-  enabled     = true
-  min_tls     = "1.2"
+  account_id   = var.account_id
+  bucket_name  = cloudflare_r2_bucket.this.name
+  jurisdiction = var.jurisdiction
+  zone_id      = var.zone_id
+  domain       = var.custom_domain
+  enabled      = true
+  min_tls      = "1.2"
 }
