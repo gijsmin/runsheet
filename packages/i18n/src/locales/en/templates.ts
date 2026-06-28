@@ -229,6 +229,7 @@ export const templates = {
       badgeNow: "Now",
       badgeRender: "Requires rendering",
       badgeFuture: "Future",
+      alreadyAdded: "Added",
     },
     variablePicker: {
       title: "Insert variable",
@@ -252,7 +253,7 @@ export const templates = {
       deleteProtected: "Required block — can't be removed",
       duplicate: "Duplicate",
       resolvesAtRenderTime: "Resolves at render time",
-      placeholderOnly: "Placeholder only — renders when rendered",
+      placeholderOnly: "Filled in automatically when the page is rendered",
       wrapInCondition: "Wrap in visibility rule",
       removeCondition: "Remove visibility rule",
       alwaysShown: "Always shown",

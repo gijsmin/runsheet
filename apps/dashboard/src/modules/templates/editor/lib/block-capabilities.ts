@@ -26,3 +26,16 @@ export const editorBlockCapabilities = (
   KNOWN_BLOCK_KINDS.has(kind)
     ? resolveBaseBlockCapabilities(kind as BlockKind)
     : null;
+
+/**
+ * True when a block kind may not be inserted again: it is non-duplicatable
+ * (system/hybrid, e.g. the required `email_button` or `attendee_details`) and one
+ * already exists in the document. Drives the insert menu's disabled state so a
+ * required/hybrid block can't be added twice. Unknown kinds are never blocked.
+ */
+export const isSingleInstanceBlockUsed = (
+  kind: string,
+  presentKinds: ReadonlySet<string>,
+): boolean =>
+  editorBlockCapabilities(kind)?.duplicateable === false &&
+  presentKinds.has(kind);

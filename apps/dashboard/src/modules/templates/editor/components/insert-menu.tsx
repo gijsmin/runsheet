@@ -6,6 +6,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { Editor } from "@tiptap/react";
 import { useMemo, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../core/editor-state";
+import { isSingleInstanceBlockUsed } from "../lib/block-capabilities";
 import type {
   BlockPresentation,
   BlockSection,
@@ -80,6 +81,16 @@ export const InsertMenu = ({
       ),
     [blockRegistry, search],
   );
+
+  // Block kinds already in the document — a non-duplicatable required/hybrid block
+  // (e.g. the email action button) can't be added a second time.
+  const presentKinds = useMemo(() => {
+    const kinds = new Set<string>();
+    editor.state.doc.descendants((node) => {
+      kinds.add(node.type.name);
+    });
+    return kinds;
+  }, [editor]);
 
   const insertBlock = (block: BlockPresentation) => {
     if (block.disabled) return;
@@ -170,15 +181,25 @@ export const InsertMenu = ({
               {items.map((block) => {
                 const Icon = block.icon;
                 const meta = badge(block.capability);
+                const blocked = isSingleInstanceBlockUsed(
+                  block.kind,
+                  presentKinds,
+                );
+                const disabled = block.disabled || blocked;
                 return (
                   <button
                     key={block.kind}
                     type="button"
-                    disabled={block.disabled}
+                    disabled={disabled}
+                    title={
+                      blocked
+                        ? t("templates.editor.insert.alreadyAdded")
+                        : undefined
+                    }
                     onClick={() => insertBlock(block)}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                      block.disabled
+                      disabled
                         ? "cursor-not-allowed text-text-3"
                         : "text-text-1 hover:bg-overlay-item-hover",
                     )}
@@ -191,10 +212,12 @@ export const InsertMenu = ({
                     <span
                       className={cn(
                         "rounded px-1.5 py-0.5 font-medium text-xxs",
-                        meta.className,
+                        blocked ? "bg-surface-2 text-text-3" : meta.className,
                       )}
                     >
-                      {meta.text}
+                      {blocked
+                        ? t("templates.editor.insert.alreadyAdded")
+                        : meta.text}
                     </span>
                   </button>
                 );
