@@ -59,8 +59,18 @@ export const templates = {
     save: "Save changes",
     cancel: "Cancel",
     properties: "Properties",
+    preview: "Preview",
     insert: "Insert",
     variable: "Variable",
+  },
+  preview: {
+    title: "Preview as attendee",
+    description: "See how this briefing renders for a real attendee.",
+    attendeeLabel: "Attendee",
+    attendeePlaceholder: "Select an attendee",
+    selectPrompt: "Select an attendee to preview their briefing.",
+    noAttendees: "This event has no attendees to preview yet.",
+    errorFallback: "This briefing can't be previewed right now.",
   },
   list: {
     searchPlaceholder: "Search templates…",

@@ -1,0 +1,12 @@
+import { graphql } from "@/lib/graphql";
+
+/** Internal "preview as attendee" for a briefing-page template (spec 0031). */
+export const TemplatePreviewQuery = graphql(`
+  query TemplatePreview($templateId: ID!, $attendeeId: ID!) {
+    templatePreview(templateId: $templateId, attendeeId: $attendeeId) {
+      status
+      message
+      model
+    }
+  }
+`);

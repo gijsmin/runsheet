@@ -1895,6 +1895,8 @@ export type Query = {
   template?: Maybe<Template>;
   /** Briefing template assignments for an event + template type (event.templates.manage). */
   templateAssignments: Array<TemplateAssignment>;
+  /** Preview a briefing-page template rendered for a selected attendee (internal). */
+  templatePreview: TemplatePreviewResult;
   workspace?: Maybe<Workspace>;
   workspaceActivity: ActivityConnection;
   workspaceBilling: WorkspaceBilling;
@@ -2047,6 +2049,12 @@ export type QueryTemplateArgs = {
 export type QueryTemplateAssignmentsArgs = {
   eventId: Scalars['ID']['input'];
   templateType: TemplateType;
+};
+
+
+export type QueryTemplatePreviewArgs = {
+  attendeeId: Scalars['ID']['input'];
+  templateId: Scalars['ID']['input'];
 };
 
 
@@ -2277,6 +2285,25 @@ export type TemplateAssignment = {
   templateType: TemplateType;
   updatedAt: Scalars['DateTime']['output'];
 };
+
+/** Result of previewing a template rendered for a selected attendee (internal). */
+export type TemplatePreviewResult = {
+  __typename?: 'TemplatePreviewResult';
+  /** Member-friendly explanation when status is not OK. */
+  message?: Maybe<Scalars['String']['output']>;
+  /** Resolved TemplateRenderModel JSON; present only when status is OK. */
+  model?: Maybe<Scalars['JSON']['output']>;
+  status: TemplatePreviewStatus;
+};
+
+export type TemplatePreviewStatus =
+  | 'ATTENDEE_NOT_FOUND'
+  | 'INVALID_CONTENT'
+  | 'MISSING_REQUIRED_BLOCK'
+  | 'OK'
+  | 'TEMPLATE_NOT_FOUND'
+  | 'UNAVAILABLE'
+  | 'UNSUPPORTED_TYPE';
 
 export type TemplateStatus =
   | 'ACTIVE'
@@ -2866,6 +2893,8 @@ export type ResolversTypes = {
   SuccessResponse: ResolverTypeWrapper<SuccessResponse>;
   Template: ResolverTypeWrapper<TemplateParent>;
   TemplateAssignment: ResolverTypeWrapper<TemplateAssignmentParent>;
+  TemplatePreviewResult: ResolverTypeWrapper<TemplatePreviewResult>;
+  TemplatePreviewStatus: TemplatePreviewStatus;
   TemplateStatus: TemplateStatus;
   TemplateType: TemplateType;
   TemplatesFilter: TemplatesFilter;
@@ -3029,6 +3058,7 @@ export type ResolversParentTypes = {
   SuccessResponse: SuccessResponse;
   Template: TemplateParent;
   TemplateAssignment: TemplateAssignmentParent;
+  TemplatePreviewResult: TemplatePreviewResult;
   TemplatesFilter: TemplatesFilter;
   TransferWorkspaceOwnershipPayload: Omit<TransferWorkspaceOwnershipPayload, 'newOwner' | 'previousOwner' | 'workspace'> & { newOwner: ResolversParentTypes['WorkspaceMember'], previousOwner: ResolversParentTypes['WorkspaceMember'], workspace: ResolversParentTypes['Workspace'] };
   UpdateAttendeeInput: UpdateAttendeeInput;
@@ -3720,6 +3750,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   roles?: Resolver<Array<ResolversTypes['Role']>, ParentType, ContextType, RequireFields<QueryRolesArgs, 'includeDeleted' | 'workspaceId'>>;
   template?: Resolver<Maybe<ResolversTypes['Template']>, ParentType, ContextType, RequireFields<QueryTemplateArgs, 'id'>>;
   templateAssignments?: Resolver<Array<ResolversTypes['TemplateAssignment']>, ParentType, ContextType, RequireFields<QueryTemplateAssignmentsArgs, 'eventId' | 'templateType'>>;
+  templatePreview?: Resolver<ResolversTypes['TemplatePreviewResult'], ParentType, ContextType, RequireFields<QueryTemplatePreviewArgs, 'attendeeId' | 'templateId'>>;
   workspace?: Resolver<Maybe<ResolversTypes['Workspace']>, ParentType, ContextType, Partial<QueryWorkspaceArgs>>;
   workspaceActivity?: Resolver<ResolversTypes['ActivityConnection'], ParentType, ContextType, RequireFields<QueryWorkspaceActivityArgs, 'workspaceId'>>;
   workspaceBilling?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<QueryWorkspaceBillingArgs, 'workspaceId'>>;
@@ -3802,6 +3833,12 @@ export type TemplateAssignmentResolvers<ContextType = GraphQLContext, ParentType
   template?: Resolver<Maybe<ResolversTypes['Template']>, ParentType, ContextType>;
   templateType?: Resolver<ResolversTypes['TemplateType'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+};
+
+export type TemplatePreviewResultResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TemplatePreviewResult'] = ResolversParentTypes['TemplatePreviewResult']> = {
+  message?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  model?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TemplatePreviewStatus'], ParentType, ContextType>;
 };
 
 export type TransferWorkspaceOwnershipPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TransferWorkspaceOwnershipPayload'] = ResolversParentTypes['TransferWorkspaceOwnershipPayload']> = {
@@ -4036,6 +4073,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   SuccessResponse?: SuccessResponseResolvers<ContextType>;
   Template?: TemplateResolvers<ContextType>;
   TemplateAssignment?: TemplateAssignmentResolvers<ContextType>;
+  TemplatePreviewResult?: TemplatePreviewResultResolvers<ContextType>;
   TransferWorkspaceOwnershipPayload?: TransferWorkspaceOwnershipPayloadResolvers<ContextType>;
   UploadHeader?: UploadHeaderResolvers<ContextType>;
   User?: UserResolvers<ContextType>;

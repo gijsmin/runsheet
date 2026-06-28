@@ -56,12 +56,33 @@ input UpdateTemplateInput {
   styleConfiguration: JSON
 }
 
+enum TemplatePreviewStatus {
+  OK
+  TEMPLATE_NOT_FOUND
+  UNSUPPORTED_TYPE
+  ATTENDEE_NOT_FOUND
+  MISSING_REQUIRED_BLOCK
+  INVALID_CONTENT
+  UNAVAILABLE
+}
+
+"Result of previewing a template rendered for a selected attendee (internal)."
+type TemplatePreviewResult {
+  status: TemplatePreviewStatus!
+  "Resolved TemplateRenderModel JSON; present only when status is OK."
+  model: JSON
+  "Member-friendly explanation when status is not OK."
+  message: String
+}
+
 extend type Event {
   templates(filter: TemplatesFilter): [Template!]!
 }
 
 extend type Query {
   template(id: ID!): Template
+  "Preview a briefing-page template rendered for a selected attendee (internal)."
+  templatePreview(templateId: ID!, attendeeId: ID!): TemplatePreviewResult!
 }
 
 extend type Mutation {

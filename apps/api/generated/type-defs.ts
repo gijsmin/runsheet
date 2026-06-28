@@ -1272,6 +1272,11 @@ type Query {
   Briefing template assignments for an event + template type (event.templates.manage).
   """
   templateAssignments(eventId: ID!, templateType: TemplateType!): [TemplateAssignment!]!
+
+  """
+  Preview a briefing-page template rendered for a selected attendee (internal).
+  """
+  templatePreview(attendeeId: ID!, templateId: ID!): TemplatePreviewResult!
   workspace(id: ID, slug: String): Workspace
   workspaceActivity(after: String, filter: WorkspaceActivityFilterInput, first: Int, workspaceId: ID!): ActivityConnection!
   workspaceBilling(workspaceId: ID!): WorkspaceBilling!
@@ -1437,6 +1442,28 @@ type TemplateAssignment {
   template: Template
   templateType: TemplateType!
   updatedAt: DateTime!
+}
+
+"""
+Result of previewing a template rendered for a selected attendee (internal).
+"""
+type TemplatePreviewResult {
+  """Member-friendly explanation when status is not OK."""
+  message: String
+
+  """Resolved TemplateRenderModel JSON; present only when status is OK."""
+  model: JSON
+  status: TemplatePreviewStatus!
+}
+
+enum TemplatePreviewStatus {
+  ATTENDEE_NOT_FOUND
+  INVALID_CONTENT
+  MISSING_REQUIRED_BLOCK
+  OK
+  TEMPLATE_NOT_FOUND
+  UNAVAILABLE
+  UNSUPPORTED_TYPE
 }
 
 enum TemplateStatus {

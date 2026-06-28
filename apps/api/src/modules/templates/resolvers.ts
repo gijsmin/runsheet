@@ -13,8 +13,9 @@ import { createTemplateResolver } from "./mutations/create-template";
 import { restoreTemplateResolver } from "./mutations/restore-template";
 import { updateTemplateResolver } from "./mutations/update-template";
 import { templateResolver } from "./queries/template";
+import { templatePreviewResolver } from "./queries/template-preview";
 
-type TemplateQueryKey = "template" | "templateAssignments";
+type TemplateQueryKey = "template" | "templateAssignments" | "templatePreview";
 
 type TemplateMutationKey =
   | "createTemplate"
@@ -29,6 +30,7 @@ type TemplateTypeKey = "Template" | "TemplateAssignment";
 export const templateQueryResolvers = {
   template: templateResolver,
   templateAssignments: templateAssignmentsResolver,
+  templatePreview: templatePreviewResolver,
 } satisfies Pick<QueryResolvers, TemplateQueryKey>;
 
 export const templateMutationResolvers = {

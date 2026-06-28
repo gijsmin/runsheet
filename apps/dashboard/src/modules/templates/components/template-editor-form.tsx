@@ -21,6 +21,7 @@ import { Link } from "@tanstack/react-router";
 import {
   ArchiveIcon,
   ChevronRightIcon,
+  EyeIcon,
   MoreHorizontalIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
@@ -49,6 +50,7 @@ import {
   templateSupportsSubject,
   validateTemplateForSave,
 } from "../lib/template-save";
+import { PreviewAsAttendeeDialog } from "../preview/preview-as-attendee-dialog";
 import { type SaveState, TemplateSaveBar } from "./save-bar";
 
 type GqlTemplateType = TemplateRecord["type"];
@@ -183,12 +185,15 @@ export const TemplateEditorForm = ({
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const lowerType = GQL_TO_TYPE[type];
   const referenced = template?.referencedByCount ?? 0;
   // Type is chosen at creation (via the create menu) and is immutable thereafter.
   const typeLocked = true;
   const isEmailType = templateSupportsSubject(lowerType);
+  // Preview-as-attendee renders a SAVED briefing template via the production path.
+  const canPreview = template !== null && lowerType === "briefing_page";
   const readOnly = !canManage;
 
   const variableCatalog = useMemo(
@@ -323,6 +328,17 @@ export const TemplateEditorForm = ({
         }
         action={
           <div className="flex items-center gap-1">
+            {canPreview ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setPreviewOpen(true)}
+              >
+                <EyeIcon className="size-4" data-icon="inline-start" />
+                {t("templates.actions.preview")}
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
@@ -461,6 +477,14 @@ export const TemplateEditorForm = ({
           }
         />
       </div>
+      {canPreview && template ? (
+        <PreviewAsAttendeeDialog
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          templateId={template.id}
+          eventId={eventId}
+        />
+      ) : null}
     </div>
   );
 };
