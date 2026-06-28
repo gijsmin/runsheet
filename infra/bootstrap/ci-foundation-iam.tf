@@ -19,3 +19,39 @@ resource "google_project_iam_member" "deploy_foundation" {
   role    = each.value.role
   member  = module.github_oidc.deploy_service_account_member
 }
+
+# CI deploy-SA APP-DEPLOY roles on dev/prd. deploy.yml has the deploy SA `terragrunt apply` the
+# cloud-run-{api,worker} stacks: that needs run.admin (manage the Cloud Run service) and
+# serviceAccountUser (a deployed revision RUNS AS the api/worker runtime SAs — actAs, which
+# serviceAccountAdmin does NOT include). Same chicken-and-egg as the foundation roles — a stack
+# can't grant the rights needed to apply itself — so granted here (operator-run), project-level.
+resource "google_project_iam_member" "deploy_app" {
+  for_each = {
+    for pair in setproduct(var.ci_foundation_env_project_ids, var.ci_deploy_roles) :
+    "${pair[0]}|${pair[1]}" => { project = pair[0], role = pair[1] }
+  }
+
+  project = each.value.project
+  role    = each.value.role
+  member  = module.github_oidc.deploy_service_account_member
+}
+
+# Cloud Run pulls images from the SHARED Artifact Registry repo as each env's per-project service
+# agent — service-<PROJECT_NUMBER>@serverless-robot-prod.iam.gserviceaccount.com, NOT the runtime
+# SA — so that agent needs repo-scoped artifactregistry.reader (granted via the artifact_registry
+# module's reader_members in main.tf). It is granted from bootstrap, which owns the shared repo: a
+# per-env stack can't, since the deploy SA holds only AR *writer* there, not admin. The binding is
+# forward-compatible — the well-known service agent need not exist yet (it is created when the env
+# first enables/uses run.googleapis.com).
+data "google_project" "ci_foundation_env" {
+  for_each = toset(var.ci_foundation_env_project_ids)
+
+  project_id = each.value
+}
+
+locals {
+  cloud_run_image_pull_agents = [
+    for proj in data.google_project.ci_foundation_env :
+    "serviceAccount:service-${proj.number}@serverless-robot-prod.iam.gserviceaccount.com"
+  ]
+}

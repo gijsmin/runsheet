@@ -59,8 +59,9 @@ module "artifact_registry" {
   # CI pushes images (deploy by digest, no :latest). Scoped to THIS repository only.
   writer_members = [module.github_oidc.deploy_service_account_member]
 
-  # NOTE: dev/prd Cloud Run service agents need artifactregistry.reader on this repo.
-  # That grant is added later from the dev/prd stacks (their SA principals don't exist yet).
+  # dev/prd Cloud Run service agents pull images from here (cross-project). The agent identities
+  # are derived from the env project numbers in ci-foundation-iam.tf.
+  reader_members = local.cloud_run_image_pull_agents
 
   depends_on = [module.project_services]
 }

@@ -22,6 +22,14 @@ variable "enabled_services" {
     "artifactregistry.googleapis.com",
     "cloudkms.googleapis.com",
     "storage.googleapis.com",
+    # Cross-project quota: the CI deploy SA lives in THIS (shared) project, so its run/sqladmin API
+    # calls that do NOT go through a Terraform provider — `gcloud run services describe` (config-only
+    # digest resolution) and the Cloud SQL Auth Proxy (CI migrations) — quota against this project and
+    # 403 unless the APIs are enabled here. (Alternative: pass --quota-project <env> on those calls;
+    # see infra/scripts/{resolve-image-digest,migrate-via-proxy}.sh. Terraform's own cross-project
+    # calls already bill the env project via root.hcl user_project_override.)
+    "run.googleapis.com",
+    "sqladmin.googleapis.com",
   ]
 }
 
@@ -143,5 +151,14 @@ variable "ci_foundation_roles" {
     "roles/pubsub.admin",
     "roles/iam.serviceAccountAdmin",
     "roles/resourcemanager.projectIamAdmin",
+  ]
+}
+
+variable "ci_deploy_roles" {
+  type        = list(string)
+  description = "Roles granted to the CI deploy SA on each ci_foundation_env_project_ids project so deploy.yml can apply the cloud-run-{api,worker} stacks: roles/run.admin (manage the Cloud Run service) and roles/iam.serviceAccountUser (deploy revisions that run AS the api/worker runtime SAs). Separate from ci_foundation_roles (which cover the foundation stacks); both are operator-granted from bootstrap."
+  default = [
+    "roles/run.admin",
+    "roles/iam.serviceAccountUser",
   ]
 }
