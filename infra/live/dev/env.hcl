@@ -15,7 +15,7 @@ locals {
   state_project = "ado-shared"
 
   cloudflare_account_id = "1bfee1daa398cd0d6f9a8f09ed4e4de5"
-  cloudflare_zone_id    = "844555a4955d53b80527931c46673964"
+  cloudflare_zone_id    = "9a07eb4d90a7e5ae6f87f5ce5a8f1409"
 
   domain                       = "dev.runsheet.events"
   web_pages_project_name       = "runsheet-web-dev"
