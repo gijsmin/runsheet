@@ -163,5 +163,5 @@ variable "ci_deploy_roles" {
 variable "ci_image_pull_env_project_ids" {
   type        = list(string)
   description = "Env projects whose Cloud Run service agent (service-<number>@serverless-robot-prod) is granted artifactregistry.reader on the shared repo so Cloud Run can pull images. List a project here ONLY once it has enabled/used run.googleapis.com — the agent must already exist, or Artifact Registry setIamPolicy rejects the binding ('does not exist'). Add ado-prd when its foundation + first deploy land. Subset of ci_foundation_env_project_ids."
-  default     = ["ado-dev"]
+  default     = ["ado-dev", "ado-prd"]
 }
