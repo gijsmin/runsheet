@@ -130,6 +130,10 @@ export const BlockEditor = (props: BlockEditorProps) => {
                 templateType={props.templateType}
                 readOnly={props.readOnly}
                 selectedId={doc.selectedId}
+                variableCatalog={props.variableCatalog}
+                placeholder={props.placeholder}
+                resolveImageUrl={props.resolveImageUrl}
+                onContentChange={doc.replace}
                 systemBlocks={systemBlocks}
                 editableBlocks={editableBlocks}
                 editableGroupLabel={

@@ -15,26 +15,32 @@ import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "@runsheet/i18n";
 import { Badge } from "@runsheet/ui/components/ui/badge";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { cn } from "@runsheet/ui/lib/utils";
 import {
   type BlockNode,
+  getBlockCategory,
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
-import { GripVerticalIcon, PlusIcon } from "lucide-react";
+import { EyeIcon, GripVerticalIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { blockLabelKey } from "../registries/block-card-registry";
+import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
+import { CardBody, type CardBodyContext } from "./cards/card-body";
 
 type CardHandlers = {
   templateType: TemplateType;
   readOnly: boolean;
   selectedId: string | null;
+  variableCatalog: VariableScopeGroup[];
+  placeholder?: string | undefined;
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
+  onContentChange: (id: string, node: BlockNode) => void;
 };
 
 const useBlockLabel = () => {
@@ -54,20 +60,54 @@ const ManagedBadge = () => {
   );
 };
 
-const cardCommon = (block: EditorBlock, handlers: CardHandlers) => ({
-  selected: handlers.selectedId === block.id,
-  readOnly: handlers.readOnly,
-  capabilities: resolveBlockCapabilities(
-    block.node.type,
-    handlers.templateType,
-  ),
-  onSelect: () => handlers.onSelect(block.id),
-  onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
-  onDuplicate: () => handlers.onDuplicate(block.id),
-  onRemove: () => handlers.onRemove(block.id),
-});
+const VisibilityChip = () => {
+  const t = useTranslation();
+  return (
+    <Badge variant="outline" className="shrink-0 gap-1 text-text-3">
+      <EyeIcon className="size-3" aria-hidden="true" />
+      {t("templates.editor.block.shownToCustom")}
+    </Badge>
+  );
+};
 
-/** A non-draggable card (system / hybrid blocks in the "System · required" group). */
+const cardBadge = (block: EditorBlock): ReactNode => {
+  const category = getBlockCategory(block.node.type);
+  if (category === "system" || category === "hybrid") return <ManagedBadge />;
+  if (
+    block.node.type === "section" &&
+    block.node.attrs.visibility &&
+    block.node.attrs.visibility.conditions.length > 0
+  ) {
+    return <VisibilityChip />;
+  }
+  return undefined;
+};
+
+const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
+  const ctx: CardBodyContext = {
+    selected: handlers.selectedId === block.id,
+    readOnly: handlers.readOnly,
+    variableCatalog: handlers.variableCatalog,
+    placeholder: handlers.placeholder,
+    resolveImageUrl: handlers.resolveImageUrl,
+    onContentChange: handlers.onContentChange,
+  };
+  return {
+    selected: handlers.selectedId === block.id,
+    readOnly: handlers.readOnly,
+    capabilities: resolveBlockCapabilities(
+      block.node.type,
+      handlers.templateType,
+    ),
+    badge: cardBadge(block),
+    onSelect: () => handlers.onSelect(block.id),
+    onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
+    onDuplicate: () => handlers.onDuplicate(block.id),
+    onRemove: () => handlers.onRemove(block.id),
+    children: <CardBody block={block} ctx={ctx} />,
+  };
+};
+
 const StaticBlockCard = ({
   block,
   handlers,
@@ -76,15 +116,8 @@ const StaticBlockCard = ({
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
-}) => (
-  <BlockCardShell
-    label={label}
-    badge={<ManagedBadge />}
-    {...cardCommon(block, handlers)}
-  />
-);
+}) => <BlockCardShell label={label} {...cardCommon(block, handlers)} />;
 
-/** A draggable card (editable sections + standalone editable blocks). */
 const SortableBlockCard = ({
   block,
   handlers,
@@ -160,19 +193,17 @@ const CanvasGroup = ({
 export type BlockCanvasProps = CardHandlers & {
   systemBlocks: EditorBlock[];
   editableBlocks: EditorBlock[];
-  /** Label for the editable group (sections for pages, "Email body" for emails). */
   editableGroupLabel: string;
-  /** Label for the add button ("Add section" / "Add block"). */
   addLabel: string;
-  /** Reorders only the editable group, by the new id order. */
   onReorderEditable: (orderedIds: string[]) => void;
   onAdd: () => void;
 };
 
 /**
- * The block-card canvas: a "System · required" group (system + hybrid blocks,
- * not reorderable) and an editable group (drag-to-reorder via dnd-kit). Selection
- * is click-to-select; reordering also has a keyboard path via each card's menu.
+ * The block-card canvas: a "System · required" group (system + hybrid, not
+ * reorderable) and an editable group (drag-to-reorder via dnd-kit). Each card
+ * renders a kind-specific body; section bodies host the per-section rich-text
+ * editor when selected.
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const t = useTranslation();
@@ -241,7 +272,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
           <Button
             type="button"
             variant="outline"
-            className={cn("w-full border-dashed")}
+            className="w-full border-dashed"
             onClick={props.onAdd}
           >
             <PlusIcon className="size-4" data-icon="inline-start" />

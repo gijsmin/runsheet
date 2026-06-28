@@ -229,6 +229,18 @@ export const templates = {
     removeLink: "Remove",
     managedByRunsheet: "Managed by Runsheet",
     blockSettings: "Block settings",
+    managed: {
+      event_header: "Event identity shown at the top of every briefing.",
+      attendee_details:
+        "Automatically shows attendee name, partner, assigned items and arrival date.",
+      assigned_items: "The attendee's assigned items, grouped by date.",
+      credential_summary: "The attendee's accreditation and collection point.",
+      attendee_table: "A table of the attendees on this guest list.",
+      confirmation_details: "Event, date and guest-list confirmation details.",
+      requiredNote: "This block is required and can't be removed.",
+      youCanChange: "You can change",
+      placeholderNote: "Filled in automatically when the page is rendered.",
+    },
     devicePreview: {
       mobile: "Mobile preview width",
       tablet: "Tablet preview width",
