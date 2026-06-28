@@ -70,13 +70,13 @@ inputs = {
   allow_unauthenticated = false
   invoker_members       = [dependency.iam.outputs.members["pubsub-push"]]
 
-  # Prd interim: min 1 + cpu_idle false so the always-on loops (relay, email/billing outbox,
-  # over-limit) run continuously. Drop to min 0 + cpu_idle true only AFTER the Pub/Sub-push +
-  # Cloud Scheduler migration removes the drains (see cloud-run.md readiness gate).
-  min_instances       = 1
+  # Dev-stage prd (cost): scaled to zero like dev. NOTE: the always-on loops (relay, email/billing
+  # outbox, over-limit) only run while the worker is awake (Pub/Sub push) - fine with no real traffic.
+  # Restore min 1 + cpu_idle false before production (see cloud-run.md readiness gate).
+  min_instances       = 0
   max_instances       = 3
   concurrency         = 5
-  cpu_idle            = false
+  cpu_idle            = true
   deletion_protection = true
   container_port      = 3100 # the Pub/Sub push server is the single ingress port
 

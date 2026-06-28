@@ -66,7 +66,7 @@ inputs = {
   ingress               = "INGRESS_TRAFFIC_ALL"
   allow_unauthenticated = true # public; fronted by Cloudflare
 
-  min_instances       = 1 # prd: always warm (steady traffic)
+  min_instances       = 0 # dev-stage: scale to zero (no steady traffic yet); set 1 before prod
   max_instances       = 3
   concurrency         = 40
   cpu_idle            = true

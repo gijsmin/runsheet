@@ -36,10 +36,10 @@ inputs = {
   private_network    = dependency.network.outputs.network_self_link
   allocated_ip_range = dependency.network.outputs.psa_range_name
 
-  # Prd beta tier (cost-strategy.md): g1-small with backups + PITR, delete-protected.
-  # Raise to a dedicated instance + REGIONAL HA before event-critical load.
+  # Dev-stage prd (cost): f1-micro like dev; backups + PITR + delete-protection kept.
+  # Raise to db-g1-small (or dedicated + REGIONAL HA) before production traffic.
   database_version               = "POSTGRES_18"
-  tier                           = "db-g1-small"
+  tier                           = "db-f1-micro"
   disk_size_gb                   = 10
   disk_type                      = "PD_SSD"
   availability_type              = "ZONAL"
