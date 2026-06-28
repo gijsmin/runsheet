@@ -110,8 +110,13 @@ export const BlockConfigPanel = ({
   );
 
   if (kind === "button" || kind === "email_button" || kind === "order_button") {
-    const destination =
-      templateType === "order_page" || templateType === "order_email"
+    // The action target is server-owned (`actionEditable: false`) — only the
+    // label is editable here. The attendee email action button resolves to the
+    // recipient's personal link at send time.
+    const isEmailAction = kind === "email_button";
+    const destination = isEmailAction
+      ? t("templates.editor.blockConfig.buttonDestinationEmailAction")
+      : templateType === "order_page" || templateType === "order_email"
         ? t("templates.editor.blockConfig.buttonDestinationOrder")
         : t("templates.editor.blockConfig.buttonDestinationBriefing");
     return (
@@ -127,7 +132,11 @@ export const BlockConfigPanel = ({
         </Field>
         <Field
           label={t("templates.editor.blockConfig.destination")}
-          help={t("templates.editor.blockConfig.destinationHelp")}
+          help={
+            isEmailAction
+              ? t("templates.editor.blockConfig.buttonDestinationEmailHelp")
+              : t("templates.editor.blockConfig.destinationHelp")
+          }
         >
           <p className="rounded-md border border-border-1 bg-surface-2 px-2.5 py-2 text-text-2 text-xs">
             {destination}

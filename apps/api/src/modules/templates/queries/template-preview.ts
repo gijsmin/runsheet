@@ -1,6 +1,6 @@
 import type { QueryResolvers } from "@generated/resolvers";
 import { requireAuth } from "@/core/graphql/guards";
-import { renderAttendeePreview } from "@/modules/briefing/render/preview";
+import { renderAttendeeTemplate } from "@/modules/briefing/render/preview";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { loadVisibleTemplate } from "../helpers/access";
 
@@ -60,7 +60,7 @@ export const templatePreviewResolver: NonNullable<
     };
   }
 
-  const result = await renderAttendeePreview(
+  const result = await renderAttendeeTemplate(
     { repos: ctx.repos, storage: ctx.storage },
     { template: loaded.template, attendee },
   );

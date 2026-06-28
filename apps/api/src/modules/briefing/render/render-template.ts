@@ -1,6 +1,7 @@
 import type { TemplateType } from "@runsheet/validation";
 import {
   getTemplateDefinition,
+  isSafeHref,
   validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
@@ -16,10 +17,11 @@ import { resolveSubject } from "./resolve-subject";
  * (`renderResolvedBriefing`) keeps its own structural validation + orchestration
  * unchanged; both reuse `buildTemplateRenderModel`.
  *
- * Supported today (preview only): the attendee context — `briefing_page` (page
- * surface) and `attendee_email` (email surface). Email surfaces additionally
- * resolve the subject and neutralize hybrid action-button targets (below). Order /
- * partner contexts and a real email send path remain forward-seams.
+ * Supported today: the attendee context — `briefing_page` (page surface) and
+ * `attendee_email` (email surface). Email surfaces additionally resolve the
+ * subject and apply server-managed hybrid action-button targets — injected from
+ * `actionUrls` when supplied, dropped (non-clickable) in preview. Order / partner
+ * contexts and a real email send path remain forward-seams.
  */
 
 /**
@@ -37,40 +39,56 @@ export type RenderTemplateResult =
   | { status: "invalid_content"; message: string }
   | { status: "missing_subject"; message: string };
 
-/**
- * Forward-seam — server-managed hybrid action URLs.
- *
- * Required hybrid action blocks (attendee-email confirmation/action button,
- * order-email open-worksheet button, order-page submit) must resolve their action
- * target from the surface at render time, never from user-authored content
- * (`actionEditable: false`). In **preview** the action is never live, so the
- * target is dropped (`neutralizeEmailActions`) and the button renders as a
- * non-clickable, system-managed action. When a real email send path lands, pass
- * the resolved per-recipient targets here and inject them in place of the drop.
- */
-export type HybridActionUrls = Readonly<Record<string, string>>;
+/** Hybrid action block kinds whose target is server-owned (`actionEditable: false`). */
+export type HybridActionBlockKind = "email_button";
 
 /**
- * Drops the (author-supplied) `href` of every `email_button` so a hybrid action
- * block never previews with a user-authored target — its action is server-managed
- * (`actionEditable: false`). Recurses into the container blocks so a nested action
- * button is covered too. Other buttons (generic `button`, `actionEditable: true`)
- * keep their author target.
+ * Server-managed targets for hybrid action blocks, keyed by block kind.
+ *
+ * Required hybrid action blocks (the attendee-email action button today; order
+ * surfaces later) must resolve their target from the surface at render time, never
+ * from user-authored content. A supplied target is injected (validated safe); an
+ * absent one (e.g. preview) drops the action so the button renders non-clickable.
+ * The email **send** path supplies the resolved per-recipient URL here.
  */
-const stripEmailActionHref = (block: ResolvedBlockNode): ResolvedBlockNode => {
+export type HybridActionUrls = Partial<Record<HybridActionBlockKind, string>>;
+
+/** A server-owned URL is injected only when present and scheme-safe. */
+const resolveActionHref = (url: string | undefined): string | null =>
+  url && isSafeHref(url) ? url : null;
+
+/**
+ * Applies server-managed targets to hybrid action buttons. `email_button` is
+ * `actionEditable: false`, so its target never comes from authored content: it is
+ * the injected `actionUrls.email_button` (validated) or `null` when none is
+ * supplied (preview → a non-clickable, neutralized button). Recurses into the
+ * container blocks. Other buttons (generic `button`, `actionEditable: true`) keep
+ * their author target.
+ */
+const applyEmailActionHref = (
+  block: ResolvedBlockNode,
+  actionUrls: HybridActionUrls | undefined,
+): ResolvedBlockNode => {
   switch (block.type) {
     case "email_button":
-      return { ...block, href: null };
+      return { ...block, href: resolveActionHref(actionUrls?.email_button) };
     case "callout":
     case "listItem":
-      return { ...block, content: block.content.map(stripEmailActionHref) };
+      return {
+        ...block,
+        content: block.content.map((child) =>
+          applyEmailActionHref(child, actionUrls),
+        ),
+      };
     case "bulletList":
     case "orderedList":
       return {
         ...block,
         content: block.content.map((item) => ({
           ...item,
-          content: item.content.map(stripEmailActionHref),
+          content: item.content.map((child) =>
+            applyEmailActionHref(child, actionUrls),
+          ),
         })),
       };
     default:
@@ -78,18 +96,22 @@ const stripEmailActionHref = (block: ResolvedBlockNode): ResolvedBlockNode => {
   }
 };
 
-const neutralizeEmailActions = (
+const applyEmailActions = (
   model: TemplateRenderModel,
+  actionUrls: HybridActionUrls | undefined,
 ): TemplateRenderModel => ({
   ...model,
-  content: model.content.map(stripEmailActionHref),
+  content: model.content.map((block) =>
+    applyEmailActionHref(block, actionUrls),
+  ),
 });
 
 /**
  * Validates the persisted content against its template definition (structure +
  * per-type allow-lists + required blocks) and, on success, builds the resolved,
  * safe render model. For email surfaces it also requires a subject (resolved
- * against the same bounded context) and neutralizes hybrid action targets.
+ * against the same bounded context) and applies server-managed hybrid action
+ * targets (injected from `actionUrls`, or dropped in preview).
  * Returns a typed status — never throws for invalid content.
  */
 export const renderTemplate = async (args: {
@@ -98,8 +120,8 @@ export const renderTemplate = async (args: {
   context: RenderTemplateContext;
   /** Raw email subject (email types); resolved against the same attendee context. */
   subject?: string | undefined;
-  /** Reserved forward-seam — real per-recipient action URLs at send time. */
-  actionUrls?: HybridActionUrls;
+  /** Server-managed targets for hybrid action buttons (email surface). */
+  actionUrls?: HybridActionUrls | undefined;
 }): Promise<RenderTemplateResult> => {
   const validation = validateAgainstTemplateDefinition(
     args.document,
@@ -134,7 +156,9 @@ export const renderTemplate = async (args: {
     validation.document,
     args.context.deps,
   );
-  const model = isEmailSurface ? neutralizeEmailActions(built) : built;
+  const model = isEmailSurface
+    ? applyEmailActions(built, args.actionUrls)
+    : built;
 
   return isEmailSurface
     ? { status: "ok", model, subject: resolvedSubject }

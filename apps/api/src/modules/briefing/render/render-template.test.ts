@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import type { BriefingData } from "./briefing-data";
 import type { BuildModelDeps } from "./build-model";
-import { renderTemplate } from "./render-template";
+import { type HybridActionUrls, renderTemplate } from "./render-template";
 
 const data = (): BriefingData => ({
   attendee: {
@@ -71,11 +71,16 @@ const emailButton = (href?: string) => ({
   },
 });
 
-const renderEmail = (document: unknown, subject?: string) =>
+const renderEmail = (
+  document: unknown,
+  subject?: string,
+  actionUrls?: HybridActionUrls,
+) =>
   renderTemplate({
     document,
     type: "attendee_email",
     subject,
+    actionUrls,
     context: { kind: "attendee", deps: deps() },
   });
 
@@ -177,7 +182,7 @@ describe("renderTemplate (attendee_email, attendee context)", () => {
     }
   });
 
-  it("neutralizes the email action button href (server-managed, not author-set)", async () => {
+  it("neutralizes the email action button href when no server URL is supplied (preview)", async () => {
     const result = await renderEmail(
       doc([para("Hi"), emailButton("https://author.example.com/confirm")]),
       "Subject",
@@ -188,6 +193,40 @@ describe("renderTemplate (attendee_email, attendee context)", () => {
         (block) => block.type === "email_button",
       );
       expect(button?.type).toBe("email_button");
+      if (button?.type === "email_button") {
+        expect(button.href).toBeNull();
+      }
+    }
+  });
+
+  it("injects the server-managed action URL, ignoring the author href", async () => {
+    const result = await renderEmail(
+      doc([para("Hi"), emailButton("https://author.example.com/ignored")]),
+      "Subject",
+      { email_button: "https://ext.example.com/b/KEY123" },
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      const button = result.model.content.find(
+        (block) => block.type === "email_button",
+      );
+      if (button?.type === "email_button") {
+        expect(button.href).toBe("https://ext.example.com/b/KEY123");
+      }
+    }
+  });
+
+  it("rejects an unsafe injected action URL (href stays null)", async () => {
+    const result = await renderEmail(
+      doc([para("Hi"), emailButton()]),
+      "Subject",
+      { email_button: "javascript:alert(1)" },
+    );
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      const button = result.model.content.find(
+        (block) => block.type === "email_button",
+      );
       if (button?.type === "email_button") {
         expect(button.href).toBeNull();
       }

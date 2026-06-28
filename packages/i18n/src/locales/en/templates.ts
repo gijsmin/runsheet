@@ -279,6 +279,9 @@ export const templates = {
         "Set by the template type. Use a link block for other URLs.",
       buttonDestinationBriefing: "The attendee briefing page",
       buttonDestinationOrder: "The order page",
+      buttonDestinationEmailAction: "The attendee's personal link",
+      buttonDestinationEmailHelp:
+        "Runsheet creates the personal link when the email is sent.",
       tone: "Tone",
       dataSource: "Data source",
       dataSourceHelp:
