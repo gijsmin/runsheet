@@ -137,7 +137,7 @@ export const MobileCreateSheet: Story = {
   parameters: { viewport: { defaultViewport: "mobileLg" } },
   play: async ({ args }) => {
     await userEvent.click(
-      await screen.findByRole("button", { name: /Order email/ }),
+      await screen.findByRole("button", { name: /Partner worksheet email/ }),
     );
     await expect(args.onCreate).toHaveBeenCalledWith("ORDER_EMAIL");
   },

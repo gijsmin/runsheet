@@ -367,23 +367,27 @@ export const ConditionalBlock: Story = {
   args: { initialContent: conditionalDocument },
 };
 
-/** The in-canvas header resolves a stored item reference to its name. */
+/** A non-guestlist rule summarizes as "Custom visibility" in the header
+ *  "Shown to" control (the raw rule text moved into the detailed dialog). */
 export const ConditionalParkingPass: Story = {
   args: { initialContent: parkingConditionalDocument },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText(/Item has Parking pass/i),
+      await canvas.findByText(/Custom visibility/i),
     ).toBeInTheDocument();
   },
 };
 
-/** Clicking the visibility rule's Configure opens the builder surface (empty
- *  rule → empty state + Add condition). */
+/** The visibility "Shown to" picker → Edit detailed visibility opens the builder
+ *  surface (empty rule → empty state + Add condition). */
 export const ConditionalConfigureDialog: Story = {
   args: { initialContent: conditionalDocument },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    await userEvent.click(canvas.getByRole("button", { name: /Shown to/ }));
     const body = within(document.body);
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: /Edit detailed visibility/ }),
+    );
     await expect(
       await body.findByText("Configure visibility rule"),
     ).toBeInTheDocument();
@@ -398,8 +402,11 @@ export const ConditionalConfigureDialog: Story = {
 export const ConditionalIncompleteWarning: Story = {
   args: { initialContent: conditionalDocument },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    await userEvent.click(canvas.getByRole("button", { name: /Shown to/ }));
     const body = within(document.body);
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: /Edit detailed visibility/ }),
+    );
     await body.findByText("Configure visibility rule");
     await userEvent.click(body.getByRole("button", { name: "Add condition" }));
     await expect(
