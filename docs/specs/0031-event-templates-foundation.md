@@ -173,6 +173,7 @@ The editor exists (`apps/dashboard/src/modules/templates/editor/`). This spec al
 - **Required-block backfill** approach for pre-existing templates (guarded migration vs enforce-on-edit) — see Migration.
 - **`BlockCapability` naming.** The existing render-classification field (`static|container|dynamic_placeholder|future`) collides conceptually with the new affordance `BlockCapabilities`. Decide whether to rename the classification (e.g. `renderClass`).
 - **Configurable order-worksheet steps.** MVP order portal steps are fixed (Welcome/Attendees/Items/Submit); whether the `order_page` template ever configures steps is future.
+- **Visibility editor — future gaps.** The scoped right-panel "Shown to" control covers Everyone and guestlist audiences (mapping to existing `guestlist.id equals` conditions, single or `any`) + Custom (the existing detailed-visibility dialog). It uses only existing persisted condition semantics. Deferred until they have schema/render support: a **hide/exclude** visibility mode (negation); **conditional section titles** (a title attr + show-title toggle on `conditional_content`); a **richer preset system**; **more audience sources** in the quick picker (attendee type/status, custom fields, assigned items, dates); and a friendlier **rule-builder UX** once those land.
 
 ## History
 

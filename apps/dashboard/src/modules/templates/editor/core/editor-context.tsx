@@ -17,6 +17,8 @@ export type TemplatesEditorContextValue = {
    * logic.
    */
   resolveConditionSummary: (conditions: unknown[], logic: unknown) => string;
+  /** The event's guestlists, for the conditional block's "Shown to" quick picker. */
+  audienceGuestlists: ReadonlyArray<{ id: string; name: string }>;
   badges: {
     requiresRendering: string;
     placeholderOnly: string;
@@ -29,6 +31,10 @@ export type TemplatesEditorContextValue = {
     imagePlaceholder: string;
     fileDownloadPlaceholder: string;
     mapLinkPlaceholder: string;
+    shownTo: string;
+    shownToEveryone: string;
+    shownToCustom: string;
+    editDetailedVisibility: string;
   };
   /** "{shown} of {total} rows" for the in-canvas sample preview. */
   formatRowsCount: (shown: number, total: number) => string;

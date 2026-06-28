@@ -257,6 +257,10 @@ export const templates = {
       wrapInCondition: "Wrap in visibility rule",
       removeCondition: "Remove visibility rule",
       alwaysShown: "Always shown",
+      shownTo: "Shown to",
+      shownToEveryone: "Everyone",
+      shownToCustom: "Custom visibility",
+      editDetailedVisibility: "Edit detailed visibility…",
     },
     media: {
       insertImage: "Insert image",
