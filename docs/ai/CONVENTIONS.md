@@ -45,7 +45,7 @@ When two docs disagree, prefer the domain doc and flag the discrepancy.
 - File kind must match the ownership scope and must match the kind expected by the linking slot.
 - `storage_key` is server-side only and must never be returned to clients.
 - URLs are derived at read time. Signed and time-bounded URLs may be used.
-- Template media is referenced from Tiptap JSON by `file_id` references, never by permanent URL.
+- Template media is referenced from template content by `file_id` references, never by permanent URL.
 - Records never embed file URLs, MIME types, or storage keys. They store only the file id.
 
 ## Token and Code Conventions
@@ -91,11 +91,14 @@ When two docs disagree, prefer the domain doc and flag the discrepancy.
 
 ## Template Conventions
 
-- Tiptap JSON is the source of truth for template content.
+- Templates are **typed**. The type is chosen at creation and is **immutable** thereafter; it fixes the template's surface, render context, required blocks, allowed variables, allowed visibility rules, per-block capabilities, and whether a subject field exists.
+- The persisted content is a **strict, versioned `TemplateDocument`** (a typed tree of blocks), validated per type on every write. It is the source of truth for content. **Tiptap is the dashboard editor runtime and adapter layer only — not the stored model**; raw Tiptap JSON is never persisted.
+- Blocks have a category — **system** (required, data-driven), **editable** (user-owned), or **hybrid** (locked behavior, editable presentation) — and a `BlockCapabilities` matrix (removable / movable / duplicateable / contentEditable / titleEditable / styleEditable / visibilityEditable / actionEditable). Required system/hybrid blocks and locked action URLs are validated **server-side**; UI affordances are convenience only. See [docs/domains/template-blocks.md](../domains/template-blocks.md).
+- Email types (`attendee_email`, `order_email`) have a **subject**; page/portal types (`briefing_page`, `order_page`) do not.
 - Rendered HTML is output only and must not be round-tripped into stored content.
-- Inline media is referenced through `file_id` attributes on Tiptap nodes (kind `template_media`).
-- Template variables resolve at render or send time against the allowed context for the template type.
-- Template type is immutable once the template is referenced by a guestlist or order.
+- Inline media is referenced through `file_id` attributes (kind `template_media`), never by permanent URL.
+- Template variables are stored as `{scope,key}` references and resolve at render/send time against the allowed context for the type. Visibility rules are stored as definitions and **evaluated at render time**. See [docs/domains/template-rendering.md](../domains/template-rendering.md).
+- Order templates are operational, not commerce: `order_page` is the partner **order worksheet** (the external order portal; partner link e.g. `/o/{token}`, with the canonical route owned by the orders domain) and `order_email` is partner-order **workflow** email. Do not model them around payments, checkout, invoices, or carts (those are future / out of scope, and would be owned by the orders domain).
 
 ## Seed Data Conventions
 

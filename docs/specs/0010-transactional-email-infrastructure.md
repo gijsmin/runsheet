@@ -47,7 +47,7 @@ This spec replaces an earlier approved version. The earlier version proposed han
 - **Pluggable worker driver** — originally `setInterval` plus an HTTP tick driver. Worker runtime migration removed `POST /internal/email/tick`; delivery now runs from `apps/worker`.
 - **Per-template body retention** — sensitive templates (password reset, email verification) purge body within minutes of sending; less-sensitive templates hold body for hours-to-days for debuggability.
 
-This is **separate** from event-content templates (briefing pages, order portals, order emails — Tiptap JSON, owned by [docs/domains/templates.md](../domains/templates.md)). The infrastructure here will be reused for future event emails, but no event template, editor, or Tiptap render path ships in this spec.
+This is **separate** from event-content templates (briefing pages, order portals, order emails — the typed `TemplateDocument`, owned by [docs/domains/templates.md](../domains/templates.md)). The infrastructure here will be reused for future event emails, but no event template, editor, or template render path ships in this spec.
 
 ## Goals
 

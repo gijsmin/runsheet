@@ -76,7 +76,7 @@ The order portal uses a template of type `order_page`. The order email uses a te
 
 Both templates must belong to the same event as the order.
 
-Template content is stored as Tiptap JSON.
+Template content is stored as a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime only). See [docs/domains/templates.md](templates.md).
 
 ## Order Portal Template
 

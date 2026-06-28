@@ -113,7 +113,7 @@ Event templates have a type. MVP types:
 - attendee_email
 - order_email
 
-Template content is stored as Tiptap JSON.
+Template content is stored as a strict, typed `TemplateDocument` (Tiptap is the dashboard editor runtime only). See [docs/domains/templates.md](templates.md).
 
 A guestlist's briefing template is assigned through `template_assignments` (a guestlist-level `briefing_page` row). Orders select portal and email templates through their respective template ids. See [docs/domains/guestlists.md](guestlists.md) and [docs/domains/orders.md](orders.md) for selection rules.
 

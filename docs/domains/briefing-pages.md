@@ -57,7 +57,7 @@ Briefing templates belong to an event. They do not belong directly to the worksp
 
 A guestlist's briefing template is assigned through `template_assignments` (a guestlist-level `briefing_page` row), resolved at render time by `resolveTemplate`. The legacy `guestlists.briefing_template_id` column was removed in 0038A.
 
-Template content is stored as Tiptap JSON. Static content and variables both live inside the Tiptap document.
+Template content is stored as a strict, versioned `TemplateDocument` (typed blocks), validated per type. Tiptap is the dashboard editor runtime only; it is not the stored model. Static content, variables, and visibility rules live inside the typed document. See [docs/domains/templates.md](templates.md) and [docs/domains/template-rendering.md](template-rendering.md).
 
 ## Briefing Variable
 
@@ -224,7 +224,7 @@ Briefing codes do not expire by time in MVP. Rotation is the only mechanism that
 
 ## Briefing Page View
 
-When a briefing page is opened, the system resolves the attendee from the briefing code, loads the guestlist, resolves the briefing template through `resolveTemplate` (guestlist assignment precedence), and renders the Tiptap content with the allowed context. The full step-by-step is described under Rendering a Briefing Page below.
+When a briefing page is opened, the system resolves the attendee from the briefing code, loads the guestlist, resolves the briefing template through `resolveTemplate` (guestlist assignment precedence), and renders the typed `TemplateDocument` with the allowed context. The full step-by-step is described under Rendering a Briefing Page below.
 
 ## Briefing Download
 
@@ -346,7 +346,7 @@ Attendees may access downloadable items before the event start date when the ass
 
 Briefing templates use the generic event template model defined in [docs/domains/templates.md](templates.md).
 
-Briefing page templates have type `briefing_page`. Their content is stored as Tiptap JSON.
+Briefing page templates have type `briefing_page`. Their content is stored as a typed `TemplateDocument` (Tiptap is the editor runtime only).
 
 There is no separate briefing template record in this domain.
 
@@ -441,9 +441,9 @@ When rendering a briefing page:
 4. Load the attendee’s guestlist.
 5. Resolve the briefing template through `resolveTemplate` (guestlist `briefing_page` assignment; event-default excluded by default).
 6. Verify the resolved template belongs to the same event and has type `briefing_page` (the resolver falls through archived/deleted/wrong-type/cross-event assignments).
-7. Render the Tiptap JSON template with the allowed context.
+7. Render the typed `TemplateDocument` with the allowed context — resolving variables from the allowed context and **evaluating** visibility rules (see [docs/domains/template-rendering.md](template-rendering.md)).
 8. Allowed context may include event, event dates, guestlist, attendee, custom field values, assigned items, approved downloadable item links, partner, and order where allowed.
-9. Resolve any template media `file_id` references inside the Tiptap content to derived URLs through the [Files domain](files.md). Each referenced file must have kind `template_media` and belong to the same event as the template; references that do not satisfy these rules are rejected. The event image, if shown, is resolved through `events.image_file_id`.
+9. Resolve any template media `file_id` references inside the template content to derived URLs through the [Files domain](files.md). Each referenced file must have kind `template_media` and belong to the same event as the template; references that do not satisfy these rules are rejected. The event image, if shown, is resolved through `events.image_file_id`.
 10. Update `briefing_last_opened_at` on the attendee.
 11. Increment `briefing_open_count` on the attendee.
 12. Record briefing opened activity where useful.
@@ -561,7 +561,7 @@ Activity should include:
 ## Open Questions
 
 - Future: Should order-specific briefing templates be supported through a separate selector?
-- Future: Should briefing templates support conditional blocks?
+- Resolved: briefing templates support conditional (visibility-rule) blocks — authored in the editor and **evaluated at render time** (see [docs/domains/template-rendering.md](template-rendering.md)).
 - Future: Should briefing pages support multiple languages?
 - Future: Should briefing pages expose related attendees?
 - Future: Should briefing pages be sent by email, instead of only generating links?
