@@ -94,6 +94,9 @@ const MENU_EXCLUDED: ReadonlySet<BlockKind> = new Set([
   "bulletList",
   "orderedList",
   "listItem",
+  // Partner orders are operational worksheets, not payments — keep payment
+  // framing out of the editor (this future block is unused: NONE allowed types).
+  "payment_summary",
 ]);
 
 const blockLabel = (t: Translate, kind: BlockKind): string =>

@@ -23,9 +23,9 @@ export const templates = {
   },
   types: {
     briefing_page: "Briefing page",
-    order_page: "Order page",
+    order_page: "Partner worksheet",
     attendee_email: "Attendee email",
-    order_email: "Order email",
+    order_email: "Partner worksheet email",
   },
   create: {
     heading: "Create a template",
@@ -33,9 +33,10 @@ export const templates = {
     close: "Close",
     descriptions: {
       attendee_email: "Send structured emails to attendees.",
-      order_email: "Send structured emails for orders.",
+      order_email: "Send partner worksheet workflow emails.",
       briefing_page: "Create a page for guestlist briefings.",
-      order_page: "Create a page for order details.",
+      order_page:
+        "Build the worksheet partners use to manage attendees, items, dates, and requests.",
     },
   },
   usedBy: {
@@ -297,7 +298,7 @@ export const templates = {
       destinationHelp:
         "Set by the template type. Use a link block for other URLs.",
       buttonDestinationBriefing: "The attendee briefing page",
-      buttonDestinationOrder: "The order page",
+      buttonDestinationOrder: "The partner worksheet",
       buttonDestinationEmailAction: "The attendee's personal link",
       buttonDestinationEmailHelp:
         "Runsheet creates the personal link when the email is sent.",

@@ -34,3 +34,17 @@ describe("buildInsertMenuBlocks — attendee_details (spec 0037, task 05)", () =
     expect(blocks.some((block) => block.kind === "assigned_items")).toBe(true);
   });
 });
+
+describe("buildInsertMenuBlocks — partner worksheet (order) surfaces", () => {
+  it("never offers a payment block (orders are worksheets, not payments)", () => {
+    for (const type of [
+      "briefing_page",
+      "attendee_email",
+      "order_page",
+      "order_email",
+    ] as const) {
+      const kinds = buildInsertMenuBlocks(type, t).map((block) => block.kind);
+      expect(kinds).not.toContain("payment_summary");
+    }
+  });
+});
