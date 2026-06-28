@@ -8,7 +8,11 @@ export type CreateTemplateInput = Pick<
   Partial<
     Pick<
       NewTemplate,
-      "description" | "styleConfiguration" | "createdBy" | "updatedBy"
+      | "description"
+      | "subject"
+      | "styleConfiguration"
+      | "createdBy"
+      | "updatedBy"
     >
   >;
 
@@ -18,6 +22,7 @@ export type UpdateTemplateInput = Partial<
     | "type"
     | "name"
     | "description"
+    | "subject"
     | "content"
     | "styleConfiguration"
     | "updatedBy"

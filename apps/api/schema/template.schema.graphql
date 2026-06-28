@@ -16,6 +16,8 @@ type Template {
   type: TemplateType!
   name: String!
   description: String
+  "Email subject — present only for email template types; null otherwise."
+  subject: String
   "Structured TemplateDocument JSON (never raw Tiptap JSON)."
   content: JSON!
   "Simple global style configuration; null until the author sets one."
@@ -37,14 +39,19 @@ input CreateTemplateInput {
   name: String!
   type: TemplateType!
   description: String
+  "Email subject (email types only); ignored/normalized to null for page/portal types."
+  subject: String
   content: JSON
   styleConfiguration: JSON
 }
 
 input UpdateTemplateInput {
   name: String
+  "Type is immutable after creation; an attempt to change it is rejected."
   type: TemplateType
   description: String
+  "Email subject (email types only); ignored/normalized to null for page/portal types."
+  subject: String
   content: JSON
   styleConfiguration: JSON
 }

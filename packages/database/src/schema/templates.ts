@@ -38,6 +38,9 @@ export const templates = pgTable(
     type: templateTypeEnum("type").notNull(),
     name: text("name").notNull(),
     description: text("description"),
+    // Email subject — set only for email template types (attendee_email /
+    // order_email); null for page/portal types. Nullable; no backfill.
+    subject: text("subject"),
     // Structured `TemplateDocument` (not raw Tiptap JSON); validated server-side.
     content: jsonb("content").$type<TemplateDocument>().notNull(),
     // Simple global style configuration; null until the author sets one.

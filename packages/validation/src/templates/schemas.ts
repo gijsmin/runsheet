@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { templateDocumentSchema } from "./document";
 import { templateTypeInputSchema } from "./enums";
-import { templateDescriptionSchema, templateNameSchema } from "./primitives";
+import {
+  templateDescriptionSchema,
+  templateNameSchema,
+  templateSubjectSchema,
+} from "./primitives";
 import { templateStyleConfigurationSchema } from "./style";
 
 /**
@@ -14,6 +18,9 @@ export const createTemplateInputSchema = z
     name: templateNameSchema,
     type: templateTypeInputSchema,
     description: templateDescriptionSchema.optional(),
+    // Email subject; only stored for email types (resolver normalizes others to
+    // null). Not required in Phase 2A — required-subject enforcement is 2B.
+    subject: templateSubjectSchema.optional(),
     content: templateDocumentSchema.optional(),
     styleConfiguration: templateStyleConfigurationSchema.optional(),
   })
@@ -25,6 +32,7 @@ const UPDATE_TEMPLATE_FIELD_KEYS = [
   "name",
   "type",
   "description",
+  "subject",
   "content",
   "styleConfiguration",
 ] as const;
@@ -39,6 +47,7 @@ export const updateTemplateInputSchema = z
     name: templateNameSchema.optional(),
     type: templateTypeInputSchema.optional(),
     description: templateDescriptionSchema.optional(),
+    subject: templateSubjectSchema.optional(),
     content: templateDocumentSchema.optional(),
     styleConfiguration: templateStyleConfigurationSchema.nullable().optional(),
   })

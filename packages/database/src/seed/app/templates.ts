@@ -100,6 +100,8 @@ export type DemoTemplateDefinition = {
   type: TemplateType;
   name: string;
   description: string;
+  /** Email subject (email types only); null/omitted for page/portal types. */
+  subject?: string;
   content: TemplateDocument;
   styleConfiguration: TemplateStyleConfiguration;
 };
@@ -279,6 +281,7 @@ const attendeeEmail: DemoTemplateDefinition = {
   name: "Attendee confirmation email",
   description:
     "Confirmation email sent after an attendee is added or approved.",
+  subject: "You're confirmed",
   content: doc(
     heading(2, text("You're confirmed for "), variable("event", "name")),
     paragraph(text("Hi "), variable("attendee", "firstName"), text(",")),
@@ -349,6 +352,7 @@ const orderEmail: DemoTemplateDefinition = {
   type: "order_email",
   name: "Partner order reminder email",
   description: "Reminder email for partners to complete or review an order.",
+  subject: "Reminder: complete your partner order",
   content: doc(
     heading(
       2,
@@ -432,6 +436,7 @@ export const seedAppTemplates = async (
       type: def.type,
       name: def.name,
       description: def.description,
+      subject: def.subject ?? null,
       content: def.content,
       styleConfiguration: def.styleConfiguration,
       createdBy: args.createdBy,

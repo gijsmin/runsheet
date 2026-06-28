@@ -336,6 +336,7 @@ export {
   templateStatusInputSchema,
   templateStatusValues,
   templateStyleConfigurationSchema,
+  templateSubjectSchema,
   templateTypeInputSchema,
   templateTypeValues,
   type UpdateTemplateInput,

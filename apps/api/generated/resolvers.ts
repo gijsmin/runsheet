@@ -543,6 +543,8 @@ export type CreateTemplateInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
   styleConfiguration?: InputMaybe<Scalars['JSON']['input']>;
+  /** Email subject (email types only); ignored/normalized to null for page/portal types. */
+  subject?: InputMaybe<Scalars['String']['input']>;
   type: TemplateType;
 };
 
@@ -2257,6 +2259,8 @@ export type Template = {
   status: TemplateStatus;
   /** Simple global style configuration; null until the author sets one. */
   styleConfiguration?: Maybe<Scalars['JSON']['output']>;
+  /** Email subject — present only for email template types; null otherwise. */
+  subject?: Maybe<Scalars['String']['output']>;
   type: TemplateType;
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -2401,6 +2405,9 @@ export type UpdateTemplateInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   styleConfiguration?: InputMaybe<Scalars['JSON']['input']>;
+  /** Email subject (email types only); ignored/normalized to null for page/portal types. */
+  subject?: InputMaybe<Scalars['String']['input']>;
+  /** Type is immutable after creation; an attempt to change it is rejected. */
   type?: InputMaybe<TemplateType>;
 };
 
@@ -3782,6 +3789,7 @@ export type TemplateResolvers<ContextType = GraphQLContext, ParentType extends R
   referencedByCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TemplateStatus'], ParentType, ContextType>;
   styleConfiguration?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+  subject?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   type?: Resolver<ResolversTypes['TemplateType'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };

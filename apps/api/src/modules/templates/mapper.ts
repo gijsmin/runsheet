@@ -12,6 +12,7 @@ export type TemplateParent = {
   type: TemplateType;
   name: string;
   description: string | null;
+  subject: string | null;
   content: Template["content"];
   styleConfiguration: Template["styleConfiguration"];
   status: TemplateStatus;
@@ -27,6 +28,7 @@ export const toTemplateParent = (row: Template): TemplateParent => ({
   type: toGqlTemplateType(row.type),
   name: row.name,
   description: row.description,
+  subject: row.subject,
   content: row.content,
   styleConfiguration: row.styleConfiguration,
   status: toGqlTemplateStatus(row.status),

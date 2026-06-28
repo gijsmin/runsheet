@@ -122,6 +122,7 @@ export {
 export {
   templateDescriptionSchema,
   templateNameSchema,
+  templateSubjectSchema,
 } from "./templates/primitives";
 export {
   listEnforcedRequiredKinds,

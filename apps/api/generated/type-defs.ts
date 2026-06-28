@@ -524,6 +524,11 @@ input CreateTemplateInput {
   description: String
   name: String!
   styleConfiguration: JSON
+
+  """
+  Email subject (email types only); ignored/normalized to null for page/portal types.
+  """
+  subject: String
   type: TemplateType!
 }
 
@@ -1413,6 +1418,9 @@ type Template {
 
   """Simple global style configuration; null until the author sets one."""
   styleConfiguration: JSON
+
+  """Email subject — present only for email template types; null otherwise."""
+  subject: String
   type: TemplateType!
   updatedAt: DateTime!
 }
@@ -1560,6 +1568,13 @@ input UpdateTemplateInput {
   description: String
   name: String
   styleConfiguration: JSON
+
+  """
+  Email subject (email types only); ignored/normalized to null for page/portal types.
+  """
+  subject: String
+
+  """Type is immutable after creation; an attempt to change it is rejected."""
   type: TemplateType
 }
 

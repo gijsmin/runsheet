@@ -27,6 +27,7 @@ export const createTemplatesWriteRepository = (db: DbClient) => ({
     if (input.type !== undefined) patch.type = input.type;
     if (input.name !== undefined) patch.name = input.name;
     if (input.description !== undefined) patch.description = input.description;
+    if (input.subject !== undefined) patch.subject = input.subject;
     if (input.content !== undefined) patch.content = input.content;
     if (input.styleConfiguration !== undefined) {
       patch.styleConfiguration = input.styleConfiguration;

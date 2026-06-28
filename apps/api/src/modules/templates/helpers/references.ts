@@ -1,27 +1,20 @@
-import type { Repositories, TemplateType } from "@runsheet/database";
+import type { TemplateType } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 
 /**
- * Blocks a `type` change while the template is referenced by any non-deleted
- * guestlist (briefing slot). Archive/delete-while-referenced are handled
- * separately (archive allowed; delete blocked by the FK `restrict`).
+ * Template type is chosen at creation and is immutable thereafter. An update
+ * that supplies a *different* `type` is rejected; supplying the unchanged type
+ * (as the dashboard does on every save) is a no-op. The input still carries
+ * `type` for backward compatibility, but it can never change the stored value.
  */
-export const assertTemplateTypeChangeAllowed = async (
-  repos: Repositories,
-  args: {
-    templateId: string;
-    currentType: TemplateType;
-    nextType: TemplateType;
-  },
-): Promise<void> => {
-  if (args.nextType === args.currentType) return;
-  const referencing = await repos.templates.findReferencingGuestlists(
-    args.templateId,
-  );
-  if (referencing.length > 0) {
+export const assertTemplateTypeUnchanged = (args: {
+  currentType: TemplateType;
+  nextType: TemplateType | undefined;
+}): void => {
+  if (args.nextType !== undefined && args.nextType !== args.currentType) {
     throw new ApiError(
       "INVALID_INPUT",
-      "Template type cannot be changed while it is referenced by a guestlist",
+      "Template type cannot be changed after creation",
       { path: ["type"] },
     );
   }
