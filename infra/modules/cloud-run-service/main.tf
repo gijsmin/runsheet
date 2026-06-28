@@ -34,8 +34,11 @@ resource "google_cloud_run_v2_service" "this" {
     # (Cloud SQL) goes through the VPC; public egress (Stripe/Resend/R2) routes normally.
     vpc_access {
       network_interfaces {
-        network    = var.vpc_network
-        subnetwork = var.vpc_subnetwork
+        # Cloud Run v2 rejects the full compute self_link (https://.../compute/v1/...) and wants the
+        # short resource path projects/<p>/global/networks/<n>. The network stack outputs self_links,
+        # so strip the API prefix here.
+        network    = replace(var.vpc_network, "https://www.googleapis.com/compute/v1/", "")
+        subnetwork = replace(var.vpc_subnetwork, "https://www.googleapis.com/compute/v1/", "")
       }
       egress = "PRIVATE_RANGES_ONLY"
     }
