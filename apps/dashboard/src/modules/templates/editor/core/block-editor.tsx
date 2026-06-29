@@ -1,14 +1,30 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import {
+  type BlockNode,
+  type ConditionalAttrs,
+  getBlockCategory,
   getTemplateDefinition,
+  resolveBlockCapabilities,
+  type SectionNode,
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import { AddBlockMenu } from "../components/add-block-menu";
 import { BlockCanvas } from "../components/block-canvas";
+import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
+import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
+import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
 import { PropertiesPanel } from "../components/properties-panel";
-import { blockCardGroup } from "../registries/block-card-registry";
+import { getGuestlistOptions } from "../lib/section-visibility";
+import {
+  blockCardGroup,
+  blockLabelKey,
+} from "../registries/block-card-registry";
+import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
+import type { EditorBlock } from "../state/editor-block";
+import type { BlockDocumentApi } from "../state/use-block-document";
 import { useBlockDocument } from "../state/use-block-document";
 import type { TemplateEditorCoreProps } from "./editor-state";
 
@@ -24,16 +40,21 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   onPanelOpenChange?: (open: boolean) => void;
 };
 
-/** Right panel: template styles by default, block settings when a block is selected. */
 const RightPanel = ({
-  selectedLabel,
+  selected,
   props,
+  doc,
+  guestlistOptions,
+  onEditCustom,
 }: {
-  selectedLabel: string | null;
+  selected: EditorBlock | null;
   props: BlockEditorProps;
+  doc: BlockDocumentApi;
+  guestlistOptions: ConditionSourceGroup[];
+  onEditCustom: () => void;
 }) => {
   const t = useTranslation();
-  if (selectedLabel === null) {
+  if (!selected) {
     return (
       <PropertiesPanel
         style={props.styleConfiguration}
@@ -46,17 +67,49 @@ const RightPanel = ({
       />
     );
   }
-  // Placeholder block-settings panel — the typed per-block panels land with the
-  // briefing / email surfaces.
+
+  const node = selected.node;
+  const capabilities = resolveBlockCapabilities(node.type, props.templateType);
+  const definition = getTemplateDefinition(props.templateType);
+
+  if (node.type === "section") {
+    return (
+      <SectionSettingsPanel
+        node={node}
+        capabilities={capabilities}
+        supportsVisibility={definition.supportsVisibilityRules}
+        guestlistOptions={getGuestlistOptions(guestlistOptions)}
+        readOnly={props.readOnly}
+        onChange={(next: SectionNode) => doc.replace(selected.id, next)}
+        onMove={(direction) => doc.move(selected.id, direction)}
+        onEditCustom={onEditCustom}
+      />
+    );
+  }
+
+  const category = getBlockCategory(node.type);
+  if (category === "system" || category === "hybrid") {
+    return (
+      <ManagedBlockPanel
+        node={node}
+        label={t(blockLabelKey(node.type))}
+        removable={capabilities.removable}
+      />
+    );
+  }
+
+  // Standalone editable blocks (divider / image / …) — minimal panel for now.
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 border-border-1 border-b px-4 py-3">
         <span className="font-semibold text-sm text-text-1">
-          {t("templates.editor.blockSettings")}
+          {t(blockLabelKey(node.type))}
         </span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <p className="font-medium text-sm text-text-1">{selectedLabel}</p>
+        <p className="text-sm text-text-3">
+          {t("templates.editor.blockSettings")}
+        </p>
       </div>
     </div>
   );
@@ -65,8 +118,8 @@ const RightPanel = ({
 /**
  * The typed block-card editor shell — the replacement for the single-Tiptap
  * canvas. Owns the block document store + selection, renders the system/editable
- * groups, and routes the right panel by selection. Preserves the
- * `TemplateEditor` prop contract so the templates form swaps to it in one line.
+ * groups, routes the right panel by selection, and hosts the custom-visibility
+ * dialog. Preserves the `TemplateEditor` prop contract for a one-line flip.
  */
 export const BlockEditor = (props: BlockEditorProps) => {
   const t = useTranslation();
@@ -76,6 +129,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
     templateType: props.templateType,
     onChange: props.onDocChange,
   });
+  const [customVisibilityFor, setCustomVisibilityFor] = useState<string | null>(
+    null,
+  );
 
   const definition = getTemplateDefinition(props.templateType);
   const isEmail = definition.surface === "email";
@@ -84,6 +140,10 @@ export const BlockEditor = (props: BlockEditorProps) => {
   );
   const editableBlocks = doc.blocks.filter(
     (block) => blockCardGroup(block.node.type) === "editable",
+  );
+  const includedKinds = useMemo(
+    () => new Set(doc.blocks.map((block) => block.node.type)),
+    [doc.blocks],
   );
 
   const onReorderEditable = (orderedEditableIds: string[]) => {
@@ -96,22 +156,13 @@ export const BlockEditor = (props: BlockEditorProps) => {
     doc.reorder(fullOrder);
   };
 
-  // Placeholder insert — the type-aware add menu lands with the surfaces.
-  const onAdd = () =>
-    doc.insert({
-      type: "section",
-      attrs: { showTitle: false },
-      content: [{ type: "paragraph" }],
-    });
-
   const panelOpen = props.panelOpen ?? true;
-  const selectedLabel =
-    doc.selected === null
-      ? null
-      : doc.selected.node.type === "section"
-        ? doc.selected.node.attrs.title?.trim() ||
-          t("templates.editor.untitledSection")
-        : t(`templates.blocks.${doc.selected.node.type}`);
+  const customSection =
+    customVisibilityFor !== null
+      ? (doc.blocks.find((block) => block.id === customVisibilityFor) ?? null)
+      : null;
+  const customNode =
+    customSection?.node.type === "section" ? customSection.node : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -146,12 +197,26 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     ? t("templates.editor.addBlock")
                     : t("templates.editor.addSection")
                 }
+                addMenu={
+                  props.readOnly ? undefined : (
+                    <AddBlockMenu
+                      templateType={props.templateType}
+                      includedKinds={includedKinds}
+                      uploadHandler={props.uploadHandler}
+                      label={
+                        isEmail
+                          ? t("templates.editor.addBlock")
+                          : t("templates.editor.addSection")
+                      }
+                      onInsert={(node: BlockNode) => doc.insert(node)}
+                    />
+                  )
+                }
                 onSelect={doc.select}
                 onMove={doc.move}
                 onDuplicate={doc.duplicate}
                 onRemove={doc.remove}
                 onReorderEditable={onReorderEditable}
-                onAdd={onAdd}
               />
             </div>
           </div>
@@ -159,10 +224,41 @@ export const BlockEditor = (props: BlockEditorProps) => {
         </div>
         {panelOpen && !isMobile ? (
           <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
-            <RightPanel selectedLabel={selectedLabel} props={props} />
+            <RightPanel
+              selected={doc.selected}
+              props={props}
+              doc={doc}
+              guestlistOptions={props.conditionCatalog}
+              onEditCustom={() => {
+                if (doc.selectedId) setCustomVisibilityFor(doc.selectedId);
+              }}
+            />
           </aside>
         ) : null}
       </div>
+      {customNode ? (
+        <ConfigureVisibilityDialog
+          open
+          sectionTitle={
+            customNode.attrs.title?.trim() ||
+            t("templates.editor.untitledSection")
+          }
+          value={customNode.attrs.visibility}
+          conditionCatalog={props.conditionCatalog}
+          onOpenChange={(open) => {
+            if (!open) setCustomVisibilityFor(null);
+          }}
+          onSave={(visibility: ConditionalAttrs | undefined) => {
+            if (customSection) {
+              doc.replace(customSection.id, {
+                ...customNode,
+                attrs: { ...customNode.attrs, visibility },
+              });
+            }
+            setCustomVisibilityFor(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 };

@@ -14,14 +14,13 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "@runsheet/i18n";
 import { Badge } from "@runsheet/ui/components/ui/badge";
-import { Button } from "@runsheet/ui/components/ui/button";
 import {
   type BlockNode,
   getBlockCategory,
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
-import { EyeIcon, GripVerticalIcon, PlusIcon } from "lucide-react";
+import { EyeIcon, GripVerticalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { blockLabelKey } from "../registries/block-card-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
@@ -195,8 +194,9 @@ export type BlockCanvasProps = CardHandlers & {
   editableBlocks: EditorBlock[];
   editableGroupLabel: string;
   addLabel: string;
+  /** The type-aware add control (rendered below the editable group). */
+  addMenu?: ReactNode;
   onReorderEditable: (orderedIds: string[]) => void;
-  onAdd: () => void;
 };
 
 /**
@@ -268,17 +268,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
             ))}
           </SortableContext>
         </DndContext>
-        {props.readOnly ? null : (
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full border-dashed"
-            onClick={props.onAdd}
-          >
-            <PlusIcon className="size-4" data-icon="inline-start" />
-            {props.addLabel}
-          </Button>
-        )}
+        {props.readOnly ? null : props.addMenu}
       </CanvasGroup>
     </div>
   );

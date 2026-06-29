@@ -8,7 +8,7 @@ import {
 } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect, screen, userEvent } from "storybook/test";
 import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
 import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
 import { BlockEditor } from "@/modules/templates/editor/core/block-editor";
@@ -92,11 +92,57 @@ export const SelectingABlockOpensSettings: Story = {
     initialContent: sampleBriefingDocument,
   },
   play: async ({ canvas }) => {
-    // The styles panel ("Properties") is the default; selecting a block switches
-    // the right panel to block settings.
-    await expect(canvas.getByText("Properties")).toBeInTheDocument();
+    // The styles panel ("Template styles") is the default; selecting the system
+    // Event header block switches the right panel to its managed-block panel.
+    await expect(canvas.getByText("Template styles")).toBeInTheDocument();
     await userEvent.click(canvas.getByText("Event header"));
-    await expect(canvas.getByText("Block settings")).toBeInTheDocument();
+    // The managed-block panel shows the required-block note (panel-only).
+    await expect(
+      await canvas.findByText("This block is required and can't be removed."),
+    ).toBeInTheDocument();
+  },
+};
+
+const BRIEFING_WITH_SECTION: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    { type: "attendee_details", attrs: { showCustomFields: true } },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Shuttle every 20 min" }],
+        },
+      ],
+    },
+  ],
+};
+
+export const SectionSelected: Story = {
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(
+      await canvas.findByText("Show section title on page"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Who should see this section?"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const AddSectionMenu: Story = {
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
+    // The dropdown content renders in a portal (outside the story root).
+    await expect(
+      await screen.findByText("Rich text section"),
+    ).toBeInTheDocument();
   },
 };
 

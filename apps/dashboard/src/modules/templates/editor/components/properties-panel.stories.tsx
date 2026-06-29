@@ -48,7 +48,7 @@ type Story = StoryObj<typeof meta>;
  *  regardless of any block selection. */
 export const StylesOnly: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Properties")).toBeInTheDocument();
+    await expect(canvas.getByText("Template styles")).toBeInTheDocument();
     await expect(canvas.getByText("Page background")).toBeInTheDocument();
     // The Selected block tab has been removed from the permanent panel.
     expect(canvas.queryByText("Selected block")).toBeNull();

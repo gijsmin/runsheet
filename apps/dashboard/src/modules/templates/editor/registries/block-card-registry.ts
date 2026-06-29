@@ -1,5 +1,9 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import { type BlockNode, getBlockCategory } from "@runsheet/validation";
+import {
+  type BlockKind,
+  type BlockNode,
+  getBlockCategory,
+} from "@runsheet/validation";
 
 /**
  * Which canvas group a top-level block renders in:
@@ -12,5 +16,5 @@ export const blockCardGroup = (kind: BlockNode["type"]): CardGroup =>
   getBlockCategory(kind) === "editable" ? "editable" : "system";
 
 /** The i18n key for a block kind's label (`templates.blocks.<kind>`). */
-export const blockLabelKey = (kind: BlockNode["type"]): TranslationKey =>
+export const blockLabelKey = (kind: BlockKind): TranslationKey =>
   `templates.blocks.${kind}`;
