@@ -17,7 +17,7 @@ registry:
     - KAMAL_REGISTRY_PASSWORD
 
 builder:
-  arch: arm64
+  arch: amd64 # x86_64 (amd64) VM — t3a.medium
 
 # No `proxy:` — the worker is not internet-facing. Kamal uses the image's Docker
 # HEALTHCHECK (dist/healthcheck.js -> :3001/health; WORKER_HEALTH_ENABLED=true).

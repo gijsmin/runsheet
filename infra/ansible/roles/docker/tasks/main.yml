@@ -1,6 +1,6 @@
 ---
-# Install Docker Engine from Docker's official apt repo (arm64, noble) and add
-# the deploy user to the docker group.
+# Install Docker Engine from Docker's official apt repo (arch from docker_apt_arch,
+# noble) and add the deploy user to the docker group.
 
 - name: Ensure keyrings directory exists
   ansible.builtin.file:
@@ -18,7 +18,7 @@
     group: root
     mode: "0644"
 
-- name: Add Docker apt repository (arm64, {{ docker_apt_release }})
+- name: Add Docker apt repository ({{ docker_apt_arch }}, {{ docker_apt_release }})
   ansible.builtin.apt_repository:
     repo: >-
       deb [arch={{ docker_apt_arch }} signed-by=/etc/apt/keyrings/docker.asc]

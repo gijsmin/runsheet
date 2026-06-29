@@ -2,15 +2,16 @@
 # Dev environment inventory.
 #
 # Mirrors infra/hosts/dev.yml (the host descriptor / source of truth):
-#   AWS EC2, eu-central-1, t4g.medium (2 vCPU / 4 GB), ARM64 (Graviton), Ubuntu 24.04.
+#   AWS EC2 `run-dev`, eu-central-1, t3a.medium (2 vCPU / 4 GB), amd64/x86_64, Ubuntu 24.04.
 #
 # Connection model:
-#   - bootstrap.yml connects as `bootstrap_user` (default: ubuntu) with become,
-#     creates the `deploy` user, installs its key, and hardens SSH.
-#   - Every other playbook connects as `deploy` (ansible_user below) with become.
+#   - bootstrap.yml connects as `bootstrap_user` (ubuntu, the AMI launch user) with the
+#     EC2 key pair `run-sh-key`, creates the `deploy` user, installs its key, hardens SSH.
+#       e.g. ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/bootstrap-server dev
+#   - Every other playbook connects as `deploy` (ansible_user below) with the deploy key.
 #
-# Replace public_ip (CHANGE_ME) with the EC2 Elastic IP before running. Do NOT
-# commit a real production IP — for prd, copy prd.yml.example to prd.yml (gitignored).
+# ansible_host below is the current auto-assigned IPv4. ATTACH AN ELASTIC IP and use it
+# here before relying on DNS/deploys. For prd, copy prd.yml.example to prd.yml (gitignored).
 all:
   vars:
     # Default connection user for all NON-bootstrap playbooks.
@@ -27,9 +28,11 @@ all:
   children:
     app_servers:
       hosts:
-        runsheet-dev:
-          # EC2 Elastic IP for the dev VM. CHANGE_ME placeholder — fill before running.
-          ansible_host: CHANGE_ME
-          public_ip: CHANGE_ME
+        run-dev:
+          # Current auto-assigned public IPv4 for run-dev. Replace with the Elastic IP
+          # once attached (an auto-assigned IP changes on stop/start).
+          ansible_host: 63.180.167.231
+          public_ip: 63.180.167.231
+          private_ip: 172.31.43.78
           # api hostname fronted by kamal-proxy (Kamal deploys api here later).
           api_domain: api.dev.runsheet.events

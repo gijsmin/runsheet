@@ -29,6 +29,6 @@ firewall_protected_ports:
 # The Docker bridge subnet that IS allowed to reach those ports (containers).
 docker_bridge_subnet: "172.16.0.0/12"
 
-# Public-facing network interface (Ubuntu on EC2 Graviton => typically ens5).
+# Public-facing network interface (Ubuntu on EC2 Nitro, e.g. t3a => typically ens5).
 # Override per host if your interface differs (check with `ip -o link`).
 firewall_public_interface: ens5

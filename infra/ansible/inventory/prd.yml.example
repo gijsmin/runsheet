@@ -8,7 +8,7 @@
 # infra/hosts/prd.yml.example convention).
 #
 # Mirrors infra/hosts/prd.yml (the host descriptor / source of truth):
-#   AWS EC2, eu-central-1, t4g.large (2 vCPU / 8 GB), ARM64 (Graviton), Ubuntu 24.04.
+#   AWS EC2, eu-central-1, t3a.large (2 vCPU / 8 GB), amd64/x86_64, Ubuntu 24.04.
 all:
   vars:
     ansible_user: deploy

@@ -1,8 +1,8 @@
 # Runsheet VM provisioning (Ansible)
 
-Provisions a fresh **AWS EC2** VM (Ubuntu 24.04 LTS, ARM64/Graviton) into the
-state Kamal expects: `apps/api` + `apps/worker` are deployed **later by Kamal**
-(not by Ansible), backed by **native PostgreSQL 18** and **Valkey**.
+Provisions a fresh **AWS EC2** VM (Ubuntu 24.04 LTS, amd64/x86_64 — DEV is `run-dev`,
+t3a.medium) into the state Kamal expects: `apps/api` + `apps/worker` are deployed
+**later by Kamal** (not by Ansible), backed by **native PostgreSQL 18** and **Valkey**.
 
 See [`infra/adr/0013-self-hosted-vm-ansible-kamal.md`](../adr/0013-self-hosted-vm-ansible-kamal.md)
 and [`infra/adr/0016-sops-age-ghcr-kamal-by-sha.md`](../adr/0016-sops-age-ghcr-kamal-by-sha.md).
@@ -14,7 +14,8 @@ and [`infra/adr/0016-sops-age-ghcr-kamal-by-sha.md`](../adr/0016-sops-age-ghcr-k
 ansible-galaxy collection install -r infra/ansible/requirements.yml
 ```
 
-- `inventory/dev.yml` — dev VM. Set `ansible_host`/`public_ip` (currently `CHANGE_ME`).
+- `inventory/dev.yml` — dev VM `run-dev` (currently `63.180.167.231`; switch to the
+  Elastic IP once attached). Bootstrap connects as `ubuntu` with the `run-sh-key` key pair.
 - `inventory/prd.yml` — copy from `prd.yml.example`; gitignored so a real prod IP
   is never committed.
 - Secrets (`postgres_*`, `valkey_password`, optional `pgbackrest_s3_*`) come from

@@ -2,7 +2,7 @@
 servers:
   web:
     hosts:
-      - CHANGE_DEV_VM_IP # dev EC2 Elastic IP (see infra/hosts/dev.yml)
+      - 63.180.167.231 # run-dev public IPv4 — replace with the Elastic IP once attached
 
 proxy:
   host: api.dev.runsheet.events

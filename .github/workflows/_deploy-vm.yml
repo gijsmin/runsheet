@@ -32,9 +32,8 @@ env:
 
 jobs:
   deploy:
-    # Native ARM64 runner — builds linux/arm64 with no QEMU. If ARM runners are
-    # unavailable, switch to ubuntu-latest + docker/setup-qemu-action.
-    runs-on: ubuntu-24.04-arm
+    # Standard amd64 runner — builds linux/amd64 natively (the DEV VM is x86_64/amd64).
+    runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     permissions:
       contents: read
@@ -51,7 +50,7 @@ jobs:
         with:
           context: .
           file: apps/${{ inputs.app }}/Dockerfile
-          platforms: linux/arm64
+          platforms: linux/amd64
           push: true
           tags: ghcr.io/gijsmin/runsheet-${{ inputs.app }}:${{ inputs.version }}
           cache-from: type=gha,scope=${{ inputs.app }}
@@ -61,7 +60,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y age
           sudo curl -fsSLo /usr/local/bin/sops \
-            "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.arm64"
+            "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.amd64"
           sudo chmod +x /usr/local/bin/sops
 
       - name: Configure SSH

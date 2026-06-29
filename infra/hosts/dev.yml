@@ -1,21 +1,27 @@
 # Development VM host descriptor (source of truth for the dev environment).
-# The Ansible inventory (infra/ansible/inventory/dev.yml) and the Kamal dev
-# destinations reference this host. Provider-portable: to move to Netcup/Hetzner,
-# change provider/region/public_ip only — the Ansible roles and Kamal configs are
-# unchanged.
+# Mirrors the real AWS DEV instance `run-dev` (eu-central-1). The Ansible inventory
+# (infra/ansible/inventory/dev.yml) and the Kamal dev destinations reference these
+# values. Provider-portable: to move to Netcup/Hetzner, change provider/region/
+# public_ip — the Ansible roles and Kamal configs are unchanged.
 environment: dev
 
 hosts:
   app:
     provider: aws # EC2; not tied to any AWS-specific deploy service
     region: eu-central-1 # Frankfurt
-    instance_type: t4g.medium # 2 vCPU / 4 GB, ARM64 (Graviton)
-    architecture: arm64
-    os: ubuntu-24.04
-    disk_gb: 80
+    instance_name: run-dev
+    instance_type: t3a.medium # 2 vCPU / 4 GB, x86_64 (amd64)
+    architecture: amd64
+    os: ubuntu-24.04 # Ubuntu 24.04 LTS amd64 (noble), UEFI, IMDSv2 required
+    disk_gb: 80 # gp3
     role: app-db # api + worker (Kamal) + native Postgres 18 + Valkey
-    public_ip: CHANGE_ME # EC2 Elastic IP; DNS-only A record for api.dev.runsheet.events
-    ssh_user: deploy
+    # Current auto-assigned public IPv4. ATTACH AN ELASTIC IP and use it here before
+    # relying on DNS/deploys — a stop/start changes an auto-assigned IP.
+    public_ip: 63.180.167.231
+    private_ip: 172.31.43.78
+    ssh_user: deploy # created by Ansible bootstrap; used for provision + deploy
+    bootstrap_user: ubuntu # the Ubuntu AMI launch user (deploy does not exist yet)
+    key_pair: run-sh-key # EC2 key pair for the initial `ubuntu` login (bootstrap)
     data_path: /srv/runsheet
     postgres_version: "18"
     domains:

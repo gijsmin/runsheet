@@ -1,6 +1,6 @@
 # Runsheet Infrastructure
 
-Self-hosted VM hosting for the Runsheet backend (`apps/api` + `apps/worker`): AWS EC2 (ARM64/Graviton, Ubuntu 24.04),
+Self-hosted VM hosting for the Runsheet backend (`apps/api` + `apps/worker`): AWS EC2 (amd64/x86_64, Ubuntu 24.04),
 provisioned with **Ansible**, deployed with **Kamal** over SSH, with native **PostgreSQL 18**, **Valkey**, and
 **pgBackRest** on the box. Static frontends (`web`/`dashboard`/`external`) stay on **Cloudflare Pages**. Secrets are
 **SOPS + age**; images live in **GHCR**, deployed by immutable **Git SHA**.
@@ -20,7 +20,7 @@ The design is **provider-portable**: nothing depends on AWS beyond the EC2 VM. M
 Cloudflare DNS ──▶ api.<env>.runsheet.events  (DNS-only A record ──▶ EC2 Elastic IP)
                         │
                         ▼  :443 kamal-proxy (Let's Encrypt) ──▶ api container :3000
-   EC2 VM (Ubuntu 24.04, ARM64)
+   EC2 VM (Ubuntu 24.04, amd64)
      ├─ kamal-proxy            (80/443, public)
      ├─ api      (Docker, Kamal)   ──┐
      ├─ worker   (Docker, Kamal, 1x) ─┤ reach host services via host.docker.internal
@@ -33,8 +33,39 @@ Cloudflare Pages (separate): runsheet.events, app.*, external.* (+ dev.*) — bu
 
 | Env | Instance | vCPU / RAM | Disk | Host descriptor |
 | --- | --- | --- | --- | --- |
-| dev | `t4g.medium` | 2 / 4 GB | 80 GB gp3 | [`hosts/dev.yml`](hosts/dev.yml) |
-| prd | `t4g.large` | 2 / 8 GB | 150 GB gp3 | [`hosts/prd.yml.example`](hosts/prd.yml.example) |
+| dev | `t3a.medium` (amd64) | 2 / 4 GB | 80 GB gp3 | [`hosts/dev.yml`](hosts/dev.yml) |
+| prd | `t3a.large` (amd64) | 2 / 8 GB | 150 GB gp3 | [`hosts/prd.yml.example`](hosts/prd.yml.example) |
+
+Images are built `linux/amd64`. Multi-arch is a future option; the current target is amd64.
+
+### Current DEV VM (`run-dev`)
+
+| | |
+| --- | --- |
+| Instance / region | `run-dev` · eu-central-1 (Frankfurt) |
+| Type / arch | `t3a.medium` · amd64 / x86_64 · 2 vCPU / 4 GB |
+| OS | Ubuntu 24.04 LTS amd64 (`ubuntu-noble-24.04-amd64-server`), UEFI, IMDSv2 required |
+| Disk | 80 GiB gp3 |
+| Public IPv4 (temporary) | `63.180.167.231` |
+| Private IPv4 | `172.31.43.78` |
+| Launch user / key pair | `ubuntu` · `run-sh-key` |
+| Domain | `api.dev.runsheet.events` |
+
+**Before stable deploys:** attach an **Elastic IP** and point `api.dev.runsheet.events` at it as a **DNS-only A
+record** — the current public IPv4 is auto-assigned and changes on stop/start. Then update `public_ip` in
+[`hosts/dev.yml`](hosts/dev.yml), `ansible_host` in [`ansible/inventory/dev.yml`](ansible/inventory/dev.yml), and the
+host in [`kamal/api/config/deploy.dev.yml`](kamal/api/config/deploy.dev.yml) + [`kamal/worker/config/deploy.dev.yml`](kamal/worker/config/deploy.dev.yml).
+
+### AWS operator setup (managed manually — not via IaC in this branch)
+
+Security group inbound:
+
+- `22/tcp` from **your own IP only** (SSH)
+- `80/tcp` and `443/tcp` from `0.0.0.0/0` + `::/0` (kamal-proxy / ACME / HTTPS)
+- **Do NOT expose** `3000`, `3001`, `5432`, `6379` (app, worker health, Postgres, Valkey — all host-internal)
+
+Recommended instance settings: **IMDSv2 required**, **EBS encrypted**, **termination protection enabled**, and an
+**Elastic IP attached**.
 
 ### Domains
 

@@ -17,7 +17,7 @@ registry:
     - KAMAL_REGISTRY_PASSWORD
 
 builder:
-  arch: arm64 # ARM64/Graviton VM
+  arch: amd64 # x86_64 (amd64) VM — t3a.medium. Multi-arch is a future option.
 
 # Public API, fronted by kamal-proxy (TLS via Let's Encrypt; host set per-env).
 proxy:

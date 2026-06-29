@@ -16,7 +16,8 @@ they do not need a managed serverless platform.
 
 ## Decision
 
-Run `api` and `worker` on a single self-hosted **AWS EC2** VM (ARM64/Graviton, Ubuntu 24.04), provisioned reproducibly
+Run `api` and `worker` on a single self-hosted **AWS EC2** VM (amd64/x86_64 — DEV is `run-dev`, t3a.medium —
+Ubuntu 24.04), provisioned reproducibly
 with **Ansible** and deployed with **Kamal** over SSH using the existing distroless images. `api` is fronted by
 `kamal-proxy` (TLS, health checks); `worker` is not public and runs a single instance. The platform is deliberately
 provider-portable — nothing depends on AWS beyond the VM itself, so Netcup/Hetzner is a host-inventory change. Static
