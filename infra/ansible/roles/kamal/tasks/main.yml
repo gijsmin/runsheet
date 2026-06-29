@@ -1,0 +1,20 @@
+---
+# Kamal landing state. Intentionally minimal:
+#   - Do NOT install Ruby or Kamal on the server (Kamal runs from CI/local over SSH).
+#   - Docker access for deploy is handled by the docker role (docker group).
+#   - The /srv/runsheet/env tree is created by the common role; we re-assert the
+#     api/worker env dirs here so this role is meaningful on its own and Kamal
+#     never fails for a missing dir.
+#
+# Kamal connects to this host over SSH as `deploy` and uses Docker to run the
+# api/worker containers. api is fronted by kamal-proxy (ports 80/443, opened by
+# the firewall role).
+
+- name: Ensure Kamal env directories exist (owned by deploy)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ kamal_owner }}"
+    group: "{{ kamal_group }}"
+    mode: "0750"
+  loop: "{{ kamal_env_dirs }}"

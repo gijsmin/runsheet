@@ -1,0 +1,10 @@
+---
+# valkey role handlers.
+
+# Reload systemd to pick up the new/changed unit, then restart the service so
+# config changes (image tag, bindings, password, AOF) take effect.
+- name: Restart valkey
+  ansible.builtin.systemd_service:
+    name: "{{ valkey_service_name }}"
+    state: restarted
+    daemon_reload: true

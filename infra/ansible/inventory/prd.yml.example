@@ -1,0 +1,29 @@
+---
+# Production environment inventory (EXAMPLE).
+#
+# Copy to prd.yml and fill in the real Elastic IP:
+#   cp infra/ansible/inventory/prd.yml.example infra/ansible/inventory/prd.yml
+#
+# prd.yml is gitignored so a real production IP is never committed (mirrors the
+# infra/hosts/prd.yml.example convention).
+#
+# Mirrors infra/hosts/prd.yml (the host descriptor / source of truth):
+#   AWS EC2, eu-central-1, t4g.large (2 vCPU / 8 GB), ARM64 (Graviton), Ubuntu 24.04.
+all:
+  vars:
+    ansible_user: deploy
+    ansible_python_interpreter: /usr/bin/python3
+
+    # Image admin user used ONLY by bootstrap.yml.
+    bootstrap_user: ubuntu
+
+    runsheet_env: prd
+
+  children:
+    app_servers:
+      hosts:
+        runsheet-prd:
+          # EC2 Elastic IP for the prd VM. CHANGE_ME — fill in prd.yml (never here).
+          ansible_host: CHANGE_ME
+          public_ip: CHANGE_ME
+          api_domain: api.runsheet.events

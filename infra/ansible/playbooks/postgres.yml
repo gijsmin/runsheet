@@ -1,0 +1,14 @@
+---
+# PostgreSQL 18 (PGDG apt repo). Connects as deploy with become.
+#
+# Secrets (postgres_user / postgres_password / postgres_db) come from variables,
+# typically passed at provision time from decrypted SOPS:
+#   ansible-playbook -i inventory/prd.yml playbooks/postgres.yml -e @secrets.yml
+#
+# Defaults are CHANGE_ME placeholders; the role asserts they were overridden.
+- name: Provision PostgreSQL 18
+  hosts: app_servers
+  gather_facts: true
+  become: true
+  roles:
+    - role: postgres

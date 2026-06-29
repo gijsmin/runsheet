@@ -1,0 +1,15 @@
+# Never commit a real production inventory (real Elastic IP). Keep only the
+# prd.yml.example template. Mirrors the infra/hosts/prd.yml.example convention.
+inventory/prd.yml
+
+# Decrypted secrets handed to playbooks at provision time (e.g. -e @secrets.yml).
+# Only ever pass these from a transient, decrypted-from-SOPS file — never commit one.
+secrets.yml
+secrets.yaml
+*.secrets.yml
+*.secrets.yaml
+*.vault.yml
+
+# Local ansible artifacts.
+*.retry
+.ansible/

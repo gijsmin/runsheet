@@ -1,0 +1,35 @@
+---
+# Dev environment inventory.
+#
+# Mirrors infra/hosts/dev.yml (the host descriptor / source of truth):
+#   AWS EC2, eu-central-1, t4g.medium (2 vCPU / 4 GB), ARM64 (Graviton), Ubuntu 24.04.
+#
+# Connection model:
+#   - bootstrap.yml connects as `bootstrap_user` (default: ubuntu) with become,
+#     creates the `deploy` user, installs its key, and hardens SSH.
+#   - Every other playbook connects as `deploy` (ansible_user below) with become.
+#
+# Replace public_ip (CHANGE_ME) with the EC2 Elastic IP before running. Do NOT
+# commit a real production IP — for prd, copy prd.yml.example to prd.yml (gitignored).
+all:
+  vars:
+    # Default connection user for all NON-bootstrap playbooks.
+    ansible_user: deploy
+    ansible_python_interpreter: /usr/bin/python3
+
+    # Image admin user used ONLY by bootstrap.yml (Ubuntu cloud images => ubuntu).
+    # Override here if your AMI uses a different default admin (e.g. admin/ec2-user).
+    bootstrap_user: ubuntu
+
+    # Logical environment name; roles key some defaults off this.
+    runsheet_env: dev
+
+  children:
+    app_servers:
+      hosts:
+        runsheet-dev:
+          # EC2 Elastic IP for the dev VM. CHANGE_ME placeholder — fill before running.
+          ansible_host: CHANGE_ME
+          public_ip: CHANGE_ME
+          # api hostname fronted by kamal-proxy (Kamal deploys api here later).
+          api_domain: api.dev.runsheet.events

@@ -1,0 +1,53 @@
+---
+# postgres role defaults.
+
+# PostgreSQL major version (mirrors infra/hosts/*.yml postgres_version).
+postgres_version: "18"
+
+# PGDG apt repo for Ubuntu 24.04 (noble).
+postgres_pgdg_gpg_url: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+postgres_pgdg_repo_url: https://apt.postgresql.org/pub/repos/apt
+postgres_pgdg_release: noble-pgdg
+
+postgres_packages:
+  - "postgresql-{{ postgres_version }}"
+  - "postgresql-client-{{ postgres_version }}"
+  - "postgresql-contrib-{{ postgres_version }}"
+
+# Cluster paths (Debian/Ubuntu PGDG layout).
+postgres_conf_dir: "/etc/postgresql/{{ postgres_version }}/main"
+postgres_confd_dir: "{{ postgres_conf_dir }}/conf.d"
+postgres_hba_file: "{{ postgres_conf_dir }}/pg_hba.conf"
+postgres_service: postgresql
+
+# --- Host <-> container networking (security-critical) -------------------------
+# The Kamal api/worker containers run on Docker's default bridge and reach the
+# host via host.docker.internal, which resolves to the bridge gateway IP. Postgres
+# must listen on localhost PLUS that gateway — NEVER 0.0.0.0 / *.
+docker_bridge_gateway: "172.17.0.1" # docker0 default gateway
+docker_bridge_subnet: "172.16.0.0/12" # covers default + user-defined bridges
+
+# listen_addresses is built from the above. Do not set this to 0.0.0.0 or *.
+postgres_listen_addresses: "localhost,{{ docker_bridge_gateway }}"
+postgres_port: 5432
+
+# --- Database + application role (SECRETS — override at provision time) ---------
+# These come from decrypted SOPS at provision time. Defaults are CHANGE_ME
+# placeholders and the role asserts they were overridden.
+postgres_db: CHANGE_ME
+postgres_user: CHANGE_ME
+postgres_password: CHANGE_ME
+
+# --- Conservative tuning for a ~4 GB box ---------------------------------------
+postgres_shared_buffers: "256MB"
+postgres_work_mem: "8MB"
+postgres_maintenance_work_mem: "64MB"
+postgres_effective_cache_size: "1GB"
+postgres_max_connections: 100
+
+# --- WAL / archiving for pgBackRest --------------------------------------------
+postgres_wal_level: replica
+postgres_archive_mode: "on"
+# Placeholder archive_command wired to pgbackrest. The pgbackrest role creates the
+# matching `runsheet` stanza. Override if the stanza name changes.
+postgres_archive_command: "pgbackrest --stanza=runsheet archive-push %p"

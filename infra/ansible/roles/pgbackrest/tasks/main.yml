@@ -1,0 +1,99 @@
+---
+# Install and configure pgBackRest with a `runsheet` stanza, create the stanza
+# idempotently, and schedule a daily backup via a systemd timer.
+#
+# Dev defaults to a LOCAL repo (/srv/runsheet/backups). Off-box S3/R2 is REQUIRED
+# before production — set pgbackrest_s3_bucket and friends (see defaults).
+
+- name: Install pgbackrest
+  ansible.builtin.apt:
+    name: pgbackrest
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Warn if using the dev-only local backup repo
+  ansible.builtin.debug:
+    msg: >-
+      pgBackRest is using the LOCAL on-box repo ({{ pgbackrest_local_repo_path }}).
+      This is NOT disaster-safe. Set pgbackrest_s3_bucket (+ endpoint/key/secret)
+      to an off-box S3/R2 repo BEFORE production.
+  when: pgbackrest_s3_bucket | length == 0
+
+- name: Ensure pgbackrest config directory exists
+  ansible.builtin.file:
+    path: /etc/pgbackrest
+    state: directory
+    owner: "{{ pgbackrest_owner }}"
+    group: "{{ pgbackrest_group }}"
+    mode: "0750"
+
+- name: Ensure pgbackrest log directory exists
+  ansible.builtin.file:
+    path: "{{ pgbackrest_log_path }}"
+    state: directory
+    owner: "{{ pgbackrest_owner }}"
+    group: "{{ pgbackrest_group }}"
+    mode: "0750"
+
+- name: Ensure local backup repo directory exists (local repo only)
+  ansible.builtin.file:
+    path: "{{ pgbackrest_local_repo_path }}"
+    state: directory
+    owner: "{{ pgbackrest_owner }}"
+    group: "{{ pgbackrest_group }}"
+    mode: "0750"
+  when: pgbackrest_s3_bucket | length == 0
+
+- name: Install pgbackrest.conf
+  ansible.builtin.template:
+    src: pgbackrest.conf.j2
+    dest: /etc/pgbackrest/pgbackrest.conf
+    owner: "{{ pgbackrest_owner }}"
+    group: "{{ pgbackrest_group }}"
+    mode: "0640"
+  # Secrets (S3 key/secret) may be in the file; do not echo it.
+  no_log: true
+
+# --- Idempotent stanza creation ------------------------------------------------
+# `stanza-create` is safe to re-run: if the stanza already exists and matches, it
+# is a no-op (rc 0). We detect "already exists" output to keep the task green and
+# unchanged on re-runs.
+- name: Create pgBackRest stanza (idempotent)
+  become: true
+  become_user: "{{ pgbackrest_pg_user }}"
+  ansible.builtin.command:
+    cmd: "pgbackrest --stanza={{ pgbackrest_stanza }} stanza-create"
+  register: pgbackrest_stanza_create
+  changed_when: >-
+    pgbackrest_stanza_create.rc == 0
+    and 'already exists' not in (pgbackrest_stanza_create.stderr | default(''))
+  failed_when: >-
+    pgbackrest_stanza_create.rc != 0
+    and 'already exists' not in (pgbackrest_stanza_create.stderr | default(''))
+
+# --- Daily backup via systemd timer --------------------------------------------
+- name: Install pgbackrest backup service unit
+  ansible.builtin.template:
+    src: pgbackrest-backup.service.j2
+    dest: /etc/systemd/system/pgbackrest-backup.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install pgbackrest backup timer unit
+  ansible.builtin.template:
+    src: pgbackrest-backup.timer.j2
+    dest: /etc/systemd/system/pgbackrest-backup.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Enable and start pgbackrest backup timer
+  ansible.builtin.systemd_service:
+    name: pgbackrest-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

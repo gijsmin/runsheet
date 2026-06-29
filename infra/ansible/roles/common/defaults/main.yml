@@ -1,0 +1,43 @@
+---
+# common role defaults.
+
+# Timezone for the box.
+common_timezone: Europe/Amsterdam
+
+# Baseline packages installed on every host.
+common_packages:
+  - curl
+  - wget
+  - git
+  - unzip
+  - gnupg
+  - ca-certificates
+  - software-properties-common
+  - ufw
+  - fail2ban
+  - htop
+  - jq
+  - rsync
+  - acl
+  - python3
+  - python3-apt
+
+# Owner/group for the Runsheet data tree.
+common_owner: deploy
+common_group: deploy
+
+# Root data path (mirrors infra/hosts/*.yml data_path).
+common_data_path: /srv/runsheet
+
+# Directories created under the data tree, all owned by deploy:deploy.
+common_dirs:
+  - "{{ common_data_path }}"
+  - "{{ common_data_path }}/env"
+  - "{{ common_data_path }}/env/api"
+  - "{{ common_data_path }}/env/worker"
+  - "{{ common_data_path }}/logs"
+  - "{{ common_data_path }}/backups"
+  - "{{ common_data_path }}/releases"
+
+# apt cache is considered fresh for this long (seconds) to avoid redundant updates.
+common_apt_cache_valid_time: 3600

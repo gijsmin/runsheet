@@ -1,0 +1,26 @@
+---
+# First-touch bootstrap. Connects as the image's default admin user
+# (bootstrap_user, default `ubuntu`) — NOT as deploy, which does not exist yet.
+#
+# Order is security-critical and is enforced here:
+#   1. users  role -> creates the `deploy` user + installs its SSH key + sudoers
+#   2. security role -> hardens SSH (PasswordAuthentication no, PermitRootLogin no, ...)
+#
+# deploy's key MUST be installed (step 1) BEFORE password auth is disabled
+# (step 2), otherwise you lock yourself out. The role order below guarantees that.
+#
+# Run:
+#   ansible-playbook -i inventory/dev.yml playbooks/bootstrap.yml
+#
+# After bootstrap, every other playbook connects as `deploy` (see site.yml).
+- name: Bootstrap — create deploy user and harden SSH (connect as cloud admin)
+  hosts: app_servers
+  gather_facts: true
+  # Override the inventory's ansible_user: connect as the image admin for first touch.
+  remote_user: "{{ bootstrap_user }}"
+  become: true
+  roles:
+    # 1) deploy user + authorized_keys + passwordless sudo. MUST run first.
+    - role: users
+    # 2) SSH hardening (disables password auth). MUST run after the key is in place.
+    - role: security

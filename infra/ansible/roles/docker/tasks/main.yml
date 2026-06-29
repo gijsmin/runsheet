@@ -1,0 +1,57 @@
+---
+# Install Docker Engine from Docker's official apt repo (arm64, noble) and add
+# the deploy user to the docker group.
+
+- name: Ensure keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Add Docker apt GPG key (dearmored)
+  ansible.builtin.get_url:
+    url: "{{ docker_apt_gpg_url }}"
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add Docker apt repository (arm64, {{ docker_apt_release }})
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ docker_apt_arch }} signed-by=/etc/apt/keyrings/docker.asc]
+      {{ docker_apt_repo_url }} {{ docker_apt_release }} stable
+    filename: docker
+    state: present
+    update_cache: true
+
+- name: Install Docker Engine packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable and start docker
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Add deploy user to the docker group
+  ansible.builtin.user:
+    name: "{{ docker_group_user }}"
+    groups: docker
+    append: true
+  register: docker_group_membership
+
+# When deploy is freshly added to the docker group, the current SSH session does
+# not carry the new group. Reset the connection inline so subsequent tasks (and
+# the operator) pick up docker-group membership without a manual re-login.
+# (reset_connection via meta is unreliable inside handlers across Ansible
+# versions, so it is done here as a direct task gated on an actual change.)
+- name: Reset ssh connection so docker group membership applies
+  ansible.builtin.meta: reset_connection
+  when: docker_group_membership is changed

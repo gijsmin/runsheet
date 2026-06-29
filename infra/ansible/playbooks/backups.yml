@@ -1,0 +1,11 @@
+---
+# pgBackRest backups. Connects as deploy with become.
+#
+# Dev defaults to a LOCAL repo (/srv/runsheet/backups). Off-box S3/R2 is REQUIRED
+# before production — set the pgbackrest_s3_* vars (see roles/pgbackrest/defaults).
+- name: Provision pgBackRest backups
+  hosts: app_servers
+  gather_facts: true
+  become: true
+  roles:
+    - role: pgbackrest

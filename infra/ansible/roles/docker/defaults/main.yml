@@ -1,0 +1,21 @@
+---
+# docker role defaults.
+
+# Docker's official apt repo (NOT the distro docker.io package).
+docker_apt_gpg_url: https://download.docker.com/linux/ubuntu/gpg
+docker_apt_repo_url: https://download.docker.com/linux/ubuntu
+# Ubuntu 24.04 codename.
+docker_apt_release: noble
+# Architecture for the apt source. ARM64/Graviton => arm64.
+docker_apt_arch: arm64
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# User added to the docker group (so Kamal-over-SSH and ad-hoc docker work
+# without sudo). MUST already exist (created by the users role).
+docker_group_user: deploy

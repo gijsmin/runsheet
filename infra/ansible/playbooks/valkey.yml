@@ -1,0 +1,12 @@
+---
+# Valkey (pinned container managed by systemd — NOT Kamal). Connects as deploy
+# with become.
+#
+# valkey_password comes from a variable, typically from decrypted SOPS:
+#   ansible-playbook -i inventory/prd.yml playbooks/valkey.yml -e @secrets.yml
+- name: Provision Valkey
+  hosts: app_servers
+  gather_facts: true
+  become: true
+  roles:
+    - role: valkey

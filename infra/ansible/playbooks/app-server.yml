@@ -1,0 +1,24 @@
+---
+# App-server provisioning: base OS, hardening, firewall, Docker, and the Kamal
+# landing dirs. Connects as deploy (inventory ansible_user) with become.
+#
+# Role order is deliberate:
+#   common   -> apt baseline, timezone, /srv/runsheet dir tree
+#   users    -> ensure deploy user/keys/sudoers are in the desired state (idempotent)
+#   security -> SSH drop-in, fail2ban, unattended-upgrades
+#   docker   -> Docker Engine from Docker's apt repo; adds deploy to docker group
+#               (MUST come AFTER users so the deploy user already exists)
+#   firewall -> UFW + DOCKER-USER chain rules (MUST come AFTER docker so the
+#               docker iptables chains exist before we insert our rules)
+#   kamal    -> ensure env dirs / docker access for Kamal-over-SSH deploys
+- name: Provision app server
+  hosts: app_servers
+  gather_facts: true
+  become: true
+  roles:
+    - role: common
+    - role: users
+    - role: security
+    - role: docker
+    - role: firewall
+    - role: kamal

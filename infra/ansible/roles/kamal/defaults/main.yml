@@ -1,0 +1,14 @@
+---
+# kamal role defaults.
+#
+# Kamal is NOT installed on the server. It runs from CI/local and connects over
+# SSH as the deploy user, which already has Docker access (docker role) and the
+# /srv/runsheet/env tree (common role). This role just guarantees the env dirs
+# that Kamal writes per-service secrets/env into.
+
+kamal_owner: deploy
+kamal_group: deploy
+kamal_env_dirs:
+  - /srv/runsheet/env
+  - /srv/runsheet/env/api
+  - /srv/runsheet/env/worker

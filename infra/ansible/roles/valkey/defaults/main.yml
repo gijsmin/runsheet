@@ -1,0 +1,31 @@
+---
+# valkey role defaults (Option B: pinned container managed by systemd, not Kamal).
+
+# Pinned image tag — NEVER `latest`. Bump deliberately.
+valkey_image: valkey/valkey:8-alpine
+
+# Bind ONLY to loopback + the Docker bridge gateway, so bridged Kamal containers
+# reach Valkey via host.docker.internal. NEVER bind to a public address.
+docker_bridge_gateway: "172.17.0.1"
+valkey_bind_loopback: "127.0.0.1"
+valkey_port: 6379
+
+# Auth (SECRET — override at provision time from decrypted SOPS).
+valkey_password: CHANGE_ME
+
+# Persistence: AOF on (Streams must be durable).
+valkey_appendonly: "yes"
+
+# Host paths (owned appropriately; data dir is mounted into the container).
+valkey_base_dir: /srv/runsheet/valkey
+valkey_data_dir: "{{ valkey_base_dir }}"
+valkey_config_dir: "{{ valkey_base_dir }}/config"
+valkey_logs_dir: "{{ valkey_base_dir }}/logs"
+
+# Ownership for the data tree. The valkey/valkey image runs as uid/gid 999.
+valkey_data_owner: "999"
+valkey_data_group: "999"
+
+# systemd unit + container names.
+valkey_service_name: runsheet-valkey
+valkey_container_name: runsheet-valkey

@@ -1,0 +1,8 @@
+---
+# firewall role handlers.
+
+# Reload UFW so after.rules (including the managed DOCKER-USER block) is
+# re-applied via iptables-restore.
+- name: Reload ufw
+  community.general.ufw:
+    state: reloaded

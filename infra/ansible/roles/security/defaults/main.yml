@@ -1,0 +1,26 @@
+---
+# security role defaults.
+
+# SSH hardening (applied via a drop-in so we never hand-edit sshd_config).
+security_ssh_permit_root_login: "no"
+security_ssh_password_authentication: "no"
+security_ssh_kbd_interactive_authentication: "no"
+security_ssh_pubkey_authentication: "yes"
+# Only the deploy user may log in over SSH.
+security_ssh_allow_users:
+  - deploy
+
+# fail2ban sshd jail.
+security_fail2ban_enabled: true
+security_fail2ban_maxretry: 5
+security_fail2ban_bantime: 3600 # seconds (1h)
+security_fail2ban_findtime: 600 # seconds (10m)
+# systemd journal backend works on Ubuntu 24.04 (no /var/log/auth.log by default).
+security_fail2ban_backend: systemd
+
+# Unattended security upgrades.
+security_unattended_upgrades_enabled: true
+# Reboot automatically if a package requires it (e.g. kernel). Off by default to
+# avoid surprise reboots; set true per-env if you want hands-off kernel patching.
+security_unattended_auto_reboot: false
+security_unattended_auto_reboot_time: "04:00"

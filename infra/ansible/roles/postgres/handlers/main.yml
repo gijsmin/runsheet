@@ -1,0 +1,15 @@
+---
+# postgres role handlers.
+
+# Reload is enough for pg_hba.conf changes (auth rules are re-read on SIGHUP).
+- name: Reload postgres
+  ansible.builtin.systemd_service:
+    name: "{{ postgres_service }}"
+    state: reloaded
+
+# Full restart is required for listen_addresses / shared_buffers / WAL changes.
+# Notifying both means restart wins (a restart subsumes a reload).
+- name: Restart postgres
+  ansible.builtin.systemd_service:
+    name: "{{ postgres_service }}"
+    state: restarted

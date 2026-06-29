@@ -1,0 +1,20 @@
+// {{ ansible_managed }}
+// Runsheet unattended-upgrades config: /etc/apt/apt.conf.d/20-runsheet-auto-upgrades
+// Enables periodic apt and unattended security upgrades.
+
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::AutocleanInterval "7";
+
+// Only the security pocket is auto-installed.
+Unattended-Upgrade::Allowed-Origins {
+    "${distro_id}:${distro_codename}-security";
+    "${distro_id}ESMApps:${distro_codename}-apps-security";
+    "${distro_id}ESM:${distro_codename}-infra-security";
+};
+
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if security_unattended_auto_reboot else 'false' }}";
+Unattended-Upgrade::Automatic-Reboot-Time "{{ security_unattended_auto_reboot_time }}";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

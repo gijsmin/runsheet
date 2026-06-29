@@ -1,0 +1,15 @@
+---
+# security role handlers.
+
+# Restart sshd after the hardening drop-in changes. On Ubuntu 24.04 the unit is
+# `ssh` (alias `sshd`); systemd_service resolves the alias. The config was already
+# validated with `sshd -t` before this fires, so the restart is safe.
+- name: Restart sshd
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: restarted
+
+- name: Restart fail2ban
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    state: restarted
