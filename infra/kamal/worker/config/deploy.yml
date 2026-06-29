@@ -23,8 +23,12 @@ registry:
 builder:
   arch: amd64 # x86_64 (amd64) VM — t3a.medium
 
-# No `proxy:` — the worker is not internet-facing. Kamal uses the image's Docker
-# HEALTHCHECK (dist/healthcheck.js -> :3001/health; WORKER_HEALTH_ENABLED=true).
+# The worker is not internet-facing. Kamal 2.x enables kamal-proxy for the PRIMARY
+# role by default, so it must be explicitly disabled — otherwise Kamal health-checks
+# the worker on :80 (which it doesn't serve) and the deploy fails. Health instead comes
+# from the image's Docker HEALTHCHECK (dist/healthcheck.js -> :3001; WORKER_HEALTH_ENABLED).
+proxy: false
+
 servers:
   worker:
     options:
