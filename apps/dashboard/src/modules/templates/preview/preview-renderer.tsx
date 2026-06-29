@@ -1,10 +1,10 @@
-import { type CSSProperties, Fragment, type ReactNode } from "react";
 import type {
   ResolvedBlockNode,
   ResolvedTextNode,
   TemplateRenderModel,
   TemplateRenderStyle,
 } from "@runsheet/template-renderer";
+import { type CSSProperties, Fragment, type ReactNode } from "react";
 
 /**
  * Minimal renderer for the resolved `TemplateRenderModel` (preview only). It
