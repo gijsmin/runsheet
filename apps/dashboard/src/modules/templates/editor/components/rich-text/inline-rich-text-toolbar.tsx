@@ -258,7 +258,7 @@ export const InlineRichTextToolbar = ({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 px-2"
+              className={cn(EDITOR_ICON_BUTTON_CLASS, "h-7 gap-1 px-2")}
               onMouseDown={(event) => event.preventDefault()}
             />
           }

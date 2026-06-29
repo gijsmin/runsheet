@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
+import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import {
   type BlockNode,
   type ConditionalAttrs,
@@ -78,8 +79,16 @@ const RightPanel = ({
   onEditCustom: () => void;
 }) => {
   const t = useTranslation();
+  const reduceMotion = useReducedMotion();
+
+  // Each selection maps to one panel + a stable key; changing the key re-mounts
+  // the motion wrapper so the new panel fades + settles in (a contextual swap).
+  let key: string;
+  let content: ReactNode;
+
   if (!selected) {
-    return (
+    key = "styles";
+    content = (
       <PropertiesPanel
         style={props.styleConfiguration}
         onStyleChange={props.onStyleChange}
@@ -91,68 +100,85 @@ const RightPanel = ({
         disabled={props.readOnly}
       />
     );
-  }
-
-  const node = selected.node;
-  const capabilities = resolveBlockCapabilities(node.type, props.templateType);
-  const definition = getTemplateDefinition(props.templateType);
-
-  if (node.type === "section") {
-    return (
-      <SectionSettingsPanel
-        node={node}
-        capabilities={capabilities}
-        supportsVisibility={definition.supportsVisibilityRules}
-        guestlistOptions={getGuestlistOptions(guestlistOptions)}
-        readOnly={props.readOnly}
-        onChange={(next: SectionNode) => doc.replace(selected.id, next)}
-        onMove={(direction) => doc.move(selected.id, direction)}
-        onDuplicate={() => doc.duplicate(selected.id)}
-        onRemove={() => doc.remove(selected.id)}
-        onEditCustom={onEditCustom}
-      />
+  } else {
+    const node = selected.node;
+    const capabilities = resolveBlockCapabilities(
+      node.type,
+      props.templateType,
     );
+    const definition = getTemplateDefinition(props.templateType);
+
+    if (node.type === "section") {
+      key = `section:${selected.id}`;
+      content = (
+        <SectionSettingsPanel
+          node={node}
+          capabilities={capabilities}
+          supportsVisibility={definition.supportsVisibilityRules}
+          guestlistOptions={getGuestlistOptions(guestlistOptions)}
+          readOnly={props.readOnly}
+          onChange={(next: SectionNode) => doc.replace(selected.id, next)}
+          onMove={(direction) => doc.move(selected.id, direction)}
+          onDuplicate={() => doc.duplicate(selected.id)}
+          onRemove={() => doc.remove(selected.id)}
+          onEditCustom={onEditCustom}
+        />
+      );
+    } else if (node.type === "email_button") {
+      key = `button:${selected.id}`;
+      content = (
+        <ActionButtonPanel
+          node={node}
+          label={t(blockLabelKey(node.type))}
+          accentDefault={props.styleConfiguration.accentColor}
+          readOnly={props.readOnly}
+          onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+        />
+      );
+    } else {
+      const category = getBlockCategory(node.type);
+      if (category === "system" || category === "hybrid") {
+        key = `managed:${selected.id}`;
+        content = (
+          <ManagedBlockPanel
+            node={node}
+            label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
+            removable={capabilities.removable}
+            readOnly={props.readOnly}
+            onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+          />
+        );
+      } else {
+        // Standalone editable blocks (divider / image / …) — minimal panel.
+        key = `block:${selected.id}`;
+        content = (
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="shrink-0 border-border-1 border-b px-4 py-3">
+              <span className="font-semibold text-sm text-text-1">
+                {t(blockLabelKey(node.type))}
+              </span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <p className="text-sm text-text-3">
+                {t("templates.editor.blockSettings")}
+              </p>
+            </div>
+          </div>
+        );
+      }
+    }
   }
 
-  if (node.type === "email_button") {
-    return (
-      <ActionButtonPanel
-        node={node}
-        label={t(blockLabelKey(node.type))}
-        accentDefault={props.styleConfiguration.accentColor}
-        readOnly={props.readOnly}
-        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
-      />
-    );
-  }
-
-  const category = getBlockCategory(node.type);
-  if (category === "system" || category === "hybrid") {
-    return (
-      <ManagedBlockPanel
-        node={node}
-        label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
-        removable={capabilities.removable}
-        readOnly={props.readOnly}
-        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
-      />
-    );
-  }
-
-  // Standalone editable blocks (divider / image / …) — minimal panel for now.
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-border-1 border-b px-4 py-3">
-        <span className="font-semibold text-sm text-text-1">
-          {t(blockLabelKey(node.type))}
-        </span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <p className="text-sm text-text-3">
-          {t("templates.editor.blockSettings")}
-        </p>
-      </div>
-    </div>
+    <motion.div
+      key={key}
+      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.13, ease: "easeOut" }}
+      className="h-full w-full"
+    >
+      {content}
+    </motion.div>
   );
 };
 

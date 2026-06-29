@@ -1,5 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { motion } from "@runsheet/ui/motion/react";
 import type {
   TemplateStyleConfiguration,
   TemplateType,
@@ -36,11 +35,7 @@ export const PropertiesPanel = ({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <motion.div
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.14, ease: "easeOut" }}
-        >
+        <div>
           <header className="flex flex-col gap-1 px-4 pt-4">
             <p className="font-medium text-[11px] text-text-3 uppercase tracking-wide">
               {t("templates.properties.eyebrow")}
@@ -62,7 +57,7 @@ export const PropertiesPanel = ({
             referencedCount={referencedCount}
             lastSavedAt={lastSavedAt}
           />
-        </motion.div>
+        </div>
       </div>
     </div>
   );

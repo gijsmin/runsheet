@@ -1,5 +1,6 @@
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
+import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
@@ -32,16 +33,25 @@ const ActiveBody = ({
   onChange: (content: BlockNode[]) => void;
 }) => {
   const isMobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
   const editor = useSectionEditor({ content, placeholder, onChange });
   if (!editor) return <StaticRichText content={content} />;
   const toolbar = (
     <InlineRichTextToolbar editor={editor} variableCatalog={variableCatalog} />
   );
   if (isMobile) {
-    // Mobile: a dark contextual bar docked (sticky) to the top of the block.
+    // Mobile: a dark contextual bar docked (sticky) to the top of the block,
+    // fading in when editing starts.
     return (
       <div className="space-y-2">
-        <div className="dark sticky top-2 z-10 mb-1 max-w-full">{toolbar}</div>
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
+          className="dark sticky top-2 z-10 mb-1 max-w-full"
+        >
+          {toolbar}
+        </motion.div>
         <EditorContent editor={editor} className={EDITOR_PROSE} />
       </div>
     );
@@ -50,12 +60,17 @@ const ActiveBody = ({
   // it is absolutely positioned against the relative `BlockCardShell` (there is
   // no positioned wrapper in between) and offset with `bottom-full`, so it
   // overlays the gap above the block instead of taking layout space inside it.
-  // Only shown while a section is being edited; there is no global toolbar.
+  // It fades + rises in when a section becomes active; there is no global toolbar.
   return (
     <>
-      <div className="dark absolute bottom-full left-3 z-20 mb-1.5 w-max max-w-[calc(100%-1.5rem)] rounded-md shadow-lg">
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.15, ease: "easeOut" }}
+        className="dark absolute bottom-full left-3 z-20 mb-1.5 w-max max-w-[calc(100%-1.5rem)] rounded-md shadow-lg"
+      >
         {toolbar}
-      </div>
+      </motion.div>
       <EditorContent editor={editor} className={EDITOR_PROSE} />
     </>
   );
