@@ -1,3 +1,4 @@
+import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockNode } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
@@ -30,14 +31,21 @@ const ActiveBody = ({
   variableCatalog: VariableScopeGroup[];
   onChange: (content: BlockNode[]) => void;
 }) => {
+  const isMobile = useIsMobile();
   const editor = useSectionEditor({ content, placeholder, onChange });
   if (!editor) return <StaticRichText content={content} />;
+  const toolbar = (
+    <InlineRichTextToolbar editor={editor} variableCatalog={variableCatalog} />
+  );
   return (
     <div className="space-y-2">
-      <InlineRichTextToolbar
-        editor={editor}
-        variableCatalog={variableCatalog}
-      />
+      {isMobile ? (
+        // Contextual toolbar: a dark bar docked to the top of the active block
+        // (the `.dark` wrapper flips the toolbar's tokens). No global toolbar.
+        <div className="dark sticky top-2 z-10 mb-1 max-w-full">{toolbar}</div>
+      ) : (
+        toolbar
+      )}
       <EditorContent editor={editor} className={EDITOR_PROSE} />
     </div>
   );

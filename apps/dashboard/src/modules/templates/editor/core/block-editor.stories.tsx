@@ -410,3 +410,16 @@ export const MobileOrderDeferred: Story = {
     await expect(canvas.getByText("Coming with Orders")).toBeVisible();
   },
 };
+
+export const MobileTextEditing: Story = {
+  parameters: MOBILE,
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    // Tapping a section activates editing → the contextual toolbar appears,
+    // only while editing (no global toolbar).
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(await canvas.findByLabelText("Bold")).toBeVisible();
+    await expect(canvas.getByLabelText("Italic")).toBeVisible();
+    await expect(canvas.getByLabelText("Link")).toBeVisible();
+  },
+};
