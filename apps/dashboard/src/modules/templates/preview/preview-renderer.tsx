@@ -1,10 +1,10 @@
 import { type CSSProperties, Fragment, type ReactNode } from "react";
 import type {
-  RenderedBlock,
-  RenderedStyle,
-  RenderedText,
+  ResolvedBlockNode,
+  ResolvedTextNode,
   TemplateRenderModel,
-} from "./preview-model";
+  TemplateRenderStyle,
+} from "@runsheet/template-renderer";
 
 /**
  * Minimal renderer for the resolved `TemplateRenderModel` (preview only). It
@@ -13,7 +13,7 @@ import type {
  * surface, not the final external visual — see Phase 3A notes.
  */
 
-const renderText = (node: RenderedText, key: number): ReactNode => {
+const renderText = (node: ResolvedTextNode, key: number): ReactNode => {
   let content: ReactNode = node.text;
   for (const mark of node.marks ?? []) {
     if (mark.type === "bold") content = <strong>{content}</strong>;
@@ -35,11 +35,11 @@ const renderText = (node: RenderedText, key: number): ReactNode => {
   return <Fragment key={key}>{content}</Fragment>;
 };
 
-const Inline = ({ nodes }: { nodes: RenderedText[] }) => (
+const Inline = ({ nodes }: { nodes: ResolvedTextNode[] }) => (
   <>{nodes.map((node, index) => renderText(node, index))}</>
 );
 
-const PreviewBlock = ({ block }: { block: RenderedBlock }): ReactNode => {
+const PreviewBlock = ({ block }: { block: ResolvedBlockNode }): ReactNode => {
   switch (block.type) {
     case "heading":
       return block.level === 2 ? (
@@ -213,7 +213,7 @@ const PreviewBlock = ({ block }: { block: RenderedBlock }): ReactNode => {
   }
 };
 
-const PreviewBlocks = ({ blocks }: { blocks: RenderedBlock[] }) => (
+const PreviewBlocks = ({ blocks }: { blocks: ResolvedBlockNode[] }) => (
   <div className="flex flex-col gap-3">
     {blocks.map((block, index) => (
       <PreviewBlock key={index} block={block} />
@@ -221,7 +221,7 @@ const PreviewBlocks = ({ blocks }: { blocks: RenderedBlock[] }) => (
   </div>
 );
 
-const pageStyle = (s: RenderedStyle): CSSProperties =>
+const pageStyle = (s: TemplateRenderStyle): CSSProperties =>
   ({
     backgroundColor: s.pageBackground,
     "--tpl-accent": s.accentColor,

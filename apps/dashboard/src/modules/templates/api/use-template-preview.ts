@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useClient } from "urql";
 import { TemplatePreviewQuery } from "@/graphql/queries/template-preview";
 import type { ResultOf } from "@/lib/graphql";
-import type { TemplateRenderModel } from "../preview/preview-model";
+import type { TemplateRenderModel } from "@runsheet/template-renderer";
 
 type PreviewPayload = NonNullable<
   ResultOf<typeof TemplatePreviewQuery>["templatePreview"]
