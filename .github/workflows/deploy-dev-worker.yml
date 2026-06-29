@@ -1,0 +1,28 @@
+# Auto-deploy the worker to the dev VM on push to main, ONLY when worker-relevant paths
+# change (packages/** deploys both api and worker).
+name: Deploy dev worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/worker/**"
+      - "packages/**"
+      - "infra/kamal/worker/**"
+      - "infra/secrets/dev/worker.env.enc"
+      - ".github/workflows/deploy-dev-worker.yml"
+      - ".github/workflows/_deploy-vm.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/_deploy-vm.yml
+    with:
+      app: worker
+      environment: dev
+      version: ${{ github.sha }}
+      build: true
+    secrets: inherit
