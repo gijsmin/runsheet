@@ -14,6 +14,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { AddBlockMenu } from "../components/add-block-menu";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
+import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
 import { EmailSubjectCard } from "../components/email-subject-card";
 import { ActionButtonPanel } from "../components/panels/action-button-panel";
 import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
@@ -157,6 +158,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
 
   const definition = getTemplateDefinition(props.templateType);
   const isEmail = definition.surface === "email";
+  // Partner-worksheet (order) templates have no authorable blocks yet — the
+  // editor shows a friendly deferred state instead of a canvas.
+  const isOrder = definition.context === "partner_order";
   // Email surfaces show a single ordered "email body" (intro, the required
   // confirmation button, footer — all reorderable). Briefing pages keep their
   // separate "system · required" group above the editable sections.
@@ -193,105 +197,111 @@ export const BlockEditor = (props: BlockEditorProps) => {
     <div className="flex min-h-0 flex-1 flex-col">
       {props.header}
       {props.banner}
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-h-0 flex-1 flex-col">
-          {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
-          {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
-          <div
-            className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
-            onClick={() => doc.select(null)}
-          >
-            <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
-              {isEmail ? (
-                <EmailSubjectCard
-                  value={props.subject ?? ""}
-                  onChange={props.onSubjectChange ?? (() => undefined)}
-                  variableCatalog={props.variableCatalog}
-                  readOnly={props.readOnly || !props.onSubjectChange}
-                />
-              ) : null}
-              <BlockCanvas
-                templateType={props.templateType}
-                readOnly={props.readOnly}
-                selectedId={doc.selectedId}
-                variableCatalog={props.variableCatalog}
-                placeholder={props.placeholder}
-                resolveImageUrl={props.resolveImageUrl}
-                onContentChange={doc.replace}
-                systemBlocks={systemBlocks}
-                editableBlocks={editableBlocks}
-                editableGroupLabel={
-                  isEmail
-                    ? t("templates.editor.groups.editableBlocks")
-                    : t("templates.editor.groups.editableSections")
-                }
-                addLabel={
-                  isEmail
-                    ? t("templates.editor.addBlock")
-                    : t("templates.editor.addSection")
-                }
-                addMenu={
-                  props.readOnly ? undefined : (
-                    <AddBlockMenu
-                      templateType={props.templateType}
-                      includedKinds={includedKinds}
-                      uploadHandler={props.uploadHandler}
-                      label={
-                        isEmail
-                          ? t("templates.editor.addBlock")
-                          : t("templates.editor.addSection")
-                      }
-                      onInsert={(node: BlockNode) => doc.insert(node)}
+      {isOrder ? (
+        <DeferredWorksheetSurface type={props.templateType} />
+      ) : (
+        <>
+          <div className="flex min-h-0 flex-1">
+            <div className="flex min-h-0 flex-1 flex-col">
+              {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
+              {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
+              <div
+                className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
+                onClick={() => doc.select(null)}
+              >
+                <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
+                  {isEmail ? (
+                    <EmailSubjectCard
+                      value={props.subject ?? ""}
+                      onChange={props.onSubjectChange ?? (() => undefined)}
+                      variableCatalog={props.variableCatalog}
+                      readOnly={props.readOnly || !props.onSubjectChange}
                     />
-                  )
-                }
-                onSelect={doc.select}
-                onMove={doc.move}
-                onDuplicate={doc.duplicate}
-                onRemove={doc.remove}
-                onReorderEditable={onReorderEditable}
-              />
+                  ) : null}
+                  <BlockCanvas
+                    templateType={props.templateType}
+                    readOnly={props.readOnly}
+                    selectedId={doc.selectedId}
+                    variableCatalog={props.variableCatalog}
+                    placeholder={props.placeholder}
+                    resolveImageUrl={props.resolveImageUrl}
+                    onContentChange={doc.replace}
+                    systemBlocks={systemBlocks}
+                    editableBlocks={editableBlocks}
+                    editableGroupLabel={
+                      isEmail
+                        ? t("templates.editor.groups.editableBlocks")
+                        : t("templates.editor.groups.editableSections")
+                    }
+                    addLabel={
+                      isEmail
+                        ? t("templates.editor.addBlock")
+                        : t("templates.editor.addSection")
+                    }
+                    addMenu={
+                      props.readOnly ? undefined : (
+                        <AddBlockMenu
+                          templateType={props.templateType}
+                          includedKinds={includedKinds}
+                          uploadHandler={props.uploadHandler}
+                          label={
+                            isEmail
+                              ? t("templates.editor.addBlock")
+                              : t("templates.editor.addSection")
+                          }
+                          onInsert={(node: BlockNode) => doc.insert(node)}
+                        />
+                      )
+                    }
+                    onSelect={doc.select}
+                    onMove={doc.move}
+                    onDuplicate={doc.duplicate}
+                    onRemove={doc.remove}
+                    onReorderEditable={onReorderEditable}
+                  />
+                </div>
+              </div>
+              {props.footer}
             </div>
+            {panelOpen && !isMobile ? (
+              <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
+                <RightPanel
+                  selected={doc.selected}
+                  props={props}
+                  doc={doc}
+                  guestlistOptions={props.conditionCatalog}
+                  onEditCustom={() => {
+                    if (doc.selectedId) setCustomVisibilityFor(doc.selectedId);
+                  }}
+                />
+              </aside>
+            ) : null}
           </div>
-          {props.footer}
-        </div>
-        {panelOpen && !isMobile ? (
-          <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
-            <RightPanel
-              selected={doc.selected}
-              props={props}
-              doc={doc}
-              guestlistOptions={props.conditionCatalog}
-              onEditCustom={() => {
-                if (doc.selectedId) setCustomVisibilityFor(doc.selectedId);
+          {customNode ? (
+            <ConfigureVisibilityDialog
+              open
+              sectionTitle={
+                customNode.attrs.title?.trim() ||
+                t("templates.editor.untitledSection")
+              }
+              value={customNode.attrs.visibility}
+              conditionCatalog={props.conditionCatalog}
+              onOpenChange={(open) => {
+                if (!open) setCustomVisibilityFor(null);
+              }}
+              onSave={(visibility: ConditionalAttrs | undefined) => {
+                if (customSection) {
+                  doc.replace(customSection.id, {
+                    ...customNode,
+                    attrs: { ...customNode.attrs, visibility },
+                  });
+                }
+                setCustomVisibilityFor(null);
               }}
             />
-          </aside>
-        ) : null}
-      </div>
-      {customNode ? (
-        <ConfigureVisibilityDialog
-          open
-          sectionTitle={
-            customNode.attrs.title?.trim() ||
-            t("templates.editor.untitledSection")
-          }
-          value={customNode.attrs.visibility}
-          conditionCatalog={props.conditionCatalog}
-          onOpenChange={(open) => {
-            if (!open) setCustomVisibilityFor(null);
-          }}
-          onSave={(visibility: ConditionalAttrs | undefined) => {
-            if (customSection) {
-              doc.replace(customSection.id, {
-                ...customNode,
-                attrs: { ...customNode.attrs, visibility },
-              });
-            }
-            setCustomVisibilityFor(null);
-          }}
-        />
-      ) : null}
+          ) : null}
+        </>
+      )}
     </div>
   );
 };

@@ -236,3 +236,38 @@ export const ReadOnly: Story = {
     readOnly: true,
   },
 };
+
+export const OrderPageDeferred: Story = {
+  args: { initialType: "order_page" },
+  play: async ({ canvas }) => {
+    // Partner-worksheet pages show a friendly deferred state, not a canvas.
+    await expect(canvas.getByText("Partner worksheet")).toBeInTheDocument();
+    await expect(canvas.getByText("Coming with Orders")).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Editing will be available with Orders."),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Add section" }),
+    ).not.toBeInTheDocument();
+    // No payment/checkout wording in the visible surface.
+    await expect(
+      canvas.queryByText(/payment|checkout|invoice|cart/i),
+    ).not.toBeInTheDocument();
+  },
+};
+
+export const OrderEmailDeferred: Story = {
+  args: { initialType: "order_email" },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("Partner worksheet email"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByText(/workflow email for the partner worksheet/i),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Coming with Orders")).toBeInTheDocument();
+    await expect(
+      canvas.queryByText(/payment|checkout|invoice|cart/i),
+    ).not.toBeInTheDocument();
+  },
+};

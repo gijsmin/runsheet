@@ -245,6 +245,18 @@ export const templates = {
       variable: "Variable",
       requiredHint: "A subject is required for attendee emails.",
     },
+    deferred: {
+      badge: "Coming with Orders",
+      previewNote: "Preview will be available with Orders.",
+      orderPageTitle: "Partner worksheet",
+      orderPageBody:
+        "This is the external worksheet your partners use — they manage attendees, items, dates, and requests here.",
+      orderPageNote: "Editing will be available with Orders.",
+      orderEmailTitle: "Partner worksheet email",
+      orderEmailBody:
+        "A workflow email for the partner worksheet. It includes a link to the worksheet once the order flow exists.",
+      orderEmailNote: "Editing will be available with Orders.",
+    },
     section: {
       title: "Section",
       ownedBy: "Editable section — owned by your team",
