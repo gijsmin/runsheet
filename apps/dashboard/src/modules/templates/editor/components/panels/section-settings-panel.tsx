@@ -6,9 +6,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import { Input } from "@runsheet/ui/components/ui/input";
-import { Label } from "@runsheet/ui/components/ui/label";
-import { Switch } from "@runsheet/ui/components/ui/switch";
 import type {
   BlockCapabilities,
   ConditionalAttrs,
@@ -22,13 +19,9 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import {
-  audienceNames,
-  joinNames,
-  readAudience,
-} from "../../lib/section-visibility";
 import type { ConditionValueOption } from "../../registries/template-condition-catalog";
-import { VisibilityAudiencePicker } from "./visibility-audience-picker";
+import { SectionTitleFields } from "./section-title-fields";
+import { VisibilityBody } from "./visibility-body";
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <section className="space-y-2 px-4 py-3">
@@ -42,7 +35,8 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
 /**
  * Right panel for a selected editable section: title + show-title toggle,
  * the simplified visibility picker (page surfaces), and reorder actions. All
- * edits flow back through `onChange` (section node) / `onMove`.
+ * edits flow back through `onChange` (section node) / `onMove`. The field bodies
+ * are shared with the mobile sheets.
  */
 export const SectionSettingsPanel = ({
   node,
@@ -68,20 +62,8 @@ export const SectionSettingsPanel = ({
   onEditCustom: () => void;
 }) => {
   const t = useTranslation();
-  const setAttrs = (attrs: Partial<SectionNode["attrs"]>) =>
-    onChange({ ...node, attrs: { ...node.attrs, ...attrs } });
   const setVisibility = (visibility: ConditionalAttrs | undefined) =>
     onChange({ ...node, attrs: { ...node.attrs, visibility } });
-
-  const audience = readAudience(node.attrs.visibility);
-  const sentence =
-    audience.kind === "everyone"
-      ? t("templates.editor.visibility.everyoneHint")
-      : audience.kind === "custom"
-        ? t("templates.editor.visibility.customHint")
-        : t("templates.editor.visibility.shownOnlyTo", {
-            audience: joinNames(audienceNames(audience.ids, guestlistOptions)),
-          });
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -127,44 +109,22 @@ export const SectionSettingsPanel = ({
       </div>
       <div className="min-h-0 flex-1 divide-y divide-border-1 overflow-y-auto">
         <Group label={t("templates.editor.section.title")}>
-          <div className="space-y-1.5">
-            <Label htmlFor="section-title">
-              {t("templates.editor.section.sectionTitle")}
-            </Label>
-            <Input
-              id="section-title"
-              value={node.attrs.title ?? ""}
-              disabled={readOnly}
-              placeholder={t("templates.editor.section.titlePlaceholder")}
-              onChange={(event) =>
-                setAttrs({ title: event.target.value || undefined })
-              }
-            />
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <Label htmlFor="section-show-title">
-              {t("templates.editor.section.showTitle")}
-            </Label>
-            <Switch
-              id="section-show-title"
-              checked={node.attrs.showTitle}
-              disabled={readOnly}
-              onCheckedChange={(checked) => setAttrs({ showTitle: checked })}
-            />
-          </div>
+          <SectionTitleFields
+            node={node}
+            readOnly={readOnly}
+            onChange={onChange}
+          />
         </Group>
 
         {supportsVisibility ? (
           <Group label={t("templates.editor.visibility.heading")}>
-            <Label>{t("templates.editor.visibility.who")}</Label>
-            <VisibilityAudiencePicker
+            <VisibilityBody
               value={node.attrs.visibility}
               guestlistOptions={guestlistOptions}
               readOnly={readOnly}
               onChange={setVisibility}
               onEditCustom={onEditCustom}
             />
-            <p className="text-text-3 text-xs">{sentence}</p>
           </Group>
         ) : null}
 
