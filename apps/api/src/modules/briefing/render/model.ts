@@ -1,6 +1,9 @@
 import type {
   AttendeeDetailsDensity,
+  ButtonAlignment,
   ButtonStyle,
+  ButtonVariant,
+  ButtonWidth,
   CalloutTone,
   DynamicBlockKind,
   HeadingLevel,
@@ -72,6 +75,10 @@ export type ResolvedButton = {
   label: string;
   style: ButtonStyle;
   href: string | null;
+  variant: ButtonVariant | null;
+  alignment: ButtonAlignment | null;
+  widthMode: ButtonWidth | null;
+  accentColor: string | null;
 };
 
 export type ResolvedDivider = { type: "divider" };

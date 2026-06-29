@@ -53,6 +53,10 @@ export type RenderedBlock =
       label: string;
       style: string;
       href: string | null;
+      variant: string | null;
+      alignment: string | null;
+      widthMode: string | null;
+      accentColor: string | null;
     }
   | { type: "divider" }
   | {

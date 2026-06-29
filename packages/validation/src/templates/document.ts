@@ -40,6 +40,15 @@ export type HeadingLevel = (typeof headingLevelValues)[number];
 
 export const buttonStyleValues = ["primary", "secondary", "link"] as const;
 export type ButtonStyle = (typeof buttonStyleValues)[number];
+// Author-facing presentation of an action button (attendee email confirmation
+// button, …). Optional — absent ⇒ the renderer's defaults (solid / left / auto /
+// template accent), preserving older buttons unchanged.
+export const buttonVariantValues = ["solid", "soft", "outline"] as const;
+export type ButtonVariant = (typeof buttonVariantValues)[number];
+export const buttonAlignmentValues = ["left", "center", "right"] as const;
+export type ButtonAlignment = (typeof buttonAlignmentValues)[number];
+export const buttonWidthValues = ["auto", "full"] as const;
+export type ButtonWidth = (typeof buttonWidthValues)[number];
 
 /** Static button blocks share one attrs shape (generic / email / order). */
 export const staticButtonKinds = [
@@ -137,6 +146,10 @@ export type ButtonNode = {
     style: ButtonStyle;
     href?: string | undefined;
     variableHref?: VariableReference | undefined;
+    variant?: ButtonVariant | undefined;
+    alignment?: ButtonAlignment | undefined;
+    widthMode?: ButtonWidth | undefined;
+    accentColor?: string | undefined;
   };
 };
 export type DividerNode = { type: "divider" };
@@ -273,12 +286,20 @@ const sectionSchema = z
   })
   .strict();
 
+const buttonAccentColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, "color must be a #RRGGBB hex color");
+
 const buttonAttrsSchema = z
   .object({
     label: z.string().trim().min(1).max(120),
     style: z.enum(buttonStyleValues),
     href: hrefSchema.optional(),
     variableHref: variableReferenceSchema.optional(),
+    variant: z.enum(buttonVariantValues).optional(),
+    alignment: z.enum(buttonAlignmentValues).optional(),
+    widthMode: z.enum(buttonWidthValues).optional(),
+    accentColor: buttonAccentColorSchema.optional(),
   })
   .strict()
   // A button's destination is either a static URL or a variable reference, never

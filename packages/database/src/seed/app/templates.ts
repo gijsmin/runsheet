@@ -1,7 +1,6 @@
 import {
   type BlockNode,
   type ButtonNode,
-  type ButtonStyle,
   type CalloutNode,
   type CalloutTone,
   type ConditionalAttrs,
@@ -72,7 +71,7 @@ const callout = (tone: CalloutTone, ...content: BlockNode[]): CalloutNode => ({
 const divider = (): DividerNode => ({ type: "divider" });
 const button = (
   kind: StaticButtonKind,
-  attrs: { label: string; style: ButtonStyle; href?: string },
+  attrs: ButtonNode["attrs"],
 ): ButtonNode => ({ type: kind, attrs });
 const dynamic = (
   kind: DynamicBlockNode["type"],
@@ -329,6 +328,10 @@ const attendeeEmail: DemoTemplateDefinition = {
       label: "Confirm attendance",
       style: "primary",
       href: "https://app.example.com/briefing",
+      variant: "solid",
+      alignment: "center",
+      widthMode: "auto",
+      accentColor: "#16A34A",
     }),
     dynamic("confirmation_details", {
       showEventDetails: true,

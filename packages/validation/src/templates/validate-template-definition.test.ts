@@ -145,4 +145,41 @@ describe("validateAgainstTemplateDefinition — content rules (passthrough)", ()
       ).success,
     ).toBe(true);
   });
+
+  it("accepts an action button with presentation attrs", () => {
+    expect(
+      validateAgainstTemplateDefinition(
+        doc([
+          paragraph,
+          {
+            type: "email_button",
+            attrs: {
+              label: "Confirm attendance",
+              style: "primary",
+              variant: "solid",
+              alignment: "center",
+              widthMode: "full",
+              accentColor: "#16A34A",
+            },
+          },
+        ]),
+        "attendee_email",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("rejects an action button with a non-hex accent color", () => {
+    const result = validateAgainstTemplateDefinition(
+      doc([
+        paragraph,
+        {
+          type: "email_button",
+          attrs: { label: "Confirm", style: "primary", accentColor: "green" },
+        },
+      ]),
+      "attendee_email",
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.code).toBe("INVALID_CONTENT");
+  });
 });

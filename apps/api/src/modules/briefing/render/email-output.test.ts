@@ -43,6 +43,10 @@ const emailButton = (href: string | null): ResolvedBlockNode => ({
   label: "Confirm attendance",
   style: "primary",
   href,
+  variant: null,
+  alignment: null,
+  widthMode: null,
+  accentColor: null,
 });
 
 const attendeeDetails = (
@@ -90,6 +94,45 @@ describe("renderEmailHtml", () => {
       model([emailButton("https://ext.example.com/b/KEY")]),
     );
     expect(html).toContain("#1E5C7E");
+  });
+
+  it("applies the button accent color, alignment and full width", () => {
+    const html = renderEmailHtml(
+      model([
+        {
+          type: "email_button",
+          label: "Confirm",
+          style: "primary",
+          href: "https://ext.example.com/b/KEY",
+          variant: "solid",
+          alignment: "center",
+          widthMode: "full",
+          accentColor: "#16A34A",
+        },
+      ]),
+    );
+    expect(html).toContain("#16A34A");
+    expect(html).toContain('align="center"');
+    expect(html).toContain("width:100%;");
+  });
+
+  it("renders an outline button with an accent border, not a fill", () => {
+    const html = renderEmailHtml(
+      model([
+        {
+          type: "email_button",
+          label: "Confirm",
+          style: "primary",
+          href: "https://ext.example.com/b/KEY",
+          variant: "outline",
+          alignment: null,
+          widthMode: null,
+          accentColor: "#16A34A",
+        },
+      ]),
+    );
+    expect(html).toContain("border:1px solid #16A34A");
+    expect(html).toContain("color:#16A34A");
   });
 
   it("renders the attendee-details heading and tightens rows when compact", () => {

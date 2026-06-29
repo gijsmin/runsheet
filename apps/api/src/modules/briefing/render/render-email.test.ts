@@ -34,6 +34,10 @@ const modelWith = (href: string | null): TemplateRenderModel => ({
       label: "Confirm attendance",
       style: "primary",
       href,
+      variant: null,
+      alignment: null,
+      widthMode: null,
+      accentColor: null,
     },
   ],
 });

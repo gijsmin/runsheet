@@ -139,6 +139,10 @@ const resolveBlock = async (
           label: node.attrs.label,
           style: node.attrs.style,
           href: resolveHref(node.attrs, data),
+          variant: node.attrs.variant ?? null,
+          alignment: node.attrs.alignment ?? null,
+          widthMode: node.attrs.widthMode ?? null,
+          accentColor: node.attrs.accentColor ?? null,
         },
       ];
     case "divider":
