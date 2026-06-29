@@ -46,7 +46,7 @@ A section carries its audience rule directly (replacing the standalone `conditio
 
 ### Normalizer
 
-`normalizeTemplateDocument(doc, type)` is a pure, idempotent function in `@runsheet/validation` that maps older flat documents to the section-shaped model so the new editor (and the renderer) accept both:
+`normalizeTemplateDocument(doc, type)` is a pure, idempotent function in `@runsheet/validation` that maps older flat documents to the section-shaped model so the new editor accepts both (the render path is dual-shape and resolves either shape directly, so it does not call the normalizer):
 
 - wrap runs of loose top-level editable blocks into `section`s (splitting on top-level headings ⇒ the heading text seeds `title`, `showTitle: true`);
 - map a top-level `conditional_content` into a `section` with the matching `visibility`;
