@@ -17,6 +17,7 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
+    "@runsheet/template-renderer": "workspace:*",
     "@runsheet/ui": "workspace:*",
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "^1.170.16",

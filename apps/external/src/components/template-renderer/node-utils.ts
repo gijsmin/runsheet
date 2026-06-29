@@ -1,5 +1,10 @@
+import type { CSSProperties } from "react";
 import type {
+  AttendeeDetailsDensity,
+  ButtonAlignment,
+  ButtonVariant,
   CalloutTone,
+  ResolvedButton,
   ResolvedFileDownload,
   ResolvedInlineNode,
 } from "./model";
@@ -63,3 +68,68 @@ export const isAccentedInlineName = (
   node: ResolvedInlineNode,
   inHeading: boolean,
 ): boolean => inHeading && node.variable === true;
+
+// --- action button presentation -------------------------------------------
+
+/** Default accent for a button with no per-button `accentColor` override. */
+const BUTTON_DEFAULT_ACCENT = "var(--tpl-accent)";
+/** Soft-variant background (theme-independent), matching email + preview. */
+const BUTTON_SOFT_BACKGROUND = "#eff1f6";
+/** Solid-variant label color. */
+const BUTTON_SOLID_TEXT = "#FFFFFF";
+
+export type ButtonPresentation = {
+  alignment: ButtonAlignment;
+  /** True ⇒ the button spans the content width; else it hugs its label on ≥sm. */
+  full: boolean;
+  /** Inline fill (background/border/text color) for the anchor or button. */
+  fill: CSSProperties;
+  /** Extra classes for the anchor/button (the outline variant adds a border). */
+  fillClassName: string;
+};
+
+/**
+ * Pure presentation decision for an action button — the same rules the API email
+ * serializer (`email-output.ts`) and the dashboard preview apply, so the public
+ * page matches them: `variant` drives the fill (default `solid`), `accentColor`
+ * overrides the template accent, `alignment` positions it (default `left`), and
+ * `widthMode: "full"` makes it span the row. `style` is not consulted here — the
+ * renderer handles the `link` style separately.
+ */
+export const buttonPresentation = (
+  node: ResolvedButton,
+): ButtonPresentation => {
+  const variant: ButtonVariant = node.variant ?? "solid";
+  const alignment: ButtonAlignment = node.alignment ?? "left";
+  const full = node.widthMode === "full";
+  const accent = node.accentColor ?? BUTTON_DEFAULT_ACCENT;
+  if (variant === "outline") {
+    return {
+      alignment,
+      full,
+      fill: { borderColor: accent, color: accent },
+      fillClassName: "border bg-transparent",
+    };
+  }
+  if (variant === "soft") {
+    return {
+      alignment,
+      full,
+      fill: { backgroundColor: BUTTON_SOFT_BACKGROUND, color: accent },
+      fillClassName: "",
+    };
+  }
+  return {
+    alignment,
+    full,
+    fill: { backgroundColor: accent, color: BUTTON_SOLID_TEXT },
+    fillClassName: "",
+  };
+};
+
+// --- attendee details density ---------------------------------------------
+
+/** Row vertical padding for the attendee_details list, keyed by density. */
+export const attendeeDetailsRowPadding = (
+  density: AttendeeDetailsDensity,
+): string => (density === "compact" ? "py-1" : "py-2");

@@ -177,6 +177,11 @@ type LinkBlockNode = {
 };
 export type DynamicBlockNode = {
   type: DynamicBlockKind;
+  /**
+   * Loose at the document-type level because each `DynamicBlockKind` carries its
+   * own config shape; `validateTemplateContent` re-narrows it strictly per kind
+   * (block-configs) before persistence, so no unknown keys reach storage.
+   */
   attrs: Record<string, unknown>;
 };
 /** Container block whose children render only when its rules match at render
@@ -447,6 +452,26 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   partnerInstructionsSchema,
   deadlineNoticeSchema,
 ]);
+
+/**
+ * The block kinds allowed inside a `section` body — a single rich-text region, so
+ * only text-structural blocks (paragraph / heading / lists). Standalone editable
+ * blocks (image, divider, callout, button, …) live at top level beside sections,
+ * never inside them; `listItem` is validated within its list.
+ */
+const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+]);
+
+/**
+ * Whether a block kind may appear directly inside a `section` body. Shared by
+ * content validation and the normalizer so the rule has one source of truth.
+ */
+export const isSectionBodyKind = (kind: BlockNode["type"]): boolean =>
+  SECTION_BODY_KINDS.has(kind);
 
 export const templateDocumentSchema: z.ZodType<TemplateDocument> = z
   .object({

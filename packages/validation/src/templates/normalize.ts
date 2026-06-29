@@ -5,6 +5,7 @@ import {
   type BlockNode,
   type ConditionalContentNode,
   type HeadingNode,
+  isSectionBodyKind,
   type SectionNode,
   TEMPLATE_DOCUMENT_VERSION,
   type TemplateDocument,
@@ -13,9 +14,9 @@ import type { TemplateType } from "./enums";
 
 /**
  * Migrates an older "flat" `TemplateDocument` to the section-shaped model the
- * block-card editor expects, so the editor (on load) and the renderer (on input)
- * accept both shapes. Pure and **idempotent** — a normalized document returns
- * unchanged.
+ * block-card editor expects, so the editor accepts both shapes on load. (The
+ * render path is dual-shape and resolves either shape directly — it does not call
+ * this.) Pure and **idempotent** — a normalized document returns unchanged.
  *
  * - Runs of loose top-level editable text blocks are wrapped into `section`s,
  *   splitting on plain-text headings (the heading text seeds the section title,
@@ -111,16 +112,6 @@ const headingPlainText = (heading: HeadingNode): string | null => {
     .trim();
   return text.length > 0 ? text : null;
 };
-
-/** A section body holds only text-structural blocks (mirrors content-validation). */
-const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
-  "paragraph",
-  "heading",
-  "bulletList",
-  "orderedList",
-]);
-const isSectionBodyKind = (kind: BlockNode["type"]): boolean =>
-  SECTION_BODY_KINDS.has(kind);
 
 const conditionalToSection = (node: ConditionalContentNode): SectionNode => ({
   type: "section",
