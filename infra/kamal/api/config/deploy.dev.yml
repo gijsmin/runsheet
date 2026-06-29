@@ -17,9 +17,11 @@ env:
     GOOGLE_OAUTH_REDIRECT_URI: https://api.dev.runsheet.events/auth/oauth/google/callback
     S3_BUCKET: runsheet-dev
     # Operator-supplied identifiers (not secret, but environment-specific):
-    GOOGLE_CLIENT_ID: CHANGE_ME
-    S3_ENDPOINT: CHANGE_ME # e.g. https://<account>.r2.cloudflarestorage.com
-    STRIPE_PRICE_PRO_MONTHLY: CHANGE_ME
-    STRIPE_PRICE_PRO_YEARLY: CHANGE_ME
-    STRIPE_PRICE_SCALE_MONTHLY: CHANGE_ME
-    STRIPE_PRICE_SCALE_YEARLY: CHANGE_ME
+    GOOGLE_CLIENT_ID: 261896177389-8phmaojkoadqtlkb295hqd9jvbb46a9u.apps.googleusercontent.com
+    # DEV PLACEHOLDER: points at local minio, NOT reachable from the VM — file uploads
+    # won't work until this is pointed at an R2/S3 endpoint (kept valid-URL so the app boots).
+    S3_ENDPOINT: http://localhost:9000
+    STRIPE_PRICE_PRO_MONTHLY: price_1TZFMU31NceHtDbxlz1ejTwc
+    STRIPE_PRICE_PRO_YEARLY: price_1TZFOP31NceHtDbxtM0JLm81
+    STRIPE_PRICE_SCALE_MONTHLY: price_1TZFPo31NceHtDbxmdkM0FL4
+    STRIPE_PRICE_SCALE_YEARLY: price_1TZFNg31NceHtDbxsPdIpaOM
