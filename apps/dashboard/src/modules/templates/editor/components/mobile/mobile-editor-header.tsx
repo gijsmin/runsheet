@@ -17,8 +17,8 @@ export const MobileEditorHeader = ({
   title: string;
   typeLabel: string;
   unsaved: boolean;
-  onBack?: () => void;
-  onMore?: () => void;
+  onBack?: (() => void) | undefined;
+  onMore?: (() => void) | undefined;
 }) => {
   const t = useTranslation();
   return (
@@ -44,15 +44,17 @@ export const MobileEditorHeader = ({
           </span>
         </p>
       </div>
-      <Button
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        aria-label={t("templates.editor.block.moreActions")}
-        onClick={onMore}
-      >
-        <MoreHorizontalIcon className="size-5" aria-hidden="true" />
-      </Button>
+      {onMore ? (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t("templates.editor.block.moreActions")}
+          onClick={onMore}
+        >
+          <MoreHorizontalIcon className="size-5" aria-hidden="true" />
+        </Button>
+      ) : null}
     </header>
   );
 };

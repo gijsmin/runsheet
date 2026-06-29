@@ -14,9 +14,9 @@ export const MobileActionBar = ({
   onAdd,
 }: {
   addLabel: string;
-  onEdit?: () => void;
-  onPreview?: () => void;
-  onAdd?: () => void;
+  onEdit?: (() => void) | undefined;
+  onPreview?: (() => void) | undefined;
+  onAdd?: (() => void) | undefined;
 }) => {
   const t = useTranslation();
   return (

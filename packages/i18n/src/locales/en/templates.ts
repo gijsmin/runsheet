@@ -61,6 +61,7 @@ export const templates = {
     cancel: "Cancel",
     properties: "Properties",
     preview: "Preview",
+    more: "More",
     insert: "Insert",
     variable: "Variable",
   },

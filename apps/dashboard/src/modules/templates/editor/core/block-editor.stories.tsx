@@ -11,7 +11,6 @@ import { useState } from "react";
 import { expect, screen, userEvent } from "storybook/test";
 import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
 import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
-import { MobileActionBar } from "@/modules/templates/editor/components/mobile/mobile-action-bar";
 import { MobileEditorHeader } from "@/modules/templates/editor/components/mobile/mobile-editor-header";
 import { MobileSaveBar } from "@/modules/templates/editor/components/mobile/mobile-save-bar";
 import { BlockEditor } from "@/modules/templates/editor/core/block-editor";
@@ -38,11 +37,6 @@ const StatefulBlockEditor = ({
     DEFAULT_TEMPLATE_STYLE,
   );
   const [subject, setSubject] = useState(initialSubject ?? "");
-  const isEmail =
-    initialType === "attendee_email" || initialType === "order_email";
-  const addLabel = isEmail
-    ? t("templates.editor.addBlock")
-    : t("templates.editor.addSection");
   return (
     <div className="flex h-[760px] w-full flex-col overflow-hidden border-border-1 border-t bg-surface">
       <BlockEditor
@@ -66,6 +60,7 @@ const StatefulBlockEditor = ({
         onStyleChange={setStyle}
         subject={subject}
         onSubjectChange={setSubject}
+        mobileActionBar={chrome ? {} : undefined}
         header={
           chrome ? (
             <MobileEditorHeader
@@ -75,10 +70,12 @@ const StatefulBlockEditor = ({
             />
           ) : undefined
         }
-        banner={chrome ? <MobileActionBar addLabel={addLabel} /> : undefined}
         footer={
           chrome ? (
-            <MobileSaveBar unsavedCount={chrome.unsavedCount} />
+            <MobileSaveBar
+              state={chrome.unsavedCount > 0 ? "dirty" : "idle"}
+              canSave
+            />
           ) : undefined
         }
       />
@@ -314,7 +311,7 @@ export const MobileBriefing: Story = {
     await expect(canvas.getByRole("button", { name: "Edit" })).toBeVisible();
     await expect(canvas.getByText("System · required")).toBeVisible();
     await expect(canvas.getByText("Sections · editable")).toBeVisible();
-    await expect(canvas.getByText("2 unsaved changes")).toBeVisible();
+    await expect(canvas.getByText("Unsaved changes")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
   },
 };
@@ -384,7 +381,7 @@ export const MobileEmail: Story = {
     await expect(canvas.getByText("Subject line")).toBeVisible();
     await expect(canvas.getByText("Email body")).toBeVisible();
     await expect(canvas.getByText("Confirmation button")).toBeVisible();
-    await expect(canvas.getByText("1 unsaved changes")).toBeVisible();
+    await expect(canvas.getByText("Unsaved changes")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
   },
 };

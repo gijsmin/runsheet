@@ -18,6 +18,7 @@ import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
 import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
 import { EmailSubjectCard } from "../components/email-subject-card";
+import { MobileActionBar } from "../components/mobile/mobile-action-bar";
 import {
   MobileEditorSheets,
   type MobileSheet,
@@ -51,6 +52,12 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   /** Email subject (the persisted `templates.subject` string), email types only. */
   subject?: string;
   onSubjectChange?: (value: string) => void;
+  /**
+   * When provided, the editor renders the mobile action bar (Edit · Preview ·
+   * Add) on mobile. "Add" opens the editor's own add sheet; preview is a
+   * form-level action passed in here. Desktop ignores this.
+   */
+  mobileActionBar?: { onPreview?: (() => void) | undefined } | undefined;
 };
 
 const RightPanel = ({
@@ -225,6 +232,17 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <DeferredWorksheetSurface type={props.templateType} />
       ) : (
         <>
+          {isMobile && props.mobileActionBar ? (
+            <MobileActionBar
+              addLabel={
+                isEmail
+                  ? t("templates.editor.addBlock")
+                  : t("templates.editor.addSection")
+              }
+              onAdd={() => setMobileSheet({ type: "add" })}
+              onPreview={props.mobileActionBar.onPreview}
+            />
+          ) : null}
           <div className="flex min-h-0 flex-1">
             <div className="flex min-h-0 flex-1 flex-col">
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
