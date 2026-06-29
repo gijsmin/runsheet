@@ -29,6 +29,7 @@ describe("templateRootStyle", () => {
     expect(root["--tpl-text"]).toBe("#1A1A1A");
     expect(root["--tpl-muted"]).toBe("#777777");
     expect(root["--tpl-border"]).toBe("#DDDDDD");
+    expect(root["--tpl-radius"]).toBe("12px");
   });
 });
 
@@ -37,7 +38,9 @@ describe("templateContentStyle", () => {
     const content = templateContentStyle(style());
     expect(content.background).toBe("#FFFFFF");
     expect(content.borderColor).toBe("#DDDDDD");
-    expect(content.borderRadius).toBe("12px");
+    // The corner radius is applied responsively via the `--tpl-radius` custom
+    // property (set on the root, asserted above), not as an inline borderRadius.
+    expect(content.borderRadius).toBeUndefined();
   });
 
   it("honors the configured content width (default 720)", () => {
