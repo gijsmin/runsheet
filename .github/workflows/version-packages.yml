@@ -9,6 +9,10 @@ name: Version packages
 on:
   push:
     branches: [main]
+    # Only when changesets change — no need to spin up on every main push.
+    paths:
+      - ".changeset/**"
+      - ".github/workflows/version-packages.yml"
 
 permissions:
   contents: write
