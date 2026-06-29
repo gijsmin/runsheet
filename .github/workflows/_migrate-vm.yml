@@ -72,6 +72,7 @@ jobs:
           user="$(printf '%s' "$pg" | awk -F= '$1=="POSTGRES_USER"{print $2}')"
           pw="$(printf '%s' "$pg"   | awk -F= '$1=="POSTGRES_PASSWORD"{print $2}')"
           image="ghcr.io/gijsmin/runsheet-migrator:${{ inputs.version }}"
+          # The migrator image is private in GHCR, so log the VM's docker in before pulling.
           # --network=host so 127.0.0.1:5432 is the host's native Postgres.
           ssh "deploy@${host}" \
-            "docker pull '${image}' && docker run --rm --network=host -e DATABASE_URL='postgres://${user}:${pw}@127.0.0.1:5432/${db}' '${image}'"
+            "echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin && docker pull '${image}' && docker run --rm --network=host -e DATABASE_URL='postgres://${user}:${pw}@127.0.0.1:5432/${db}' '${image}'"
