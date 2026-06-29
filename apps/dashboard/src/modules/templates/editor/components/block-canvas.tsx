@@ -26,6 +26,7 @@ import {
   blockLabelKey,
   blockTitleOverride,
 } from "../registries/block-card-registry";
+import { iconForKind } from "../registries/template-block-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
@@ -99,6 +100,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     resolveImageUrl: handlers.resolveImageUrl,
     onContentChange: handlers.onContentChange,
   };
+  const Icon = iconForKind(block.node.type);
   return {
     selected: handlers.selectedId === block.id,
     readOnly: handlers.readOnly,
@@ -106,6 +108,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
       block.node.type,
       handlers.templateType,
     ),
+    icon: <Icon className="size-4" aria-hidden="true" />,
     badge: cardBadge(block),
     onSelect: () => handlers.onSelect(block.id),
     onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
@@ -163,7 +166,7 @@ const SortableBlockCard = ({
             <button
               type="button"
               aria-label={t("templates.editor.block.dragHandle")}
-              className="cursor-grab touch-none rounded p-0.5 text-text-4 opacity-0 transition-opacity hover:text-text-2 focus-visible:opacity-100 group-hover/card:opacity-100"
+              className="cursor-grab touch-none rounded p-0.5 text-text-4 transition-colors hover:text-text-2"
               onClick={(event) => event.stopPropagation()}
               {...attributes}
               {...listeners}

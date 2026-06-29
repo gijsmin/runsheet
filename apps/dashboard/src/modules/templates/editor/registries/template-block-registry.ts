@@ -48,6 +48,8 @@ export type BlockPresentation = {
 };
 
 const ICON_BY_KIND: Partial<Record<BlockKind, LucideIcon>> = {
+  section: TypeIcon,
+  event_header: CalendarIcon,
   paragraph: TypeIcon,
   heading: Heading1Icon,
   callout: TriangleAlertIcon,
@@ -101,6 +103,10 @@ const MENU_EXCLUDED: ReadonlySet<BlockKind> = new Set([
 
 const blockLabel = (t: Translate, kind: BlockKind): string =>
   t(`templates.blocks.${kind}` as TranslationKey);
+
+/** The card/insert-menu icon for a block kind (generic text icon as fallback). */
+export const iconForKind = (kind: BlockKind): LucideIcon =>
+  ICON_BY_KIND[kind] ?? TypeIcon;
 
 /**
  * Type-scoped insert-menu blocks: blocks allowed for the type, plus `future`

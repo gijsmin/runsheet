@@ -85,7 +85,9 @@ export const BlockCardShell = ({
           <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
         ) : null}
         {icon ? (
-          <div className="shrink-0 pt-0.5 text-text-3">{icon}</div>
+          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-text-3">
+            {icon}
+          </div>
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

@@ -334,6 +334,20 @@ export const templates = {
       densityCompact: "Compact",
       placeholderNote: "Filled in automatically when the page is rendered.",
     },
+    preview: {
+      eventName: "Event name",
+      eventDate: "Event date",
+      venue: "Venue",
+      attendee: "Attendee",
+      firstName: "First name",
+      lastName: "Last name",
+      partner: "Partner",
+      partnerName: "Partner name",
+      assignedItems: "Assigned items",
+      items: "Items",
+      date: "Date",
+      arrivalDate: "Arrival date",
+    },
     button: {
       description:
         "Lets the attendee confirm attendance — Runsheet creates the correct personal link for each person. You choose how it looks and where it sits.",

@@ -9,6 +9,7 @@ import type { VariableScopeGroup } from "../../registries/template-variable-cata
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
 import { ManagedPlaceholder } from "./managed-placeholder";
+import { SystemBlockPreview } from "./system-block-preview";
 
 const ImageBody = ({
   node,
@@ -126,7 +127,12 @@ export const CardBody = ({
     default: {
       const category = getBlockCategory(node.type);
       if (category === "system" || category === "hybrid") {
-        return <ManagedPlaceholder kind={node.type} />;
+        return (
+          <div className="space-y-2.5">
+            <ManagedPlaceholder kind={node.type} />
+            <SystemBlockPreview kind={node.type} />
+          </div>
+        );
       }
       // Other standalone editable blocks (callout / button / link) — the card
       // title + actions suffice for v1; their config panels land later.
