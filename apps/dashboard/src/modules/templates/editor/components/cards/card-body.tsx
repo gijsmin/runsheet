@@ -60,6 +60,11 @@ const ButtonCardBody = ({
         : { backgroundColor: accent, color: "#fff" };
   return (
     <div className="space-y-2">
+      {node.type === "email_button" ? (
+        <p className="text-text-3 text-xs">
+          {t("templates.editor.button.cardSubtitle")}
+        </p>
+      ) : null}
       <div style={{ textAlign: align }}>
         <span
           className={`rounded-md px-4 py-2 font-medium text-sm ${

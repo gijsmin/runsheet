@@ -233,11 +233,13 @@ export const templates = {
       divider: "Divider",
       dividerHint: "Horizontal rule between sections",
       included: "Included",
+      includedNote: "System · already included",
     },
     untitledSection: "Untitled section",
     applyLink: "Apply",
     removeLink: "Remove",
     managedByRunsheet: "Managed by Runsheet",
+    requestAction: "Request action",
     blockSettings: "Block settings",
     subject: {
       label: "Subject line",
@@ -374,6 +376,7 @@ export const templates = {
       requiredNote:
         "The confirmation button is required for attendee emails, so it can't be removed.",
       cardActionUrl: "Action URL · confirm accreditation",
+      cardSubtitle: "Confirms attendance · action managed by Runsheet",
       cardNote:
         "Add text above or below the confirmation button. The button itself must stay in this email — it can be moved and styled, but not removed.",
     },

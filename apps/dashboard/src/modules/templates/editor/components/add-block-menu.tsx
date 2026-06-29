@@ -58,6 +58,15 @@ export const AddBlockMenu = ({
           {label}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
+          <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-1">
+            <span className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+              {label}
+            </span>
+            <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-[11px] text-text-3">
+              {t(`templates.types.${templateType}`)}
+            </span>
+          </div>
+          <DropdownMenuSeparator />
           {entries.map((entry) => {
             const Icon = entry.icon;
             return (
@@ -77,17 +86,13 @@ export const AddBlockMenu = ({
             <>
               <DropdownMenuSeparator />
               {includedRequired.map((kind) => (
-                <DropdownMenuItem
-                  key={kind}
-                  disabled
-                  className="justify-between"
-                >
-                  <span className="flex items-center gap-2">
-                    <CheckIcon className="size-4" aria-hidden="true" />
-                    {t(blockLabelKey(kind))}
-                  </span>
-                  <span className="text-xs">
-                    {t("templates.editor.addMenu.included")}
+                <DropdownMenuItem key={kind} disabled>
+                  <CheckIcon className="size-4" aria-hidden="true" />
+                  <span className="flex flex-col">
+                    <span className="text-sm">{t(blockLabelKey(kind))}</span>
+                    <span className="text-text-4 text-xs">
+                      {t("templates.editor.addMenu.includedNote")}
+                    </span>
                   </span>
                 </DropdownMenuItem>
               ))}

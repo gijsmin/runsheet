@@ -68,6 +68,18 @@ const ManagedBadge = () => {
   );
 };
 
+const RequestActionBadge = () => {
+  const t = useTranslation();
+  return (
+    <Badge
+      variant="outline"
+      className="shrink-0 gap-1 border-brand/20 bg-brand-soft text-brand-soft-fg"
+    >
+      {t("templates.editor.requestAction")}
+    </Badge>
+  );
+};
+
 const VisibilityChip = () => {
   const t = useTranslation();
   return (
@@ -79,6 +91,7 @@ const VisibilityChip = () => {
 };
 
 const cardBadge = (block: EditorBlock): ReactNode => {
+  if (block.node.type === "email_button") return <RequestActionBadge />;
   const category = getBlockCategory(block.node.type);
   if (category === "system" || category === "hybrid") return <ManagedBadge />;
   if (
