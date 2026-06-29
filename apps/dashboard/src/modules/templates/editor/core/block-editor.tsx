@@ -14,6 +14,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { AddBlockMenu } from "../components/add-block-menu";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
+import { ActionButtonPanel } from "../components/panels/action-button-panel";
 import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
 import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
 import { PropertiesPanel } from "../components/properties-panel";
@@ -90,6 +91,18 @@ const RightPanel = ({
     );
   }
 
+  if (node.type === "email_button") {
+    return (
+      <ActionButtonPanel
+        node={node}
+        label={t(blockLabelKey(node.type))}
+        accentDefault={props.styleConfiguration.accentColor}
+        readOnly={props.readOnly}
+        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+      />
+    );
+  }
+
   const category = getBlockCategory(node.type);
   if (category === "system" || category === "hybrid") {
     return (
@@ -140,12 +153,17 @@ export const BlockEditor = (props: BlockEditorProps) => {
 
   const definition = getTemplateDefinition(props.templateType);
   const isEmail = definition.surface === "email";
-  const systemBlocks = doc.blocks.filter(
-    (block) => blockCardGroup(block.node.type) === "system",
-  );
-  const editableBlocks = doc.blocks.filter(
-    (block) => blockCardGroup(block.node.type) === "editable",
-  );
+  // Email surfaces show a single ordered "email body" (intro, the required
+  // confirmation button, footer — all reorderable). Briefing pages keep their
+  // separate "system · required" group above the editable sections.
+  const inBody = (block: EditorBlock): boolean =>
+    isEmail || blockCardGroup(block.node.type) === "editable";
+  const systemBlocks = isEmail
+    ? []
+    : doc.blocks.filter(
+        (block) => blockCardGroup(block.node.type) === "system",
+      );
+  const editableBlocks = doc.blocks.filter(inBody);
   const includedKinds = useMemo(
     () => new Set(doc.blocks.map((block) => block.node.type)),
     [doc.blocks],
@@ -154,9 +172,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
   const onReorderEditable = (orderedEditableIds: string[]) => {
     let cursor = 0;
     const fullOrder = doc.blocks.map((block) =>
-      blockCardGroup(block.node.type) === "editable"
-        ? (orderedEditableIds[cursor++] ?? block.id)
-        : block.id,
+      inBody(block) ? (orderedEditableIds[cursor++] ?? block.id) : block.id,
     );
     doc.reorder(fullOrder);
   };

@@ -82,7 +82,30 @@ export const AttendeeEmail: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Email body")).toBeInTheDocument();
     // The default attendee email seeds the required confirmation button.
-    await expect(canvas.getByText("Email button")).toBeInTheDocument();
+    await expect(canvas.getByText("Confirmation button")).toBeInTheDocument();
+    // Email surfaces have a single ordered body — no separate system group.
+    await expect(
+      canvas.queryByText("System · required"),
+    ).not.toBeInTheDocument();
+  },
+};
+
+export const EmailConfirmationButtonSelected: Story = {
+  args: { initialType: "attendee_email" },
+  play: async ({ canvas }) => {
+    // Selecting the required confirmation button opens the action-button panel:
+    // presentation is editable, the action is locked, and it can't be removed.
+    await userEvent.click(canvas.getByText("Confirmation button"));
+    await expect(await canvas.findByText("Button label")).toBeInTheDocument();
+    await expect(canvas.getByText("Alignment")).toBeInTheDocument();
+    await expect(canvas.getByText("Variant")).toBeInTheDocument();
+    await expect(canvas.getByText("Accent color")).toBeInTheDocument();
+    await expect(canvas.getByText("System URL")).toBeInTheDocument();
+    await expect(
+      canvas.getByText(
+        "The confirmation button is required for attendee emails, so it can't be removed.",
+      ),
+    ).toBeInTheDocument();
   },
 };
 
