@@ -37,24 +37,27 @@ const ActiveBody = ({
   const toolbar = (
     <InlineRichTextToolbar editor={editor} variableCatalog={variableCatalog} />
   );
-  return (
-    <div className="relative space-y-2">
-      {isMobile ? (
-        // Mobile: a dark contextual bar docked (sticky) to the top of the block.
+  if (isMobile) {
+    // Mobile: a dark contextual bar docked (sticky) to the top of the block.
+    return (
+      <div className="space-y-2">
         <div className="dark sticky top-2 z-10 mb-1 max-w-full">{toolbar}</div>
-      ) : (
-        // Desktop: a dark floating bubble above the body (the `.dark` wrapper
-        // flips the toolbar's tokens); the body is padded to clear it. It only
-        // appears while a section is being edited — there is no global toolbar.
-        <div className="dark absolute top-0 left-0 z-20 w-max max-w-full rounded-md shadow-lg">
-          {toolbar}
-        </div>
-      )}
-      <EditorContent
-        editor={editor}
-        className={cn(EDITOR_PROSE, isMobile ? undefined : "pt-11")}
-      />
-    </div>
+        <EditorContent editor={editor} className={EDITOR_PROSE} />
+      </div>
+    );
+  }
+  // Desktop: the dark toolbar is a floating bubble that hovers ABOVE the card —
+  // it is absolutely positioned against the relative `BlockCardShell` (there is
+  // no positioned wrapper in between) and offset with `bottom-full`, so it
+  // overlays the gap above the block instead of taking layout space inside it.
+  // Only shown while a section is being edited; there is no global toolbar.
+  return (
+    <>
+      <div className="dark absolute bottom-full left-3 z-20 mb-1.5 w-max max-w-[calc(100%-1.5rem)] rounded-md shadow-lg">
+        {toolbar}
+      </div>
+      <EditorContent editor={editor} className={EDITOR_PROSE} />
+    </>
   );
 };
 

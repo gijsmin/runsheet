@@ -37,15 +37,19 @@ const Demo = ({ active }: { active: boolean }) => {
   const t = useTranslation();
   const [content, setContent] = useState<BlockNode[]>(SAMPLE);
   return (
-    <div className="max-w-xl rounded-lg border border-border-1 bg-surface p-4">
-      <RichTextBody
-        content={content}
-        active={active}
-        readOnly={false}
-        placeholder="Write the section…"
-        variableCatalog={buildVariableScopeGroups("briefing_page", t)}
-        onChange={setContent}
-      />
+    // Outer padding gives the desktop floating toolbar room to hover above the
+    // card; the inner `relative` box mirrors the real BlockCardShell anchor.
+    <div className="p-12">
+      <div className="relative max-w-xl rounded-lg border border-border-1 bg-surface p-4">
+        <RichTextBody
+          content={content}
+          active={active}
+          readOnly={false}
+          placeholder="Write the section…"
+          variableCatalog={buildVariableScopeGroups("briefing_page", t)}
+          onChange={setContent}
+        />
+      </div>
     </div>
   );
 };
