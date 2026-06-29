@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# Runsheet pgBackRest backup (oneshot, triggered by the timer).
+# Unit path: /etc/systemd/system/pgbackrest-backup.service
+[Unit]
+Description=Runsheet pgBackRest {{ pgbackrest_backup_type }} backup ({{ pgbackrest_stanza }})
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User={{ pgbackrest_pg_user }}
+ExecStart=/usr/bin/pgbackrest --stanza={{ pgbackrest_stanza }} --type={{ pgbackrest_backup_type }} backup

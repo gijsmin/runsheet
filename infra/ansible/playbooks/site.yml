@@ -1,0 +1,22 @@
+---
+# Full provision. Connects as `deploy` (set in inventory ansible_user) with become.
+# Assumes bootstrap.yml has already run (deploy user exists, SSH hardened).
+#
+# Imports the focused playbooks in dependency order:
+#   app-server -> postgres -> valkey -> backups
+#
+# Re-runnable / idempotent. Run:
+#   ansible-playbook -i inventory/dev.yml playbooks/site.yml
+#   ansible-playbook -i inventory/prd.yml playbooks/site.yml \
+#     -e @secrets.yml   # secrets (postgres/valkey passwords) from decrypted SOPS
+- name: Provision — app server (common, security, firewall, docker, kamal)
+  import_playbook: app-server.yml
+
+- name: Provision — PostgreSQL 18
+  import_playbook: postgres.yml
+
+- name: Provision — Valkey (pinned container via systemd)
+  import_playbook: valkey.yml
+
+- name: Provision — pgBackRest backups
+  import_playbook: backups.yml

@@ -1,0 +1,24 @@
+# Manual dev database migration (explicit; separate from app deploys). Builds the
+# migrator image for the given SHA and runs drizzle-kit migrate on the dev VM.
+name: Migrate dev database
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Git SHA whose migrations to apply
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  migrate:
+    uses: ./.github/workflows/_migrate-vm.yml
+    with:
+      environment: dev
+      version: ${{ inputs.version }}
+      build: true
+    secrets: inherit

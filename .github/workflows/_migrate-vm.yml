@@ -1,0 +1,77 @@
+# Reusable: build the migrator image (if needed) + run drizzle-kit migrate ON the VM
+# against local Postgres. Called by migrate-{dev,prd}.yml. Migrations are explicit and
+# separate from app deploys.
+#
+# Required repo secrets: SOPS_AGE_KEY, SSH_PRIVATE_KEY. The `prd` GitHub Environment
+# should require reviewers (approval gating).
+name: Migrate VM database (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: dev | prd (also the GitHub Environment name)
+        required: true
+        type: string
+      version:
+        description: Git SHA whose migrations to apply
+        required: true
+        type: string
+      build:
+        description: "true: build+push the migrator image; false: use an existing tag"
+        required: true
+        type: boolean
+
+env:
+  SOPS_VERSION: v3.10.2
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest # standard amd64 runner (the DEV VM is x86_64/amd64)
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push migrator image
+        if: ${{ inputs.build }}
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: infra/docker/migrate.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/gijsmin/runsheet-migrator:${{ inputs.version }}
+
+      - name: Install sops + age
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          sudo curl -fsSLo /usr/local/bin/sops \
+            "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.amd64"
+          sudo chmod +x /usr/local/bin/sops
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf 'Host *\n  StrictHostKeyChecking accept-new\n' > ~/.ssh/config
+
+      - name: Run migrations on the VM
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          host="${{ inputs.environment == 'prd' && 'api.runsheet.events' || 'api.dev.runsheet.events' }}"
+          pg="$(sops --decrypt --input-type dotenv --output-type dotenv "infra/secrets/${{ inputs.environment }}/postgres.env.enc")"
+          db="$(printf '%s' "$pg"   | awk -F= '$1=="POSTGRES_DB"{print $2}')"
+          user="$(printf '%s' "$pg" | awk -F= '$1=="POSTGRES_USER"{print $2}')"
+          pw="$(printf '%s' "$pg"   | awk -F= '$1=="POSTGRES_PASSWORD"{print $2}')"
+          image="ghcr.io/gijsmin/runsheet-migrator:${{ inputs.version }}"
+          # --network=host so 127.0.0.1:5432 is the host's native Postgres.
+          ssh "deploy@${host}" \
+            "docker pull '${image}' && docker run --rm --network=host -e DATABASE_URL='postgres://${user}:${pw}@127.0.0.1:5432/${db}' '${image}'"

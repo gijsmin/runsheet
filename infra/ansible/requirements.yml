@@ -1,0 +1,20 @@
+---
+# Ansible Galaxy collections required by these playbooks/roles.
+# Install with:
+#   ansible-galaxy collection install -r infra/ansible/requirements.yml
+#
+# These are NOT assumed to be preinstalled. Pin to a minimum version so behaviour
+# is reproducible across operator machines and CI.
+collections:
+  # postgresql_db / postgresql_user / postgresql_query (postgres role).
+  - name: community.postgresql
+    version: ">=3.4.0"
+
+  # ufw, timezone, and misc helpers (firewall/common roles use ansible.builtin
+  # where possible, but community.general.timezone is the portable timezone module).
+  - name: community.general
+    version: ">=8.0.0"
+
+  # ansible.posix.authorized_key / mount helpers if needed; sysctl, etc.
+  - name: ansible.posix
+    version: ">=1.5.0"

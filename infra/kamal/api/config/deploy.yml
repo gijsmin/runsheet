@@ -1,0 +1,60 @@
+# Kamal base config for the Runsheet API. Per-environment hosts + domain + env live
+# in deploy.dev.yml / deploy.prd.yml (loaded via `kamal deploy -d <env>`).
+#
+# NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
+service: runsheet-api
+
+# Immutable Git-SHA tags; CI builds + pushes, then `kamal deploy --version <sha> --skip-push`.
+image: ghcr.io/gijsmin/runsheet-api
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: gijsmin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64 # x86_64 (amd64) VM — t3a.medium. Multi-arch is a future option.
+
+# Public API, fronted by kamal-proxy (TLS via Let's Encrypt; host set per-env).
+proxy:
+  ssl: true
+  app_port: 3000
+  healthcheck:
+    path: /health
+    interval: 5
+    timeout: 5
+
+servers:
+  web:
+    options:
+      # Bridged container reaches host-native Postgres/Valkey via host.docker.internal.
+      add-host: host.docker.internal:host-gateway
+    # hosts: set per-environment in deploy.<env>.yml
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: "3000"
+    RUNSHEET_EVENTS_PROVIDER: valkey
+    RUNSHEET_STREAM_MAXLEN: "10000"
+    S3_REGION: auto
+    S3_FORCE_PATH_STYLE: "true"
+    MAIL_FROM_NAME: Runsheet
+  # Decrypted from infra/secrets/<env>/api.env.enc (SOPS+age) into .kamal/secrets at deploy time.
+  secret:
+    - DATABASE_URL
+    - RUNSHEET_VALKEY_URL
+    - TOKEN_SECRET
+    - EMAIL_CHANGE_CANCEL_TOKEN_SECRET
+    - STRIPE_SECRET_KEY
+    - STRIPE_WEBHOOK_SECRET
+    - MAIL_RECIPIENT_HASH_SECRET
+    - MAIL_INTERNAL_HMAC_SECRET
+    - MAIL_OUTBOX_BODY_ENCRYPTION_KEY
+    - S3_ACCESS_KEY_ID
+    - S3_SECRET_ACCESS_KEY
+    - GOOGLE_CLIENT_SECRET

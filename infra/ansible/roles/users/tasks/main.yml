@@ -1,0 +1,50 @@
+---
+# Create the deploy group + user, install its authorized_keys, grant passwordless
+# sudo. Runs in bootstrap.yml (as the cloud admin) BEFORE SSH password auth is
+# disabled, so the key must be in place here.
+
+- name: Require at least one deploy SSH public key
+  ansible.builtin.assert:
+    that:
+      - deploy_ssh_public_keys | length > 0
+    fail_msg: >-
+      deploy_ssh_public_keys is empty. Set it to the operator/CI SSH public
+      key(s) before bootstrapping, or you will lock yourself out when SSH
+      password auth is disabled.
+    success_msg: "deploy_ssh_public_keys has {{ deploy_ssh_public_keys | length }} key(s)."
+
+- name: Ensure deploy group exists
+  ansible.builtin.group:
+    name: "{{ deploy_group }}"
+    state: present
+
+- name: Ensure deploy user exists (no password login, bash shell)
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    group: "{{ deploy_group }}"
+    shell: "{{ deploy_shell }}"
+    home: "{{ deploy_home }}"
+    create_home: true
+    # Disable password login entirely (key auth only). '*' = locked password.
+    password: "*"
+    password_lock: true
+    state: present
+
+- name: Install authorized_keys for deploy
+  ansible.posix.authorized_key:
+    user: "{{ deploy_user }}"
+    key: "{{ deploy_ssh_public_keys | join('\n') }}"
+    # Make this the authoritative set: removes keys not in the list.
+    exclusive: true
+    state: present
+
+- name: Grant deploy passwordless sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-deploy
+    content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    # Reject the file if it does not pass visudo (prevents a broken sudoers).
+    validate: "visudo -cf %s"
+  when: deploy_passwordless_sudo | bool

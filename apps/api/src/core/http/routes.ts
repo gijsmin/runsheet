@@ -8,6 +8,7 @@ import { isApiError } from "../errors/api-error";
 import { STATUS_BY_CODE } from "../errors/http-status";
 import { healthRoutes } from "./health.routes";
 import { readinessRoutes } from "./readiness.routes";
+import { realtimeRoutes } from "./realtime.routes";
 
 export type RegisterHttpRoutesOptions = {
   appContext: AppContext;
@@ -48,6 +49,7 @@ export const registerHttpRoutes: FastifyPluginAsync<
 
   await app.register(healthRoutes);
   await app.register(readinessRoutes, { appContext });
+  await app.register(realtimeRoutes, { appContext });
   await app.register(authRoutes, { appContext });
   await app.register(emailRoutes, { appContext });
   await app.register(billingRoutes, { appContext });

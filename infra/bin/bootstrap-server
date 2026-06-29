@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# First-touch provisioning: create the deploy user + harden SSH on a fresh VM.
+# Connects as the cloud image's admin user (bootstrap_user, e.g. ubuntu).
+#
+# Usage: infra/bin/bootstrap-server <dev|prd>
+# Optional explicit SSH key (e.g. the EC2 key pair for the initial `ubuntu` login):
+#   ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/bootstrap-server dev
+# If unset, Ansible falls back to the inventory / local SSH config / agent.
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"
+need ansible-playbook
+cd "$ROOT/infra/ansible"
+
+# Build args via positional params so an absent key is safe under `set -u`.
+set -- -i "inventory/$env.yml" playbooks/bootstrap.yml
+[ -n "${ANSIBLE_PRIVATE_KEY_FILE:-}" ] &&
+  set -- --private-key "$ANSIBLE_PRIVATE_KEY_FILE" "$@"
+exec ansible-playbook "$@"

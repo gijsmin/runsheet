@@ -1,0 +1,5 @@
+# Pin Kamal so CI and local deploys use one version. Used by both api and worker
+# configs (run `bundle exec kamal ...` from infra/kamal/<app>). Bump deliberately.
+source "https://rubygems.org"
+
+gem "kamal", "2.7.0"

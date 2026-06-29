@@ -1,0 +1,38 @@
+---
+# Dev environment inventory.
+#
+# Mirrors infra/hosts/dev.yml (the host descriptor / source of truth):
+#   AWS EC2 `run-dev`, eu-central-1, t3a.medium (2 vCPU / 4 GB), amd64/x86_64, Ubuntu 24.04.
+#
+# Connection model:
+#   - bootstrap.yml connects as `bootstrap_user` (ubuntu, the AMI launch user) with the
+#     EC2 key pair `run-sh-key`, creates the `deploy` user, installs its key, hardens SSH.
+#       e.g. ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/bootstrap-server dev
+#   - Every other playbook connects as `deploy` (ansible_user below) with the deploy key.
+#
+# ansible_host below is the current auto-assigned IPv4. ATTACH AN ELASTIC IP and use it
+# here before relying on DNS/deploys. For prd, copy prd.yml.example to prd.yml (gitignored).
+all:
+  vars:
+    # Default connection user for all NON-bootstrap playbooks.
+    ansible_user: deploy
+    ansible_python_interpreter: /usr/bin/python3
+
+    # Image admin user used ONLY by bootstrap.yml (Ubuntu cloud images => ubuntu).
+    # Override here if your AMI uses a different default admin (e.g. admin/ec2-user).
+    bootstrap_user: ubuntu
+
+    # Logical environment name; roles key some defaults off this.
+    runsheet_env: dev
+
+  children:
+    app_servers:
+      hosts:
+        run-dev:
+          # Current auto-assigned public IPv4 for run-dev. Replace with the Elastic IP
+          # once attached (an auto-assigned IP changes on stop/start).
+          ansible_host: 18.193.145.21
+          public_ip: 18.193.145.21
+          private_ip: 172.31.43.78
+          # api hostname fronted by kamal-proxy (Kamal deploys api here later).
+          api_domain: api.dev.runsheet.events

@@ -1,0 +1,42 @@
+---
+# pgbackrest role defaults.
+
+# Stanza name (must match postgres archive_command --stanza=runsheet).
+pgbackrest_stanza: runsheet
+
+# PostgreSQL cluster this stanza backs up.
+pgbackrest_pg_version: "18"
+pgbackrest_pg_data: "/var/lib/postgresql/{{ pgbackrest_pg_version }}/main"
+pgbackrest_pg_port: 5432
+pgbackrest_pg_user: postgres
+
+# Retention: how many full backups to keep.
+pgbackrest_repo_retention_full: 4
+
+# --- Repository ----------------------------------------------------------------
+# DEV DEFAULT: a LOCAL on-box repo. This is NOT disaster-safe — if the box dies,
+# the backups die with it.
+#
+# *** OFF-BOX S3/R2 IS REQUIRED BEFORE PRODUCTION. ***
+# Set pgbackrest_s3_bucket (and the other s3 vars) to switch repo1 to S3/R2.
+pgbackrest_local_repo_path: /srv/runsheet/backups
+
+# Optional S3/R2 repo. If pgbackrest_s3_bucket is set (non-empty), repo1 becomes
+# an S3 repo instead of the local path above. R2 works via an S3-compatible
+# endpoint. Provide these from decrypted SOPS at provision time.
+pgbackrest_s3_bucket: ""
+pgbackrest_s3_endpoint: ""
+pgbackrest_s3_region: "auto" # R2 uses "auto"; AWS S3 uses e.g. eu-central-1
+pgbackrest_s3_key: ""
+pgbackrest_s3_key_secret: ""
+
+# --- Backup schedule (systemd timer) -------------------------------------------
+# Daily backup. By default a differential; promote to a periodic full as needed.
+# OnCalendar uses systemd time syntax.
+pgbackrest_backup_oncalendar: "*-*-* 02:30:00"
+pgbackrest_backup_type: diff # diff|full|incr
+
+# Owner of the local repo + log dir.
+pgbackrest_owner: postgres
+pgbackrest_group: postgres
+pgbackrest_log_path: /var/log/pgbackrest

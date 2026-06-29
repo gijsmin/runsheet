@@ -1,0 +1,34 @@
+---
+# firewall role defaults.
+
+# UFW default policies.
+firewall_default_incoming: deny
+firewall_default_outgoing: allow
+
+# Ports opened on the public interface (host-level, via UFW).
+#   22  SSH (key-only, hardened by the security role)
+#   80  HTTP  (kamal-proxy / ACME http-01)
+#   443 HTTPS (kamal-proxy TLS for the api)
+firewall_allowed_tcp_ports:
+  - 22
+  - 80
+  - 443
+
+# --- Docker bypass mitigation (security-critical) ------------------------------
+# Docker writes its own iptables rules and routes container traffic through the
+# FORWARD chain via DOCKER-USER, BYPASSING UFW's INPUT chain. So UFW alone does
+# NOT protect published container ports. We add explicit DOCKER-USER rules
+# (rendered into UFW's after.rules) to ensure the PUBLIC interface can never reach
+# Postgres/Valkey through Docker's NAT, while the Docker bridge subnet CAN.
+#
+# Ports that must never be reachable from outside, even via Docker:
+firewall_protected_ports:
+  - 5432 # PostgreSQL
+  - 6379 # Valkey
+
+# The Docker bridge subnet that IS allowed to reach those ports (containers).
+docker_bridge_subnet: "172.16.0.0/12"
+
+# Public-facing network interface (Ubuntu on EC2 Nitro, e.g. t3a => typically ens5).
+# Override per host if your interface differs (check with `ip -o link`).
+firewall_public_interface: ens5

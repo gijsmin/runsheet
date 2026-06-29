@@ -1,0 +1,41 @@
+# {{ ansible_managed }}
+# pgBackRest config: /etc/pgbackrest/pgbackrest.conf
+#
+# repo1 is EITHER the local on-box path (dev default) OR an S3/R2 bucket (set
+# pgbackrest_s3_bucket). Local repos are NOT disaster-safe — use off-box S3/R2
+# before production.
+
+[global]
+{% if pgbackrest_s3_bucket | length > 0 %}
+# --- Off-box S3/R2 repository (production) ---
+repo1-type=s3
+repo1-s3-bucket={{ pgbackrest_s3_bucket }}
+repo1-s3-endpoint={{ pgbackrest_s3_endpoint }}
+repo1-s3-region={{ pgbackrest_s3_region }}
+repo1-s3-key={{ pgbackrest_s3_key }}
+repo1-s3-key-secret={{ pgbackrest_s3_key_secret }}
+repo1-path=/{{ pgbackrest_stanza }}
+{% else %}
+# --- Local on-box repository (DEV ONLY — replace with S3/R2 before prod) ---
+repo1-type=posix
+repo1-path={{ pgbackrest_local_repo_path }}
+{% endif %}
+
+# Keep this many full backups; older ones (and their dependents) expire.
+repo1-retention-full={{ pgbackrest_repo_retention_full }}
+
+# Compress WAL/backups; verify on restore.
+compress-type=zst
+process-max=2
+log-level-console=info
+log-level-file=info
+log-path={{ pgbackrest_log_path }}
+
+[global:archive-push]
+# Async archiving keeps Postgres from blocking on WAL push.
+compress-level=3
+
+[{{ pgbackrest_stanza }}]
+pg1-path={{ pgbackrest_pg_data }}
+pg1-port={{ pgbackrest_pg_port }}
+pg1-user={{ pgbackrest_pg_user }}

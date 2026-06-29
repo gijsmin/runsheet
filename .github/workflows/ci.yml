@@ -120,6 +120,10 @@ jobs:
       VITE_API_URL: https://api.example.invalid
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/runsheet_smoke
       NODE_ENV: production
+      # Deployed envs require the Valkey events provider; the client lazy-connects,
+      # so the boot smoke needs the config but never dials Valkey.
+      RUNSHEET_EVENTS_PROVIDER: valkey
+      RUNSHEET_VALKEY_URL: redis://127.0.0.1:6379
       TOKEN_SECRET: ci-token-secret-32-characters-minimum
       EMAIL_CHANGE_CANCEL_TOKEN_SECRET: ci-email-change-secret-32-characters
       DASHBOARD_ORIGIN: https://app.example.invalid

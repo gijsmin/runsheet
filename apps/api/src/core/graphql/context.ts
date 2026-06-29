@@ -1,13 +1,10 @@
 import type { BillingStripeClient } from "@runsheet/billing/stripe-client";
 import type { Repositories, TransactionRunner } from "@runsheet/database";
-import type { PubSubPublisher } from "@runsheet/pubsub";
+import type { PubSubPublisher, RealtimeClient } from "@runsheet/pubsub";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AppContext } from "@/app/app-context";
-import { env } from "@/app/config";
 import type { StorageProvider } from "@/core/storage/storage.types";
-import { readAccessCookie } from "@/modules/auth/helpers/cookies";
-import { verifyAccessToken } from "@/modules/auth/helpers/tokens";
-import { toAuthUser } from "@/modules/auth/mapper";
+import { authenticateRequest } from "@/modules/auth/helpers/authenticate-request";
 import type { AuthSessionContext, AuthUser } from "@/modules/auth/types";
 import { createDataLoaders, type DataLoaders } from "./loaders";
 
@@ -20,6 +17,8 @@ export interface GraphQLContext {
   storage: StorageProvider;
   billingStripe: BillingStripeClient;
   pubsub: PubSubPublisher;
+  /** Ephemeral realtime fan-out (best-effort; SSE backing). */
+  realtime: RealtimeClient;
   loaders: DataLoaders;
   user: AuthUser | null;
   session: AuthSessionContext | null;
@@ -32,14 +31,11 @@ export const createGraphQLContext = async (
   appContext: AppContext,
 ): Promise<GraphQLContext> => {
   const requestId = String(input.req.id);
+  const auth = await authenticateRequest(appContext.repos, input.req);
 
-  const accessToken = readAccessCookie(input.req);
-  const auth = accessToken ? await loadAuth(appContext, accessToken) : null;
-
-  // `appContext.repos` is safe to materialize here because the provider wraps
-  // its underlying db client in a lazy Proxy — accessing `repos` does not
-  // force the pool to open. Resolvers that never touch DB on a given request
-  // (e.g. anonymous `me`) won't trigger a connection.
+  // `appContext.repos` is safe to materialize here because the provider wraps its
+  // underlying db client in a lazy Proxy — accessing `repos` does not force the
+  // pool to open, so an anonymous request never triggers a connection.
   const repos = appContext.repos;
   return {
     requestId,
@@ -48,38 +44,11 @@ export const createGraphQLContext = async (
     storage: appContext.storage,
     billingStripe: appContext.billingStripe,
     pubsub: appContext.pubsub,
+    realtime: appContext.realtime,
     loaders: createDataLoaders({ repos }),
     user: auth?.user ?? null,
     session: auth?.session ?? null,
     request: input.req,
     reply: input.reply,
-  };
-};
-
-const loadAuth = async (
-  appContext: AppContext,
-  accessToken: string,
-): Promise<{ user: AuthUser; session: AuthSessionContext } | null> => {
-  const payload = await verifyAccessToken(accessToken, env.TOKEN_SECRET);
-  if (!payload) return null;
-
-  const session = await appContext.repos.authSessions.findById(
-    payload.sessionId,
-  );
-  if (!session) return null;
-  if (session.userId !== payload.userId) return null;
-  if (session.revokedAt !== null) return null;
-  if (session.expiresAt.getTime() <= Date.now()) return null;
-
-  const user = await appContext.repos.users.findById(session.userId);
-  if (!user) return null;
-
-  return {
-    user: toAuthUser(user),
-    session: {
-      id: session.id,
-      userId: session.userId,
-      expiresAt: session.expiresAt,
-    },
   };
 };

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Deploy the worker to <env> at <git-sha> via Kamal (single instance, no proxy).
+# Usage: infra/bin/deploy-worker <dev|prd> <git-sha>
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"; sha="$(require_arg "${2:-}" "<git-sha>")"; need kamal
+: "${KAMAL_REGISTRY_PASSWORD:?set KAMAL_REGISTRY_PASSWORD (a GHCR token)}"
+secrets="$ROOT/infra/kamal/worker/.kamal/secrets"
+trap 'rm -f "$secrets"' EXIT
+( umask 077; { decrypt_env "$env" worker; echo "KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD"; } > "$secrets" )
+cd "$ROOT/infra/kamal/worker"
+exec kamal deploy -d "$env" --version "$sha" --skip-push

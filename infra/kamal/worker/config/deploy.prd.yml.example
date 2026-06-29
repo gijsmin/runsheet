@@ -1,0 +1,6 @@
+# Production destination for the worker: copy to deploy.prd.yml and fill in the IP.
+# Exactly one host (single instance).
+servers:
+  worker:
+    hosts:
+      - CHANGE_PRD_VM_IP # prd EC2 Elastic IP (see infra/hosts/prd.yml)

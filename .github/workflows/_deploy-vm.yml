@@ -1,0 +1,101 @@
+# Reusable: build (optional) + Kamal-deploy api/worker to a VM environment.
+# Called by deploy-{dev,prd}-{api,worker}.yml. Not triggerable on its own.
+#
+# Required repo secrets: SOPS_AGE_KEY (age private key), SSH_PRIVATE_KEY (deploy user's key).
+# GHCR auth uses the automatic GITHUB_TOKEN. The `prd` GitHub Environment should have
+# required reviewers configured for approval gating.
+name: Deploy to VM (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: api | worker
+        required: true
+        type: string
+      environment:
+        description: dev | prd (also the GitHub Environment name)
+        required: true
+        type: string
+      version:
+        description: Git SHA to deploy
+        required: true
+        type: string
+      build:
+        description: "true: build+push the image; false: deploy an image already in GHCR"
+        required: true
+        type: boolean
+
+env:
+  KAMAL_IMAGE: ghcr.io/basecamp/kamal:2.7.0 # pin alongside infra/kamal/Gemfile
+  SOPS_VERSION: v3.10.2
+
+jobs:
+  deploy:
+    # Standard amd64 runner — builds linux/amd64 natively (the DEV VM is x86_64/amd64).
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push image (${{ inputs.app }}:${{ inputs.version }})
+        if: ${{ inputs.build }}
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: apps/${{ inputs.app }}/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/gijsmin/runsheet-${{ inputs.app }}:${{ inputs.version }}
+          cache-from: type=gha,scope=${{ inputs.app }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.app }}
+
+      - name: Install sops + age
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          sudo curl -fsSLo /usr/local/bin/sops \
+            "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.amd64"
+          sudo chmod +x /usr/local/bin/sops
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # Kamal connects to the host in deploy.<env>.yml; accept-new avoids a prompt.
+          printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
+
+      - name: Decrypt secrets into .kamal/secrets
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          dir="infra/kamal/${{ inputs.app }}/.kamal"
+          mkdir -p "$dir"
+          umask 077
+          sops --decrypt --input-type dotenv --output-type dotenv \
+            "infra/secrets/${{ inputs.environment }}/${{ inputs.app }}.env.enc" > "$dir/secrets"
+          echo "KAMAL_REGISTRY_PASSWORD=${{ secrets.GITHUB_TOKEN }}" >> "$dir/secrets"
+
+      - name: Deploy (Kamal, pre-built image)
+        run: |
+          docker run --rm \
+            -v "$PWD/infra/kamal/${{ inputs.app }}:/workdir" -w /workdir \
+            -v "$HOME/.ssh:/root/.ssh:ro" \
+            "$KAMAL_IMAGE" deploy -d "${{ inputs.environment }}" --version "${{ inputs.version }}" --skip-push
+
+      - name: Clean up decrypted secrets
+        if: always()
+        run: rm -f "infra/kamal/${{ inputs.app }}/.kamal/secrets"
+
+      - name: Verify API health
+        if: ${{ inputs.app == 'api' }}
+        run: |
+          host="${{ inputs.environment == 'prd' && 'api.runsheet.events' || 'api.dev.runsheet.events' }}"
+          for _ in $(seq 1 30); do curl -fsS "https://$host/health" && exit 0; sleep 2; done
+          echo "API health check failed" >&2; exit 1

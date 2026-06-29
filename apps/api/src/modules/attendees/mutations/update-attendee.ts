@@ -8,6 +8,7 @@ import { updateAttendeeInputSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { publishWorkspaceRealtime } from "@/core/realtime/publish";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import {
@@ -147,6 +148,15 @@ export const updateAttendeeResolver: NonNullable<
     }
 
     return current;
+  });
+
+  // Best-effort realtime fan-out after the edit committed (never blocks).
+  publishWorkspaceRealtime(ctx.realtime, {
+    type: "attendee.updated",
+    workspaceId,
+    eventId: event.id,
+    attendeeId: updated.id,
+    actorUserId,
   });
 
   return toAttendeeParent(updated);

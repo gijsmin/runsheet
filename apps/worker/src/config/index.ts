@@ -9,10 +9,10 @@ import {
 import { billingOutboxFields, buildBillingOutbox } from "./billing-outbox";
 import { buildDatabase, databaseFields } from "./database";
 import { buildEmailWorker, emailWorkerFields } from "./email-worker";
+import { buildEvents, eventsFields } from "./events";
 import { buildHealth, healthFields } from "./health";
 import { buildObservability } from "./observability";
 import { buildOverLimit, overLimitFields } from "./over-limit";
-import { buildPubsubPush, pubsubPushFields } from "./pubsub-push";
 import { buildStripe, stripeFields } from "./stripe";
 
 loadRootEnv();
@@ -28,7 +28,7 @@ const parsed = parseEnv(
     ...stripeFields,
     ...billingOutboxFields,
     ...overLimitFields,
-    ...pubsubPushFields,
+    ...eventsFields,
     ...observabilityFields,
   },
   process.env,
@@ -51,7 +51,7 @@ const config = {
     stripeSecretKey: parsed.STRIPE_SECRET_KEY,
   }),
   ...buildOverLimit(parsed, ctx),
-  ...buildPubsubPush(parsed),
+  ...buildEvents(parsed, ctx),
   observability: buildObservability(parsed),
 };
 

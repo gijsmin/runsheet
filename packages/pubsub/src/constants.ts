@@ -26,7 +26,7 @@ export const TopicKind = {
 export type TopicKind = (typeof TopicKind)[keyof typeof TopicKind];
 
 /** Providers supported by `createPublisher`. */
-export const PUBSUB_PROVIDERS = ["gcp", "in-memory"] as const;
+export const PUBSUB_PROVIDERS = ["gcp", "valkey", "in-memory"] as const;
 
 export type PubSubProviderName = (typeof PUBSUB_PROVIDERS)[number];
 

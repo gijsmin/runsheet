@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# fail2ban local overrides: /etc/fail2ban/jail.local
+# jail.local overrides jail.conf and survives package upgrades.
+
+[DEFAULT]
+bantime  = {{ security_fail2ban_bantime }}
+findtime = {{ security_fail2ban_findtime }}
+maxretry = {{ security_fail2ban_maxretry }}
+backend  = {{ security_fail2ban_backend }}
+
+[sshd]
+enabled  = true
+# Read sshd auth failures from the systemd journal (Ubuntu 24.04 default).
+backend  = {{ security_fail2ban_backend }}
+maxretry = {{ security_fail2ban_maxretry }}

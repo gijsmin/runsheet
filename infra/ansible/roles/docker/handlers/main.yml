@@ -1,0 +1,4 @@
+---
+# No handlers required for the docker role. The docker-group connection reset is
+# performed inline in tasks/main.yml (meta: reset_connection is unreliable inside
+# handlers across Ansible versions). Kept for role-structure consistency.

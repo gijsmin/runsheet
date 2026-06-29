@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+# Runsheet SSH hardening drop-in: /etc/ssh/sshd_config.d/10-runsheet.conf
+# Drop-ins override the main sshd_config without hand-editing it. The first
+# matching directive wins, and drop-ins are read before the main file, so these
+# take precedence.
+
+# Key-based auth only; no passwords, no keyboard-interactive (PAM password) auth.
+PasswordAuthentication {{ security_ssh_password_authentication }}
+KbdInteractiveAuthentication {{ security_ssh_kbd_interactive_authentication }}
+PubkeyAuthentication {{ security_ssh_pubkey_authentication }}
+
+# No direct root login.
+PermitRootLogin {{ security_ssh_permit_root_login }}
+
+# Restrict which accounts may authenticate over SSH.
+AllowUsers {{ security_ssh_allow_users | join(' ') }}
+
+# Belt-and-suspenders: disable other interactive auth paths.
+ChallengeResponseAuthentication no
+UsePAM yes

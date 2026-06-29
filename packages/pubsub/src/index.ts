@@ -1,4 +1,8 @@
 export {
+  RUNSHEET_REALTIME_PREFIX,
+  workspaceRealtimeChannel,
+} from "./channels/channel-names";
+export {
   DEFAULT_SCHEMA_VERSION,
   DeliveryPolicy,
   PUBSUB_PROVIDERS,
@@ -39,9 +43,27 @@ export {
 } from "./errors";
 export { buildValidatedEnvelope } from "./publisher";
 export {
+  type CreateRealtimeClientConfig,
+  createRealtimeClient,
+} from "./realtime/create-realtime-client";
+export {
+  buildRealtimeEvent,
+  REALTIME_SCHEMA_VERSION,
+  type RealtimeEvent,
+  type RealtimeEventInput,
+  type RealtimeEventType,
+  realtimeEventSchema,
+} from "./realtime/events";
+export type {
+  RealtimeClient,
+  RealtimeEventHandler,
+  Subscription,
+} from "./realtime/types";
+export {
   findTopicDefinitionByKey,
   getTopicDefinitionByKey,
   getTopicEntryByName,
+  handledChannels,
   type PubSubTopicKey,
   type PubSubTopicName,
   pubsubTopics,
@@ -49,6 +71,11 @@ export {
   type TopicPayload,
   type TopicRegistry,
 } from "./registry";
+export { WORKER_CONSUMER_GROUP } from "./streams/consumer-groups";
+export {
+  RUNSHEET_STREAM_PREFIX,
+  streamNameForChannel,
+} from "./streams/stream-names";
 export type {
   Envelope,
   MessageHandler,

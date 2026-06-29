@@ -1,0 +1,126 @@
+---
+# Install PostgreSQL 18 from PGDG, configure host<->container networking + auth,
+# tune for a small box, wire WAL for pgBackRest, and create the app DB + role.
+
+# --- Guard: secrets must be provided ------------------------------------------
+- name: Require postgres DB/role/password to be overridden (no CHANGE_ME)
+  ansible.builtin.assert:
+    that:
+      - postgres_db != "CHANGE_ME"
+      - postgres_user != "CHANGE_ME"
+      - postgres_password != "CHANGE_ME"
+    fail_msg: >-
+      postgres_db / postgres_user / postgres_password still hold the CHANGE_ME
+      placeholder. Pass the real values from decrypted SOPS, e.g.
+      `-e @secrets.yml`.
+    success_msg: "postgres DB/role/password provided."
+
+# --- PGDG apt repo + packages --------------------------------------------------
+- name: Ensure keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Add PGDG apt GPG key
+  ansible.builtin.get_url:
+    url: "{{ postgres_pgdg_gpg_url }}"
+    dest: /etc/apt/keyrings/pgdg.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add PGDG apt repository ({{ postgres_pgdg_release }})
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/etc/apt/keyrings/pgdg.asc]
+      {{ postgres_pgdg_repo_url }} {{ postgres_pgdg_release }} main
+    filename: pgdg
+    state: present
+    update_cache: true
+
+- name: Install PostgreSQL {{ postgres_version }} packages
+  ansible.builtin.apt:
+    name: "{{ postgres_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# psycopg2 is required by the community.postgresql modules.
+- name: Install psycopg2 (required by community.postgresql modules)
+  ansible.builtin.apt:
+    name: python3-psycopg2
+    state: present
+
+- name: Ensure PostgreSQL is enabled and started
+  ansible.builtin.systemd_service:
+    name: "{{ postgres_service }}"
+    enabled: true
+    state: started
+
+# --- conf.d drop-in (listen_addresses, tuning, WAL) ----------------------------
+- name: Ensure conf.d directory exists
+  ansible.builtin.file:
+    path: "{{ postgres_confd_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0750"
+
+- name: Ensure postgresql.conf includes conf.d
+  ansible.builtin.lineinfile:
+    path: "{{ postgres_conf_dir }}/postgresql.conf"
+    # Match a commented or live include_dir line; set it to our conf.d.
+    regexp: "^#?\\s*include_dir\\s*=.*'conf\\.d'.*"
+    line: "include_dir = 'conf.d'"
+    state: present
+  notify: Restart postgres
+
+- name: Install Runsheet postgres config drop-in
+  ansible.builtin.template:
+    src: runsheet.conf.j2
+    dest: "{{ postgres_confd_dir }}/runsheet.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  # listen_addresses change requires a full restart, not just reload.
+  notify: Restart postgres
+
+# --- pg_hba.conf (client auth) -------------------------------------------------
+- name: Install Runsheet pg_hba.conf
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "{{ postgres_hba_file }}"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgres
+
+# Apply pending config (restart/reload) before we connect to create the DB/role.
+- name: Apply pending postgres config changes now
+  ansible.builtin.meta: flush_handlers
+
+# --- App database + role -------------------------------------------------------
+# Run as the postgres OS user via local peer auth (no superuser password needed).
+- name: Create application database role
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ postgres_user }}"
+    password: "{{ postgres_password }}"
+    # Store as SCRAM (matches password_encryption + pg_hba scram-sha-256).
+    encrypted: true
+    role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+    state: present
+  no_log: true
+
+- name: Create application database (owned by the app role)
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ postgres_db }}"
+    owner: "{{ postgres_user }}"
+    encoding: UTF8
+    state: present

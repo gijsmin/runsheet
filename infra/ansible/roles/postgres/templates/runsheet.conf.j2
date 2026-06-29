@@ -1,0 +1,25 @@
+# {{ ansible_managed }}
+# Runsheet PostgreSQL config drop-in: {{ postgres_confd_dir }}/runsheet.conf
+# Loaded via `include_dir 'conf.d'` (enabled by the role). Overrides the stock
+# postgresql.conf without hand-editing it.
+
+# --- Listening (security-critical) ---------------------------------------------
+# localhost + the Docker bridge gateway ONLY, so bridged Kamal containers can
+# reach Postgres via host.docker.internal. NEVER 0.0.0.0 or '*'.
+listen_addresses = '{{ postgres_listen_addresses }}'
+port = {{ postgres_port }}
+
+# --- Connections & memory (tuned for ~4 GB) ------------------------------------
+max_connections = {{ postgres_max_connections }}
+shared_buffers = {{ postgres_shared_buffers }}
+work_mem = {{ postgres_work_mem }}
+maintenance_work_mem = {{ postgres_maintenance_work_mem }}
+effective_cache_size = {{ postgres_effective_cache_size }}
+
+# Require SCRAM for password auth (matches pg_hba scram-sha-256 entries).
+password_encryption = scram-sha-256
+
+# --- WAL / archiving for pgBackRest --------------------------------------------
+wal_level = {{ postgres_wal_level }}
+archive_mode = {{ postgres_archive_mode }}
+archive_command = '{{ postgres_archive_command }}'

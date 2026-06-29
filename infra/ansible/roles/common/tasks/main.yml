@@ -1,0 +1,25 @@
+---
+# Baseline OS setup: apt refresh, baseline packages, timezone, data dir tree.
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: "{{ common_apt_cache_valid_time }}"
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Set system timezone
+  community.general.timezone:
+    name: "{{ common_timezone }}"
+
+- name: Create Runsheet data directory tree (owned by deploy)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ common_owner }}"
+    group: "{{ common_group }}"
+    mode: "0755"
+  loop: "{{ common_dirs }}"

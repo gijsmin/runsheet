@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run DB migrations on the VM via the SHA-tagged migrator image against local Postgres.
+# Explicit + separate from app deploys. PROD migrations should go through the approval-gated
+# migrate-prd workflow. Usage: infra/bin/migrate <dev|prd> <git-sha>
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"; sha="$(require_arg "${2:-}" "<git-sha>")"; need ssh
+pg="$(decrypt_env "$env" postgres)"
+db="$(printf '%s' "$pg" | dotenv_value POSTGRES_DB)"
+user="$(printf '%s' "$pg" | dotenv_value POSTGRES_USER)"
+pw="$(printf '%s' "$pg" | dotenv_value POSTGRES_PASSWORD)"
+image="ghcr.io/gijsmin/runsheet-migrator:$sha"
+# --network=host: 127.0.0.1:5432 is the host's native Postgres. The migrator pulls from GHCR
+# (the VM is logged in via Kamal deploys).
+ssh "$(ssh_target "$env")" \
+  "docker pull '$image' && docker run --rm --network=host -e DATABASE_URL='postgres://$user:$pw@127.0.0.1:5432/$db' '$image'"

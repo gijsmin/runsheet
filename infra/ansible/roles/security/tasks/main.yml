@@ -1,0 +1,65 @@
+---
+# SSH hardening (drop-in), fail2ban (sshd jail), unattended security upgrades.
+#
+# CRITICAL: this role disables SSH password auth. It runs in bootstrap.yml AFTER
+# the users role has installed deploy's key, so you are not locked out.
+
+# --- SSH hardening -------------------------------------------------------------
+
+- name: Install SSH hardening drop-in
+  ansible.builtin.template:
+    src: sshd_hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-runsheet.conf
+    owner: root
+    group: root
+    mode: "0644"
+    # Reject the config if sshd -t does not accept it (prevents a broken sshd).
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Restart sshd
+
+# --- fail2ban ------------------------------------------------------------------
+
+- name: Install fail2ban jail.local
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+  when: security_fail2ban_enabled | bool
+
+- name: Enable and start fail2ban
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    enabled: true
+    state: started
+  when: security_fail2ban_enabled | bool
+
+# --- Unattended upgrades -------------------------------------------------------
+
+- name: Install unattended-upgrades package
+  ansible.builtin.apt:
+    name:
+      - unattended-upgrades
+      - apt-listchanges
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: security_unattended_upgrades_enabled | bool
+
+- name: Configure unattended security upgrades
+  ansible.builtin.template:
+    src: 20-runsheet-auto-upgrades.j2
+    dest: /etc/apt/apt.conf.d/20-runsheet-auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+  when: security_unattended_upgrades_enabled | bool
+
+- name: Enable unattended-upgrades service
+  ansible.builtin.systemd_service:
+    name: unattended-upgrades
+    enabled: true
+    state: started
+  when: security_unattended_upgrades_enabled | bool

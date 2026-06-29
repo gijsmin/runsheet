@@ -1,0 +1,38 @@
+# {{ ansible_managed }}
+# Runsheet Valkey — pinned container managed by systemd (not Kamal).
+# Unit path: /etc/systemd/system/{{ valkey_service_name }}.service
+[Unit]
+Description=Runsheet Valkey ({{ valkey_image }})
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+# Pull the pinned image and remove any stale container before (re)starting.
+ExecStartPre=-/usr/bin/docker pull {{ valkey_image }}
+ExecStartPre=-/usr/bin/docker rm -f {{ valkey_container_name }}
+
+# --rm so the container is cleaned up on stop; persistence lives on the mounted
+# data dir, not the container layer.
+#
+# Bindings (security-critical): loopback + the Docker bridge gateway ONLY, so
+# bridged Kamal containers reach Valkey via host.docker.internal. NEVER public.
+ExecStart=/usr/bin/docker run --rm \
+  --name {{ valkey_container_name }} \
+  -p {{ valkey_bind_loopback }}:{{ valkey_port }}:6379 \
+  -p {{ docker_bridge_gateway }}:{{ valkey_port }}:6379 \
+  -v {{ valkey_data_dir }}:/data \
+  {{ valkey_image }} \
+  valkey-server \
+    --requirepass {{ valkey_password }} \
+    --appendonly {{ valkey_appendonly }} \
+    --dir /data
+
+ExecStop=/usr/bin/docker stop {{ valkey_container_name }}
+
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

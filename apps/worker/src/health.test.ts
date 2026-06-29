@@ -9,7 +9,7 @@ import {
 
 const STATUS: RuntimeStatus = {
   overLimitReconciliationWorker: true,
-  pubsubPushServer: false,
+  valkeyStreamConsumer: false,
   emailOutboxBackstopWorker: true,
   billingOutboxBackstopWorker: true,
 };

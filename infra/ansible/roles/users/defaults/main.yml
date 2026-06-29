@@ -1,0 +1,22 @@
+---
+# users role defaults.
+
+# The unprivileged operator/deploy account. No password login; key auth only.
+deploy_user: deploy
+deploy_group: deploy
+deploy_shell: /bin/bash
+deploy_home: /home/deploy
+
+# SSH public keys authorised for the deploy user. OVERRIDE THIS (e.g. group_vars
+# or -e) with the real operator/CI public keys. Empty default is intentional so a
+# misconfiguration fails loudly rather than silently authorising nobody/anybody.
+#
+# Example:
+#   deploy_ssh_public_keys:
+#     - "ssh-ed25519 AAAA... operator@laptop"
+#     - "ssh-ed25519 AAAA... github-actions-ci"
+deploy_ssh_public_keys: []
+
+# Whether deploy gets passwordless sudo. Required for Ansible become without a
+# password and for Kamal-over-SSH operations.
+deploy_passwordless_sudo: true

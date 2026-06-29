@@ -1,0 +1,41 @@
+---
+# Run a pinned Valkey container as a systemd-managed service. Bound to loopback +
+# the Docker bridge gateway only; password-protected; AOF persistence on.
+
+- name: Require valkey_password to be overridden (no CHANGE_ME)
+  ansible.builtin.assert:
+    that:
+      - valkey_password != "CHANGE_ME"
+    fail_msg: >-
+      valkey_password still holds the CHANGE_ME placeholder. Pass the real value
+      from decrypted SOPS, e.g. `-e @secrets.yml`.
+    success_msg: "valkey_password provided."
+
+- name: Create Valkey directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ valkey_data_owner }}"
+    group: "{{ valkey_data_group }}"
+    mode: "0750"
+  loop:
+    - "{{ valkey_base_dir }}"
+    - "{{ valkey_data_dir }}"
+    - "{{ valkey_config_dir }}"
+    - "{{ valkey_logs_dir }}"
+
+- name: Install Valkey systemd unit
+  ansible.builtin.template:
+    src: runsheet-valkey.service.j2
+    dest: "/etc/systemd/system/{{ valkey_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart valkey
+
+- name: Enable and start Valkey service
+  ansible.builtin.systemd_service:
+    name: "{{ valkey_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

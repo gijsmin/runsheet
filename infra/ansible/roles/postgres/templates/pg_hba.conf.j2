@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+# Runsheet pg_hba.conf — client authentication (security-critical).
+#
+# Policy:
+#   - Local/loopback keep the stock trust/peer/scram behaviour (admin + same-host).
+#   - The application role is allowed ONLY from the Docker bridge subnet, with
+#     scram-sha-256. This is how the bridged Kamal api/worker containers connect
+#     (via host.docker.internal -> bridge gateway).
+#   - NO rule for any non-loopback / non-bridge address. Postgres is never exposed
+#     to the public interface (also enforced by listen_addresses + UFW/DOCKER-USER).
+
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+
+# --- Local administrative + same-host (stock defaults) -------------------------
+local   all             postgres                                peer
+local   all             all                                     peer
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+
+# --- Application role from Docker bridge subnet only ---------------------------
+# Bridged Kamal containers reach the host bridge gateway; their source IPs fall
+# within {{ docker_bridge_subnet }}. scram-sha-256 required.
+host    {{ postgres_db }}    {{ postgres_user }}    {{ docker_bridge_subnet }}    scram-sha-256
