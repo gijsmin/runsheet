@@ -4,6 +4,7 @@ import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { publishWorkspaceRealtime } from "@/core/realtime/publish";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordCheckInPerformed } from "../activity";
@@ -110,6 +111,15 @@ export const checkInAttendeeResolver: NonNullable<
     if (mapped) throw mapped;
     throw err;
   }
+
+  // Best-effort realtime fan-out after the check-in committed (never blocks).
+  publishWorkspaceRealtime(ctx.realtime, {
+    type: "attendee.checked_in",
+    workspaceId,
+    eventId: event.id,
+    attendeeId: attendee.id,
+    actorUserId,
+  });
 
   return toAttendeeParent(attendee);
 };

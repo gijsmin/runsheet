@@ -8,6 +8,7 @@ export {
   createValkeyEventsClient,
   ValkeyEventsClient,
 } from "./valkey-events-client";
+export { ValkeyRealtimeClient } from "./valkey-realtime-client";
 export {
   type StreamConsumer,
   type StreamConsumerOptions,
