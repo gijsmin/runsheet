@@ -64,17 +64,23 @@ const paragraph = (text: string) => ({
   content: [{ type: "paragraph", content: [{ type: "text", text }] }],
 });
 
+const eventHeader = {
+  type: "event_header",
+  attrs: { showVenue: true },
+};
+
 const attendeeDetails = {
   type: "attendee_details",
   attrs: { showCustomFields: true },
 };
 
-// A briefing document that satisfies the enforced required block
-// (general information = the attendee_details block).
+// A briefing document that satisfies the enforced required blocks
+// (event header + general information = the attendee_details block).
 const briefingDoc = (text: string) => ({
   type: "doc",
   version: 1,
   content: [
+    eventHeader,
     attendeeDetails,
     { type: "paragraph", content: [{ type: "text", text }] },
   ],

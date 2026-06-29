@@ -32,6 +32,10 @@ const TEMPLATE_PREVIEW = /* GraphQL */ `
   }
 `;
 
+const eventHeader = {
+  type: "event_header",
+  attrs: { showVenue: true },
+};
 const attendeeDetails = {
   type: "attendee_details",
   attrs: { showCustomFields: true },
@@ -40,6 +44,7 @@ const briefingDoc = {
   type: "doc",
   version: 1,
   content: [
+    eventHeader,
     attendeeDetails,
     { type: "paragraph", content: [{ type: "text", text: "Welcome" }] },
   ],
