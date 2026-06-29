@@ -216,7 +216,7 @@ export const SectionSelected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText("Travel & access"));
     await expect(
-      await canvas.findByText("Editable section — owned by your team"),
+      await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
     await expect(
       canvas.getByText("Show section title on page"),
