@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 # Full reproducible provision: common/security/firewall/docker/postgres/valkey/pgbackrest.
-# Decrypts the postgres + valkey secrets into a temp Ansible vars file (cleaned on exit).
+# Connects as the deploy user (ansible_user in the inventory). Decrypts the postgres +
+# valkey secrets into a temp Ansible vars file (cleaned up on exit).
+#
 # Usage: infra/bin/provision-server <dev|prd>
+# Optional explicit SSH key (the deploy user's key):
+#   ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/provision-server dev
+# If unset, Ansible falls back to the inventory / local SSH config / agent.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
-env="$(require_env "${1:-}")"; need ansible-playbook
-vars="$(mktemp)"; trap 'rm -f "$vars"' EXIT
-pg="$(decrypt_env "$env" postgres)"; vk="$(decrypt_env "$env" valkey)"
+env="$(require_env "${1:-}")"
+need ansible-playbook
+vars="$(mktemp)"
+trap 'rm -f "$vars"' EXIT
+pg="$(decrypt_env "$env" postgres)"
+vk="$(decrypt_env "$env" valkey)"
 {
   echo "postgres_db: $(printf '%s' "$pg" | dotenv_value POSTGRES_DB)"
   echo "postgres_user: $(printf '%s' "$pg" | dotenv_value POSTGRES_USER)"
@@ -14,4 +22,10 @@ pg="$(decrypt_env "$env" postgres)"; vk="$(decrypt_env "$env" valkey)"
   echo "valkey_password: $(printf '%s' "$vk" | dotenv_value VALKEY_PASSWORD)"
 } > "$vars"
 cd "$ROOT/infra/ansible"
-exec ansible-playbook -i "inventory/$env.yml" playbooks/site.yml --extra-vars "@$vars"
+
+# Build args via positional params so an absent key is safe under `set -u`.
+set -- -i "inventory/$env.yml" playbooks/site.yml --extra-vars "@$vars"
+[ -n "${ANSIBLE_PRIVATE_KEY_FILE:-}" ] &&
+  set -- --private-key "$ANSIBLE_PRIVATE_KEY_FILE" "$@"
+# No `exec`: keep this shell alive so the EXIT trap removes the decrypted vars file.
+ansible-playbook "$@"

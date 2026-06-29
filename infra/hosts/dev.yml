@@ -17,7 +17,7 @@ hosts:
     role: app-db # api + worker (Kamal) + native Postgres 18 + Valkey
     # Current auto-assigned public IPv4. ATTACH AN ELASTIC IP and use it here before
     # relying on DNS/deploys — a stop/start changes an auto-assigned IP.
-    public_ip: 63.180.167.231
+    public_ip: 18.193.145.21
     private_ip: 172.31.43.78
     ssh_user: deploy # created by Ansible bootstrap; used for provision + deploy
     bootstrap_user: ubuntu # the Ubuntu AMI launch user (deploy does not exist yet)

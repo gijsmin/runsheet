@@ -46,7 +46,7 @@ Images are built `linux/amd64`. Multi-arch is a future option; the current targe
 | Type / arch | `t3a.medium` · amd64 / x86_64 · 2 vCPU / 4 GB |
 | OS | Ubuntu 24.04 LTS amd64 (`ubuntu-noble-24.04-amd64-server`), UEFI, IMDSv2 required |
 | Disk | 80 GiB gp3 |
-| Public IPv4 (temporary) | `63.180.167.231` |
+| Public IPv4 (temporary) | `18.193.145.21` |
 | Private IPv4 | `172.31.43.78` |
 | Launch user / key pair | `ubuntu` · `run-sh-key` |
 | Domain | `api.dev.runsheet.events` |
@@ -112,10 +112,13 @@ infra/
 > `infra/kamal/Gemfile`). CI authenticates with the `SOPS_AGE_KEY` secret. All `infra/bin/*` scripts take `<env>` =
 > `dev` | `prd`.
 
-**Provision a fresh VM** (Ansible — bootstrap, security, Docker, Postgres, Valkey, pgBackRest, Kamal prereqs):
+**Provision a fresh VM** (Ansible). Bootstrap creates the `deploy` user (connecting as `ubuntu` with the EC2 key
+pair), then provision configures everything (connecting as `deploy`). `ANSIBLE_PRIVATE_KEY_FILE` is optional — when
+unset, Ansible uses the inventory / your local SSH config / agent:
 
 ```bash
-infra/bin/provision-server dev          # set hosts/dev.yml public_ip first
+ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/bootstrap-server dev
+ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/provision-server dev
 ```
 
 **Deploy** (CI does this on push to `main`; manual form shown):

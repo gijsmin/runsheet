@@ -14,7 +14,7 @@ and [`infra/adr/0016-sops-age-ghcr-kamal-by-sha.md`](../adr/0016-sops-age-ghcr-k
 ansible-galaxy collection install -r infra/ansible/requirements.yml
 ```
 
-- `inventory/dev.yml` — dev VM `run-dev` (currently `63.180.167.231`; switch to the
+- `inventory/dev.yml` — dev VM `run-dev` (currently `18.193.145.21`; switch to the
   Elastic IP once attached). Bootstrap connects as `ubuntu` with the `run-sh-key` key pair.
 - `inventory/prd.yml` — copy from `prd.yml.example`; gitignored so a real prod IP
   is never committed.

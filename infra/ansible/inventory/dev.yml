@@ -31,8 +31,8 @@ all:
         run-dev:
           # Current auto-assigned public IPv4 for run-dev. Replace with the Elastic IP
           # once attached (an auto-assigned IP changes on stop/start).
-          ansible_host: 63.180.167.231
-          public_ip: 63.180.167.231
+          ansible_host: 18.193.145.21
+          public_ip: 18.193.145.21
           private_ip: 172.31.43.78
           # api hostname fronted by kamal-proxy (Kamal deploys api here later).
           api_domain: api.dev.runsheet.events
