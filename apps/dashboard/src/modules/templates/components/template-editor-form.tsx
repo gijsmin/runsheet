@@ -444,6 +444,8 @@ export const TemplateEditorForm = ({
           placeholder={t("templates.editor.canvas.placeholder")}
           typeValue={lowerType}
           typeLocked={typeLocked}
+          referencedCount={referenced}
+          lastSavedAt={template?.updatedAt ?? null}
           onTypeChange={(next) => {
             setType(TYPE_TO_GQL[next]);
             markDirty();

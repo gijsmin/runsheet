@@ -44,6 +44,10 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   typeValue: TemplateType;
   onTypeChange: (next: TemplateType) => void;
   typeLocked: boolean;
+  /** Guestlists referencing this template — shown in the styles panel meta block. */
+  referencedCount?: number;
+  /** ISO timestamp of the last server save — shown as "Last saved". */
+  lastSavedAt?: string | null;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
@@ -82,7 +86,8 @@ const RightPanel = ({
         typeValue={props.typeValue}
         onTypeChange={props.onTypeChange}
         typeLocked={props.typeLocked}
-        onClose={() => props.onPanelOpenChange?.(false)}
+        referencedCount={props.referencedCount ?? 0}
+        lastSavedAt={props.lastSavedAt ?? null}
         disabled={props.readOnly}
       />
     );

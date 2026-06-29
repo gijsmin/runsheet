@@ -26,8 +26,10 @@ const StatefulPanel = ({
         onStyleChange={setStyle}
         typeValue={type}
         onTypeChange={setType}
-        typeLocked={false}
+        typeLocked
         disabled={disabled}
+        referencedCount={2}
+        lastSavedAt="2026-06-29T12:00:00.000Z"
       />
     </div>
   );
@@ -49,7 +51,15 @@ type Story = StoryObj<typeof meta>;
 export const StylesOnly: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Template styles")).toBeInTheDocument();
+    await expect(
+      canvas.getByText(
+        "Applies to the whole template. Select a section to edit it on its own.",
+      ),
+    ).toBeInTheDocument();
     await expect(canvas.getByText("Page background")).toBeInTheDocument();
+    // The bottom Template metadata block is present.
+    await expect(canvas.getByText("Referenced by")).toBeInTheDocument();
+    await expect(canvas.getByText("Last saved")).toBeInTheDocument();
     // The Selected block tab has been removed from the permanent panel.
     expect(canvas.queryByText("Selected block")).toBeNull();
     expect(canvas.queryByRole("tab")).toBeNull();
