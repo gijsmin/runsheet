@@ -155,7 +155,11 @@ const briefingPage: DemoTemplateDefinition = {
   content: doc(
     // System · required: event identity + the per-attendee general information.
     eventHeader(),
-    dynamic("attendee_details", { showCustomFields: true }),
+    dynamic("attendee_details", {
+      showCustomFields: true,
+      heading: "General information",
+      density: "comfortable",
+    }),
     dynamic("assigned_items", { groupBy: "date", showStatus: false }),
     // Editable sections.
     section(

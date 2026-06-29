@@ -45,6 +45,16 @@ const emailButton = (href: string | null): ResolvedBlockNode => ({
   href,
 });
 
+const attendeeDetails = (
+  over: Partial<Extract<ResolvedBlockNode, { type: "attendee_details" }>> = {},
+): ResolvedBlockNode => ({
+  type: "attendee_details",
+  heading: null,
+  density: "comfortable",
+  rows: [{ label: "Attendee", value: "Ada Lovelace" }],
+  ...over,
+});
+
 describe("renderEmailHtml", () => {
   it("renders a full document with heading, paragraph and an <a> action button", () => {
     const html = renderEmailHtml(
@@ -81,6 +91,19 @@ describe("renderEmailHtml", () => {
     );
     expect(html).toContain("#1E5C7E");
   });
+
+  it("renders the attendee-details heading and tightens rows when compact", () => {
+    const comfortable = renderEmailHtml(
+      model([attendeeDetails({ heading: "General information" })]),
+    );
+    expect(comfortable).toContain("General information");
+    expect(comfortable).toContain("padding:4px 12px 4px 0;");
+
+    const compact = renderEmailHtml(
+      model([attendeeDetails({ density: "compact" })]),
+    );
+    expect(compact).toContain("padding:1px 12px 1px 0;");
+  });
 });
 
 describe("renderEmailText", () => {
@@ -96,5 +119,13 @@ describe("renderEmailText", () => {
     expect(text).toContain("Hi Ada");
     expect(text).toContain("Confirm attendance: https://ext.example.com/b/KEY");
     expect(text).not.toMatch(/<\/?[a-z]/i);
+  });
+
+  it("prepends the attendee-details heading in the text fallback", () => {
+    const text = renderEmailText(
+      model([attendeeDetails({ heading: "General information" })]),
+    );
+    expect(text).toContain("General information");
+    expect(text).toContain("Attendee: Ada Lovelace");
   });
 });

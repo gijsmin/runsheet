@@ -101,13 +101,19 @@ const blockHtml = (
     case "link_block":
     case "map_link":
       return `<p style="margin:0 0 14px;"><a href="${escapeAttr(block.href)}" style="color:${style.accentColor};">${escapeHtml(block.label ?? block.href)}</a></p>`;
-    case "attendee_details":
-      return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px;width:100%;">${block.rows
+    case "attendee_details": {
+      const pad = block.density === "compact" ? "1px" : "4px";
+      const heading = block.heading
+        ? `<div style="font-weight:600;color:${style.textColor};margin:0 0 6px;">${escapeHtml(block.heading)}</div>`
+        : "";
+      const rows = block.rows
         .map(
           (row) =>
-            `<tr><td style="padding:2px 12px 2px 0;color:${style.mutedTextColor};vertical-align:top;">${escapeHtml(row.label)}</td><td style="padding:2px 0;">${escapeHtml(row.value)}</td></tr>`,
+            `<tr><td style="padding:${pad} 12px ${pad} 0;color:${style.mutedTextColor};vertical-align:top;">${escapeHtml(row.label)}</td><td style="padding:${pad} 0;">${escapeHtml(row.value)}</td></tr>`,
         )
-        .join("")}</table>`;
+        .join("");
+      return `<div style="margin:0 0 14px;">${heading}<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">${rows}</table></div>`;
+    }
     case "assigned_items":
       return block.groups
         .map(
@@ -178,7 +184,10 @@ const blockText = (block: ResolvedBlockNode): string => {
     case "map_link":
       return block.label ? `${block.label}: ${block.href}` : block.href;
     case "attendee_details":
-      return block.rows.map((row) => `${row.label}: ${row.value}`).join("\n");
+      return [
+        ...(block.heading ? [block.heading] : []),
+        ...block.rows.map((row) => `${row.label}: ${row.value}`),
+      ].join("\n");
     case "assigned_items":
       return block.groups
         .map(

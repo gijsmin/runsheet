@@ -10,8 +10,11 @@ export {
   getBlockCategory,
 } from "./templates/block-categories";
 export {
+  type AttendeeDetailsConfig,
+  type AttendeeDetailsDensity,
   assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
+  attendeeDetailsDensityValues,
   attendeeTableConfigSchema,
   confirmationDetailsConfigSchema,
   credentialSummaryConfigSchema,

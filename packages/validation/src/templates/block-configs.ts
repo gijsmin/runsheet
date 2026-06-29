@@ -78,15 +78,27 @@ export const deadlineNoticeConfigSchema = z
   })
   .strict();
 
+// Row spacing of the rendered attendee-details description list.
+export const attendeeDetailsDensityValues = ["comfortable", "compact"] as const;
+export type AttendeeDetailsDensity =
+  (typeof attendeeDetailsDensityValues)[number];
+
 // Single-attendee description list (spec 0037). A dedicated kind — semantically
-// distinct from the multi-attendee `attendee_table`. v1 uses a fixed field set
+// distinct from the multi-attendee `attendee_table`. The field set is fixed
 // (standard attendee fields + guestlist + custom-field values); `showCustomFields`
-// is the only toggle, so the editor inserts it with defaults (no field-picker UI).
+// is the only data toggle. The author may set an optional `heading` rendered
+// above the list and pick the row `density` (presentation only — the values stay
+// system-filled).
 export const attendeeDetailsConfigSchema = z
   .object({
     showCustomFields: z.boolean().default(true),
+    // Optional author heading rendered above the list; empty ⇒ no heading (the
+    // editor shows the block label as a placeholder).
+    heading: z.string().trim().max(120).optional(),
+    density: z.enum(attendeeDetailsDensityValues).default("comfortable"),
   })
   .strict();
+export type AttendeeDetailsConfig = z.infer<typeof attendeeDetailsConfigSchema>;
 
 // Briefing event header (system block) — event identity shown at the top of every
 // briefing. Render-time data (event name/date/venue); the editor shows a placeholder.

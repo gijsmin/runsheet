@@ -1,3 +1,4 @@
+import type { AttendeeDetailsDensity } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
 import type { AttendeeDetailRow, ResolvedAttendeeDetails } from "./model";
 
@@ -17,7 +18,11 @@ const valueToText = (value: unknown): string => {
  * non-goal); custom-field labels come from the workspace's definitions.
  */
 export const resolveAttendeeDetailsBlock = (
-  config: { showCustomFields: boolean },
+  config: {
+    showCustomFields: boolean;
+    heading?: string | undefined;
+    density?: AttendeeDetailsDensity | undefined;
+  },
   data: BriefingData,
 ): ResolvedAttendeeDetails | null => {
   const rows: AttendeeDetailRow[] = [];
@@ -38,5 +43,10 @@ export const resolveAttendeeDetailsBlock = (
   }
 
   if (rows.length === 0) return null;
-  return { type: "attendee_details", rows };
+  return {
+    type: "attendee_details",
+    heading: config.heading?.trim() || null,
+    density: config.density ?? "comfortable",
+    rows,
+  };
 };

@@ -137,16 +137,28 @@ const PreviewBlock = ({ block }: { block: RenderedBlock }): ReactNode => {
       );
     case "attendee_details":
       return (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {block.rows.map((row, index) => (
-            <Fragment key={index}>
-              <dt className="font-medium" style={{ color: "var(--tpl-muted)" }}>
-                {row.label}
-              </dt>
-              <dd>{row.value}</dd>
-            </Fragment>
-          ))}
-        </dl>
+        <div>
+          {block.heading ? (
+            <div className="mb-1.5 font-semibold">{block.heading}</div>
+          ) : null}
+          <dl
+            className={`grid grid-cols-[auto_1fr] gap-x-4 text-sm ${
+              block.density === "compact" ? "gap-y-0.5" : "gap-y-1.5"
+            }`}
+          >
+            {block.rows.map((row, index) => (
+              <Fragment key={index}>
+                <dt
+                  className="font-medium"
+                  style={{ color: "var(--tpl-muted)" }}
+                >
+                  {row.label}
+                </dt>
+                <dd>{row.value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
       );
     case "assigned_items":
       return (

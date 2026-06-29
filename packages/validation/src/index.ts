@@ -208,8 +208,11 @@ export {
   RESERVED_WORKSPACE_SLUGS,
 } from "./reserved-slugs";
 export {
+  type AttendeeDetailsConfig,
+  type AttendeeDetailsDensity,
   assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
+  attendeeDetailsDensityValues,
   attendeeTableConfigSchema,
   BLOCK_CAPABILITY_OVERRIDES,
   BLOCK_CATEGORY_BY_KIND,
