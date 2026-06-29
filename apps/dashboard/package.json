@@ -31,6 +31,7 @@
     "@floating-ui/react-dom": "^2.1.8",
     "@hookform/resolvers": "^5.4.0",
     "@runsheet/i18n": "workspace:*",
+    "@runsheet/template-renderer": "workspace:*",
     "@runsheet/ui": "workspace:*",
     "@runsheet/validation": "workspace:*",
     "@tanstack/react-router": "^1.170.16",
