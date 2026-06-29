@@ -1,9 +1,10 @@
 import { useTranslation } from "@runsheet/i18n";
-import type { BlockNode } from "@runsheet/validation";
+import { type BlockNode, DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect } from "storybook/test";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
+import { getTemplateStyleVars } from "../../lib/template-style";
 import { RichTextBody } from "./rich-text-body";
 
 const SAMPLE: BlockNode[] = [
@@ -40,7 +41,10 @@ const Demo = ({ active }: { active: boolean }) => {
     // Outer padding gives the desktop floating toolbar room to hover above the
     // card; the inner `relative` box mirrors the real BlockCardShell anchor.
     <div className="p-12">
-      <div className="relative max-w-xl rounded-lg border border-border-1 bg-surface p-4">
+      <div
+        className="relative max-w-xl rounded-lg border border-border-1 bg-surface p-4"
+        style={getTemplateStyleVars(DEFAULT_TEMPLATE_STYLE)}
+      >
         <RichTextBody
           content={content}
           active={active}

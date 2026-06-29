@@ -11,7 +11,7 @@ import { useSectionEditor } from "./use-section-editor";
 // Prose typography for the active editor (colours come from dashboard tokens —
 // the editor canvas is dashboard chrome, not a live template-colour preview).
 const EDITOR_PROSE = cn(
-  "text-sm text-text-1 leading-6",
+  "text-sm text-[color:var(--tpl-text)] leading-6",
   "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[2rem]",
   "[&_.ProseMirror>*+*]:mt-2",
   "[&_h2]:font-semibold [&_h2]:text-base",

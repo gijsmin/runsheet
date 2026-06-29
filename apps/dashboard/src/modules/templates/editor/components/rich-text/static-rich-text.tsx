@@ -86,9 +86,9 @@ export const StaticRichText = ({ content }: { content: BlockNode[] }) => {
   return (
     <div
       className={cn(
-        "space-y-2 text-sm text-text-2",
-        "[&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-text-1",
-        "[&_h3]:font-semibold [&_h3]:text-sm [&_h3]:text-text-1",
+        "space-y-2 text-sm text-[color:var(--tpl-text)]",
+        "[&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-[color:var(--tpl-text)]",
+        "[&_h3]:font-semibold [&_h3]:text-sm [&_h3]:text-[color:var(--tpl-text)]",
       )}
     >
       {content.map((node, index) => (

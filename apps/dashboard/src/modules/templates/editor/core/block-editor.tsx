@@ -29,6 +29,7 @@ import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
 import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
 import { PropertiesPanel } from "../components/properties-panel";
 import { getGuestlistOptions } from "../lib/section-visibility";
+import { getTemplateStyleVars } from "../lib/template-style";
 import {
   blockCardGroup,
   blockLabelKey,
@@ -280,8 +281,10 @@ export const BlockEditor = (props: BlockEditorProps) => {
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
               {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
               <div
-                className="min-h-0 flex-1 overflow-y-auto bg-canvas"
+                className="min-h-0 flex-1 overflow-y-auto transition-colors"
                 style={{
+                  ...getTemplateStyleVars(props.styleConfiguration),
+                  backgroundColor: "var(--tpl-page-bg)",
                   backgroundImage:
                     "radial-gradient(var(--border) 1px, transparent 1px)",
                   backgroundSize: "16px 16px",
