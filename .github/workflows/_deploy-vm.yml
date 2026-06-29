@@ -27,7 +27,7 @@ on:
         type: boolean
 
 env:
-  KAMAL_IMAGE: ghcr.io/basecamp/kamal:2.7.0 # pin alongside infra/kamal/Gemfile
+  KAMAL_IMAGE: ghcr.io/basecamp/kamal:2.12.0 # pin alongside infra/kamal/Gemfile
   SOPS_VERSION: v3.10.2
 
 jobs:

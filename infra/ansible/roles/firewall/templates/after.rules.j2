@@ -1,11 +1,11 @@
 # {{ ansible_managed }}
 #
-# UFW after.rules — loaded by `ufw reload` via iptables-restore. We append a
+# UFW after.rules - loaded by `ufw reload` via iptables-restore. We append a
 # managed *filter block that programs the DOCKER-USER chain.
 #
 # WHY: Docker manipulates iptables directly and routes container traffic through
 # the FORWARD chain, jumping to DOCKER-USER FIRST. This BYPASSES UFW's INPUT
-# rules entirely — a published container port (e.g. -p 0.0.0.0:5432) would be
+# rules entirely - a published container port (e.g. -p 0.0.0.0:5432) would be
 # reachable from the internet even though UFW "denies" 5432. DOCKER-USER is the
 # documented hook for filtering container traffic, and it persists across UFW
 # reloads when defined here.
@@ -14,7 +14,7 @@
 #   1. ALLOW (RETURN) from the Docker bridge subnet ({{ docker_bridge_subnet }})
 #      so api/worker containers reach Postgres/Valkey via host.docker.internal.
 #   2. DROP anything arriving on the public interface ({{ firewall_public_interface }})
-#      destined for those ports — the internet can never reach them via Docker NAT.
+#      destined for those ports - the internet can never reach them via Docker NAT.
 #   3. (Established/related return traffic is handled by Docker's own preceding
 #      rules; we only add explicit allow+deny for the protected ports.)
 
