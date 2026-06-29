@@ -5,7 +5,8 @@
 # NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
 service: runsheet-worker
 
-image: ghcr.io/gijsmin/runsheet-worker
+# Repository only — `registry.server` (ghcr.io) is prepended by Kamal.
+image: gijsmin/runsheet-worker
 
 ssh:
   user: deploy

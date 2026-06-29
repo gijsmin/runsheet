@@ -5,7 +5,8 @@
 service: runsheet-api
 
 # Immutable Git-SHA tags; CI builds + pushes, then `kamal deploy --version <sha> --skip-push`.
-image: ghcr.io/gijsmin/runsheet-api
+# Repository only — `registry.server` (ghcr.io) is prepended by Kamal.
+image: gijsmin/runsheet-api
 
 ssh:
   user: deploy
