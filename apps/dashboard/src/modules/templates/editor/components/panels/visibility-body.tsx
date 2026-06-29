@@ -20,12 +20,17 @@ export const VisibilityBody = ({
   readOnly,
   onChange,
   onEditCustom,
+  label,
 }: {
   value: ConditionalAttrs | undefined;
   guestlistOptions: ConditionValueOption[];
   readOnly: boolean;
   onChange: (visibility: ConditionalAttrs | undefined) => void;
   onEditCustom: () => void;
+  /** Field label; defaults to "Who should see this section?" (the desktop panel
+   *  wording). The mobile sheet passes "Shown to" since the sheet title already
+   *  carries the question. */
+  label?: string;
 }) => {
   const t = useTranslation();
   const audience = readAudience(value);
@@ -40,7 +45,7 @@ export const VisibilityBody = ({
 
   return (
     <>
-      <Label>{t("templates.editor.visibility.who")}</Label>
+      <Label>{label ?? t("templates.editor.visibility.who")}</Label>
       <VisibilityAudiencePicker
         value={value}
         guestlistOptions={guestlistOptions}

@@ -43,6 +43,8 @@ type CardHandlers = {
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
   onContentChange: (id: string, node: BlockNode) => void;
+  /** Mobile only: open the block's actions/settings sheet (the card "…"). */
+  onOpenActions?: ((id: string) => void) | undefined;
 };
 
 const useBlockLabel = () => {
@@ -109,6 +111,9 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
     onDuplicate: () => handlers.onDuplicate(block.id),
     onRemove: () => handlers.onRemove(block.id),
+    onOpenActions: handlers.onOpenActions
+      ? () => handlers.onOpenActions?.(block.id)
+      : undefined,
     children: <CardBody block={block} ctx={ctx} />,
   };
 };

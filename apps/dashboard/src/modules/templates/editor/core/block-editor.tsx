@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import {
   type BlockNode,
@@ -10,12 +11,17 @@ import {
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
+import { PlusIcon } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { AddBlockMenu } from "../components/add-block-menu";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
 import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
 import { EmailSubjectCard } from "../components/email-subject-card";
+import {
+  MobileEditorSheets,
+  type MobileSheet,
+} from "../components/mobile/mobile-editor-sheets";
 import { ActionButtonPanel } from "../components/panels/action-button-panel";
 import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
 import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
@@ -155,6 +161,24 @@ export const BlockEditor = (props: BlockEditorProps) => {
   const [customVisibilityFor, setCustomVisibilityFor] = useState<string | null>(
     null,
   );
+  const [mobileSheet, setMobileSheet] = useState<MobileSheet | null>(null);
+
+  // The mobile "…" opens a bottom sheet: sections get the actions sheet, the
+  // confirmation button its settings sheet, system blocks their details sheet.
+  const openActions = (id: string) => {
+    const target = doc.blocks.find((block) => block.id === id);
+    if (!target) return;
+    const kind = target.node.type;
+    setMobileSheet({
+      type:
+        kind === "section"
+          ? "actions"
+          : kind === "email_button"
+            ? "button"
+            : "managed",
+      id,
+    });
+  };
 
   const definition = getTemplateDefinition(props.templateType);
   const isEmail = definition.surface === "email";
@@ -239,7 +263,22 @@ export const BlockEditor = (props: BlockEditorProps) => {
                         : t("templates.editor.addSection")
                     }
                     addMenu={
-                      props.readOnly ? undefined : (
+                      props.readOnly ? undefined : isMobile ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full border-dashed"
+                          onClick={() => setMobileSheet({ type: "add" })}
+                        >
+                          <PlusIcon
+                            className="size-4"
+                            data-icon="inline-start"
+                          />
+                          {isEmail
+                            ? t("templates.editor.addBlock")
+                            : t("templates.editor.addSection")}
+                        </Button>
+                      ) : (
                         <AddBlockMenu
                           templateType={props.templateType}
                           includedKinds={includedKinds}
@@ -258,6 +297,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     onDuplicate={doc.duplicate}
                     onRemove={doc.remove}
                     onReorderEditable={onReorderEditable}
+                    onOpenActions={isMobile ? openActions : undefined}
                   />
                 </div>
               </div>
@@ -298,6 +338,29 @@ export const BlockEditor = (props: BlockEditorProps) => {
                 }
                 setCustomVisibilityFor(null);
               }}
+            />
+          ) : null}
+          {isMobile ? (
+            <MobileEditorSheets
+              sheet={mobileSheet}
+              onSheetChange={setMobileSheet}
+              doc={doc}
+              templateType={props.templateType}
+              accentDefault={props.styleConfiguration.accentColor}
+              guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
+              supportsVisibility={definition.supportsVisibilityRules}
+              readOnly={props.readOnly}
+              includedKinds={includedKinds}
+              uploadHandler={props.uploadHandler}
+              addTitle={
+                isEmail
+                  ? t("templates.editor.mobile.addBlockTitle")
+                  : t("templates.editor.mobile.addSectionTitle")
+              }
+              addSubtitle={`${t(`templates.types.${props.templateType}`)} · ${t(
+                "templates.editor.mobile.addIncludedNote",
+              )}`}
+              onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
             />
           ) : null}
         </>

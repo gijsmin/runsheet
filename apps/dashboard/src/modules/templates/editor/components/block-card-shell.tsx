@@ -32,6 +32,8 @@ export type BlockCardShellProps = {
   onMove?: ((direction: "up" | "down") => void) | undefined;
   onDuplicate?: (() => void) | undefined;
   onRemove?: (() => void) | undefined;
+  /** When set (mobile), the "…" opens this instead of the inline dropdown. */
+  onOpenActions?: (() => void) | undefined;
   children?: ReactNode;
 };
 
@@ -52,6 +54,7 @@ export const BlockCardShell = ({
   onMove,
   onDuplicate,
   onRemove,
+  onOpenActions,
   children,
 }: BlockCardShellProps) => {
   const t = useTranslation();
@@ -95,7 +98,20 @@ export const BlockCardShell = ({
             <div className="mt-1 text-sm text-text-2">{children}</div>
           ) : null}
         </div>
-        {hasMenu ? (
+        {onOpenActions ? (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t("templates.editor.block.moreActions")}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenActions();
+            }}
+          >
+            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+          </Button>
+        ) : hasMenu ? (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={

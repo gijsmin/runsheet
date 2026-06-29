@@ -1,4 +1,4 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -7,56 +7,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import {
-  type BlockNode,
-  isBlockAllowedForType,
-  listEnforcedRequiredKinds,
-  type TemplateType,
-} from "@runsheet/validation";
-import {
-  CheckIcon,
-  ImageIcon,
-  MinusIcon,
-  PlusIcon,
-  TextIcon,
-} from "lucide-react";
-import { useRef } from "react";
+import type { BlockNode, TemplateType } from "@runsheet/validation";
+import { CheckIcon, PlusIcon } from "lucide-react";
 import type { TemplateUploadHandler } from "../core/editor-state";
+import { useBlockInserter } from "../lib/use-block-inserter";
 import { blockLabelKey } from "../registries/block-card-registry";
-
-type InsertEntry = {
-  kind: BlockNode["type"];
-  icon: typeof TextIcon;
-  label: TranslationKey;
-  hint: TranslationKey;
-};
-
-const INSERTABLE: InsertEntry[] = [
-  {
-    kind: "section",
-    icon: TextIcon,
-    label: "templates.editor.addMenu.section",
-    hint: "templates.editor.addMenu.sectionHint",
-  },
-  {
-    kind: "image",
-    icon: ImageIcon,
-    label: "templates.editor.addMenu.image",
-    hint: "templates.editor.addMenu.imageHint",
-  },
-  {
-    kind: "divider",
-    icon: MinusIcon,
-    label: "templates.editor.addMenu.divider",
-    hint: "templates.editor.addMenu.dividerHint",
-  },
-];
-
-const defaultSection = (): BlockNode => ({
-  type: "section",
-  attrs: { showTitle: true },
-  content: [{ type: "paragraph" }],
-});
 
 /**
  * The type-aware "Add section / block" menu. Offers the editable blocks the type
@@ -77,26 +32,8 @@ export const AddBlockMenu = ({
   onInsert: (node: BlockNode) => void;
 }) => {
   const t = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const entries = INSERTABLE.filter((entry) =>
-    isBlockAllowedForType(entry.kind, templateType),
-  );
-  const includedRequired = listEnforcedRequiredKinds(templateType).filter(
-    (kind) => includedKinds.has(kind),
-  );
-
-  const insert = (kind: BlockNode["type"]) => {
-    if (kind === "section") onInsert(defaultSection());
-    else if (kind === "divider") onInsert({ type: "divider" });
-    else if (kind === "image") fileInputRef.current?.click();
-  };
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
-    const fileId = await uploadHandler(file);
-    if (fileId) onInsert({ type: "image", attrs: { fileId } });
-  };
+  const { entries, includedRequired, insert, fileInputRef, onFileChange } =
+    useBlockInserter({ templateType, includedKinds, uploadHandler, onInsert });
 
   return (
     <>
@@ -105,10 +42,7 @@ export const AddBlockMenu = ({
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(event) => {
-          void onFile(event.target.files?.[0]);
-          event.target.value = "";
-        }}
+        onChange={onFileChange}
       />
       <DropdownMenu>
         <DropdownMenuTrigger

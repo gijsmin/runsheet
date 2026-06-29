@@ -11,6 +11,9 @@ import { useState } from "react";
 import { expect, screen, userEvent } from "storybook/test";
 import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
 import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
+import { MobileActionBar } from "@/modules/templates/editor/components/mobile/mobile-action-bar";
+import { MobileEditorHeader } from "@/modules/templates/editor/components/mobile/mobile-editor-header";
+import { MobileSaveBar } from "@/modules/templates/editor/components/mobile/mobile-save-bar";
 import { BlockEditor } from "@/modules/templates/editor/core/block-editor";
 import { buildInsertMenuBlocks } from "@/modules/templates/editor/registries/template-block-registry";
 import { buildConditionCatalog } from "@/modules/templates/editor/registries/template-condition-catalog";
@@ -21,19 +24,27 @@ const StatefulBlockEditor = ({
   readOnly = false,
   initialContent,
   initialSubject,
+  chrome,
 }: {
   initialType: TemplateType;
   readOnly?: boolean;
   initialContent?: TemplateDocument;
   initialSubject?: string;
+  /** When set, renders the demo mobile chrome (header / action bar / save bar). */
+  chrome?: { title: string; unsavedCount: number };
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
     DEFAULT_TEMPLATE_STYLE,
   );
   const [subject, setSubject] = useState(initialSubject ?? "");
+  const isEmail =
+    initialType === "attendee_email" || initialType === "order_email";
+  const addLabel = isEmail
+    ? t("templates.editor.addBlock")
+    : t("templates.editor.addSection");
   return (
-    <div className="h-[720px] w-full overflow-hidden border-border-1 border-t bg-surface">
+    <div className="flex h-[760px] w-full flex-col overflow-hidden border-border-1 border-t bg-surface">
       <BlockEditor
         templateType={initialType}
         content={initialContent ?? createDefaultDocument(initialType)}
@@ -55,6 +66,21 @@ const StatefulBlockEditor = ({
         onStyleChange={setStyle}
         subject={subject}
         onSubjectChange={setSubject}
+        header={
+          chrome ? (
+            <MobileEditorHeader
+              title={chrome.title}
+              typeLabel={t(`templates.types.${initialType}`)}
+              unsaved={chrome.unsavedCount > 0}
+            />
+          ) : undefined
+        }
+        banner={chrome ? <MobileActionBar addLabel={addLabel} /> : undefined}
+        footer={
+          chrome ? (
+            <MobileSaveBar unsavedCount={chrome.unsavedCount} />
+          ) : undefined
+        }
       />
     </div>
   );
@@ -269,5 +295,118 @@ export const OrderEmailDeferred: Story = {
     await expect(
       canvas.queryByText(/payment|checkout|invoice|cart/i),
     ).not.toBeInTheDocument();
+  },
+};
+
+const MOBILE = { viewport: { defaultViewport: "mobileLg" } } as const;
+
+export const MobileBriefing: Story = {
+  parameters: MOBILE,
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION,
+    chrome: { title: "Arrival & access briefing", unsavedCount: 2 },
+  },
+  play: async ({ canvas }) => {
+    // Mobile chrome (header / action bar / save bar) and the grouped cards, with
+    // no right properties panel.
+    await expect(canvas.getByText("Arrival & access briefing")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Edit" })).toBeVisible();
+    await expect(canvas.getByText("System · required")).toBeVisible();
+    await expect(canvas.getByText("Sections · editable")).toBeVisible();
+    await expect(canvas.getByText("2 unsaved changes")).toBeVisible();
+    await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
+  },
+};
+
+export const MobileSectionActions: Story = {
+  parameters: MOBILE,
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    // The section "…" opens the actions bottom sheet (portaled).
+    const more = canvas.getAllByRole("button", { name: "More actions" });
+    const last = more.at(-1);
+    if (last) await userEvent.click(last);
+    await expect(await screen.findByText("Edit section")).toBeVisible();
+    await expect(screen.getByText("Move up")).toBeVisible();
+    await expect(screen.getByText("Duplicate section")).toBeVisible();
+    await expect(screen.getByText("Delete section")).toBeVisible();
+  },
+};
+
+export const MobileAddSection: Story = {
+  parameters: MOBILE,
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
+    await expect(await screen.findByText("Add a section")).toBeVisible();
+    await expect(screen.getByText("Rich text section")).toBeVisible();
+    await expect(screen.getByText("Divider")).toBeVisible();
+  },
+};
+
+export const MobileVisibility: Story = {
+  parameters: MOBILE,
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    const more = canvas.getAllByRole("button", { name: "More actions" });
+    const last = more.at(-1);
+    if (last) await userEvent.click(last);
+    await userEvent.click(await screen.findByText("Visibility"));
+    await expect(
+      await screen.findByText("Who should see this section?"),
+    ).toBeVisible();
+    await expect(screen.getByText("Shown to")).toBeVisible();
+    await expect(screen.getByText("Edit custom visibility")).toBeVisible();
+  },
+};
+
+export const MobileManagedDetails: Story = {
+  parameters: MOBILE,
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    // Cards: event header, general information, Travel & access.
+    const more = canvas.getAllByRole("button", { name: "More actions" });
+    if (more[1]) await userEvent.click(more[1]);
+    await expect(await screen.findByText("You can change")).toBeVisible();
+    await expect(screen.getByText("Density")).toBeVisible();
+  },
+};
+
+export const MobileEmail: Story = {
+  parameters: MOBILE,
+  args: {
+    initialType: "attendee_email",
+    initialSubject: "You're confirmed for {{ event.name }}",
+    chrome: { title: "Accreditation confirmed", unsavedCount: 1 },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Subject line")).toBeVisible();
+    await expect(canvas.getByText("Email body")).toBeVisible();
+    await expect(canvas.getByText("Confirmation button")).toBeVisible();
+    await expect(canvas.getByText("1 unsaved changes")).toBeVisible();
+    await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
+  },
+};
+
+export const MobileButtonSettings: Story = {
+  parameters: MOBILE,
+  args: { initialType: "attendee_email" },
+  play: async ({ canvas }) => {
+    // Email body order: intro section, confirmation button, footer section.
+    const more = canvas.getAllByRole("button", { name: "More actions" });
+    if (more[1]) await userEvent.click(more[1]);
+    await expect(await screen.findByText("Button label")).toBeVisible();
+    await expect(screen.getByText("Variant")).toBeVisible();
+    await expect(screen.getByText("Move up")).toBeVisible();
+  },
+};
+
+export const MobileOrderDeferred: Story = {
+  parameters: MOBILE,
+  args: { initialType: "order_page" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Partner worksheet")).toBeVisible();
+    await expect(canvas.getByText("Coming with Orders")).toBeVisible();
   },
 };
