@@ -145,9 +145,10 @@ type FormProps = {
 
 /**
  * The template detail editor: owns the editable form state (name, description,
- * type, content, style, panel visibility) and the save lifecycle, and composes
- * the dashboard-local `TemplateEditor`. Keyed by template id in the page so a
- * fresh instance mounts when switching templates.
+ * type, subject, content, style, panel visibility) and the save lifecycle, and
+ * composes the block-card `BlockEditor` (desktop chrome + mobile header/action/
+ * save bar). Keyed by template id in the page so a fresh instance mounts when
+ * switching templates.
  */
 export const TemplateEditorForm = ({
   template,

@@ -182,7 +182,9 @@ export const SelectingABlockOpensSettings: Story = {
     await userEvent.click(canvas.getByText("Event header"));
     // The managed-block panel shows the required-block note (panel-only).
     await expect(
-      await canvas.findByText("This block is required and can't be removed."),
+      await canvas.findByText(
+        "This block is required, so it can't be deleted.",
+      ),
     ).toBeInTheDocument();
   },
 };

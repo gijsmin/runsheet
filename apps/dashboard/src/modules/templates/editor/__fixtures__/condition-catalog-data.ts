@@ -47,10 +47,3 @@ export const MOCK_CONDITION_DATA: ConditionCatalogData = {
     { id: "cf-notes", label: "Dietary notes", type: "TEXT", options: [] },
   ],
 };
-
-/** The same metadata for an event that has defined no guestlist custom fields —
- *  the `attendee.customField` source stays empty. */
-export const MOCK_CONDITION_DATA_NO_CUSTOM_FIELDS: ConditionCatalogData = {
-  ...MOCK_CONDITION_DATA,
-  customFields: [],
-};

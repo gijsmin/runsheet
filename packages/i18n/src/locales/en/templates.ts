@@ -320,7 +320,7 @@ export const templates = {
       credential_summary: "The attendee's accreditation and collection point.",
       attendee_table: "A table of the attendees on this guest list.",
       confirmation_details: "Event, date and guest-list confirmation details.",
-      requiredNote: "This block is required and can't be removed.",
+      requiredNote: "This block is required, so it can't be deleted.",
       youCanChange: "You can change",
       heading: "Heading",
       headingHelp: "The details below are filled in for you.",

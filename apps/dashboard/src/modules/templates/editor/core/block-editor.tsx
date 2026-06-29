@@ -152,10 +152,11 @@ const RightPanel = ({
 };
 
 /**
- * The typed block-card editor shell — the replacement for the single-Tiptap
- * canvas. Owns the block document store + selection, renders the system/editable
- * groups, routes the right panel by selection, and hosts the custom-visibility
- * dialog. Preserves the `TemplateEditor` prop contract for a one-line flip.
+ * The typed block-card editor — the live template editor. Owns the block
+ * document store + selection, renders the system/editable groups, routes the
+ * right panel (desktop) or bottom sheets (mobile) by selection, and hosts the
+ * custom-visibility dialog. Rich text is edited only inside the active section
+ * body; there is no global toolbar.
  */
 export const BlockEditor = (props: BlockEditorProps) => {
   const t = useTranslation();
