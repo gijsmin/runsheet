@@ -1,0 +1,42 @@
+# Kamal base config for the Runsheet worker. Separate Kamal app from the API so the
+# two deploy independently. NOT public: no proxy. Single instance only (the outbox
+# pollers + reconciliation are not safe to run concurrently).
+#
+# NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
+service: runsheet-worker
+
+image: ghcr.io/gijsmin/runsheet-worker
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: gijsmin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: arm64
+
+# No `proxy:` — the worker is not internet-facing. Kamal uses the image's Docker
+# HEALTHCHECK (dist/healthcheck.js -> :3001/health; WORKER_HEALTH_ENABLED=true).
+servers:
+  worker:
+    options:
+      add-host: host.docker.internal:host-gateway
+    # hosts: set per-environment in deploy.<env>.yml — EXACTLY ONE (single instance).
+
+env:
+  clear:
+    NODE_ENV: production
+    RUNSHEET_EVENTS_PROVIDER: valkey
+    WORKER_HEALTH_ENABLED: "true"
+    MAIL_PROVIDER: resend
+  # Decrypted from infra/secrets/<env>/worker.env.enc (SOPS+age) at deploy time.
+  secret:
+    - DATABASE_URL
+    - RUNSHEET_VALKEY_URL
+    - STRIPE_SECRET_KEY
+    - MAIL_OUTBOX_BODY_ENCRYPTION_KEY
+    - RESEND_API_KEY

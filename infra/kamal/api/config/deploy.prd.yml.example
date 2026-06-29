@@ -1,0 +1,24 @@
+# Production destination for the API: copy to deploy.prd.yml and fill in the IP.
+# Kept as an example so a real production IP is never committed.
+servers:
+  web:
+    hosts:
+      - CHANGE_PRD_VM_IP # prd EC2 Elastic IP (see infra/hosts/prd.yml)
+
+proxy:
+  host: api.runsheet.events
+
+env:
+  clear:
+    DASHBOARD_ORIGIN: https://app.runsheet.events
+    EXTERNAL_ORIGIN: https://external.runsheet.events
+    MAIL_PUBLIC_API_ORIGIN: https://api.runsheet.events
+    MAIL_FROM_ADDRESS: info@runsheet.events
+    GOOGLE_OAUTH_REDIRECT_URI: https://api.runsheet.events/auth/oauth/google/callback
+    S3_BUCKET: runsheet-prd
+    GOOGLE_CLIENT_ID: CHANGE_ME
+    S3_ENDPOINT: CHANGE_ME
+    STRIPE_PRICE_PRO_MONTHLY: CHANGE_ME
+    STRIPE_PRICE_PRO_YEARLY: CHANGE_ME
+    STRIPE_PRICE_SCALE_MONTHLY: CHANGE_ME
+    STRIPE_PRICE_SCALE_YEARLY: CHANGE_ME

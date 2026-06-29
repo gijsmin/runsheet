@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Verify the pgBackRest repo + that a restore is possible (not a full restore).
+# Usage: infra/bin/restore-check <dev|prd>
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"; need ssh
+ssh "$(ssh_target "$env")" "sudo -u postgres pgbackrest --stanza=runsheet check && sudo -u postgres pgbackrest --stanza=runsheet info"

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# First-touch provisioning: create the deploy user + harden SSH on a fresh VM.
+# Connects as the cloud image's admin user. Usage: infra/bin/bootstrap-server <dev|prd>
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"; need ansible-playbook
+cd "$ROOT/infra/ansible"
+exec ansible-playbook -i "inventory/$env.yml" playbooks/bootstrap.yml

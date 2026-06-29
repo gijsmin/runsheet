@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Deploy the API to <env> at <git-sha> via Kamal. CI builds+pushes the GHCR image by SHA;
+# this deploys that pre-built tag (--skip-push). Usage: infra/bin/deploy-api <dev|prd> <git-sha>
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"; sha="$(require_arg "${2:-}" "<git-sha>")"; need kamal
+: "${KAMAL_REGISTRY_PASSWORD:?set KAMAL_REGISTRY_PASSWORD (a GHCR token with write:packages for build, read:packages for pull)}"
+secrets="$ROOT/infra/kamal/api/.kamal/secrets"
+trap 'rm -f "$secrets"' EXIT
+( umask 077; { decrypt_env "$env" api; echo "KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD"; } > "$secrets" )
+cd "$ROOT/infra/kamal/api"
+exec kamal deploy -d "$env" --version "$sha" --skip-push

@@ -1,0 +1,3 @@
+# Kamal writes a plaintext secrets file here at deploy time — never commit it.
+secrets
+secrets*
