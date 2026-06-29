@@ -14,6 +14,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { AddBlockMenu } from "../components/add-block-menu";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
+import { EmailSubjectCard } from "../components/email-subject-card";
 import { ActionButtonPanel } from "../components/panels/action-button-panel";
 import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
 import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
@@ -40,6 +41,9 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   footer?: ReactNode;
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
+  /** Email subject (the persisted `templates.subject` string), email types only. */
+  subject?: string;
+  onSubjectChange?: (value: string) => void;
 };
 
 const RightPanel = ({
@@ -197,7 +201,15 @@ export const BlockEditor = (props: BlockEditorProps) => {
             className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
             onClick={() => doc.select(null)}
           >
-            <div className="mx-auto w-full max-w-2xl px-4 py-6">
+            <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
+              {isEmail ? (
+                <EmailSubjectCard
+                  value={props.subject ?? ""}
+                  onChange={props.onSubjectChange ?? (() => undefined)}
+                  variableCatalog={props.variableCatalog}
+                  readOnly={props.readOnly || !props.onSubjectChange}
+                />
+              ) : null}
               <BlockCanvas
                 templateType={props.templateType}
                 readOnly={props.readOnly}

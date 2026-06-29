@@ -20,15 +20,18 @@ const StatefulBlockEditor = ({
   initialType,
   readOnly = false,
   initialContent,
+  initialSubject,
 }: {
   initialType: TemplateType;
   readOnly?: boolean;
   initialContent?: TemplateDocument;
+  initialSubject?: string;
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
     DEFAULT_TEMPLATE_STYLE,
   );
+  const [subject, setSubject] = useState(initialSubject ?? "");
   return (
     <div className="h-[720px] w-full overflow-hidden border-border-1 border-t bg-surface">
       <BlockEditor
@@ -50,6 +53,8 @@ const StatefulBlockEditor = ({
         onTypeChange={() => undefined}
         onDocChange={() => undefined}
         onStyleChange={setStyle}
+        subject={subject}
+        onSubjectChange={setSubject}
       />
     </div>
   );
@@ -78,14 +83,47 @@ export const Briefing: Story = {
 };
 
 export const AttendeeEmail: Story = {
-  args: { initialType: "attendee_email" },
+  args: {
+    initialType: "attendee_email",
+    initialSubject: "You're confirmed for {{ event.name }}",
+  },
   play: async ({ canvas }) => {
+    // Subject is a first-class card at the top of the email canvas, with a
+    // variable chip preview.
+    await expect(canvas.getByText("Subject line")).toBeInTheDocument();
+    await expect(canvas.getByText("Required")).toBeInTheDocument();
+    await expect(canvas.getByText("Event name")).toBeInTheDocument();
     await expect(canvas.getByText("Email body")).toBeInTheDocument();
     // The default attendee email seeds the required confirmation button.
     await expect(canvas.getByText("Confirmation button")).toBeInTheDocument();
     // Email surfaces have a single ordered body — no separate system group.
     await expect(
       canvas.queryByText("System · required"),
+    ).not.toBeInTheDocument();
+  },
+};
+
+export const EmailSubjectRequired: Story = {
+  args: { initialType: "attendee_email", initialSubject: "" },
+  play: async ({ canvas }) => {
+    // A blank subject is the invalid/required state (save validation lives in
+    // the form; the card surfaces the requirement).
+    await expect(canvas.getByText("Subject line")).toBeInTheDocument();
+    await expect(
+      canvas.getByText("A subject is required for attendee emails."),
+    ).toBeInTheDocument();
+  },
+};
+
+export const EmailSubjectEditing: Story = {
+  args: { initialType: "attendee_email", initialSubject: "" },
+  play: async ({ canvas }) => {
+    const input = canvas.getByLabelText("Subject line");
+    await userEvent.type(input, "Welcome aboard");
+    await expect(input).toHaveValue("Welcome aboard");
+    // Typing a subject clears the required state.
+    await expect(
+      canvas.queryByText("A subject is required for attendee emails."),
     ).not.toBeInTheDocument();
   },
 };

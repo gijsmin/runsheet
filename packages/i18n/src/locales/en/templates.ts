@@ -238,6 +238,13 @@ export const templates = {
     removeLink: "Remove",
     managedByRunsheet: "Managed by Runsheet",
     blockSettings: "Block settings",
+    subject: {
+      label: "Subject line",
+      required: "Required",
+      placeholder: "What attendees see in their inbox",
+      variable: "Variable",
+      requiredHint: "A subject is required for attendee emails.",
+    },
     section: {
       title: "Section",
       ownedBy: "Editable section — owned by your team",

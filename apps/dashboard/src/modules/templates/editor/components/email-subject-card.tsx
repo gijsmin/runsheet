@@ -1,0 +1,151 @@
+import { useTranslation } from "@runsheet/i18n";
+import { Badge } from "@runsheet/ui/components/ui/badge";
+import { Button } from "@runsheet/ui/components/ui/button";
+import { Input } from "@runsheet/ui/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@runsheet/ui/components/ui/popover";
+import { cn } from "@runsheet/ui/lib/utils";
+import { PlusIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  formatSubjectVariable,
+  parseSubjectSegments,
+} from "../lib/subject-variables";
+import type {
+  VariablePresentation,
+  VariableScopeGroup,
+} from "../registries/template-variable-catalog";
+
+/**
+ * The attendee-email subject as a first-class card above the block canvas (it is
+ * the persisted `templates.subject` string — NOT part of `TemplateDocument`).
+ * Editing is a plain input over `{{ scope.key }}` tokens with a variable picker
+ * that inserts at the caret; a chip preview shows how variables will read. Blank
+ * is the invalid/required state (save validation stays in the form).
+ */
+export const EmailSubjectCard = ({
+  value,
+  onChange,
+  variableCatalog,
+  readOnly,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  variableCatalog: VariableScopeGroup[];
+  readOnly: boolean;
+}) => {
+  const t = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const blank = value.trim() === "";
+  const segments = parseSubjectSegments(value, variableCatalog);
+  const hasVariable = segments.some((segment) => segment.type === "variable");
+
+  const trackCaret = () => {
+    caretRef.current = inputRef.current?.selectionStart ?? null;
+  };
+
+  const insert = (entry: VariablePresentation) => {
+    const token = formatSubjectVariable(entry.scope, entry.key);
+    const pos = caretRef.current ?? value.length;
+    onChange(`${value.slice(0, pos)}${token}${value.slice(pos)}`);
+    setOpen(false);
+    requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus();
+      const caret = pos + token.length;
+      input.setSelectionRange(caret, caret);
+      caretRef.current = caret;
+    });
+  };
+
+  return (
+    <section
+      className={cn(
+        "rounded-lg border bg-surface px-3 py-2.5",
+        blank ? "border-destructive" : "border-border-1",
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <span className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+          {t("templates.editor.subject.label")}
+        </span>
+        <Badge variant="outline" className="text-text-3">
+          {t("templates.editor.subject.required")}
+        </Badge>
+      </div>
+
+      <div className="mt-1.5 flex items-center gap-2">
+        <Input
+          ref={inputRef}
+          value={value}
+          disabled={readOnly}
+          maxLength={200}
+          aria-invalid={blank}
+          aria-label={t("templates.editor.subject.label")}
+          placeholder={t("templates.editor.subject.placeholder")}
+          onChange={(event) => onChange(event.target.value)}
+          onSelect={trackCaret}
+          onKeyUp={trackCaret}
+          onClick={trackCaret}
+        />
+        {readOnly ? null : (
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger
+              render={<Button type="button" size="sm" variant="outline" />}
+            >
+              <PlusIcon className="size-4" data-icon="inline-start" />
+              {t("templates.editor.subject.variable")}
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 p-1">
+              {variableCatalog.map((group) => (
+                <div key={group.scope} className="mb-1">
+                  <p className="px-2 py-1 font-medium text-[11px] text-text-4 uppercase tracking-wide">
+                    {group.scopeLabel}
+                  </p>
+                  {group.entries.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => insert(entry)}
+                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                    >
+                      <span className="truncate">{entry.label}</span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
+
+      {blank ? (
+        <p className="mt-1.5 text-destructive text-xs">
+          {t("templates.editor.subject.requiredHint")}
+        </p>
+      ) : hasVariable ? (
+        <p className="mt-1.5 text-sm text-text-2">
+          {segments.map((segment, index) =>
+            segment.type === "text" ? (
+              <span key={index}>{segment.text}</span>
+            ) : (
+              <span
+                key={index}
+                className="mx-0.5 inline-flex items-center rounded bg-brand-soft px-1.5 py-0.5 text-brand-soft-fg text-xs"
+              >
+                {segment.label}
+              </span>
+            ),
+          )}
+        </p>
+      ) : null}
+    </section>
+  );
+};
