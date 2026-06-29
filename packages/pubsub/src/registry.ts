@@ -121,3 +121,18 @@ export const findTopicDefinitionByKey = (
   Object.hasOwn(pubsubTopics, key)
     ? (pubsubTopics as Record<string, AnyTopicDefinition>)[key]
     : undefined;
+
+/**
+ * Distinct channels carrying at least one `Handled` topic — i.e. the channels a
+ * consumer must subscribe to. The worker maps each to a Valkey Stream key.
+ */
+export const handledChannels = (): PubSubChannel[] => {
+  const channels = new Set<PubSubChannel>();
+  for (const key of Object.keys(pubsubTopics) as PubSubTopicKey[]) {
+    const definition = pubsubTopics[key];
+    if (definition.deliveryPolicy === DeliveryPolicy.Handled) {
+      channels.add(definition.channel);
+    }
+  }
+  return [...channels];
+};

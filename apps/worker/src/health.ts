@@ -4,7 +4,7 @@ import { logger } from "@runsheet/observability";
 
 export type RuntimeStatus = {
   overLimitReconciliationWorker: boolean;
-  pubsubPushServer: boolean;
+  valkeyStreamConsumer: boolean;
   emailOutboxBackstopWorker: boolean;
   billingOutboxBackstopWorker: boolean;
 };

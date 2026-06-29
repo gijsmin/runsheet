@@ -113,6 +113,54 @@ export const xack = async (
   await conn.xack(streamKey, group, id);
 };
 
+type XAutoClaimReply =
+  | [cursor: string, entries: Array<[id: string, fields: string[]]>]
+  | [
+      cursor: string,
+      entries: Array<[id: string, fields: string[]]>,
+      deleted: string[],
+    ]
+  | null;
+
+/**
+ * Reclaims entries that have been pending (delivered but un-acked) longer than
+ * `minIdleMs` — e.g. a handler that threw, or a consumer that crashed before
+ * ack — reassigning them to `consumer` so they get reprocessed. This is the
+ * minimal at-least-once safety net; a richer dead-letter/backoff policy is a TODO.
+ * The durable DB outbox backstop remains the ultimate recovery path.
+ */
+export const xautoclaim = async (
+  conn: Redis,
+  streamKey: string,
+  group: string,
+  consumer: string,
+  minIdleMs: number,
+  count: number,
+): Promise<RawStreamEntry[]> => {
+  const reply = (await conn.xautoclaim(
+    streamKey,
+    group,
+    consumer,
+    minIdleMs,
+    "0",
+    "COUNT",
+    count,
+  )) as XAutoClaimReply;
+
+  if (!reply) {
+    return [];
+  }
+
+  const entries: RawStreamEntry[] = [];
+  for (const [id, fields] of reply[1]) {
+    const envelope = readField(fields, ENVELOPE_FIELD);
+    if (envelope !== undefined) {
+      entries.push({ id, envelope });
+    }
+  }
+  return entries;
+};
+
 /** Reads a value from a flat `[field, value, field, value, …]` array. */
 const readField = (fields: string[], name: string): string | undefined => {
   for (let i = 0; i + 1 < fields.length; i += 2) {

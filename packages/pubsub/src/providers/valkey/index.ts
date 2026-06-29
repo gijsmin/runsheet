@@ -9,9 +9,15 @@ export {
   ValkeyEventsClient,
 } from "./valkey-events-client";
 export {
+  type StreamConsumer,
+  type StreamConsumerOptions,
+  startStreamConsumer,
+} from "./valkey-stream-consumer";
+export {
   ensureConsumerGroup,
   type RawStreamEntry,
   readGroup,
   xack,
   xaddEnvelope,
+  xautoclaim,
 } from "./valkey-streams";

@@ -9,10 +9,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { billingOutboxFields } from "./config/billing-outbox";
 import { databaseFields } from "./config/database";
 import { emailWorkerFields } from "./config/email-worker";
+import { eventsFields } from "./config/events";
 import { healthFields } from "./config/health";
 import { OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS } from "./config/outbox-backstop";
 import { overLimitFields } from "./config/over-limit";
-import { pubsubPushFields } from "./config/pubsub-push";
 import { stripeFields } from "./config/stripe";
 
 const FIELD_KEYS = Object.keys({
@@ -23,7 +23,7 @@ const FIELD_KEYS = Object.keys({
   ...stripeFields,
   ...billingOutboxFields,
   ...overLimitFields,
-  ...pubsubPushFields,
+  ...eventsFields,
   ...observabilityFields,
 });
 
@@ -124,6 +124,7 @@ describe("worker config", () => {
     resetRelevantEnv();
     process.env.NODE_ENV = "production";
     process.env.DATABASE_URL = "postgres://example.invalid/runsheet";
+    process.env.RUNSHEET_VALKEY_URL = "redis://:test@127.0.0.1:6379";
     process.env.BILLING_OUTBOX_WORKER_ENABLED = "false";
     process.env.BILLING_OVER_LIMIT_RECONCILIATION_ENABLED = "false";
 
@@ -136,6 +137,7 @@ describe("worker config", () => {
     resetRelevantEnv();
     process.env.NODE_ENV = "production";
     process.env.DATABASE_URL = "postgres://example.invalid/runsheet";
+    process.env.RUNSHEET_VALKEY_URL = "redis://:test@127.0.0.1:6379";
     process.env.EMAIL_WORKER_ENABLED = "false";
     process.env.BILLING_OUTBOX_WORKER_ENABLED = "false";
 
@@ -148,6 +150,7 @@ describe("worker config", () => {
     resetRelevantEnv();
     process.env.NODE_ENV = "production";
     process.env.DATABASE_URL = "postgres://example.invalid/runsheet";
+    process.env.RUNSHEET_VALKEY_URL = "redis://:test@127.0.0.1:6379";
     process.env.EMAIL_WORKER_ENABLED = "false";
 
     await expect(importConfig()).rejects.toThrow(
@@ -188,24 +191,27 @@ describe("worker config", () => {
     });
   });
 
-  it("maps Pub/Sub push receiver config", async () => {
+  it("maps the Valkey events transport config", async () => {
     resetRelevantEnv();
     process.env.NODE_ENV = "development";
-    process.env.PUBSUB_GCP_PUSH_ENABLED = "true";
-    process.env.PUBSUB_GCP_PUSH_PATH = "/internal/push";
-    process.env.PUBSUB_GCP_PUSH_PORT = "3999";
-    process.env.PUBSUB_GCP_PUSH_HOST = "127.0.0.1";
-    process.env.PUBSUB_GCP_PUSH_TOKEN = "push-secret";
+    process.env.RUNSHEET_EVENTS_PROVIDER = "valkey";
+    process.env.RUNSHEET_VALKEY_URL = "redis://:dev@127.0.0.1:6379";
 
     const config = await importConfig();
 
-    expect(config.pubsubPush).toEqual({
-      enabled: true,
-      path: "/internal/push",
-      port: 3999,
-      host: "127.0.0.1",
-      token: "push-secret",
+    expect(config.events).toEqual({
+      provider: "valkey",
+      valkeyUrl: "redis://:dev@127.0.0.1:6379",
     });
+  });
+
+  it("defaults the events provider to local outside production", async () => {
+    resetRelevantEnv();
+    process.env.NODE_ENV = "development";
+
+    const config = await importConfig();
+
+    expect(config.events).toEqual({ provider: "local", valkeyUrl: null });
   });
 
   it("does not enable Google Cloud trace propagation when B3 is configured", async () => {

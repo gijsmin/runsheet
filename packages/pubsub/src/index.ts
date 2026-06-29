@@ -42,6 +42,7 @@ export {
   findTopicDefinitionByKey,
   getTopicDefinitionByKey,
   getTopicEntryByName,
+  handledChannels,
   type PubSubTopicKey,
   type PubSubTopicName,
   pubsubTopics,

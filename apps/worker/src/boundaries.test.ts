@@ -126,6 +126,16 @@ describe("runtime package boundaries", () => {
 
     expect(missing).toEqual([]);
   });
+
+  it("consumes Valkey streams (not the removed GCP push server) in the worker runtime", () => {
+    const serverSource = readFileSync(
+      resolve(repoRoot, "apps/worker/src/server.ts"),
+      "utf8",
+    );
+    // The primary trigger is now Valkey Streams; the GCP push server is gone.
+    expect(serverSource).toContain("startStreamConsumers");
+    expect(serverSource).not.toContain("startPubSubPushServer");
+  });
 });
 
 const toRelative = (files: string[]): string[] =>

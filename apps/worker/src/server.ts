@@ -15,7 +15,10 @@ import {
 } from "./email/start";
 import { createPubSubHandlers } from "./handlers";
 import { type HealthServer, startHealthServer } from "./health";
-import { type PubSubPushServer, startPubSubPushServer } from "./pubsub/server";
+import {
+  type StreamConsumers,
+  startStreamConsumers,
+} from "./pubsub/stream-consumers";
 import { installSignalHandlers } from "./shutdown";
 
 export type WorkerServerOptions = {
@@ -25,7 +28,7 @@ export type WorkerServerOptions = {
 // Window for the "recently failed" outbox health counts surfaced at /outbox.
 const OUTBOX_HEALTH_FAILED_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** Starts the worker's health, Pub/Sub push, backstop, and over-limit runtimes. */
+/** Starts the worker's health, Valkey stream consumer, backstop, and over-limit runtimes. */
 export const start = async (
   options: WorkerServerOptions = {},
 ): Promise<void> => {
@@ -36,19 +39,15 @@ export const start = async (
     process.exit(1);
   }
 
-  // Pub/Sub push is the primary trigger for email/billing outbox rows
+  // Valkey Streams are the primary trigger for email/billing outbox rows
   // (sub-second delivery). The low-frequency durability backstops below recover
-  // any committed row a swallowed publish or a crash stranded; if push is
-  // disabled they still drain rows, just at the coarser backstop cadence.
-  if (env.isProduction && !env.pubsubPush.enabled) {
-    logger.warn({
-      msg: "Pub/Sub push consumer is disabled in production; email/billing outbox rows will be processed only by the low-frequency durability backstop",
-    });
-  }
+  // any committed row a swallowed publish or a crash stranded, so the worker
+  // stays correct even when the stream consumer is briefly unavailable. In
+  // local/test (provider=local) no consumer runs; the backstops drain instead.
 
   const db = createDbProvider(databaseUrl, env.databasePool);
   const repos = db.getRepos();
-  // Built once and shared by the push handlers and the backstop pollers. Both
+  // Built once and shared by the stream handlers and the backstop pollers. Both
   // are cheap to construct (the Stripe SDK is created lazily on first call).
   const emailProvider = createWorkerMailProvider(env.email);
   const billingStripe = createBillingStripeClient(env.stripe);
@@ -58,12 +57,12 @@ export const start = async (
   let emailOutboxBackstopWorker: EmailWorker | null = null;
   let billingOutboxBackstopWorker: BillingActionOutboxWorker | null = null;
   let healthServer: HealthServer | null = null;
-  let pubsubPushServer: PubSubPushServer | null = null;
+  let streamConsumers: StreamConsumers | null = null;
 
   // Install handlers before starting anything so a SIGTERM mid-startup tears
   // down whatever is already running. Hooks read the mutable refs lazily.
   const controller = installSignalHandlers(() => ({
-    stopPubSubPushServer: () => pubsubPushServer?.stop(),
+    stopStreamConsumers: () => streamConsumers?.stop(),
     stopEmailOutboxBackstopWorker: () => emailOutboxBackstopWorker?.stop(),
     stopBillingOutboxBackstopWorker: () => billingOutboxBackstopWorker?.stop(),
     stopOverLimitReconciliationWorker: () =>
@@ -84,7 +83,7 @@ export const start = async (
         isDraining: () => controller.isShuttingDown,
         getStatus: () => ({
           overLimitReconciliationWorker: overLimitReconciliationWorker !== null,
-          pubsubPushServer: pubsubPushServer !== null,
+          valkeyStreamConsumer: streamConsumers !== null,
           emailOutboxBackstopWorker: emailOutboxBackstopWorker !== null,
           billingOutboxBackstopWorker: billingOutboxBackstopWorker !== null,
         }),
@@ -136,11 +135,16 @@ export const start = async (
       });
     }
 
-    if (env.pubsubPush.enabled && !controller.isShuttingDown) {
+    if (
+      env.events.provider === "valkey" &&
+      env.events.valkeyUrl &&
+      !controller.isShuttingDown
+    ) {
       // The primary runtime trigger. Stateful handlers (email/billing outbox)
       // get their DB + providers here; each loads and processes a single row by
-      // id when its trigger arrives.
-      pubsubPushServer = await startPubSubPushServer({
+      // id when its trigger arrives over a Valkey Stream.
+      streamConsumers = startStreamConsumers({
+        valkeyUrl: env.events.valkeyUrl,
         handlers: createPubSubHandlers({
           db,
           repos,
@@ -156,7 +160,7 @@ export const start = async (
     if (controller.isShuttingDown) return;
 
     logger.info({
-      msg: "Worker started (Pub/Sub push primary; outbox durability backstop)",
+      msg: "Worker started (Valkey streams primary; outbox durability backstop)",
       health: healthServer ? env.health.port : "disabled",
       overLimitReconciliationWorker: overLimitReconciliationWorker
         ? "configured"
@@ -167,12 +171,12 @@ export const start = async (
       billingOutboxBackstop: billingOutboxBackstopWorker
         ? "configured"
         : "disabled",
-      pubsubPush: pubsubPushServer ? "configured" : "disabled",
+      valkeyStreamConsumer: streamConsumers ? "configured" : "disabled",
     });
   } catch (err) {
     logger.error({ err, msg: "Worker failed to start" });
     try {
-      if (pubsubPushServer) await pubsubPushServer.stop();
+      if (streamConsumers) await streamConsumers.stop();
       if (emailOutboxBackstopWorker) await emailOutboxBackstopWorker.stop();
       if (billingOutboxBackstopWorker) await billingOutboxBackstopWorker.stop();
       if (overLimitReconciliationWorker)

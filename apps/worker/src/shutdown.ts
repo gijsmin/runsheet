@@ -1,7 +1,7 @@
 import { logger } from "@runsheet/observability";
 
 export type ShutdownHooks = {
-  stopPubSubPushServer?: () => Promise<void> | void;
+  stopStreamConsumers?: () => Promise<void> | void;
   stopEmailOutboxBackstopWorker?: () => Promise<void> | void;
   stopBillingOutboxBackstopWorker?: () => Promise<void> | void;
   stopOverLimitReconciliationWorker?: () => Promise<void> | void;
@@ -27,7 +27,7 @@ export const installSignalHandlers = (
     logger.info({ reason, msg: "Worker shutdown initiated" });
     let code = exitCode;
     try {
-      await hooks.stopPubSubPushServer?.();
+      await hooks.stopStreamConsumers?.();
       await hooks.stopEmailOutboxBackstopWorker?.();
       await hooks.stopBillingOutboxBackstopWorker?.();
       await hooks.stopOverLimitReconciliationWorker?.();
