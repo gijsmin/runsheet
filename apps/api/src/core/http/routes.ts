@@ -9,6 +9,7 @@ import { STATUS_BY_CODE } from "../errors/http-status";
 import { healthRoutes } from "./health.routes";
 import { readinessRoutes } from "./readiness.routes";
 import { realtimeRoutes } from "./realtime.routes";
+import { rootRoutes } from "./root.routes";
 
 export type RegisterHttpRoutesOptions = {
   appContext: AppContext;
@@ -47,6 +48,7 @@ export const registerHttpRoutes: FastifyPluginAsync<
     });
   });
 
+  await app.register(rootRoutes);
   await app.register(healthRoutes);
   await app.register(readinessRoutes, { appContext });
   await app.register(realtimeRoutes, { appContext });

@@ -54,6 +54,11 @@ ENV NODE_ENV=production
 # at build time so uploaded source maps resolve. Falls back to K_REVISION when unset.
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
+# Build version (CalVer injected by CI). Consumed here so the shared api/worker
+# build passes APP_VERSION cleanly; baked in for parity even though the worker
+# exposes no public endpoint.
+ARG APP_VERSION
+ENV APP_VERSION=${APP_VERSION}
 
 COPY --from=builder /repo/apps/worker/package.json ./package.json
 COPY --from=builder /prod/worker/node_modules ./node_modules

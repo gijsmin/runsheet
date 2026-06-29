@@ -21,6 +21,10 @@ export const coreFields = {
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
+  // Public, human-readable build version (CalVer, e.g. "2026.06.28") injected at
+  // image build time by CI. Unset in local/dev builds, so it falls through to
+  // `undefined` and callers omit it from public responses.
+  APP_VERSION: optionalNonEmptyString,
   // Pino levels (mirror LogLevel in @runsheet/observability), kept inline so
   // this widely-imported surface stays decoupled from the observability package.
   LOG_LEVEL: z

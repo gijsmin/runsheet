@@ -23,6 +23,19 @@ describe("HTTP routes", () => {
     await closeDb();
   });
 
+  it("GET / returns 200 with public API info", async () => {
+    const res = await app.inject({ method: "GET", url: "/" });
+    expect(res.statusCode).toBe(200);
+    // `environment` is the parsed config's NODE_ENV (the test setup sets "test").
+    // APP_VERSION is unset in tests, so `version` is omitted from the response.
+    expect(res.json()).toEqual({
+      name: "Runsheet API",
+      status: "ok",
+      environment: "test",
+      health: "/health",
+    });
+  });
+
   it("GET /health returns 200", async () => {
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);

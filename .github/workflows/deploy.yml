@@ -299,6 +299,13 @@ jobs:
       - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
         if: env.MODE == 'new'
 
+      # Public build version baked into the image (surfaced by the API's `GET /`).
+      # CalVer build date in UTC, e.g. 2026.06.28.
+      - name: Compute build version (CalVer)
+        id: appversion
+        if: env.MODE == 'new'
+        run: echo "value=$(date -u +'%Y.%m.%d')" >> "$GITHUB_OUTPUT"
+
       - name: Build & push
         id: build
         if: env.MODE == 'new'
@@ -313,6 +320,7 @@ jobs:
             SENTRY_ORG=${{ vars.SENTRY_ORG }}
             SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+            APP_VERSION=${{ steps.appversion.outputs.value }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 

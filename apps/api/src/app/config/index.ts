@@ -51,6 +51,9 @@ const dashboard = buildDashboard(parsed, ctx);
 
 const config = {
   NODE_ENV: parsed.NODE_ENV,
+  // Public build version surfaced by `GET /`; `undefined` (omitted) unless CI
+  // injected APP_VERSION at image build time.
+  appVersion: parsed.APP_VERSION,
   logLevel: parsed.LOG_LEVEL,
   isProduction: ctx.isProduction,
   isDevelopment: ctx.isDevelopment,

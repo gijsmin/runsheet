@@ -58,6 +58,10 @@ ENV NODE_ENV=production
 # at build time so uploaded source maps resolve. Falls back to K_REVISION when unset.
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
+# Public build version surfaced by `GET /` (CalVer injected by CI). Unset for
+# local builds, so the endpoint omits `version`.
+ARG APP_VERSION
+ENV APP_VERSION=${APP_VERSION}
 
 # package.json supplies "type":"module" so Node loads the ESM bundle correctly.
 COPY --from=builder /repo/apps/api/package.json ./package.json
