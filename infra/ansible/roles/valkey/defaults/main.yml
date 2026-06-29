@@ -2,7 +2,7 @@
 # valkey role defaults (Option B: pinned container managed by systemd, not Kamal).
 
 # Pinned image tag — NEVER `latest`. Bump deliberately.
-valkey_image: valkey/valkey:8-alpine
+valkey_image: valkey/valkey:9-alpine
 
 # Bind ONLY to loopback + the Docker bridge gateway, so bridged Kamal containers
 # reach Valkey via host.docker.internal. NEVER bind to a public address.
