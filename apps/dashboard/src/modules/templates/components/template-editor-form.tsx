@@ -388,7 +388,7 @@ export const TemplateEditorForm = ({
                   className="size-4"
                   data-icon="inline-start"
                 />
-                {t("templates.actions.properties")}
+                {t("templates.properties.title")}
               </Button>
               {template && canManage ? (
                 <DropdownMenu>

@@ -254,7 +254,12 @@ export const BlockEditor = (props: BlockEditorProps) => {
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
               {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
               <div
-                className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
+                className="min-h-0 flex-1 overflow-y-auto bg-canvas"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(var(--border) 1px, transparent 1px)",
+                  backgroundSize: "16px 16px",
+                }}
                 onClick={() => doc.select(null)}
               >
                 <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
