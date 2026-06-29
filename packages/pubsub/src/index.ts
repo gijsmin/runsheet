@@ -49,6 +49,11 @@ export {
   type TopicPayload,
   type TopicRegistry,
 } from "./registry";
+export { WORKER_CONSUMER_GROUP } from "./streams/consumer-groups";
+export {
+  RUNSHEET_STREAM_PREFIX,
+  streamNameForChannel,
+} from "./streams/stream-names";
 export type {
   Envelope,
   MessageHandler,

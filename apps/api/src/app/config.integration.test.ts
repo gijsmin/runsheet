@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { authFields } from "./config/auth";
 import { dashboardFields } from "./config/dashboard";
 import { databaseFields } from "./config/database";
+import { eventsFields } from "./config/events";
 import { googleOAuthFields } from "./config/google-oauth";
-import { pubsubFields } from "./config/pubsub";
 import { serverFields } from "./config/server";
 import { storageFields } from "./config/storage";
 import { stripeFields } from "./config/stripe";
@@ -18,7 +18,7 @@ const APP_CONFIG_FIELD_KEYS = Object.keys({
   ...googleOAuthFields,
   ...storageFields,
   ...stripeFields,
-  ...pubsubFields,
+  ...eventsFields,
   ...observabilityFields,
 });
 
@@ -309,17 +309,17 @@ describe("transport hardening (production config)", () => {
     }
   });
 
-  it("maps Pub/Sub publisher config and project fallback", async () => {
+  it("maps events publisher config and gcp project fallback", async () => {
     const previous = snapshotEnv();
     process.env.NODE_ENV = "development";
-    process.env.PUBSUB_PROVIDER = "gcp";
+    process.env.RUNSHEET_EVENTS_PROVIDER = "gcp";
     process.env.GOOGLE_CLOUD_PROJECT = "runsheet-prod";
 
     vi.resetModules();
     try {
       const { env } = await import("@/app/config");
 
-      expect(env.pubsub).toEqual({
+      expect(env.events).toEqual({
         provider: "gcp",
         gcp: { projectId: "runsheet-prod" },
       });
@@ -348,6 +348,8 @@ const setCompleteProductionEnv = (): void => {
   process.env.DASHBOARD_ORIGIN = "https://app.example.invalid";
   process.env.EXTERNAL_ORIGIN = "https://briefing.example.invalid";
   process.env.DATABASE_URL = "postgres://example.invalid/runsheet";
+  process.env.RUNSHEET_EVENTS_PROVIDER = "valkey";
+  process.env.RUNSHEET_VALKEY_URL = "redis://:prod-test@127.0.0.1:6379";
   process.env.S3_BUCKET = "prod-test-bucket";
   process.env.S3_ACCESS_KEY_ID = "prod-test-access-key";
   process.env.S3_SECRET_ACCESS_KEY = "prod-test-secret-key";

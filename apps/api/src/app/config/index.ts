@@ -14,10 +14,10 @@ import {
 } from "./dashboard";
 import { buildDatabase, databaseFields } from "./database";
 import { buildEmail } from "./email";
+import { buildEvents, eventsFields } from "./events";
 import { buildExternal, externalFields } from "./external";
 import { buildGoogleOAuth, googleOAuthFields } from "./google-oauth";
 import { buildObservability } from "./observability";
-import { buildPubsub, pubsubFields } from "./pubsub";
 import { buildServer, serverFields } from "./server";
 import { buildStorage, storageFields } from "./storage";
 import { buildStripe, stripeFields } from "./stripe";
@@ -36,7 +36,7 @@ const parsed = parseEnv(
     ...googleOAuthFields,
     ...storageFields,
     ...stripeFields,
-    ...pubsubFields,
+    ...eventsFields,
     ...observabilityFields,
   },
   process.env,
@@ -63,7 +63,7 @@ const config = {
   ...buildStorage(parsed, ctx),
   ...buildStripe(parsed, ctx),
   ...buildGoogleOAuth(parsed, ctx, { tokenSecret: auth.TOKEN_SECRET }),
-  ...buildPubsub(parsed, ctx, {
+  ...buildEvents(parsed, ctx, {
     googleCloudProject: parsed.GOOGLE_CLOUD_PROJECT,
   }),
   observability: buildObservability(parsed),

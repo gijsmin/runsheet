@@ -4,6 +4,7 @@ import {
   createPublisher,
 } from "./create-publisher";
 import { UnsupportedPubSubProviderError } from "./errors";
+import { ValkeyEventsClient } from "./providers/valkey/valkey-events-client";
 import { InMemoryPubSubPublisher } from "./testing/in-memory-publisher";
 
 const VALID_PAYLOAD = {
@@ -25,6 +26,16 @@ describe("createPublisher", () => {
     const inMemory = publisher as InMemoryPubSubPublisher;
     expect(inMemory.messages).toHaveLength(1);
     expect(inMemory.messages[0]?.topicKey).toBe("workspaceMemberInvited");
+  });
+
+  it("returns a Valkey publisher without opening a connection", () => {
+    // lazyConnect means construction never dials Valkey, so this needs no server.
+    const publisher = createPublisher({
+      provider: "valkey",
+      valkey: { url: "redis://127.0.0.1:6379" },
+    });
+
+    expect(publisher).toBeInstanceOf(ValkeyEventsClient);
   });
 
   it("throws UnsupportedPubSubProviderError for an unknown provider", () => {
