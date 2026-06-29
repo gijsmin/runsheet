@@ -74,16 +74,17 @@ jobs:
           # Kamal connects to the host in deploy.<env>.yml; accept-new avoids a prompt.
           printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
 
-      - name: Decrypt secrets into .kamal/secrets
+      - name: Decrypt secrets into .kamal/secrets.<env>
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         run: |
           dir="infra/kamal/${{ inputs.app }}/.kamal"
           mkdir -p "$dir"
           umask 077
+          # Kamal reads the destination-specific file when deploying with `-d <env>`.
           sops --decrypt --input-type dotenv --output-type dotenv \
-            "infra/secrets/${{ inputs.environment }}/${{ inputs.app }}.env.enc" > "$dir/secrets"
-          echo "KAMAL_REGISTRY_PASSWORD=${{ secrets.GITHUB_TOKEN }}" >> "$dir/secrets"
+            "infra/secrets/${{ inputs.environment }}/${{ inputs.app }}.env.enc" > "$dir/secrets.${{ inputs.environment }}"
+          echo "KAMAL_REGISTRY_PASSWORD=${{ secrets.GITHUB_TOKEN }}" >> "$dir/secrets.${{ inputs.environment }}"
 
       - name: Deploy (Kamal, pre-built image)
         run: |
@@ -94,7 +95,7 @@ jobs:
 
       - name: Clean up decrypted secrets
         if: always()
-        run: rm -f "infra/kamal/${{ inputs.app }}/.kamal/secrets"
+        run: rm -f "infra/kamal/${{ inputs.app }}/.kamal/secrets.${{ inputs.environment }}"
 
       - name: Verify API health
         if: ${{ inputs.app == 'api' }}
