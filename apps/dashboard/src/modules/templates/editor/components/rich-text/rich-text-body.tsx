@@ -45,9 +45,9 @@ const ActiveBody = ({
     return (
       <div className="space-y-2">
         <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
+          initial={reduceMotion ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
           className="dark sticky top-2 z-10 mb-1 max-w-full"
         >
           {toolbar}
@@ -64,9 +64,9 @@ const ActiveBody = ({
   return (
     <>
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.15, ease: "easeOut" }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
         className="dark absolute bottom-full left-3 z-20 mb-1.5 w-max max-w-[calc(100%-1.5rem)] rounded-md shadow-lg"
       >
         {toolbar}

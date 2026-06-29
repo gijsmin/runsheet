@@ -183,7 +183,7 @@ export const InlineRichTextToolbar = ({
       <Select value={blockType} onValueChange={onBlockTypeChange}>
         <SelectTrigger
           size="sm"
-          className="h-7 w-28"
+          className="h-7 w-28 text-foreground"
           aria-label={t("templates.editor.toolbar.paragraph")}
         >
           <SelectValue>

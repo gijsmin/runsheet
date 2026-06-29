@@ -172,9 +172,9 @@ const RightPanel = ({
   return (
     <motion.div
       key={key}
-      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.13, ease: "easeOut" }}
+      initial={reduceMotion ? false : { opacity: 0, x: 10 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
       className="h-full w-full"
     >
       {content}
