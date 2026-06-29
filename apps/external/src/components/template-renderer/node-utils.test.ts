@@ -1,12 +1,30 @@
 import { describe, expect, it } from "vitest";
-import type { ResolvedBlockNode, ResolvedFileDownload } from "./model";
+import type {
+  ResolvedBlockNode,
+  ResolvedButton,
+  ResolvedFileDownload,
+} from "./model";
 import {
+  attendeeDetailsRowPadding,
+  buttonPresentation,
   calloutPalette,
   fileDownloadHref,
   isAccentedInlineName,
   isSupportedNode,
   SUPPORTED_NODE_TYPES,
 } from "./node-utils";
+
+const button = (overrides: Partial<ResolvedButton> = {}): ResolvedButton => ({
+  type: "email_button",
+  label: "Confirm",
+  style: "primary",
+  href: "https://example.test/b/abc",
+  variant: null,
+  alignment: null,
+  widthMode: null,
+  accentColor: null,
+  ...overrides,
+});
 
 describe("isSupportedNode", () => {
   it("recognizes every renderable block kind", () => {
@@ -80,6 +98,65 @@ describe("isAccentedInlineName", () => {
       isAccentedInlineName({ type: "text", text: "x", variable: true }, false),
     ).toBe(false);
     expect(isAccentedInlineName({ type: "text", text: "x" }, true)).toBe(false);
+  });
+});
+
+describe("buttonPresentation", () => {
+  it("defaults to a solid fill in the template accent, left, auto width", () => {
+    const p = buttonPresentation(button());
+    expect(p.fill).toEqual({
+      backgroundColor: "var(--tpl-accent)",
+      color: "#FFFFFF",
+    });
+    expect(p.fillClassName).toBe("");
+    expect(p.alignment).toBe("left");
+    expect(p.full).toBe(false);
+  });
+
+  it("renders the outline variant with an accent border and no fill", () => {
+    const p = buttonPresentation(
+      button({ variant: "outline", accentColor: "#16A34A" }),
+    );
+    expect(p.fill).toEqual({ borderColor: "#16A34A", color: "#16A34A" });
+    expect(p.fillClassName).toBe("border bg-transparent");
+  });
+
+  it("renders the soft variant with a soft background and accent text", () => {
+    const p = buttonPresentation(button({ variant: "soft" }));
+    expect(p.fill).toEqual({
+      backgroundColor: "#eff1f6",
+      color: "var(--tpl-accent)",
+    });
+  });
+
+  it("uses the per-button accentColor over the template accent", () => {
+    const p = buttonPresentation(
+      button({ variant: "solid", accentColor: "#7C3AED" }),
+    );
+    expect(p.fill).toEqual({ backgroundColor: "#7C3AED", color: "#FFFFFF" });
+  });
+
+  it("carries the configured alignment (default left)", () => {
+    expect(buttonPresentation(button({ alignment: "center" })).alignment).toBe(
+      "center",
+    );
+    expect(buttonPresentation(button({ alignment: "right" })).alignment).toBe(
+      "right",
+    );
+    expect(buttonPresentation(button()).alignment).toBe("left");
+  });
+
+  it("spans the row only for widthMode 'full'", () => {
+    expect(buttonPresentation(button({ widthMode: "full" })).full).toBe(true);
+    expect(buttonPresentation(button({ widthMode: "auto" })).full).toBe(false);
+    expect(buttonPresentation(button()).full).toBe(false);
+  });
+});
+
+describe("attendeeDetailsRowPadding", () => {
+  it("tightens rows for compact and relaxes them for comfortable", () => {
+    expect(attendeeDetailsRowPadding("compact")).toBe("py-1");
+    expect(attendeeDetailsRowPadding("comfortable")).toBe("py-2");
   });
 });
 

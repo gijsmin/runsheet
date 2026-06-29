@@ -22,6 +22,7 @@ import type {
 } from "./model";
 import {
   borderStyle,
+  buttonPresentation,
   calloutPalette,
   fileDownloadHref,
   isSupportedNode,
@@ -116,8 +117,8 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
 };
 
 const Button = ({ node }: { node: ResolvedButton }) => {
-  const base =
-    "inline-flex h-11 w-full items-center justify-center gap-2 rounded-[9px] px-[18px] text-sm font-medium transition-colors sm:w-fit";
+  // The `link` style stays a text link — an external-only affordance the email and
+  // preview renderers lack; keep it as-is.
   if (node.style === "link") {
     const linkClass = "underline underline-offset-2";
     return node.href ? (
@@ -136,18 +137,22 @@ const Button = ({ node }: { node: ResolvedButton }) => {
       </span>
     );
   }
-  const isPrimary = node.style === "primary";
-  const visual = isPrimary
-    ? { backgroundColor: "var(--tpl-accent)", color: "#FFFFFF" }
-    : { borderColor: "var(--tpl-border)", color: "var(--tpl-text)" };
-  const className = cn(base, isPrimary ? "" : "border bg-transparent");
+  // Otherwise a real action button: variant (fill), accentColor, alignment, and
+  // width come from the resolved presentation — matching the email + dashboard
+  // preview renderers so the public page no longer drops the author's styling.
+  const { alignment, full, fill, fillClassName } = buttonPresentation(node);
+  const className = cn(
+    "inline-flex h-11 items-center justify-center gap-2 rounded-[9px] px-[18px] text-sm font-medium transition-colors",
+    full ? "w-full" : "w-full sm:w-fit",
+    fillClassName,
+  );
   return (
-    <div>
+    <div style={{ textAlign: alignment }}>
       {node.href ? (
         <a
           href={node.href}
           className={className}
-          style={visual}
+          style={fill}
           target="_blank"
           rel="noreferrer noopener"
         >
@@ -158,7 +163,7 @@ const Button = ({ node }: { node: ResolvedButton }) => {
           type="button"
           disabled
           className={cn(className, "cursor-not-allowed opacity-60")}
-          style={visual}
+          style={fill}
         >
           {node.label}
         </button>
