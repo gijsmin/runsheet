@@ -21,6 +21,7 @@ import { getGuestlistOptions } from "../lib/section-visibility";
 import {
   blockCardGroup,
   blockLabelKey,
+  blockTitleOverride,
 } from "../registries/block-card-registry";
 import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
 import type { EditorBlock } from "../state/editor-block";
@@ -82,6 +83,8 @@ const RightPanel = ({
         readOnly={props.readOnly}
         onChange={(next: SectionNode) => doc.replace(selected.id, next)}
         onMove={(direction) => doc.move(selected.id, direction)}
+        onDuplicate={() => doc.duplicate(selected.id)}
+        onRemove={() => doc.remove(selected.id)}
         onEditCustom={onEditCustom}
       />
     );
@@ -92,8 +95,10 @@ const RightPanel = ({
     return (
       <ManagedBlockPanel
         node={node}
-        label={t(blockLabelKey(node.type))}
+        label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
         removable={capabilities.removable}
+        readOnly={props.readOnly}
+        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
       />
     );
   }

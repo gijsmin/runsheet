@@ -22,7 +22,10 @@ import {
 } from "@runsheet/validation";
 import { EyeIcon, GripVerticalIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { blockLabelKey } from "../registries/block-card-registry";
+import {
+  blockLabelKey,
+  blockTitleOverride,
+} from "../registries/block-card-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
@@ -44,10 +47,13 @@ type CardHandlers = {
 
 const useBlockLabel = () => {
   const t = useTranslation();
-  return (node: BlockNode): string =>
-    node.type === "section"
-      ? node.attrs.title?.trim() || t("templates.editor.untitledSection")
+  return (node: BlockNode): string => {
+    const override = blockTitleOverride(node);
+    if (override) return override;
+    return node.type === "section"
+      ? t("templates.editor.untitledSection")
       : t(blockLabelKey(node.type));
+  };
 };
 
 const ManagedBadge = () => {

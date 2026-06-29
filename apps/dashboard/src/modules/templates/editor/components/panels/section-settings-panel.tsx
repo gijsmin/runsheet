@@ -1,5 +1,11 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Label } from "@runsheet/ui/components/ui/label";
 import { Switch } from "@runsheet/ui/components/ui/switch";
@@ -8,7 +14,13 @@ import type {
   ConditionalAttrs,
   SectionNode,
 } from "@runsheet/validation";
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CopyIcon,
+  MoreHorizontalIcon,
+  Trash2Icon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import {
   audienceNames,
@@ -40,6 +52,8 @@ export const SectionSettingsPanel = ({
   readOnly,
   onChange,
   onMove,
+  onDuplicate,
+  onRemove,
   onEditCustom,
 }: {
   node: SectionNode;
@@ -49,6 +63,8 @@ export const SectionSettingsPanel = ({
   readOnly: boolean;
   onChange: (node: SectionNode) => void;
   onMove: (direction: "up" | "down") => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
   onEditCustom: () => void;
 }) => {
   const t = useTranslation();
@@ -69,10 +85,45 @@ export const SectionSettingsPanel = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-border-1 border-b px-4 py-3">
-        <span className="font-semibold text-sm text-text-1">
-          {t("templates.editor.section.title")}
-        </span>
+      <div className="flex shrink-0 items-start justify-between gap-2 border-border-1 border-b px-4 py-3">
+        <div className="min-w-0">
+          <span className="font-semibold text-sm text-text-1">
+            {t("templates.editor.section.title")}
+          </span>
+          <p className="text-text-3 text-xs">
+            {t("templates.editor.section.ownedBy")}
+          </p>
+        </div>
+        {!readOnly && (capabilities.duplicateable || capabilities.removable) ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t("templates.editor.block.moreActions")}
+                />
+              }
+            >
+              <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {capabilities.duplicateable ? (
+                <DropdownMenuItem onClick={onDuplicate}>
+                  <CopyIcon aria-hidden="true" />
+                  {t("templates.editor.section.duplicate")}
+                </DropdownMenuItem>
+              ) : null}
+              {capabilities.removable ? (
+                <DropdownMenuItem variant="destructive" onClick={onRemove}>
+                  <Trash2Icon aria-hidden="true" />
+                  {t("templates.editor.section.delete")}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
       </div>
       <div className="min-h-0 flex-1 divide-y divide-border-1 overflow-y-auto">
         <Group label={t("templates.editor.section.title")}>

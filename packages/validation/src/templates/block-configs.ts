@@ -78,8 +78,9 @@ export const deadlineNoticeConfigSchema = z
   })
   .strict();
 
-// Row spacing of the rendered attendee-details description list.
-export const attendeeDetailsDensityValues = ["comfortable", "compact"] as const;
+// Row spacing of the rendered attendee-details description list (ordered
+// least→most spacing, which is also the editor's segmented-control order).
+export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
 export type AttendeeDetailsDensity =
   (typeof attendeeDetailsDensityValues)[number];
 

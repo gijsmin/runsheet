@@ -240,10 +240,13 @@ export const templates = {
     blockSettings: "Block settings",
     section: {
       title: "Section",
+      ownedBy: "Editable section — owned by your team",
       sectionTitle: "Section title",
       titlePlaceholder: "Untitled section",
       showTitle: "Show section title on page",
       arrange: "Arrange",
+      duplicate: "Duplicate section",
+      delete: "Delete section",
     },
     visibility: {
       heading: "Visibility",
@@ -281,6 +284,11 @@ export const templates = {
       confirmation_details: "Event, date and guest-list confirmation details.",
       requiredNote: "This block is required and can't be removed.",
       youCanChange: "You can change",
+      heading: "Heading",
+      headingHelp: "The details below are filled in for you.",
+      density: "Density",
+      densityComfortable: "Comfortable",
+      densityCompact: "Compact",
       placeholderNote: "Filled in automatically when the page is rendered.",
     },
     devicePreview: {

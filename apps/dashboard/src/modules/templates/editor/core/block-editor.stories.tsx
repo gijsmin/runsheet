@@ -108,7 +108,10 @@ const BRIEFING_WITH_SECTION: TemplateDocument = {
   version: 1,
   content: [
     { type: "event_header", attrs: { showVenue: true } },
-    { type: "attendee_details", attrs: { showCustomFields: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
     {
       type: "section",
       attrs: { showTitle: true, title: "Travel & access" },
@@ -127,10 +130,29 @@ export const SectionSelected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText("Travel & access"));
     await expect(
-      await canvas.findByText("Show section title on page"),
+      await canvas.findByText("Editable section — owned by your team"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Show section title on page"),
     ).toBeInTheDocument();
     await expect(
       canvas.getByText("Who should see this section?"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const GeneralInformationSelected: Story = {
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
+  play: async ({ canvas }) => {
+    // The general-information card carries its author heading; selecting it
+    // opens the managed panel with the editable heading + density controls.
+    await userEvent.click(canvas.getByText("General information"));
+    await expect(await canvas.findByText("You can change")).toBeInTheDocument();
+    await expect(canvas.getByText("Heading")).toBeInTheDocument();
+    await expect(canvas.getByText("Density")).toBeInTheDocument();
+    await expect(canvas.getByText("Comfortable")).toBeInTheDocument();
+    await expect(
+      canvas.getByDisplayValue("General information"),
     ).toBeInTheDocument();
   },
 };
