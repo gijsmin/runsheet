@@ -56,9 +56,9 @@
     "clean:all": "pnpm run clean:dist && pnpm run clean:cache && rm -rf node_modules"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.0",
+    "@biomejs/biome": "^2.5.1",
     "@changesets/cli": "^2.31.0",
-    "knip": "^6.17.1",
-    "turbo": "^2.9.18"
+    "knip": "^6.23.0",
+    "turbo": "^2.10.0"
   }
 }
