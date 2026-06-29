@@ -68,7 +68,9 @@ COPY --from=builder /repo/apps/worker/dist ./dist
 # Cloud Run port wiring is handled in the Cloud Run phase. No secrets baked in.
 EXPOSE 3001
 
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=30s \
+# Short start-period/interval so the container reports healthy well within Kamal's
+# 30s deploy timeout (the worker's health server is up in ~1s).
+HEALTHCHECK --interval=5s --timeout=5s --retries=3 --start-period=5s \
     CMD ["/nodejs/bin/node", "dist/healthcheck.js"]
 
 # Distroless nodejs ENTRYPOINT is `node`; equivalent to `node --enable-source-maps dist/run.js`.
