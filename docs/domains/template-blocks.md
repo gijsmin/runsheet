@@ -10,12 +10,48 @@ A template's content is a strict, versioned `TemplateDocument` — a typed tree 
 
 - `{ type: "doc", version: <n>, content: BlockNode[] }`.
 - `BlockNode` is a discriminated union by `kind`. Current kinds:
+  - **Section (editable unit):** `section` — a titled, individually-visible container that holds a run of editable content blocks (the unit the block-card editor shows as a card). See "Section blocks" below.
   - **Text/structure:** `paragraph`, `heading`, `bulletList`, `orderedList`, `listItem`, `callout`.
   - **Media/links:** `image`, `file_download`, `map_link`, `link_block`, `divider`.
   - **Action:** `button` (variants `button` / `email_button` / `order_button`).
-  - **Data-driven (dynamic):** `attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`, `confirmation_details`, `order_summary`, `order_items_table`, `order_deadline`, `partner_instructions`, `deadline_notice`.
-  - **Container:** `conditional_content` (a visibility-rule wrapper around child blocks).
+  - **Data-driven (dynamic / system):** `event_header`, `attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`, `confirmation_details`, `order_summary`, `order_items_table`, `order_deadline`, `partner_instructions`, `deadline_notice`.
+  - **Container (legacy):** `conditional_content` (a visibility-rule wrapper around child blocks). Retained for compatibility; **no longer inserted by the editor** — visibility is now a property of the `section`. The normalizer folds a top-level `conditional_content` into a `section`'s visibility.
 - Inline nodes: `text` (marks: bold, italic, underline, link) and `variable` (`{scope,key}` reference).
+
+## Section blocks (the editable unit)
+
+The block-card editor presents each top-level editable card as a `section`. A `section` is a first-class container block — the persisted home for a card's title, its on-page title visibility, its body, and its audience visibility.
+
+- `{ type: "section", attrs: { title?: string, showTitle: boolean, visibility?: SectionVisibility }, content: BlockNode[] }`.
+- **`title`** — the section's title; **retained even when not shown on the page** (so the editor always has a card label).
+- **`showTitle`** — whether the title renders on the output page ("Show section title on page").
+- **`visibility`** — optional audience rule (omitted ⇒ "Everyone"). See "Section visibility" below.
+- **`content`** — the section body: editable content blocks only. A section's content **excludes** `section` (no nesting), system blocks, hybrid action blocks, and future/disabled kinds.
+- **Placement** — `section` is **top-level only** and allowed in `briefing_page` and `attendee_email`. System/hybrid/standalone-editable blocks (e.g. `event_header`, `attendee_details`, `email_button`, `divider`, `image`) sit at top level **alongside** sections, not inside them.
+- **Category/capabilities** — `section` is `editable`: removable, movable, duplicateable, contentEditable, titleEditable, visibilityEditable (page surfaces); `actionEditable: false`.
+
+### Section visibility
+
+A section carries its audience rule directly (replacing the standalone `conditional_content` wrapper in the UI):
+
+- `{ version: 1, mode: "show" | "hide", logic: "all" | "any", conditions: Condition[] }`.
+- **`mode`** — `"show"` (default) shows the section to attendees the rule matches; **`"hide"`** ("Hide if these match") inverts the result — the section is hidden from attendees the rule matches and shown to everyone else.
+- `logic` + `conditions` reuse the existing condition grammar (sources/fields/operators/values), validated against the type's allowed visibility rules.
+- An omitted `visibility` (or empty `conditions`) ⇒ shown to everyone.
+- `conditional_content` gains the same optional `mode` (default `"show"`) so retained documents stay valid.
+
+### `event_header` (briefing system block)
+
+`event_header` is a first-class **system** block (briefing_page only): event identity shown at the top of every briefing (the "Managed by Runsheet" event-header card). It is a render-time/dynamic block (the editor shows a placeholder; the renderer resolves event identity) and is an **enforced required block** for `briefing_page`.
+
+### Normalizer
+
+`normalizeTemplateDocument(doc, type)` is a pure, idempotent function in `@runsheet/validation` that maps older flat documents to the section-shaped model so the new editor (and the renderer) accept both:
+
+- wrap runs of loose top-level editable blocks into `section`s (splitting on top-level headings ⇒ the heading text seeds `title`, `showTitle: true`);
+- map a top-level `conditional_content` into a `section` with the matching `visibility`;
+- ensure a `briefing_page` document includes `event_header`;
+- never persist editor-local ids; return a strict `TemplateDocument`.
 
 Blocks are validated per template type on every save (allowed-kind, allowed-variable, allowed-condition, safe-href, size/depth caps, and required-block presence). Persisted blocks store **structure and references only** — never resolved values, URLs, or rendered HTML.
 
@@ -88,12 +124,12 @@ These are the category defaults; the **template definition may tighten them per 
 
 ### `briefing_page` (page / attendee)
 
-Required system blocks:
+Required system blocks (both enforced):
 
-- **Event header** — event identity/branding.
-- **General information** — live attendee/event data: attendee name, partner name, assigned items/accreditation, date. (Composed from the data-driven kinds `attendee_details`, `assigned_items`, `credential_summary`.)
+- **Event header** (`event_header`) — event identity, shown at the top of every briefing.
+- **General information** (`attendee_details`) — live attendee/event data: attendee name, partner name, assigned items/accreditation, date.
 
-Editable sections: rich-text sections with **titles**, reordering, and **visibility rules** — guest-list information, travel & access, parking, social safety, sustainability, contact/help, images, dividers.
+Editable sections: `section` blocks with **titles** (and a per-section show-title toggle), reordering, and **section-level visibility** — guest-list information, travel & access, parking, social safety, sustainability, contact/help. Standalone editable blocks (images, dividers) may sit between sections at top level.
 
 Capabilities: required system blocks `removable: false`; `movable`/`styleEditable` allowed per definition. Editable sections fully capable incl. `visibilityEditable: true`.
 
@@ -156,7 +192,8 @@ Current checks (built): document shape (Zod); allowed block kinds per type; allo
 
 New checks (formalization — [0031](../specs/0031-event-templates-foundation.md)):
 
-- **Required-block presence** — every `requiredBlock` for the type is present; missing → reject with a precise error (which block, which type).
+- **Required-block presence** — every `requiredBlock` for the type is present; missing → reject with a precise error (which block, which type). For `briefing_page` this includes `event_header` and `attendee_details`.
+- **Section structure** — `section` is top-level only and never nested; a section's `content` rejects `section`, system, hybrid, and future kinds; `section.attrs.visibility` (when present) validates against the type's allowed visibility rules including the `mode` (`show`/`hide`). `section` is allowed only in `briefing_page`/`attendee_email`.
 - **Capability enforcement** — reject edits that violate a block's capabilities for the type: removing a `removable: false` block; reordering a `movable: false` block; editing the content/title of a non-editable block; attaching a visibility rule where `visibilityEditable: false`; **editing a locked action URL** (`actionEditable: false`).
 - **Hybrid action integrity** — required action blocks present and their action targets not user-supplied; label/style edits within capability only.
 - **Subject** (email types) — non-empty; only allowed variables.
@@ -177,5 +214,5 @@ At render time, a document failing required-block or capability validation does 
 ## Built vs. New vs. Future-seam
 
 - **Built:** the typed `BlockNode` union and per-type allow-lists (`block-registry.ts`, `block-configs.ts`, `template-type-sets.ts`); the render-classification `capability`; structural/allow-list/safe-href/size validation; `conditional_content` authoring; dynamic-block placeholders; `template_media` reference validation; the briefing data-driven blocks (`attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`) which render today ([0037](../specs/0037-external-briefing-page.md)).
-- **New (formalization):** the **category** taxonomy (system/editable/hybrid) attached per type; the **`BlockCapabilities`** struct + matrix; **required + default blocks** per type; **required-block + capability validation**; **hybrid locked-action** semantics and required action blocks; the `briefing_page` **event header** / **general information** system blocks as first-class required blocks.
+- **New (formalization):** the **category** taxonomy (system/editable/hybrid) attached per type; the **`BlockCapabilities`** struct + matrix; **required + default blocks** per type; **required-block + capability validation**; **hybrid locked-action** semantics and required action blocks; the first-class **`section`** editable-unit block (`title`/`showTitle`/`visibility`); **section-level visibility** with a `show`/`hide` `mode`; the `briefing_page` **`event_header`** and **`attendee_details`** ("general information") system blocks as first-class enforced required blocks; the **`normalizeTemplateDocument`** flat→section migration. `conditional_content` is retained in the schema but no longer inserted by the editor.
 - **Future-seam (depends on Orders 0032/0033):** the `order_page` worksheet system blocks (partner order header, attendee management, item assignment, date assignment, request blocks, submit action) and the `order_email` system blocks (open-worksheet button, status/request summaries, deadline) — reconciled from the existing `order_*`/`partner_*`/`deadline_*` placeholders — plus their rendering.

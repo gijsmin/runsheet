@@ -1,4 +1,7 @@
-import { attendeeDetailsConfigSchema } from "./block-configs";
+import {
+  attendeeDetailsConfigSchema,
+  eventHeaderConfigSchema,
+} from "./block-configs";
 import type { BlockKind } from "./block-registry";
 import {
   type BlockNode,
@@ -17,8 +20,10 @@ export const DEFAULT_BLOCK_KINDS_BY_TYPE: Record<
   TemplateType,
   readonly BlockKind[]
 > = {
-  briefing_page: ["heading", "attendee_details", "paragraph"],
-  attendee_email: ["paragraph", "email_button", "paragraph"],
+  briefing_page: ["event_header", "attendee_details", "section"],
+  attendee_email: ["section", "email_button", "section"],
+  // Order types are deferred (no section/worksheet blocks yet); keep a minimal
+  // flat starter.
   order_page: ["heading", "paragraph"],
   order_email: ["paragraph", "order_button"],
 };
@@ -30,6 +35,17 @@ const buildDefaultNode = (kind: BlockKind): BlockNode => {
       return { type: "heading", attrs: { level: 2 }, content: [] };
     case "paragraph":
       return { type: "paragraph" };
+    case "section":
+      return {
+        type: "section",
+        attrs: { showTitle: false },
+        content: [{ type: "paragraph" }],
+      };
+    case "event_header":
+      return {
+        type: "event_header",
+        attrs: eventHeaderConfigSchema.parse({}),
+      };
     case "attendee_details":
       return {
         type: "attendee_details",

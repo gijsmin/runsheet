@@ -24,6 +24,7 @@ const BLOCK_CONTAINER_TYPES: ReadonlySet<string> = new Set([
   "listItem",
   "callout",
   "conditional_content",
+  "section",
 ]);
 
 const collect = (nodes: readonly BlockNode[], into: Set<string>): void => {

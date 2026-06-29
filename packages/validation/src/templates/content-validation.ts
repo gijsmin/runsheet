@@ -83,6 +83,21 @@ const validateCondition = (
   }
 };
 
+/**
+ * A `section`'s body is a single rich-text region, so it holds only text-
+ * structural blocks (paragraph / heading / lists). Standalone editable blocks
+ * (image, divider, callout, button, …) live at top level beside sections, not
+ * inside them. `listItem` is validated within its list, never as a direct child.
+ */
+const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+]);
+const isAllowedSectionChild = (kind: BlockNode["type"]): boolean =>
+  SECTION_BODY_KINDS.has(kind);
+
 const validateBlock = (
   node: BlockNode,
   templateType: TemplateType,
@@ -141,6 +156,37 @@ const validateBlock = (
         );
       });
       return;
+    case "section": {
+      if (depth > 0) {
+        throw new ContentValidationFailure("Sections cannot be nested", path);
+      }
+      node.attrs.visibility?.conditions.forEach((condition, index) => {
+        validateCondition(condition, templateType, [
+          ...path,
+          "attrs",
+          "visibility",
+          "conditions",
+          index,
+        ]);
+      });
+      node.content.forEach((child, index) => {
+        if (!isAllowedSectionChild(child.type)) {
+          throw new ContentValidationFailure(
+            `Block "${child.type}" is not allowed inside a section`,
+            [...path, "content", index],
+          );
+        }
+        validateBlock(
+          child,
+          templateType,
+          [...path, "content", index],
+          depth + 1,
+          state,
+          insideConditional,
+        );
+      });
+      return;
+    }
     case "conditional_content": {
       if (insideConditional) {
         throw new ContentValidationFailure(

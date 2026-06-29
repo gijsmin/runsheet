@@ -75,6 +75,8 @@ export const BLOCK_CAPABILITY_OVERRIDES: Partial<
   map_link: { actionEditable: true },
   // The visibility wrapper is structural; duplicating it is not offered.
   conditional_content: { duplicateable: false },
+  // The event header is pinned to the top of every briefing.
+  event_header: { movable: false },
 };
 
 /**

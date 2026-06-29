@@ -92,6 +92,28 @@ describe("resolveAttendeeDetailsBlock", () => {
     expect(block).toBeNull();
   });
 
+  it("defaults heading to null and density to comfortable", () => {
+    const block = resolveAttendeeDetailsBlock(
+      { showCustomFields: true },
+      data(),
+    );
+    expect(block?.heading).toBeNull();
+    expect(block?.density).toBe("comfortable");
+  });
+
+  it("passes through a trimmed heading and the chosen density", () => {
+    const block = resolveAttendeeDetailsBlock(
+      {
+        showCustomFields: true,
+        heading: "  General information  ",
+        density: "compact",
+      },
+      data(),
+    );
+    expect(block?.heading).toBe("General information");
+    expect(block?.density).toBe("compact");
+  });
+
   it("preserves long values (no truncation)", () => {
     const long = "x".repeat(500);
     const block = resolveAttendeeDetailsBlock(

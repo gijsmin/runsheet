@@ -1,5 +1,9 @@
 import type {
+  AttendeeDetailsDensity,
+  ButtonAlignment,
   ButtonStyle,
+  ButtonVariant,
+  ButtonWidth,
   CalloutTone,
   DynamicBlockKind,
   HeadingLevel,
@@ -71,6 +75,10 @@ export type ResolvedButton = {
   label: string;
   style: ButtonStyle;
   href: string | null;
+  variant: ButtonVariant | null;
+  alignment: ButtonAlignment | null;
+  widthMode: ButtonWidth | null;
+  accentColor: string | null;
 };
 
 export type ResolvedDivider = { type: "divider" };
@@ -104,6 +112,10 @@ export type AttendeeDetailRow = { label: string; value: string };
 /** Resolved single-attendee description list (spec 0037, task 05). */
 export type ResolvedAttendeeDetails = {
   type: "attendee_details";
+  /** Optional author heading rendered above the list (null ⇒ none). */
+  heading: string | null;
+  /** Row spacing of the rendered list. */
+  density: AttendeeDetailsDensity;
   rows: AttendeeDetailRow[];
 };
 

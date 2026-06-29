@@ -1,0 +1,249 @@
+import { describe, expect, it } from "vitest";
+import {
+  createDefaultDocument,
+  templateDocumentSchema,
+  templateTypeValues,
+  validateAgainstTemplateDefinition,
+  validateTemplateContent,
+} from "../templates";
+
+const ITEM = "11111111-1111-4111-8111-111111111111";
+
+const doc = (content: unknown[]): unknown => ({
+  type: "doc",
+  version: 1,
+  content,
+});
+
+const eventHeader = { type: "event_header", attrs: { showVenue: true } };
+const attendeeDetails = {
+  type: "attendee_details",
+  attrs: { showCustomFields: true },
+};
+const emailButton = {
+  type: "email_button",
+  attrs: { label: "Confirm", style: "primary" },
+};
+
+const section = (
+  attrs: Record<string, unknown>,
+  content: unknown[] = [{ type: "paragraph" }],
+): unknown => ({ type: "section", attrs, content });
+
+// A condition known-valid for the attendee context (mirrors conditional.test.ts).
+const assignedItemCondition = {
+  source: "assignedItems",
+  field: "item",
+  operator: "has_assigned_item",
+  value: { kind: "id", id: ITEM },
+};
+
+describe("section + event_header schema", () => {
+  it("parses a section node", () => {
+    expect(
+      templateDocumentSchema.safeParse(
+        doc([section({ showTitle: true, title: "Travel & access" })]),
+      ).success,
+    ).toBe(true);
+  });
+
+  it("parses an event_header node", () => {
+    expect(templateDocumentSchema.safeParse(doc([eventHeader])).success).toBe(
+      true,
+    );
+  });
+});
+
+describe("section content validation", () => {
+  it("accepts a section in a briefing page", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false })]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("accepts a section in an attendee email", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false })]),
+        "attendee_email",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("rejects a section on order templates", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false })]),
+        "order_page",
+      ).success,
+    ).toBe(false);
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false })]),
+        "order_email",
+      ).success,
+    ).toBe(false);
+  });
+
+  it("rejects a nested section", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false }, [section({ showTitle: false })])]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+
+  it("rejects a system block inside a section", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false }, [attendeeDetails])]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+
+  it("rejects a hybrid action block inside a section", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false }, [emailButton])]),
+        "attendee_email",
+      ).success,
+    ).toBe(false);
+  });
+
+  it("accepts text-structural content inside a section", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: true, title: "Parking" }, [
+            { type: "paragraph" },
+            { type: "heading", attrs: { level: 3 } },
+            {
+              type: "bulletList",
+              content: [{ type: "listItem", content: [{ type: "paragraph" }] }],
+            },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("rejects standalone-only blocks (image/divider) inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([section({ showTitle: false }, [{ type: "divider" }])]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            { type: "image", attrs: { fileId: ITEM } },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+});
+
+describe("section visibility (show / hide mode)", () => {
+  it("accepts a show-mode rule", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({
+            showTitle: false,
+            visibility: {
+              version: 1,
+              mode: "show",
+              logic: "all",
+              conditions: [assignedItemCondition],
+            },
+          }),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("accepts a hide-mode rule", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({
+            showTitle: false,
+            visibility: {
+              version: 1,
+              mode: "hide",
+              logic: "any",
+              conditions: [assignedItemCondition],
+            },
+          }),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("accepts an omitted mode (defaults to show)", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({
+            showTitle: false,
+            visibility: {
+              version: 1,
+              logic: "all",
+              conditions: [assignedItemCondition],
+            },
+          }),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("rejects an off-catalog condition in section visibility", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({
+            showTitle: false,
+            visibility: {
+              version: 1,
+              logic: "all",
+              conditions: [
+                {
+                  source: "order",
+                  field: "reference",
+                  operator: "equals",
+                  value: { kind: "text", text: "x" },
+                },
+              ],
+            },
+          }),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+});
+
+describe("default documents", () => {
+  it("every type's default document passes definition validation", () => {
+    for (const type of templateTypeValues) {
+      const result = validateAgainstTemplateDefinition(
+        createDefaultDocument(type),
+        type,
+      );
+      expect(result.success, `${type} default document`).toBe(true);
+    }
+  });
+});

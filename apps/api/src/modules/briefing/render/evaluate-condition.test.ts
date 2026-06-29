@@ -206,4 +206,46 @@ describe("evaluateConditional", () => {
       ),
     ).toBe(false);
   });
+
+  it("inverts the match in hide mode", () => {
+    const d = data({ status: "approved" });
+    const matchApproved = cond("attendee", "status", "equals", {
+      kind: "enum",
+      value: "approved",
+    });
+    const matchDeclined = cond("attendee", "status", "equals", {
+      kind: "enum",
+      value: "declined",
+    });
+    // show (default): matched → shown.
+    expect(
+      evaluateConditional(
+        { version: 1, mode: "show", logic: "all", conditions: [matchApproved] },
+        d,
+      ),
+    ).toBe(true);
+    // hide: matched → hidden.
+    expect(
+      evaluateConditional(
+        { version: 1, mode: "hide", logic: "all", conditions: [matchApproved] },
+        d,
+      ),
+    ).toBe(false);
+    // hide: not matched → shown.
+    expect(
+      evaluateConditional(
+        { version: 1, mode: "hide", logic: "all", conditions: [matchDeclined] },
+        d,
+      ),
+    ).toBe(true);
+  });
+
+  it("treats empty conditions as shown regardless of mode", () => {
+    expect(
+      evaluateConditional(
+        { version: 1, mode: "hide", logic: "all", conditions: [] },
+        data(),
+      ),
+    ).toBe(true);
+  });
 });

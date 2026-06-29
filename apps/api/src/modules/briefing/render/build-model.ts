@@ -6,6 +6,7 @@ import {
   DYNAMIC_BLOCK_CONFIG_SCHEMAS,
   type DynamicBlockKind,
   dynamicBlockKinds,
+  eventHeaderConfigSchema,
   type InlineNode,
   isSafeHref,
   type Mark,
@@ -138,6 +139,10 @@ const resolveBlock = async (
           label: node.attrs.label,
           style: node.attrs.style,
           href: resolveHref(node.attrs, data),
+          variant: node.attrs.variant ?? null,
+          alignment: node.attrs.alignment ?? null,
+          widthMode: node.attrs.widthMode ?? null,
+          accentColor: node.attrs.accentColor ?? null,
         },
       ];
     case "divider":
@@ -185,9 +190,51 @@ const resolveBlock = async (
     case "conditional_content":
       if (!evaluateConditional(node.attrs, data)) return []; // hidden → omitted
       return resolveBlocks(node.content, deps);
+    case "section": {
+      // A hidden section (visibility rule fails) is omitted whole.
+      if (
+        node.attrs.visibility &&
+        !evaluateConditional(node.attrs.visibility, data)
+      )
+        return [];
+      const out: ResolvedBlockNode[] = [];
+      const title = node.attrs.title?.trim();
+      if (node.attrs.showTitle && title) {
+        out.push({
+          type: "heading",
+          level: 2,
+          content: [{ type: "text", text: title }],
+        });
+      }
+      out.push(...(await resolveBlocks(node.content, deps)));
+      return out;
+    }
     default: {
       if (!isDynamicBlockKind(node.type)) return [];
       const attrs = (node as { attrs?: unknown }).attrs ?? {};
+
+      // Event header (system) → event identity at the top of the briefing.
+      if (node.type === "event_header") {
+        const config = eventHeaderConfigSchema.safeParse(attrs);
+        const showVenue = config.success ? config.data.showVenue : true;
+        const out: ResolvedBlockNode[] = [];
+        const name = data.event.name.trim();
+        if (name) {
+          out.push({
+            type: "heading",
+            level: 2,
+            content: [{ type: "text", text: name }],
+          });
+        }
+        const location = data.event.location?.trim();
+        if (showVenue && location) {
+          out.push({
+            type: "paragraph",
+            content: [{ type: "text", text: location }],
+          });
+        }
+        return out;
+      }
 
       // Smart blocks with resolved data models (task 05); empty → omitted.
       if (node.type === "attendee_details") {

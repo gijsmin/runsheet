@@ -1,0 +1,167 @@
+import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
+import { cn } from "@runsheet/ui/lib/utils";
+import type { BlockCapabilities } from "@runsheet/validation";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CopyIcon,
+  MoreHorizontalIcon,
+  Trash2Icon,
+} from "lucide-react";
+import type { ReactNode } from "react";
+
+export type BlockCardShellProps = {
+  label: string;
+  /** A chip rendered next to the label (visibility, "Managed by Runsheet", …). */
+  badge?: ReactNode;
+  icon?: ReactNode;
+  selected: boolean;
+  readOnly: boolean;
+  capabilities: BlockCapabilities;
+  /** A drag handle rendered in the left gutter (editable, reorderable cards). */
+  dragHandle?: ReactNode;
+  onSelect: () => void;
+  onMove?: ((direction: "up" | "down") => void) | undefined;
+  onDuplicate?: (() => void) | undefined;
+  onRemove?: (() => void) | undefined;
+  /** When set (mobile), the "…" opens this instead of the inline dropdown. */
+  onOpenActions?: (() => void) | undefined;
+  children?: ReactNode;
+};
+
+/**
+ * The shared chrome for a top-level block card: selection ring, a left-gutter
+ * drag handle (when reorderable), the label + a badge, a capability-gated "…"
+ * actions menu, and the block body. Selecting is a click anywhere on the card.
+ */
+export const BlockCardShell = ({
+  label,
+  badge,
+  icon,
+  selected,
+  readOnly,
+  capabilities,
+  dragHandle,
+  onSelect,
+  onMove,
+  onDuplicate,
+  onRemove,
+  onOpenActions,
+  children,
+}: BlockCardShellProps) => {
+  const t = useTranslation();
+  const hasMenu =
+    !readOnly &&
+    (capabilities.movable ||
+      capabilities.duplicateable ||
+      capabilities.removable);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: selection is also reachable via the actions menu and inner controls.
+    // biome-ignore lint/a11y/noStaticElementInteractions: a selectable card with interactive children (menu, drag handle) can't be a <button>.
+    <div
+      data-selected={selected}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+      className={cn(
+        "group/card relative rounded-lg border bg-surface transition-colors",
+        selected
+          ? "border-primary ring-1 ring-primary"
+          : "border-border-1 hover:border-border-2",
+      )}
+    >
+      <div className="flex items-start gap-2 px-3 py-2.5">
+        {dragHandle ? (
+          <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
+        ) : null}
+        {icon ? (
+          <div className="shrink-0 pt-0.5 text-text-3">{icon}</div>
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate font-medium text-sm text-text-1">
+              {label}
+            </span>
+            {badge}
+          </div>
+          {children ? (
+            <div className="mt-1 text-sm text-text-2">{children}</div>
+          ) : null}
+        </div>
+        {onOpenActions ? (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t("templates.editor.block.moreActions")}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenActions();
+            }}
+          >
+            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+          </Button>
+        ) : hasMenu ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t("templates.editor.block.moreActions")}
+                  onClick={(event) => event.stopPropagation()}
+                />
+              }
+            >
+              <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-44"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {capabilities.movable && onMove ? (
+                <>
+                  <DropdownMenuItem onClick={() => onMove("up")}>
+                    <ArrowUpIcon aria-hidden="true" />
+                    {t("templates.editor.block.moveUp")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onMove("down")}>
+                    <ArrowDownIcon aria-hidden="true" />
+                    {t("templates.editor.block.moveDown")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+              {capabilities.duplicateable && onDuplicate ? (
+                <DropdownMenuItem onClick={onDuplicate}>
+                  <CopyIcon aria-hidden="true" />
+                  {t("templates.editor.block.duplicate")}
+                </DropdownMenuItem>
+              ) : null}
+              {capabilities.removable && onRemove ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={onRemove}>
+                    <Trash2Icon aria-hidden="true" />
+                    {t("templates.editor.block.delete")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+    </div>
+  );
+};

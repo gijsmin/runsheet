@@ -9,6 +9,12 @@ import {
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@runsheet/ui/components/ui/sheet";
+import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
+import {
   createDefaultDocument,
   DEFAULT_TEMPLATE_STYLE,
   parseTemplateDocument,
@@ -36,9 +42,11 @@ import type {
   TemplateRecord,
   UpdateTemplateInput,
 } from "../api/use-template-mutations";
+import { MobileEditorHeader } from "../editor/components/mobile/mobile-editor-header";
+import { MobileSaveBar } from "../editor/components/mobile/mobile-save-bar";
 import { TemplateEditorHeader } from "../editor/components/template-editor-header";
+import { BlockEditor } from "../editor/core/block-editor";
 import type { TemplateUploadHandler } from "../editor/core/editor-state";
-import { TemplateEditor } from "../editor/core/template-editor";
 import { toConditionCustomFields } from "../editor/lib/condition-catalog-data";
 import { buildInsertMenuBlocks } from "../editor/registries/template-block-registry";
 import {
@@ -137,9 +145,10 @@ type FormProps = {
 
 /**
  * The template detail editor: owns the editable form state (name, description,
- * type, content, style, panel visibility) and the save lifecycle, and composes
- * the dashboard-local `TemplateEditor`. Keyed by template id in the page so a
- * fresh instance mounts when switching templates.
+ * type, subject, content, style, panel visibility) and the save lifecycle, and
+ * composes the block-card `BlockEditor` (desktop chrome + mobile header/action/
+ * save bar). Keyed by template id in the page so a fresh instance mounts when
+ * switching templates.
  */
 export const TemplateEditorForm = ({
   template,
@@ -193,6 +202,8 @@ export const TemplateEditorForm = ({
   const [panelOpen, setPanelOpen] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const lowerType = GQL_TO_TYPE[type];
   const referenced = template?.referencedByCount ?? 0;
@@ -320,101 +331,107 @@ export const TemplateEditorForm = ({
     }
   };
 
+  const canSave =
+    name.trim().length > 0 && (!isEmailType || subject.trim().length > 0);
+  const canShowMore = canManage && (canSend || template !== null);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <WorkspacePaneTopbar
-        showSidebarTrigger
-        sidebarTriggerLabel={t("shell.topbar.openSidebar")}
-        title={
-          <EditorBreadcrumb
-            workspaceSlug={workspaceSlug}
-            eventSlug={eventSlug}
-            current={
-              template
-                ? name.trim() || t("templates.detail.titleFallback")
-                : t("templates.detail.newTitle")
-            }
-          />
-        }
-        action={
-          <div className="flex items-center gap-1">
-            {canPreview ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setPreviewOpen(true)}
-              >
-                <EyeIcon className="size-4" data-icon="inline-start" />
-                {t("templates.actions.preview")}
-              </Button>
-            ) : null}
-            {canSend && canManage ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setSendOpen(true)}
-              >
-                <SendIcon className="size-4" data-icon="inline-start" />
-                {t("templates.send.title")}
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant={panelOpen ? "secondary" : "ghost"}
-              aria-pressed={panelOpen}
-              onClick={() => setPanelOpen((open) => !open)}
-              className="hidden md:inline-flex"
-            >
-              <SlidersHorizontalIcon
-                className="size-4"
-                data-icon="inline-start"
-              />
-              {t("templates.actions.properties")}
-            </Button>
-            {template && canManage ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={t(
-                        template.status === "ARCHIVED"
-                          ? "templates.actions.restore"
-                          : "templates.actions.archive",
-                      )}
-                    />
-                  }
+      {isMobile ? null : (
+        <WorkspacePaneTopbar
+          showSidebarTrigger
+          sidebarTriggerLabel={t("shell.topbar.openSidebar")}
+          title={
+            <EditorBreadcrumb
+              workspaceSlug={workspaceSlug}
+              eventSlug={eventSlug}
+              current={
+                template
+                  ? name.trim() || t("templates.detail.titleFallback")
+                  : t("templates.detail.newTitle")
+              }
+            />
+          }
+          action={
+            <div className="flex items-center gap-1">
+              {canPreview ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setPreviewOpen(true)}
                 >
-                  <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  {template.status === "ARCHIVED" ? (
-                    <DropdownMenuItem onClick={() => onRestore(template.id)}>
-                      <RotateCcwIcon aria-hidden="true" />
-                      {t("templates.actions.restore")}
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => onArchive(template.id)}
-                    >
-                      <ArchiveIcon aria-hidden="true" />
-                      {t("templates.actions.archive")}
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-          </div>
-        }
-      />
+                  <EyeIcon className="size-4" data-icon="inline-start" />
+                  {t("templates.actions.preview")}
+                </Button>
+              ) : null}
+              {canSend && canManage ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSendOpen(true)}
+                >
+                  <SendIcon className="size-4" data-icon="inline-start" />
+                  {t("templates.send.title")}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant={panelOpen ? "secondary" : "ghost"}
+                aria-pressed={panelOpen}
+                onClick={() => setPanelOpen((open) => !open)}
+                className="hidden md:inline-flex"
+              >
+                <SlidersHorizontalIcon
+                  className="size-4"
+                  data-icon="inline-start"
+                />
+                {t("templates.actions.properties")}
+              </Button>
+              {template && canManage ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={t(
+                          template.status === "ARCHIVED"
+                            ? "templates.actions.restore"
+                            : "templates.actions.archive",
+                        )}
+                      />
+                    }
+                  >
+                    <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    {template.status === "ARCHIVED" ? (
+                      <DropdownMenuItem onClick={() => onRestore(template.id)}>
+                        <RotateCcwIcon aria-hidden="true" />
+                        {t("templates.actions.restore")}
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => onArchive(template.id)}
+                      >
+                        <ArchiveIcon aria-hidden="true" />
+                        {t("templates.actions.archive")}
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </div>
+          }
+        />
+      )}
       <div className="min-h-0 flex-1">
-        <TemplateEditor
+        <BlockEditor
           templateType={lowerType}
           content={initialContent}
           variableCatalog={variableCatalog}
@@ -442,37 +459,59 @@ export const TemplateEditorForm = ({
           }}
           panelOpen={panelOpen}
           onPanelOpenChange={setPanelOpen}
+          subject={subject}
+          onSubjectChange={(next) => {
+            setSubject(next);
+            markDirty();
+          }}
+          mobileActionBar={
+            isMobile
+              ? {
+                  onPreview: canPreview
+                    ? () => setPreviewOpen(true)
+                    : undefined,
+                }
+              : undefined
+          }
           header={
-            <TemplateEditorHeader
-              isNew={template === null}
-              readOnly={readOnly}
-              name={name}
-              description={description}
-              showSubject={isEmailType}
-              subject={subject}
-              onSubjectChange={(next) => {
-                setSubject(next);
-                markDirty();
-              }}
-              type={lowerType}
-              status={
-                template
-                  ? template.status === "ARCHIVED"
-                    ? "archived"
-                    : "active"
-                  : null
-              }
-              referencedCount={referenced}
-              typeLocked={typeLocked}
-              onNameChange={(next) => {
-                setName(next);
-                markDirty();
-              }}
-              onDescriptionChange={(next) => {
-                setDescription(next);
-                markDirty();
-              }}
-            />
+            isMobile ? (
+              <MobileEditorHeader
+                title={
+                  template
+                    ? name.trim() || t("templates.detail.titleFallback")
+                    : t("templates.detail.newTitle")
+                }
+                typeLabel={t(`templates.types.${lowerType}`)}
+                unsaved={saveState === "dirty"}
+                onBack={onCancel}
+                onMore={canShowMore ? () => setMoreOpen(true) : undefined}
+              />
+            ) : (
+              <TemplateEditorHeader
+                isNew={template === null}
+                readOnly={readOnly}
+                name={name}
+                description={description}
+                type={lowerType}
+                status={
+                  template
+                    ? template.status === "ARCHIVED"
+                      ? "archived"
+                      : "active"
+                    : null
+                }
+                referencedCount={referenced}
+                typeLocked={typeLocked}
+                onNameChange={(next) => {
+                  setName(next);
+                  markDirty();
+                }}
+                onDescriptionChange={(next) => {
+                  setDescription(next);
+                  markDirty();
+                }}
+              />
+            )
           }
           banner={
             error ? (
@@ -485,15 +524,21 @@ export const TemplateEditorForm = ({
           }
           footer={
             canManage ? (
-              <TemplateSaveBar
-                state={saveState}
-                canSave={
-                  name.trim().length > 0 &&
-                  (!isEmailType || subject.trim().length > 0)
-                }
-                onCancel={onCancel}
-                onSave={() => void save()}
-              />
+              isMobile ? (
+                <MobileSaveBar
+                  state={saveState}
+                  canSave={canSave}
+                  onSave={() => void save()}
+                  onDiscard={onCancel}
+                />
+              ) : (
+                <TemplateSaveBar
+                  state={saveState}
+                  canSave={canSave}
+                  onCancel={onCancel}
+                  onSave={() => void save()}
+                />
+              )
             ) : null
           }
         />
@@ -516,6 +561,68 @@ export const TemplateEditorForm = ({
           subject={template.subject ?? ""}
           eventId={eventId}
         />
+      ) : null}
+      {isMobile && canShowMore ? (
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            className="gap-0 rounded-t-2xl p-0"
+          >
+            <div
+              className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-muted-foreground/30"
+              aria-hidden="true"
+            />
+            <SheetTitle className="sr-only">
+              {t("templates.actions.more")}
+            </SheetTitle>
+            <div className="flex flex-col py-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {canSend && canManage ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setSendOpen(true);
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted"
+                >
+                  <SendIcon className="size-4 text-text-3" aria-hidden="true" />
+                  {t("templates.send.title")}
+                </button>
+              ) : null}
+              {template && canManage ? (
+                template.status === "ARCHIVED" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onRestore(template.id);
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted"
+                  >
+                    <RotateCcwIcon
+                      className="size-4 text-text-3"
+                      aria-hidden="true"
+                    />
+                    {t("templates.actions.restore")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onArchive(template.id);
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-destructive text-sm hover:bg-muted"
+                  >
+                    <ArchiveIcon className="size-4" aria-hidden="true" />
+                    {t("templates.actions.archive")}
+                  </button>
+                )
+              ) : null}
+            </div>
+          </SheetContent>
+        </Sheet>
       ) : null}
     </div>
   );

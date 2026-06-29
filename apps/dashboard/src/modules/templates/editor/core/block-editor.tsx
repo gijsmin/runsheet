@@ -1,0 +1,389 @@
+import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
+import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
+import {
+  type BlockNode,
+  type ConditionalAttrs,
+  getBlockCategory,
+  getTemplateDefinition,
+  resolveBlockCapabilities,
+  type SectionNode,
+  type TemplateStyleConfiguration,
+  type TemplateType,
+} from "@runsheet/validation";
+import { PlusIcon } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
+import { AddBlockMenu } from "../components/add-block-menu";
+import { BlockCanvas } from "../components/block-canvas";
+import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
+import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
+import { EmailSubjectCard } from "../components/email-subject-card";
+import { MobileActionBar } from "../components/mobile/mobile-action-bar";
+import {
+  MobileEditorSheets,
+  type MobileSheet,
+} from "../components/mobile/mobile-editor-sheets";
+import { ActionButtonPanel } from "../components/panels/action-button-panel";
+import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
+import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
+import { PropertiesPanel } from "../components/properties-panel";
+import { getGuestlistOptions } from "../lib/section-visibility";
+import {
+  blockCardGroup,
+  blockLabelKey,
+  blockTitleOverride,
+} from "../registries/block-card-registry";
+import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
+import type { EditorBlock } from "../state/editor-block";
+import type { BlockDocumentApi } from "../state/use-block-document";
+import { useBlockDocument } from "../state/use-block-document";
+import type { TemplateEditorCoreProps } from "./editor-state";
+
+export type BlockEditorProps = TemplateEditorCoreProps & {
+  onStyleChange: (style: TemplateStyleConfiguration) => void;
+  typeValue: TemplateType;
+  onTypeChange: (next: TemplateType) => void;
+  typeLocked: boolean;
+  header?: ReactNode;
+  banner?: ReactNode;
+  footer?: ReactNode;
+  panelOpen?: boolean;
+  onPanelOpenChange?: (open: boolean) => void;
+  /** Email subject (the persisted `templates.subject` string), email types only. */
+  subject?: string;
+  onSubjectChange?: (value: string) => void;
+  /**
+   * When provided, the editor renders the mobile action bar (Edit · Preview ·
+   * Add) on mobile. "Add" opens the editor's own add sheet; preview is a
+   * form-level action passed in here. Desktop ignores this.
+   */
+  mobileActionBar?: { onPreview?: (() => void) | undefined } | undefined;
+};
+
+const RightPanel = ({
+  selected,
+  props,
+  doc,
+  guestlistOptions,
+  onEditCustom,
+}: {
+  selected: EditorBlock | null;
+  props: BlockEditorProps;
+  doc: BlockDocumentApi;
+  guestlistOptions: ConditionSourceGroup[];
+  onEditCustom: () => void;
+}) => {
+  const t = useTranslation();
+  if (!selected) {
+    return (
+      <PropertiesPanel
+        style={props.styleConfiguration}
+        onStyleChange={props.onStyleChange}
+        typeValue={props.typeValue}
+        onTypeChange={props.onTypeChange}
+        typeLocked={props.typeLocked}
+        onClose={() => props.onPanelOpenChange?.(false)}
+        disabled={props.readOnly}
+      />
+    );
+  }
+
+  const node = selected.node;
+  const capabilities = resolveBlockCapabilities(node.type, props.templateType);
+  const definition = getTemplateDefinition(props.templateType);
+
+  if (node.type === "section") {
+    return (
+      <SectionSettingsPanel
+        node={node}
+        capabilities={capabilities}
+        supportsVisibility={definition.supportsVisibilityRules}
+        guestlistOptions={getGuestlistOptions(guestlistOptions)}
+        readOnly={props.readOnly}
+        onChange={(next: SectionNode) => doc.replace(selected.id, next)}
+        onMove={(direction) => doc.move(selected.id, direction)}
+        onDuplicate={() => doc.duplicate(selected.id)}
+        onRemove={() => doc.remove(selected.id)}
+        onEditCustom={onEditCustom}
+      />
+    );
+  }
+
+  if (node.type === "email_button") {
+    return (
+      <ActionButtonPanel
+        node={node}
+        label={t(blockLabelKey(node.type))}
+        accentDefault={props.styleConfiguration.accentColor}
+        readOnly={props.readOnly}
+        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+      />
+    );
+  }
+
+  const category = getBlockCategory(node.type);
+  if (category === "system" || category === "hybrid") {
+    return (
+      <ManagedBlockPanel
+        node={node}
+        label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
+        removable={capabilities.removable}
+        readOnly={props.readOnly}
+        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+      />
+    );
+  }
+
+  // Standalone editable blocks (divider / image / …) — minimal panel for now.
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 border-border-1 border-b px-4 py-3">
+        <span className="font-semibold text-sm text-text-1">
+          {t(blockLabelKey(node.type))}
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <p className="text-sm text-text-3">
+          {t("templates.editor.blockSettings")}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * The typed block-card editor — the live template editor. Owns the block
+ * document store + selection, renders the system/editable groups, routes the
+ * right panel (desktop) or bottom sheets (mobile) by selection, and hosts the
+ * custom-visibility dialog. Rich text is edited only inside the active section
+ * body; there is no global toolbar.
+ */
+export const BlockEditor = (props: BlockEditorProps) => {
+  const t = useTranslation();
+  const isMobile = useIsMobile();
+  const doc = useBlockDocument({
+    content: props.content,
+    templateType: props.templateType,
+    onChange: props.onDocChange,
+  });
+  const [customVisibilityFor, setCustomVisibilityFor] = useState<string | null>(
+    null,
+  );
+  const [mobileSheet, setMobileSheet] = useState<MobileSheet | null>(null);
+
+  // The mobile "…" opens a bottom sheet: sections get the actions sheet, the
+  // confirmation button its settings sheet, system blocks their details sheet.
+  const openActions = (id: string) => {
+    const target = doc.blocks.find((block) => block.id === id);
+    if (!target) return;
+    const kind = target.node.type;
+    setMobileSheet({
+      type:
+        kind === "section"
+          ? "actions"
+          : kind === "email_button"
+            ? "button"
+            : "managed",
+      id,
+    });
+  };
+
+  const definition = getTemplateDefinition(props.templateType);
+  const isEmail = definition.surface === "email";
+  // Partner-worksheet (order) templates have no authorable blocks yet — the
+  // editor shows a friendly deferred state instead of a canvas.
+  const isOrder = definition.context === "partner_order";
+  // Email surfaces show a single ordered "email body" (intro, the required
+  // confirmation button, footer — all reorderable). Briefing pages keep their
+  // separate "system · required" group above the editable sections.
+  const inBody = (block: EditorBlock): boolean =>
+    isEmail || blockCardGroup(block.node.type) === "editable";
+  const systemBlocks = isEmail
+    ? []
+    : doc.blocks.filter(
+        (block) => blockCardGroup(block.node.type) === "system",
+      );
+  const editableBlocks = doc.blocks.filter(inBody);
+  const includedKinds = useMemo(
+    () => new Set(doc.blocks.map((block) => block.node.type)),
+    [doc.blocks],
+  );
+
+  const onReorderEditable = (orderedEditableIds: string[]) => {
+    let cursor = 0;
+    const fullOrder = doc.blocks.map((block) =>
+      inBody(block) ? (orderedEditableIds[cursor++] ?? block.id) : block.id,
+    );
+    doc.reorder(fullOrder);
+  };
+
+  const panelOpen = props.panelOpen ?? true;
+  const customSection =
+    customVisibilityFor !== null
+      ? (doc.blocks.find((block) => block.id === customVisibilityFor) ?? null)
+      : null;
+  const customNode =
+    customSection?.node.type === "section" ? customSection.node : null;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {props.header}
+      {props.banner}
+      {isOrder ? (
+        <DeferredWorksheetSurface type={props.templateType} />
+      ) : (
+        <>
+          {isMobile && props.mobileActionBar ? (
+            <MobileActionBar
+              addLabel={
+                isEmail
+                  ? t("templates.editor.addBlock")
+                  : t("templates.editor.addSection")
+              }
+              onAdd={() => setMobileSheet({ type: "add" })}
+              onPreview={props.mobileActionBar.onPreview}
+            />
+          ) : null}
+          <div className="flex min-h-0 flex-1">
+            <div className="flex min-h-0 flex-1 flex-col">
+              {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
+              {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
+              <div
+                className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
+                onClick={() => doc.select(null)}
+              >
+                <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
+                  {isEmail ? (
+                    <EmailSubjectCard
+                      value={props.subject ?? ""}
+                      onChange={props.onSubjectChange ?? (() => undefined)}
+                      variableCatalog={props.variableCatalog}
+                      readOnly={props.readOnly || !props.onSubjectChange}
+                    />
+                  ) : null}
+                  <BlockCanvas
+                    templateType={props.templateType}
+                    readOnly={props.readOnly}
+                    selectedId={doc.selectedId}
+                    variableCatalog={props.variableCatalog}
+                    placeholder={props.placeholder}
+                    resolveImageUrl={props.resolveImageUrl}
+                    onContentChange={doc.replace}
+                    systemBlocks={systemBlocks}
+                    editableBlocks={editableBlocks}
+                    editableGroupLabel={
+                      isEmail
+                        ? t("templates.editor.groups.editableBlocks")
+                        : t("templates.editor.groups.editableSections")
+                    }
+                    addLabel={
+                      isEmail
+                        ? t("templates.editor.addBlock")
+                        : t("templates.editor.addSection")
+                    }
+                    addMenu={
+                      props.readOnly ? undefined : isMobile ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full border-dashed"
+                          onClick={() => setMobileSheet({ type: "add" })}
+                        >
+                          <PlusIcon
+                            className="size-4"
+                            data-icon="inline-start"
+                          />
+                          {isEmail
+                            ? t("templates.editor.addBlock")
+                            : t("templates.editor.addSection")}
+                        </Button>
+                      ) : (
+                        <AddBlockMenu
+                          templateType={props.templateType}
+                          includedKinds={includedKinds}
+                          uploadHandler={props.uploadHandler}
+                          label={
+                            isEmail
+                              ? t("templates.editor.addBlock")
+                              : t("templates.editor.addSection")
+                          }
+                          onInsert={(node: BlockNode) => doc.insert(node)}
+                        />
+                      )
+                    }
+                    onSelect={doc.select}
+                    onMove={doc.move}
+                    onDuplicate={doc.duplicate}
+                    onRemove={doc.remove}
+                    onReorderEditable={onReorderEditable}
+                    onOpenActions={isMobile ? openActions : undefined}
+                  />
+                </div>
+              </div>
+              {props.footer}
+            </div>
+            {panelOpen && !isMobile ? (
+              <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
+                <RightPanel
+                  selected={doc.selected}
+                  props={props}
+                  doc={doc}
+                  guestlistOptions={props.conditionCatalog}
+                  onEditCustom={() => {
+                    if (doc.selectedId) setCustomVisibilityFor(doc.selectedId);
+                  }}
+                />
+              </aside>
+            ) : null}
+          </div>
+          {customNode ? (
+            <ConfigureVisibilityDialog
+              open
+              sectionTitle={
+                customNode.attrs.title?.trim() ||
+                t("templates.editor.untitledSection")
+              }
+              value={customNode.attrs.visibility}
+              conditionCatalog={props.conditionCatalog}
+              onOpenChange={(open) => {
+                if (!open) setCustomVisibilityFor(null);
+              }}
+              onSave={(visibility: ConditionalAttrs | undefined) => {
+                if (customSection) {
+                  doc.replace(customSection.id, {
+                    ...customNode,
+                    attrs: { ...customNode.attrs, visibility },
+                  });
+                }
+                setCustomVisibilityFor(null);
+              }}
+            />
+          ) : null}
+          {isMobile ? (
+            <MobileEditorSheets
+              sheet={mobileSheet}
+              onSheetChange={setMobileSheet}
+              doc={doc}
+              templateType={props.templateType}
+              accentDefault={props.styleConfiguration.accentColor}
+              guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
+              supportsVisibility={definition.supportsVisibilityRules}
+              readOnly={props.readOnly}
+              includedKinds={includedKinds}
+              uploadHandler={props.uploadHandler}
+              addTitle={
+                isEmail
+                  ? t("templates.editor.mobile.addBlockTitle")
+                  : t("templates.editor.mobile.addSectionTitle")
+              }
+              addSubtitle={`${t(`templates.types.${props.templateType}`)} · ${t(
+                "templates.editor.mobile.addIncludedNote",
+              )}`}
+              onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
+            />
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+};

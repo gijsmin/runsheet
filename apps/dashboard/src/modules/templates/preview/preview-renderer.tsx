@@ -89,17 +89,33 @@ const PreviewBlock = ({ block }: { block: RenderedBlock }): ReactNode => {
         </div>
       );
     case "button":
-    case "email_button":
+    case "email_button": {
+      const accent = block.accentColor ?? "var(--tpl-accent)";
+      const variant = block.variant ?? "solid";
+      const align =
+        block.alignment === "center" || block.alignment === "right"
+          ? block.alignment
+          : "left";
+      const full = block.widthMode === "full";
+      const variantStyle =
+        variant === "outline"
+          ? { color: accent, border: `1px solid ${accent}` }
+          : variant === "soft"
+            ? { backgroundColor: "#eff1f6", color: accent }
+            : { backgroundColor: accent, color: "#fff" };
       return (
-        <div>
+        <div style={{ textAlign: align }}>
           <span
-            className="inline-flex rounded-md px-4 py-2 font-medium text-sm text-white"
-            style={{ backgroundColor: "var(--tpl-accent)" }}
+            className={`rounded-md px-4 py-2 font-medium text-sm ${
+              full ? "block text-center" : "inline-flex"
+            }`}
+            style={variantStyle}
           >
             {block.label}
           </span>
         </div>
       );
+    }
     case "divider":
       return <hr style={{ borderColor: "var(--tpl-border)" }} />;
     case "image":
@@ -137,16 +153,28 @@ const PreviewBlock = ({ block }: { block: RenderedBlock }): ReactNode => {
       );
     case "attendee_details":
       return (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {block.rows.map((row, index) => (
-            <Fragment key={index}>
-              <dt className="font-medium" style={{ color: "var(--tpl-muted)" }}>
-                {row.label}
-              </dt>
-              <dd>{row.value}</dd>
-            </Fragment>
-          ))}
-        </dl>
+        <div>
+          {block.heading ? (
+            <div className="mb-1.5 font-semibold">{block.heading}</div>
+          ) : null}
+          <dl
+            className={`grid grid-cols-[auto_1fr] gap-x-4 text-sm ${
+              block.density === "compact" ? "gap-y-0.5" : "gap-y-1.5"
+            }`}
+          >
+            {block.rows.map((row, index) => (
+              <Fragment key={index}>
+                <dt
+                  className="font-medium"
+                  style={{ color: "var(--tpl-muted)" }}
+                >
+                  {row.label}
+                </dt>
+                <dd>{row.value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
       );
     case "assigned_items":
       return (

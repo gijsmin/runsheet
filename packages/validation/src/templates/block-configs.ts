@@ -78,18 +78,41 @@ export const deadlineNoticeConfigSchema = z
   })
   .strict();
 
+// Row spacing of the rendered attendee-details description list (ordered
+// least→most spacing, which is also the editor's segmented-control order).
+export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
+export type AttendeeDetailsDensity =
+  (typeof attendeeDetailsDensityValues)[number];
+
 // Single-attendee description list (spec 0037). A dedicated kind — semantically
-// distinct from the multi-attendee `attendee_table`. v1 uses a fixed field set
+// distinct from the multi-attendee `attendee_table`. The field set is fixed
 // (standard attendee fields + guestlist + custom-field values); `showCustomFields`
-// is the only toggle, so the editor inserts it with defaults (no field-picker UI).
+// is the only data toggle. The author may set an optional `heading` rendered
+// above the list and pick the row `density` (presentation only — the values stay
+// system-filled).
 export const attendeeDetailsConfigSchema = z
   .object({
     showCustomFields: z.boolean().default(true),
+    // Optional author heading rendered above the list; empty ⇒ no heading (the
+    // editor shows the block label as a placeholder).
+    heading: z.string().trim().max(120).optional(),
+    density: z.enum(attendeeDetailsDensityValues).default("comfortable"),
+  })
+  .strict();
+export type AttendeeDetailsConfig = z.infer<typeof attendeeDetailsConfigSchema>;
+
+// Briefing event header (system block) — event identity shown at the top of every
+// briefing. Render-time data (event name/date/venue); the editor shows a placeholder.
+// `showVenue` is the only display toggle.
+export const eventHeaderConfigSchema = z
+  .object({
+    showVenue: z.boolean().default(true),
   })
   .strict();
 
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [
+  "event_header",
   "attendee_table",
   "attendee_details",
   "credential_summary",
@@ -105,6 +128,7 @@ export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];
 
 /** Per-kind config schema for the dynamic placeholder blocks. */
 export const DYNAMIC_BLOCK_CONFIG_SCHEMAS = {
+  event_header: eventHeaderConfigSchema,
   attendee_table: attendeeTableConfigSchema,
   attendee_details: attendeeDetailsConfigSchema,
   credential_summary: credentialSummaryConfigSchema,

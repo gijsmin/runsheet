@@ -7,6 +7,7 @@ import {
   credentialSummaryConfigSchema,
   type DynamicBlockKind,
   deadlineNoticeConfigSchema,
+  eventHeaderConfigSchema,
   orderDeadlineConfigSchema,
   orderItemsTableConfigSchema,
   orderSummaryConfigSchema,
@@ -39,6 +40,15 @@ export type HeadingLevel = (typeof headingLevelValues)[number];
 
 export const buttonStyleValues = ["primary", "secondary", "link"] as const;
 export type ButtonStyle = (typeof buttonStyleValues)[number];
+// Author-facing presentation of an action button (attendee email confirmation
+// button, …). Optional — absent ⇒ the renderer's defaults (solid / left / auto /
+// template accent), preserving older buttons unchanged.
+export const buttonVariantValues = ["solid", "soft", "outline"] as const;
+export type ButtonVariant = (typeof buttonVariantValues)[number];
+export const buttonAlignmentValues = ["left", "center", "right"] as const;
+export type ButtonAlignment = (typeof buttonAlignmentValues)[number];
+export const buttonWidthValues = ["auto", "full"] as const;
+export type ButtonWidth = (typeof buttonWidthValues)[number];
 
 /** Static button blocks share one attrs shape (generic / email / order). */
 export const staticButtonKinds = [
@@ -136,6 +146,10 @@ export type ButtonNode = {
     style: ButtonStyle;
     href?: string | undefined;
     variableHref?: VariableReference | undefined;
+    variant?: ButtonVariant | undefined;
+    alignment?: ButtonAlignment | undefined;
+    widthMode?: ButtonWidth | undefined;
+    accentColor?: string | undefined;
   };
 };
 export type DividerNode = { type: "divider" };
@@ -166,10 +180,25 @@ export type DynamicBlockNode = {
   attrs: Record<string, unknown>;
 };
 /** Container block whose children render only when its rules match at render
- *  time (rules stored as definitions; never resolved here). */
+ *  time (rules stored as definitions; never resolved here). Legacy: retained for
+ *  compatibility but no longer inserted by the editor — visibility now lives on
+ *  the `section`. */
 export type ConditionalContentNode = {
   type: "conditional_content";
   attrs: ConditionalAttrs;
+  content: BlockNode[];
+};
+/** The editable unit: a titled, individually-visible container of content blocks
+ *  (the block-card editor's "Rich text section"). `title` is retained even when
+ *  `showTitle` is false; an omitted `visibility` means "everyone". Top-level only
+ *  (never nested); allowed in `briefing_page` / `attendee_email`. */
+export type SectionNode = {
+  type: "section";
+  attrs: {
+    title?: string | undefined;
+    showTitle: boolean;
+    visibility?: ConditionalAttrs | undefined;
+  };
   content: BlockNode[];
 };
 
@@ -187,7 +216,8 @@ export type BlockNode =
   | MapLinkNode
   | LinkBlockNode
   | DynamicBlockNode
-  | ConditionalContentNode;
+  | ConditionalContentNode
+  | SectionNode;
 
 export type TemplateDocument = {
   type: "doc";
@@ -242,12 +272,34 @@ const conditionalContentSchema = z
   })
   .strict();
 
+const sectionSchema = z
+  .object({
+    type: z.literal("section"),
+    attrs: z
+      .object({
+        title: z.string().trim().max(200).optional(),
+        showTitle: z.boolean(),
+        visibility: conditionalAttrsSchema.optional(),
+      })
+      .strict(),
+    content: lazyBlockArray,
+  })
+  .strict();
+
+const buttonAccentColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, "color must be a #RRGGBB hex color");
+
 const buttonAttrsSchema = z
   .object({
     label: z.string().trim().min(1).max(120),
     style: z.enum(buttonStyleValues),
     href: hrefSchema.optional(),
     variableHref: variableReferenceSchema.optional(),
+    variant: z.enum(buttonVariantValues).optional(),
+    alignment: z.enum(buttonAlignmentValues).optional(),
+    widthMode: z.enum(buttonWidthValues).optional(),
+    accentColor: buttonAccentColorSchema.optional(),
   })
   .strict()
   // A button's destination is either a static URL or a variable reference, never
@@ -324,6 +376,7 @@ const dynamicBlock = <K extends DynamicBlockKind, A extends z.ZodTypeAny>(
   attrs: A,
 ) => z.object({ type: z.literal(kind), attrs }).strict();
 
+const eventHeaderSchema = dynamicBlock("event_header", eventHeaderConfigSchema);
 const attendeeTableSchema = dynamicBlock(
   "attendee_table",
   attendeeTableConfigSchema,
@@ -373,6 +426,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   listItemSchema,
   calloutSchema,
   conditionalContentSchema,
+  sectionSchema,
   buttonSchema,
   emailButtonSchema,
   orderButtonSchema,
@@ -381,6 +435,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   fileDownloadSchema,
   mapLinkSchema,
   linkBlockSchema,
+  eventHeaderSchema,
   attendeeTableSchema,
   attendeeDetailsSchema,
   credentialSummarySchema,

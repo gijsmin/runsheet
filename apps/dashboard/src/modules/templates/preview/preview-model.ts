@@ -53,6 +53,10 @@ export type RenderedBlock =
       label: string;
       style: string;
       href: string | null;
+      variant: string | null;
+      alignment: string | null;
+      widthMode: string | null;
+      accentColor: string | null;
     }
   | { type: "divider" }
   | {
@@ -65,7 +69,12 @@ export type RenderedBlock =
     }
   | { type: "file_download"; url: string; label: string | null }
   | { type: "link_block" | "map_link"; href: string; label: string | null }
-  | { type: "attendee_details"; rows: AttendeeDetailRow[] }
+  | {
+      type: "attendee_details";
+      heading: string | null;
+      density: string;
+      rows: AttendeeDetailRow[];
+    }
   | { type: "assigned_items"; groups: AssignedItemGroup[] }
   | { type: "dynamic_block"; kind: string; config: Record<string, unknown> };
 

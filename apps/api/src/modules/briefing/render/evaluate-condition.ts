@@ -103,10 +103,12 @@ const evaluateOne = (condition: Condition, data: BriefingData): boolean => {
 };
 
 /**
- * Evaluates a `conditional_content` block's visibility against the bounded bag
- * (spec 0037). `ALL`/`ANY` over the briefing condition catalog; an unknown or
- * stale reference evaluates false so the branch is hidden and omitted from the
- * output payload.
+ * Evaluates a visibility rule (a `conditional_content` block or a `section`'s
+ * `visibility`) against the bounded bag (spec 0037), returning whether the
+ * target should be **shown**. `ALL`/`ANY` over the briefing condition catalog; an
+ * unknown or stale reference evaluates false. `mode: "hide"` ("Hide if these
+ * match") inverts the result — hidden from the matching audience, shown to
+ * everyone else. An empty rule is always shown (both modes hide nobody).
  */
 export const evaluateConditional = (
   attrs: ConditionalAttrs,
@@ -116,5 +118,7 @@ export const evaluateConditional = (
   const results = attrs.conditions.map((condition) =>
     evaluateOne(condition, data),
   );
-  return attrs.logic === "all" ? results.every(Boolean) : results.some(Boolean);
+  const matched =
+    attrs.logic === "all" ? results.every(Boolean) : results.some(Boolean);
+  return (attrs.mode ?? "show") === "hide" ? !matched : matched;
 };

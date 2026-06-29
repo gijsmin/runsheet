@@ -12,8 +12,8 @@ import type { CSSProperties } from "react";
  * custom properties the editor canvas consumes. Input is sanitized field-by-field
  * through the shared Zod style schema first, so only known, validated values reach
  * the DOM — arbitrary JSON is never spread into inline styles. The canvas page
- * root sets these variables; the content card and block node-views read them via
- * `var(--tpl-*)`, so changing a value updates the editor immediately.
+ * root sets these variables; the content surface reads them via `var(--tpl-*)`,
+ * so changing a value updates the preview immediately.
  *
  * The styles panel exposes the page background, the colour fields, the card
  * radius (`--tpl-card-radius`), and the padding density (a class, see
@@ -79,7 +79,7 @@ export const stepIndexToCardRadius = (index: number): number => {
  * (Compact · Comfortable · Roomy). Reuses the schema enum order so the slider
  * index maps straight onto the stored `paddingDensity` value.
  */
-export const PADDING_DENSITY_STEPS = paddingDensityValues;
+const PADDING_DENSITY_STEPS = paddingDensityValues;
 
 /** Slider index for a stored `paddingDensity` (defaults to Comfortable). */
 export const paddingDensityToStepIndex = (
@@ -125,7 +125,7 @@ export const getTemplatePaddingClass = (style: unknown): string => {
  * headings, lists). Reuses the schema enum order so the slider index maps
  * straight onto the stored `contentSpacing` value.
  */
-export const CONTENT_SPACING_STEPS = contentSpacingValues;
+const CONTENT_SPACING_STEPS = contentSpacingValues;
 
 /** Slider index for a stored `contentSpacing` (defaults to Normal). */
 export const contentSpacingToStepIndex = (

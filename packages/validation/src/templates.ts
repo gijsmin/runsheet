@@ -10,8 +10,11 @@ export {
   getBlockCategory,
 } from "./templates/block-categories";
 export {
+  type AttendeeDetailsConfig,
+  type AttendeeDetailsDensity,
   assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
+  attendeeDetailsDensityValues,
   attendeeTableConfigSchema,
   confirmationDetailsConfigSchema,
   credentialSummaryConfigSchema,
@@ -19,6 +22,7 @@ export {
   type DynamicBlockKind,
   deadlineNoticeConfigSchema,
   dynamicBlockKinds,
+  eventHeaderConfigSchema,
   orderDeadlineConfigSchema,
   orderItemsTableConfigSchema,
   orderSummaryConfigSchema,
@@ -52,11 +56,15 @@ export {
   type Condition,
   type ConditionalAttrs,
   type ConditionLogic,
+  type ConditionMode,
   type ConditionValue,
   type ConditionValueKind,
   conditionalAttrsSchema,
   conditionLogicValues,
+  conditionModeValues,
   conditionValueKinds,
+  type SectionVisibility,
+  sectionVisibilitySchema,
 } from "./templates/conditional";
 export {
   type TemplateContentError,
@@ -70,9 +78,15 @@ export {
 export {
   type BlockNode,
   type BulletListNode,
+  type ButtonAlignment,
   type ButtonNode,
   type ButtonStyle,
+  type ButtonVariant,
+  type ButtonWidth,
+  buttonAlignmentValues,
   buttonStyleValues,
+  buttonVariantValues,
+  buttonWidthValues,
   type CalloutNode,
   type CalloutTone,
   type ConditionalContentNode,
@@ -96,6 +110,7 @@ export {
   type OrderedListNode,
   type ParagraphNode,
   parseTemplateDocument,
+  type SectionNode,
   type StaticButtonKind,
   staticButtonKinds,
   TEMPLATE_DOCUMENT_VERSION,
@@ -119,6 +134,7 @@ export {
   extractTemplateMediaFileIds,
   type TemplateMediaDiff,
 } from "./templates/media";
+export { normalizeTemplateDocument } from "./templates/normalize";
 export {
   templateDescriptionSchema,
   templateNameSchema,
