@@ -42,7 +42,7 @@ export const TemplateEditorHeader = ({
   return (
     <div
       data-component="TemplateEditorHeader"
-      className="shrink-0 border-border-1 border-b bg-surface px-4 py-4 md:px-6"
+      className="shrink-0 border-border-1 border-b bg-canvas px-4 py-4 md:px-6"
     >
       <div className="flex items-start gap-3">
         <span
