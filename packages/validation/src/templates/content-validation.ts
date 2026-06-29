@@ -7,6 +7,7 @@ import type { Condition } from "./conditional";
 import {
   type BlockNode,
   type InlineNode,
+  isSectionBodyKind,
   type TemplateDocument,
   templateDocumentSchema,
 } from "./document";
@@ -83,21 +84,6 @@ const validateCondition = (
   }
 };
 
-/**
- * A `section`'s body is a single rich-text region, so it holds only text-
- * structural blocks (paragraph / heading / lists). Standalone editable blocks
- * (image, divider, callout, button, …) live at top level beside sections, not
- * inside them. `listItem` is validated within its list, never as a direct child.
- */
-const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
-  "paragraph",
-  "heading",
-  "bulletList",
-  "orderedList",
-]);
-const isAllowedSectionChild = (kind: BlockNode["type"]): boolean =>
-  SECTION_BODY_KINDS.has(kind);
-
 const validateBlock = (
   node: BlockNode,
   templateType: TemplateType,
@@ -170,7 +156,7 @@ const validateBlock = (
         ]);
       });
       node.content.forEach((child, index) => {
-        if (!isAllowedSectionChild(child.type)) {
+        if (!isSectionBodyKind(child.type)) {
           throw new ContentValidationFailure(
             `Block "${child.type}" is not allowed inside a section`,
             [...path, "content", index],

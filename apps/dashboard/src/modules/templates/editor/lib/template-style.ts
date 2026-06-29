@@ -103,9 +103,8 @@ export const stepIndexToPaddingDensity = (index: number): PaddingDensity => {
  * step publishes the active padding as the `--tpl-pad` CSS variable and applies
  * it on every side (`p-[var(--tpl-pad)]`), never per-axis `px-/py-`. Exposing the
  * value as a variable lets edge-to-edge ("bleed") images escape the padding with
- * `-m-[var(--tpl-pad)]` and stay flush at any density (see
- * {@link ../components/node-views/image-block-style.getImageBleedWrapperClass}).
- * Comfortable preserves the historical fixed padding (1.5rem / 2rem).
+ * `-m-[var(--tpl-pad)]` and stay flush at any density. Comfortable preserves the
+ * historical fixed padding (1.5rem / 2rem).
  */
 const PADDING_DENSITY_CLASS: Record<PaddingDensity, string> = {
   compact: "[--tpl-pad:1rem] md:[--tpl-pad:1.5rem] p-[var(--tpl-pad)]",
