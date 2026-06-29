@@ -29,7 +29,6 @@ export const SUPPORTED_NODE_TYPES = [
   "link_block",
   "map_link",
   "attendee_details",
-  "assigned_items",
 ] as const;
 
 const supportedTypes = new Set<string>(SUPPORTED_NODE_TYPES);

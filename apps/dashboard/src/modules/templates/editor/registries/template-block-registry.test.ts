@@ -29,9 +29,20 @@ describe("buildInsertMenuBlocks — attendee_details (spec 0037, task 05)", () =
     }
   });
 
-  it("keeps Assigned items available for briefing_page", () => {
-    const blocks = buildInsertMenuBlocks("briefing_page", t);
-    expect(blocks.some((block) => block.kind === "assigned_items")).toBe(true);
+  it("no longer offers Assigned items (block kind removed)", () => {
+    // `assigned_items` is no longer a `BlockKind`, so compare as a string — the
+    // insert menu must never surface the removed kind for any template type.
+    for (const type of [
+      "briefing_page",
+      "order_page",
+      "attendee_email",
+      "order_email",
+    ] as const) {
+      const kinds = buildInsertMenuBlocks(type, t).map(
+        (block) => block.kind as string,
+      );
+      expect(kinds).not.toContain("assigned_items");
+    }
   });
 });
 

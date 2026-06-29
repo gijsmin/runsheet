@@ -210,7 +210,6 @@ export {
 export {
   type AttendeeDetailsConfig,
   type AttendeeDetailsDensity,
-  assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
   attendeeDetailsDensityValues,
   attendeeTableConfigSchema,

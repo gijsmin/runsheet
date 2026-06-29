@@ -135,12 +135,6 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
     capability: "dynamic_placeholder",
     requiresContext: ["attendee"],
   },
-  {
-    kind: "assigned_items",
-    allowedTemplateTypes: ["briefing_page", "attendee_email"],
-    capability: "dynamic_placeholder",
-    requiresContext: ["attendee"],
-  },
 
   // Attendee-email dynamic blocks.
   {

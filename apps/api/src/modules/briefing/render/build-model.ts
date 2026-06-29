@@ -1,6 +1,5 @@
 import type { Repositories } from "@runsheet/database";
 import {
-  assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
   type BlockNode,
   DYNAMIC_BLOCK_CONFIG_SCHEMAS,
@@ -25,7 +24,6 @@ import type {
   TemplateRenderModel,
   TemplateRenderStyle,
 } from "./model";
-import { resolveAssignedItemsBlock } from "./resolve-assigned-items";
 import { resolveAttendeeDetailsBlock } from "./resolve-attendee-details";
 import { resolveBriefingVariable } from "./resolve-variables";
 
@@ -241,14 +239,6 @@ const resolveBlock = async (
         const config = attendeeDetailsConfigSchema.safeParse(attrs);
         const resolved = resolveAttendeeDetailsBlock(
           config.success ? config.data : attendeeDetailsConfigSchema.parse({}),
-          data,
-        );
-        return resolved ? [resolved] : [];
-      }
-      if (node.type === "assigned_items") {
-        const config = assignedItemsConfigSchema.safeParse(attrs);
-        const resolved = resolveAssignedItemsBlock(
-          config.success ? config.data : assignedItemsConfigSchema.parse({}),
           data,
         );
         return resolved ? [resolved] : [];

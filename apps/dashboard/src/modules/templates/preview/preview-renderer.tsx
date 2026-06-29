@@ -176,30 +176,6 @@ const PreviewBlock = ({ block }: { block: ResolvedBlockNode }): ReactNode => {
           </dl>
         </div>
       );
-    case "assigned_items":
-      return (
-        <div className="flex flex-col gap-3 text-sm">
-          {block.groups.map((group, gi) => (
-            <div key={gi}>
-              <div
-                className="font-medium"
-                style={{ color: "var(--tpl-muted)" }}
-              >
-                {group.label}
-              </div>
-              <ul className="list-disc pl-6">
-                {group.items.map((item, ii) => (
-                  <li key={ii}>
-                    {item.quantity > 1 ? `${item.quantity}× ` : ""}
-                    {item.name}
-                    {item.status ? ` (${item.status})` : ""}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      );
     default:
       // dynamic_block placeholder (kinds whose data resolution isn't shipped).
       return (

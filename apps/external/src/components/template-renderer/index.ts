@@ -1,6 +1,4 @@
 export type {
-  AssignedItemGroup,
-  AssignedItemRow,
   AttendeeDetailRow,
   ResolvedBlockNode,
   TemplateRenderModel,

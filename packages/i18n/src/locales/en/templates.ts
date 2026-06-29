@@ -323,7 +323,6 @@ export const templates = {
       event_header: "Event identity shown at the top of every briefing.",
       attendee_details:
         "Automatically shows attendee name, partner, assigned items and arrival date.",
-      assigned_items: "The attendee's assigned items, grouped by date.",
       credential_summary: "The attendee's accreditation and collection point.",
       attendee_table: "A table of the attendees on this guest list.",
       confirmation_details: "Event, date and guest-list confirmation details.",
@@ -607,7 +606,6 @@ export const templates = {
     attendee_table: "Attendee table",
     attendee_details: "Attendee details",
     credential_summary: "Credential summary",
-    assigned_items: "Assigned items",
     confirmation_details: "Confirmation details",
     order_summary: "Order summary",
     order_items_table: "Order items table",

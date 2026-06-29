@@ -30,13 +30,6 @@ export const credentialSummaryConfigSchema = z
   })
   .strict();
 
-export const assignedItemsConfigSchema = z
-  .object({
-    groupBy: z.enum(["none", "category", "date"]).default("none"),
-    showStatus: z.boolean().default(true),
-  })
-  .strict();
-
 export const confirmationDetailsConfigSchema = z
   .object({
     showEventDetails: z.boolean().default(true),
@@ -116,7 +109,6 @@ export const dynamicBlockKinds = [
   "attendee_table",
   "attendee_details",
   "credential_summary",
-  "assigned_items",
   "confirmation_details",
   "order_summary",
   "order_items_table",
@@ -132,7 +124,6 @@ export const DYNAMIC_BLOCK_CONFIG_SCHEMAS = {
   attendee_table: attendeeTableConfigSchema,
   attendee_details: attendeeDetailsConfigSchema,
   credential_summary: credentialSummaryConfigSchema,
-  assigned_items: assignedItemsConfigSchema,
   confirmation_details: confirmationDetailsConfigSchema,
   order_summary: orderSummaryConfigSchema,
   order_items_table: orderItemsTableConfigSchema,
