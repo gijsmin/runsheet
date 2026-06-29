@@ -23,14 +23,13 @@ registry:
 builder:
   arch: amd64 # x86_64 (amd64) VM — t3a.medium
 
-# The worker is not internet-facing. Kamal 2.x enables kamal-proxy for the PRIMARY
-# role by default, so it must be explicitly disabled — otherwise Kamal health-checks
-# the worker on :80 (which it doesn't serve) and the deploy fails. Health instead comes
-# from the image's Docker HEALTHCHECK (dist/healthcheck.js -> :3001; WORKER_HEALTH_ENABLED).
-proxy: false
-
+# The worker is not internet-facing — disable kamal-proxy for its role. Kamal 2.x
+# proxies the primary role by default; per-role `proxy: false` (under the role, NOT
+# top-level which must be a hash) is the supported opt-out. Health comes from the
+# image's Docker HEALTHCHECK (dist/healthcheck.js -> :3001; WORKER_HEALTH_ENABLED).
 servers:
   worker:
+    proxy: false
     options:
       add-host: host.docker.internal:host-gateway
     # hosts: set per-environment in deploy.<env>.yml — EXACTLY ONE (single instance).
