@@ -1,90 +1,140 @@
 # Runsheet Infrastructure
 
-Target hosting, deployment, release, and secrets strategy for Runsheet on **GCP + Cloudflare**.
+Self-hosted VM hosting for the Runsheet backend (`apps/api` + `apps/worker`): AWS EC2 (ARM64/Graviton, Ubuntu 24.04),
+provisioned with **Ansible**, deployed with **Kamal** over SSH, with native **PostgreSQL 18**, **Valkey**, and
+**pgBackRest** on the box. Static frontends (`web`/`dashboard`/`external`) stay on **Cloudflare Pages**. Secrets are
+**SOPS + age**; images live in **GHCR**, deployed by immutable **Git SHA**.
 
-> **Status: substantially implemented.** Terraform modules + Terragrunt stacks exist for bootstrap, the GCP `dev` and
-> `prd` foundations, Cloud Run API/worker, Cloud SQL, Pub/Sub, secrets, and the Cloudflare Pages/DNS/R2 stacks. The
-> deploy, **secret-sync**, **infra-apply**, and **production-promotion** workflows all exist, and CI validates Docker
-> builds, migration safety, and changesets. Remaining operator steps: create the real GCP project + run `bootstrap`,
-> populate the SOPS secrets with live KMS, and (optional) the `apps/external` Pages stack. See
-> [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) for build order.
+The design is **provider-portable**: nothing depends on AWS beyond the EC2 VM. Moving to Netcup/Hetzner is a change to
+`infra/hosts/<env>.yml` + the Ansible inventory — the roles and Kamal configs are unchanged.
 
-## How to read these docs
+> **Migration in progress.** This replaces the previous GCP Cloud Run / Cloud SQL / OpenTofu stack — see ADRs
+> [0013](adr/0013-self-hosted-vm-ansible-kamal.md), [0014](adr/0014-native-postgres-and-valkey-on-vm.md),
+> [0015](adr/0015-valkey-messaging.md), [0016](adr/0016-sops-age-ghcr-kamal-by-sha.md). The legacy GCP artifacts
+> (`infra/bootstrap`, `infra/modules`, `infra/live`, `infra/docs`, the GCP workflows, and the GCP-KMS secrets) remain
+> in-tree until the VM path is proven green, then are removed in one cleanup step. Do not deploy the GCP stack.
 
-Start with [`overview.md`](docs/overview.md) for the target architecture, then [`implementation-roadmap.md`](docs/implementation-roadmap.md)
-for sequencing. The remaining docs go deep per topic. ADRs record the decisions; the docs hold the detail.
+## Architecture
 
-Every doc tags claims with a confidence level:
+```
+Cloudflare DNS ──▶ api.<env>.runsheet.events  (DNS-only A record ──▶ EC2 Elastic IP)
+                        │
+                        ▼  :443 kamal-proxy (Let's Encrypt) ──▶ api container :3000
+   EC2 VM (Ubuntu 24.04, ARM64)
+     ├─ kamal-proxy            (80/443, public)
+     ├─ api      (Docker, Kamal)   ──┐
+     ├─ worker   (Docker, Kamal, 1x) ─┤ reach host services via host.docker.internal
+     ├─ PostgreSQL 18 (native)   ◀────┤  (127.0.0.1 + docker bridge gw only; never public)
+     └─ Valkey (Docker/systemd)  ◀────┘
+Cloudflare Pages (separate): runsheet.events, app.*, external.* (+ dev.*) — built & deployed by wrangler workflows.
+```
 
-| Marker | Meaning |
-| --- | --- |
-| **Decided** | We intend to build it this way. Change via a new ADR. |
-| **Tentative** | Current preference, likely to change once we hit real constraints. |
-| **Deferred** | Explicitly out of scope for now; documented so we don't re-litigate it. |
+### VM sizing
 
-Anything not yet built is described in the present-tense **target** with the current repo reality called out next to it.
+| Env | Instance | vCPU / RAM | Disk | Host descriptor |
+| --- | --- | --- | --- | --- |
+| dev | `t4g.medium` | 2 / 4 GB | 80 GB gp3 | [`hosts/dev.yml`](hosts/dev.yml) |
+| prd | `t4g.large` | 2 / 8 GB | 150 GB gp3 | [`hosts/prd.yml.example`](hosts/prd.yml.example) |
 
-## Docs
+### Domains
 
-| Doc | Covers |
-| --- | --- |
-| [overview.md](docs/overview.md) | Target architecture, service topology, request/data flow. |
-| [implementation-roadmap.md](docs/implementation-roadmap.md) | Phase 0–7 build order; each phase independently shippable. |
-| [environments.md](docs/environments.md) | `dev` / `prd` / `shared` model and image promotion. |
-| [gcp-projects.md](docs/gcp-projects.md) | The three GCP projects and what lives in each. |
-| [networking.md](docs/networking.md) | Cloudflare front door, VPC/private IP, Direct VPC egress, ingress limits. |
-| [cloud-run.md](docs/cloud-run.md) | `api`/`worker` sizing, probes, env/secret wiring, bootstrap image. |
-| [cloud-sql.md](docs/cloud-sql.md) | Postgres tiers (dev → beta → first-customers → event-critical), backups, PITR. |
-| [pubsub-worker.md](docs/pubsub-worker.md) | `@runsheet/pubsub` (GCP Pub/Sub push) — current + target; work classification; DLQ. |
-| [internal-api-and-ssr.md](docs/internal-api-and-ssr.md) | `web`↔`api` internal calls + SSR slug resolution — **superseded** by [ADR 0010](adr/0010-separate-marketing-and-dashboard.md) (the dashboard resolves slugs client-side). |
-| [secrets-sops.md](docs/secrets-sops.md) | SOPS in Git, KMS, Secret Manager runtime delivery, version behavior. |
-| [terraform-terragrunt.md](docs/terraform-terragrunt.md) | Bootstrap sequence, module/live layout, state boundaries, image fallback. |
-| [ci-cd.md](docs/ci-cd.md) | CI today + planned deploy/release/secret-sync workflows and responsibilities. |
-| [releases-and-versioning.md](docs/releases-and-versioning.md) | Changesets, release types, image-tag/version/digest mapping. |
-| [docker-images.md](docs/docker-images.md) | Production Dockerfiles (`api`/`worker`): Distroless Node 24, Turbo prune, runtime + caveats. |
-| [cloudflare-pages.md](docs/cloudflare-pages.md) | Marketing + dashboard on Cloudflare Pages: direct upload, custom domains, per-env build, caching, rollback. |
-| [iam.md](docs/iam.md) | Deploy and runtime service accounts; least-privilege table. |
-| [cost-strategy.md](docs/cost-strategy.md) | Cost levers and per-environment monthly estimates. |
-| [observability.md](docs/observability.md) | Baseline dashboards and alerts to add later. |
-| [operations.md](docs/operations.md) | Migrations, rollback, deploy ordering, event-night runbook. |
-| [open-questions.md](docs/open-questions.md) | Tentative and deferred decisions still to be made. |
+| Surface | dev | prd | Hosting |
+| --- | --- | --- | --- |
+| api | `api.dev.runsheet.events` | `api.runsheet.events` | EC2 VM (Kamal + kamal-proxy) |
+| marketing | `dev.runsheet.events` | `runsheet.events` | Cloudflare Pages |
+| dashboard | `app.dev.runsheet.events` | `app.runsheet.events` | Cloudflare Pages |
+| external | `external.dev.runsheet.events` | `external.runsheet.events` | Cloudflare Pages |
 
-## ADRs
+**DNS for `api.*` is intentionally DNS-only (grey-cloud) A records** to the EC2 Elastic IP, so kamal-proxy's Let's
+Encrypt (HTTP-01) works and SSE is not cut by Cloudflare's ~100s proxy timeout. **Tradeoff:** the origin IP is exposed
+and Cloudflare's WAF/proxy is not in front of the API — security relies on the host firewall, SSH hardening, no public
+Postgres/Valkey, app auth, and rate limits. To move behind Cloudflare's proxy later, use origin certs + Full(strict)
+and handle SSE timeouts separately.
 
-| ADR | Decision |
-| --- | --- |
-| [0001](adr/0001-use-gcp-cloudflare.md) | Host on GCP, put Cloudflare in front. |
-| [0002](adr/0002-use-cloud-run-not-kubernetes.md) | Cloud Run for `api` + `worker`; no GKE/Kubernetes. *(Amended by 0010.)* |
-| [0003](adr/0003-use-cloud-sql-not-self-hosted-postgres.md) | Managed Cloud SQL, not self-hosted Postgres. |
-| [0004](adr/0004-use-sops-secret-manager.md) | SOPS in Git for editing; Secret Manager for runtime. |
-| [0005](adr/0005-use-terraform-terragrunt.md) | Terraform modules + Terragrunt live stacks, GCS remote state. *(Engine refined by 0012.)* |
-| [0006](adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md) | Deploy Cloud Run image + config through Terraform; no deployment manifest. |
-| [0007](adr/0007-use-changesets-for-release-prs.md) | Changesets for versioning/release PRs; prd stays approval-gated. |
-| [0008](adr/0008-adopt-pubsub-push-as-async-target.md) | Pub/Sub push is the target async model (directional, non-urgent). |
-| [0009](adr/0009-ssr-web-on-cloud-run.md) | ~~SSR `web` on Cloud Run~~ — **superseded by [0010](adr/0010-separate-marketing-and-dashboard.md)**. |
-| [0010](adr/0010-separate-marketing-and-dashboard.md) | Marketing + dashboard are separate, static **Cloudflare Pages**; only `api` + `worker` run on Cloud Run. |
-| [0011](adr/0011-keep-dev-prd-environment-naming.md) | Keep `dev` / `prd` naming (brief `test`→`dev`, `production`→`prd`); local dev is separate. |
-| [0012](adr/0012-use-opentofu-as-iac-engine.md) | OpenTofu is the IaC engine; Terragrunt retained. *(Refines 0005.)* |
+## Branch / deploy model
 
-## Conventions
+Trunk-based on `main`:
 
-- **Environments:** `dev` (shared cloud integration/test) and `prd` (production); local dev is separate. External
-  briefs that say `test` / `production` map to `dev` / `prd` — see [ADR 0011](adr/0011-keep-dev-prd-environment-naming.md).
-- **Engine:** OpenTofu, orchestrated by Terragrunt — see [ADR 0012](adr/0012-use-opentofu-as-iac-engine.md). Run stacks
-  with `terragrunt …` (engine pinned to `tofu` in [`live/root.hcl`](live/root.hcl)); format with `tofu fmt`.
+- Push to `main` → **dev VM** auto-deploys, path-filtered: `apps/api/**` changes deploy **api only**, `apps/worker/**`
+  deploy **worker only**, `packages/**` deploy **both**.
+- **Production** deploys are manual `workflow_dispatch` from `main`, gated by the `prd` GitHub Environment approval, by
+  Git SHA.
+- Migrations are explicit and separate from app deploys (manual; prd approval-gated).
+- Static frontends deploy via their own Cloudflare Pages workflows.
 
-## Guardrails for this directory
+## Repository layout
 
-- No real secrets, credentials, API keys, or live project IDs. Identifiers like `ado-shared`, `<shared-project>`,
-  and `europe-west4` are **placeholders/examples**.
-- Code and config snippets are **illustrative**, not runnable scripts.
-- No `latest` image tags anywhere — deploy by digest (see [releases-and-versioning.md](docs/releases-and-versioning.md)).
+```
+infra/
+  hosts/        dev.yml + prd.yml.example     — host descriptors (source of truth)
+  ansible/      inventory + playbooks + roles — provision a fresh VM reproducibly
+  kamal/        api/ + worker/ deploy configs — Kamal deploy over SSH
+  secrets/      .sops.yaml + <env>/*.env.enc  — SOPS + age (dotenv)
+  bin/          fail-fast wrappers            — provision / deploy / migrate / verify / backup
+  docker/       migrate.Dockerfile            — drizzle-kit migration runner image
+  adr/          0013–0016                     — the VM-migration decisions (0001–0012 = legacy GCP)
+```
 
-## Repo reality (today, 2026-06-26)
+## Common operations
 
-The repo has production Dockerfiles for `apps/api` and `apps/worker`, Cloud Run stacks under `infra/live/*/cloud-run-*`,
-**symmetric `dev`/`prd`** Terragrunt foundations, Cloudflare Pages stacks for `apps/web` and `apps/dashboard`, and deploy
-workflows under `.github/workflows/`. CI is `.github/workflows/ci.yml` (quality gate + integration + production smoke).
-Async messaging goes through **`@runsheet/pubsub`** (GCP Pub/Sub push); the worker runs the email and billing **outbox
-backstop workers** and the **over-limit reconciliation** worker (`apps/worker/src/server.ts`), while the domain-event
-relay remains inactive pending producers — see [pubsub-worker.md](docs/pubsub-worker.md).
+> Prerequisites (local or CI): `ssh` access as `deploy@<vm>`, `sops` + `age`, Docker w/ buildx, and Kamal (pinned via
+> `infra/kamal/Gemfile`). CI authenticates with the `SOPS_AGE_KEY` secret. All `infra/bin/*` scripts take `<env>` =
+> `dev` | `prd`.
+
+**Provision a fresh VM** (Ansible — bootstrap, security, Docker, Postgres, Valkey, pgBackRest, Kamal prereqs):
+
+```bash
+infra/bin/provision-server dev          # set hosts/dev.yml public_ip first
+```
+
+**Deploy** (CI does this on push to `main`; manual form shown):
+
+```bash
+infra/bin/deploy-api dev <git-sha>
+infra/bin/deploy-worker dev <git-sha>
+infra/bin/rollback-api dev              # kamal rollback
+```
+
+**Run migrations** (explicit; builds/runs the migrator image against the VM's local Postgres):
+
+```bash
+infra/bin/migrate dev <git-sha>         # prd is manual + approval-gated
+```
+
+**Edit / encrypt / decrypt secrets** (SOPS + age; plaintext never committed):
+
+```bash
+infra/bin/decrypt-secret dev api        # → stdout
+infra/bin/encrypt-secret dev api        # edit + re-encrypt infra/secrets/dev/api.env.enc
+```
+
+**Access Postgres** via SSH tunnel (DB is localhost-only on the VM):
+
+```bash
+ssh -L 5433:localhost:5432 deploy@api.dev.runsheet.events
+# then connect a local client to localhost:5433 (db/user/password from the postgres secret)
+```
+
+**Backups** (pgBackRest):
+
+```bash
+infra/bin/backup-now dev
+infra/bin/restore-check dev             # verify a restore is possible
+```
+
+**Verify a deployment** (`infra/bin/verify dev`): API `/health`, worker container health, Postgres + Valkey reachable,
+disk, pgBackRest status, and the Docker/UFW firewall assertions (public cannot reach 5432/6379; bridge can).
+
+## Cloudflare Pages (unchanged)
+
+The three static apps stay on Cloudflare Pages, deployed by `deploy-web.yml` / `deploy-dashboard.yml` /
+`deploy-external.yml` (wrangler). Frontends read `VITE_API_URL` (`https://api.dev.runsheet.events` /
+`https://api.runsheet.events`). Object storage (R2, `S3_*`) is operator-managed. No server-only secrets in Pages build env.
+
+## Intentionally not included yet
+
+- Off-box production backups (S3/R2) + a tested restore — **required before prod is considered safe**.
+- Cloudflare WAF/proxy in front of the API (DNS-only for now; see the tradeoff above).
+- A monitoring stack (Prometheus/Grafana/Loki) — relying on Sentry + Docker/journald logs + `infra/bin/verify`.
+- A database admin UI (only ever behind SSH tunnel / Tailscale / Cloudflare Access).
+- HA / replication for Postgres or Valkey; multiple worker instances (worker is single-instance by design).

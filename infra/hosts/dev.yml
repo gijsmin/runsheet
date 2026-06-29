@@ -1,0 +1,22 @@
+# Development VM host descriptor (source of truth for the dev environment).
+# The Ansible inventory (infra/ansible/inventory/dev.yml) and the Kamal dev
+# destinations reference this host. Provider-portable: to move to Netcup/Hetzner,
+# change provider/region/public_ip only — the Ansible roles and Kamal configs are
+# unchanged.
+environment: dev
+
+hosts:
+  app:
+    provider: aws # EC2; not tied to any AWS-specific deploy service
+    region: eu-central-1 # Frankfurt
+    instance_type: t4g.medium # 2 vCPU / 4 GB, ARM64 (Graviton)
+    architecture: arm64
+    os: ubuntu-24.04
+    disk_gb: 80
+    role: app-db # api + worker (Kamal) + native Postgres 18 + Valkey
+    public_ip: CHANGE_ME # EC2 Elastic IP; DNS-only A record for api.dev.runsheet.events
+    ssh_user: deploy
+    data_path: /srv/runsheet
+    postgres_version: "18"
+    domains:
+      api: api.dev.runsheet.events

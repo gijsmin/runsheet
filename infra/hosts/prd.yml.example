@@ -1,0 +1,19 @@
+# Production VM host descriptor (example). Copy to prd.yml and fill in the real
+# Elastic IP. Kept as an example so a real production IP is never committed.
+environment: prd
+
+hosts:
+  app:
+    provider: aws # EC2; not tied to any AWS-specific deploy service
+    region: eu-central-1 # Frankfurt
+    instance_type: t4g.large # 2 vCPU / 8 GB, ARM64 (Graviton)
+    architecture: arm64
+    os: ubuntu-24.04
+    disk_gb: 150
+    role: app-db # api + worker (Kamal) + native Postgres 18 + Valkey
+    public_ip: CHANGE_ME # EC2 Elastic IP; DNS-only A record for api.runsheet.events
+    ssh_user: deploy
+    data_path: /srv/runsheet
+    postgres_version: "18"
+    domains:
+      api: api.runsheet.events
