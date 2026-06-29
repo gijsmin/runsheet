@@ -5,6 +5,9 @@
 # NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
 service: runsheet-worker
 
+# This app has no `web` role (Kamal's default primary_role); its single role is `worker`.
+primary_role: worker
+
 # Repository only — `registry.server` (ghcr.io) is prepended by Kamal.
 image: gijsmin/runsheet-worker
 
