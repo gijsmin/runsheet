@@ -15,7 +15,28 @@ name: Deploy (Cloud Run)
 on:
   push:
     branches: [main]
+    # Only Cloud-Run-relevant code/config — not VM infra (ansible/kamal/secrets), docs, etc.
+    paths:
+      - "apps/api/**"
+      - "apps/worker/**"
+      - "packages/**"
+      - "infra/live/**"
+      - "infra/modules/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
   pull_request:
+    paths:
+      - "apps/api/**"
+      - "apps/worker/**"
+      - "packages/**"
+      - "infra/live/**"
+      - "infra/modules/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
   workflow_dispatch:
     inputs:
       environment:

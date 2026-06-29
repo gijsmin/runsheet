@@ -2,9 +2,26 @@ name: CI
 
 on:
   pull_request:
+    # App CI doesn't need to run for VM-infra-only or docs-only changes.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "infra/ansible/**"
+      - "infra/kamal/**"
+      - "infra/secrets/**"
+      - "infra/hosts/**"
+      - "infra/adr/**"
   push:
     branches:
       - main
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "infra/ansible/**"
+      - "infra/kamal/**"
+      - "infra/secrets/**"
+      - "infra/hosts/**"
+      - "infra/adr/**"
 
 env:
   CI: "true"
