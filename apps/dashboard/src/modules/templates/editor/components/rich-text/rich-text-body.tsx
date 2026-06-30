@@ -50,6 +50,7 @@ const ActiveBody = ({
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
   const editorRef = useRef<Editor | null>(null);
+  const variableFrameRef = useRef<number | null>(null);
   const [cardAnchor, setCardAnchor] = useState<HTMLElement | null>(null);
   const [linkAnchor, setLinkAnchor] = useState<HTMLElement | null>(null);
   const [variablePicker, setVariablePicker] = useState<{
@@ -67,13 +68,26 @@ const ActiveBody = ({
     // node view on that click, so the catalog lives HERE (stable) and is anchored
     // to the node's settled DOM on the next frame.
     onVariableMouseDown: (pos) => {
-      requestAnimationFrame(() => {
+      if (variableFrameRef.current !== null) {
+        cancelAnimationFrame(variableFrameRef.current);
+      }
+      variableFrameRef.current = requestAnimationFrame(() => {
+        variableFrameRef.current = null;
         const dom = editorRef.current?.view.nodeDOM(pos);
         if (dom instanceof HTMLElement) setVariablePicker({ pos, anchor: dom });
       });
     },
   });
   editorRef.current = editor;
+  useEffect(
+    () => () => {
+      if (variableFrameRef.current !== null) {
+        cancelAnimationFrame(variableFrameRef.current);
+        variableFrameRef.current = null;
+      }
+    },
+    [],
+  );
   // Resolve the toolbar's anchor (the active section's CARD) AFTER the editor's
   // view DOM is attached into that card. Resolving during render is too early: on
   // the activation render — and again on every deselect→reselect — the view DOM

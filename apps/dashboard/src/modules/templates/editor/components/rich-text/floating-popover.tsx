@@ -19,6 +19,12 @@ export type FloatingAnchor =
   | { getBoundingClientRect: () => DOMRect }
   | null;
 
+const FLOATING_MIDDLEWARE = [
+  offset(8),
+  flip({ padding: 8 }),
+  shift({ padding: 8 }),
+];
+
 /**
  * Shared Floating-UI anchored layer for the rich-text editor's selection
  * popovers (image toolbar, variable selector, link editor). Anchors to an
@@ -52,7 +58,7 @@ export const FloatingPopover = ({
   const { refs, floatingStyles, context } = useFloating({
     open,
     placement,
-    middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
+    middleware: FLOATING_MIDDLEWARE,
     whileElementsMounted: autoUpdate,
     // Spread conditionally: under exactOptionalPropertyTypes an explicit
     // `onOpenChange: undefined` is rejected (the prop must be omitted instead).
