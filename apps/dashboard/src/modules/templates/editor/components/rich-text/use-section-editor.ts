@@ -9,7 +9,7 @@ import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
-import { Placeholder, UndoRedo } from "@tiptap/extensions";
+import { Placeholder, TrailingNode, UndoRedo } from "@tiptap/extensions";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useRef } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
@@ -79,6 +79,9 @@ export const useSectionEditor = (options: {
           },
         }).configure({ openOnClick: false, autolink: false }),
         UndoRedo,
+        // Always keep a trailing paragraph so there's a caret target after an
+        // atom (e.g. an embedded image at the end of a section).
+        TrailingNode,
         Placeholder.configure({ placeholder: options.placeholder ?? "" }),
         SectionVariableNode.configure({
           variableCatalog: catalogRef.current,
