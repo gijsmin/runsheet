@@ -285,6 +285,7 @@ export const templates = {
       shownOnlyTo: "Shown only to {audience}.",
       onlySuffix: "{name} only",
       custom: "Custom visibility",
+      customEllipsis: "Custom visibility…",
       customHint: "A custom rule decides who sees this section.",
       editCustom: "Edit custom visibility",
       guestlists: "Guestlists",

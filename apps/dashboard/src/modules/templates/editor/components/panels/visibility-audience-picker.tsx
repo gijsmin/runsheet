@@ -208,7 +208,7 @@ export const VisibilityAudiencePicker = ({
               className="size-4 shrink-0"
               aria-hidden="true"
             />
-            {t("templates.editor.visibility.editCustom")}
+            {t("templates.editor.visibility.customEllipsis")}
           </button>
         </div>
       </PopoverContent>
