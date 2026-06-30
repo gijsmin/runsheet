@@ -7,8 +7,7 @@ and the application R2 bucket. The engine is **OpenTofu** (`tofu`) orchestrated 
 > **GCP is gone.** OpenTofu/Terragrunt no longer manages any compute, database, or messaging. The `api`/`worker` runtime
 > is provisioned with **Ansible** and deployed with **Kamal** ([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md),
 > [ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md)) — **not** through Terraform. The previous GCS-state +
-> bootstrap-stack + Cloud-Run-image model ([ADR 0005](../adr/0005-use-terraform-terragrunt.md),
-> [ADR 0006](../adr/0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md)) was superseded by
+> bootstrap-stack + Cloud-Run-image model (ADR 0005, ADR 0006) was superseded by
 > [ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md) and removed in PR #38.
 
 ## 1. Layout

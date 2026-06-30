@@ -8,12 +8,8 @@ provisioned with **Ansible**, deployed with **Kamal** over SSH, with native **Po
 The design is **provider-portable**: nothing depends on AWS beyond the EC2 VM. Moving to Netcup/Hetzner is a change to
 `infra/hosts/<env>.yml` + the Ansible inventory — the roles and Kamal configs are unchanged.
 
-> **This is the only infrastructure.** The previous GCP Cloud Run / Cloud SQL / Pub/Sub / OpenTofu stack has been fully
-> removed (PR #38) — see ADRs [0013](adr/0013-self-hosted-vm-ansible-kamal.md),
-> [0014](adr/0014-native-postgres-and-valkey-on-vm.md), [0015](adr/0015-valkey-messaging.md),
-> [0016](adr/0016-sops-age-ghcr-kamal-by-sha.md). OpenTofu + Terragrunt now manage **only** the Cloudflare stacks
-> (`infra/modules` + `infra/live`: Pages / DNS / R2) with remote state in Cloudflare R2; everything else is Ansible +
-> Kamal on the VM.
+OpenTofu + Terragrunt manage **only** the Cloudflare stacks (`infra/modules` + `infra/live`: Pages / DNS / R2) with
+remote state in Cloudflare R2; everything else is Ansible + Kamal on the VM.
 
 ## Architecture
 

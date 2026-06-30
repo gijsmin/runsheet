@@ -4,11 +4,9 @@ Two environments: **`dev`** and **`prd`** ([ADR 0011](../adr/0011-keep-dev-prd-e
 isolation boundary — a **separate self-hosted VM** plus its own Cloudflare Pages projects and its own encrypted secrets.
 This doc is about the environment model and how code moves between them.
 
-> **No more `shared` GCP project.** The GCP-specific shared resources — Artifact Registry, the GCS Terraform state
-> bucket, GitHub OIDC/WIF, and the SOPS KMS key — were removed with the rest of GCP in PR #38. Today the cross-env
-> pieces are the **GHCR** registry (`ghcr.io/gijsmin/runsheet-*`) and a single **Cloudflare** account/zone
-> (`runsheet.events`); Terraform/OpenTofu state lives in **Cloudflare R2** (see
-> [terraform-terragrunt.md](terraform-terragrunt.md)).
+The cross-env pieces are the **GHCR** registry (`ghcr.io/gijsmin/runsheet-*`) and a single **Cloudflare** account/zone
+(`runsheet.events`); Terraform/OpenTofu state lives in **Cloudflare R2** (see
+[terraform-terragrunt.md](terraform-terragrunt.md)).
 
 `dev` here is **not** a developer's local machine — it is the shared **cloud integration/test** environment. Local
 development runs locally (local Postgres + in-memory pub/sub) and is separate from any shared environment
