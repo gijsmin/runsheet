@@ -6,9 +6,16 @@ import {
   ReactNodeViewRenderer,
 } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
-import { type ChangeEvent, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  useRef,
+  useState,
+} from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import {
+  clampImageWidth,
   imageContainerLayout,
   normalizeAlignment,
   normalizeWidth,
@@ -38,9 +45,9 @@ const readAttrs = (attrs: Record<string, unknown>) => ({
  * The in-editor view for an embedded section image: a soft image area (the real
  * preview when a signed URL is available, otherwise a hatched placeholder), a
  * filename chip, and — when the image is selected — a Floating-UI toolbar
- * (alignment / size / replace / remove). The container honours
- * `widthMode`/`alignment`/`width` exactly as the runtime renderer does, so the
- * preview matches the published email/page.
+ * (alignment / size / replace / remove) plus a drag-to-resize handle. The
+ * container honours `widthMode`/`alignment`/`width` exactly as the runtime
+ * renderer does, so the preview matches the published email/page.
  */
 const SectionImageView = (props: NodeViewProps) => {
   const { fileId, filename, alt, width, widthMode, alignment } = readAttrs(
@@ -69,6 +76,50 @@ const SectionImageView = (props: NodeViewProps) => {
     void options.uploadHandler(file).then((id) => {
       if (id) props.updateAttributes({ fileId: id, filename: file.name });
     });
+  };
+
+  // The available width is the column the image lives in; the resize handle and
+  // arrow keys both clamp against it (and the schema bounds) before persisting.
+  const availableWidth = () =>
+    anchorEl?.parentElement?.getBoundingClientRect().width ??
+    anchorEl?.getBoundingClientRect().width ??
+    0;
+  const applyWidth = (next: number) =>
+    props.updateAttributes({ width: next, widthMode: "normal" });
+
+  const onResizePointerDown = (event: ReactPointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!anchorEl) return;
+    const available = availableWidth();
+    const startX = event.clientX;
+    const startWidth = anchorEl.getBoundingClientRect().width;
+    let frame = 0;
+    const onMove = (move: PointerEvent) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        applyWidth(
+          clampImageWidth(startWidth + (move.clientX - startX), available),
+        );
+      });
+    };
+    const onUp = () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const onResizeKeyDown = (event: ReactKeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const current = width ?? anchorEl?.getBoundingClientRect().width ?? 0;
+    const step =
+      (event.shiftKey ? 50 : 10) * (event.key === "ArrowRight" ? 1 : -1);
+    applyWidth(clampImageWidth(current + step, availableWidth()));
   };
 
   return (
@@ -114,6 +165,16 @@ const SectionImageView = (props: NodeViewProps) => {
             <ImageIcon className="size-3 shrink-0" aria-hidden="true" />
             <span className="truncate">{filename}</span>
           </span>
+        ) : null}
+        {selected && widthMode === "normal" ? (
+          <button
+            type="button"
+            aria-label={options.labels.resize}
+            onMouseDown={(event) => event.stopPropagation()}
+            onPointerDown={onResizePointerDown}
+            onKeyDown={onResizeKeyDown}
+            className="-translate-y-1/2 absolute top-1/2 right-1.5 h-10 w-1.5 cursor-ew-resize rounded-full bg-foreground/40 shadow-sm transition-colors hover:bg-foreground/70"
+          />
         ) : null}
         <input
           ref={fileRef}
