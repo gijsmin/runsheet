@@ -17,9 +17,9 @@ export type TopicDefinition<
   TSchema extends z.ZodType = z.ZodType,
 > = {
   readonly name: TName;
-  /** Coarse transport topic (one GCP Pub/Sub topic per channel) this event rides on. */
+  /** Coarse transport topic (one Valkey stream per channel) this event rides on. */
   readonly channel: PubSubChannel;
-  /** Whether the topic is consumed; drives the registry↔infra guard. */
+  /** Whether the topic is consumed; drives the registry↔worker guard. */
   readonly deliveryPolicy: DeliveryPolicy;
   readonly schema: TSchema;
   readonly schemaVersion: number;

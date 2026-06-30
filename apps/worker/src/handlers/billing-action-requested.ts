@@ -7,11 +7,12 @@ import type { PubSubHandlerDeps } from "./deps";
  * Worker side of the `billing.action.requested.v1` trigger. Loads + processes
  * the durable billing action outbox row by id, reusing the existing Stripe
  * dispatch + retry/backoff/idempotency semantics. Idempotent: a redelivered
- * message whose row is already processed is a no-op; a fresh lock redelivers
- * until reclaimable. Trusts only the
+ * message whose row is already processed is a no-op; a fresh lock leaves the
+ * entry unacked so it is retried until reclaimable. Trusts only the
  * `outboxId` from the payload. Does NOT catch errors: an unexpected failure
- * propagates so the push route returns non-2xx and GCP redelivers. There is no
- * poller fallback; payment guarantees remain behind the durable outbox row.
+ * propagates so the stream consumer skips the ack and the entry is reclaimed and
+ * retried. There is no poller fallback; payment guarantees remain behind the
+ * durable outbox row.
  */
 export const createBillingActionRequestedHandler =
   (deps: PubSubHandlerDeps): MessageHandler<"billingActionRequested"> =>

@@ -2,7 +2,7 @@
 // On a PR, require a changeset when releasable code (apps/** or packages/**, excluding tests,
 // stories, and docs) changed — unless the `no-release-impact` label is set (the workflow skips
 // this check when that label is present). Changesets are release METADATA only; they are NOT the
-// deploy source of truth (that is the git SHA + image digest + Cloud Run revision + environment).
+// deploy source of truth (that is the git SHA + image digest deployed by Kamal per environment).
 // Plain Node, no deps (the repo requires Node >=24).
 //
 // Usage: node scripts/check-changeset.mjs [baseRef]   (default base: env CHANGESET_CHECK_BASE | origin/main)

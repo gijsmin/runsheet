@@ -10,7 +10,7 @@ import type { Envelope, PublishOptions } from "./types";
 /**
  * Validates a payload against its topic schema and builds the envelope.
  *
- * Every provider (GCP, in-memory, future) goes through this, so validation is
+ * Every provider (Valkey, in-memory, future) goes through this, so validation is
  * identical everywhere and provider adapters only ever transport an
  * already-validated envelope. Invalid payloads throw before any transport.
  */

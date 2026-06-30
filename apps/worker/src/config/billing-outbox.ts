@@ -11,15 +11,15 @@ import {
 import { z } from "@runsheet/validation";
 import { OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS } from "./outbox-backstop";
 
-// Pub/Sub push is the primary path; the backstop poll interval below is the
-// low-frequency reconciliation fallback. The push handler still needs max
-// attempts and a lease window so a redelivered message can reclaim rows left
+// The Valkey stream consumer is the primary path; the backstop poll interval
+// below is the low-frequency reconciliation fallback. The consumer still needs
+// max attempts and a lease window so a redelivered message can reclaim rows left
 // `processing` by a crashed attempt.
 export const billingOutboxFields = {
   BILLING_OUTBOX_WORKER_ENABLED: optionalBoolean,
   BILLING_OUTBOX_WORKER_INPROCESS: optionalBoolean,
   // Durability backstop: a low-frequency reconciliation poller that dispatches
-  // committed `billing_action_outbox` rows a swallowed Pub/Sub publish
+  // committed `billing_action_outbox` rows a swallowed publish
   // stranded. On by default outside tests; gated by the billing outbox being
   // enabled (needs Stripe). See config/outbox-backstop.ts.
   BILLING_OUTBOX_BACKSTOP_ENABLED: optionalBoolean,
@@ -42,7 +42,7 @@ export const billingOutboxFields = {
 
 type BillingOutboxEnv = InferFields<typeof billingOutboxFields>;
 
-/** Gates billing-config validation (Stripe required in prod for the push handler) and the durability backstop poller; off by default under test. */
+/** Gates billing-config validation (Stripe required in prod for the stream consumer) and the durability backstop poller; off by default under test. */
 const isBillingOutboxEnabled = (
   env: BillingOutboxEnv,
   ctx: ConfigContext,
@@ -51,9 +51,9 @@ const isBillingOutboxEnabled = (
   env.BILLING_OUTBOX_WORKER_INPROCESS !== false;
 
 /**
- * Billing action outbox config for the push handler. Requires a Stripe secret
+ * Billing action outbox config for the stream consumer. Requires a Stripe secret
  * key in production when enabled (the format check itself lives in the stripe
- * slice). Rows are processed via the `billing.action.requested.v1` push handler,
+ * slice). Rows are processed via the `billing.action.requested.v1` stream handler,
  * with a low-frequency durability backstop poller (gated by
  * `BILLING_OUTBOX_BACKSTOP_ENABLED`) recovering rows a swallowed publish stranded.
  */

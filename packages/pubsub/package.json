@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./providers/gcp": "./src/providers/gcp/index.ts",
     "./providers/valkey": "./src/providers/valkey/index.ts",
     "./testing": "./src/testing/index.ts"
   },
@@ -20,8 +19,6 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
-    "@google-cloud/pubsub": "^5.3.1",
-    "fastify": "^5.8.5",
     "ioredis": "^5.4.2",
     "zod": "^4.4.3"
   },

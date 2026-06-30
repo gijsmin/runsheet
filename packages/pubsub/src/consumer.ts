@@ -96,7 +96,7 @@ export const interpretEnvelope = (
 /**
  * Invokes the registered handler for a message. Returns `"no_handler"` when no
  * handler is registered for the (known) topic. Handler errors propagate so the
- * caller (e.g. the push route) can signal redelivery.
+ * caller (e.g. the stream consumer) can signal redelivery.
  */
 export const dispatchMessage = async (
   handlers: PubSubHandlers,

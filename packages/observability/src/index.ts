@@ -3,7 +3,6 @@ export {
   type ResolvedObservabilityOptions,
   resolveObservabilityOptions,
 } from "./env-options";
-export type { GoogleCloudLoggingOptions } from "./google-cloud-logging";
 export {
   type InitObservabilityOptions,
   initObservability,

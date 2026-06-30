@@ -11,8 +11,8 @@ export type { PubSubHandlerDeps } from "./deps";
  * Builds the worker-side message handler registry, one handler per file under
  * this folder. Stateful handlers (email/billing outbox triggers) are closed over
  * the runtime `deps`; the log-only example handlers ignore them. Each handler
- * MUST be idempotent (Pub/Sub delivery is at-least-once). A throwing handler
- * yields a non-2xx push response so GCP redelivers.
+ * MUST be idempotent (stream delivery is at-least-once). A throwing handler
+ * skips the ack so the stream consumer reclaims and redelivers the entry.
  */
 export const createPubSubHandlers = (
   deps: PubSubHandlerDeps,

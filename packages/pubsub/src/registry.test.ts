@@ -42,7 +42,7 @@ describe("pubsub topic registry", () => {
       expect(topic.name).toBe("billing.action.requested.v1");
       expect(topic.kind).toBe(TopicKind.Command);
       expect(topic.deliveryPolicy).toBe(DeliveryPolicy.Handled);
-      // Rides the existing workspace-events channel (no new GCP topic needed).
+      // Rides the existing workspace-events channel (no new stream needed).
       expect(topic.channel).toBe(PubSubChannel.WorkspaceEvents);
     });
 

@@ -19,7 +19,7 @@ export type WorkerEmailConfig = {
 
 /**
  * Builds the worker's mail provider from config — shared by the
- * `email.send.requested.v1` push handler and the durability backstop.
+ * `email.send.requested.v1` stream handler and the durability backstop.
  */
 export const createWorkerMailProvider = (
   config: WorkerEmailConfig,
@@ -34,9 +34,9 @@ export const createWorkerMailProvider = (
 /**
  * Starts the email outbox durability backstop: the in-process poller, run at a
  * coarse `pollIntervalMs` so it reconciles `email_outbox` rows a swallowed
- * Pub/Sub publish stranded without competing with the push handler. The poller
+ * publish stranded without competing with the stream consumer. The poller
  * claims via `FOR UPDATE SKIP LOCKED` and settles idempotently, so it cannot
- * double-send rows the push path already delivered.
+ * double-send rows the stream consumer already delivered.
  */
 export const startEmailOutboxBackstopWorker = (args: {
   db: DbProvider;

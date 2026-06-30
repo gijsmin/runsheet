@@ -16,7 +16,6 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
-    "@google-cloud/opentelemetry-cloud-trace-propagator": "^0.21.0",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/auto-instrumentations-node": "^0.77.0",
     "@opentelemetry/core": "^2.8.0",

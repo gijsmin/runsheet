@@ -1,4 +1,3 @@
-import type { GoogleCloudLoggingOptions } from "./google-cloud-logging";
 import {
   createLogger,
   type Logger,
@@ -23,7 +22,6 @@ export interface InitObservabilityOptions {
   logLevel: LogLevel;
   pretty: boolean;
   serviceType?: string;
-  googleCloud?: GoogleCloudLoggingOptions | undefined;
   sentry?: SentryObservabilityOptions | undefined;
   openTelemetry?: OpenTelemetryObservabilityOptions | undefined;
 }
@@ -49,7 +47,6 @@ export const initObservability = (
     level: opts.logLevel,
     pretty: opts.pretty,
     environment: opts.environment,
-    googleCloud: opts.googleCloud,
     sentry: Boolean(opts.sentry),
   });
   setRootLogger(root);

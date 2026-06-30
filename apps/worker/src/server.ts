@@ -114,7 +114,7 @@ export const start = async (
     // Durability backstops: re-dispatch committed outbox rows a swallowed
     // post-commit publish (or a crash before publish) left undelivered. They
     // claim with `FOR UPDATE SKIP LOCKED` and settle idempotently, so they
-    // never double-deliver rows the push handler already processed.
+    // never double-deliver rows the stream consumer already processed.
     if (env.email.backstop.enabled && !controller.isShuttingDown) {
       emailOutboxBackstopWorker = startEmailOutboxBackstopWorker({
         db,

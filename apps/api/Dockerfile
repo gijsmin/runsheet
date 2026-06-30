@@ -55,7 +55,7 @@ FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a
 WORKDIR /app
 ENV NODE_ENV=production
 # Sentry release the running service reports; must equal the SENTRY_RELEASE used
-# at build time so uploaded source maps resolve. Falls back to K_REVISION when unset.
+# at build time so uploaded source maps resolve.
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 # Public build version surfaced by `GET /` (CalVer injected by CI). Unset for
@@ -68,7 +68,8 @@ COPY --from=builder /repo/apps/api/package.json ./package.json
 COPY --from=builder /prod/api/node_modules ./node_modules
 COPY --from=builder /repo/apps/api/dist ./dist
 
-# Documentation only — Cloud Run injects PORT and the app binds it. No secrets baked in.
+# Documentation only — the app binds PORT (set by the deploy env; defaults to 3000).
+# No secrets baked in.
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=30s \

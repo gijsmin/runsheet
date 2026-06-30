@@ -47,10 +47,6 @@ export const observabilityFields = {
   SENTRY_RELEASE: optionalNonEmptyString,
   OTEL_EXPORTER_OTLP_ENDPOINT: optionalNonEmptyString,
   OTEL_EXPORTER_OTLP_PROTOCOL: z.enum(["http/protobuf", "grpc"]).optional(),
-  OTEL_PROPAGATORS: optionalNonEmptyString,
-  GOOGLE_CLOUD_PROJECT: optionalNonEmptyString,
-  K_SERVICE: optionalNonEmptyString,
-  K_REVISION: optionalNonEmptyString,
 };
 
 /** Stripe secret key; format is checked via `validateStripeSecretKeyFormat`. */

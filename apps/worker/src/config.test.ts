@@ -69,7 +69,7 @@ describe("worker config", () => {
     });
   });
 
-  it("lets the backstop be disabled independently of the push handler", async () => {
+  it("lets the backstop be disabled independently of the stream consumer", async () => {
     resetRelevantEnv();
     process.env.NODE_ENV = "development";
     process.env.EMAIL_OUTBOX_BACKSTOP_ENABLED = "false";
@@ -163,11 +163,9 @@ describe("worker config", () => {
     process.env.NODE_ENV = "development";
     process.env.LOG_LEVEL = "debug";
     process.env.SENTRY_DSN = "https://public@example.invalid/1";
+    process.env.SENTRY_RELEASE = "a1b2c3d";
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
     process.env.OTEL_EXPORTER_OTLP_PROTOCOL = "grpc";
-    process.env.GOOGLE_CLOUD_PROJECT = "runsheet-prod";
-    process.env.K_SERVICE = "runsheet-worker";
-    process.env.K_REVISION = "runsheet-worker-00001";
 
     const config = await importConfig();
 
@@ -175,18 +173,12 @@ describe("worker config", () => {
     expect(config.observability).toMatchObject({
       sentry: {
         dsn: "https://public@example.invalid/1",
-        release: "runsheet-worker-00001",
+        release: "a1b2c3d",
       },
       openTelemetry: {
         endpoint: "https://otel.example.invalid",
         protocol: "grpc",
         serviceName: "worker",
-        cloudTracePropagation: true,
-      },
-      googleCloud: {
-        projectId: "runsheet-prod",
-        serviceName: "runsheet-worker",
-        serviceVersion: "runsheet-worker-00001",
       },
     });
   });
@@ -212,20 +204,6 @@ describe("worker config", () => {
     const config = await importConfig();
 
     expect(config.events).toEqual({ provider: "local", valkeyUrl: null });
-  });
-
-  it("does not enable Google Cloud trace propagation when B3 is configured", async () => {
-    resetRelevantEnv();
-    process.env.NODE_ENV = "development";
-    process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
-    process.env.K_SERVICE = "runsheet-worker";
-    process.env.OTEL_PROPAGATORS = "tracecontext, baggage, B3";
-
-    const config = await importConfig();
-
-    expect(config.observability.openTelemetry).toMatchObject({
-      cloudTracePropagation: false,
-    });
   });
 });
 

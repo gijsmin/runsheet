@@ -66,9 +66,7 @@ const config = {
   ...buildStorage(parsed, ctx),
   ...buildStripe(parsed, ctx),
   ...buildGoogleOAuth(parsed, ctx, { tokenSecret: auth.TOKEN_SECRET }),
-  ...buildEvents(parsed, ctx, {
-    googleCloudProject: parsed.GOOGLE_CLOUD_PROJECT,
-  }),
+  ...buildEvents(parsed, ctx),
   observability: buildObservability(parsed),
 };
 

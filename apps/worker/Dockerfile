@@ -51,7 +51,7 @@ FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a
 WORKDIR /app
 ENV NODE_ENV=production
 # Sentry release the running service reports; must equal the SENTRY_RELEASE used
-# at build time so uploaded source maps resolve. Falls back to K_REVISION when unset.
+# at build time so uploaded source maps resolve.
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 # Build version (CalVer injected by CI). Consumed here so the shared api/worker
@@ -64,8 +64,8 @@ COPY --from=builder /repo/apps/worker/package.json ./package.json
 COPY --from=builder /prod/worker/node_modules ./node_modules
 COPY --from=builder /repo/apps/worker/dist ./dist
 
-# Documentation only — the worker health server uses WORKER_HEALTH_PORT (default 3001);
-# Cloud Run port wiring is handled in the Cloud Run phase. No secrets baked in.
+# Documentation only — the worker health server uses WORKER_HEALTH_PORT (default 3001).
+# No secrets baked in.
 EXPOSE 3001
 
 # Short start-period/interval so the container reports healthy well within Kamal's

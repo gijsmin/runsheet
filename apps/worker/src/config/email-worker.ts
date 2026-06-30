@@ -26,7 +26,7 @@ export const emailWorkerFields = {
   EMAIL_WORKER_ENABLED: optionalBoolean,
   MAIL_WORKER_INPROCESS: optionalBoolean,
   // Durability backstop: a low-frequency reconciliation poller that drains
-  // committed `email_outbox` rows a swallowed Pub/Sub publish stranded. On by
+  // committed `email_outbox` rows a swallowed publish stranded. On by
   // default outside tests; gated by the email worker being enabled (needs the
   // provider). See config/outbox-backstop.ts.
   EMAIL_OUTBOX_BACKSTOP_ENABLED: optionalBoolean,

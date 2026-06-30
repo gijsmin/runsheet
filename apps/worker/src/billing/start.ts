@@ -39,10 +39,10 @@ export const startOverLimitReconciliationWorker = (args: {
 /**
  * Starts the billing action outbox durability backstop: the in-process poller,
  * run at a coarse `pollIntervalMs` so it reconciles `billing_action_outbox`
- * rows a swallowed Pub/Sub publish stranded without competing with the push
- * handler. Dispatch carries the row-id Stripe idempotency key and settles under
+ * rows a swallowed publish stranded without competing with the stream
+ * consumer. Dispatch carries the row-id Stripe idempotency key and settles under
  * a lease guard, so a backstop pass cannot duplicate a destructive Stripe call
- * the push path already made.
+ * the stream consumer already made.
  */
 export const startBillingOutboxBackstopWorker = (args: {
   db: DbProvider;

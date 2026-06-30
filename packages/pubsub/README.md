@@ -4,8 +4,7 @@ Provider-agnostic, typed publish/subscribe messaging. It defines stable topic
 contracts (name + Zod schema), wraps every message in a versioned envelope, and
 exposes a clean publisher interface plus consumer helpers. **Valkey is the
 deployed transport** (Streams for durable topics, Pub/Sub for realtime fan-out);
-an in-memory provider is included for tests/local. A legacy GCP Pub/Sub provider
-also remains in the tree, dormant, pending removal.
+an in-memory provider is included for tests/local.
 
 ## Why this abstraction exists
 
@@ -18,9 +17,8 @@ The durable outbox tables remain in place; the worker runtime processes
 email/billing rows from **Valkey stream** triggers, with a low-frequency
 DB-outbox backstop poller as the durability net.
 
-The package depends only on `zod` (and `fastify` for the legacy GCP push route). It
-does **not** depend on the database or any app package, and never holds business
-logic.
+The package depends only on `ioredis` (the Valkey client) and `zod`. It does
+**not** depend on the database or any app package, and never holds business logic.
 
 ## Difference from the former pg-boss queue
 
@@ -99,44 +97,37 @@ retries with the same key produces a message the consumer can de-duplicate.
 ## Register worker handlers
 
 Handlers are a partial, fully-typed map of topic key → handler. In deployment the
-worker dispatches them from the **Valkey stream consumer**; the legacy GCP push
-route below mounts the same handler map on a Fastify instance:
+worker dispatches them from the **Valkey stream consumer** (`XREADGROUP` over a
+consumer group):
 
 ```ts
 import type { PubSubHandlers } from "@runsheet/pubsub";
-import { registerGcpPubSubPushRoute } from "@runsheet/pubsub/providers/gcp";
 
 export const pubsubHandlers: PubSubHandlers = {
   workspaceMemberInvited: async (message) => {
     // message.payload is typed as { workspaceId; invitationId }
   },
 };
-
-registerGcpPubSubPushRoute({ app, path: "/internal/pubsub/gcp", handlers: pubsubHandlers });
 ```
 
-## How the (legacy) GCP push route works
+## How the Valkey stream consumer works
 
-> The **deployed** consumer is the Valkey stream consumer: `XREADGROUP` over a
-> consumer group, `XACK` on success, and `XAUTOCLAIM` to reclaim stale-pending
-> entries. Delivery is at-least-once, so handlers must be idempotent. The GCP
-> push route below is retained as a dormant legacy provider, pending removal.
+The **deployed** consumer reads each channel's Valkey stream with `XREADGROUP`
+over a consumer group, `XACK`s on success, and uses `XAUTOCLAIM` to reclaim
+stale-pending entries from a crashed replica. Delivery is at-least-once, so
+handlers must be idempotent.
 
-`registerGcpPubSubPushRoute` registers a `POST` route that:
+For each entry the consumer:
 
-1. Optionally authenticates the request (`verifyRequest` → 401 on failure).
-2. Parses the GCP push body and base64-decodes `message.data`.
-3. Decodes the envelope and validates the payload against the **registered topic
+1. Decodes the envelope and validates the payload against the **registered topic
    schema** (the wire payload is never trusted blindly).
-4. Calls the matching handler and returns **204**.
+2. Dispatches to the matching handler on success.
 
-To avoid infinite redelivery of messages that can never succeed, the route
-returns **204** (acknowledges) for: a decode error, an unknown topic, an invalid
-payload, and a known topic with no registered handler — each is logged and
-surfaced via the `onInvalidMessage` / `onUnhandledTopic` hooks. A **handler error
-is allowed to propagate** (non-2xx response) so GCP redelivers. Handlers receive
-`deliveryAttempt` and `providerMessageId` in `message.metadata`; they never see
-the raw GCP request body.
+To avoid infinitely retrying messages that can never succeed, the consumer
+**acks (drops)** a decode error, an unknown topic, an invalid payload, and a
+known topic with no registered handler — each is logged. A **handler error skips
+the ack**, so the entry stays pending and is later reclaimed via `XAUTOCLAIM` and
+retried.
 
 ## Idempotency requirement
 
@@ -164,10 +155,10 @@ This is how `email.send.requested.v1` and `billing.action.requested.v1` work:
 3. The worker handler loads the row by id (`claimById`), runs the existing
    send/dispatch logic, and **acks only once the row is settled** (sent / retry /
    failed / processed). A redelivered or already-processed row is a no-op (the
-   claim skips it). A fresh `processing` lock returns non-2xx so GCP redelivers
-   until the lease expires, at which point `claimById` can reclaim it by id. An
-   unexpected error *before* the row is settled propagates (non-2xx) rather than
-   silently acking.
+   claim skips it). A fresh `processing` lock leaves the stream entry unacked so it
+   is reclaimed and retried until the lease expires, at which point `claimById` can
+   reclaim it by id. An unexpected error *before* the row is settled propagates
+   (skipping the ack) rather than silently acking.
 4. **A low-frequency DB-outbox backstop poller** recovers a stranded row when the
    post-commit publish fails (or the process crashes between commit and publish):
    the committed row stays `queued` / `pending` and the next backstop sweep claims
@@ -195,8 +186,7 @@ Provider selection is per-app config; the deployed transport is **Valkey**:
 Valkey streams are keyed per channel (e.g. `email`, `workspace-events`); the
 envelope topic name (for example `workspace.member.invited.v1`) travels in the
 message body. Streams and consumer groups are created on demand — there is no
-external topic provisioning. (The legacy GCP env vars `PUBSUB_PROVIDER=gcp` /
-`PUBSUB_GCP_PUSH_*` are retained with the dormant GCP provider, pending removal.)
+external topic provisioning.
 
 ## Testing
 
@@ -212,14 +202,14 @@ expect(publisher.messages).toHaveLength(1);
 await publisher.dispatchTo(handlers); // optional: run handlers against recorded messages
 ```
 
-## Future provider mapping
+## Provider mapping
 
-| Generic concept | GCP | AWS | Docker/local |
+| Generic concept | Valkey (deployed) | AWS | Docker/local |
 |---|---|---|---|
-| Publisher | Pub/Sub topic publish | SNS publish | NATS / RabbitMQ / Postgres / Redis |
-| Subscriber | Pub/Sub subscription | SQS queue subscribed to SNS | Consumer/worker |
-| DLQ | Dead-letter topic | SQS DLQ | Provider-specific |
-| Message attributes | Pub/Sub attributes | SNS/SQS attributes | Provider-specific metadata |
+| Publisher | Stream `XADD` (Pub/Sub publish for realtime) | SNS publish | NATS / RabbitMQ / Postgres / Redis |
+| Subscriber | Consumer group `XREADGROUP` | SQS queue subscribed to SNS | Consumer/worker |
+| DLQ | Dead-letter stream | SQS DLQ | Provider-specific |
+| Message attributes | Envelope fields | SNS/SQS attributes | Provider-specific metadata |
 
 ## Layout
 
@@ -235,10 +225,9 @@ src/
   consumer.ts         interpretEnvelope + dispatchMessage
   create-publisher.ts createPublisher() factory
   providers/valkey/   Valkey streams (XADD/XREADGROUP) + realtime client — the deployed transport
-  providers/gcp/      GcpPubSubPublisher + registerGcpPubSubPushRoute (legacy, dormant)
   testing/            in-memory publisher (exported via "@runsheet/pubsub/testing")
 ```
 
 Root export (`@runsheet/pubsub`) is provider-agnostic only. Provider code is
-explicit: `@runsheet/pubsub/providers/valkey` (deployed) and
-`@runsheet/pubsub/providers/gcp` (legacy). Test helpers: `@runsheet/pubsub/testing`.
+explicit: `@runsheet/pubsub/providers/valkey` (deployed). Test helpers:
+`@runsheet/pubsub/testing`.

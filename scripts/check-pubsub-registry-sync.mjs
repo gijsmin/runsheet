@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Keeps the @runsheet/pubsub registry, the worker handler map, and the Terraform Pub/Sub
-// topics/subscriptions in sync. Plain Node, no deps (the repo requires Node >=24).
+// Keeps the @runsheet/pubsub registry and the worker handler map in sync. Valkey streams
+// are created on demand (one stream per coarse CHANNEL), so there is no external topic or
+// subscription provisioning to cross-check — this guard validates the source of truth only.
+// Plain Node, no deps (the repo requires Node >=24).
 //
-// Topic model: one GCP topic per coarse CHANNEL; events ride on a channel and the worker
+// Topic model: one Valkey stream per coarse CHANNEL; events ride on a channel and the worker
 // dispatches per-event from the envelope. This guard FAILS (exit 1) if:
 //   - a registry topic's channel is not a known PubSubChannel
-//   - a used channel has no Terraform topic, or a Terraform topic isn't a known channel
 //   - deliveryPolicy=Handled but no worker handler (or a handler whose topic isn't Handled)
-//   - a channel carrying a Handled event has no push subscription (or vice versa)
 //
 // It reads source as text (no transpile) but keys off the field ORDER in registry.ts
 // (name, channel, deliveryPolicy) and fails loudly if a topic can't be parsed.
@@ -29,7 +29,6 @@ if (!channelBlock) {
 for (const m of (channelBlock?.[1] ?? "").matchAll(/(\w+):\s*"([^"]+)"/g)) {
   channelByMember.set(m[1], m[2]);
 }
-const knownChannels = new Set(channelByMember.values());
 
 // 2) Registry topics: key, channel value, deliveryPolicy (relies on field order).
 const registrySrc = read("packages/pubsub/src/registry.ts");
@@ -62,36 +61,8 @@ for (const m of (handlerBlock?.[1] ?? "").matchAll(/(\w+):/g)) {
   handlerKeys.add(m[1]);
 }
 
-// 4) Terraform topics (dev is the canonical env; prd mirrors it).
-const tfTopics = new Set();
-const topicsBlock = read("infra/live/dev/pubsub/terragrunt.hcl").match(
-  /topics\s*=\s*\{([\s\S]*?)\n\s*\}/,
-);
-for (const m of (topicsBlock?.[1] ?? "").matchAll(/"([^"]+)"\s*=/g)) {
-  tfTopics.add(m[1]);
-}
-
-// 5) Channels that have a push subscription (topic_id reference, minus the DLQ).
-const subscribedChannels = new Set();
-for (const m of read(
-  "infra/live/dev/pubsub-worker-subscriptions/terragrunt.hcl",
-).matchAll(/topic_ids\["([^"]+)"\]/g)) {
-  subscribedChannels.add(m[1]);
-}
-subscribedChannels.delete("dead-letter");
-
 // --- Cross-checks ---
 const usedChannels = new Set(topics.map((t) => t.channel).filter(Boolean));
-for (const ch of usedChannels) {
-  if (!tfTopics.has(ch)) {
-    errors.push(`channel "${ch}" is used by the registry but has no Terraform topic (dev/pubsub)`);
-  }
-}
-for (const t of tfTopics) {
-  if (t !== "dead-letter" && !knownChannels.has(t)) {
-    errors.push(`Terraform topic "${t}" is not a known PubSubChannel`);
-  }
-}
 for (const t of topics) {
   const hasHandler = handlerKeys.has(t.key);
   if (t.policy === "Handled" && !hasHandler) {
@@ -101,26 +72,13 @@ for (const t of topics) {
     errors.push(`topic ${t.key} has a worker handler but deliveryPolicy=${t.policy} (expected Handled)`);
   }
 }
-const handledChannels = new Set(
-  topics.filter((t) => t.policy === "Handled").map((t) => t.channel),
-);
-for (const ch of handledChannels) {
-  if (!subscribedChannels.has(ch)) {
-    errors.push(`channel "${ch}" carries a Handled event but has no push subscription`);
-  }
-}
-for (const ch of subscribedChannels) {
-  if (!handledChannels.has(ch)) {
-    errors.push(`a push subscription targets channel "${ch}" but no Handled event rides on it`);
-  }
-}
 
 if (errors.length > 0) {
-  console.error("pubsub registry ↔ Terraform sync FAILED:");
+  console.error("pubsub registry ↔ worker sync FAILED:");
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 console.log(
   `pubsub sync OK: ${topics.length} topics across ${usedChannels.size} channel(s), ` +
-    `${handlerKeys.size} handler(s), ${tfTopics.size} TF topic(s), ${subscribedChannels.size} subscription channel(s).`,
+    `${handlerKeys.size} handler(s).`,
 );

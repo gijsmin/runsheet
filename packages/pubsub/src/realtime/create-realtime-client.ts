@@ -10,9 +10,8 @@ export type CreateRealtimeClientConfig =
   | { provider: "in-memory" };
 
 /**
- * Builds a realtime fan-out client. `"valkey"` is the deployed transport (Pub/Sub);
- * `"in-memory"` is the process-local fallback for dev/test. There is no GCP realtime
- * provider — realtime is new and Valkey-only.
+ * Builds a realtime fan-out client. `"valkey"` is the deployed transport (Valkey
+ * Pub/Sub); `"in-memory"` is the process-local fallback for dev/test.
  */
 export const createRealtimeClient = (
   config: CreateRealtimeClientConfig,

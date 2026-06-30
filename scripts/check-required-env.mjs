@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Every env var the api / worker REQUIRE in production must be supplied by the matching
-// Cloud Run stack's `env` or `secret_env`, so a revision can't boot and then fail config
+// Every env var the api / worker REQUIRE in production must be supplied by the matching Kamal
+// deploy manifest (env.clear or env.secret), so a deploy can't boot and then fail config
 // validation. Plain Node, no deps (the repo requires Node >=24).
 //
 // "Required in production" = the quoted key passed to requireInProduction(ctx, "KEY", …),
@@ -8,6 +8,10 @@
 // requireAllInProduction(ctx, [ … ]). Best-effort: a handful of bespoke validators
 // (e.g. validateDashboardOrigins) aren't seen, so it under-checks rather than false-fails —
 // the production-smoke boot in ci.yml is the backstop.
+//
+// Kamal env lives in the base config/deploy.yml plus the per-env config/deploy.<env>.yml that
+// is merged over it; dev is the canonical destination (prd mirrors it). Secrets listed under
+// env.secret are decrypted from infra/secrets/<env>/<service>.env.enc (SOPS+age) at deploy time.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -36,16 +40,43 @@ const collectRequired = (files) => {
   return keys;
 };
 
-// `env { … }` and `secret_env { … }` keys from a Cloud Run stack (the leading newline+name
-// keeps `env` from also matching `secret_env`).
-const stackProvidedKeys = (rel) => {
-  const src = read(rel);
+// env.clear map keys + env.secret list items from a Kamal deploy manifest. Comments and blank
+// lines are skipped so they never end a section early. A per-env overlay need not declare env.
+const kamalProvidedKeys = (rel) => {
   const keys = new Set();
-  for (const block of ["env", "secret_env"]) {
-    const m = src.match(
-      new RegExp(`\\n\\s*${block}\\s*=\\s*\\{([\\s\\S]*?)\\n\\s*\\}`),
-    );
-    for (const k of (m?.[1] ?? "").matchAll(/(\w+)\s*=/g)) keys.add(k[1]);
+  let src;
+  try {
+    src = read(rel);
+  } catch {
+    return keys;
+  }
+  let inEnv = false;
+  let section = null; // "clear" | "secret"
+  for (const raw of src.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    if (line.trim() === "" || line.trim().startsWith("#")) continue;
+    if (/^\S/.test(line)) {
+      inEnv = /^env:/.test(line);
+      section = null;
+      continue;
+    }
+    if (!inEnv) continue;
+    const sectionMatch = line.match(/^ {2}(clear|secret):\s*$/);
+    if (sectionMatch) {
+      section = sectionMatch[1];
+      continue;
+    }
+    if (/^ {2}\S/.test(line)) {
+      section = null; // a different 2-space key under env: ends the subsection
+      continue;
+    }
+    if (section === "clear") {
+      const m = line.match(/^ {4}([A-Za-z_][A-Za-z0-9_]*):/);
+      if (m) keys.add(m[1]);
+    } else if (section === "secret") {
+      const m = line.match(/^ {4}-\s*([A-Za-z_][A-Za-z0-9_]*)\s*$/);
+      if (m) keys.add(m[1]);
+    }
   }
   return keys;
 };
@@ -57,21 +88,30 @@ const services = [
       ...listConfigTs("apps/api/src/app/config"),
       "apps/api/src/modules/email/config.ts",
     ]),
-    stack: "infra/live/dev/cloud-run-api/terragrunt.hcl",
+    manifests: [
+      "infra/kamal/api/config/deploy.yml",
+      "infra/kamal/api/config/deploy.dev.yml",
+    ],
   },
   {
     name: "worker",
     required: collectRequired(listConfigTs("apps/worker/src/config")),
-    stack: "infra/live/dev/cloud-run-worker/terragrunt.hcl",
+    manifests: [
+      "infra/kamal/worker/config/deploy.yml",
+      "infra/kamal/worker/config/deploy.dev.yml",
+    ],
   },
 ];
 
 for (const s of services) {
-  const provided = stackProvidedKeys(s.stack);
+  const provided = new Set();
+  for (const manifest of s.manifests) {
+    for (const key of kamalProvidedKeys(manifest)) provided.add(key);
+  }
   for (const key of [...s.required].sort()) {
     if (!provided.has(key)) {
       errors.push(
-        `${s.name}: required-in-prod env "${key}" is not in the cloud-run-${s.name} stack env/secret_env`,
+        `${s.name}: required-in-prod env "${key}" is not in the kamal ${s.name} deploy manifest (env.clear/env.secret)`,
       );
     }
   }
@@ -83,5 +123,5 @@ if (errors.length > 0) {
   process.exit(1);
 }
 console.log(
-  `required-env OK: api ${services[0].required.size} required key(s), worker ${services[1].required.size} required key(s) — all covered.`,
+  `required-env OK: api ${services[0].required.size} required key(s), worker ${services[1].required.size} required key(s) — all covered by Kamal env.`,
 );

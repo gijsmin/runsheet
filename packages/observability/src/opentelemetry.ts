@@ -1,4 +1,3 @@
-import { CloudPropagator } from "@google-cloud/opentelemetry-cloud-trace-propagator";
 import type { TextMapPropagator } from "@opentelemetry/api";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import {
@@ -40,7 +39,6 @@ export type OpenTelemetryObservabilityOptions = {
   serviceName?: string;
   serviceNamespace?: string;
   metricsEnabled?: boolean;
-  cloudTracePropagation?: boolean;
   timeoutMillis?: number;
   metricExportIntervalMillis?: number;
 };
@@ -180,9 +178,6 @@ const createPropagator = (
 
   if (options.sentryClient) {
     propagators.push(new SentryPropagator());
-  }
-  if (options.cloudTracePropagation) {
-    propagators.push(new CloudPropagator());
   }
 
   return new CompositePropagator({ propagators });

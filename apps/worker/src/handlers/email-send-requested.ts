@@ -6,10 +6,10 @@ import type { PubSubHandlerDeps } from "./deps";
 /**
  * Worker side of the `email.send.requested.v1` trigger. Loads + sends the
  * durable email outbox row by id, idempotently (a redelivered message whose row
- * is already sent is a no-op; a fresh lock redelivers until reclaimable).
- * Trusts only the `outboxId` from the
- * payload. Does NOT catch errors: an unexpected failure propagates so the push
- * route returns non-2xx and GCP redelivers. There is no poller fallback.
+ * is already sent is a no-op; a fresh lock leaves the entry unacked so it is
+ * retried until reclaimable). Trusts only the `outboxId` from the payload. Does
+ * NOT catch errors: an unexpected failure propagates so the stream consumer skips
+ * the ack and the entry is reclaimed and retried. There is no poller fallback.
  */
 export const createEmailSendRequestedHandler =
   (deps: PubSubHandlerDeps): MessageHandler<"emailSendRequested"> =>

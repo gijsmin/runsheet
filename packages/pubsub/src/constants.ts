@@ -26,14 +26,14 @@ export const TopicKind = {
 export type TopicKind = (typeof TopicKind)[keyof typeof TopicKind];
 
 /** Providers supported by `createPublisher`. */
-export const PUBSUB_PROVIDERS = ["gcp", "valkey", "in-memory"] as const;
+export const PUBSUB_PROVIDERS = ["valkey", "in-memory"] as const;
 
 export type PubSubProviderName = (typeof PUBSUB_PROVIDERS)[number];
 
 /**
  * Coarse transport topics ("channels"). Many events ride on one channel; the event name
  * travels in the envelope (and a `topic` attribute) so the worker still dispatches
- * per-event. There is exactly one GCP Pub/Sub topic per channel, named after the channel.
+ * per-event. There is exactly one Valkey stream per channel, named after the channel.
  */
 export const PubSubChannel = {
   Email: "email",
@@ -45,12 +45,12 @@ export const PubSubChannel = {
 export type PubSubChannel = (typeof PubSubChannel)[keyof typeof PubSubChannel];
 
 /**
- * Whether a topic is actually consumed. The registry↔infra guard uses this so an event on
- * a subscribed channel WITHOUT a worker handler is allowed only when it is explicitly
+ * Whether a topic is actually consumed. The registry↔worker guard uses this so an event on
+ * a channel WITHOUT a worker handler is allowed only when it is explicitly
  * fire-and-forget or future-only.
  */
 export const DeliveryPolicy = {
-  /** A worker handler exists; the channel must have a push subscription. */
+  /** A worker handler exists; the channel's stream is consumed by the worker. */
   Handled: "handled",
   /** Published but intentionally not consumed (best-effort; no handler required). */
   FireAndForget: "fireAndForget",

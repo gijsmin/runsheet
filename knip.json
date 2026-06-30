@@ -14,8 +14,6 @@
     "apps/api": {
       "entry": ["healthcheck.ts"],
       "ignoreDependencies": [
-        "@google-cloud/opentelemetry-cloud-trace-propagator",
-        "@google-cloud/pubsub",
         "@opentelemetry/auto-instrumentations-node",
         "@opentelemetry/core",
         "@opentelemetry/exporter-metrics-otlp-grpc",
@@ -40,8 +38,6 @@
     "apps/worker": {
       "entry": ["healthcheck.ts"],
       "ignoreDependencies": [
-        "@google-cloud/opentelemetry-cloud-trace-propagator",
-        "@google-cloud/pubsub",
         "@opentelemetry/auto-instrumentations-node",
         "@opentelemetry/core",
         "@opentelemetry/exporter-metrics-otlp-grpc",

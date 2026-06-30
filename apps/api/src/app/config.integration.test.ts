@@ -256,11 +256,9 @@ describe("transport hardening (production config)", () => {
     const previous = snapshotEnv();
     process.env.NODE_ENV = "development";
     process.env.SENTRY_DSN = "https://public@example.invalid/1";
+    process.env.SENTRY_RELEASE = "a1b2c3d";
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
     process.env.OTEL_EXPORTER_OTLP_PROTOCOL = "grpc";
-    process.env.GOOGLE_CLOUD_PROJECT = "runsheet-prod";
-    process.env.K_SERVICE = "runsheet-api";
-    process.env.K_REVISION = "runsheet-api-00001";
 
     vi.resetModules();
     try {
@@ -269,18 +267,12 @@ describe("transport hardening (production config)", () => {
       expect(env.observability).toMatchObject({
         sentry: {
           dsn: "https://public@example.invalid/1",
-          release: "runsheet-api-00001",
+          release: "a1b2c3d",
         },
         openTelemetry: {
           endpoint: "https://otel.example.invalid",
           protocol: "grpc",
           serviceName: "api",
-          cloudTracePropagation: true,
-        },
-        googleCloud: {
-          projectId: "runsheet-prod",
-          serviceName: "runsheet-api",
-          serviceVersion: "runsheet-api-00001",
         },
       });
     } finally {
@@ -289,39 +281,20 @@ describe("transport hardening (production config)", () => {
     }
   });
 
-  it("does not enable Google Cloud trace propagation when B3 is configured", async () => {
+  it("maps the events publisher config for valkey", async () => {
     const previous = snapshotEnv();
     process.env.NODE_ENV = "development";
-    process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
-    process.env.K_SERVICE = "runsheet-api";
-    process.env.OTEL_PROPAGATORS = "tracecontext, baggage, B3Multi";
-
-    vi.resetModules();
-    try {
-      const { env } = await import("@/app/config");
-
-      expect(env.observability.openTelemetry).toMatchObject({
-        cloudTracePropagation: false,
-      });
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("maps events publisher config and gcp project fallback", async () => {
-    const previous = snapshotEnv();
-    process.env.NODE_ENV = "development";
-    process.env.RUNSHEET_EVENTS_PROVIDER = "gcp";
-    process.env.GOOGLE_CLOUD_PROJECT = "runsheet-prod";
+    process.env.RUNSHEET_EVENTS_PROVIDER = "valkey";
+    process.env.RUNSHEET_VALKEY_URL = "redis://127.0.0.1:6379";
+    process.env.RUNSHEET_STREAM_MAXLEN = "5000";
 
     vi.resetModules();
     try {
       const { env } = await import("@/app/config");
 
       expect(env.events).toEqual({
-        provider: "gcp",
-        gcp: { projectId: "runsheet-prod" },
+        provider: "valkey",
+        valkey: { url: "redis://127.0.0.1:6379", streamMaxLen: 5000 },
       });
     } finally {
       restoreEnv(previous);

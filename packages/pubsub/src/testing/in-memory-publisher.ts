@@ -31,7 +31,7 @@ export class InMemoryPubSubPublisher implements PubSubPublisher {
     let envelope: Envelope;
     try {
       // Validate exactly like the real providers; surface failures as a
-      // rejected promise (not a sync throw) so the contract matches GCP.
+      // rejected promise (not a sync throw) so the contract matches Valkey.
       envelope = buildValidatedEnvelope(topicKey, payload, options);
     } catch (error) {
       return Promise.reject(error);

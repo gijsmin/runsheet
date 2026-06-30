@@ -57,7 +57,7 @@ export const pubsubTopics = {
       workspaceId: idSchema.optional(),
     }),
   }),
-  // Rides the existing workspace-events channel, so it needs no new GCP topic;
+  // Rides the existing workspace-events channel, so it needs no new stream;
   // the worker dispatches per-event from the envelope topic name.
   billingActionRequested: defineTopic({
     name: "billing.action.requested.v1",

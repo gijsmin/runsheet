@@ -36,7 +36,7 @@ const delay = (ms: number): Promise<void> =>
 
 /**
  * Consumes a Valkey Stream under a consumer group and dispatches each message to
- * the typed handler registry. Delivery semantics mirror the old GCP push route:
+ * the typed handler registry. Delivery semantics:
  *
  *   - handler succeeds            → XACK (settled);
  *   - handler throws              → NO ack (stays pending; reclaimed via XAUTOCLAIM);
@@ -104,7 +104,7 @@ export const startStreamConsumer = (
   async function handleEntry(entry: RawStreamEntry): Promise<void> {
     const result = interpretEnvelope(entry.envelope);
     if (result.status !== "ok") {
-      // Poison / uninteresting: ack to drop, matching the push route's 204.
+      // Poison / uninteresting: ack to drop.
       logger?.warn({
         msg: "valkey.stream.dropped",
         reason: result.status,

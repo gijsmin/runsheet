@@ -2,10 +2,6 @@ import { createRequire } from "node:module";
 import type { LoggerOptions, Logger as PinoLogger } from "pino";
 import { destination, multistream, pino } from "pino";
 import { context } from "./context";
-import {
-  applyGoogleCloudLogging,
-  type GoogleCloudLoggingOptions,
-} from "./google-cloud-logging";
 import { REDACT_PATHS } from "./redaction";
 import { sanitizeLoggedRequest } from "./request-serializer";
 import { createSentryLogStream } from "./sentry-log-stream";
@@ -32,7 +28,6 @@ export type CreateLoggerOptions = {
   level: LogLevel;
   pretty: boolean;
   environment: "development" | "production" | "test";
-  googleCloud?: GoogleCloudLoggingOptions | undefined;
   sentry?: boolean | undefined;
 };
 
@@ -61,9 +56,7 @@ const buildOptions = (opts: CreateLoggerOptions): LoggerOptions => {
     },
   };
 
-  return opts.googleCloud
-    ? applyGoogleCloudLogging(options, opts.googleCloud)
-    : options;
+  return options;
 };
 
 const buildOutputStream = (opts: CreateLoggerOptions) => {

@@ -114,8 +114,9 @@ describe("runtime package boundaries", () => {
       resolve(repoRoot, "apps/worker/src/server.ts"),
       "utf8",
     );
-    // Pub/Sub push is the primary trigger; the low-frequency backstops recover
-    // committed rows a swallowed publish stranded. Both must be wired in.
+    // The Valkey stream consumer is the primary trigger; the low-frequency
+    // backstops recover committed rows a swallowed publish stranded. Both must be
+    // wired in.
     const requiredBackstopStarts = [
       "startEmailOutboxBackstopWorker",
       "startBillingOutboxBackstopWorker",

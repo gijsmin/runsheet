@@ -2,9 +2,8 @@ import type { PubSubChannel } from "../constants";
 
 /**
  * Valkey Stream key prefix. Streams carry DURABLE worker triggers — one stream per
- * coarse {@link PubSubChannel}, mirroring the historical one-topic-per-channel model.
- * The per-event topic still travels in the envelope, so a consumer dispatches per
- * event exactly like the old push route did.
+ * coarse {@link PubSubChannel}. The per-event topic still travels in the envelope,
+ * so a consumer dispatches per event from the stream.
  *
  * Stream keys never leak outside `@runsheet/pubsub`: callers pass a channel, not a
  * raw string.
