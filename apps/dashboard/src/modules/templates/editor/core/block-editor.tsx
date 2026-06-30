@@ -378,6 +378,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     readOnly={canvasReadOnly}
                     selectedId={doc.selectedId}
                     variableCatalog={props.variableCatalog}
+                    guestlistOptions={getGuestlistOptions(
+                      props.conditionCatalog,
+                    )}
                     placeholder={props.placeholder}
                     resolveImageUrl={props.resolveImageUrl}
                     onContentChange={doc.replace}

@@ -366,6 +366,63 @@ export const DesktopRequiredSelected: Story = {
   },
 };
 
+const BRIEFING_VISIBLE_SECTION: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: {
+        showTitle: true,
+        title: "Travel & access",
+        visibility: {
+          version: 1,
+          mode: "show",
+          logic: "any",
+          conditions: [
+            {
+              source: "guestlist",
+              field: "id",
+              operator: "equals",
+              value: {
+                kind: "id",
+                id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              },
+            },
+          ],
+        },
+      },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Shuttle every 20 min" }],
+        },
+      ],
+    },
+  ],
+};
+
+export const DesktopSectionVisibility: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_VISIBLE_SECTION,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // The card carries the audience chip; selecting it resolves the sentence.
+    await expect(canvas.getByText("Artists only")).toBeInTheDocument();
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(
+      await canvas.findByText("Shown only to Artists."),
+    ).toBeInTheDocument();
+  },
+};
+
 export const ReadOnly: Story = {
   args: {
     initialType: "briefing_page",

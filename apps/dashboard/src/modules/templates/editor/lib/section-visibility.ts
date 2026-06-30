@@ -1,8 +1,15 @@
+import { hashSeed } from "@runsheet/ui/lib/seed";
 import type { Condition, ConditionalAttrs } from "@runsheet/validation";
 import type {
   ConditionSourceGroup,
   ConditionValueOption,
 } from "../registries/template-condition-catalog";
+
+/** A stable, vivid dot colour derived from a guestlist id — the per-guestlist
+ *  colour cue used by the audience picker, the card visibility chip, and the
+ *  mobile sheets. */
+export const guestlistDotColor = (seed: string): string =>
+  `oklch(0.65 0.2 ${hashSeed(seed) % 360})`;
 
 /**
  * The simplified, right-panel audience model layered over the persisted

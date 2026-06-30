@@ -19,12 +19,19 @@ import {
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
-import { EyeIcon, GripVerticalIcon } from "lucide-react";
+import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  type Audience,
+  audienceNames,
+  guestlistDotColor,
+  readAudience,
+} from "../lib/section-visibility";
 import {
   blockLabelKey,
   blockTitleOverride,
 } from "../registries/block-card-registry";
+import type { ConditionValueOption } from "../registries/template-condition-catalog";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
@@ -36,6 +43,8 @@ type CardHandlers = {
   readOnly: boolean;
   selectedId: string | null;
   variableCatalog: VariableScopeGroup[];
+  /** Guestlist id → name options, for the section visibility chip. */
+  guestlistOptions: ConditionValueOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   onSelect: (id: string) => void;
@@ -67,23 +76,54 @@ const useBlockDescription = () => {
   };
 };
 
-const VisibilityChip = () => {
+/** The card visibility chip: "Artists only" / "Artists + Crew" with the
+ *  guestlist dot, or "Custom visibility" with a sliders icon. */
+const VisibilityChip = ({
+  audience,
+  options,
+}: {
+  audience: Exclude<Audience, { kind: "everyone" }>;
+  options: ConditionValueOption[];
+}) => {
   const t = useTranslation();
+  if (audience.kind === "custom") {
+    return (
+      <Badge variant="outline" className="shrink-0 gap-1 text-text-2">
+        <SlidersHorizontalIcon className="size-3" aria-hidden="true" />
+        {t("templates.editor.visibility.custom")}
+      </Badge>
+    );
+  }
+  const names = audienceNames(audience.ids, options);
+  if (names.length === 0) return null;
+  const label =
+    names.length === 1
+      ? t("templates.editor.visibility.onlySuffix", { name: names[0] ?? "" })
+      : names.join(" + ");
   return (
-    <Badge variant="outline" className="shrink-0 gap-1 text-text-3">
-      <EyeIcon className="size-3" aria-hidden="true" />
-      {t("templates.editor.block.shownToCustom")}
+    <Badge variant="outline" className="shrink-0 gap-1.5 text-text-2">
+      <span
+        className="size-2 rounded-full"
+        style={{ backgroundColor: guestlistDotColor(audience.ids[0] ?? "") }}
+        aria-hidden="true"
+      />
+      {label}
     </Badge>
   );
 };
 
-const cardBadge = (block: EditorBlock): ReactNode => {
+const cardBadge = (
+  block: EditorBlock,
+  options: ConditionValueOption[],
+): ReactNode => {
   if (
     block.node.type === "section" &&
     block.node.attrs.visibility &&
     block.node.attrs.visibility.conditions.length > 0
   ) {
-    return <VisibilityChip />;
+    const audience = readAudience(block.node.attrs.visibility);
+    if (audience.kind === "everyone") return undefined;
+    return <VisibilityChip audience={audience} options={options} />;
   }
   return undefined;
 };
@@ -104,7 +144,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
       block.node.type,
       handlers.templateType,
     ),
-    badge: cardBadge(block),
+    badge: cardBadge(block, handlers.guestlistOptions),
     onSelect: () => handlers.onSelect(block.id),
     onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
     onDuplicate: () => handlers.onDuplicate(block.id),

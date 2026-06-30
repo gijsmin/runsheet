@@ -7,7 +7,6 @@ import {
   PopoverTrigger,
 } from "@runsheet/ui/components/ui/popover";
 import { Separator } from "@runsheet/ui/components/ui/separator";
-import { hashSeed } from "@runsheet/ui/lib/seed";
 import { cn } from "@runsheet/ui/lib/utils";
 import type { ConditionalAttrs } from "@runsheet/validation";
 import {
@@ -20,6 +19,7 @@ import { type ReactNode, useState } from "react";
 import {
   audienceNames,
   buildGuestlistVisibility,
+  guestlistDotColor,
   joinNames,
   readAudience,
 } from "../../lib/section-visibility";
@@ -30,7 +30,7 @@ import type { ConditionValueOption } from "../../registries/template-condition-c
 const GuestlistDot = ({ seed }: { seed: string }) => (
   <span
     className="size-2.5 shrink-0 rounded-full"
-    style={{ backgroundColor: `oklch(0.65 0.2 ${hashSeed(seed) % 360})` }}
+    style={{ backgroundColor: guestlistDotColor(seed) }}
     aria-hidden="true"
   />
 );

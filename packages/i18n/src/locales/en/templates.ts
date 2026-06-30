@@ -419,7 +419,6 @@ export const templates = {
       alwaysShown: "Always shown",
       shownTo: "Shown to",
       shownToEveryone: "Everyone",
-      shownToCustom: "Custom visibility",
       editDetailedVisibility: "Edit detailed visibility…",
     },
     media: {
