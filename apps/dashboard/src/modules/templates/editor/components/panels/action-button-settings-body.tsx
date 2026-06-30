@@ -17,16 +17,11 @@ import type { ReactNode } from "react";
 import { resolveButtonAccent } from "../../lib/button-accent";
 import { ColorSwatchRow } from "../color-swatch-row";
 
-/** Curated accent overrides for an action button. Indigo (#4F5BC4) is the v3
- *  brand colour, offered as a selectable override only — the default stays the
- *  template accent. The live template accent is prepended to these at render. */
-const ACCENT_PALETTE = [
-  "#16A34A",
-  "#4F5BC4",
-  "#1F2933",
-  "#EB5757",
-  "#F59E0B",
-] as const;
+/** Curated accent overrides for an action button (v3 swatch set: green, indigo,
+ *  near-black, violet). Indigo (#4F5BC4) is the brand colour; all are selectable
+ *  overrides only — the default stays the template accent, which is prepended to
+ *  these at render. */
+const ACCENT_PALETTE = ["#16A34A", "#4F5BC4", "#1F2933", "#7C3AED"] as const;
 
 const Group = ({
   label,
@@ -181,7 +176,7 @@ export const ActionButtonSettingsBody = ({
 
       <Group label={t("templates.editor.button.action")}>
         <LockedRow
-          label={t("templates.editor.button.action")}
+          label={t("templates.editor.button.does")}
           value={t("templates.editor.button.actionValue")}
         />
         <LockedRow
@@ -192,12 +187,6 @@ export const ActionButtonSettingsBody = ({
           {t("templates.editor.button.actionNote")}
         </p>
       </Group>
-
-      <div className="px-4 py-3">
-        <p className="rounded-md bg-muted px-3 py-2 text-text-3 text-xs">
-          {t("templates.editor.button.requiredNote")}
-        </p>
-      </div>
     </>
   );
 };

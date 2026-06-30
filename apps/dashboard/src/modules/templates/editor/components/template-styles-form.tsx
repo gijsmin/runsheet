@@ -6,6 +6,7 @@ import type {
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
+import type { CSSProperties } from "react";
 import {
   contentSpacingToStepIndex,
   paddingDensityToStepIndex,
@@ -151,7 +152,13 @@ export const TemplateStylesForm = ({
 
       <Separator orientation="horizontal" className="mx-[-16px]" />
 
-      <section className="flex flex-col gap-4">
+      {/* Re-point --primary to the template accent so the sliders' track + thumb
+          tint with the accent (mirrors the v3 design — green accent → green
+          slider), without a separate arbitrary-colour class. */}
+      <section
+        className="flex flex-col gap-4"
+        style={{ "--primary": String(value.accentColor) } as CSSProperties}
+      >
         <SectionLabel>{t("templates.properties.layout")}</SectionLabel>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">

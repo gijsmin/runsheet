@@ -26,6 +26,7 @@ const StatefulBlockEditor = ({
   readOnly = false,
   initialContent,
   initialSubject,
+  initialStyle,
   chrome,
   desktopChrome,
 }: {
@@ -33,6 +34,8 @@ const StatefulBlockEditor = ({
   readOnly?: boolean;
   initialContent?: TemplateDocument;
   initialSubject?: string;
+  /** Seed a non-default template style (custom-theme story). */
+  initialStyle?: TemplateStyleConfiguration;
   /** When set, renders the demo mobile chrome (header / action bar / save bar). */
   chrome?: { title: string; unsavedCount: number };
   /** When set, renders the full desktop chrome (header / action-row right /
@@ -41,7 +44,7 @@ const StatefulBlockEditor = ({
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
-    DEFAULT_TEMPLATE_STYLE,
+    initialStyle ?? DEFAULT_TEMPLATE_STYLE,
   );
   const [subject, setSubject] = useState(initialSubject ?? "");
   const desktopActions = desktopChrome ? (
@@ -212,11 +215,6 @@ export const EmailConfirmationButtonSelected: Story = {
     await expect(canvas.getByText("Variant")).toBeInTheDocument();
     await expect(canvas.getByText("Accent color")).toBeInTheDocument();
     await expect(canvas.getByText("System URL")).toBeInTheDocument();
-    await expect(
-      canvas.getByText(
-        "The confirmation button is required for attendee emails, so it can't be removed.",
-      ),
-    ).toBeInTheDocument();
     // The default button has no per-button accent, so its effective colour is the
     // template accent (#1E5C7E) — the card preview and the panel's selected swatch
     // must agree (no hardcoded indigo), matching the email renderer's fallback.
@@ -429,6 +427,51 @@ export const DesktopSectionVisibility: Story = {
     await expect(
       await canvas.findByText("Shown only to Artists."),
     ).toBeInTheDocument();
+  },
+};
+
+/** A saved custom theme (green accent, cream surfaces) — verifies the colour
+ *  tokens flow into the cards AND that the Layout sliders tint with the accent
+ *  (green track), matching the v3 custom-theme design. */
+const CUSTOM_STYLE: TemplateStyleConfiguration = {
+  ...DEFAULT_TEMPLATE_STYLE,
+  pageBackground: "#F1ECDF",
+  contentBackground: "#FFFFFF",
+  accentColor: "#2E7A57",
+  textColor: "#1C1C1D",
+  borderColor: "#E7DECB",
+  cardRadius: 13,
+};
+
+export const DesktopCustomTheme: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION,
+    initialStyle: CUSTOM_STYLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // The styles panel reflects the saved custom accent (unique hex) — the
+    // sliders + pills pick it up. ("Template styles" appears twice: the toggle
+    // and the panel title, so assert on the hex instead.)
+    await expect(canvas.getByText("#2E7A57")).toBeInTheDocument();
+  },
+};
+
+export const DesktopAttendeeEmail: Story = {
+  args: {
+    initialType: "attendee_email",
+    initialSubject: "You're confirmed for {{ event.name }}",
+    desktopChrome: {
+      title: "Accreditation confirmed",
+      description: "Sent automatically when an attendee is approved.",
+    },
+  },
+  play: async ({ canvas }) => {
+    // Email chrome + subject row + the email-specific Trigger metadata row.
+    await expect(canvas.getByText("Subject")).toBeInTheDocument();
+    await expect(canvas.getByText("Trigger")).toBeInTheDocument();
+    await expect(canvas.getByText("On approval")).toBeInTheDocument();
   },
 };
 

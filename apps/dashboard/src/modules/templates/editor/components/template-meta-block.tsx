@@ -1,6 +1,6 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
-import type { TemplateType } from "@runsheet/validation";
-import { CloudIcon, Link2Icon, LockIcon } from "lucide-react";
+import { getTemplateDefinition, type TemplateType } from "@runsheet/validation";
+import { CloudIcon, Link2Icon, LockIcon, ZapIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { TemplateLastEditedCell } from "../../components/template-list-view/template-last-edited-cell";
 import { TemplateTypeSection } from "./template-type-section";
@@ -55,6 +55,9 @@ export const TemplateMetaBlock = ({
   disabled,
 }: TemplateMetaBlockProps) => {
   const t = useTranslation();
+  // Email templates are triggered (not assigned to guestlists), so they surface
+  // their send trigger instead of a referenced-by count (v3).
+  const isEmail = getTemplateDefinition(typeValue).surface === "email";
   return (
     <section className="flex flex-col gap-2.5">
       <SectionLabel>{t("templates.properties.metaHeading")}</SectionLabel>
@@ -75,18 +78,29 @@ export const TemplateMetaBlock = ({
           disabled={disabled}
         />
       )}
-      <MetaRow
-        icon={<Link2Icon className="size-3.5" aria-hidden="true" />}
-        label={t("templates.properties.referencedByRow")}
-      >
-        <span className="text-text-2 text-xs">
-          {referencedCount > 0
-            ? t("templates.properties.referencedByValue", {
-                count: referencedCount,
-              })
-            : t("templates.properties.notReferenced")}
-        </span>
-      </MetaRow>
+      {isEmail ? (
+        <MetaRow
+          icon={<ZapIcon className="size-3.5" aria-hidden="true" />}
+          label={t("templates.properties.triggerRow")}
+        >
+          <span className="text-text-2 text-xs">
+            {t("templates.properties.triggerOnApproval")}
+          </span>
+        </MetaRow>
+      ) : (
+        <MetaRow
+          icon={<Link2Icon className="size-3.5" aria-hidden="true" />}
+          label={t("templates.properties.referencedByRow")}
+        >
+          <span className="text-text-2 text-xs">
+            {referencedCount > 0
+              ? t("templates.properties.referencedByValue", {
+                  count: referencedCount,
+                })
+              : t("templates.properties.notReferenced")}
+          </span>
+        </MetaRow>
+      )}
       <MetaRow
         icon={<CloudIcon className="size-3.5" aria-hidden="true" />}
         label={t("templates.properties.lastSavedRow")}
