@@ -867,6 +867,28 @@ export const DesktopVariableEditing: Story = {
   },
 };
 
+export const DesktopInactiveVariableEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION_VARIABLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Single-click edit: the variable pill in an UNSELECTED section is clickable
+    // straight away — it opens the catalog popover and swaps in place, without
+    // first selecting the section.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "First name" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Full name" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "Full name" }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const DesktopLinkEditing: Story = {
   args: {
     initialType: "briefing_page",

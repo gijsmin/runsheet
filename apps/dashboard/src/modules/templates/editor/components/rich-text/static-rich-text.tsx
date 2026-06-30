@@ -1,7 +1,12 @@
 import { cn } from "@runsheet/ui/lib/utils";
-import type { BlockNode, InlineNode, Mark } from "@runsheet/validation";
+import type {
+  BlockNode,
+  InlineNode,
+  Mark,
+  VariableNode,
+} from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
 import {
   imageContainerLayout,
@@ -9,6 +14,12 @@ import {
   normalizeWidth,
   normalizeWidthMode,
 } from "../../lib/image-layout";
+import type {
+  VariablePresentation,
+  VariableScopeGroup,
+} from "../../registries/template-variable-catalog";
+import { VariablePicker } from "../variable-picker";
+import { FloatingPopover } from "./floating-popover";
 import { humanizeVariableKey } from "./variable-label";
 
 /**
@@ -16,18 +27,82 @@ import { humanizeVariableKey } from "./variable-label";
  * presentation of the text-structural blocks plus embedded images; links render
  * as styled, non-navigable text (this is an editor preview, not the published
  * page).
+ *
+ * When a `StaticEditContext` is provided (an idle but editable section), the
+ * variable pills become clickable: clicking one opens the catalog popover and
+ * swaps the variable in place — so a variable is editable in one click without
+ * first selecting the section. Read-only previews omit the context and stay flat.
  */
 
 type Resolve = ((fileId: string) => string | undefined) | undefined;
 
-const VariablePill = ({ variableKey }: { variableKey: string }) => (
-  <span
-    className="mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]"
-    style={VARIABLE_PILL_STYLE}
-  >
-    {humanizeVariableKey(variableKey) || "Variable"}
-  </span>
-);
+type StaticEditApi = {
+  variableCatalog: VariableScopeGroup[];
+  onEditVariable: (node: VariableNode, attrs: VariableNode["attrs"]) => void;
+};
+
+const StaticEditContext = createContext<StaticEditApi | null>(null);
+
+const PILL_CLASS =
+  "mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]";
+
+const VariablePill = ({ node }: { node: VariableNode }) => {
+  const edit = useContext(StaticEditContext);
+  const [open, setOpen] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const label = humanizeVariableKey(node.attrs.key) || "Variable";
+
+  if (!edit) {
+    return (
+      <span className={PILL_CLASS} style={VARIABLE_PILL_STYLE}>
+        {label}
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={setAnchorEl}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={cn(
+          PILL_CLASS,
+          "cursor-pointer transition hover:brightness-95",
+        )}
+        style={VARIABLE_PILL_STYLE}
+        // Toggle on mousedown + preventDefault (matches the active pill); stop the
+        // click from bubbling so the card doesn't select the section — the swap
+        // happens in place while the section stays idle.
+        onMouseDown={(event) => {
+          event.preventDefault();
+          setOpen((value) => !value);
+        }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {label}
+      </button>
+      <FloatingPopover
+        anchor={anchorEl}
+        open={open}
+        onOpenChange={setOpen}
+        placement="top"
+        trapFocus
+      >
+        <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+          <VariablePicker
+            variableCatalog={edit.variableCatalog}
+            onSelect={(entry: VariablePresentation) =>
+              edit.onEditVariable(node, { scope: entry.scope, key: entry.key })
+            }
+            onClose={() => setOpen(false)}
+          />
+        </div>
+      </FloatingPopover>
+    </>
+  );
+};
 
 const withMarks = (text: ReactNode, marks: Mark[] | undefined): ReactNode => {
   let node = text;
@@ -49,7 +124,7 @@ const InlineContent = ({ content }: { content: InlineNode[] | undefined }) => (
       node.type === "text" ? (
         <span key={index}>{withMarks(node.text, node.marks)}</span>
       ) : (
-        <VariablePill key={index} variableKey={node.attrs.key} />
+        <VariablePill key={index} node={node} />
       ),
     )}
   </>
@@ -168,12 +243,19 @@ const Block = ({
 export const StaticRichText = ({
   content,
   resolveImageUrl,
+  variableCatalog,
+  onEditVariable,
 }: {
   content: BlockNode[];
   resolveImageUrl?: Resolve;
+  /** When both are set, the variable pills become single-click editable. */
+  variableCatalog?: VariableScopeGroup[] | undefined;
+  onEditVariable?:
+    | ((node: VariableNode, attrs: VariableNode["attrs"]) => void)
+    | undefined;
 }) => {
   if (content.length === 0) return null;
-  return (
+  const body = (
     <div
       className={cn(
         // leading-6 mirrors the active editor (EDITOR_PROSE) so a section's line
@@ -187,5 +269,11 @@ export const StaticRichText = ({
         <Block key={index} node={node} resolveImageUrl={resolveImageUrl} />
       ))}
     </div>
+  );
+  if (!onEditVariable || !variableCatalog) return body;
+  return (
+    <StaticEditContext.Provider value={{ variableCatalog, onEditVariable }}>
+      {body}
+    </StaticEditContext.Provider>
   );
 };

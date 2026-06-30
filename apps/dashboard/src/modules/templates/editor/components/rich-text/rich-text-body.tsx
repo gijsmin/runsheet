@@ -5,6 +5,7 @@ import type { BlockNode } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
 import { type MouseEvent as ReactMouseEvent, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
+import { replaceInlineNode } from "../../lib/replace-inline-node";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { FloatingPopover } from "./floating-popover";
 import { InlineRichTextToolbar } from "./inline-rich-text-toolbar";
@@ -185,5 +186,20 @@ export const RichTextBody = ({
       />
     );
   }
-  return <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />;
+  // An idle but editable section: make the variable pills single-click editable
+  // (swap in place via the block document, no Tiptap editor mounted), so a
+  // variable can be edited without first selecting the section.
+  return (
+    <StaticRichText
+      content={content}
+      resolveImageUrl={resolveImageUrl}
+      variableCatalog={readOnly ? undefined : variableCatalog}
+      onEditVariable={
+        readOnly
+          ? undefined
+          : (node, attrs) =>
+              onChange(replaceInlineNode(content, node, { ...node, attrs }))
+      }
+    />
+  );
 };
