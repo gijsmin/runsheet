@@ -108,6 +108,7 @@ const StatefulBlockEditor = ({
         )}
         styleConfiguration={style}
         readOnly={readOnly}
+        saveBarVisible={(chrome?.unsavedCount ?? 0) > 0}
         uploadHandler={async () => undefined}
         placeholder={t("templates.editor.canvas.placeholder")}
         typeValue={initialType}

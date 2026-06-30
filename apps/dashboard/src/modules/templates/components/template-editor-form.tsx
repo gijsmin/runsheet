@@ -433,6 +433,9 @@ export const TemplateEditorForm = ({
           conditionCatalog={conditionCatalog}
           styleConfiguration={style}
           readOnly={readOnly}
+          saveBarVisible={
+            canManage && saveState !== "idle" && saveState !== "saved"
+          }
           uploadHandler={uploadHandler}
           resolveImageUrl={resolveImageUrl}
           placeholder={t("templates.editor.canvas.placeholder")}

@@ -56,6 +56,9 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
+  /** True when the floating save bar is showing — adds just enough bottom
+   *  padding to the canvas so the last card / + Add section clears the pill. */
+  saveBarVisible?: boolean;
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
   /**
@@ -362,7 +365,14 @@ export const BlockEditor = (props: BlockEditorProps) => {
                 }}
                 onClick={() => doc.select(null)}
               >
-                <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
+                <div
+                  className={cn(
+                    "mx-auto w-full max-w-2xl space-y-6 px-4 pt-6",
+                    // Clear the floating save pill only while it's shown; stays
+                    // tight (pb-6) otherwise so a clean editor has no dead space.
+                    props.saveBarVisible ? "pb-20" : "pb-6",
+                  )}
+                >
                   <BlockCanvas
                     templateType={props.templateType}
                     readOnly={canvasReadOnly}
