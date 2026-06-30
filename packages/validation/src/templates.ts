@@ -109,6 +109,7 @@ export {
   type SectionNode,
   type StaticButtonKind,
   staticButtonKinds,
+  stripRemovedBlockKinds,
   TEMPLATE_DOCUMENT_VERSION,
   type TemplateDocument,
   type TextNode,

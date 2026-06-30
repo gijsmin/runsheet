@@ -323,6 +323,7 @@ export {
   sectionVisibilitySchema,
   setTemplateAssignmentInputSchema,
   staticButtonKinds,
+  stripRemovedBlockKinds,
   TEMPLATE_BLOCK_REGISTRY,
   TEMPLATE_CONDITION_CATALOG,
   TEMPLATE_DEFINITIONS,

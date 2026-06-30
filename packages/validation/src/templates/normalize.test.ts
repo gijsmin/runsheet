@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { BlockNode, TemplateDocument } from "../templates";
 import {
   normalizeTemplateDocument,
+  parseTemplateDocument,
+  stripRemovedBlockKinds,
   validateTemplateContent,
 } from "../templates";
 
@@ -146,5 +148,69 @@ describe("normalizeTemplateDocument", () => {
       "briefing_page",
     );
     expect(validateTemplateContent(result, "briefing_page").success).toBe(true);
+  });
+});
+
+describe("stripRemovedBlockKinds + parse migration", () => {
+  it("drops removed dynamic blocks and keeps valid siblings", () => {
+    const stripped = stripRemovedBlockKinds({
+      type: "doc",
+      version: 1,
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "hi" }] },
+        { type: "attendee_table", attrs: {} },
+        { type: "credential_summary", attrs: {} },
+        { type: "confirmation_details", attrs: {} },
+        { type: "event_header", attrs: { showVenue: true } },
+      ],
+    }) as { content: { type: string }[] };
+    expect(stripped.content.map((node) => node.type)).toEqual([
+      "paragraph",
+      "event_header",
+    ]);
+  });
+
+  it("recurses into conditional_content bodies", () => {
+    const stripped = stripRemovedBlockKinds({
+      type: "doc",
+      version: 1,
+      content: [
+        {
+          type: "conditional_content",
+          attrs: {},
+          content: [
+            { type: "credential_summary", attrs: {} },
+            { type: "paragraph", content: [{ type: "text", text: "keep" }] },
+          ],
+        },
+      ],
+    }) as { content: { content: { type: string }[] }[] };
+    expect(stripped.content[0]?.content.map((node) => node.type)).toEqual([
+      "paragraph",
+    ]);
+  });
+
+  it("salvages a persisted doc with a removed block instead of emptying it", () => {
+    const parsed = parseTemplateDocument({
+      type: "doc",
+      version: 1,
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "intro" }] },
+        { type: "confirmation_details", attrs: { showEventDetails: true } },
+      ],
+    });
+    expect(parsed.content.map((node) => node.type)).toEqual(["paragraph"]);
+    // The original intro text survives — proves it salvaged, not collapsed to
+    // the empty fallback (which is also a single paragraph).
+    expect(JSON.stringify(parsed)).toContain("intro");
+  });
+
+  it("leaves a clean document unchanged", () => {
+    const raw = {
+      type: "doc",
+      version: 1,
+      content: [{ type: "paragraph", content: [{ type: "text", text: "ok" }] }],
+    };
+    expect(stripRemovedBlockKinds(raw)).toEqual(raw);
   });
 });
