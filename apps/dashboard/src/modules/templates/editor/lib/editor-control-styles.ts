@@ -1,3 +1,25 @@
+import type { CSSProperties } from "react";
+
+/**
+ * Inline colour for an editor variable pill — tinted with the live template
+ * accent (NOT the fixed app brand) so every variable chip, in the managed-block
+ * previews, the section rich text and the email subject alike, mirrors the
+ * rendered page's accent. Pair with `VARIABLE_PILL_CLASS`.
+ */
+export const VARIABLE_PILL_STYLE: CSSProperties = {
+  backgroundColor: "var(--tpl-accent-soft)",
+  color: "var(--tpl-accent)",
+  borderColor: "color-mix(in srgb, var(--tpl-accent) 22%, transparent)",
+};
+
+/**
+ * Layout + type for an editor variable pill: a compact monospace token chip with
+ * no leading icon — the monospace face plus the accent tint reads as a variable
+ * (matches the v3 design, which drops the `{ }` glyph).
+ */
+export const VARIABLE_PILL_CLASS =
+  "inline-flex select-none items-center rounded-sm border px-1.5 py-0.5 font-medium font-mono leading-tight";
+
 /**
  * Shared resting / hover / active treatment for the editor's icon control
  * buttons — the dark floating text toolbar and the contextual bubble menus

@@ -1,27 +1,27 @@
 import { useTranslation } from "@runsheet/i18n";
+import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockNode } from "@runsheet/validation";
-import { BracesIcon, ImageIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  VARIABLE_PILL_CLASS,
+  VARIABLE_PILL_STYLE,
+} from "../../lib/editor-control-styles";
 
-/** A variable chip used in the managed-block previews — tinted with the live
- *  template accent so the preview mirrors the rendered page. */
+/** A variable chip used in the managed-block previews — a monospace token tinted
+ *  with the live template accent so the preview mirrors the rendered page. */
 const Chip = ({ children }: { children: string }) => (
   <span
-    className="inline-flex select-none items-center gap-1 rounded-sm border px-1.5 py-0.5 font-medium text-[11px]"
-    style={{
-      backgroundColor: "var(--tpl-accent-soft)",
-      color: "var(--tpl-accent)",
-      borderColor: "color-mix(in srgb, var(--tpl-accent) 22%, transparent)",
-    }}
+    className={cn(VARIABLE_PILL_CLASS, "text-[11px]")}
+    style={VARIABLE_PILL_STYLE}
   >
-    <BracesIcon className="size-3 shrink-0" aria-hidden="true" />
     {children}
   </span>
 );
 
 /** A label → pills row in the general-information table. */
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-baseline gap-3">
+  <div className="flex items-center gap-3 py-2.5">
     <p className="w-28 shrink-0 font-medium text-[10px] text-text-4 uppercase tracking-wide">
       {label}
     </p>
@@ -34,10 +34,20 @@ const EventHeaderPreview = () => {
   return (
     <div className="flex items-center gap-3 rounded-md border border-border-1 bg-surface-2 px-3 py-2.5">
       <div
-        className="grid size-10 shrink-0 place-items-center rounded-md text-white"
+        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md text-white"
         style={{ backgroundColor: "var(--tpl-accent)" }}
       >
-        <ImageIcon className="size-5" aria-hidden="true" />
+        {/* The diagonal hatch mirrors the v3 logo-tile texture; the icon marks it
+            as the page's title/logo slot. */}
+        <span
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(45deg, rgba(255,255,255,0.18) 0 4px, transparent 4px 8px)",
+          }}
+          aria-hidden="true"
+        />
+        <ImageIcon className="relative size-5" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -56,7 +66,7 @@ const EventHeaderPreview = () => {
 const AttendeeDetailsPreview = () => {
   const t = useTranslation();
   return (
-    <div className="space-y-2.5 rounded-md border border-border-1 bg-surface-2 px-3 py-3">
+    <div className="divide-y divide-border-1 rounded-md border border-border-1 bg-surface-2 px-3">
       <Row label={t("templates.editor.preview.attendee")}>
         <Chip>{t("templates.editor.preview.firstName")}</Chip>
         <Chip>{t("templates.editor.preview.lastName")}</Chip>

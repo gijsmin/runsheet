@@ -1,7 +1,8 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockNode, InlineNode, Mark } from "@runsheet/validation";
-import { BracesIcon, ImageIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
 import { humanizeVariableKey } from "./variable-label";
 
 /**
@@ -14,8 +15,10 @@ import { humanizeVariableKey } from "./variable-label";
 type Resolve = ((fileId: string) => string | undefined) | undefined;
 
 const VariablePill = ({ variableKey }: { variableKey: string }) => (
-  <span className="mx-0.5 inline-flex select-none items-center gap-1 rounded-sm border border-brand/20 bg-brand-soft px-1 align-baseline font-medium text-[0.95em] text-brand-soft-fg">
-    <BracesIcon className="size-[0.85em] shrink-0" aria-hidden="true" />
+  <span
+    className="mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]"
+    style={VARIABLE_PILL_STYLE}
+  >
     {humanizeVariableKey(variableKey) || "Variable"}
   </span>
 );

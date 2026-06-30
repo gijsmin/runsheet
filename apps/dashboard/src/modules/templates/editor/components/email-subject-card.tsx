@@ -9,6 +9,7 @@ import {
 import { cn } from "@runsheet/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { VARIABLE_PILL_STYLE } from "../lib/editor-control-styles";
 import {
   formatSubjectVariable,
   parseSubjectSegments,
@@ -134,11 +135,8 @@ export const EmailSubjectCard = ({
                 ) : (
                   <span
                     key={index}
-                    className="mx-0.5 inline-flex items-center rounded px-1.5 py-0.5 text-xs"
-                    style={{
-                      backgroundColor: "var(--tpl-accent-soft)",
-                      color: "var(--tpl-accent)",
-                    }}
+                    className="mx-0.5 inline-flex items-center rounded-sm border px-1.5 py-0.5 font-medium font-mono text-xs"
+                    style={VARIABLE_PILL_STYLE}
                   >
                     {segment.label}
                   </span>
