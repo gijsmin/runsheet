@@ -102,12 +102,6 @@ export const ActionButtonSettingsBody = ({
   return (
     <>
       <Group>
-        <p className="text-sm text-text-2">
-          {t("templates.editor.button.description")}
-        </p>
-      </Group>
-
-      <Group>
         <div className="space-y-1.5">
           <Label htmlFor="button-label">
             {t("templates.editor.button.label")}
@@ -143,7 +137,7 @@ export const ActionButtonSettingsBody = ({
         </div>
       </Group>
 
-      <Group label={t("templates.editor.button.style")}>
+      <Group>
         <div className="space-y-1.5">
           <Label>{t("templates.editor.button.variant")}</Label>
           <SegmentedControl

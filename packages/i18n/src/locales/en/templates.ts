@@ -231,10 +231,10 @@ export const templates = {
     removeLink: "Remove",
     blockSettings: "Block settings",
     subject: {
-      label: "Subject line",
-      required: "Required",
+      label: "Subject",
       placeholder: "What attendees see in their inbox",
       variable: "Variable",
+      helper: "Used as the subject when this email is sent.",
       requiredHint: "A subject is required for attendee emails.",
     },
     deferred: {
@@ -346,8 +346,8 @@ export const templates = {
       arrivalDate: "Arrival date",
     },
     button: {
-      description:
-        "Lets the attendee confirm attendance — Runsheet creates the correct personal link for each person. You choose how it looks and where it sits.",
+      eyebrow: "Button",
+      subtitle: "Required action · the style is yours to set.",
       label: "Button label",
       alignment: "Alignment",
       alignLeft: "Left",
@@ -356,7 +356,6 @@ export const templates = {
       width: "Width",
       widthAuto: "Auto",
       widthFull: "Full width",
-      style: "Style",
       variant: "Variant",
       variantSolid: "Solid",
       variantSoft: "Soft",
@@ -367,13 +366,10 @@ export const templates = {
       destination: "Destination",
       systemUrl: "System URL",
       actionNote:
-        "The link and what it does are managed by Runsheet and can't be edited here.",
+        "Runsheet creates a personal link for each attendee when this email is sent.",
       requiredNote:
         "The confirmation button is required for attendee emails, so it can't be removed.",
-      cardActionUrl: "Action URL · confirm accreditation",
-      cardSubtitle: "Confirms attendance · action managed by Runsheet",
-      cardNote:
-        "Add text above or below the confirmation button. The button itself must stay in this email — it can be moved and styled, but not removed.",
+      cardSubtitle: "Action managed by Runsheet",
     },
     devicePreview: {
       mobile: "Mobile preview width",

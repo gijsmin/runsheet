@@ -1,5 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Badge } from "@runsheet/ui/components/ui/badge";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import {
@@ -68,20 +67,14 @@ export const EmailSubjectCard = ({
   return (
     <section
       className={cn(
-        "rounded-lg border bg-surface px-3 py-2.5",
+        "rounded-lg border bg-surface-2 px-3 py-3",
         blank ? "border-destructive" : "border-border-1",
       )}
     >
-      <div className="flex items-center gap-2">
-        <span className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 font-medium text-sm text-text-2">
           {t("templates.editor.subject.label")}
         </span>
-        <Badge variant="outline" className="text-text-3">
-          {t("templates.editor.subject.required")}
-        </Badge>
-      </div>
-
-      <div className="mt-1.5 flex items-center gap-2">
         <Input
           ref={inputRef}
           value={value}
@@ -94,6 +87,7 @@ export const EmailSubjectCard = ({
           onSelect={trackCaret}
           onKeyUp={trackCaret}
           onClick={trackCaret}
+          className="flex-1"
         />
         {readOnly ? null : (
           <Popover open={open} onOpenChange={setOpen}>
@@ -127,25 +121,36 @@ export const EmailSubjectCard = ({
       </div>
 
       {blank ? (
-        <p className="mt-1.5 text-destructive text-xs">
+        <p className="mt-2 text-destructive text-xs">
           {t("templates.editor.subject.requiredHint")}
         </p>
-      ) : hasVariable ? (
-        <p className="mt-1.5 text-sm text-text-2">
-          {segments.map((segment, index) =>
-            segment.type === "text" ? (
-              <span key={index}>{segment.text}</span>
-            ) : (
-              <span
-                key={index}
-                className="mx-0.5 inline-flex items-center rounded bg-brand-soft px-1.5 py-0.5 text-brand-soft-fg text-xs"
-              >
-                {segment.label}
-              </span>
-            ),
-          )}
-        </p>
-      ) : null}
+      ) : (
+        <>
+          {hasVariable ? (
+            <p className="mt-2 text-sm text-text-2">
+              {segments.map((segment, index) =>
+                segment.type === "text" ? (
+                  <span key={index}>{segment.text}</span>
+                ) : (
+                  <span
+                    key={index}
+                    className="mx-0.5 inline-flex items-center rounded px-1.5 py-0.5 text-xs"
+                    style={{
+                      backgroundColor: "var(--tpl-accent-soft)",
+                      color: "var(--tpl-accent)",
+                    }}
+                  >
+                    {segment.label}
+                  </span>
+                ),
+              )}
+            </p>
+          ) : null}
+          <p className="mt-1.5 text-text-3 text-xs">
+            {t("templates.editor.subject.helper")}
+          </p>
+        </>
+      )}
     </section>
   );
 };

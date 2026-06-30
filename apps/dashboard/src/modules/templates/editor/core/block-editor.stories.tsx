@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
 import {
   createDefaultDocument,
   DEFAULT_TEMPLATE_STYLE,
@@ -7,18 +8,17 @@ import {
   type TemplateType,
 } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
-import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
-import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
-import { Button } from "@runsheet/ui/components/ui/button";
 import {
   ChevronDownIcon,
   EyeIcon,
   MoreHorizontalIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
+import { useState } from "react";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { TemplateSaveBar } from "@/modules/templates/components/save-bar";
+import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
+import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
 import { MobileEditorHeader } from "@/modules/templates/editor/components/mobile/mobile-editor-header";
 import { MobileSaveBar } from "@/modules/templates/editor/components/mobile/mobile-save-bar";
 import { TemplateEditorHeader } from "@/modules/templates/editor/components/template-editor-header";
@@ -169,8 +169,7 @@ export const AttendeeEmail: Story = {
   play: async ({ canvas }) => {
     // Subject is a first-class card at the top of the email canvas, with a
     // variable chip preview.
-    await expect(canvas.getByText("Subject line")).toBeInTheDocument();
-    await expect(canvas.getByText("Required")).toBeInTheDocument();
+    await expect(canvas.getByText("Subject")).toBeInTheDocument();
     await expect(canvas.getByText("Event name")).toBeInTheDocument();
     // The default attendee email seeds the required confirmation button.
     await expect(canvas.getByText("Confirmation button")).toBeInTheDocument();
@@ -182,7 +181,7 @@ export const EmailSubjectRequired: Story = {
   play: async ({ canvas }) => {
     // A blank subject is the invalid/required state (save validation lives in
     // the form; the card surfaces the requirement).
-    await expect(canvas.getByText("Subject line")).toBeInTheDocument();
+    await expect(canvas.getByText("Subject")).toBeInTheDocument();
     await expect(
       canvas.getByText("A subject is required for attendee emails."),
     ).toBeInTheDocument();
@@ -192,7 +191,7 @@ export const EmailSubjectRequired: Story = {
 export const EmailSubjectEditing: Story = {
   args: { initialType: "attendee_email", initialSubject: "" },
   play: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Subject line");
+    const input = canvas.getByLabelText("Subject");
     await userEvent.type(input, "Welcome aboard");
     await expect(input).toHaveValue("Welcome aboard");
     // Typing a subject clears the required state.
@@ -550,7 +549,7 @@ export const MobileEmail: Story = {
     chrome: { title: "Accreditation confirmed", unsavedCount: 1 },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Subject line")).toBeVisible();
+    await expect(canvas.getByText("Subject")).toBeVisible();
     await expect(canvas.getByText("Confirmation button")).toBeVisible();
     await expect(canvas.getByText("Unsaved changes")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();

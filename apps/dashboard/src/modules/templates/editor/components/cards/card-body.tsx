@@ -36,20 +36,15 @@ const ImageBody = ({
 
 /**
  * Card preview for an action button — the styled button (variant / accent /
- * alignment / width), plus, for the required email confirmation button, its
- * locked action line and a placement note while selected.
+ * alignment / width). The required email confirmation button sits in a dashed
+ * placeholder with an "action managed by Runsheet" subtitle.
  */
-const ButtonCardBody = ({
-  node,
-  selected,
-}: {
-  node: ButtonNode;
-  selected: boolean;
-}) => {
+const ButtonCardBody = ({ node }: { node: ButtonNode }) => {
   const t = useTranslation();
+  const isEmail = node.type === "email_button";
   const variant = node.attrs.variant ?? "solid";
   const accent = node.attrs.accentColor ?? "#4F5BC4";
-  const align = node.attrs.alignment ?? "left";
+  const align = node.attrs.alignment ?? (isEmail ? "center" : "left");
   const full = node.attrs.widthMode === "full";
   const buttonStyle =
     variant === "outline"
@@ -57,33 +52,33 @@ const ButtonCardBody = ({
       : variant === "soft"
         ? { backgroundColor: "#eff1f6", color: accent }
         : { backgroundColor: accent, color: "#fff" };
+  const button = (
+    <span
+      className={`rounded-md px-4 py-2 font-medium text-sm ${
+        full ? "block text-center" : "inline-flex"
+      }`}
+      style={buttonStyle}
+    >
+      {node.attrs.label}
+    </span>
+  );
   return (
     <div className="space-y-2">
-      {node.type === "email_button" ? (
+      {isEmail ? (
         <p className="text-text-3 text-xs">
           {t("templates.editor.button.cardSubtitle")}
         </p>
       ) : null}
-      <div style={{ textAlign: align }}>
-        <span
-          className={`rounded-md px-4 py-2 font-medium text-sm ${
-            full ? "block text-center" : "inline-flex"
-          }`}
-          style={buttonStyle}
+      {isEmail ? (
+        <div
+          className="rounded-md border border-border-2 border-dashed px-3 py-4"
+          style={{ textAlign: align }}
         >
-          {node.attrs.label}
-        </span>
-      </div>
-      {node.type === "email_button" ? (
-        <p className="text-text-4 text-xs">
-          {t("templates.editor.button.cardActionUrl")}
-        </p>
-      ) : null}
-      {selected && node.type === "email_button" ? (
-        <p className="rounded-md bg-muted px-3 py-2 text-text-3 text-xs">
-          {t("templates.editor.button.cardNote")}
-        </p>
-      ) : null}
+          {button}
+        </div>
+      ) : (
+        <div style={{ textAlign: align }}>{button}</div>
+      )}
     </div>
   );
 };
@@ -127,7 +122,7 @@ export const CardBody = ({
     case "button":
     case "email_button":
     case "order_button":
-      return <ButtonCardBody node={node} selected={ctx.selected} />;
+      return <ButtonCardBody node={node} />;
     default: {
       const category = getBlockCategory(node.type);
       if (category === "system" || category === "hybrid") {
