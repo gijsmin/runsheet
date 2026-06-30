@@ -19,7 +19,10 @@ import type {
   VariableScopeGroup,
 } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
-import { FloatingPopover } from "./floating-popover";
+import {
+  FLOATING_PICKER_PANEL_CLASS,
+  FloatingPopover,
+} from "./floating-popover";
 import { humanizeVariableKey } from "./variable-label";
 
 /**
@@ -90,7 +93,7 @@ const VariablePill = ({ node }: { node: VariableNode }) => {
         placement="top"
         trapFocus
       >
-        <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+        <div className={FLOATING_PICKER_PANEL_CLASS}>
           <VariablePicker
             variableCatalog={edit.variableCatalog}
             onSelect={(entry: VariablePresentation) =>

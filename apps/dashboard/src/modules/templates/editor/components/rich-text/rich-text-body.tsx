@@ -13,7 +13,11 @@ import type { TemplateUploadHandler } from "../../core/editor-state";
 import { replaceInlineNode } from "../../lib/replace-inline-node";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
-import { FloatingPopover } from "./floating-popover";
+import {
+  FLOATING_PANEL_CLASS,
+  FLOATING_PICKER_PANEL_CLASS,
+  FloatingPopover,
+} from "./floating-popover";
 import { InlineRichTextToolbar } from "./inline-rich-text-toolbar";
 import { LinkEditorForm } from "./link-editor";
 import { StaticRichText } from "./static-rich-text";
@@ -128,7 +132,7 @@ const ActiveBody = ({
       placement="bottom"
       trapFocus
     >
-      <div className="overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+      <div className={FLOATING_PANEL_CLASS}>
         <LinkEditorForm
           editor={editor}
           initialHref={String(editor.getAttributes("link").href ?? "")}
@@ -151,7 +155,7 @@ const ActiveBody = ({
         placement="top"
         trapFocus
       >
-        <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+        <div className={FLOATING_PICKER_PANEL_CLASS}>
           <VariablePicker
             variableCatalog={variableCatalog}
             onSelect={(entry) => {

@@ -9,7 +9,10 @@ import { useState } from "react";
 import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
-import { FloatingPopover } from "./floating-popover";
+import {
+  FLOATING_PICKER_PANEL_CLASS,
+  FloatingPopover,
+} from "./floating-popover";
 import { humanizeVariableKey } from "./variable-label";
 
 /** Node options injected by `useSectionEditor` (node-views can't read app
@@ -109,7 +112,7 @@ const SectionVariablePill = (props: NodeViewProps) => {
           placement="top"
           trapFocus
         >
-          <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+          <div className={FLOATING_PICKER_PANEL_CLASS}>
             <VariablePicker
               variableCatalog={options.variableCatalog}
               onSelect={(entry) =>

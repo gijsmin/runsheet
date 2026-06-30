@@ -25,6 +25,11 @@ const FLOATING_MIDDLEWARE = [
   shift({ padding: 8 }),
 ];
 
+export const FLOATING_PANEL_CLASS =
+  "overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md";
+
+export const FLOATING_PICKER_PANEL_CLASS = `w-72 ${FLOATING_PANEL_CLASS}`;
+
 /**
  * Shared Floating-UI anchored layer for the rich-text editor's selection
  * popovers (image toolbar, variable selector, link editor). Anchors to an
