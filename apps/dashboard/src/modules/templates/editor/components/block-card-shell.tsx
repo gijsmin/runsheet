@@ -75,8 +75,11 @@ export const BlockCardShell = ({
       }}
       style={{
         // Cards mirror the live template style tokens so the canvas previews the
-        // rendered page: content surface, card border + radius, accent selection.
+        // rendered page: content surface + text colour, card border + radius,
+        // accent selection. Title/subtitle/handle inherit `--tpl-text` so chrome
+        // stays readable on any content background (e.g. white on a dark card).
         background: "var(--tpl-content-bg)",
+        color: "var(--tpl-text)",
         borderColor: selected ? "var(--tpl-accent)" : "var(--tpl-border)",
         borderRadius: "var(--tpl-card-radius)",
         boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
@@ -89,17 +92,13 @@ export const BlockCardShell = ({
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate font-medium text-sm text-text-1">
-              {label}
-            </span>
+            <span className="truncate font-medium text-sm">{label}</span>
             {badge}
           </div>
           {description ? (
-            <p className="mt-0.5 text-text-3 text-xs">{description}</p>
+            <p className="mt-0.5 text-xs opacity-70">{description}</p>
           ) : null}
-          {children ? (
-            <div className="mt-2 text-sm text-text-2">{children}</div>
-          ) : null}
+          {children ? <div className="mt-2 text-sm">{children}</div> : null}
         </div>
         {onOpenActions ? (
           <Button

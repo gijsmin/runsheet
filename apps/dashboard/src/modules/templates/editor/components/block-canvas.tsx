@@ -208,7 +208,7 @@ const SortableBlockCard = ({
             <button
               type="button"
               aria-label={t("templates.editor.block.dragHandle")}
-              className="cursor-grab touch-none rounded p-0.5 text-text-4 transition-colors hover:text-text-2"
+              className="cursor-grab touch-none rounded p-0.5 opacity-50 transition-opacity hover:opacity-100"
               onClick={(event) => event.stopPropagation()}
               {...attributes}
               {...listeners}
