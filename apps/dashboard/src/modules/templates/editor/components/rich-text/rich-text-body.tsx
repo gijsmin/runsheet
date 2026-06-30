@@ -3,9 +3,12 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
+import { type MouseEvent as ReactMouseEvent, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
+import { FloatingPopover } from "./floating-popover";
 import { InlineRichTextToolbar } from "./inline-rich-text-toolbar";
+import { LinkEditorForm } from "./link-editor";
 import { StaticRichText } from "./static-rich-text";
 import { useSectionEditor } from "./use-section-editor";
 
@@ -47,10 +50,50 @@ const ActiveBody = ({
     uploadHandler,
     onChange,
   });
+  const [linkAnchor, setLinkAnchor] = useState<HTMLElement | null>(null);
   if (!editor)
     return (
       <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
     );
+  // Clicking a rendered link selects its whole range and opens the in-place
+  // link editor anchored to it (links don't navigate in the editor).
+  const openLinkEditor = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const anchor = (event.target as HTMLElement).closest("a");
+    if (!anchor) return;
+    const pos = editor.view.posAtDOM(anchor, 0);
+    editor
+      .chain()
+      .setTextSelection(pos + 1)
+      .extendMarkRange("link")
+      .run();
+    setLinkAnchor(anchor);
+  };
+  const linkEditor = (
+    <FloatingPopover
+      anchor={linkAnchor}
+      open={linkAnchor !== null}
+      onOpenChange={(next) => {
+        if (!next) setLinkAnchor(null);
+      }}
+      placement="bottom"
+      trapFocus
+    >
+      <div className="overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+        <LinkEditorForm
+          editor={editor}
+          initialHref={String(editor.getAttributes("link").href ?? "")}
+          canRemove
+          onClose={() => setLinkAnchor(null)}
+        />
+      </div>
+    </FloatingPopover>
+  );
+  const editorContent = (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a thin wrapper that opens the in-place link editor when a rendered link is clicked; the same links are editable from the toolbar, so no keyboard-only path is lost.
+    <div onClick={openLinkEditor}>
+      <EditorContent editor={editor} className={EDITOR_PROSE} />
+    </div>
+  );
   const toolbar = (
     <InlineRichTextToolbar
       editor={editor}
@@ -63,7 +106,7 @@ const ActiveBody = ({
     // viewport (above the safe area), fading up when editing starts.
     return (
       <>
-        <EditorContent editor={editor} className={EDITOR_PROSE} />
+        {editorContent}
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -77,6 +120,7 @@ const ActiveBody = ({
             docked
           />
         </motion.div>
+        {linkEditor}
       </>
     );
   }
@@ -95,7 +139,8 @@ const ActiveBody = ({
       >
         {toolbar}
       </motion.div>
-      <EditorContent editor={editor} className={EDITOR_PROSE} />
+      {editorContent}
+      {linkEditor}
     </>
   );
 };

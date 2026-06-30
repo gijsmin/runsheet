@@ -353,6 +353,38 @@ const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
   ],
 };
 
+const BRIEFING_WITH_SECTION_LINK: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "See the " },
+            {
+              type: "text",
+              text: "travel guide",
+              marks: [
+                { type: "link", attrs: { href: "https://example.com/guide" } },
+              ],
+            },
+            { type: "text", text: "." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export const SectionSelected: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
@@ -827,6 +859,28 @@ export const DesktopVariableEditing: Story = {
     );
     await expect(
       await canvas.findByRole("button", { name: "Full name" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopLinkEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION_LINK,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activate the section, then click the rendered link — the in-place link
+    // editor (portaled) opens pre-filled with the current URL, with a Remove
+    // control. Confirms clicking an existing link is editable, not just the
+    // toolbar create flow.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(await canvas.findByText("travel guide"));
+    await expect(
+      await screen.findByDisplayValue("https://example.com/guide"),
+    ).toBeVisible();
+    await expect(
+      screen.getByRole("button", { name: "Remove" }),
     ).toBeInTheDocument();
   },
 };
