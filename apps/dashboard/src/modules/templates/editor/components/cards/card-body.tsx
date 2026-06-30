@@ -1,4 +1,3 @@
-import { useTranslation } from "@runsheet/i18n";
 import {
   type BlockNode,
   type ButtonNode,
@@ -52,7 +51,6 @@ const ButtonCardBody = ({
   /** Template accent — the effective colour when the button has no override. */
   accentDefault: string;
 }) => {
-  const t = useTranslation();
   const isEmail = node.type === "email_button";
   const variant = node.attrs.variant ?? "solid";
   const accent = resolveButtonAccent(node.attrs.accentColor, accentDefault);
@@ -71,11 +69,6 @@ const ButtonCardBody = ({
   );
   return (
     <div className="space-y-2">
-      {isEmail ? (
-        <p className="text-text-3 text-xs">
-          {t("templates.editor.button.cardSubtitle")}
-        </p>
-      ) : null}
       {isEmail ? (
         <div
           className="rounded-md border border-border-2 border-dashed px-3 py-4"

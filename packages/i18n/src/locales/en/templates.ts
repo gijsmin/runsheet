@@ -379,7 +379,6 @@ export const templates = {
       systemUrl: "System URL",
       actionNote:
         "Runsheet creates a personal link for each attendee when this email is sent.",
-      cardSubtitle: "Action managed by Runsheet",
     },
     devicePreview: {
       mobile: "Mobile preview width",
