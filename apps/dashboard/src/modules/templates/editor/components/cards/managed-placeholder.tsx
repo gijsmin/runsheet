@@ -6,9 +6,6 @@ const MANAGED_DESCRIPTION: Partial<Record<BlockNode["type"], TranslationKey>> =
   {
     event_header: "templates.editor.managed.event_header",
     attendee_details: "templates.editor.managed.attendee_details",
-    credential_summary: "templates.editor.managed.credential_summary",
-    attendee_table: "templates.editor.managed.attendee_table",
-    confirmation_details: "templates.editor.managed.confirmation_details",
   };
 
 /** The i18n key describing what a managed/system block fills in at render time. */

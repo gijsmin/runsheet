@@ -281,18 +281,4 @@ describe("buildTemplateRenderModel", () => {
     expect(model.content[0]).toMatchObject({ type: "button", href: null });
     expect(model.content).toHaveLength(1);
   });
-
-  it("emits a typed placeholder for still-unresolved dynamic blocks (e.g. attendee_table)", async () => {
-    // attendee_details resolves to its own model (task 05); other dynamic kinds
-    // remain a typed, config-validated placeholder.
-    const model = await buildTemplateRenderModel(
-      doc([{ type: "attendee_table", attrs: { columns: ["name", "email"] } }]),
-      makeDeps({}),
-    );
-    expect(model.content[0]).toMatchObject({
-      type: "dynamic_block",
-      kind: "attendee_table",
-      config: { columns: ["name", "email"] },
-    });
-  });
 });

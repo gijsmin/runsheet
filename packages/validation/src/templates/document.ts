@@ -1,9 +1,6 @@
 import { z } from "zod";
 import {
   attendeeDetailsConfigSchema,
-  attendeeTableConfigSchema,
-  confirmationDetailsConfigSchema,
-  credentialSummaryConfigSchema,
   type DynamicBlockKind,
   deadlineNoticeConfigSchema,
   eventHeaderConfigSchema,
@@ -384,21 +381,9 @@ const dynamicBlock = <K extends DynamicBlockKind, A extends z.ZodTypeAny>(
 ) => z.object({ type: z.literal(kind), attrs }).strict();
 
 const eventHeaderSchema = dynamicBlock("event_header", eventHeaderConfigSchema);
-const attendeeTableSchema = dynamicBlock(
-  "attendee_table",
-  attendeeTableConfigSchema,
-);
 const attendeeDetailsSchema = dynamicBlock(
   "attendee_details",
   attendeeDetailsConfigSchema,
-);
-const credentialSummarySchema = dynamicBlock(
-  "credential_summary",
-  credentialSummaryConfigSchema,
-);
-const confirmationDetailsSchema = dynamicBlock(
-  "confirmation_details",
-  confirmationDetailsConfigSchema,
 );
 const orderSummarySchema = dynamicBlock(
   "order_summary",
@@ -439,10 +424,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   mapLinkSchema,
   linkBlockSchema,
   eventHeaderSchema,
-  attendeeTableSchema,
   attendeeDetailsSchema,
-  credentialSummarySchema,
-  confirmationDetailsSchema,
   orderSummarySchema,
   orderItemsTableSchema,
   orderDeadlineSchema,

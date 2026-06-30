@@ -167,8 +167,10 @@ describe("type-scoped variables and blocks", () => {
   });
 
   it("filters blocks per type and keeps emails email-safe", () => {
-    expect(isBlockAllowedForType("attendee_table", "briefing_page")).toBe(true);
-    expect(isBlockAllowedForType("attendee_table", "order_page")).toBe(false);
+    expect(isBlockAllowedForType("attendee_details", "briefing_page")).toBe(
+      true,
+    );
+    expect(isBlockAllowedForType("attendee_details", "order_page")).toBe(false);
     expect(isBlockAllowedForType("order_summary", "order_email")).toBe(true);
     // map_link is not email-safe.
     expect(isBlockAllowedForType("map_link", "briefing_page")).toBe(true);
@@ -182,8 +184,8 @@ describe("type-scoped variables and blocks", () => {
       (b) => b.kind,
     );
     const orderBlocks = listBlocksForType("order_page").map((b) => b.kind);
-    expect(briefingBlocks).toContain("attendee_table");
-    expect(orderBlocks).not.toContain("attendee_table");
+    expect(briefingBlocks).toContain("attendee_details");
+    expect(orderBlocks).not.toContain("attendee_details");
     expect(briefingBlocks).not.toContain("qr_code");
     expect(
       listVariablesForType("order_page").every((v) => v.scope !== "guestlist"),
@@ -224,7 +226,7 @@ describe("type-scoped variables and blocks", () => {
       {
         type: "doc",
         version: 1,
-        content: [{ type: "attendee_table", attrs: {} }],
+        content: [{ type: "attendee_details", attrs: {} }],
       },
       "briefing_page",
     );

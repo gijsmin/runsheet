@@ -324,9 +324,6 @@ export const templates = {
       event_header: "The event name, date and venue, with your workspace logo.",
       attendee_details:
         "Attendee name, partner, assigned items and arrival date — kept in sync with each attendee's record.",
-      credential_summary: "The attendee's accreditation and collection point.",
-      attendee_table: "A table of the attendees on this guest list.",
-      confirmation_details: "Event, date and guest-list confirmation details.",
       requiredNote:
         "Required for briefing pages. You can move it, but it cannot be removed.",
       youCanChange: "You can change",
@@ -594,10 +591,7 @@ export const templates = {
     link_block: "Link",
     email_button: "Confirmation button",
     order_button: "Order button",
-    attendee_table: "Attendee table",
     attendee_details: "Attendee details",
-    credential_summary: "Credential summary",
-    confirmation_details: "Confirmation details",
     order_summary: "Order summary",
     order_items_table: "Order items table",
     order_deadline: "Order deadline",
