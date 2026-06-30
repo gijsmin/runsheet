@@ -247,7 +247,6 @@ export const templates = {
       label: "Subject",
       placeholder: "What attendees see in their inbox",
       variable: "Variable",
-      helper: "Used as the subject when this email is sent.",
       requiredHint: "A subject is required for attendee emails.",
     },
     deferred: {

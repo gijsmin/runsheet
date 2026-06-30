@@ -26,7 +26,10 @@ const FIELD_BASE =
   "flex h-9 min-w-0 flex-1 items-center rounded-md border bg-surface px-3 text-sm shadow-xs transition-[color,box-shadow]";
 
 const SUBJECT_PROSE = cn(
-  "min-w-0 flex-1 leading-none",
+  // leading-6 mirrors the section editor (EDITOR_PROSE / StaticRichText) so the
+  // inline variable pills render at the same height (26px) as section-body
+  // variables instead of the tighter line-height collapsing them.
+  "min-w-0 flex-1 leading-6",
   "[&_.ProseMirror]:no-scrollbar [&_.ProseMirror]:overflow-x-auto [&_.ProseMirror]:whitespace-nowrap [&_.ProseMirror]:outline-none",
   "[&_.ProseMirror_p]:m-0",
   // Placeholder for the empty single-line doc (Tiptap's Placeholder extension).
@@ -193,11 +196,7 @@ export const EmailSubjectCard = ({
         <p className="mt-1.5 text-destructive text-xs">
           {t("templates.editor.subject.requiredHint")}
         </p>
-      ) : (
-        <p className="mt-1.5 hidden text-text-3 text-xs sm:block">
-          {t("templates.editor.subject.helper")}
-        </p>
-      )}
+      ) : null}
     </section>
   );
 };
