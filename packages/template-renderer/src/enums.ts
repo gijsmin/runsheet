@@ -48,10 +48,7 @@ export type AttendeeDetailsDensity =
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [
   "event_header",
-  "attendee_table",
   "attendee_details",
-  "credential_summary",
-  "confirmation_details",
   "order_summary",
   "order_items_table",
   "order_deadline",

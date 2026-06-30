@@ -108,6 +108,7 @@ const StatefulBlockEditor = ({
         )}
         styleConfiguration={style}
         readOnly={readOnly}
+        saveBarVisible={(chrome?.unsavedCount ?? 0) > 0}
         uploadHandler={async () => undefined}
         placeholder={t("templates.editor.canvas.placeholder")}
         typeValue={initialType}
@@ -119,7 +120,6 @@ const StatefulBlockEditor = ({
         subject={subject}
         onSubjectChange={setSubject}
         mobileActionBar={chrome ? true : undefined}
-        headerActions={desktopActions}
         header={
           desktopChrome ? (
             <TemplateEditorHeader
@@ -131,6 +131,7 @@ const StatefulBlockEditor = ({
               status="active"
               onNameChange={() => undefined}
               onDescriptionChange={() => undefined}
+              actions={desktopActions}
             />
           ) : chrome ? (
             <MobileEditorHeader
@@ -219,9 +220,11 @@ export const EmailSubjectRequired: Story = {
 export const EmailSubjectEditing: Story = {
   args: { initialType: "attendee_email", initialSubject: "" },
   play: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Subject");
-    await userEvent.type(input, "Welcome aboard");
-    await expect(input).toHaveValue("Welcome aboard");
+    // The subject is an always-editable single-line rich field (a contenteditable
+    // textbox), not an <input>, so assert on its text content.
+    const field = canvas.getByRole("textbox", { name: "Subject" });
+    await userEvent.type(field, "Welcome aboard");
+    await expect(field).toHaveTextContent("Welcome aboard");
     // Typing a subject clears the required state.
     await expect(
       canvas.queryByText("A subject is required for attendee emails."),
@@ -232,14 +235,20 @@ export const EmailSubjectEditing: Story = {
 export const EmailSubjectInsertVariable: Story = {
   args: { initialType: "attendee_email", initialSubject: "Hi " },
   play: async ({ canvas }) => {
-    // The idle field shows the subject text; inserting a variable via "+ Variable"
-    // keeps the persisted value a raw `{{ scope.key }}` string (no document
-    // model), and the field shows it raw while editing.
+    // Inserting a variable via "+ Variable" drops an inline pill (its catalog
+    // label) at the caret; the persisted string stays `{{ scope.key }}` but the
+    // field never shows the raw token.
     await userEvent.click(canvas.getByRole("button", { name: "Variable" }));
     await userEvent.click(await screen.findByText("Event name"));
-    await expect(canvas.getByLabelText("Subject")).toHaveValue(
-      "Hi {{ event.name }}",
+    await expect(await canvas.findByText("Event name")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Insert variable" }),
+      ).not.toBeInTheDocument(),
     );
+    await expect(
+      canvas.queryByText("{{ event.name }}"),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -324,6 +333,140 @@ const BRIEFING_WITH_SECTION: TemplateDocument = {
   ],
 };
 
+const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Welcome, " },
+            {
+              type: "variable",
+              attrs: { scope: "attendee", key: "firstName" },
+            },
+            { type: "text", text: "." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const BRIEFING_WITH_LIST_VARIABLE: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "What's next" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Keep this email handy, you'll need it, along with photo ID, at the accreditation desk.",
+            },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Arrive at " },
+                    {
+                      type: "variable",
+                      attrs: { scope: "event", key: "location" },
+                    },
+                    { type: "text", text: " in good time." },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Bring photo ID matching " },
+                    {
+                      type: "variable",
+                      attrs: { scope: "attendee", key: "fullName" },
+                    },
+                    { type: "text", text: "." },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "image",
+          attrs: {
+            fileId: "00000000-0000-4000-8000-000000000000",
+            filename: "image.png",
+            widthMode: "normal",
+            alignment: "center",
+          },
+        },
+      ],
+    },
+  ],
+};
+
+const BRIEFING_WITH_SECTION_LINK: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "See the " },
+            {
+              type: "text",
+              text: "travel guide",
+              marks: [
+                { type: "link", attrs: { href: "https://example.com/guide" } },
+              ],
+            },
+            { type: "text", text: "." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export const SectionSelected: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
@@ -359,10 +502,10 @@ export const GeneralInformationSelected: Story = {
 export const AddSectionInsertsDirectly: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
-    // Two affordances read "Add section" now (action row + canvas) — either
-    // inserts a fresh section directly (no add menu) and selects it.
-    const [addButton] = canvas.getAllByRole("button", { name: "Add section" });
-    if (addButton) await userEvent.click(addButton);
+    // The sole "Add section" affordance lives at the bottom of the canvas (the
+    // desktop action band is gone); it inserts a fresh section directly (no add
+    // menu) and selects it. getByRole also asserts there's exactly one.
+    await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
@@ -387,8 +530,8 @@ export const DesktopBriefing: Story = {
     desktopChrome: DESKTOP_CHROME,
   },
   play: async ({ canvas }) => {
-    // Full desktop chrome: header surface pill, action row, dotted canvas, token
-    // cards, and the styles panel — with no group labels (v3).
+    // Full desktop chrome: header (with surface pill + docked actions), dotted
+    // canvas, token cards, and the styles panel — with no group labels (v3).
     await expect(canvas.getByText("External page")).toBeInTheDocument();
     await expect(
       canvas.queryByText("System · required"),
@@ -746,20 +889,22 @@ export const DesktopSectionImage: Story = {
     desktopChrome: DESKTOP_CHROME,
   },
   play: async ({ canvas }) => {
-    // Selecting the section activates editing: the embedded image renders with
-    // its filename chip + Replace / remove controls, and the contextual toolbar
-    // exposes the image button.
+    // Selecting the section activates editing; selecting the embedded image opens
+    // its floating toolbar (alignment / size / replace / remove). The toolbar
+    // renders in a portal, so assert its controls on the document body.
     await userEvent.click(canvas.getByText("Travel & access"));
+    const chip = await canvas.findByText("south-gate-map.jpg");
+    await expect(chip).toBeInTheDocument();
+    await userEvent.click(chip);
     await expect(
-      await canvas.findByText("south-gate-map.jpg"),
+      await screen.findByRole("button", { name: "Remove image" }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Replace" }),
+      screen.getByRole("button", { name: "Align center" }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Remove image" }),
+      screen.getByRole("button", { name: "Full width" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Image")).toBeInTheDocument();
   },
 };
 
@@ -767,11 +912,149 @@ export const MobileSectionImage: Story = {
   parameters: MOBILE,
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_IMAGE },
   play: async ({ canvas }) => {
-    // Mobile: tapping the section docks the toolbar (with the image button); the
-    // embedded image keeps its filename chip.
+    // Mobile: tapping the section docks the toolbar; tapping the image opens its
+    // floating controls (portaled) while the filename chip stays in place.
     await userEvent.click(canvas.getByText("Travel & access"));
-    await expect(await canvas.findByText("south-gate-map.jpg")).toBeVisible();
-    // The docked toolbar fades in; assert presence (not mid-animation visibility).
-    await expect(canvas.getByLabelText("Image")).toBeInTheDocument();
+    const chip = await canvas.findByText("south-gate-map.jpg");
+    await expect(chip).toBeVisible();
+    await userEvent.click(chip);
+    await expect(
+      await screen.findByRole("button", { name: "Remove image" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopVariableEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION_VARIABLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activate the section, click the variable pill to open the in-place catalog
+    // popover (portaled), and swap the variable — the pill updates to the new one.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    const pill = await canvas.findByRole("button", { name: "First name" });
+    await userEvent.click(pill);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Full name" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "Full name" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopInactiveVariableEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION_VARIABLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Single-click edit: the variable pill in an UNSELECTED section is clickable
+    // straight away — it opens the catalog popover and swaps in place, without
+    // first selecting the section.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "First name" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Full name" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "Full name" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopListVariableEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_LIST_VARIABLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activate the section, then click a variable pill INSIDE A LIST — it should
+    // open the in-place catalog popover and swap, exactly like a paragraph variable.
+    await userEvent.click(canvas.getByText("What's next"));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Full name" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "First name" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "First name" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopLinkEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION_LINK,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activate the section, then click the rendered link — the in-place link
+    // editor (portaled) opens pre-filled with the current URL, with a Remove
+    // control. Confirms clicking an existing link is editable, not just the
+    // toolbar create flow.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(await canvas.findByText("travel guide"));
+    await expect(
+      await screen.findByDisplayValue("https://example.com/guide"),
+    ).toBeVisible();
+    await expect(
+      screen.getByRole("button", { name: "Remove" }),
+    ).toBeInTheDocument();
+  },
+};
+
+const BRIEFING_CUSTOM_VISIBILITY: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "section",
+      attrs: {
+        showTitle: true,
+        title: "Crew notes",
+        visibility: {
+          version: 1,
+          mode: "hide",
+          logic: "all",
+          conditions: [
+            {
+              source: "guestlist",
+              field: "id",
+              operator: "equals",
+              value: {
+                kind: "id",
+                id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              },
+            },
+          ],
+        },
+      },
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Crew only." }] },
+      ],
+    },
+  ],
+};
+
+export const DesktopSectionCustomVisibility: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_CUSTOM_VISIBILITY,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // A custom rule shows a readable summary of the rule in the panel (the
+    // resolved field/operator/value), not just the generic "A custom rule…" hint.
+    await userEvent.click(canvas.getByText("Crew notes"));
+    await expect(await canvas.findByText(/Artists/)).toBeInTheDocument();
   },
 };

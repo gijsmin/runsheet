@@ -4,8 +4,8 @@
 
 Accepted — 2026-05-29
 
-> Amends [ADR 0002](0002-use-cloud-run-not-kubernetes.md) — `web`/`dashboard` are no longer Cloud Run services — and
-> supersedes [ADR 0009](0009-ssr-web-on-cloud-run.md) — no SSR `web` on Cloud Run. Prd domain is `runsheet.events`; dev
+> Amends ADR 0002 — `web`/`dashboard` are no longer Cloud Run services — and
+> supersedes ADR 0009 — no SSR `web` on Cloud Run. Prd domain is `runsheet.events`; dev
 > domain is `dev.runsheet.events`.
 
 ## Context

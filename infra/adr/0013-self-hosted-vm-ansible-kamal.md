@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted — 2026-06-29. Supersedes [ADR 0002](0002-use-cloud-run-not-kubernetes.md) (Cloud Run for `api`/`worker`)
-and amends [ADR 0001](0001-use-gcp-cloudflare.md) (host platform) and [ADR 0010](0010-separate-marketing-and-dashboard.md)
+Accepted — 2026-06-29. Supersedes ADR 0002 (Cloud Run for `api`/`worker`)
+and amends ADR 0001 (host platform) and [ADR 0010](0010-separate-marketing-and-dashboard.md)
 (only `api`/`worker` moved off Cloud Run; the static frontends stay on Cloudflare Pages). Realised across the
 `infra/hosts`, `infra/ansible`, `infra/kamal`, and `infra/bin` trees; the GCP/OpenTofu stack is removed last (ADR 0016).
 

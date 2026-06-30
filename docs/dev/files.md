@@ -16,9 +16,9 @@ docker volume create s3proxy_data
 docker run -d \
   --name s3proxy \
   --restart unless-stopped \
-  -p 9000:9000 \
+  -p 127.0.0.1:9000:9000 \
   -e S3PROXY_ENDPOINT=http://0.0.0.0:9000 \
-  -e S3PROXY_AUTHORIZATION=aws-v4 \
+  -e S3PROXY_AUTHORIZATION=none \
   -e S3PROXY_IDENTITY=local-identity \
   -e S3PROXY_CREDENTIAL=local-credential \
   -e S3PROXY_CORS_ALLOW_ALL=true \
@@ -31,10 +31,18 @@ docker run -d \
 
 Notes:
 
-- `S3PROXY_AUTHORIZATION=aws-v4` enables AWS Signature v4 validation. The API signs every request with SigV4 through `@aws-sdk/client-s3`.
+- `S3PROXY_AUTHORIZATION=none` lets browser/public reads work locally, matching production's public-read R2 custom domain. This disables S3Proxy's signature checks, so keep the Docker port bound to `127.0.0.1` and use this setup only for local development. The API still signs upload requests with SigV4 through `@aws-sdk/client-s3`; S3Proxy accepts them without validating the signature.
 - `S3PROXY_CORS_ALLOW_ALL=true` makes S3Proxy reply with permissive CORS headers so the dashboard can `PUT` and `GET` directly. Tighten this in any shared environment.
 - `S3PROXY_IGNORE_UNKNOWN_HEADERS=true` is defensive: it tells S3Proxy not to reject requests that carry headers it does not recognise. The dashboard relies on the API's `buildPutHeaders` to send only `Content-Type`; this flag is belt-and-braces in case the SDK adds a header in a future version.
 - `JCLOUDS_PROVIDER=filesystem` writes objects under `/data` inside the container. The named volume `s3proxy_data` persists across container restarts.
+
+If you already have the old SigV4-only local container, recreate just the
+container while keeping the `s3proxy_data` volume:
+
+```bash
+docker rm -f s3proxy
+# then rerun the docker run command above
+```
 
 Create the local bucket. Use the AWS CLI against the S3Proxy endpoint (this exercises the S3 API end-to-end and matches what production looks like):
 
@@ -42,13 +50,13 @@ Create the local bucket. Use the AWS CLI against the S3Proxy endpoint (this exer
 AWS_ACCESS_KEY_ID=local-identity \
 AWS_SECRET_ACCESS_KEY=local-credential \
 aws --endpoint-url http://localhost:9000 \
-  s3 mb s3://runsheet-dev
+  s3 mb s3://attendoor-dev
 ```
 
 Or, equivalently, create the directory directly inside the volume:
 
 ```bash
-docker exec s3proxy mkdir -p /data/runsheet-dev
+docker exec s3proxy mkdir -p /data/attendoor-dev
 ```
 
 Configure the repo-root `.env`:
@@ -56,14 +64,13 @@ Configure the repo-root `.env`:
 ```dotenv
 S3_ENDPOINT=http://localhost:9000
 S3_REGION=us-east-1
-S3_BUCKET=runsheet-dev
+S3_BUCKET=attendoor-dev
 S3_ACCESS_KEY_ID=local-identity
 S3_SECRET_ACCESS_KEY=local-credential
 S3_FORCE_PATH_STYLE=true
-# Public base URL for public-safe reads. Leave blank for the default S3Proxy
-# setup (SigV4-only): public file URLs then resolve to null, so images don't
-# render locally. See "Public file URLs" below to enable local previews.
-S3_PUBLIC_BASE_URL=
+# Public base URL for public-safe reads. Include the bucket name for S3Proxy's
+# path-style URLs.
+S3_PUBLIC_BASE_URL=http://localhost:9000/attendoor-dev
 ```
 
 `S3_REGION` can be any value — S3Proxy validates the signature using whatever region the client signed with, so the client and S3Proxy stay consistent as long as `S3_REGION` does not change between signing and verification. `us-east-1` is the AWS default.
@@ -82,15 +89,19 @@ echo "hello" > /tmp/hello.txt
 AWS_ACCESS_KEY_ID=local-identity \
 AWS_SECRET_ACCESS_KEY=local-credential \
 aws --endpoint-url http://localhost:9000 \
-  s3 cp /tmp/hello.txt s3://runsheet-dev/hello.txt
+  s3 cp /tmp/hello.txt s3://attendoor-dev/hello.txt
 
 AWS_ACCESS_KEY_ID=local-identity \
 AWS_SECRET_ACCESS_KEY=local-credential \
 aws --endpoint-url http://localhost:9000 \
-  s3 ls s3://runsheet-dev/
+  s3 ls s3://attendoor-dev/
+
+curl -i http://localhost:9000/attendoor-dev/hello.txt
 ```
 
-If both commands succeed, the API and dashboard should be able to upload through the same endpoint.
+If the AWS CLI commands succeed and `curl` returns `200 OK`, the API and
+dashboard should be able to upload through the same endpoint and render public
+file previews from `S3_PUBLIC_BASE_URL`.
 
 ## CORS
 
@@ -108,7 +119,7 @@ Do not require `Content-Length` as an allowed request header — browsers do not
 
 ## Switching backends
 
-Nothing else changes when you move from S3Proxy (dev) to Cloudflare R2 (prod) — both speak the S3 API and the API talks to them through `@aws-sdk/client-s3` with SigV4. Production sets `S3_ENDPOINT` to the R2 endpoint, `S3_REGION=auto` (or the R2 region), and supplies real credentials. `S3_FORCE_PATH_STYLE=true` works for both R2 and S3Proxy.
+Nothing else changes when you move from S3Proxy (dev) to Cloudflare R2 (prod) — both speak the S3 API and the API talks to them through `@aws-sdk/client-s3` with SigV4. Local S3Proxy accepts those signed requests without validating them; production R2 validates the real credentials. Production sets `S3_ENDPOINT` to the R2 endpoint, `S3_REGION=auto` (or the R2 region), and supplies real credentials. `S3_FORCE_PATH_STYLE=true` works for both R2 and S3Proxy.
 
 ## Public file URLs
 
@@ -137,18 +148,16 @@ authorization. Private/sensitive kinds (future) must **not** live in this bucket
 
 ### Local previews
 
-S3Proxy with `S3PROXY_AUTHORIZATION=aws-v4` rejects unsigned GETs, so the
-default local setup cannot serve public reads — leave `S3_PUBLIC_BASE_URL` blank
-and local image previews simply won't render (uploads and server-side flows
-still work). To preview images locally, run S3Proxy with
-`S3PROXY_AUTHORIZATION=none` (anonymous reads; presigned PUTs are still accepted)
-and set, path-style:
+The documented local S3Proxy command uses `S3PROXY_AUTHORIZATION=none`, so
+public file URLs work without signed GETs. Set `S3_PUBLIC_BASE_URL` to the
+path-style bucket URL:
 
 ```dotenv
-S3_PUBLIC_BASE_URL=http://localhost:9000/runsheet-dev
+S3_PUBLIC_BASE_URL=http://localhost:9000/attendoor-dev
 ```
 
-This mirrors production, where the bucket is publicly readable.
+If your local bucket uses another name, replace `attendoor-dev` with that bucket
+name. This mirrors production, where the bucket is publicly readable.
 
 ## Production Readiness Notes
 

@@ -8,7 +8,7 @@ import {
  * A canonical sample `TemplateDocument` shared by the block-editor stories.
  * Parsed through `parseTemplateDocument` so it stays a valid document by
  * construction. Exercises variable pills, a heading, a callout, and a dynamic
- * attendee-table block, so label resolution and placeholder rendering are
+ * attendee-details block, so label resolution and placeholder rendering are
  * visible in the editor canvas.
  */
 export const sampleBriefingDocument: TemplateDocument = parseTemplateDocument({
@@ -44,13 +44,10 @@ export const sampleBriefingDocument: TemplateDocument = parseTemplateDocument({
       ],
     },
     {
-      type: "attendee_table",
+      type: "attendee_details",
       attrs: {
-        dataSource: "guestlist_attendees",
-        renderMode: "row_per_attendee",
-        sortBy: "name_asc",
-        columns: ["name", "email", "status"],
-        emptyBehavior: "show_message",
+        showCustomFields: true,
+        density: "comfortable",
       },
     },
   ],

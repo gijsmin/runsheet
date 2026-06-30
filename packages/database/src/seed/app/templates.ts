@@ -55,10 +55,6 @@ const listItem = (...content: BlockNode[]): ListItemNode => ({
   type: "listItem",
   content,
 });
-const bulletList = (...items: ListItemNode[]): BlockNode => ({
-  type: "bulletList",
-  content: items,
-});
 const orderedList = (...items: ListItemNode[]): BlockNode => ({
   type: "orderedList",
   content: items,
@@ -310,7 +306,7 @@ const attendeeEmail: DemoTemplateDefinition = {
   subject: "You're confirmed for {{ event.name }}",
   content: doc(
     section(
-      { showTitle: false },
+      { showTitle: false, title: "Intro" },
       paragraph(text("Hi "), variable("attendee", "firstName"), text(",")),
       paragraph(
         text("Great news — your spot on the "),
@@ -332,40 +328,8 @@ const attendeeEmail: DemoTemplateDefinition = {
       widthMode: "auto",
       accentColor: "#16A34A",
     }),
-    dynamic("confirmation_details", {
-      showEventDetails: true,
-      showGuestlist: true,
-    }),
     section(
-      { showTitle: true, title: "What's next" },
-      paragraph(
-        text(
-          "Keep this email handy — you'll need it, along with photo ID, at the accreditation desk.",
-        ),
-      ),
-      bulletList(
-        listItem(
-          paragraph(
-            text("Arrive at "),
-            variable("event", "location"),
-            text(" in good time."),
-          ),
-        ),
-        listItem(
-          paragraph(
-            text("Bring photo ID matching "),
-            variable("attendee", "fullName"),
-            text("."),
-          ),
-        ),
-      ),
-    ),
-    dynamic("credential_summary", {
-      variant: "compact",
-      showCollectionPoint: true,
-    }),
-    section(
-      { showTitle: false },
+      { showTitle: false, title: "Footer & instructions" },
       paragraph(
         text("Questions? Just reply to this email or contact "),
         variable("event", "contactEmail"),

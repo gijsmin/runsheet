@@ -3,9 +3,7 @@
 The dev environment's live infrastructure is **Cloudflare only** — the Pages
 projects (web / dashboard / external), the DNS records on `dev.runsheet.events`,
 and the R2 bucket. The application runtime (api + worker) runs on the self-hosted
-VM via Kamal ([ADR 0013](../../adr/0013-self-hosted-vm-ansible-kamal.md)); the
-legacy GCP runtime (Cloud Run, Cloud SQL, Pub/Sub, VPC, Secret Manager) has been
-retired.
+VM via Kamal ([ADR 0013](../../adr/0013-self-hosted-vm-ansible-kamal.md)).
 
 ## Stacks
 

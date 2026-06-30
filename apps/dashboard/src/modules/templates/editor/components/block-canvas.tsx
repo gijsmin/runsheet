@@ -2,6 +2,8 @@ import {
   closestCenter,
   DndContext,
   type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
   PointerSensor,
   useSensor,
   useSensors,
@@ -20,7 +22,7 @@ import {
   type TemplateType,
 } from "@runsheet/validation";
 import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { TemplateUploadHandler } from "../core/editor-state";
 import {
   type Audience,
@@ -136,9 +138,14 @@ const cardBadge = (
 };
 
 const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
+  const capabilities = resolveBlockCapabilities(
+    block.node.type,
+    handlers.templateType,
+  );
   const ctx: CardBodyContext = {
     selected: handlers.selectedId === block.id,
     readOnly: handlers.readOnly,
+    contentEditable: capabilities.contentEditable,
     variableCatalog: handlers.variableCatalog,
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
@@ -150,10 +157,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
   return {
     selected: handlers.selectedId === block.id,
     readOnly: handlers.readOnly,
-    capabilities: resolveBlockCapabilities(
-      block.node.type,
-      handlers.templateType,
-    ),
+    capabilities,
     badge: cardBadge(block, handlers.guestlistOptions),
     onSelect: () => handlers.onSelect(block.id),
     onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
@@ -193,7 +197,9 @@ const SortableBlockCard = ({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        opacity: isDragging ? 0.5 : 1,
+        // Hide the in-flow card while dragging: the lifted copy lives in the
+        // DragOverlay, and this slot stays as a same-size placeholder gap.
+        opacity: isDragging ? 0 : 1,
       }}
     >
       <BlockCardShell
@@ -204,7 +210,7 @@ const SortableBlockCard = ({
             <button
               type="button"
               aria-label={t("templates.editor.block.dragHandle")}
-              className="cursor-grab touch-none rounded p-0.5 text-text-4 transition-colors hover:text-text-2"
+              className="cursor-grab touch-none rounded p-0.5 opacity-50 transition-opacity hover:opacity-100"
               onClick={(event) => event.stopPropagation()}
               {...attributes}
               {...listeners}
@@ -212,6 +218,47 @@ const SortableBlockCard = ({
               <GripVerticalIcon className="size-4" aria-hidden="true" />
             </button>
           ) : undefined
+        }
+        {...common}
+      />
+    </div>
+  );
+};
+
+/**
+ * The lifted card shown in the {@link DragOverlay} while reordering. Rendered
+ * read-only and unselected so it is a static snapshot (never a second live
+ * editor) and dnd-kit sizes it to the dragged card's own measured box — so a
+ * tall card dragged over a short one keeps its height instead of compressing.
+ */
+const DragPreviewCard = ({
+  block,
+  handlers,
+  label,
+  description,
+}: {
+  block: EditorBlock;
+  handlers: CardHandlers;
+  label: string;
+  description?: string | undefined;
+}) => {
+  const common = cardCommon(block, {
+    ...handlers,
+    readOnly: true,
+    selectedId: null,
+  });
+  return (
+    <div
+      className="cursor-grabbing shadow-xl"
+      style={{ borderRadius: "var(--tpl-card-radius)" }}
+    >
+      <BlockCardShell
+        label={label}
+        description={description}
+        dragHandle={
+          <span className="p-0.5 text-text-2">
+            <GripVerticalIcon className="size-4" aria-hidden="true" />
+          </span>
         }
         {...common}
       />
@@ -238,13 +285,22 @@ export type BlockCanvasProps = CardHandlers & {
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const label = useBlockLabel();
   const description = useBlockDescription();
+  const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
   const handlers: CardHandlers = props;
   const ids = props.blocks.map((block) => block.id);
+  const activeBlock = activeId
+    ? (props.blocks.find((block) => block.id === activeId) ?? null)
+    : null;
+
+  const onDragStart = (event: DragStartEvent) => {
+    setActiveId(String(event.active.id));
+  };
 
   const onDragEnd = (event: DragEndEvent) => {
+    setActiveId(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const from = ids.indexOf(String(active.id));
@@ -261,7 +317,9 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        onDragStart={onDragStart}
         onDragEnd={onDragEnd}
+        onDragCancel={() => setActiveId(null)}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           {props.blocks.map((block) => (
@@ -274,6 +332,16 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
             />
           ))}
         </SortableContext>
+        <DragOverlay>
+          {activeBlock ? (
+            <DragPreviewCard
+              block={activeBlock}
+              handlers={handlers}
+              label={label(activeBlock.node)}
+              description={description(activeBlock.node)}
+            />
+          ) : null}
+        </DragOverlay>
       </DndContext>
       {props.readOnly ? null : props.addControl}
     </div>

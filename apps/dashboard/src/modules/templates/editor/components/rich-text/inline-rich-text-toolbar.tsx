@@ -1,6 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
-import { Input } from "@runsheet/ui/components/ui/input";
 import {
   Popover,
   PopoverContent,
@@ -31,6 +30,7 @@ import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
+import { LinkEditorForm } from "./link-editor";
 
 const BLOCK_TYPES = ["paragraph", "h2", "h3"] as const;
 type BlockTypeValue = (typeof BLOCK_TYPES)[number];
@@ -66,37 +66,11 @@ const ToolbarButton = ({
 const LinkPopover = ({ editor }: { editor: Editor }) => {
   const t = useTranslation();
   const [open, setOpen] = useState(false);
-  const [href, setHref] = useState("");
   const active = editor.isActive("link");
   const empty = editor.state.selection.empty;
 
-  const apply = () => {
-    const value = href.trim();
-    if (value)
-      editor
-        .chain()
-        .focus()
-        .extendMarkRange("link")
-        .setLink({ href: value })
-        .run();
-    setOpen(false);
-  };
-  const remove = () => {
-    editor.chain().focus().extendMarkRange("link").unsetLink().run();
-    setOpen(false);
-  };
-
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next)
-          setHref(
-            active ? String(editor.getAttributes("link").href ?? "") : "",
-          );
-      }}
-    >
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <Button
@@ -113,25 +87,21 @@ const LinkPopover = ({ editor }: { editor: Editor }) => {
       >
         <LinkIcon className="size-4" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 space-y-2 p-2">
-        <Input
-          value={href}
-          placeholder="https://…"
-          onChange={(event) => setHref(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") apply();
-          }}
-        />
-        <div className="flex justify-end gap-1">
-          {active ? (
-            <Button type="button" size="sm" variant="ghost" onClick={remove}>
-              {t("templates.editor.removeLink")}
-            </Button>
-          ) : null}
-          <Button type="button" size="sm" onClick={apply}>
-            {t("templates.editor.applyLink")}
-          </Button>
-        </div>
+      <PopoverContent
+        align="start"
+        className="p-0"
+        aria-label={t("templates.editor.link.menu")}
+      >
+        {open ? (
+          <LinkEditorForm
+            editor={editor}
+            initialHref={
+              active ? String(editor.getAttributes("link").href ?? "") : ""
+            }
+            canRemove={active}
+            onClose={() => setOpen(false)}
+          />
+        ) : null}
       </PopoverContent>
     </Popover>
   );
@@ -162,14 +132,18 @@ export const InlineRichTextToolbar = ({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !uploadHandler) return;
-    void uploadHandler(file).then((fileId) => {
-      if (!fileId) return;
+    void uploadHandler(file).then((uploaded) => {
+      if (!uploaded) return;
       editor
         .chain()
         .focus()
         .insertContent({
           type: "image",
-          attrs: { fileId, filename: file.name },
+          attrs: {
+            fileId: uploaded.id,
+            filename: file.name,
+            previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
+          },
         })
         .run();
     });
@@ -304,10 +278,23 @@ export const InlineRichTextToolbar = ({
           <Sparkles className="size-4" />
           {t("templates.actions.variable")}
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 p-0">
+        <PopoverContent
+          align="start"
+          className="w-80 p-0"
+          aria-label={t("templates.editor.variablePicker.title")}
+        >
           <VariablePicker
-            editor={editor}
             variableCatalog={variableCatalog}
+            onSelect={(entry) =>
+              editor
+                .chain()
+                .focus()
+                .insertContent({
+                  type: "variable",
+                  attrs: { scope: entry.scope, key: entry.key },
+                })
+                .run()
+            }
             onClose={() => setVariableOpen(false)}
           />
         </PopoverContent>

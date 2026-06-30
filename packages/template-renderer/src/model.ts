@@ -125,8 +125,8 @@ export type ResolvedAttendeeDetails = {
 
 /**
  * A dynamic/smart block with its validated config — the typed placeholder for
- * kinds whose data resolution is not yet implemented (e.g. `attendee_table`,
- * `credential_summary`). `attendee_details` resolves to its own typed model
+ * kinds whose data resolution is not yet implemented (e.g. the order_* blocks).
+ * `event_header` and `attendee_details` resolve to their own typed models
  * (above) instead.
  */
 export type ResolvedDynamicBlock = {

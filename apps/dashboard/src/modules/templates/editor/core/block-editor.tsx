@@ -14,7 +14,7 @@ import {
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
-import { EyeIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
@@ -56,13 +56,11 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
+  /** True when the floating save bar is showing — adds just enough bottom
+   *  padding to the canvas so the last card / + Add section clears the pill. */
+  saveBarVisible?: boolean;
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
-  /**
-   * Desktop action-row right side (Preview as · Template styles · overflow),
-   * composed by the templates module from form state. Mobile ignores this.
-   */
-  headerActions?: ReactNode;
   /** Email subject (the persisted `templates.subject` string), email types only. */
   subject?: string;
   onSubjectChange?: (value: string) => void;
@@ -121,6 +119,7 @@ const RightPanel = ({
           capabilities={capabilities}
           supportsVisibility={definition.supportsVisibilityRules}
           guestlistOptions={getGuestlistOptions(guestlistOptions)}
+          conditionCatalog={guestlistOptions}
           readOnly={props.readOnly}
           onChange={(next: SectionNode) => doc.replace(selected.id, next)}
           onMove={(direction) => doc.move(selected.id, direction)}
@@ -258,11 +257,11 @@ export const BlockEditor = (props: BlockEditorProps) => {
   const customNode =
     customSection?.node.type === "section" ? customSection.node : null;
 
-  // The action row: Edit/Preview mode + Add section, then (desktop) the
-  // form-supplied Preview-as / Template-styles / overflow actions. Rendered
-  // inside the canvas column so the inspector panel rises full-height beside it.
-  const actionBar = isMobile ? (
-    props.mobileActionBar ? (
+  // Mobile keeps an Edit/Preview/Add bar; desktop has no action band — its
+  // actions (Preview as · Template styles · overflow) dock into the header title
+  // row, and Add section lives at the bottom of the canvas.
+  const actionBar =
+    isMobile && props.mobileActionBar ? (
       <MobileActionBar
         addLabel={t("templates.editor.addSection")}
         mode={mode}
@@ -272,57 +271,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
         onAdd={addSection}
         canAdd={canAddSection}
       />
-    ) : null
-  ) : (
-    <div className="flex shrink-0 items-center gap-2 bg-canvas px-4 pb-3 md:px-6">
-      <div className="inline-flex items-center rounded-md border border-border-2 bg-surface-3 p-0.5">
-        <button
-          type="button"
-          aria-pressed={mode === "edit"}
-          onClick={() => setMode("edit")}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
-            mode === "edit"
-              ? "bg-surface text-text-1"
-              : "text-text-2 hover:text-text-1",
-          )}
-        >
-          <PencilIcon className="size-3.5" aria-hidden="true" />
-          {t("templates.actions.edit")}
-        </button>
-        <button
-          type="button"
-          aria-pressed={mode === "preview"}
-          onClick={enterPreview}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
-            mode === "preview"
-              ? "bg-surface text-text-1"
-              : "text-text-2 hover:text-text-1",
-          )}
-        >
-          <EyeIcon className="size-3.5" aria-hidden="true" />
-          {t("templates.actions.preview")}
-        </button>
-      </div>
-      {canAddSection ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={addSection}
-        >
-          <PlusIcon className="size-4" data-icon="inline-start" />
-          {t("templates.editor.addSection")}
-        </Button>
-      ) : null}
-      {props.headerActions ? (
-        <div className="ml-auto flex items-center gap-1">
-          {props.headerActions}
-        </div>
-      ) : null}
-    </div>
-  );
+    ) : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -332,97 +281,108 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <DeferredWorksheetSurface type={props.templateType} />
       ) : (
         <>
-          {/* The template style tokens are set on the row that wraps BOTH the
-              canvas and the inspector, so the panel's variable chips (e.g. the
-              REQUIRED "what it shows" table) tint with the same accent as the
-              canvas, not just the canvas alone. */}
+          {/* Template style tokens wrap the subject band, canvas and inspector
+              together, so the subject's variable pills and the panel's variable
+              chips tint with the same accent as the canvas. The subject band is
+              full-width ABOVE the canvas/inspector split (matching v3), so the
+              inspector starts below it. */}
           <div
-            className="flex min-h-0 flex-1"
+            className="flex min-h-0 flex-1 flex-col"
             style={getTemplateStyleVars(props.styleConfiguration)}
           >
-            <div className="relative flex min-h-0 flex-1 flex-col">
-              {actionBar}
-              {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
-              {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
-              <div
-                className="min-h-0 flex-1 overflow-y-auto transition-colors"
-                style={{
-                  backgroundColor: "var(--tpl-page-bg)",
-                  backgroundImage:
-                    "radial-gradient(var(--border) 1px, transparent 1px)",
-                  backgroundSize: "16px 16px",
-                }}
-                onClick={() => doc.select(null)}
-              >
-                <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
-                  {isEmail ? (
-                    <EmailSubjectCard
-                      value={props.subject ?? ""}
-                      onChange={props.onSubjectChange ?? (() => undefined)}
-                      variableCatalog={props.variableCatalog}
-                      readOnly={props.readOnly || !props.onSubjectChange}
-                    />
-                  ) : null}
-                  <BlockCanvas
-                    templateType={props.templateType}
-                    readOnly={canvasReadOnly}
-                    selectedId={doc.selectedId}
-                    variableCatalog={props.variableCatalog}
-                    guestlistOptions={getGuestlistOptions(
-                      props.conditionCatalog,
-                    )}
-                    placeholder={props.placeholder}
-                    resolveImageUrl={props.resolveImageUrl}
-                    uploadHandler={props.uploadHandler}
-                    accentDefault={props.styleConfiguration.accentColor}
-                    eventInitials={props.eventInitials}
-                    onContentChange={doc.replace}
-                    blocks={doc.blocks}
-                    addControl={
-                      canAddSection ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full border-dashed"
-                          onClick={(event) => {
-                            // The canvas background clears selection on click;
-                            // stop the bubble so the new section stays selected.
-                            event.stopPropagation();
-                            addSection();
-                          }}
-                        >
-                          <PlusIcon
-                            className="size-4"
-                            data-icon="inline-start"
-                          />
-                          {t("templates.editor.addSection")}
-                        </Button>
-                      ) : undefined
-                    }
-                    onSelect={doc.select}
-                    onMove={doc.move}
-                    onDuplicate={doc.duplicate}
-                    onRemove={doc.remove}
-                    onReorder={doc.reorder}
-                    onOpenActions={isMobile ? openActions : undefined}
-                  />
-                </div>
-              </div>
-              {props.footer}
-            </div>
-            {panelOpen && !isMobile ? (
-              <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
-                <RightPanel
-                  selected={doc.selected}
-                  props={props}
-                  doc={doc}
-                  guestlistOptions={props.conditionCatalog}
-                  onEditCustom={() => {
-                    if (doc.selectedId) setCustomVisibilityFor(doc.selectedId);
-                  }}
-                />
-              </aside>
+            {actionBar}
+            {isEmail ? (
+              <EmailSubjectCard
+                value={props.subject ?? ""}
+                onChange={props.onSubjectChange ?? (() => undefined)}
+                variableCatalog={props.variableCatalog}
+                readOnly={props.readOnly || !props.onSubjectChange}
+              />
             ) : null}
+            <div className="flex min-h-0 flex-1">
+              <div className="relative flex min-h-0 flex-1 flex-col">
+                {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
+                {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
+                <div
+                  className="min-h-0 flex-1 overflow-y-auto transition-colors"
+                  style={{
+                    backgroundColor: "var(--tpl-page-bg)",
+                    backgroundImage:
+                      "radial-gradient(var(--border) 1px, transparent 1px)",
+                    backgroundSize: "16px 16px",
+                  }}
+                  onClick={() => doc.select(null)}
+                >
+                  <div
+                    className={cn(
+                      "mx-auto w-full max-w-2xl space-y-6 px-4 pt-5",
+                      // Clear the floating save pill only while it's shown; stays
+                      // tight (pb-6) otherwise so a clean editor has no dead space.
+                      props.saveBarVisible ? "pb-20" : "pb-6",
+                    )}
+                  >
+                    <BlockCanvas
+                      templateType={props.templateType}
+                      readOnly={canvasReadOnly}
+                      selectedId={doc.selectedId}
+                      variableCatalog={props.variableCatalog}
+                      guestlistOptions={getGuestlistOptions(
+                        props.conditionCatalog,
+                      )}
+                      placeholder={props.placeholder}
+                      resolveImageUrl={props.resolveImageUrl}
+                      uploadHandler={props.uploadHandler}
+                      accentDefault={props.styleConfiguration.accentColor}
+                      eventInitials={props.eventInitials}
+                      onContentChange={doc.replace}
+                      blocks={doc.blocks}
+                      addControl={
+                        canAddSection ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full border-dashed"
+                            onClick={(event) => {
+                              // The canvas background clears selection on click;
+                              // stop the bubble so the new section stays selected.
+                              event.stopPropagation();
+                              addSection();
+                            }}
+                          >
+                            <PlusIcon
+                              className="size-4"
+                              data-icon="inline-start"
+                            />
+                            {t("templates.editor.addSection")}
+                          </Button>
+                        ) : undefined
+                      }
+                      onSelect={doc.select}
+                      onMove={doc.move}
+                      onDuplicate={doc.duplicate}
+                      onRemove={doc.remove}
+                      onReorder={doc.reorder}
+                      onOpenActions={isMobile ? openActions : undefined}
+                    />
+                  </div>
+                </div>
+                {props.footer}
+              </div>
+              {panelOpen && !isMobile ? (
+                <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
+                  <RightPanel
+                    selected={doc.selected}
+                    props={props}
+                    doc={doc}
+                    guestlistOptions={props.conditionCatalog}
+                    onEditCustom={() => {
+                      if (doc.selectedId)
+                        setCustomVisibilityFor(doc.selectedId);
+                    }}
+                  />
+                </aside>
+              ) : null}
+            </div>
           </div>
           {customNode ? (
             <ConfigureVisibilityDialog

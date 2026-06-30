@@ -1,3 +1,4 @@
+import { imagePresentation } from "@runsheet/template-renderer";
 import type {
   ResolvedBlockNode,
   ResolvedButton,
@@ -77,6 +78,19 @@ const buttonHtml = (
   return `<table role="presentation" align="${align}" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;${tableWidth}"><tr><td style="border-radius:6px;${cellStyle}"><a href="${escapeAttr(block.href)}" style="${anchorBox}padding:12px 20px;color:${textColor};font-weight:600;text-decoration:none;border-radius:6px;font-family:${FONT_FAMILY};">${label}</a></td></tr></table>`;
 };
 
+const imageHtml = (
+  block: Extract<ResolvedBlockNode, { type: "image" }>,
+): string => {
+  const presentation = imagePresentation(block);
+  const widthStyle = presentation.width
+    ? `width:${presentation.width}px;`
+    : presentation.full
+      ? "width:100%;"
+      : "";
+  const tableWidth = presentation.full ? "width:100%;" : "";
+  return `<table role="presentation" align="${presentation.alignment}" cellpadding="0" cellspacing="0" style="margin:0 0 14px;${tableWidth}"><tr><td><img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.alt ?? "")}" style="display:block;max-width:100%;${widthStyle}border-radius:6px;" /></td></tr></table>`;
+};
+
 const blockHtml = (
   block: ResolvedBlockNode,
   style: TemplateRenderStyle,
@@ -112,7 +126,7 @@ const blockHtml = (
     case "divider":
       return `<hr style="border:none;border-top:1px solid ${style.borderColor};margin:18px 0;" />`;
     case "image":
-      return `<p style="margin:0 0 14px;"><img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.alt ?? "")}" style="max-width:100%;border-radius:6px;" /></p>`;
+      return imageHtml(block);
     case "file_download":
       return `<p style="margin:0 0 14px;"><a href="${escapeAttr(block.url)}" style="color:${style.accentColor};">${escapeHtml(block.label ?? block.url)}</a></p>`;
     case "link_block":

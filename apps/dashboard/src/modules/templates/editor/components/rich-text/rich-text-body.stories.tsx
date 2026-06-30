@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { type BlockNode, DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, screen } from "storybook/test";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 import { getTemplateStyleVars } from "../../lib/template-style";
 import { RichTextBody } from "./rich-text-body";
@@ -78,8 +78,9 @@ export const InactivePreview: Story = {
 export const ActiveEditing: Story = {
   args: { active: true },
   play: async ({ canvas }) => {
-    // The inline toolbar is present only in the active body…
-    await expect(canvas.getByLabelText("Bold")).toBeInTheDocument();
+    // The inline toolbar is present only in the active body — it's portaled
+    // (Floating-UI) so it escapes the card overflow; query it via `screen`.
+    await expect(await screen.findByLabelText("Bold")).toBeInTheDocument();
     // …and the Tiptap instance renders the content incl. the variable pill.
     await expect(await canvas.findByText("First name")).toBeInTheDocument();
   },

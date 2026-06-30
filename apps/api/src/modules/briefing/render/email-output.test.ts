@@ -49,6 +49,18 @@ const emailButton = (href: string | null): ResolvedBlockNode => ({
   accentColor: null,
 });
 
+const imageBlock = (
+  over: Partial<Extract<ResolvedBlockNode, { type: "image" }>> = {},
+): ResolvedBlockNode => ({
+  type: "image",
+  url: "https://files.example.test/map.jpg",
+  alt: null,
+  width: null,
+  widthMode: null,
+  alignment: null,
+  ...over,
+});
+
 const attendeeDetails = (
   over: Partial<Extract<ResolvedBlockNode, { type: "attendee_details" }>> = {},
 ): ResolvedBlockNode => ({
@@ -146,6 +158,17 @@ describe("renderEmailHtml", () => {
       model([attendeeDetails({ density: "compact" })]),
     );
     expect(compact).toContain("padding:1px 12px 1px 0;");
+  });
+
+  it("preserves image alignment and pixel width in email HTML", () => {
+    const html = renderEmailHtml(
+      model([
+        imageBlock({ widthMode: "normal", width: 320, alignment: "right" }),
+      ]),
+    );
+    expect(html).toContain('align="right"');
+    expect(html).toContain("width:320px;");
+    expect(html).toContain("max-width:100%;");
   });
 });
 

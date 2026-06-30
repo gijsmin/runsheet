@@ -1,12 +1,16 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Label } from "@runsheet/ui/components/ui/label";
 import type { ConditionalAttrs } from "@runsheet/validation";
+import { summarizeConditions } from "../../lib/condition-summary";
 import {
   audienceNames,
   joinNames,
   readAudience,
 } from "../../lib/section-visibility";
-import type { ConditionValueOption } from "../../registries/template-condition-catalog";
+import type {
+  ConditionSourceGroup,
+  ConditionValueOption,
+} from "../../registries/template-condition-catalog";
 import { VisibilityAudiencePicker } from "./visibility-audience-picker";
 
 /**
@@ -17,6 +21,7 @@ import { VisibilityAudiencePicker } from "./visibility-audience-picker";
 export const VisibilityBody = ({
   value,
   guestlistOptions,
+  conditionCatalog,
   readOnly,
   onChange,
   onEditCustom,
@@ -24,6 +29,7 @@ export const VisibilityBody = ({
 }: {
   value: ConditionalAttrs | undefined;
   guestlistOptions: ConditionValueOption[];
+  conditionCatalog: ConditionSourceGroup[];
   readOnly: boolean;
   onChange: (visibility: ConditionalAttrs | undefined) => void;
   onEditCustom: () => void;
@@ -38,7 +44,19 @@ export const VisibilityBody = ({
     audience.kind === "everyone"
       ? t("templates.editor.visibility.everyoneHint")
       : audience.kind === "custom"
-        ? t("templates.editor.visibility.customHint")
+        ? // Show the actual rule (field/operator/value joined by and/or); falls
+          // back to the generic hint when the custom rule has no conditions yet.
+          summarizeConditions(
+            value?.conditions ?? [],
+            value?.logic ?? "all",
+            conditionCatalog,
+            {
+              alwaysShown: t("templates.editor.visibility.customHint"),
+              missingValue: t("templates.editor.visibility.missingValue"),
+              joinAny: t("templates.editor.visibility.joinAny"),
+              joinAll: t("templates.editor.visibility.joinAll"),
+            },
+          )
         : t("templates.editor.visibility.shownOnlyTo", {
             audience: joinNames(audienceNames(audience.ids, guestlistOptions)),
           });
