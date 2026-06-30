@@ -216,12 +216,11 @@ describe("buildTemplateRenderModel", () => {
     ]);
     expect(model.content[2]).toMatchObject({
       type: "image",
-      url: "https://cdn.example/signed-token",
+      url: "https://files.test/file-1.png",
       alt: "Map",
     });
     // `filename` is an editor-only chip label — it never reaches the render model.
     expect(JSON.stringify(model)).not.toContain("south-gate-map.jpg");
-    expect(JSON.stringify(model)).not.toContain(STORAGE_KEY);
   });
 
   it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {

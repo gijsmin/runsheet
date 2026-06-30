@@ -10,12 +10,14 @@ import {
   type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  useEffect,
   useRef,
   useState,
 } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import {
   clampImageWidth,
+  createImageResizeSession,
   imageContainerLayout,
   normalizeAlignment,
   normalizeWidth,
@@ -59,9 +61,18 @@ const SectionImageView = (props: NodeViewProps) => {
   const editable = props.editor.isEditable;
   const selected = editable && props.selected;
   const fileRef = useRef<HTMLInputElement>(null);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
 
   const layout = imageContainerLayout(widthMode, alignment, width);
+
+  useEffect(
+    () => () => {
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
+    },
+    [],
+  );
 
   const selectNode = () => {
     if (typeof props.getPos !== "function") return;
@@ -94,23 +105,36 @@ const SectionImageView = (props: NodeViewProps) => {
     const available = availableWidth();
     const startX = event.clientX;
     const startWidth = anchorEl.getBoundingClientRect().width;
-    let frame = 0;
-    const onMove = (move: PointerEvent) => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        applyWidth(
-          clampImageWidth(startWidth + (move.clientX - startX), available),
-        );
-      });
-    };
-    const onUp = () => {
-      if (frame) cancelAnimationFrame(frame);
+    resizeCleanupRef.current?.();
+    const session = createImageResizeSession({
+      startX,
+      startWidth,
+      containerWidth: available,
+      onResize: applyWidth,
+    });
+    let cleanupRef: (() => void) | null = null;
+    const cleanup = (commitLatest: boolean) => {
+      if (commitLatest) {
+        session.flush();
+      } else {
+        session.stop();
+      }
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      if (resizeCleanupRef.current === cleanupRef)
+        resizeCleanupRef.current = null;
     };
+    const onMove = (move: PointerEvent) => {
+      session.move(move.clientX);
+    };
+    const onUp = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    cleanupRef = () => cleanup(false);
+    resizeCleanupRef.current = cleanupRef;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   };
 
   const onResizeKeyDown = (event: ReactKeyboardEvent) => {

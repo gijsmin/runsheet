@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clampImageWidth,
+  createImageResizeSession,
   imageContainerLayout,
   isSpanningWidth,
   MAX_IMAGE_WIDTH,
@@ -30,12 +31,20 @@ describe("normalize", () => {
 });
 
 describe("imageContainerLayout", () => {
-  it("spans the column for full and bleed (ignoring width/alignment)", () => {
+  it("spans the column for full (ignoring width/alignment)", () => {
     expect(isSpanningWidth("full")).toBe(true);
     expect(isSpanningWidth("bleed")).toBe(true);
     const full = imageContainerLayout("full", "left", 200);
     expect(full.className).toContain("w-full");
+    expect(full.className).not.toContain("-mx-");
     expect(full.style).toBeUndefined();
+  });
+
+  it("escapes the section body gutter for bleed images", () => {
+    const bleed = imageContainerLayout("bleed", "left", 200);
+    expect(bleed.className).toContain("-mx-3");
+    expect(bleed.className).toContain("max-w-none");
+    expect(bleed.style).toBeUndefined();
   });
 
   it("aligns via auto-margins and applies the pixel width in normal mode", () => {
@@ -67,5 +76,97 @@ describe("clampImageWidth", () => {
 
   it("keeps the minimum usable even when the container is tiny", () => {
     expect(clampImageWidth(100, 10)).toBe(MIN_IMAGE_WIDTH);
+  });
+});
+
+describe("createImageResizeSession", () => {
+  it("coalesces pointer moves and applies the latest width on the frame", () => {
+    const state: { frame?: () => void } = {};
+    const widths: number[] = [];
+    const session = createImageResizeSession({
+      startX: 100,
+      startWidth: 240,
+      containerWidth: 600,
+      onResize: (width) => widths.push(width),
+      requestFrame: (callback) => {
+        state.frame = callback;
+        return 1;
+      },
+      cancelFrame: () => undefined,
+    });
+
+    session.move(120);
+    session.move(180);
+    const frame = state.frame;
+    if (!frame) throw new Error("Expected a frame callback");
+    frame();
+
+    expect(widths).toEqual([320]);
+  });
+
+  it("flushes the latest pending width immediately", () => {
+    let canceled = false;
+    const widths: number[] = [];
+    const session = createImageResizeSession({
+      startX: 100,
+      startWidth: 240,
+      containerWidth: 600,
+      onResize: (width) => widths.push(width),
+      requestFrame: () => 7,
+      cancelFrame: (frame) => {
+        canceled = frame === 7;
+      },
+    });
+
+    session.move(180);
+    session.flush();
+
+    expect(canceled).toBe(true);
+    expect(widths).toEqual([320]);
+  });
+
+  it("does not write a duplicate width when flushed after the frame runs", () => {
+    const state: { frame?: () => void } = {};
+    const widths: number[] = [];
+    const session = createImageResizeSession({
+      startX: 100,
+      startWidth: 240,
+      containerWidth: 600,
+      onResize: (width) => widths.push(width),
+      requestFrame: (callback) => {
+        state.frame = callback;
+        return 1;
+      },
+      cancelFrame: () => undefined,
+    });
+
+    session.move(180);
+    const frame = state.frame;
+    if (!frame) throw new Error("Expected a frame callback");
+    frame();
+    session.flush();
+
+    expect(widths).toEqual([320]);
+  });
+
+  it("cancels a pending frame on stop", () => {
+    let canceled = false;
+    const widths: number[] = [];
+    const session = createImageResizeSession({
+      startX: 100,
+      startWidth: 240,
+      containerWidth: 600,
+      onResize: (width) => widths.push(width),
+      requestFrame: () => 7,
+      cancelFrame: (frame) => {
+        canceled = frame === 7;
+      },
+    });
+
+    session.move(180);
+    session.stop();
+
+    expect(canceled).toBe(true);
+    expect(widths).toEqual([]);
   });
 });

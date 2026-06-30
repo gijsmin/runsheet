@@ -4,9 +4,10 @@ import type { CSSProperties } from "react";
 /**
  * Presentation helpers for an embedded section image. These mirror the runtime
  * renderer (`apps/external/.../template-renderer/nodes.tsx`) so the editor
- * node-view and the static preview show exactly what the published email/page
- * will: `widthMode` "full"/"bleed" span the content width; "normal" honours an
- * explicit pixel `width` and positions the image with `alignment`.
+ * node-view and the static preview show the same intent as the published
+ * email/page: `widthMode` "full" spans the content width, "bleed" escapes the
+ * section-body gutter, and "normal" honours an explicit pixel `width` plus
+ * `alignment`.
  */
 
 export type ImageWidthMode = "normal" | "full" | "bleed";
@@ -27,21 +28,29 @@ export const normalizeWidth = (value: unknown): number | null =>
     ? Math.round(value)
     : null;
 
-/** "full" and "bleed" both span the available width (alignment/width ignored). */
+/** "full" and "bleed" both ignore explicit width/alignment. */
 export const isSpanningWidth = (mode: ImageWidthMode): boolean =>
   mode === "full" || mode === "bleed";
 
 /**
- * Class + inline style for the image *container* (the bordered box that holds the
- * preview, filename chip and controls). Spanning modes fill the column; "normal"
- * hugs the explicit pixel width and aligns via auto-margins, matching the runtime.
+ * Class + inline style for the image *container* (the bordered box that holds
+ * the preview, filename chip and controls). "Full" fills the content column;
+ * "bleed" escapes the section-body gutter; "normal" hugs the explicit pixel
+ * width and aligns via auto-margins, matching the runtime.
  */
 export const imageContainerLayout = (
   mode: ImageWidthMode,
   alignment: ImageAlignment,
   width: number | null,
 ): { className: string; style: CSSProperties | undefined } => {
-  if (isSpanningWidth(mode)) {
+  if (mode === "bleed") {
+    return {
+      className:
+        "-mx-3 w-[calc(100%+1.5rem)] max-w-none sm:-mx-4 sm:w-[calc(100%+2rem)]",
+      style: undefined,
+    };
+  }
+  if (mode === "full") {
     return { className: "w-full", style: undefined };
   }
   const align =
@@ -69,4 +78,68 @@ export const clampImageWidth = (
     Math.max(MIN_IMAGE_WIDTH, containerWidth),
   );
   return Math.round(Math.min(Math.max(raw, MIN_IMAGE_WIDTH), max));
+};
+
+export type ImageResizeSession = {
+  move: (clientX: number) => void;
+  flush: () => void;
+  stop: () => void;
+};
+
+/**
+ * Coalesces pointer movement into one width write per animation frame. Call
+ * `flush()` on pointer-up to commit the latest movement before cleanup, or
+ * `stop()` to cancel pending work on abort/unmount.
+ */
+export const createImageResizeSession = ({
+  startX,
+  startWidth,
+  containerWidth,
+  onResize,
+  requestFrame = requestAnimationFrame,
+  cancelFrame = cancelAnimationFrame,
+}: {
+  startX: number;
+  startWidth: number;
+  containerWidth: number;
+  onResize: (width: number) => void;
+  requestFrame?: (callback: () => void) => number;
+  cancelFrame?: (frame: number) => void;
+}): ImageResizeSession => {
+  let latestX = startX;
+  let frame: number | null = null;
+  let pending = false;
+  let stopped = false;
+
+  const applyLatest = () => {
+    frame = null;
+    if (stopped || !pending) return;
+    pending = false;
+    onResize(clampImageWidth(startWidth + (latestX - startX), containerWidth));
+  };
+
+  return {
+    move: (clientX) => {
+      if (stopped) return;
+      latestX = clientX;
+      pending = true;
+      if (frame === null) frame = requestFrame(applyLatest);
+    },
+    flush: () => {
+      if (stopped || !pending) return;
+      if (frame !== null) {
+        cancelFrame(frame);
+        frame = null;
+      }
+      applyLatest();
+    },
+    stop: () => {
+      stopped = true;
+      pending = false;
+      if (frame !== null) {
+        cancelFrame(frame);
+        frame = null;
+      }
+    },
+  };
 };
