@@ -23,8 +23,8 @@ import {
   LinkIcon,
   ListIcon,
   ListOrderedIcon,
+  Sparkles,
   UnderlineIcon,
-  VariableIcon,
 } from "lucide-react";
 import { type ChangeEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
@@ -301,7 +301,7 @@ export const InlineRichTextToolbar = ({
             />
           }
         >
-          <VariableIcon className="size-4" />
+          <Sparkles className="size-4" />
           {t("templates.actions.variable")}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 p-0">

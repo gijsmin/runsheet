@@ -77,8 +77,8 @@ const SectionImageView = (props: NodeViewProps) => {
             <Button
               type="button"
               size="sm"
-              variant="secondary"
-              className="h-7"
+              variant="outline"
+              className="h-7 shadow-sm"
               onClick={() => fileRef.current?.click()}
             >
               {options.labels.replace}
@@ -86,8 +86,8 @@ const SectionImageView = (props: NodeViewProps) => {
             <Button
               type="button"
               size="icon-sm"
-              variant="secondary"
-              className="size-7"
+              variant="outline"
+              className="size-7 shadow-sm"
               aria-label={options.labels.remove}
               onClick={() => props.deleteNode()}
             >
