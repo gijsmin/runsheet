@@ -577,7 +577,9 @@ export const MobileVisibility: Story = {
     await expect(
       await screen.findByText("Who should see this section?"),
     ).toBeVisible();
-    await expect(screen.getByText("Shown to")).toBeVisible();
+    // The audience options render inline (no nested dropdown): Everyone + the
+    // guestlists, plus a dedicated custom-visibility entry.
+    await expect(screen.getByText("Everyone")).toBeVisible();
     await expect(screen.getByText("Edit custom visibility")).toBeVisible();
   },
 };

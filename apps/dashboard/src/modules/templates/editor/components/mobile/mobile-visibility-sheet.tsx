@@ -1,15 +1,21 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import type { ConditionalAttrs } from "@runsheet/validation";
-import { EyeIcon, SlidersHorizontalIcon } from "lucide-react";
+import { EyeIcon, Sparkles } from "lucide-react";
+import {
+  audienceNames,
+  joinNames,
+  readAudience,
+} from "../../lib/section-visibility";
 import type { ConditionValueOption } from "../../registries/template-condition-catalog";
-import { VisibilityBody } from "../panels/visibility-body";
+import { AudienceList } from "../panels/audience-list";
 import { EditorBottomSheet } from "./editor-bottom-sheet";
 
 /**
- * Mobile visibility sheet: "Who should see this section?" — the shared audience
- * picker + sentence, with a separate "Edit custom visibility" entry (which opens
- * the existing dialog). No inline rule-builder here.
+ * Mobile visibility sheet: "Who should see this section?" — the audience options
+ * shown inline (no nested dropdown), the resolved sentence, and a dedicated
+ * "Edit custom visibility" entry (which opens the existing dialog). No inline
+ * rule-builder here.
  */
 export const MobileVisibilitySheet = ({
   open,
@@ -31,6 +37,16 @@ export const MobileVisibilitySheet = ({
   onEditCustom: () => void;
 }) => {
   const t = useTranslation();
+  const audience = readAudience(value);
+  const sentence =
+    audience.kind === "everyone"
+      ? t("templates.editor.visibility.everyoneHint")
+      : audience.kind === "custom"
+        ? t("templates.editor.visibility.customHint")
+        : t("templates.editor.visibility.shownOnlyTo", {
+            audience: joinNames(audienceNames(audience.ids, guestlistOptions)),
+          });
+
   return (
     <EditorBottomSheet
       open={open}
@@ -39,15 +55,20 @@ export const MobileVisibilitySheet = ({
       subtitle={sectionTitle}
       icon={<EyeIcon className="size-4" aria-hidden="true" />}
     >
-      <div className="space-y-3 px-4 py-4">
-        <VisibilityBody
+      <div className="px-2 pt-1">
+        <AudienceList
           value={value}
           guestlistOptions={guestlistOptions}
-          readOnly={readOnly}
           onChange={onChange}
           onEditCustom={onEditCustom}
-          label={t("templates.editor.mobile.shownTo")}
+          showCustomLink={false}
         />
+      </div>
+      <div className="space-y-3 border-border-1 border-t px-4 py-4">
+        <p className="flex items-center gap-1.5 text-text-3 text-xs">
+          <EyeIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{sentence}</span>
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -55,7 +76,7 @@ export const MobileVisibilitySheet = ({
           disabled={readOnly}
           onClick={onEditCustom}
         >
-          <SlidersHorizontalIcon className="size-4" data-icon="inline-start" />
+          <Sparkles className="size-4" data-icon="inline-start" />
           {t("templates.editor.visibility.editCustom")}
         </Button>
       </div>
