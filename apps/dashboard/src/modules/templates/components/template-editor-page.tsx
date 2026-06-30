@@ -189,7 +189,11 @@ export const TemplateEditorPage = ({
 
   return (
     <>
-      <WorkspaceRoot>
+      {/* Flush the editor card against the sidebar (no left gutter) like the
+          default dashboard SidebarInset surface (ml-0), so there's no stray
+          vertical edge between the sidebar and the editor. Route-scoped: the
+          override only applies to this page's WorkspaceRoot. */}
+      <WorkspaceRoot className="sm:pl-0 md:pl-0">
         <WorkspaceMain className="flex-1">
           <TemplateEditorForm
             key={editorTemplate?.id ?? "new"}
