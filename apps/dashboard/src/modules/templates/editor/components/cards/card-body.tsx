@@ -86,6 +86,10 @@ const ButtonCardBody = ({
 export type CardBodyContext = {
   selected: boolean;
   readOnly: boolean;
+  /** Block-level content-edit capability. A block whose content isn't editable
+   *  (system/hybrid kinds, or a type-gated section) keeps a static body and
+   *  non-editable variable pills even when the editor as a whole is editable. */
+  contentEditable: boolean;
   variableCatalog: VariableScopeGroup[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
@@ -112,7 +116,9 @@ export const CardBody = ({
         <RichTextBody
           content={node.content}
           active={ctx.selected}
-          readOnly={ctx.readOnly}
+          // A non-content-editable block reads as read-only here, so neither the
+          // live editor nor the single-click variable swap is offered.
+          readOnly={ctx.readOnly || !ctx.contentEditable}
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
           resolveImageUrl={ctx.resolveImageUrl}

@@ -18,7 +18,7 @@ import { useSectionEditor } from "./use-section-editor";
 // the editor canvas is dashboard chrome, not a live template-colour preview).
 const EDITOR_PROSE = cn(
   "text-sm text-[color:var(--tpl-text)] leading-6",
-  "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[2rem]",
+  "[&_.ProseMirror]:cursor-text [&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[2rem]",
   "[&_.ProseMirror>*+*]:mt-2",
   "[&_h2]:font-semibold [&_h2]:text-base",
   "[&_h3]:font-semibold [&_h3]:text-sm",
@@ -72,6 +72,11 @@ const ActiveBody = ({
     return (
       <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
     );
+  // Anchor the desktop toolbar to the whole card (not just the editor content) so
+  // it hovers clearly ABOVE the section instead of over its first line.
+  const toolbarAnchor =
+    (editor.view.dom.closest("[data-block-card]") as HTMLElement | null) ??
+    editor.view.dom;
   // Clicking a rendered link selects its whole range and opens the in-place
   // link editor anchored to it (links don't navigate in the editor).
   const openLinkEditor = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -184,7 +189,7 @@ const ActiveBody = ({
   return (
     <>
       {editorContent}
-      <FloatingPopover anchor={editor.view.dom} open placement="top-start">
+      <FloatingPopover anchor={toolbarAnchor} open placement="top-start">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}

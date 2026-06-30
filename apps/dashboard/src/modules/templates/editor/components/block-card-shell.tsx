@@ -69,6 +69,7 @@ export const BlockCardShell = ({
     // biome-ignore lint/a11y/noStaticElementInteractions: a selectable card with interactive children (menu, drag handle) can't be a <button>.
     <div
       data-selected={selected}
+      data-block-card=""
       onClick={(event) => {
         event.stopPropagation();
         onSelect();
@@ -84,9 +85,9 @@ export const BlockCardShell = ({
         borderRadius: "var(--tpl-card-radius)",
         boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
       }}
-      className="group/card relative border transition-colors"
+      className="group/card relative cursor-pointer border transition-colors"
     >
-      <div className="flex items-start gap-2 px-3 py-2.5">
+      <div className="flex items-start gap-2 px-3 py-2.5 sm:px-4 sm:py-4">
         {dragHandle ? (
           <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
         ) : null}

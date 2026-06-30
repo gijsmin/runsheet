@@ -138,9 +138,14 @@ const cardBadge = (
 };
 
 const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
+  const capabilities = resolveBlockCapabilities(
+    block.node.type,
+    handlers.templateType,
+  );
   const ctx: CardBodyContext = {
     selected: handlers.selectedId === block.id,
     readOnly: handlers.readOnly,
+    contentEditable: capabilities.contentEditable,
     variableCatalog: handlers.variableCatalog,
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
@@ -152,10 +157,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
   return {
     selected: handlers.selectedId === block.id,
     readOnly: handlers.readOnly,
-    capabilities: resolveBlockCapabilities(
-      block.node.type,
-      handlers.templateType,
-    ),
+    capabilities,
     badge: cardBadge(block, handlers.guestlistOptions),
     onSelect: () => handlers.onSelect(block.id),
     onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
