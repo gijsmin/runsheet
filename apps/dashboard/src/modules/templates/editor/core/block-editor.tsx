@@ -342,6 +342,14 @@ export const BlockEditor = (props: BlockEditorProps) => {
           >
             <div className="relative flex min-h-0 flex-1 flex-col">
               {actionBar}
+              {isEmail ? (
+                <EmailSubjectCard
+                  value={props.subject ?? ""}
+                  onChange={props.onSubjectChange ?? (() => undefined)}
+                  variableCatalog={props.variableCatalog}
+                  readOnly={props.readOnly || !props.onSubjectChange}
+                />
+              ) : null}
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
               {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
               <div
@@ -355,14 +363,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
                 onClick={() => doc.select(null)}
               >
                 <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
-                  {isEmail ? (
-                    <EmailSubjectCard
-                      value={props.subject ?? ""}
-                      onChange={props.onSubjectChange ?? (() => undefined)}
-                      variableCatalog={props.variableCatalog}
-                      readOnly={props.readOnly || !props.onSubjectChange}
-                    />
-                  ) : null}
                   <BlockCanvas
                     templateType={props.templateType}
                     readOnly={canvasReadOnly}
