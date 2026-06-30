@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import { parseInput } from "@/core/errors/validation";
 import {
   createFileUploadInputSchema,
+  fileExtensionForMimeType,
   normalizeFileName,
   toDbFileKind,
 } from "./validation";
+
+describe("fileExtensionForMimeType", () => {
+  it("maps each allowed MIME type to its key extension", () => {
+    expect(fileExtensionForMimeType("image/png")).toBe("png");
+    expect(fileExtensionForMimeType("image/jpeg")).toBe("jpg");
+    expect(fileExtensionForMimeType("image/webp")).toBe("webp");
+  });
+});
 
 describe("file upload validation helpers", () => {
   it("maps GraphQL file kinds to persisted file kinds", () => {

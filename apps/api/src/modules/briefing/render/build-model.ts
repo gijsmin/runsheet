@@ -155,7 +155,6 @@ const resolveBlock = async (
         {
           type: "image",
           url: media.url,
-          expiresAt: media.expiresAt,
           alt: node.attrs.alt ?? null,
           width: node.attrs.width ?? null,
           widthMode: node.attrs.widthMode ?? null,
@@ -173,7 +172,6 @@ const resolveBlock = async (
         {
           type: "file_download",
           url: media.url,
-          expiresAt: media.expiresAt,
           label: node.attrs.label ?? null,
         },
       ];

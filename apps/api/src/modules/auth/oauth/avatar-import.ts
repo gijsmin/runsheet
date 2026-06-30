@@ -7,6 +7,7 @@ import type { AppContext } from "@/app/app-context";
 import { env } from "@/app/config";
 import { createStorageKey } from "@/core/storage/storage-key";
 import { detectAllowedMimeType } from "@/modules/files/helpers/magic-bytes";
+import { fileExtensionForMimeType } from "@/modules/files/helpers/validation";
 import { hashProviderAccountIdForLog } from "./state";
 
 const MAX_REDIRECTS = 3;
@@ -40,9 +41,8 @@ export const importGoogleAvatarBestEffort = async (
     const detectedMime = await detectAllowedMimeType(Readable.from(bytes));
     const fileId = randomUUID();
     const key = createStorageKey({
-      kind: "user_avatar",
       fileId,
-      userId: args.userId,
+      extension: fileExtensionForMimeType(detectedMime),
     });
     const bucket = appContext.storage.bucket;
     if (!bucket) return;

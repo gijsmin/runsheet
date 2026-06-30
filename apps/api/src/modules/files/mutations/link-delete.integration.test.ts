@@ -120,7 +120,7 @@ describeWithTestApp(
       expectNoGraphQLErrors(linkBody);
       expect(linkBody.data?.setWorkspaceLogo.logo?.id).toBe(fileId);
       expect(linkBody.data?.setWorkspaceLogo.logo?.url).toContain(
-        "https://storage.test/read/",
+        "https://files.test/",
       );
 
       const fileBody = await postGraphQL<{
@@ -132,7 +132,7 @@ describeWithTestApp(
         headers: me.auth,
       });
       expectNoGraphQLErrors(fileBody);
-      expect(fileBody.data?.file?.url).toContain("https://storage.test/read/");
+      expect(fileBody.data?.file?.url).toContain("https://files.test/");
 
       const activities = await testApp
         .getDb()

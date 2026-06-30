@@ -63,15 +63,15 @@ describe("isSupportedNode", () => {
 });
 
 describe("fileDownloadHref", () => {
-  it("points the download at the minted, time-bounded URL (never a storage key)", () => {
+  it("points the download at the resolved public URL", () => {
     const node: ResolvedFileDownload = {
       type: "file_download",
-      url: "https://cdn.example/signed?token=abc",
-      expiresAt: "2030-01-01T00:00:00Z",
+      url: "https://files.runsheet.events/3f2a9c.pdf",
       label: "Travel & site map.pdf",
     };
-    expect(fileDownloadHref(node)).toBe("https://cdn.example/signed?token=abc");
-    expect(JSON.stringify(node)).not.toContain("storageKey");
+    expect(fileDownloadHref(node)).toBe(
+      "https://files.runsheet.events/3f2a9c.pdf",
+    );
   });
 });
 

@@ -102,7 +102,7 @@ Templates may include uploaded media (banners, logos, inline imagery) referenced
 
 - Kind `template_media`; event-scoped (`workspace_id`/`event_id` match the template's event; `user_id` null).
 - Referenced only by `file_id` inside content nodes — never a permanent URL.
-- Rendering resolves each `file_id` to a derived URL appropriate for the surface (sanitized HTML for pages/portals; MIME-safe inline or signed URLs for emails). The referenced file must have kind `template_media` and belong to the same event, or the reference is rejected.
+- Rendering resolves each `file_id` to a **stable public URL** (`template_media` is a public-safe kind), embedded the same way for pages, portals, and emails — these URLs never expire, so emailed and editor-embedded images keep loading instead of breaking when a signed URL would have lapsed. The referenced file must have kind `template_media` and belong to the same event, or the reference is rejected.
 - A template's content cannot reference media from another event/workspace, nor files of any other kind (`event_image`, `workspace_logo`, `user_avatar`) for inline media.
 
 ## Template Types (behavior)

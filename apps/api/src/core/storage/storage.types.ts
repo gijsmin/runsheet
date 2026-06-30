@@ -22,6 +22,12 @@ export type StorageConfig = {
   secretAccessKey?: string | undefined;
   forcePathStyle: boolean;
   isConfigured: boolean;
+  /**
+   * Base URL of the public R2 custom domain (e.g. `https://files.runsheet.events`),
+   * or null when no public domain is configured (local dev). Public-safe files are
+   * served here unsigned; see `getPublicUrl`.
+   */
+  publicBaseUrl: string | null;
 };
 
 export type CreatePresignedPutUrlInput = {
@@ -35,16 +41,6 @@ export type CreatePresignedPutUrlResult = {
   url: string;
   method: "PUT";
   headers: StorageHeader[];
-  expiresAt: Date;
-};
-
-export type CreatePresignedGetUrlInput = {
-  key: string;
-  expiresIn: number;
-};
-
-export type CreatePresignedGetUrlResult = {
-  url: string;
   expiresAt: Date;
 };
 
@@ -79,14 +75,20 @@ export type StorageProvider = {
   bucket: string | null;
   isConfigured: boolean;
   uploadTtlSeconds: number;
-  downloadTtlSeconds: number;
   maxBytes: number;
+  publicBaseUrl: string | null;
+  /**
+   * Builds the stable, public, non-expiring URL for an object key, or null when
+   * no public base URL is configured. Synchronous (a pure string projection).
+   * Only use for public-safe file kinds — never for private/sensitive files.
+   *
+   * Reads are always served this way: there are no signed GET URLs. Signed URLs
+   * exist only for uploads (`createPresignedPutUrl`).
+   */
+  getPublicUrl: (key: string) => string | null;
   createPresignedPutUrl: (
     input: CreatePresignedPutUrlInput,
   ) => Promise<CreatePresignedPutUrlResult>;
-  createPresignedGetUrl: (
-    input: CreatePresignedGetUrlInput,
-  ) => Promise<CreatePresignedGetUrlResult>;
   headObject: (input: { key: string }) => Promise<HeadObjectResult>;
   getObjectStream: (input: GetObjectStreamInput) => Promise<Readable>;
   putObject: (input: PutObjectInput) => Promise<void>;

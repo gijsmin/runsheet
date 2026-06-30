@@ -10,14 +10,8 @@ import {
   type S3ClientConfig,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import {
-  FILE_DOWNLOAD_TTL_SECONDS,
-  FILE_MAX_BYTES,
-  FILE_UPLOAD_TTL_SECONDS,
-} from "./constants";
+import { FILE_MAX_BYTES, FILE_UPLOAD_TTL_SECONDS } from "./constants";
 import type {
-  CreatePresignedGetUrlInput,
-  CreatePresignedGetUrlResult,
   CreatePresignedPutUrlInput,
   CreatePresignedPutUrlResult,
   HeadObjectResult,
@@ -61,8 +55,15 @@ export const createS3StorageProvider = (
     bucket: config.bucket,
     isConfigured: true,
     uploadTtlSeconds: FILE_UPLOAD_TTL_SECONDS,
-    downloadTtlSeconds: FILE_DOWNLOAD_TTL_SECONDS,
     maxBytes: FILE_MAX_BYTES,
+    publicBaseUrl: config.publicBaseUrl,
+
+    // Storage keys are server-generated from a URL-safe alphabet (UUID + "." +
+    // extension), so the key is appended raw — encoding it would corrupt the path.
+    getPublicUrl: (key: string): string | null =>
+      config.publicBaseUrl
+        ? `${config.publicBaseUrl.replace(/\/+$/, "")}/${key}`
+        : null,
 
     createPresignedPutUrl: async (
       input: CreatePresignedPutUrlInput,
@@ -80,20 +81,6 @@ export const createS3StorageProvider = (
       });
 
       return { url, method: "PUT", headers, expiresAt };
-    },
-
-    createPresignedGetUrl: async (
-      input: CreatePresignedGetUrlInput,
-    ): Promise<CreatePresignedGetUrlResult> => {
-      const expiresAt = expiresAtFromSeconds(input.expiresIn);
-      const command = new GetObjectCommand({
-        Bucket: config.bucket,
-        Key: input.key,
-      });
-      const url = await getSignedUrl(client, command, {
-        expiresIn: input.expiresIn,
-      });
-      return { url, expiresAt };
     },
 
     headObject: async ({ key }): Promise<HeadObjectResult> => {

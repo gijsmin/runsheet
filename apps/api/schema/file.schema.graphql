@@ -19,7 +19,6 @@ type File {
   mimeType: String
   sizeBytes: Int
   url: String
-  urlExpiresAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
   completedAt: DateTime

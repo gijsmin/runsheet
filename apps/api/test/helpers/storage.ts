@@ -1,7 +1,5 @@
 import { Readable } from "node:stream";
 import type {
-  CreatePresignedGetUrlInput,
-  CreatePresignedGetUrlResult,
   CreatePresignedPutUrlInput,
   CreatePresignedPutUrlResult,
   HeadObjectResult,
@@ -31,21 +29,27 @@ export const createInMemoryStorageProvider = (
   options: {
     bucket?: string;
     uploadTtlSeconds?: number;
-    downloadTtlSeconds?: number;
     maxBytes?: number;
+    publicBaseUrl?: string | null;
   } = {},
 ): InMemoryStorageProvider => {
   const objects = new Map<string, StoredObject>();
   const deleteFailures = new Set<string>();
   const bucket = options.bucket ?? "test-bucket";
+  const publicBaseUrl =
+    options.publicBaseUrl === undefined
+      ? "https://files.test"
+      : options.publicBaseUrl;
 
   const provider: InMemoryStorageProvider = {
     provider: "s3",
     bucket,
     isConfigured: true,
     uploadTtlSeconds: options.uploadTtlSeconds ?? 600,
-    downloadTtlSeconds: options.downloadTtlSeconds ?? 900,
     maxBytes: options.maxBytes ?? 5_242_880,
+    publicBaseUrl,
+    getPublicUrl: (key: string): string | null =>
+      publicBaseUrl ? `${publicBaseUrl}/${key}` : null,
 
     createPresignedPutUrl: async (
       input: CreatePresignedPutUrlInput,
@@ -60,13 +64,6 @@ export const createInMemoryStorageProvider = (
         })),
       ],
       expiresAt: new Date(Date.now() + input.expiresIn * 1000),
-    }),
-
-    createPresignedGetUrl: async (
-      input: CreatePresignedGetUrlInput,
-    ): Promise<CreatePresignedGetUrlResult> => ({
-      url: `https://storage.test/read/${encodeURIComponent(input.key)}`,
-      expiresAt: new Date(Date.now() + provider.downloadTtlSeconds * 1000),
     }),
 
     headObject: async ({ key }): Promise<HeadObjectResult> => {

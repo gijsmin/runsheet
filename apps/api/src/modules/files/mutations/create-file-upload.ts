@@ -14,7 +14,10 @@ import {
 } from "@/modules/events/helpers/permissions";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 import { requireConfiguredStorageBucket } from "../helpers/storage";
-import { createFileUploadInputSchema } from "../helpers/validation";
+import {
+  createFileUploadInputSchema,
+  fileExtensionForMimeType,
+} from "../helpers/validation";
 import { toFileParent } from "../mapper";
 
 export const createFileUploadResolver: NonNullable<
@@ -82,12 +85,9 @@ export const createFileUploadResolver: NonNullable<
   }
 
   const fileId = randomUUID();
-  const storageKey = createStorageKeyForScope({
-    kind: parsed.kind,
+  const storageKey = createStorageKey({
     fileId,
-    workspaceId,
-    eventId,
-    userId,
+    extension: fileExtensionForMimeType(parsed.contentType),
   });
   const now = new Date();
   const uploadExpiresAt = new Date(
@@ -134,33 +134,4 @@ export const createFileUploadResolver: NonNullable<
     headers: signed.headers,
     expiresAt: signed.expiresAt,
   };
-};
-
-const createStorageKeyForScope = (input: {
-  kind: "workspace_logo" | "event_image" | "user_avatar" | "template_media";
-  fileId: string;
-  workspaceId: string | null;
-  eventId: string | null;
-  userId: string | null;
-}): string => {
-  if (input.kind === "workspace_logo") {
-    return createStorageKey({
-      kind: input.kind,
-      fileId: input.fileId,
-      workspaceId: input.workspaceId,
-    });
-  }
-  if (input.kind === "event_image" || input.kind === "template_media") {
-    return createStorageKey({
-      kind: input.kind,
-      fileId: input.fileId,
-      workspaceId: input.workspaceId,
-      eventId: input.eventId,
-    });
-  }
-  return createStorageKey({
-    kind: input.kind,
-    fileId: input.fileId,
-    userId: input.userId,
-  });
 };

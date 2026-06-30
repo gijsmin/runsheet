@@ -759,7 +759,6 @@ type File {
   status: FileStatus!
   updatedAt: DateTime!
   url: String
-  urlExpiresAt: DateTime
 }
 
 enum FileKind {

@@ -67,11 +67,27 @@ implemented by later specs.
 
 ## File Storage Key
 
-The storage key is the location of the file in the underlying object storage system.
+The storage key is the location of the file in the underlying object storage system. For all current (public-safe) kinds it is a flat, opaque `{fileId}.{extension}` — a high-entropy random UUID plus an extension derived from the validated MIME type. It carries no workspace, event, or user identity; safety comes from the unguessable id and the public/private kind classification, not from path nesting.
 
-Storage keys are server-side identifiers. They must never be returned to clients directly.
+The application returns a derived URL when a file should be displayed; it never returns the bare key as its own field. For public-safe kinds the derived URL is the stable public URL (`{S3_PUBLIC_BASE_URL}/{key}`), so the key does appear as that URL's path — by design and safe, because the key is an unguessable UUID in an intentionally public bucket. See [File URLs: Public vs Private](#file-urls-public-vs-private).
 
-The application returns derived URLs (signed and time-bounded where appropriate) when a file should be displayed or downloaded.
+## File URLs: Public vs Private
+
+Files are classified **public** or **private** by their kind, using a **default-private allow-list**: a kind is public only if it is explicitly listed. The current kinds — `workspace_logo`, `event_image`, `user_avatar`, `template_media` — are all non-sensitive display assets and are public. Any future kind (documents, exports, attachments, anything containing personal data) is private by default until it is deliberately added to the allow-list.
+
+**Public files** are served as **stable public URLs** from the R2 custom domain — `https://files.runsheet.events/{fileId}.{ext}` in production, `https://files.dev.runsheet.events/{fileId}.{ext}` in dev. These URLs never expire, so the template editor, briefing pages, and email clients can load them at any time. This is the whole reason public-safe assets do not use signed URLs: a signed URL expires and breaks embedded/forwarded images.
+
+**Private files** (future) are never served from the public domain. They live in a separate private bucket and are accessed through a mechanism designed with that feature.
+
+**Signed URLs are used only for uploads** (presigned PUT). There are no signed GET/download URLs anywhere: reads of public files always use the public URL, and private-file reads will be designed separately. When `S3_PUBLIC_BASE_URL` is unset (the local default), a public file's URL resolves to null rather than falling back to a signed URL.
+
+### Security model for public URLs
+
+- **Not revocable per request.** A public URL has no expiry and cannot be individually revoked. Treat it as live until the object is deleted from R2.
+- **Anything served from `files.runsheet.events` is public.** Only public-safe assets belong in the public bucket. Never place documents, exports, attachments, or anything containing personal data there.
+- **Obscurity is not authorization.** The 122-bit random UUID resists guessing and enumeration, but it is not an access-control boundary — anyone who obtains the URL (a forwarded email, browser history, a proxy log) can fetch the object.
+- **No tenant/user/event metadata in URLs.** Keys contain only the opaque file id and extension, so a public URL cannot be used to correlate a tenant's, user's, or event's assets. Operational lookups use the `files` table (indexed by workspace/event/user/kind); the key's id maps back to its row in one query.
+- **No bucket listing.** The custom domain serves objects by key (GET) only; it exposes no bucket index.
 
 ## File Metadata
 
@@ -107,7 +123,7 @@ Briefing page, order portal, and order email templates may include uploaded medi
 
 Template media files are event-scoped: they have `workspace_id` and `event_id` matching the template's event. A template cannot reference media files from another event or workspace.
 
-Email rendering may impose additional constraints (CID-embedded images, public-but-signed URLs for inline rendering). The template still references files by id; the renderer chooses the appropriate URL form per surface.
+Email rendering uses the same stable public URLs for inline images, so they survive being loaded, proxied, or re-fetched by email clients long after send (a signed/expiring URL would break). The template still references files by id; the renderer resolves each id to its public URL.
 
 ## Ownership and Boundaries
 
@@ -214,7 +230,7 @@ Hard deletion is administrative and reserved for cleanup of deleted, unreference
 - Event-scoped files have `workspace_id` set, `event_id` set, `user_id` null. The event must belong to the workspace.
 - User-scoped files have `user_id` set, `event_id` null. Workspace constraints do not gate access for user-scoped files.
 - A file's `kind` must match its ownership scope and the kind expected by the linking slot.
-- A file is identified by id; clients receive URLs derived from the file record, not raw storage keys.
+- A file is identified by id; clients receive a derived URL (for public-safe kinds, the stable public URL whose path is the opaque `{fileId}.{ext}` key), never a separate raw-key field.
 - Linking records reference a file through a dedicated foreign key (`image_file_id`, `logo_file_id`, `avatar_file_id`). Records do not embed file URLs, MIME types, or storage keys.
 - Template content (the typed `TemplateDocument`) stores file id references for media, never permanent URLs.
 - Template media files must belong to the same event as the template.
@@ -424,15 +440,15 @@ Hard deletion is administrative and not part of normal product flows. It is rese
 
 When the application returns a file to a client:
 
-- The application returns a derived URL, signed and time-bounded where appropriate.
-- The application does not return the raw storage key.
-- The URL must be scoped to the access rules of the linking record (or the rendered surface for template media).
+- For public-safe kinds the application returns the stable public URL (`{S3_PUBLIC_BASE_URL}/{key}`); it never mints a signed GET URL. Visibility is decided by file kind (default-private allow-list), not by the caller.
+- Whether a URL is returned at all is still gated: only `uploaded`, non-deleted files resolve to a URL, and template media re-checks kind/event scope at mint time. But once a public-safe asset is exposed, its URL is public and non-revocable — see [File URLs: Public vs Private](#file-urls-public-vs-private).
+- Private/sensitive kinds (future) are not served from the public domain.
 
 ## Security Rules
 
-- Never expose raw storage keys to clients.
-- Never store raw permanent URLs on linking records or inside template content; store file ids and derive URLs at read time.
-- Never return a file URL without verifying the linking record's access rules.
+- Never expose storage keys for private/sensitive kinds. For public-safe kinds the key is the public URL path by design (an opaque `{fileId}.{ext}`), so it carries no tenant/user/event metadata.
+- Never store raw URLs on linking records or inside template content; store file ids and derive URLs at read time.
+- Never put private/sensitive files in the public bucket — anything served from `files.<domain>` is public and non-revocable. Signed URLs are used only for uploads.
 - Never let an event image reference a file whose kind is not `event_image`.
 - Never let a workspace logo reference a file whose kind is not `workspace_logo`.
 - Never let a user avatar reference a file whose kind is not `user_avatar`.

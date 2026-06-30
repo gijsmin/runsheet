@@ -16,6 +16,15 @@ export const storageFields = {
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  // Public R2 custom-domain base for public-safe assets, e.g.
+  // https://files.runsheet.events. Reads are served only from here (never
+  // signed), so public-safe file URLs resolve to null when this is unset.
+  // Required in production.
+  S3_PUBLIC_BASE_URL: z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.url().optional(),
+  ),
 };
 
 type StorageEnv = InferFields<typeof storageFields>;
@@ -28,6 +37,7 @@ export function buildStorage(env: StorageEnv, ctx: ConfigContext) {
       ["S3_BUCKET", env.S3_BUCKET],
       ["S3_ACCESS_KEY_ID", env.S3_ACCESS_KEY_ID],
       ["S3_SECRET_ACCESS_KEY", env.S3_SECRET_ACCESS_KEY],
+      ["S3_PUBLIC_BASE_URL", env.S3_PUBLIC_BASE_URL],
     ],
     (key) => `${key} must be set to a non-empty value in production`,
   );
@@ -43,6 +53,7 @@ export function buildStorage(env: StorageEnv, ctx: ConfigContext) {
       isConfigured: Boolean(
         env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY,
       ),
+      publicBaseUrl: env.S3_PUBLIC_BASE_URL ?? null,
     },
   };
 }

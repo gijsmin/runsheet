@@ -13,8 +13,8 @@ import { renderAttendeeEmailTemplate } from "./render-email";
 
 // The fixture document has no media, so the storage provider is never exercised.
 const stubStorage = {
-  downloadTtlSeconds: 300,
-  createPresignedGetUrl: async () => "",
+  publicBaseUrl: "https://files.test",
+  getPublicUrl: () => null,
 } as unknown as StorageProvider;
 
 const emailDoc = parseTemplateDocument({

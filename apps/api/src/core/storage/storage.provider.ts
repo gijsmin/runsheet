@@ -1,8 +1,4 @@
-import {
-  FILE_DOWNLOAD_TTL_SECONDS,
-  FILE_MAX_BYTES,
-  FILE_UPLOAD_TTL_SECONDS,
-} from "./constants";
+import { FILE_MAX_BYTES, FILE_UPLOAD_TTL_SECONDS } from "./constants";
 import { createS3StorageProvider } from "./s3.provider";
 import type { StorageConfig, StorageProvider } from "./storage.types";
 import { StorageNotConfiguredError } from "./storage.types";
@@ -31,10 +27,11 @@ const createUnconfiguredStorageProvider = (): StorageProvider => ({
   bucket: null,
   isConfigured: false,
   uploadTtlSeconds: FILE_UPLOAD_TTL_SECONDS,
-  downloadTtlSeconds: FILE_DOWNLOAD_TTL_SECONDS,
   maxBytes: FILE_MAX_BYTES,
+  publicBaseUrl: null,
+  // No public domain without storage config: reads resolve to null (no URL).
+  getPublicUrl: () => null,
   createPresignedPutUrl: () => Promise.reject(new StorageNotConfiguredError()),
-  createPresignedGetUrl: () => Promise.reject(new StorageNotConfiguredError()),
   headObject: () => Promise.reject(new StorageNotConfiguredError()),
   getObjectStream: () => Promise.reject(new StorageNotConfiguredError()),
   putObject: () => Promise.reject(new StorageNotConfiguredError()),

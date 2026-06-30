@@ -1,16 +1,19 @@
 import type { Repositories } from "@runsheet/database";
 import type { StorageProvider } from "@/core/storage/storage.types";
+import { isPublicFileKind } from "@/modules/files/helpers/file-visibility";
 
-export type ResolvedMedia = { url: string; expiresAt: string } | null;
+export type ResolvedMedia = { url: string } | null;
 
 type MediaRepos = Pick<Repositories, "files">;
 
 /**
- * Resolves a template-media `file_id` to a derived, time-bounded URL (spec 0037
- * §Rendering Behavior). The kind/event/uploaded/not-deleted gate is **re-checked
- * here at mint time**, so a concurrent delete or foreign-event reference drops
- * the node (returns null) rather than leaking a stale signed URL. Storage keys
- * never escape this function.
+ * Resolves a template-media `file_id` to a stable, non-expiring public URL
+ * (spec 0037 §Rendering Behavior). `template_media` is a public-safe kind, so
+ * the editor canvas and rendered emails no longer break the way a signed URL
+ * would when it expired. The kind/event/uploaded/not-deleted gate is
+ * **re-checked here at mint time**, so a concurrent delete or foreign-event
+ * reference drops the node (returns null). Reads are never signed; without a
+ * public base URL (local dev) this returns null. Storage keys never escape here.
  */
 export const resolveTemplateMedia = async (
   repos: MediaRepos,
@@ -23,18 +26,12 @@ export const resolveTemplateMedia = async (
     file.deletedAt !== null ||
     file.status !== "uploaded" ||
     file.kind !== "template_media" ||
-    file.eventId !== args.eventId
+    file.eventId !== args.eventId ||
+    !isPublicFileKind(file.kind)
   ) {
     return null;
   }
 
-  try {
-    const signed = await storage.createPresignedGetUrl({
-      key: file.storageKey,
-      expiresIn: storage.downloadTtlSeconds,
-    });
-    return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
-  } catch {
-    return null;
-  }
+  const url = storage.getPublicUrl(file.storageKey);
+  return url ? { url } : null;
 };

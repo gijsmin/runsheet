@@ -1,10 +1,12 @@
 import type {
+  FileKind as GraphQLFileKind,
   MutationResolvers,
   QueryResolvers,
   Resolvers,
 } from "@generated/resolvers";
-import { logger } from "@runsheet/observability";
 import type { StorageProvider } from "@/core/storage/storage.types";
+import { isPublicFileKind } from "./helpers/file-visibility";
+import { toDbFileKind } from "./helpers/validation";
 import { completeFileUploadResolver } from "./mutations/complete-file-upload";
 import { createFileUploadResolver } from "./mutations/create-file-upload";
 import { deleteFileResolver } from "./mutations/delete-file";
@@ -25,69 +27,30 @@ type FileMutationKey =
 
 type FileTypeKey = "File";
 
-type SignableFile = {
-  id: string;
-  kind: string;
+type ResolvableFile = {
+  kind: GraphQLFileKind;
   status: string;
   deletedAt: Date | null;
   storageKey: string;
 };
 
-type SignedDownloadUrl = { url: string; expiresAt: Date } | null;
-
-const signedDownloadUrlCache = new WeakMap<
-  StorageProvider,
-  WeakMap<SignableFile, Promise<SignedDownloadUrl>>
->();
-
-const canSignFileUrl = (file: { status: string; deletedAt: Date | null }) =>
+const isServableFile = (file: { status: string; deletedAt: Date | null }) =>
   file.status === "UPLOADED" && file.deletedAt === null;
 
-const createSignedDownloadUrl = async (
-  file: SignableFile,
+/**
+ * Resolves a file to its stable, non-expiring public URL. Only uploaded,
+ * non-deleted, public-safe files get a URL; anything else (including non-public
+ * kinds and local dev without a public base URL) resolves to null. Reads are
+ * never signed — signed URLs exist only for uploads. `parent.kind` is the
+ * GraphQL enum, so it is mapped to the DB kind for the public/private check.
+ */
+const resolveFileDisplayUrl = (
+  file: ResolvableFile,
   storage: StorageProvider,
-): Promise<SignedDownloadUrl> => {
-  if (!canSignFileUrl(file)) {
-    return null;
-  }
-  const storageCache = getSignedDownloadUrlCache(storage);
-  const cached = storageCache.get(file);
-  if (cached) return cached;
-
-  const signed = signDownloadUrl(file, storage);
-  storageCache.set(file, signed);
-  return signed;
-};
-
-const getSignedDownloadUrlCache = (
-  storage: StorageProvider,
-): WeakMap<SignableFile, Promise<SignedDownloadUrl>> => {
-  const cached = signedDownloadUrlCache.get(storage);
-  if (cached) return cached;
-  const next = new WeakMap<SignableFile, Promise<SignedDownloadUrl>>();
-  signedDownloadUrlCache.set(storage, next);
-  return next;
-};
-
-const signDownloadUrl = async (
-  file: SignableFile,
-  storage: StorageProvider,
-): Promise<SignedDownloadUrl> => {
-  try {
-    return await storage.createPresignedGetUrl({
-      key: file.storageKey,
-      expiresIn: storage.downloadTtlSeconds,
-    });
-  } catch (err) {
-    logger.warn({
-      err,
-      file_id: file.id,
-      kind: file.kind,
-      status: file.status,
-      msg: "files.presigned_download_url_failed",
-    });
-    return null;
-  }
+): string | null => {
+  if (!isServableFile(file)) return null;
+  if (!isPublicFileKind(toDbFileKind(file.kind))) return null;
+  return storage.getPublicUrl(file.storageKey);
 };
 
 export const fileQueryResolvers = {
@@ -105,13 +68,6 @@ export const fileMutationResolvers = {
 
 export const fileTypeResolvers = {
   File: {
-    url: async (parent, _args, ctx) => {
-      const signed = await createSignedDownloadUrl(parent, ctx.storage);
-      return signed?.url ?? null;
-    },
-    urlExpiresAt: async (parent, _args, ctx) => {
-      const signed = await createSignedDownloadUrl(parent, ctx.storage);
-      return signed?.expiresAt ?? null;
-    },
+    url: (parent, _args, ctx) => resolveFileDisplayUrl(parent, ctx.storage),
   },
 } satisfies Pick<Resolvers, FileTypeKey>;

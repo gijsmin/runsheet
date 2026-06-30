@@ -28,8 +28,8 @@ const deps = (): BuildModelDeps => ({
     files: { findById: vi.fn(async () => null) },
   } as unknown as Pick<Repositories, "files">,
   storage: {
-    downloadTtlSeconds: 300,
-    createPresignedGetUrl: vi.fn(),
+    publicBaseUrl: "https://files.test",
+    getPublicUrl: vi.fn((key: string) => `https://files.test/${key}`),
   } as unknown as StorageProvider,
   data: data(),
   eventId: "ev-1",

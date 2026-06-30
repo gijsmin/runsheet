@@ -20,6 +20,8 @@ env:
     GOOGLE_CLIENT_ID: 261896177389-8phmaojkoadqtlkb295hqd9jvbb46a9u.apps.googleusercontent.com
     # Cloudflare R2 (S3-compatible), EU jurisdiction. Creds in api.env.enc (S3_ACCESS_KEY_ID/SECRET).
     S3_ENDPOINT: https://1bfee1daa398cd0d6f9a8f09ed4e4de5.eu.r2.cloudflarestorage.com
+    # Public R2 custom domain serving public-safe assets (template/email images, logos, avatars).
+    S3_PUBLIC_BASE_URL: https://files.dev.runsheet.events
     STRIPE_PRICE_PRO_MONTHLY: price_1TZFMU31NceHtDbxlz1ejTwc
     STRIPE_PRICE_PRO_YEARLY: price_1TZFOP31NceHtDbxtM0JLm81
     STRIPE_PRICE_SCALE_MONTHLY: price_1TZFPo31NceHtDbxmdkM0FL4

@@ -9,7 +9,6 @@ export const FileFieldsFragment = graphql(`
     mimeType
     sizeBytes
     url
-    urlExpiresAt
     createdAt
     updatedAt
     completedAt

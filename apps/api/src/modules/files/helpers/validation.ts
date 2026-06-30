@@ -8,6 +8,21 @@ export type AllowedFileMimeType = (typeof allowedFileMimeTypes)[number];
 
 const allowedFileMimeTypeSet = new Set<string>(allowedFileMimeTypes);
 
+/**
+ * Maps a validated MIME type to the file extension used in the (public) object
+ * key. Derived only from the trusted, magic-byte-verified MIME — never from the
+ * user-supplied file name. Kept beside `allowedFileMimeTypes` so the two stay in
+ * sync (the exhaustive `Record` fails to compile if a kind is added without one).
+ */
+const fileExtensionByMimeType: Record<AllowedFileMimeType, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+export const fileExtensionForMimeType = (mime: AllowedFileMimeType): string =>
+  fileExtensionByMimeType[mime];
+
 export type NormalizedCreateFileUploadInput = {
   kind: FileKind;
   workspaceId: string | null;
