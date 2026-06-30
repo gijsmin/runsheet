@@ -71,8 +71,7 @@ acceptance criterion plus the design-specific criteria are met.
       generic "unavailable" (no oracle, no stack/500).
 - [ ] Variables resolve only from the `briefing_page` allow-list; off-catalog + missing → empty;
       conditional hidden branches absent from the payload.
-- [ ] `assigned_items` / `attendee_details` (and `attendee_table`/`credential_summary`) render
-      read-only; **no order/partner data anywhere**.
+- [ ] `event_header` / `attendee_details` render read-only; **no order/partner data anywhere**.
 - [ ] Media resolves to time-bounded URLs scoped to the template's event (re-gated at mint); storage
       keys never in any response; foreign-event/unresolved media dropped.
 - [ ] External surface grants no workspace/event access and never satisfies `requireAuth`; no internal
