@@ -125,22 +125,24 @@ const ActiveBody = ({
       </>
     );
   }
-  // Desktop: the dark toolbar is a floating bubble that hovers ABOVE the card —
-  // it is absolutely positioned against the relative `BlockCardShell` (there is
-  // no positioned wrapper in between) and offset with `bottom-full`, so it
-  // overlays the gap above the block instead of taking layout space inside it.
-  // It fades + rises in when a section becomes active; there is no global toolbar.
+  // Desktop: the dark toolbar hovers ABOVE the active section. It is anchored to
+  // the editor content through the shared Floating-UI popover (portaled), so it
+  // escapes the canvas `overflow` instead of being clipped — and FLIPS to below
+  // when the section sits at the very top of the scroll area (no room above). It
+  // fades in when a section becomes active; there is no global toolbar.
   return (
     <>
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.22, ease: "easeOut" }}
-        className="dark absolute bottom-full left-3 z-20 mb-1.5 w-max max-w-[calc(100%-1.5rem)] rounded-md shadow-lg"
-      >
-        {toolbar}
-      </motion.div>
       {editorContent}
+      <FloatingPopover anchor={editor.view.dom} open placement="top-start">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          className="dark w-max max-w-[calc(100vw-2rem)] rounded-md shadow-lg"
+        >
+          {toolbar}
+        </motion.div>
+      </FloatingPopover>
       {linkEditor}
     </>
   );
