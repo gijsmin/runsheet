@@ -87,7 +87,11 @@ const LinkPopover = ({ editor }: { editor: Editor }) => {
       >
         <LinkIcon className="size-4" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="p-0">
+      <PopoverContent
+        align="start"
+        className="p-0"
+        aria-label={t("templates.editor.link.menu")}
+      >
         {open ? (
           <LinkEditorForm
             editor={editor}
@@ -128,14 +132,18 @@ export const InlineRichTextToolbar = ({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !uploadHandler) return;
-    void uploadHandler(file).then((fileId) => {
-      if (!fileId) return;
+    void uploadHandler(file).then((uploaded) => {
+      if (!uploaded) return;
       editor
         .chain()
         .focus()
         .insertContent({
           type: "image",
-          attrs: { fileId, filename: file.name },
+          attrs: {
+            fileId: uploaded.id,
+            filename: file.name,
+            previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
+          },
         })
         .run();
     });
@@ -270,7 +278,11 @@ export const InlineRichTextToolbar = ({
           <Sparkles className="size-4" />
           {t("templates.actions.variable")}
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 p-0">
+        <PopoverContent
+          align="start"
+          className="w-80 p-0"
+          aria-label={t("templates.editor.variablePicker.title")}
+        >
           <VariablePicker
             variableCatalog={variableCatalog}
             onSelect={(entry) =>

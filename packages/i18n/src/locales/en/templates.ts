@@ -210,6 +210,7 @@ export const templates = {
       orderedList: "Numbered list",
       link: "Link",
       image: "Image",
+      textFormatting: "Text formatting",
       linkPlaceholder: "https://…",
       undo: "Undo",
       redo: "Redo",
@@ -235,6 +236,7 @@ export const templates = {
       invalidUrl: "Enter a valid link (https, mailto, tel, or a page path).",
     },
     canvas: {
+      label: "Section body",
       placeholder: "Write briefing details…",
     },
     addSection: "Add section",

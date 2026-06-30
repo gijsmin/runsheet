@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
-import { useMemo, useState } from "react";
+import { type HTMLAttributes, useMemo, useState } from "react";
 import type {
   VariablePresentation,
   VariableScopeGroup,
@@ -24,6 +24,11 @@ export const VariablePicker = ({
 }) => {
   const t = useTranslation();
   const [search, setSearch] = useState("");
+  const scrollRegionProps = {
+    role: "region",
+    tabIndex: 0,
+    "aria-label": t("templates.editor.variablePicker.title"),
+  } satisfies HTMLAttributes<HTMLDivElement>;
 
   const groups = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -53,7 +58,10 @@ export const VariablePicker = ({
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <div className="no-scrollbar overflow-y-auto overscroll-contain p-1">
+      <div
+        className="no-scrollbar overflow-y-auto overscroll-contain p-1"
+        {...scrollRegionProps}
+      >
         {groups.length === 0 ? (
           <p className="px-2 py-3 text-text-3 text-sm">
             {t("templates.list.noResultsTitle")}

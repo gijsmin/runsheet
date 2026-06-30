@@ -241,6 +241,11 @@ export const EmailSubjectInsertVariable: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Variable" }));
     await userEvent.click(await screen.findByText("Event name"));
     await expect(await canvas.findByText("Event name")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Insert variable" }),
+      ).not.toBeInTheDocument(),
+    );
     await expect(
       canvas.queryByText("{{ event.name }}"),
     ).not.toBeInTheDocument();

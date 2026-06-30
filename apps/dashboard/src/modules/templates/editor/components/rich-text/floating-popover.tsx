@@ -46,6 +46,7 @@ export const FLOATING_PICKER_PANEL_CLASS = `w-72 ${FLOATING_PANEL_CLASS}`;
 export const FloatingPopover = ({
   anchor,
   open,
+  label,
   onOpenChange,
   placement = "top",
   role = "dialog",
@@ -54,6 +55,7 @@ export const FloatingPopover = ({
 }: {
   anchor: FloatingAnchor;
   open: boolean;
+  label?: string | undefined;
   onOpenChange?: (open: boolean) => void;
   placement?: Placement;
   role?: "dialog" | "menu" | "listbox";
@@ -85,7 +87,7 @@ export const FloatingPopover = ({
       ref={refs.setFloating}
       style={floatingStyles}
       className="z-50"
-      {...getFloatingProps()}
+      {...getFloatingProps(label ? { "aria-label": label } : undefined)}
     >
       {children}
     </div>

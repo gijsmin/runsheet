@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
 import { mergeAttributes, Node } from "@tiptap/core";
 import {
@@ -47,6 +48,7 @@ const PILL_CLASS =
  * (subject) or, when `onPillMouseDown` is set, a body-owned one (section).
  */
 const SectionVariablePill = (props: NodeViewProps) => {
+  const t = useTranslation();
   const key =
     typeof props.node.attrs.key === "string" ? props.node.attrs.key : "";
   const scope =
@@ -108,6 +110,7 @@ const SectionVariablePill = (props: NodeViewProps) => {
         <FloatingPopover
           anchor={anchorEl}
           open={open}
+          label={t("templates.editor.variablePicker.title")}
           onOpenChange={setOpen}
           placement="top"
           trapFocus

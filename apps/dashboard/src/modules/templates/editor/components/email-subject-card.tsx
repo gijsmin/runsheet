@@ -98,7 +98,11 @@ const SubjectField = ({
             {t("templates.editor.subject.variable")}
           </span>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 p-0">
+        <PopoverContent
+          align="end"
+          className="w-72 p-0"
+          aria-label={t("templates.editor.variablePicker.title")}
+        >
           <VariablePicker
             variableCatalog={variableCatalog}
             onSelect={insert}

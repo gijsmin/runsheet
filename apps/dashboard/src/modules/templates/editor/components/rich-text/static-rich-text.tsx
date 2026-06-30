@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
 import type {
   BlockNode,
@@ -50,6 +51,7 @@ const PILL_CLASS =
   "mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]";
 
 const VariablePill = ({ node }: { node: VariableNode }) => {
+  const t = useTranslation();
   const edit = useContext(StaticEditContext);
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -89,6 +91,7 @@ const VariablePill = ({ node }: { node: VariableNode }) => {
       <FloatingPopover
         anchor={anchorEl}
         open={open}
+        label={t("templates.editor.variablePicker.title")}
         onOpenChange={setOpen}
         placement="top"
         trapFocus

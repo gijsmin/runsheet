@@ -37,6 +37,7 @@ export type SectionImageOptions = {
 const readAttrs = (attrs: Record<string, unknown>) => ({
   fileId: typeof attrs.fileId === "string" ? attrs.fileId : "",
   filename: typeof attrs.filename === "string" ? attrs.filename : "",
+  previewUrl: typeof attrs.previewUrl === "string" ? attrs.previewUrl : "",
   alt: typeof attrs.alt === "string" ? attrs.alt : "",
   width: normalizeWidth(attrs.width),
   widthMode: normalizeWidthMode(attrs.widthMode),
@@ -52,12 +53,11 @@ const readAttrs = (attrs: Record<string, unknown>) => ({
  * renderer does, so the preview matches the published email/page.
  */
 const SectionImageView = (props: NodeViewProps) => {
-  const { fileId, filename, alt, width, widthMode, alignment } = readAttrs(
-    props.node.attrs,
-  );
+  const { fileId, filename, previewUrl, alt, width, widthMode, alignment } =
+    readAttrs(props.node.attrs);
   // The node IS SectionImageNode, so its options are SectionImageOptions.
   const options = props.extension.options as SectionImageOptions;
-  const url = fileId ? options.resolveImageUrl?.(fileId) : undefined;
+  const url = previewUrl || (fileId ? options.resolveImageUrl?.(fileId) : "");
   const editable = props.editor.isEditable;
   const selected = editable && props.selected;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -84,8 +84,13 @@ const SectionImageView = (props: NodeViewProps) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !options.uploadHandler) return;
-    void options.uploadHandler(file).then((id) => {
-      if (id) props.updateAttributes({ fileId: id, filename: file.name });
+    void options.uploadHandler(file).then((uploaded) => {
+      if (!uploaded) return;
+      props.updateAttributes({
+        fileId: uploaded.id,
+        filename: file.name,
+        previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
+      });
     });
   };
 
@@ -208,7 +213,12 @@ const SectionImageView = (props: NodeViewProps) => {
           onChange={onReplaceFile}
         />
       </div>
-      <FloatingPopover anchor={anchorEl} open={selected} placement="top">
+      <FloatingPopover
+        anchor={anchorEl}
+        open={selected}
+        label={options.labels.menu}
+        placement="top"
+      >
         <ImageToolbar
           widthMode={widthMode}
           alignment={alignment}
@@ -259,6 +269,7 @@ export const SectionImageNode = Node.create<SectionImageOptions>({
     return {
       fileId: { default: "" },
       filename: { default: null },
+      previewUrl: { default: null, rendered: false },
       alt: { default: null },
       width: { default: null },
       widthMode: { default: null },

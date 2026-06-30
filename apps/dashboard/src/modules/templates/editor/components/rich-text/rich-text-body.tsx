@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
@@ -51,6 +52,7 @@ const ActiveBody = ({
   uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
+  const t = useTranslation();
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
   const editorRef = useRef<Editor | null>(null);
@@ -64,6 +66,7 @@ const ActiveBody = ({
   const editor = useSectionEditor({
     content,
     placeholder,
+    ariaLabel: t("templates.editor.canvas.label"),
     variableCatalog,
     resolveImageUrl,
     uploadHandler,
@@ -126,6 +129,7 @@ const ActiveBody = ({
     <FloatingPopover
       anchor={linkAnchor}
       open={linkAnchor !== null}
+      label={t("templates.editor.link.menu")}
       onOpenChange={(next) => {
         if (!next) setLinkAnchor(null);
       }}
@@ -149,6 +153,7 @@ const ActiveBody = ({
       <FloatingPopover
         anchor={variablePicker.anchor}
         open
+        label={t("templates.editor.variablePicker.title")}
         onOpenChange={(next) => {
           if (!next) setVariablePicker(null);
         }}
@@ -221,7 +226,12 @@ const ActiveBody = ({
   return (
     <>
       {editorContent}
-      <FloatingPopover anchor={toolbarAnchor} open placement="top-start">
+      <FloatingPopover
+        anchor={toolbarAnchor}
+        open
+        label={t("templates.editor.toolbar.textFormatting")}
+        placement="top-start"
+      >
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}

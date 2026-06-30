@@ -90,14 +90,16 @@ export const TemplateEditorPage = ({
 
   const { uploadFile } = useFileUpload();
   const uploadHandler: TemplateUploadHandler = useCallback(
-    async (file) =>
-      (
-        await uploadFile({
-          kind: "TEMPLATE_MEDIA",
-          eventId: shellEvent.id,
-          file,
-        })
-      )?.id,
+    async (file) => {
+      const uploaded = await uploadFile({
+        kind: "TEMPLATE_MEDIA",
+        eventId: shellEvent.id,
+        file,
+      });
+      return uploaded
+        ? { id: uploaded.id, url: uploaded.url ?? undefined }
+        : undefined;
+    },
     [uploadFile, shellEvent.id],
   );
 

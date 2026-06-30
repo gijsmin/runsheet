@@ -31,6 +31,7 @@ import { SectionVariableNode } from "./section-variable-node";
 export const useSectionEditor = (options: {
   content: BlockNode[];
   placeholder?: string | undefined;
+  ariaLabel: string;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   variableCatalog: VariableScopeGroup[];
@@ -64,6 +65,7 @@ export const useSectionEditor = (options: {
         attributes: {
           role: "textbox",
           "aria-multiline": "true",
+          "aria-label": options.ariaLabel,
           class: "outline-none",
         },
       },
