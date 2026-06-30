@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted — 2026-05-29 (implemented as `@runsheet/pubsub`)
+Superseded — 2026-06-29 by [ADR 0015](0015-valkey-messaging.md).
+
+> Originally accepted 2026-05-29 (implemented as `@runsheet/pubsub`). The transport is now **Valkey** (Streams +
+> Pub/Sub) behind the same `@runsheet/pubsub` abstraction — GCP Pub/Sub is gone. The decision below is retained for
+> history.
 
 ## Context
 

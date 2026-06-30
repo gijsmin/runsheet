@@ -73,8 +73,8 @@ inputs = {
       content = dependency.web.outputs.subdomain
       proxied = true
     }
-    # NOTE: api.<domain> is intentionally NOT managed here yet — it is the Cloud Run `api`
-    # custom domain, added by the future cloud-run-api stack once that origin exists.
-    # A proxied record now would resolve to nothing.
+    # NOTE: api.<domain> is intentionally NOT managed here — it is a DNS-only (grey-cloud)
+    # A record to the VM's Elastic IP (kamal-proxy terminates TLS), managed outside this stack.
+    # A proxied record would break Let's Encrypt HTTP-01 and cut SSE at Cloudflare's proxy timeout.
   }
 }

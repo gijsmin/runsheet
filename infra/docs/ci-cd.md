@@ -1,126 +1,62 @@
 # CI/CD
 
-GitHub Actions for CI and deploys. This doc describes the current workflows and
-remaining planned responsibilities.
+GitHub Actions for CI and deploys. The backend (`api` / `worker`) deploys to the self-hosted VM with **Kamal**; the
+frontends deploy to **Cloudflare Pages** with **wrangler**; database migrations are explicit and separate
+([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md), [ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md)).
 
-## 1. Today (Decided baseline)
+## 1. Quality gate
 
-`.github/workflows/ci.yml` runs on PRs and pushes to `main`:
+`.github/workflows/ci.yml` runs on PRs and pushes to `main`: lint, typecheck, unit tests, build all apps, dead-code
+scan (knip), AI agent parity; API integration tests against a Postgres service; and a production smoke build. CI also
+validates Docker builds and requires a changeset for releasable changes.
 
-- **Quality gate** — lint, typecheck, unit tests, build all apps, dead-code scan (knip), AI agent parity (Turbo-cached).
-- **API integration tests** — boots Postgres 16, runs integration tests against `TEST_DATABASE_URL`.
-- **Production smoke** — builds `api`/`worker`/`dashboard` in prd mode, probes readiness/health, asserts the dashboard
-  bundle has no localhost URLs.
-
-**Deploy workflows exist:** [`deploy-web.yml`](../../.github/workflows/deploy-web.yml) and
-[`deploy-dashboard.yml`](../../.github/workflows/deploy-dashboard.yml) build and `wrangler pages deploy` the marketing
-site and dashboard per environment (push to `main` → prd; manual dispatch → dev). [`deploy.yml`](../../.github/workflows/deploy.yml)
-builds and deploys Cloud Run API/worker changes through Terraform.
-
-Added in the hardening pass (all implemented): [`sync-secrets.yml`](../../.github/workflows/sync-secrets.yml)
-(SOPS → Secret Manager + revision roll), [`infra-apply.yml`](../../.github/workflows/infra-apply.yml) (protected
-foundation apply), [`release-production.yml`](../../.github/workflows/release-production.yml) (promote tested digests to
-prd), [`version-packages.yml`](../../.github/workflows/version-packages.yml) (Version Packages PR). CI now also validates
-Docker builds, blocks unacknowledged destructive migrations, and requires a changeset for releasable changes.
-
-## 2. Workflows (all implemented unless noted)
+## 2. Workflows
 
 | Workflow | Trigger | Responsibility |
 | --- | --- | --- |
-| `ci.yml` | PR + push `main` | Quality gate, integration, smoke, **docker-build validation**, **migration safety**, **changeset present**. |
-| `deploy-web.yml` | push `main` (prd) / manual (dev) | Build `apps/web` (static prerender), verify output, `wrangler pages deploy` to the env's Pages project. |
-| `deploy-dashboard.yml` | push `main` (prd) / manual (dev) | Build `apps/dashboard` (Vite), `wrangler pages deploy` to the env's Pages project. |
-| `deploy.yml` | push `main` (**dev**) / manual | Build changed **Cloud Run** services (`api`/`worker`), push SHA images, resolve digest, Terraform-apply the dev service stack. prd is a separate workflow. |
-| `infra-plan.yml` | PR touching `infra/` | Read-only `tofu plan` (plan SA) for foundation stacks. |
-| `infra-apply.yml` | push `main` (dev) / dispatch (prd) | Apply foundation stacks with the deploy SA; prd Environment-gated. |
-| `sync-secrets.yml` | SOPS dev change (auto) / dispatch (prd) | Decrypt SOPS via KMS → Secret Manager versions → roll affected Cloud Run revisions (prd protected). **Default reviewed secret path.** |
-| `roll-service.yml` | manual dispatch | Roll **one** Cloud Run service by reusing its current digest — config / break-glass-secret / manual rolls, **no rebuild, no SM writes**. Not the default secret path (that's `sync-secrets.yml`); prd Environment-gated. |
-| `version-packages.yml` | push `main` | Changesets opens/updates the **Version Packages** PR. |
-| `release-production.yml` | manual dispatch (later: Version Packages PR merge) | Resolve `sha-<git-sha>` digests (fail if missing — **never rebuild**), optional version tag; **GitHub Environment approval**, then prd migrate + apply the prd Cloud Run stacks with the promoted digests. |
+| `ci.yml` | PR + push `main` | quality gate, integration, smoke, docker-build validation, changeset present |
+| `deploy-dev-api.yml` / `deploy-dev-worker.yml` | push `main` (path-filtered) | build + push the GHCR image for the SHA, then Kamal-deploy it to the **dev** VM |
+| `deploy-prd-api.yml` / `deploy-prd-worker.yml` | manual `workflow_dispatch` (Git SHA) | **promote** the existing GHCR image (no rebuild) and Kamal-deploy it to **prd** — `prd` Environment approval |
+| `deploy-web.yml` / `deploy-dashboard.yml` / `deploy-external.yml` | push `main` (path-filtered) → **prd**; dispatch → **dev** | build + `wrangler pages deploy` the static app to its Pages project |
+| `migrate-dev.yml` | manual dispatch (Git SHA) | build the migrator image, run `drizzle-kit migrate` on the **dev** VM |
+| `migrate-prd.yml` | manual dispatch (Git SHA) | run migrations on **prd** (image promoted, no rebuild) — `prd` Environment approval |
+| `version-packages.yml` | push `main` on `.changeset/**` | Changesets opens/updates the **Version Packages** PR (release metadata; apps are private, no publish) |
 
-### Cloudflare Pages secrets (Decided — used by deploy-web / deploy-dashboard)
+`_deploy-vm.yml` and `_migrate-vm.yml` are reusable workflows the deploy / migrate jobs call; a `build` flag toggles
+build-and-push vs. promote-existing.
 
-Both Pages workflows need two values (repository- or per-Environment-scoped):
+## 3. Dev deploy (path-filtered, automatic)
 
-- **`CLOUDFLARE_API_TOKEN`** *(secret)* — scopes: Account → Cloudflare Pages: Edit (plus R2: Edit and Zone → DNS: Edit,
-  Zone: Read for the Terraform `cloudflare-*` stacks).
-- **`CLOUDFLARE_ACCOUNT_ID`** *(not sensitive)* — the account that owns the Pages projects.
+Push to `main` deploys only what changed: `apps/api/**` → **api**, `apps/worker/**` → **worker**, `packages/**` →
+**both**. The affected workflow builds and pushes `ghcr.io/gijsmin/runsheet-<app>:<git-sha>` and Kamal-deploys that SHA
+to the dev VM.
 
-The wrangler `--project-name` **must** match the Terraform Pages `project_name` (`runsheet-web-<env>` /
-`runsheet-dashboard-<env>`). `deploy-dev.yml` / `release-prd.yml` below cover **only** the Cloud Run services
-(`api`, `worker`).
+## 4. Prd deploy (promote, never rebuild; approval-gated)
 
-## 3. Dev deployment (Decided)
+A prd deploy is a manual `workflow_dispatch` given the **Git SHA** already built+pushed by a dev deploy; `build: false`
+reuses that GHCR image. The job runs in the `prd` GitHub Environment, which **requires reviewer approval** before it
+deploys. **No prd deploy or migration happens without approval.** Deploy by **Git SHA, never `latest`**.
 
-```mermaid
-flowchart LR
-  push[push to main] --> detect[Detect affected services\nby changed files]
-  detect --> build[Build only changed services]
-  build --> img[Push sha-<git-sha> image]
-  img --> digest[Resolve digest]
-  digest --> apply[Terraform apply changed\ndev service stack]
-```
+## 5. Migrations
 
-- Detect affected services from changed files; **build only what changed**. Do not deploy all services if one changed.
-- **App change:** new digest → Terraform. **Config-only change:** read current Cloud Run image → Terraform (the
-  current-image fallback pattern from [terraform-terragrunt.md](terraform-terragrunt.md)).
-- **Shared-infra change:** apply only the relevant dev infra stack.
-- Use **GitHub Actions concurrency** to prevent overlapping dev deploys.
+Migrations are **explicit and separate** from app deploys (`migrate-dev.yml` / `migrate-prd.yml`), via a dedicated
+SHA-tagged **migrator** image that runs `drizzle-kit migrate` against the VM's local Postgres. Run a needed migration
+**before** promoting an API that depends on the new schema. Ordering and compatibility rules: [operations.md](operations.md).
 
-## 4. Don't redeploy on version-only commits (Decided)
+## 6. Secrets in CI
 
-Changesets commits edit `package.json` versions and `CHANGELOG.md`. These must **not** trigger a rebuild/redeploy on
-their own:
+CI decrypts **SOPS + age** secrets with the `SOPS_AGE_KEY` repo secret at deploy / migrate time — no cloud KMS, no
+long-lived keys. SSH to the VM uses `SSH_PRIVATE_KEY`; GHCR auth uses the automatic `GITHUB_TOKEN`. See
+[secrets-sops.md](secrets-sops.md).
 
-- `package.json` **version**-field-only change **+** `CHANGELOG.md` → **ignored** by `deploy-dev`.
-- `package.json` **dependency/script** change, or a lockfile change, or source/runtime-config change → **build** the
-  affected app.
+## 7. Cloudflare Pages CI values
 
-So the change-detection logic distinguishes a version bump from a meaningful change. Otherwise every release PR would
-needlessly redeploy dev.
+`deploy-web` / `deploy-dashboard` / `deploy-external` need `CLOUDFLARE_API_TOKEN` (secret — Account → Pages: Edit, plus
+R2: Edit and Zone → DNS: Edit / Zone: Read for the `cloudflare-*` OpenTofu stacks) and `CLOUDFLARE_ACCOUNT_ID`. The
+wrangler `--project-name` **must** match the OpenTofu `project_name`.
 
-## 5. Production deployment (Decided — approval-gated, never automatic)
+## 8. PR-plan security
 
-Merging the Version Packages PR creates a **production deploy candidate**. The `release-production.yml` workflow (today
-manual dispatch; Version-Packages-merge auto-start is a future enhancement) **must pause before any prd migrate/apply
-step** behind **GitHub Environment approval**. **No prd Terraform apply, migration, or Cloud Run revision update happens
-without approval.** Release-PR merge = *candidate*; GitHub Environment approval = *permission to apply/deploy*.
-
-- The workflow detects released apps (changed `package.json` versions), resolves the corresponding **image digests**,
-  tags them with the versions, runs `terraform plan` for affected prd stacks, then — behind approval — runs migrations
-  if needed, applies, and smoke-checks. Detail and ordering: [releases-and-versioning.md](releases-and-versioning.md) and
-  [operations.md](operations.md).
-
-### Image promotion rule (Decided — promote, don't rebuild; built as release-production.yml)
-
-- **Prefer promotion, not rebuild.**
-- Resolve the **source commit before the Version Packages commit**.
-- For each released service, a `sha-<git-sha>` image **must already exist** in Artifact Registry.
-- The workflow **tags that existing digest** with the package version and deploys that digest.
-- If the required SHA image is **missing, the workflow fails** (no silent rebuild).
-- Rebuild-on-release is allowed **only behind an explicit future escape hatch**, never by default.
-
-The remaining open detail (how to locate/verify the exact source image) is tracked in
-[open-questions.md](open-questions.md) and [releases-and-versioning.md](releases-and-versioning.md) §5.
-
-## 6. Migrations in CI (Decided)
-
-DB migrations run from CI/CD (`pnpm db:migrate`), **not** from Cloud Run startup. Ordering and compatibility rules:
-[operations.md](operations.md).
-
-## 7. CI identity (Decided)
-
-CI authenticates to GCP via **GitHub OIDC / Workload Identity Federation** as `github-deploy` — no long-lived JSON keys
-([iam.md](iam.md), [secrets-sops.md](secrets-sops.md)).
-
-## 8. PR-plan security (Decided)
-
-PR plans **must not use write credentials**. For untrusted forks, do **not** expose GCP credentials or secrets to PR
-workflows (fork PRs can run attacker-controlled code). While the repo stays private this risk is lower, but design for
-safety by default: `infra-plan.yml` should default to **read-only or no-cloud** validation — `terraform validate`/format,
-or `plan` only with a read-scoped, short-lived OIDC identity — **never** an identity that can `apply`. The
-**`CLOUDFLARE_API_TOKEN`** is likewise withheld from untrusted-fork PR workflows.
-
-### Cloud Run API custom domain
-
-`infra/live/{dev,prd}/cloud-run-api-domain` is a foundation stack applied by `infra-apply` (dev on push, prd on dispatch). It maps `api.<domain>` to the `<env>-api` Cloud Run service and creates the required DNS-only CNAME in Cloudflare. Requires a one-time domain verification — see [cloud-run-domain-mapping.md](cloud-run-domain-mapping.md).
+PR workflows **must not** use write credentials or expose secrets to untrusted forks (fork PRs can run
+attacker-controlled code). `SOPS_AGE_KEY`, `SSH_PRIVATE_KEY`, and `CLOUDFLARE_API_TOKEN` are withheld from PR workflows;
+deploys run only from `main` (dev) or manual dispatch (prd).

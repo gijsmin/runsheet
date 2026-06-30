@@ -9,10 +9,11 @@ Records (created from the `records` input):
 | ------------------- | ----- | ------------------------------ | ------- |
 | `runsheet.<tld>`   | CNAME | web Pages `*.pages.dev`        | yes     |
 | `app.runsheet.<tld>` | CNAME | dashboard Pages `*.pages.dev` | yes     |
+| `external.runsheet.<tld>` | CNAME | external Pages `*.pages.dev` | yes   |
 | `www.runsheet.<tld>` | CNAME | web Pages `*.pages.dev`        | yes     |
 
-`api.runsheet.<tld>` is intentionally **not** created here — it is the Cloud Run `api`
-custom domain and is added by the (future) `cloud-run-api` stack once that origin exists.
+`api.runsheet.<tld>` is intentionally **not** created here — it is a **DNS-only (grey-cloud)
+A record** to the VM's Elastic IP (where `kamal-proxy` terminates TLS), managed outside this stack.
 
 The proxied CNAME targets come from the `cloudflare-pages` stacks' `subdomain` outputs
 (wired via Terragrunt `dependency`), so DNS applies after the Pages projects exist.

@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted — 2026-05-28
+Superseded — 2026-06-29 by [ADR 0014](0014-native-postgres-and-valkey-on-vm.md).
+
+> Originally accepted 2026-05-28. Postgres now runs **natively on the self-hosted VM** (Ansible-managed, pgBackRest
+> backups), not on managed Cloud SQL. The decision below is retained for history.
 
 ## Context
 
@@ -12,7 +15,7 @@ storage growth — not worth it for a small team at beta scale.
 ## Decision
 
 Use managed **Cloud SQL for Postgres**, on **private IP**. Grow through defined tiers (dev → beta → first-customers →
-event-critical HA). See [cloud-sql.md](../docs/cloud-sql.md).
+event-critical HA).
 
 ## Consequences
 

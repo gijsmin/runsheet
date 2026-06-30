@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted — 2026-05-28
+Superseded — 2026-06-29 by [ADR 0016](0016-sops-age-ghcr-kamal-by-sha.md).
+
+> Originally accepted 2026-05-28. Secrets are now SOPS-encrypted with **age** (no cloud KMS) and delivered to the
+> container at deploy time by Kamal — there is no GCP Secret Manager. The decision below is retained for history.
 
 ## Context
 

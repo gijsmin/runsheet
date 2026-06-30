@@ -1,54 +1,38 @@
 # Live (Terragrunt stacks)
 
-Per-environment Terraform stacks driven by **Terragrunt**. Each leaf directory with a `terragrunt.hcl` is one stack with
-its **own state file**. Layout follows [terraform-terragrunt.md](../docs/terraform-terragrunt.md) §2–3.
+Per-environment **Cloudflare** stacks driven by **Terragrunt** (engine: OpenTofu). Each leaf directory with a
+`terragrunt.hcl` is one stack with its **own state object** in Cloudflare R2. The application runtime (`api` + `worker`)
+is **not** here — it runs on the self-hosted VM via Kamal ([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)).
+Layout and state model: [terraform-terragrunt.md](../docs/terraform-terragrunt.md).
 
 ```
 live/
-  root.hcl              # root config (included by stacks): GCS remote state (per-stack prefix) + provider generation
-  dev/
-    env.hcl             # dev inputs (placeholders from bootstrap outputs)
-    project-services/   # enable dev-project APIs
-    iam/                # runtime service accounts (identities)
-    secrets/            # Secret Manager containers + per-SA access (no payloads)
+  root.hcl              # included by every stack: R2 remote-state backend + Cloudflare provider generation
+  dev/  prd/
+    env.hcl             # account/zone IDs, domain, Pages project names
+    cloudflare-pages-web
+    cloudflare-pages-dashboard
+    cloudflare-pages-external
+    cloudflare-dns      # depends on the cloudflare-pages-* stacks
+    cloudflare-r2
 ```
 
-> **Prerequisite:** the shared **bootstrap** stack ([../bootstrap](../bootstrap)) must be applied first — it creates the
-> GCS state bucket these stacks use, the deploy SA, Artifact Registry, and the SOPS KMS key. Set `state_bucket` /
-> `state_project` in `dev/env.hcl` from the bootstrap outputs.
+## State
 
-## Tooling
+Remote state lives in **Cloudflare R2** (S3-compatible), one object per stack at `<env>/<stack>/default.tfstate` — see
+[`root.hcl`](root.hcl). Export an R2 S3 API token as `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and set
+`CLOUDFLARE_API_TOKEN` before running Terragrunt.
 
-Requires **Terragrunt** (not installed in this repo's toolchain by default) plus Terraform `>= 1.5`. The root config
-generates `backend.tf` and `provider.tf` into each stack's `.terragrunt-cache/` at runtime; those are git-ignored.
+## Apply
 
-## State model (Decided)
-
-- **One state object per stack**, keyed by `prefix = path_relative_to_include()` (e.g. `dev/iam`, `dev/secrets`) in the
-  shared bootstrap bucket. This keeps blast radius small — a secrets change can't touch IAM state, etc.
-
-## Apply order
-
-1. `dev/project-services` — enable APIs.
-2. `dev/iam` — create runtime service accounts.
-3. `dev/secrets` — create secret containers and grant each SA access to only its secrets (depends on `iam`).
-
-Run a single stack:
+Apply the `cloudflare-pages-*` stacks **before** `cloudflare-dns` (DNS points proxied CNAMEs at each Pages project's
+`*.pages.dev`); `cloudflare-r2` is independent.
 
 ```sh
-cd infra/live/dev/iam
+cd infra/live/dev/cloudflare-r2   # or any stack
 terragrunt init
 terragrunt plan
 terragrunt apply
 ```
 
-Or the whole dev environment in dependency order:
-
-```sh
-cd infra/live/dev
-terragrunt run --all -- plan
-terragrunt run --all -- apply
-```
-
-Phase 2A covers `project-services`, `iam`, and `secrets` only. Cloud SQL, VPC, Pub/Sub, and Cloud Run stacks come in
-later phases ([implementation-roadmap.md](../docs/implementation-roadmap.md)).
+Per-environment detail: [`dev/README.md`](dev/README.md).

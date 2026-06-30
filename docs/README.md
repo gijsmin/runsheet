@@ -92,12 +92,12 @@ Authoritative behavior and data model rules per domain.
 Conceptual overviews of how the system is hosted and structured. Canonical detail lives in `infra/docs/*` and the ADRs
 in `infra/adr/*`; these pages are the high-level map.
 
-- [architecture/hosting.md](architecture/hosting.md) — Where each surface runs (Cloudflare Pages vs GCP Cloud Run).
+- [architecture/hosting.md](architecture/hosting.md) — Where each surface runs (Cloudflare Pages vs the self-hosted VM).
 - [architecture/domains.md](architecture/domains.md) — Per-environment domain map (prd `runsheet.events`, dev `dev.runsheet.events`).
 - [architecture/frontend-apps.md](architecture/frontend-apps.md) — `apps/web` (marketing), `apps/dashboard` (app), `apps/external` (public runtime), and why they're separate.
 - [architecture/seo-marketing.md](architecture/seo-marketing.md) — SEO-first marketing site; environment-gated indexability.
 
 ## Infrastructure & Deployment
 
-- [../infra/README.md](../infra/README.md) — Hosting (GCP + Cloudflare), deployment/release/secrets strategy, roadmap, and ADRs (partially implemented).
+- [../infra/README.md](../infra/README.md) — Hosting (self-hosted VM + Cloudflare), deployment / release / secrets strategy, and ADRs.
 - [../infra/docs/cloudflare-pages.md](../infra/docs/cloudflare-pages.md) — Marketing + dashboard on Cloudflare Pages (build, deploy, domains, caching).

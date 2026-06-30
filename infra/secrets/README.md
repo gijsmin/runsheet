@@ -1,42 +1,39 @@
-# Secrets (SOPS source of truth)
+# Secrets (SOPS + age source of truth)
 
-Encrypted secret **values** live here in Git; runtime services read them from GCP Secret Manager.
-Terraform owns the secret *containers + IAM* (`live/<env>/secrets`), **never** the payloads. SOPS bridges the two:
-the `sync-secrets` workflow (CI) decrypts these files and writes Secret Manager versions. See
-[../docs/secrets-sops.md](../docs/secrets-sops.md) and [ADR 0004](../adr/0004-use-sops-secret-manager.md).
+Encrypted secret **values** live here in Git as **SOPS + age** dotenv files. The VM deploy / migrate scripts decrypt
+them at deploy time and hand them to Kamal as container env — there is **no cloud KMS and no runtime secret-manager
+service** ([ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md)). See [../docs/secrets-sops.md](../docs/secrets-sops.md).
 
 ## Layout
 
 ```
 secrets/
-  .sops.yaml            # KMS rules (replace the gcp_kms placeholder with the bootstrap output)
+  .sops.yaml                 # age recipient rule for *.env.enc
   dev/  prd/
-    shared.enc.yaml     # read by api AND worker: DATABASE_URL, STRIPE_SECRET_KEY, MAIL_OUTBOX_BODY_ENCRYPTION_KEY
-    api.enc.yaml        # read by api only
-    worker.enc.yaml     # read by worker only
-    *.enc.yaml.example  # plaintext templates (committed); copy -> fill -> encrypt
+    api.env.enc              # api container env
+    worker.env.enc           # worker container env
+    postgres.env.enc         # Postgres superuser / app DB credentials
+    valkey.env.enc           # Valkey requirepass / URL
+    pgbackrest.env.enc       # pgBackRest repo credentials
+    *.env.enc.example        # plaintext templates (committed): copy -> fill -> encrypt
 ```
 
-Each YAML **key is a Secret Manager container id** (= the app's production env var). The grouping (shared / api /
-worker) mirrors least-privilege read access in `live/<env>/secrets/terragrunt.hcl`; every secret lives in **exactly one**
-file (no duplicates, so sync is unambiguous).
+Each file is a **dotenv** of the component's production env vars. SOPS encrypts the values and leaves the keys readable,
+so a diff shows **which** key changed without revealing it.
 
-## Create the real encrypted files (operator, after bootstrap)
+## Operator flow
 
 ```sh
-# run from the repo root
-gcloud auth application-default login                          # operator creds with KMS encrypt/decrypt
-cp infra/secrets/dev/api.enc.yaml.example infra/secrets/dev/api.enc.yaml
-$EDITOR infra/secrets/dev/api.enc.yaml                         # replace the REPLACE_ME values
-infra/scripts/encrypt-secret.sh infra/secrets/dev/api.enc.yaml
-git add infra/secrets/dev/api.enc.yaml                         # now ciphertext
+# <env> = dev|prd ; <name> = api|worker|postgres|valkey|pgbackrest
+infra/bin/encrypt-secret <env> <name>   # decrypt -> $EDITOR -> re-encrypt infra/secrets/<env>/<name>.env.enc
+infra/bin/decrypt-secret <env> <name>   # print one file's plaintext to stdout
 ```
 
-Edit later with `infra/scripts/edit-secret.sh <file>` (decrypts in memory only). Read a value with
-`infra/scripts/decrypt-secret.sh <file>` (prints to stdout; never writes a decrypted file).
+CI decrypts with the `SOPS_AGE_KEY` secret. New files start from the committed `*.env.enc.example` templates.
 
 ## Rules
 
-- Only `*.enc.yaml` (ciphertext) and `*.enc.yaml.example` (placeholders) are committed.
-- **Never** commit a decrypted file or any KMS/age private key — `.gitignore` enforces this.
-- New secret: add its container id in `live/<env>/secrets/terragrunt.hcl` **first**, then add the key here.
+- Only `*.env.enc` (ciphertext) and `*.env.enc.example` (placeholders) are committed.
+- **Never** commit a decrypted file or any age private key — `.gitignore` enforces this.
+- `git diff` shows only `ENC[...]` and a `sops:` metadata block. If a plaintext value ever lands in a tracked file,
+  treat the secret as **exposed** and rotate it.

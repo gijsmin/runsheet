@@ -1,15 +1,16 @@
-# Async messaging: Pub/Sub push with an outbox durability backstop
+# Async messaging: Valkey Streams with an outbox durability backstop
 
-How the monorepo's async/background work runs: **Pub/Sub push is the primary,
-sub-second trigger, backed by a low-frequency outbox durability backstop** that
-recovers committed rows a swallowed publish stranded. For the architecture reference see
+How the monorepo's async/background work runs: **a Valkey stream trigger is the
+primary, sub-second path, backed by a low-frequency outbox durability backstop**
+that recovers committed rows a swallowed publish stranded. For the architecture reference see
 [`docs/dev/async-jobs-and-events.md`](dev/async-jobs-and-events.md); for the
 package contract see [`packages/pubsub/README.md`](../packages/pubsub/README.md).
 
 ## Current model
 
-- **Pub/Sub push is the primary trigger.** A GCP Pub/Sub **push** delivery to the
-  worker's push consumer drains each committed outbox row in sub-second time.
+- **A Valkey stream trigger is the primary path.** A `@runsheet/pubsub` message on
+  a Valkey stream, consumed by the worker (`XREADGROUP`), drains each committed
+  outbox row in sub-second time.
 - **A low-frequency durability backstop reconciles stranded rows.** The worker
   also runs the email/billing outbox pollers at a coarse interval
   (`EMAIL_OUTBOX_BACKSTOP_ENABLED` / `BILLING_OUTBOX_BACKSTOP_ENABLED`, on by
@@ -29,7 +30,7 @@ package contract see [`packages/pubsub/README.md`](../packages/pubsub/README.md)
   settled, and no-op when the row is already sent/processed/missing/not due. If
   a previous attempt left the row `processing`, redelivery returns non-2xx until
   the lease expires; then `claimById` reclaims the stale lock by id. An
-  unexpected error before the row is settled propagates so Pub/Sub redelivers.
+  unexpected error before the row is settled leaves the stream entry pending for redelivery.
 
 ## Durability: publish is not atomic with the commit
 
@@ -48,9 +49,8 @@ sweep claims and dispatches it.
 - The business action still succeeds (the durable row exists); the async follow-up
   is delivered by push, or — if push missed it — by the backstop within one poll
   interval. We do **not** rethrow after commit.
-- A worker with **both** the Pub/Sub push consumer (`PUBSUB_GCP_PUSH_ENABLED`)
-  and the durability backstops disabled processes **no** outbox rows; the worker
-  logs a warning at startup in production when push is off.
+- A worker with **both** the Valkey stream consumer and the durability backstops
+  disabled processes **no** outbox rows.
 
 ### Manual recovery (backstop disabled, or forcing an immediate replay)
 
@@ -73,7 +73,7 @@ sweep.
 
 Use placeholders only in runbooks, tickets, and chat. Do not paste recipient
 addresses, rendered email bodies, Stripe payloads, secrets, bearer tokens, or
-real Pub/Sub push tokens.
+the Valkey URL / credentials.
 
 #### Find rows to recover
 
@@ -103,31 +103,31 @@ order by next_retry_at asc, created_at asc
 limit 50;
 ```
 
-Rows that are still within a `processing` lease may need Pub/Sub redelivery to
-wait until the lease expires. The by-id processors reclaim stale processing rows
-after the configured lease and no-op when a row is already settled.
+Rows that are still within a `processing` lease wait until the lease expires
+before redelivery. The by-id processors reclaim stale processing rows after the
+configured lease and no-op when a row is already settled.
 
 #### Re-publish an email trigger
 
-Run from a secure operator shell with GCP credentials for the target project.
-`WORKSPACE_ID` is optional for account-level emails.
+Run from a secure operator shell with the Valkey URL for the target environment
+(e.g. over an SSH tunnel to the VM). `WORKSPACE_ID` is optional for account-level emails.
 
 ```sh
-PROJECT_ID="<gcp-project-id>" \
+VALKEY_URL="<redis://…>" \
 OUTBOX_ID="<email_outbox.id>" \
 WORKSPACE_ID="<optional-workspace-id>" \
 pnpm --filter @runsheet/api exec tsx --eval '
 import { createPublisher } from "@runsheet/pubsub";
 
-const projectId = process.env.PROJECT_ID;
+const url = process.env.VALKEY_URL;
 const outboxId = process.env.OUTBOX_ID;
 const workspaceId = process.env.WORKSPACE_ID || undefined;
 
-if (!projectId || !outboxId) {
-  throw new Error("PROJECT_ID and OUTBOX_ID are required");
+if (!url || !outboxId) {
+  throw new Error("VALKEY_URL and OUTBOX_ID are required");
 }
 
-const publisher = createPublisher({ provider: "gcp", gcp: { projectId } });
+const publisher = createPublisher({ provider: "valkey", valkey: { url } });
 await publisher.publish(
   "emailSendRequested",
   workspaceId ? { outboxId, workspaceId } : { outboxId },
@@ -146,21 +146,21 @@ This publishes an `email.send.requested.v1` envelope to the `email` channel.
 Billing action triggers require `workspaceId`.
 
 ```sh
-PROJECT_ID="<gcp-project-id>" \
+VALKEY_URL="<redis://…>" \
 OUTBOX_ID="<billing_action_outbox.id>" \
 WORKSPACE_ID="<workspace-id>" \
 pnpm --filter @runsheet/api exec tsx --eval '
 import { createPublisher } from "@runsheet/pubsub";
 
-const projectId = process.env.PROJECT_ID;
+const url = process.env.VALKEY_URL;
 const outboxId = process.env.OUTBOX_ID;
 const workspaceId = process.env.WORKSPACE_ID;
 
-if (!projectId || !outboxId || !workspaceId) {
-  throw new Error("PROJECT_ID, OUTBOX_ID, and WORKSPACE_ID are required");
+if (!url || !outboxId || !workspaceId) {
+  throw new Error("VALKEY_URL, OUTBOX_ID, and WORKSPACE_ID are required");
 }
 
-const publisher = createPublisher({ provider: "gcp", gcp: { projectId } });
+const publisher = createPublisher({ provider: "valkey", valkey: { url } });
 await publisher.publish(
   "billingActionRequested",
   { workspaceId, outboxId },
@@ -180,7 +180,7 @@ This publishes a `billing.action.requested.v1` envelope to the
 `pnpm --filter @runsheet/api billing:backfill-summary` creates
 `billing_action_outbox` rows but does not publish push triggers. After running a
 backfill, use the billing query above to collect created rows and publish one
-`billingActionRequested` trigger per row. Keep the worker push consumer enabled
+`billingActionRequested` trigger per row. Keep the worker stream consumer enabled
 and watch `pubsub.handled` logs for the matching `outboxId` values.
 
 ## Future reliability options
@@ -198,10 +198,10 @@ recovery without manual intervention. Further hardening, in rough order of effor
 
 | Flow | Producer (publishes after commit) | Consumer | Payload | Durability | Idempotency | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Account/auth/workspace email | register, request/confirm-email-change, request/reset-password, change-password, request-email-verification, Google link ×3 / unlink, invite-member, deactivate-workspace → `publishEmailSendRequested` | worker `emailSendRequested` → `processEmailOutboxRowById` | `{ outboxId, workspaceId? }` | `email_outbox` | `claimById` (`queued` or stale `processing` + lease-gated settle) | **push + backstop (wired)** |
-| Billing email (started / payment succeeded / payment failed / canceled / reactivated) | Stripe webhook handlers (collected → published after the webhook tx commits) + cancel/reactivate mutations (publish after commit) | worker `emailSendRequested` | `{ outboxId, workspaceId }` | `email_outbox` | same | **push + backstop (wired)** |
-| Billing action: cancel subscription at period end | `deactivate-workspace` → `publishBillingActionRequested` | worker `billingActionRequested` → `processBillingOutboxRowById` | `{ workspaceId, outboxId }` | `billing_action_outbox` | `claimById` (`pending` / `failed` or stale `processing`) + lease-gated settle; existing backoff/exhaust unchanged | **push + backstop (wired)** |
-| Billing action: sync billing summary | Stripe webhook handlers (collected → published after commit) | worker `billingActionRequested` | `{ workspaceId, outboxId }` | `billing_action_outbox` | same | **push + backstop (wired)** |
+| Account/auth/workspace email | register, request/confirm-email-change, request/reset-password, change-password, request-email-verification, Google link ×3 / unlink, invite-member, deactivate-workspace → `publishEmailSendRequested` | worker `emailSendRequested` → `processEmailOutboxRowById` | `{ outboxId, workspaceId? }` | `email_outbox` | `claimById` (`queued` or stale `processing` + lease-gated settle) | **stream + backstop (wired)** |
+| Billing email (started / payment succeeded / payment failed / canceled / reactivated) | Stripe webhook handlers (collected → published after the webhook tx commits) + cancel/reactivate mutations (publish after commit) | worker `emailSendRequested` | `{ outboxId, workspaceId }` | `email_outbox` | same | **stream + backstop (wired)** |
+| Billing action: cancel subscription at period end | `deactivate-workspace` → `publishBillingActionRequested` | worker `billingActionRequested` → `processBillingOutboxRowById` | `{ workspaceId, outboxId }` | `billing_action_outbox` | `claimById` (`pending` / `failed` or stale `processing`) + lease-gated settle; existing backoff/exhaust unchanged | **stream + backstop (wired)** |
+| Billing action: sync billing summary | Stripe webhook handlers (collected → published after commit) | worker `billingActionRequested` | `{ workspaceId, outboxId }` | `billing_action_outbox` | same | **stream + backstop (wired)** |
 | `workspace.member.invited.v1` | `invite-workspace-member` (additive signal) | worker `workspaceMemberInvited` (log-only) | `{ workspaceId, invitationId }` | non-durable | side-effect-free | already-migrated |
 | Domain events (`domain_events`) | none (`publishDomainEvent` has no caller) | relay **not started** | per-kind | `domain_events` | relay lease | **decommissioned (no producers; physical removal is a WP-21 follow-up)** |
 | Over-limit reconciliation | n/a (scheduled recompute, no event source) | worker loop (`setInterval`) | n/a | DB | idempotent recompute | **still a scheduled loop — see below** |
@@ -215,7 +215,7 @@ recovery without manual intervention. Further hardening, in rough order of effor
   push runtime/secrets).
 - **Billing action outbox backstop** (`startBillingOutboxBackstopWorker` →
   `createBillingActionOutboxWorker`) — **re-activated** likewise, gated by
-  `BILLING_OUTBOX_BACKSTOP_ENABLED`.
+  `BILLING_OUTBOX_BACKSTOP_ENABLED` (the Valkey stream consumer is the primary path).
 - **Domain-event relay** (`createDomainEventRelay`) — **stays not started and is
   decommissioned** (WP-01 decision): it relays `domain_events`, a table with zero
   producers/consumers, and is unrelated to the two outbox tables, so it cannot

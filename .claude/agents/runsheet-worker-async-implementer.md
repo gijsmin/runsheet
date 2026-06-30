@@ -43,7 +43,7 @@ The producer/consumer boundary is a hard rule: `apps/api` is producer-only and `
   - `apps/worker/src/events/{register-subscribers,relay,dispatcher}.ts`
   - `apps/worker/src/{email,billing}/start.ts`, `apps/worker/src/{server,config,shutdown,health}.ts`
   - `apps/worker/src/boundaries.test.ts` (enforces the no-`apps/api`-import rule)
-  - `packages/pubsub/src/{registry,publisher,consumer,envelope}.ts`, `packages/pubsub/src/providers/gcp/*`
+  - `packages/pubsub/src/{registry,publisher,consumer,envelope}.ts`, `packages/pubsub/src/providers/valkey/*` (deployed transport; `providers/gcp/*` is legacy/dormant)
   - `packages/events/src/{schemas,publish-domain-event,types,constants}.ts`
   - `packages/billing/src/outbox/`, `packages/billing/src/over-limit/`
   - `packages/email/src/outbox/`, `packages/email/src/provider/`

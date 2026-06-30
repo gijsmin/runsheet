@@ -20,7 +20,7 @@ configuration without copy-paste.
 
 Use **Terraform modules** with **Terragrunt** live stacks and **GCS remote state** (versioned) in the shared project.
 The live stacks are organized around the **`shared` / `dev` / `prd` project split** (see
-[ADR 0001](0001-use-gcp-cloudflare.md) and [gcp-projects.md](../docs/gcp-projects.md)): the **`shared`** project holds the
+[ADR 0001](0001-use-gcp-cloudflare.md)): the **`shared`** project holds the
 Terraform state bucket, Artifact Registry, GitHub OIDC/WIF, and (optionally) SOPS KMS keys, while `dev`/`prd` hold the
 runtime stacks. Separate state per stack; Cloud SQL and network state separate from Cloud Run state; **one stack per
 Cloud Run service**. A one-time **bootstrap** stack (local state) creates the state bucket, OIDC, and Artifact Registry

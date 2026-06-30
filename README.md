@@ -4,8 +4,8 @@ Event guestlist SaaS in a pnpm monorepo.
 
 - API: `@runsheet/api` — Fastify, GraphQL Yoga, Drizzle. Producer-only; no
   background polling loops.
-- Worker: `@runsheet/worker` — consumes `@runsheet/pubsub` push deliveries for
-  email and billing outbox rows, and runs scheduled over-limit reconciliation.
+- Worker: `@runsheet/worker` — consumes `@runsheet/pubsub` Valkey-stream deliveries
+  for email and billing outbox rows, and runs scheduled over-limit reconciliation.
   The domain-event relay code is present but dormant; it is not started at
   runtime. Running only the API is no longer sufficient for email or billing
   background work.
@@ -72,7 +72,7 @@ the repo-root `.env.example` for the full annotated surface.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` | production | Stripe request-time API and webhook signature verification. |
 
 Worker variables are read in `apps/worker/src/config/`. The worker hosts the
-`@runsheet/pubsub` push consumer for email/billing outbox trigger messages and
+`@runsheet/pubsub` Valkey stream consumer for email/billing outbox trigger messages and
 the scheduled over-limit reconciliation loop. Domain-event relay code remains
 dormant and inactive because `publishDomainEvent` has no production callers; see
 `docs/pubsub-migration.md`. See the repo-root `.env.example` and
@@ -134,7 +134,7 @@ apps/
   worker/
     run.ts                  # worker process entrypoint
     src/
-      server.ts             # process lifecycle: pubsub push + over-limit loop
+      server.ts             # process lifecycle: Valkey stream consumers + over-limit loop
       config/               # worker env validation (per-domain slices via @runsheet/config)
       shutdown.ts           # signal handlers
       email/, billing/, events/, handlers/, pubsub/  # runtime wiring per concern
@@ -162,7 +162,7 @@ apps/
       routeTree.gen.ts      # committed TanStack Router generated artifact
 packages/
   database/                 # Drizzle schema, migrations, repos, DB provider
-  pubsub/                   # provider-agnostic messaging (topics, envelope, GCP provider)
+  pubsub/                   # provider-agnostic messaging (topics, envelope, Valkey provider)
   events/                   # publishDomainEvent + schemas
   billing/                  # Stripe client + billing outbox + over-limit
   email/                    # email templates + provider + outbox worker runtime

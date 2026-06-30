@@ -1,50 +1,31 @@
-# Cost Strategy
+# Cost strategy
 
-Keep costs low. Use existing GCP credits **now**, but design so the bill is reasonable **without** credits — never
-build a dependency on future credits.
+Cheap by construction and provider-portable: a **single self-hosted VM** runs `api` + `worker` + Postgres + Valkey, the
+frontends are static on **Cloudflare Pages**, and object storage is **Cloudflare R2** (no egress fees). There are no
+managed-database, serverless, or message-broker bills.
 
 ## 1. Cost levers (Decided)
 
 | Lever | Choice | Why |
 | --- | --- | --- |
-| Compute | Cloud Run, scale-to-zero in dev | No idle cost in dev; pay per request. |
-| Kubernetes | **None** | GKE control-plane + node cost is unjustified at this scale. |
-| Database | Cloud SQL shared-core for dev/beta | Cheapest managed Postgres that works. |
-| Load Balancer | **Avoid initially** | Cloudflare fronts traffic; an LB adds ~fixed monthly cost. |
-| Cloud NAT | **Avoid unless needed** | Hourly + data-processing cost; only for static egress IPs. |
-| Redis | **None until needed** | Avoid a standing managed-cache bill. |
-| VPC egress | **Direct VPC egress**, not Serverless connector | Connector has always-on instance cost. |
-| Object storage | Cloudflare **R2** | No egress fees vs. typical S3 egress. |
+| Compute | single self-hosted EC2 VM (`api` + `worker`) | flat hourly rate; no per-request / idle serverless billing |
+| Database | **native Postgres** on the VM | no managed-DB bill; loopback latency ([ADR 0014](../adr/0014-native-postgres-and-valkey-on-vm.md)) |
+| Cache / messaging | **Valkey** container on the VM | no managed-broker bill ([ADR 0015](../adr/0015-valkey-messaging.md)) |
+| Frontends | Cloudflare Pages | ~free static hosting + CDN |
+| Object storage | Cloudflare **R2** | no egress fees vs. typical S3 egress |
+| Orchestration | **none** (no K8s / ECS / PaaS) | no control-plane cost ([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)) |
 
-## 2. Estimated monthly cost (Tentative — order of magnitude)
+## 2. Order-of-magnitude (Tentative)
 
-| Stage | Estimate | Driver |
+| Stage | Driver | Estimate |
 | --- | --- | --- |
-| Dev only | **~$10–20/mo** | Mostly Cloud SQL `db-f1-micro`; Cloud Run scales to zero. |
-| Prd beta | **~$50–100/mo** (prd env total) | Cloud SQL `db-g1-small` + `api` **and (during beta) `worker`** min-1 Cloud Run. Frontends on Cloudflare Pages ≈ $0. |
-| First serious customers | **~$90–150/mo** (dev + prd combined) | Cloud SQL Enterprise dedicated-core 1 vCPU / 3.75 GiB. |
-| Event-critical nights | Higher (temporary) | HA Cloud SQL + raised Cloud Run min instances for the window. |
+| dev | `t3a.medium` VM + gp3 EBS | low tens of $/mo |
+| prd | `t3a.large` VM + gp3 EBS + backups | tens of $/mo |
 
-These exclude Cloudflare (modest/free-tier for DNS/CDN early), email provider, and Stripe fees.
+Excludes Cloudflare (free / modest tiers early for DNS, Pages, R2), the email provider, and Stripe fees.
 
-## 3. Where the money goes (Decided focus)
+## 3. Portability as cost insurance (Decided)
 
-1. **Cloud SQL** is the dominant cost early — right-size it per [cloud-sql.md](cloud-sql.md), don't over-provision before
-   customers exist.
-2. **Cloud Run min instances** — in prd, `api` (and `worker` during beta) run min-1; that is the main steady
-   Cloud Run cost. `worker` drops to min-0 only after the Pub/Sub + Scheduler migration ([cloud-run.md](cloud-run.md)).
-   Dev stays at zero.
-3. Everything else (Pub/Sub, Secret Manager, Artifact Registry, logging) is small at beta volume.
-
-## 4. Cost guardrails (Tentative)
-
-- Set a **billing budget + alert** per project.
-- Keep dev at scale-to-zero; don't leave dev `worker` min-1 unless a loop requires it
-  ([pubsub-worker.md](pubsub-worker.md)).
-- Turn HA **off** outside event-critical windows.
-- Review Cloud Logging retention — default retention is fine; avoid expensive log sinks early.
-
-## 5. Portability as cost insurance (Decided)
-
-The Docker / Postgres / S3-compatible boundaries ([overview.md](overview.md) §4) mean we can move to AWS or Hetzner if
-GCP economics stop making sense after credits. That option is the hedge — we don't pre-build for it.
+Nothing depends on AWS beyond the VM itself. The Docker / Postgres / S3-compatible / `@runsheet/pubsub` seams
+([overview.md](overview.md) §4) mean moving to Hetzner / Netcup is a host-inventory change
+([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)) — the hedge if AWS economics stop making sense.

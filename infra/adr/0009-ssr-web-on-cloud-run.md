@@ -19,13 +19,13 @@ Router) that resolves slugs via a GraphQL query in client loaders and renders a 
 The production target is an **SSR-capable `web` Cloud Run service** that calls `api` server-side (via
 `GET /internal/workspaces/:slug/resolve`, authenticated with `X-Internal-Token`) before rendering, and returns a real
 `404` for unknown slugs. **The migration path is open**: either evolve `apps/dashboard` into `apps/web`, or stand up a
-new `apps/web` and move routes gradually. See [internal-api-and-ssr.md](../docs/internal-api-and-ssr.md).
+new `apps/web` and move routes gradually.
 
 ## Consequences
 
 - Requires adding SSR (e.g. TanStack Start) and a new internal resolve endpoint on `api` (doesn't exist yet).
 - `web` still never connects to Postgres — it calls `api`.
-- The exact rename-vs-new-app strategy is an open question ([open-questions.md](../docs/open-questions.md)).
+- The exact rename-vs-new-app strategy is an open question.
 
 ## Alternatives considered
 

@@ -11,7 +11,7 @@ locals {
 }
 
 # Object storage bucket, EU residency. Independent of every other stack. The access keys
-# the app uses are delivered via SOPS -> Secret Manager (the secrets stack), not here.
+# the app uses are delivered as SOPS + age secrets at deploy time, not here.
 inputs = {
   account_id    = local.env.locals.cloudflare_account_id
   bucket_name   = "runsheet-dev"

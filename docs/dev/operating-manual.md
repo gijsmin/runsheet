@@ -201,9 +201,9 @@ Billing module:
 
 Async foundations:
 - `@runsheet/events` owns domain event kinds, Zod discriminated-union payload schemas, persisted event validation, and `publishDomainEvent(tx, event)`. Use it when follow-up work must be recorded atomically with a transaction.
-- `@runsheet/pubsub` owns the provider-agnostic messaging layer: typed topic contracts, the message envelope, the publisher interface, the GCP Pub/Sub provider, and an in-memory test provider. `@google-cloud/pubsub` is imported only inside this package.
+- `@runsheet/pubsub` owns the provider-agnostic messaging layer: typed topic contracts, the message envelope, the publisher interface, the **Valkey** provider (Streams for durable work + Pub/Sub for realtime — the deployed transport), and an in-memory test provider.
 - `apps/api` is a producer only — domain events, `@runsheet/pubsub` messages, and existing outbox rows. It does not start email, billing action outbox, or over-limit polling loops.
-- `apps/worker` consumes `@runsheet/pubsub` GCP push deliveries for email/billing outbox rows and runs scheduled over-limit reconciliation. Domain-event relay code is retained as dormant migration scaffolding; it is not started while `publishDomainEvent` has no production callers. The worker must not import `apps/api`.
+- `apps/worker` consumes `@runsheet/pubsub` **Valkey stream** deliveries for email/billing outbox rows and runs scheduled over-limit reconciliation. Domain-event relay code is retained as dormant migration scaffolding; it is not started while `publishDomainEvent` has no production callers. The worker must not import `apps/api`.
 - `@runsheet/email` owns email rendering/provider code plus email worker runtime and outbox body helpers.
 - `@runsheet/billing` owns Stripe client code, billing action constants, billing summary sync, billing outbox runtime, and over-limit read/recompute/reconciliation helpers.
 - Domain event relay subscribers run inside the claim transaction and must be fast and local. Slow or external work should publish a `@runsheet/pubsub` message instead.

@@ -36,7 +36,7 @@ No GCS manifest or version database initially — the state we need already exis
 - **Version ↔ tag ↔ digest mapping** → `package.json` + Changesets + Artifact Registry.
 - **Infrastructure state** → Terraform state, which stays infrastructure state and is **not** an app-version database.
 
-See [terraform-terragrunt.md](../docs/terraform-terragrunt.md), [cloud-run.md](../docs/cloud-run.md), and
+See [terraform-terragrunt.md](../docs/terraform-terragrunt.md) and
 [releases-and-versioning.md](../docs/releases-and-versioning.md).
 
 ## Consequences
@@ -46,8 +46,7 @@ See [terraform-terragrunt.md](../docs/terraform-terragrunt.md), [cloud-run.md](.
 - "What's deployed" is answered by querying Cloud Run — no manifest to keep in sync.
 - Config-only applies need a step to read the live digest first (handled by the workflow), which also prevents
   accidental image rollback.
-- A formal deployment ledger can be added later if a real audit need appears — tracked in
-  [open-questions.md](../docs/open-questions.md).
+- A formal deployment ledger can be added later if a real audit need appears.
 
 ## Alternatives considered
 
