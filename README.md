@@ -67,7 +67,7 @@ the repo-root `.env.example` for the full annotated surface.
 | `TOKEN_SECRET` | production | Secret for auth cookies/JWTs, token HMACs, OAuth state cookies, and unsubscribe tokens. A dev-only fallback is used outside production. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` | production | Google OAuth credentials and callback URL. |
 | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | production | S3-compatible storage bucket and credentials. |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_FORCE_PATH_STYLE` | no | S3-compatible storage endpoint options. |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_FORCE_PATH_STYLE`, `S3_PUBLIC_BASE_URL` | `S3_PUBLIC_BASE_URL` in production | S3-compatible storage endpoint options and the stable public-read base URL for public-safe assets. |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `MAIL_REPLY_TO`, `MAIL_RECIPIENT_HASH_SECRET`, `MAIL_INTERNAL_HMAC_SECRET`, `MAIL_PUBLIC_API_ORIGIN`, `MAIL_OUTBOX_BODY_ENCRYPTION_KEY` | production-dependent | Transactional email producer values used at request/enqueue time. The API encrypts outbox bodies; the worker decrypts before sending. `MAIL_OUTBOX_BODY_ENCRYPTION_KEY` is set once in the root `.env`, so the API and worker can never drift. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` | production | Stripe request-time API and webhook signature verification. |
 
