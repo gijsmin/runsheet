@@ -81,8 +81,16 @@ export const useSectionEditor = (options: {
           uploadHandler: (file) =>
             uploadRef.current?.(file) ?? Promise.resolve(undefined),
           labels: {
+            menu: t("templates.editor.image.menu"),
             replace: t("templates.editor.image.replace"),
             remove: t("templates.editor.image.remove"),
+            alignLeft: t("templates.editor.image.alignLeft"),
+            alignCenter: t("templates.editor.image.alignCenter"),
+            alignRight: t("templates.editor.image.alignRight"),
+            sizeNormal: t("templates.editor.image.sizeNormal"),
+            sizeFull: t("templates.editor.image.sizeFull"),
+            sizeBleed: t("templates.editor.image.sizeBleed"),
+            resize: t("templates.editor.image.resize"),
           },
         }),
       ],

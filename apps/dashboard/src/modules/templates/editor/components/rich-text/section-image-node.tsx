@@ -1,41 +1,66 @@
-import { Button } from "@runsheet/ui/components/ui/button";
+import { cn } from "@runsheet/ui/lib/utils";
 import { mergeAttributes, Node } from "@tiptap/core";
 import {
   type NodeViewProps,
   NodeViewWrapper,
   ReactNodeViewRenderer,
 } from "@tiptap/react";
-import { ImageIcon, XIcon } from "lucide-react";
-import { type ChangeEvent, useRef } from "react";
+import { ImageIcon } from "lucide-react";
+import { type ChangeEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
+import {
+  imageContainerLayout,
+  normalizeAlignment,
+  normalizeWidth,
+  normalizeWidthMode,
+} from "../../lib/image-layout";
+import { FloatingPopover } from "./floating-popover";
+import { ImageToolbar, type ImageToolbarLabels } from "./image-toolbar";
 
 /** Node options injected by `useSectionEditor` (kept off the React-context path —
  *  Tiptap node-views don't reliably receive parent context). */
 export type SectionImageOptions = {
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
-  labels: { replace: string; remove: string };
+  labels: ImageToolbarLabels & { resize: string };
 };
 
 const readAttrs = (attrs: Record<string, unknown>) => ({
   fileId: typeof attrs.fileId === "string" ? attrs.fileId : "",
   filename: typeof attrs.filename === "string" ? attrs.filename : "",
   alt: typeof attrs.alt === "string" ? attrs.alt : "",
+  width: normalizeWidth(attrs.width),
+  widthMode: normalizeWidthMode(attrs.widthMode),
+  alignment: normalizeAlignment(attrs.alignment),
 });
 
 /**
  * The in-editor view for an embedded section image: a soft image area (the real
  * preview when a signed URL is available, otherwise a hatched placeholder), a
- * filename chip, and Replace / remove controls while editing. Matches v3's
- * `editor.rich-text-editing-active` image treatment.
+ * filename chip, and — when the image is selected — a Floating-UI toolbar
+ * (alignment / size / replace / remove). The container honours
+ * `widthMode`/`alignment`/`width` exactly as the runtime renderer does, so the
+ * preview matches the published email/page.
  */
 const SectionImageView = (props: NodeViewProps) => {
-  const { fileId, filename, alt } = readAttrs(props.node.attrs);
+  const { fileId, filename, alt, width, widthMode, alignment } = readAttrs(
+    props.node.attrs,
+  );
   // The node IS SectionImageNode, so its options are SectionImageOptions.
   const options = props.extension.options as SectionImageOptions;
   const url = fileId ? options.resolveImageUrl?.(fileId) : undefined;
   const editable = props.editor.isEditable;
+  const selected = editable && props.selected;
   const fileRef = useRef<HTMLInputElement>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
+
+  const layout = imageContainerLayout(widthMode, alignment, width);
+
+  const selectNode = () => {
+    if (typeof props.getPos !== "function") return;
+    const pos = props.getPos();
+    if (typeof pos === "number") props.editor.commands.setNodeSelection(pos);
+  };
 
   const onReplaceFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -53,13 +78,25 @@ const SectionImageView = (props: NodeViewProps) => {
       contentEditable={false}
       className="my-2"
     >
-      <div className="relative overflow-hidden rounded-md border border-border-2 bg-surface-2">
+      {/** biome-ignore lint/a11y/noStaticElementInteractions: an atom image is selected via mousedown (ProseMirror swallows the first click); keyboard users reach it through the editor's node navigation, which drives the same `selected` state. */}
+      <div
+        ref={setAnchorEl}
+        className={cn(
+          "relative overflow-hidden rounded-md border bg-surface-2 transition-shadow",
+          selected
+            ? "border-[color:var(--tpl-accent)] ring-1 ring-[color:var(--tpl-accent)]"
+            : "border-border-2",
+          layout.className,
+        )}
+        style={layout.style}
+        onMouseDown={(event) => {
+          if (!editable) return;
+          event.preventDefault();
+          selectNode();
+        }}
+      >
         {url ? (
-          <img
-            src={url}
-            alt={alt || filename}
-            className="block max-h-64 w-full object-contain"
-          />
+          <img src={url} alt={alt || filename} className="block w-full" />
         ) : (
           <div
             className="flex h-28 w-full items-center justify-center text-text-4"
@@ -72,29 +109,6 @@ const SectionImageView = (props: NodeViewProps) => {
             <ImageIcon className="size-6" />
           </div>
         )}
-        {editable ? (
-          <div className="absolute top-2 right-2 flex items-center gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 shadow-sm"
-              onClick={() => fileRef.current?.click()}
-            >
-              {options.labels.replace}
-            </Button>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="outline"
-              className="size-7 shadow-sm"
-              aria-label={options.labels.remove}
-              onClick={() => props.deleteNode()}
-            >
-              <XIcon className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        ) : null}
         {filename ? (
           <span className="absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md bg-foreground/85 px-2 py-1 font-medium text-[11px] text-background">
             <ImageIcon className="size-3 shrink-0" aria-hidden="true" />
@@ -109,15 +123,26 @@ const SectionImageView = (props: NodeViewProps) => {
           onChange={onReplaceFile}
         />
       </div>
+      <FloatingPopover anchor={anchorEl} open={selected} placement="top">
+        <ImageToolbar
+          widthMode={widthMode}
+          alignment={alignment}
+          labels={options.labels}
+          onWidthMode={(mode) => props.updateAttributes({ widthMode: mode })}
+          onAlignment={(next) => props.updateAttributes({ alignment: next })}
+          onReplace={() => fileRef.current?.click()}
+          onRemove={() => props.deleteNode()}
+        />
+      </FloatingPopover>
     </NodeViewWrapper>
   );
 };
 
 /**
  * The section editor's embedded image — a block-level atom whose attrs mirror the
- * domain `image` node (`fileId` + optional `filename`/`alt`/width/alignment), so
- * it round-trips to the strict TemplateDocument. Stored inside `section.content`,
- * never as a top-level block.
+ * domain `image` node (`fileId` + optional `filename`/`alt`/`width`/`widthMode`/
+ * `alignment`), so it round-trips to the strict TemplateDocument. Stored inside
+ * `section.content`, never as a top-level block.
  */
 export const SectionImageNode = Node.create<SectionImageOptions>({
   name: "image",
@@ -130,7 +155,18 @@ export const SectionImageNode = Node.create<SectionImageOptions>({
     return {
       resolveImageUrl: undefined,
       uploadHandler: undefined,
-      labels: { replace: "Replace", remove: "Remove" },
+      labels: {
+        menu: "Image options",
+        replace: "Replace",
+        remove: "Remove image",
+        alignLeft: "Align left",
+        alignCenter: "Align center",
+        alignRight: "Align right",
+        sizeNormal: "Normal width",
+        sizeFull: "Full width",
+        sizeBleed: "Edge to edge",
+        resize: "Drag to resize",
+      },
     };
   },
 

@@ -3,6 +3,12 @@ import type { BlockNode, InlineNode, Mark } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
+import {
+  imageContainerLayout,
+  normalizeAlignment,
+  normalizeWidth,
+  normalizeWidthMode,
+} from "../../lib/image-layout";
 import { humanizeVariableKey } from "./variable-label";
 
 /**
@@ -62,13 +68,24 @@ const StaticImage = ({
   const url = node.attrs.fileId
     ? resolveImageUrl?.(node.attrs.fileId)
     : undefined;
+  const layout = imageContainerLayout(
+    normalizeWidthMode(node.attrs.widthMode),
+    normalizeAlignment(node.attrs.alignment),
+    normalizeWidth(node.attrs.width),
+  );
   return (
-    <div className="relative my-2 overflow-hidden rounded-md border border-border-2 bg-surface-2">
+    <div
+      className={cn(
+        "relative my-2 overflow-hidden rounded-md border border-border-2 bg-surface-2",
+        layout.className,
+      )}
+      style={layout.style}
+    >
       {url ? (
         <img
           src={url}
           alt={node.attrs.alt ?? filename}
-          className="block max-h-64 w-full object-contain"
+          className="block w-full"
         />
       ) : (
         <div

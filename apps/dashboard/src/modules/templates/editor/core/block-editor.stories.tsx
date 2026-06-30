@@ -746,20 +746,22 @@ export const DesktopSectionImage: Story = {
     desktopChrome: DESKTOP_CHROME,
   },
   play: async ({ canvas }) => {
-    // Selecting the section activates editing: the embedded image renders with
-    // its filename chip + Replace / remove controls, and the contextual toolbar
-    // exposes the image button.
+    // Selecting the section activates editing; selecting the embedded image opens
+    // its floating toolbar (alignment / size / replace / remove). The toolbar
+    // renders in a portal, so assert its controls on the document body.
     await userEvent.click(canvas.getByText("Travel & access"));
+    const chip = await canvas.findByText("south-gate-map.jpg");
+    await expect(chip).toBeInTheDocument();
+    await userEvent.click(chip);
     await expect(
-      await canvas.findByText("south-gate-map.jpg"),
+      await screen.findByRole("button", { name: "Remove image" }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Replace" }),
+      screen.getByRole("button", { name: "Align center" }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Remove image" }),
+      screen.getByRole("button", { name: "Full width" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Image")).toBeInTheDocument();
   },
 };
 
@@ -767,11 +769,14 @@ export const MobileSectionImage: Story = {
   parameters: MOBILE,
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_IMAGE },
   play: async ({ canvas }) => {
-    // Mobile: tapping the section docks the toolbar (with the image button); the
-    // embedded image keeps its filename chip.
+    // Mobile: tapping the section docks the toolbar; tapping the image opens its
+    // floating controls (portaled) while the filename chip stays in place.
     await userEvent.click(canvas.getByText("Travel & access"));
-    await expect(await canvas.findByText("south-gate-map.jpg")).toBeVisible();
-    // The docked toolbar fades in; assert presence (not mid-animation visibility).
-    await expect(canvas.getByLabelText("Image")).toBeInTheDocument();
+    const chip = await canvas.findByText("south-gate-map.jpg");
+    await expect(chip).toBeVisible();
+    await userEvent.click(chip);
+    await expect(
+      await screen.findByRole("button", { name: "Remove image" }),
+    ).toBeInTheDocument();
   },
 };

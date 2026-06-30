@@ -217,6 +217,14 @@ export const templates = {
     image: {
       replace: "Replace",
       remove: "Remove image",
+      menu: "Image options",
+      alignLeft: "Align left",
+      alignCenter: "Align center",
+      alignRight: "Align right",
+      sizeNormal: "Normal width",
+      sizeFull: "Full width",
+      sizeBleed: "Edge to edge",
+      resize: "Drag to resize",
     },
     link: {
       menu: "Link options",
