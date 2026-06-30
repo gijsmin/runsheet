@@ -25,7 +25,7 @@
     "@runsheet/database": "workspace:*",
     "@runsheet/observability": "workspace:*",
     "@runsheet/validation": "workspace:*",
-    "stripe": "^22.2.2"
+    "stripe": "^22.3.0"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
