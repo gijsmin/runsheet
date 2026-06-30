@@ -19,7 +19,7 @@ import type {
 // consumers from silently drifting.
 //
 // What crosses the wire: variables substituted into text, conditionals evaluated
-// (hidden subtrees omitted), media resolved to time-bounded `{url, expiresAt}` (or
+// (hidden subtrees omitted), media resolved to a stable public `{url}` (or
 // dropped), and dynamic/smart blocks carrying validated config only (data
 // resolution = task 05). No raw HTML; no unresolved refs; no storage keys. Clients
 // render typed nodes (never `dangerouslySetInnerHTML`).
@@ -92,7 +92,6 @@ export type ResolvedDivider = { type: "divider" };
 export type ResolvedImage = {
   type: "image";
   url: string;
-  expiresAt: string;
   alt: string | null;
   width: number | null;
   widthMode: ImageWidthMode | null;
@@ -102,7 +101,6 @@ export type ResolvedImage = {
 export type ResolvedFileDownload = {
   type: "file_download";
   url: string;
-  expiresAt: string;
   label: string | null;
 };
 

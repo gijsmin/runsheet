@@ -60,12 +60,17 @@ S3_BUCKET=runsheet-dev
 S3_ACCESS_KEY_ID=local-identity
 S3_SECRET_ACCESS_KEY=local-credential
 S3_FORCE_PATH_STYLE=true
+# Public base URL for public-safe reads. Leave blank for the default S3Proxy
+# setup (SigV4-only): public file URLs then resolve to null, so images don't
+# render locally. See "Public file URLs" below to enable local previews.
+S3_PUBLIC_BASE_URL=
 ```
 
 `S3_REGION` can be any value — S3Proxy validates the signature using whatever region the client signed with, so the client and S3Proxy stay consistent as long as `S3_REGION` does not change between signing and verification. `us-east-1` is the AWS default.
 
-Upload/download TTLs and the global upload size cap are code constants in the
-API, not environment variables.
+The upload-URL TTL and the global upload size cap are code constants in the
+API, not environment variables. There is no download TTL: reads of public-safe
+files use the stable public URL, and signed URLs exist only for uploads.
 
 ## Smoke test
 
@@ -105,10 +110,50 @@ Do not require `Content-Length` as an allowed request header — browsers do not
 
 Nothing else changes when you move from S3Proxy (dev) to Cloudflare R2 (prod) — both speak the S3 API and the API talks to them through `@aws-sdk/client-s3` with SigV4. Production sets `S3_ENDPOINT` to the R2 endpoint, `S3_REGION=auto` (or the R2 region), and supplies real credentials. `S3_FORCE_PATH_STYLE=true` works for both R2 and S3Proxy.
 
+## Public file URLs
+
+Public-safe assets (template/email images, event images, workspace logos, user
+avatars) are served as **stable public URLs**, not signed URLs. The object key
+is a flat, opaque `{fileId}.{extension}` (random UUID + validated-MIME
+extension), and the public URL is simply `{S3_PUBLIC_BASE_URL}/{key}`:
+
+- prod: `https://files.runsheet.events/4d3c2b1a-0f9e-4d8c-7b6a-5e4d3c2b1a09.png`
+- dev: `https://files.dev.runsheet.events/4d3c2b1a-0f9e-4d8c-7b6a-5e4d3c2b1a09.png`
+
+In production/dev this is the R2 **custom domain**, which serves the bucket's
+objects publicly over HTTPS (no bucket in the path). The deploy config sets
+`S3_PUBLIC_BASE_URL` per environment (`infra/kamal/api/config/deploy.{dev,prd}.yml`);
+production boot fails if it is missing.
+
+**Reads are never signed** — there are no signed GET/download URLs. Signed URLs
+exist only for uploads (presigned PUT). When `S3_PUBLIC_BASE_URL` is unset, a
+public file's URL resolves to `null`.
+
+Treat anything on `files.<domain>` as **public and non-revocable**: the URL has
+no expiry, and the unguessable UUID resists enumeration but is not
+authorization. Private/sensitive kinds (future) must **not** live in this bucket
+— they belong in a separate private bucket (`custom_domain = ""` in the
+`cloudflare-r2` module) with their own access mechanism.
+
+### Local previews
+
+S3Proxy with `S3PROXY_AUTHORIZATION=aws-v4` rejects unsigned GETs, so the
+default local setup cannot serve public reads — leave `S3_PUBLIC_BASE_URL` blank
+and local image previews simply won't render (uploads and server-side flows
+still work). To preview images locally, run S3Proxy with
+`S3PROXY_AUTHORIZATION=none` (anonymous reads; presigned PUTs are still accepted)
+and set, path-style:
+
+```dotenv
+S3_PUBLIC_BASE_URL=http://localhost:9000/runsheet-dev
+```
+
+This mirrors production, where the bucket is publicly readable.
+
 ## Production Readiness Notes
 
-- Configure R2/S3 credentials before booting production; production config fails when required storage env is missing.
-- Keep buckets private. 0004 uses signed PUT and GET URLs only.
+- Configure R2/S3 credentials and `S3_PUBLIC_BASE_URL` before booting production; production config fails when required storage env is missing.
+- The public bucket (R2 custom domain) is intentionally public-read for public-safe assets. Never store private/sensitive files there — use a separate private bucket. Reads use stable public URLs; signed URLs are upload-only.
 - Add cleanup jobs before broad production use for expired pending uploads, failed uploads, and deleted rows with missing `storage_deleted_at`.
 - Rate limiting and abuse controls should be reviewed before opening external uploads broadly.
 - Virus scanning is explicitly deferred by spec 0004; production rollout must accept that risk or add scanning in a later spec.

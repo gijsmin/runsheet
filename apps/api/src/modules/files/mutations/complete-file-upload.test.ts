@@ -29,7 +29,7 @@ const file = {
   status: "pending",
   storageProvider: "s3",
   bucket: "bucket",
-  storageKey: "workspaces/workspace-1/logos/file-1/private-key",
+  storageKey: "file-1.png",
   name: "logo.png",
   mimeType: "image/png",
   sizeBytes: 68,

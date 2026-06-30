@@ -15,6 +15,11 @@ resource "cloudflare_r2_bucket" "this" {
 
 # Public custom domain for the bucket (e.g. files.<domain>). Connecting it makes Cloudflare serve
 # the bucket's objects over HTTPS at this hostname and manage the proxied DNS record automatically.
+#
+# A bucket with a custom domain is fully PUBLIC-READ by object key: only public-safe assets
+# (template/email images, event images, logos, avatars) belong here. Private/sensitive files
+# (documents, exports, attachments, anything with personal data) must go in a SEPARATE bucket
+# instance created with custom_domain = "" (no public domain) and their own access mechanism.
 resource "cloudflare_r2_custom_domain" "this" {
   count = var.custom_domain == "" ? 0 : 1
 

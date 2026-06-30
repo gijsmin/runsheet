@@ -805,7 +805,6 @@ export type File = {
   status: FileStatus;
   updatedAt: Scalars['DateTime']['output'];
   url?: Maybe<Scalars['String']['output']>;
-  urlExpiresAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
 export type FileKind =
@@ -3439,7 +3438,6 @@ export type FileResolvers<ContextType = GraphQLContext, ParentType extends Resol
   status?: Resolver<ResolversTypes['FileStatus'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-  urlExpiresAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
 };
 
 export type GoogleIdentityResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoogleIdentity'] = ResolversParentTypes['GoogleIdentity']> = {

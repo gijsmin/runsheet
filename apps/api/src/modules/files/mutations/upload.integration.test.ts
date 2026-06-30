@@ -131,10 +131,8 @@ describeWithTestApp(
       );
 
       const row = await testApp.repos.files.findById(upload?.file.id ?? "");
-      expect(row?.storageKey).toMatch(
-        new RegExp(`^workspaces/${workspaceId}/logos/${row?.id}/[^/]+$`),
-      );
-      expect(row?.storageKey.endsWith(".png")).toBe(false);
+      // Flat, opaque key: `{fileId}.{ext}` — no workspace/event/user path.
+      expect(row?.storageKey).toBe(`${row?.id}.png`);
     });
 
     it("completes a workspace logo upload and records safe activity", async () => {

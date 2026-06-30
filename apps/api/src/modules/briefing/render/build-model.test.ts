@@ -5,7 +5,9 @@ import type { StorageProvider } from "@/core/storage/storage.types";
 import type { BriefingData } from "./briefing-data";
 import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
 
-const STORAGE_KEY = "SECRET_STORAGE_KEY_DO_NOT_LEAK";
+// Public-safe template media keys are opaque (`{uuid}.{ext}`) and are served
+// directly as the public URL path — there is no separate server-only key.
+const STORAGE_KEY = "file-1.png";
 
 const data = (): BriefingData => ({
   attendee: {
@@ -35,11 +37,8 @@ type FakeFile = {
 
 const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
   const storage = {
-    downloadTtlSeconds: 300,
-    createPresignedGetUrl: vi.fn(async () => ({
-      url: "https://cdn.example/signed-token",
-      expiresAt: new Date("2030-01-01T00:00:00Z"),
-    })),
+    publicBaseUrl: "https://files.test",
+    getPublicUrl: vi.fn((key: string) => `https://files.test/${key}`),
   } as unknown as StorageProvider;
   const repos = {
     files: { findById: vi.fn(async (id: string) => files[id] ?? null) },
@@ -149,7 +148,7 @@ describe("buildTemplateRenderModel", () => {
     expect(serialized).not.toContain("HIDDEN");
   });
 
-  it("mints a time-bounded URL for valid media and never leaks storage keys", async () => {
+  it("resolves valid media to a stable public URL with no expiry", async () => {
     const deps = makeDeps({
       "file-1": {
         kind: "template_media",
@@ -165,10 +164,9 @@ describe("buildTemplateRenderModel", () => {
     );
     expect(model.content[0]).toMatchObject({
       type: "image",
-      url: "https://cdn.example/signed-token",
-      expiresAt: expect.any(String),
+      url: `https://files.test/${STORAGE_KEY}`,
     });
-    expect(JSON.stringify(model)).not.toContain(STORAGE_KEY);
+    expect(model.content[0]).not.toHaveProperty("expiresAt");
   });
 
   it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {

@@ -79,7 +79,7 @@ The stored block contributes only its label and presentation (within capability)
 
 ## Media Resolution
 
-Each `template_media` `file_id` resolves to a derived URL appropriate for the surface (sanitized HTML for pages/portals; MIME-safe inline or signed URLs for emails) via the [Files domain](files.md). The referenced file must have kind `template_media` and belong to the same event as the template; otherwise the reference is rejected. Raw permanent URLs and storage keys are never embedded in stored content or returned to clients.
+Each `template_media` `file_id` resolves to a **stable public URL** via the [Files domain](files.md) — `template_media` is a public-safe kind, so the URL never expires and emailed/embedded images keep loading after delivery (no signed or time-bounded URLs). The referenced file must have kind `template_media` and belong to the same event as the template; otherwise the reference is rejected. Stored content holds only `file_id`s — never URLs or storage keys.
 
 ## Preview
 

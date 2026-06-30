@@ -1,26 +1,20 @@
-import { logger } from "@runsheet/observability";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import type { FileParent } from "./mapper";
 import { fileTypeResolvers } from "./resolvers";
-
-vi.mock("@runsheet/observability", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@runsheet/observability")>()),
-  logger: {
-    warn: vi.fn(),
-  },
-}));
 
 const file = {
   id: "file-1",
   workspaceId: "workspace-1",
   eventId: null,
   userId: null,
+  // GraphQL (uppercase) enum — the resolver must map it to the DB kind before
+  // the public/private check, or every public file would silently lose its URL.
   kind: "WORKSPACE_LOGO",
   status: "UPLOADED",
   storageProvider: "s3",
   bucket: "bucket",
-  storageKey: "workspaces/workspace-1/logos/file-1/private-key",
+  storageKey: "file-1.png",
   name: "logo.png",
   mimeType: "image/png",
   sizeBytes: 68,
@@ -38,73 +32,59 @@ const callFileUrlResolver = fileTypeResolvers.File.url as unknown as (
   args: unknown,
   ctx: { storage: StorageProvider },
   info: never,
-) => Promise<string | null>;
+) => string | null;
 
-const callFileUrlExpiresAtResolver = fileTypeResolvers.File
-  .urlExpiresAt as unknown as (
-  parent: FileParent,
-  args: unknown,
-  ctx: { storage: StorageProvider },
-  info: never,
-) => Promise<Date | null>;
+describe("File.url resolver", () => {
+  it("returns the stable public url for an uploaded, public-safe file", () => {
+    const storage = createStorage({ publicBaseUrl: "https://files.test" });
 
-describe("File resolvers", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+    expect(callFileUrlResolver(file, {}, { storage }, {} as never)).toBe(
+      "https://files.test/file-1.png",
+    );
+    expect(storage.getPublicUrl).toHaveBeenCalledWith("file-1.png");
   });
 
-  it("returns the signed download url and matching expiry", async () => {
-    const storage = createStorage();
-    const expiresAt = new Date("2026-05-01T00:15:00.000Z");
-    storage.createPresignedGetUrl.mockResolvedValue({
-      url: "https://storage.test/read/file-1",
-      expiresAt,
-    });
+  it("returns null when no public base url is configured (no signed fallback)", () => {
+    const storage = createStorage({ publicBaseUrl: null });
 
-    await expect(
-      callFileUrlResolver(file, {}, { storage }, {} as never),
-    ).resolves.toBe("https://storage.test/read/file-1");
-    await expect(
-      callFileUrlExpiresAtResolver(file, {}, { storage }, {} as never),
-    ).resolves.toBe(expiresAt);
-    expect(storage.createPresignedGetUrl).toHaveBeenCalledTimes(1);
+    expect(callFileUrlResolver(file, {}, { storage }, {} as never)).toBeNull();
   });
 
-  it("returns null for both fields and logs without storage key when signing fails", async () => {
-    const storage = createStorage();
-    storage.createPresignedGetUrl.mockRejectedValue(new Error("storage down"));
+  it("returns null for a pending or deleted file without building a url", () => {
+    const storage = createStorage({ publicBaseUrl: "https://files.test" });
 
-    await expect(
-      callFileUrlResolver(file, {}, { storage }, {} as never),
-    ).resolves.toBeNull();
-    await expect(
-      callFileUrlExpiresAtResolver(file, {}, { storage }, {} as never),
-    ).resolves.toBeNull();
-
-    const payload = vi.mocked(logger.warn).mock.calls[0]?.[0];
-    expect(payload).toMatchObject({
-      file_id: file.id,
-      kind: file.kind,
-      status: file.status,
-      msg: "files.presigned_download_url_failed",
-    });
-    expect(storage.createPresignedGetUrl).toHaveBeenCalledTimes(1);
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(payload)).not.toContain("storageKey");
-    expect(JSON.stringify(payload)).not.toContain(file.storageKey);
+    expect(
+      callFileUrlResolver(
+        { ...file, status: "PENDING" },
+        {},
+        { storage },
+        {} as never,
+      ),
+    ).toBeNull();
+    expect(
+      callFileUrlResolver(
+        { ...file, deletedAt: new Date() },
+        {},
+        { storage },
+        {} as never,
+      ),
+    ).toBeNull();
+    expect(storage.getPublicUrl).not.toHaveBeenCalled();
   });
 });
 
-const createStorage = () =>
+const createStorage = (opts: { publicBaseUrl: string | null }) =>
   ({
     provider: "s3",
     bucket: "bucket",
     isConfigured: true,
     uploadTtlSeconds: 900,
-    downloadTtlSeconds: 900,
     maxBytes: 1_000_000,
+    publicBaseUrl: opts.publicBaseUrl,
+    getPublicUrl: vi.fn((key: string) =>
+      opts.publicBaseUrl ? `${opts.publicBaseUrl}/${key}` : null,
+    ),
     createPresignedPutUrl: vi.fn(),
-    createPresignedGetUrl: vi.fn(),
     headObject: vi.fn(),
     getObjectStream: vi.fn(),
     putObject: vi.fn(),

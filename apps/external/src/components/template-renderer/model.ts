@@ -7,7 +7,7 @@
  * stable while removing the duplicate definition.
  *
  * Everything here is already resolved and safe: variables substituted, media
- * minted to time-bounded `{ url, expiresAt }` (never storage keys), conditionals
+ * minted to a stable public `{ url }` (never storage keys), conditionals
  * evaluated. The renderer emits typed nodes only — never `dangerouslySetInnerHTML`.
  * The package carries no runtime dependency on `@runsheet/validation`, so the
  * renderer stays dependency-light.

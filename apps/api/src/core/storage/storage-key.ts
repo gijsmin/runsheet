@@ -1,53 +1,21 @@
-import { randomBytes } from "node:crypto";
+export type StorageKeyInput = {
+  /** High-entropy, server-generated UUID — also the public URL's unguessable id. */
+  fileId: string;
+  /** File extension derived from the validated MIME type (e.g. `png`). */
+  extension: string;
+};
 
-export type StorageKeyInput =
-  | {
-      kind: "workspace_logo";
-      fileId: string;
-      workspaceId?: string | null | undefined;
-    }
-  | {
-      kind: "event_image";
-      fileId: string;
-      workspaceId?: string | null | undefined;
-      eventId?: string | null | undefined;
-    }
-  | {
-      kind: "user_avatar";
-      fileId: string;
-      userId?: string | null | undefined;
-    }
-  | {
-      kind: "template_media";
-      fileId: string;
-      workspaceId?: string | null | undefined;
-      eventId?: string | null | undefined;
-    };
-
-/** Generates a server-only object key for one approved file slot. */
+/**
+ * Generates a flat, opaque object key for one approved file slot:
+ * `{fileId}.{extension}`. The key is the public URL path, so it deliberately
+ * carries no workspace/event/user identity — safety comes from the unguessable
+ * UUID and public/private file-kind classification, not path nesting. Both
+ * segments use a URL-safe alphabet, so the key needs no URL encoding.
+ */
 export const createStorageKey = (input: StorageKeyInput): string => {
   assertPresent(input.fileId, "fileId");
-  const nonce = randomBytes(18).toString("base64url");
-
-  if (input.kind === "workspace_logo") {
-    assertPresent(input.workspaceId, "workspaceId");
-    return `workspaces/${input.workspaceId}/logos/${input.fileId}/${nonce}`;
-  }
-
-  if (input.kind === "event_image") {
-    assertPresent(input.workspaceId, "workspaceId");
-    assertPresent(input.eventId, "eventId");
-    return `workspaces/${input.workspaceId}/events/${input.eventId}/images/${input.fileId}/${nonce}`;
-  }
-
-  if (input.kind === "template_media") {
-    assertPresent(input.workspaceId, "workspaceId");
-    assertPresent(input.eventId, "eventId");
-    return `workspaces/${input.workspaceId}/events/${input.eventId}/template-media/${input.fileId}/${nonce}`;
-  }
-
-  assertPresent(input.userId, "userId");
-  return `users/${input.userId}/avatars/${input.fileId}/${nonce}`;
+  assertPresent(input.extension, "extension");
+  return `${input.fileId}.${input.extension}`;
 };
 
 function assertPresent(

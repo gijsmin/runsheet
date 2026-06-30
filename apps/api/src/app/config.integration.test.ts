@@ -56,6 +56,22 @@ describe("transport hardening (production config)", () => {
     }
   });
 
+  it("requires S3_PUBLIC_BASE_URL when NODE_ENV=production", async () => {
+    const previous = snapshotEnv();
+    setCompleteProductionEnv();
+    delete process.env.S3_PUBLIC_BASE_URL;
+
+    vi.resetModules();
+    try {
+      await expect(import("@/app/config")).rejects.toThrow(
+        "S3_PUBLIC_BASE_URL must be set to a non-empty value in production",
+      );
+    } finally {
+      restoreEnv(previous);
+      vi.resetModules();
+    }
+  });
+
   it("requires TOKEN_SECRET when NODE_ENV=production", async () => {
     const previous = snapshotEnv();
     setCompleteProductionEnv();
@@ -353,6 +369,7 @@ const setCompleteProductionEnv = (): void => {
   process.env.S3_BUCKET = "prod-test-bucket";
   process.env.S3_ACCESS_KEY_ID = "prod-test-access-key";
   process.env.S3_SECRET_ACCESS_KEY = "prod-test-secret-key";
+  process.env.S3_PUBLIC_BASE_URL = "https://files.runsheet.example";
   process.env.MAIL_FROM_ADDRESS = "no-reply@example.invalid";
   process.env.MAIL_RECIPIENT_HASH_SECRET = "prod-test-recipient-hash-secret-32";
   process.env.MAIL_INTERNAL_HMAC_SECRET = "prod-test-mail-hmac-secret-32-chars";
