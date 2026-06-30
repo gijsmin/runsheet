@@ -215,7 +215,7 @@ export const templates = {
       invalidUrl: "Enter a valid link (https, mailto, tel, or a page path).",
     },
     canvas: {
-      placeholder: "Start writing…",
+      placeholder: "Write briefing details…",
     },
     groups: {
       systemRequired: "System · required",
@@ -224,17 +224,7 @@ export const templates = {
       dragToReorder: "drag to reorder",
     },
     addSection: "Add section",
-    addBlock: "Add block",
-    addMenu: {
-      section: "Rich text section",
-      sectionHint: "Headed block of formatted text",
-      image: "Image",
-      imageHint: "Map, photo or diagram",
-      divider: "Divider",
-      dividerHint: "Horizontal rule between sections",
-      included: "Included",
-      includedNote: "System · already included",
-    },
+    newSectionTitle: "New section",
     untitledSection: "Untitled section",
     applyLink: "Apply",
     removeLink: "Remove",
@@ -261,9 +251,6 @@ export const templates = {
       orderEmailNote: "Editing will be available with Orders.",
     },
     mobile: {
-      addSectionTitle: "Add a section",
-      addBlockTitle: "Add a block",
-      addIncludedNote: "system blocks are already included",
       editSection: "Edit section",
       editableSection: "Editable section",
       requiredAction: "Required action",

@@ -7,14 +7,14 @@ import {
   type ConditionalAttrs,
   getBlockCategory,
   getTemplateDefinition,
+  isBlockAllowedForType,
   resolveBlockCapabilities,
   type SectionNode,
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
 import { PlusIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
-import { AddBlockMenu } from "../components/add-block-menu";
+import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
 import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
@@ -28,6 +28,7 @@ import { ActionButtonPanel } from "../components/panels/action-button-panel";
 import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
 import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
 import { PropertiesPanel } from "../components/properties-panel";
+import { createSectionNode } from "../lib/section-node";
 import { getGuestlistOptions } from "../lib/section-visibility";
 import { getTemplateStyleVars } from "../lib/template-style";
 import {
@@ -236,10 +237,13 @@ export const BlockEditor = (props: BlockEditorProps) => {
         (block) => blockCardGroup(block.node.type) === "system",
       );
   const editableBlocks = doc.blocks.filter(inBody);
-  const includedKinds = useMemo(
-    () => new Set(doc.blocks.map((block) => block.node.type)),
-    [doc.blocks],
-  );
+  // `+ Add section` inserts a fresh rich-text section directly (no add menu) and
+  // selects it. Briefings and emails both compose from sections; only types that
+  // allow a section get the control.
+  const canAddSection =
+    !props.readOnly && isBlockAllowedForType("section", props.templateType);
+  const addSection = () =>
+    doc.insert(createSectionNode(t("templates.editor.newSectionTitle")));
 
   const onReorderEditable = (orderedEditableIds: string[]) => {
     let cursor = 0;
@@ -267,12 +271,8 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <>
           {isMobile && props.mobileActionBar ? (
             <MobileActionBar
-              addLabel={
-                isEmail
-                  ? t("templates.editor.addBlock")
-                  : t("templates.editor.addSection")
-              }
-              onAdd={() => setMobileSheet({ type: "add" })}
+              addLabel={t("templates.editor.addSection")}
+              onAdd={addSection}
               onPreview={props.mobileActionBar.onPreview}
             />
           ) : null}
@@ -315,40 +315,26 @@ export const BlockEditor = (props: BlockEditorProps) => {
                         ? t("templates.editor.groups.editableBlocks")
                         : t("templates.editor.groups.editableSections")
                     }
-                    addLabel={
-                      isEmail
-                        ? t("templates.editor.addBlock")
-                        : t("templates.editor.addSection")
-                    }
-                    addMenu={
-                      props.readOnly ? undefined : isMobile ? (
+                    addControl={
+                      canAddSection ? (
                         <Button
                           type="button"
                           variant="outline"
                           className="w-full border-dashed"
-                          onClick={() => setMobileSheet({ type: "add" })}
+                          onClick={(event) => {
+                            // The canvas background clears selection on click;
+                            // stop the bubble so the new section stays selected.
+                            event.stopPropagation();
+                            addSection();
+                          }}
                         >
                           <PlusIcon
                             className="size-4"
                             data-icon="inline-start"
                           />
-                          {isEmail
-                            ? t("templates.editor.addBlock")
-                            : t("templates.editor.addSection")}
+                          {t("templates.editor.addSection")}
                         </Button>
-                      ) : (
-                        <AddBlockMenu
-                          templateType={props.templateType}
-                          includedKinds={includedKinds}
-                          uploadHandler={props.uploadHandler}
-                          label={
-                            isEmail
-                              ? t("templates.editor.addBlock")
-                              : t("templates.editor.addSection")
-                          }
-                          onInsert={(node: BlockNode) => doc.insert(node)}
-                        />
-                      )
+                      ) : undefined
                     }
                     onSelect={doc.select}
                     onMove={doc.move}
@@ -408,16 +394,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
               guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
               supportsVisibility={definition.supportsVisibilityRules}
               readOnly={props.readOnly}
-              includedKinds={includedKinds}
-              uploadHandler={props.uploadHandler}
-              addTitle={
-                isEmail
-                  ? t("templates.editor.mobile.addBlockTitle")
-                  : t("templates.editor.mobile.addSectionTitle")
-              }
-              addSubtitle={`${t(`templates.types.${props.templateType}`)} · ${t(
-                "templates.editor.mobile.addIncludedNote",
-              )}`}
               onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
             />
           ) : null}

@@ -8,13 +8,12 @@ import {
 } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
 import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
 import { MobileEditorHeader } from "@/modules/templates/editor/components/mobile/mobile-editor-header";
 import { MobileSaveBar } from "@/modules/templates/editor/components/mobile/mobile-save-bar";
 import { BlockEditor } from "@/modules/templates/editor/core/block-editor";
-import { buildInsertMenuBlocks } from "@/modules/templates/editor/registries/template-block-registry";
 import { buildConditionCatalog } from "@/modules/templates/editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 
@@ -43,7 +42,6 @@ const StatefulBlockEditor = ({
         templateType={initialType}
         content={initialContent ?? createDefaultDocument(initialType)}
         variableCatalog={buildVariableScopeGroups(initialType, t)}
-        blockRegistry={buildInsertMenuBlocks(initialType, t)}
         conditionCatalog={buildConditionCatalog(
           initialType,
           MOCK_CONDITION_DATA,
@@ -243,14 +241,20 @@ export const GeneralInformationSelected: Story = {
   },
 };
 
-export const AddSectionMenu: Story = {
+export const AddSectionInsertsDirectly: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
+    // `+ Add section` inserts a fresh section directly (no add menu) and selects
+    // it — the section panel opens with the new title.
     await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
-    // The dropdown content renders in a portal (outside the story root).
     await expect(
-      await screen.findByText("Rich text section"),
+      await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
+    await expect(canvas.getByDisplayValue("New section")).toBeInTheDocument();
+    // No legacy add-menu choices appear.
+    await expect(
+      screen.queryByText("Rich text section"),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -337,10 +341,12 @@ export const MobileAddSection: Story = {
   parameters: MOBILE,
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
+    // Mobile `+ Add section` inserts directly too — a new card, no add sheet.
     await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
-    await expect(await screen.findByText("Add a section")).toBeVisible();
-    await expect(screen.getByText("Rich text section")).toBeVisible();
-    await expect(screen.getByText("Divider")).toBeVisible();
+    await expect(await canvas.findByText("New section")).toBeVisible();
+    await expect(
+      screen.queryByText("Rich text section"),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -417,7 +423,10 @@ export const MobileTextEditing: Story = {
     // Tapping a section activates editing → the contextual toolbar appears,
     // only while editing (no global toolbar).
     await userEvent.click(canvas.getByText("Travel & access"));
-    await expect(await canvas.findByLabelText("Bold")).toBeVisible();
+    // The contextual toolbar fades in; wait for it to settle before asserting
+    // visibility so we never sample it mid-animation.
+    const bold = await canvas.findByLabelText("Bold");
+    await waitFor(() => expect(bold).toBeVisible());
     await expect(canvas.getByLabelText("Italic")).toBeVisible();
     await expect(canvas.getByLabelText("Link")).toBeVisible();
   },

@@ -3,7 +3,6 @@ import type {
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
-import type { BlockPresentation } from "../registries/template-block-registry";
 import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
@@ -19,7 +18,6 @@ export type TemplateEditorCoreProps = {
   templateType: TemplateType;
   content: TemplateDocument;
   variableCatalog: VariableScopeGroup[];
-  blockRegistry: BlockPresentation[];
   /**
    * Resolved visibility-rule catalog (sources → fields → operators + option
    * lists), built by the templates module from event metadata. The core never

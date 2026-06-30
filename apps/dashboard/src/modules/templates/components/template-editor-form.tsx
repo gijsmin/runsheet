@@ -48,7 +48,6 @@ import { TemplateEditorHeader } from "../editor/components/template-editor-heade
 import { BlockEditor } from "../editor/core/block-editor";
 import type { TemplateUploadHandler } from "../editor/core/editor-state";
 import { toConditionCustomFields } from "../editor/lib/condition-catalog-data";
-import { buildInsertMenuBlocks } from "../editor/registries/template-block-registry";
 import {
   buildConditionCatalog,
   type ConditionCatalogData,
@@ -219,10 +218,6 @@ export const TemplateEditorForm = ({
 
   const variableCatalog = useMemo(
     () => buildVariableScopeGroups(lowerType, t),
-    [lowerType, t],
-  );
-  const blockRegistry = useMemo(
-    () => buildInsertMenuBlocks(lowerType, t),
     [lowerType, t],
   );
 
@@ -435,7 +430,6 @@ export const TemplateEditorForm = ({
           templateType={lowerType}
           content={initialContent}
           variableCatalog={variableCatalog}
-          blockRegistry={blockRegistry}
           conditionCatalog={conditionCatalog}
           styleConfiguration={style}
           readOnly={readOnly}

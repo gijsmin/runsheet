@@ -220,9 +220,8 @@ export type BlockCanvasProps = CardHandlers & {
   systemBlocks: EditorBlock[];
   editableBlocks: EditorBlock[];
   editableGroupLabel: string;
-  addLabel: string;
-  /** The type-aware add control (rendered below the editable group). */
-  addMenu?: ReactNode;
+  /** The `+ Add section` control, rendered below the editable group. */
+  addControl?: ReactNode;
   onReorderEditable: (orderedIds: string[]) => void;
 };
 
@@ -295,7 +294,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
             ))}
           </SortableContext>
         </DndContext>
-        {props.readOnly ? null : props.addMenu}
+        {props.readOnly ? null : props.addControl}
       </CanvasGroup>
     </div>
   );
