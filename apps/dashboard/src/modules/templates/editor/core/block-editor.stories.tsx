@@ -620,7 +620,7 @@ export const MobileButtonSettings: Story = {
     if (more[1]) await userEvent.click(more[1]);
     await expect(await screen.findByText("Button label")).toBeVisible();
     await expect(screen.getByText("Variant")).toBeVisible();
-    await expect(screen.getByText("Move up")).toBeVisible();
+    await expect(screen.getByText("Accent color")).toBeVisible();
   },
 };
 

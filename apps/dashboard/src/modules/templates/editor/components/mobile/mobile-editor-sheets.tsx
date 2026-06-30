@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import {
   type BlockNode,
+  getTemplateDefinition,
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
@@ -65,6 +66,11 @@ export const MobileEditorSheets = ({
   const node = block.node;
   const capabilities = resolveBlockCapabilities(node.type, templateType);
   const label = labelOf(node);
+  // Surface-specific section descriptor for the actions-sheet subtitle.
+  const sectionSubtitle =
+    getTemplateDefinition(templateType).surface === "email"
+      ? t("templates.editor.mobile.emailSection")
+      : t("templates.editor.mobile.briefingSection");
 
   if (sheet.type === "actions" && node.type === "section") {
     return (
@@ -73,6 +79,7 @@ export const MobileEditorSheets = ({
         onOpenChange={onOpenChange}
         node={node}
         label={label}
+        subtitle={sectionSubtitle}
         capabilities={capabilities}
         supportsVisibility={supportsVisibility}
         guestlistOptions={guestlistOptions}
@@ -138,9 +145,7 @@ export const MobileEditorSheets = ({
         label={label}
         accentDefault={accentDefault}
         readOnly={readOnly}
-        movable={capabilities.movable}
         onChange={(next) => doc.replace(sheet.id, next)}
-        onMove={(direction) => doc.move(sheet.id, direction)}
       />
     );
   }

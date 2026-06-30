@@ -257,7 +257,9 @@ export const templates = {
     mobile: {
       editSection: "Edit section",
       editableSection: "Editable section",
-      requiredAction: "Required action",
+      briefingSection: "Briefing section",
+      emailSection: "Email section",
+      requiredAction: "Required action · style is yours to set",
       visibility: "Visibility",
       shownTo: "Shown to",
       back: "Back",
