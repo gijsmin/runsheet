@@ -3,7 +3,12 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
 import { type Editor, EditorContent } from "@tiptap/react";
-import { type MouseEvent as ReactMouseEvent, useRef, useState } from "react";
+import {
+  type MouseEvent as ReactMouseEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import { replaceInlineNode } from "../../lib/replace-inline-node";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
@@ -45,6 +50,7 @@ const ActiveBody = ({
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
   const editorRef = useRef<Editor | null>(null);
+  const [cardAnchor, setCardAnchor] = useState<HTMLElement | null>(null);
   const [linkAnchor, setLinkAnchor] = useState<HTMLElement | null>(null);
   const [variablePicker, setVariablePicker] = useState<{
     pos: number;
@@ -68,15 +74,23 @@ const ActiveBody = ({
     },
   });
   editorRef.current = editor;
+  // Resolve the toolbar's anchor (the active section's CARD) AFTER the editor's
+  // view DOM is attached into that card. Resolving during render is too early: on
+  // the activation render — and again on every deselect→reselect — the view DOM
+  // isn't in the card yet, so `closest` misses it and the toolbar would stay
+  // anchored to the content, sitting over the first line instead of above the card.
+  useEffect(() => {
+    const card = editor?.view.dom.closest("[data-block-card]");
+    setCardAnchor(card instanceof HTMLElement ? card : null);
+  }, [editor]);
   if (!editor)
     return (
       <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
     );
-  // Anchor the desktop toolbar to the whole card (not just the editor content) so
-  // it hovers clearly ABOVE the section instead of over its first line.
-  const toolbarAnchor =
-    (editor.view.dom.closest("[data-block-card]") as HTMLElement | null) ??
-    editor.view.dom;
+  // Float the desktop toolbar above the whole CARD (resolved by the effect above
+  // once the editor DOM is attached), falling back to the content for the first
+  // frame before that resolves.
+  const toolbarAnchor = cardAnchor ?? editor.view.dom;
   // Clicking a rendered link selects its whole range and opens the in-place
   // link editor anchored to it (links don't navigate in the editor).
   const openLinkEditor = (event: ReactMouseEvent<HTMLDivElement>) => {
