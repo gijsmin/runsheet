@@ -4,7 +4,7 @@ import {
   NodeViewWrapper,
   ReactNodeViewRenderer,
 } from "@tiptap/react";
-import { BracesIcon } from "lucide-react";
+import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
 import { humanizeVariableKey } from "./variable-label";
 
 /**
@@ -21,9 +21,9 @@ const SectionVariablePill = ({ node }: NodeViewProps) => {
       as="span"
       data-variable=""
       contentEditable={false}
-      className="mx-0.5 inline-flex select-none items-center gap-1 rounded-sm border border-brand/20 bg-brand-soft px-1 align-baseline font-medium text-[0.95em] text-brand-soft-fg"
+      className="mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]"
+      style={VARIABLE_PILL_STYLE}
     >
-      <BracesIcon className="size-[0.85em] shrink-0" aria-hidden="true" />
       {humanizeVariableKey(key) || scope || "Variable"}
     </NodeViewWrapper>
   );

@@ -11,8 +11,6 @@ type StoryArgs = {
   description: string;
   type: TemplateType;
   status: "active" | "archived" | null;
-  referencedCount: number;
-  typeLocked: boolean;
 };
 
 const StatefulHeader = ({
@@ -22,8 +20,6 @@ const StatefulHeader = ({
   description: initialDescription,
   type,
   status,
-  referencedCount,
-  typeLocked,
 }: StoryArgs) => {
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
@@ -35,8 +31,6 @@ const StatefulHeader = ({
       description={description}
       type={type}
       status={status}
-      referencedCount={referencedCount}
-      typeLocked={typeLocked}
       onNameChange={setName}
       onDescriptionChange={setDescription}
     />
@@ -53,12 +47,10 @@ const meta = {
     description: "Sent to every accredited guest before the show.",
     type: "briefing_page",
     status: "active",
-    referencedCount: 2,
-    typeLocked: true,
   },
   decorators: [
     (Story) => (
-      <div className="w-[min(56rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border-2 bg-surface">
+      <div className="w-[min(56rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border-2 bg-canvas">
         <Story />
       </div>
     ),
@@ -86,24 +78,20 @@ export const New: Story = {
     name: "",
     description: "",
     status: null,
-    referencedCount: 0,
-    typeLocked: false,
   },
 };
 
 export const Archived: Story = {
   args: {
     status: "archived",
-    typeLocked: false,
-    referencedCount: 0,
   },
 };
 
-export const TypeLocked: Story = {
+export const EmailType: Story = {
   args: {
-    type: "order_email",
-    typeLocked: true,
-    referencedCount: 5,
+    type: "attendee_email",
+    name: "Accreditation confirmed",
+    description: "Sent automatically when an attendee is approved.",
   },
 };
 

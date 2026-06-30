@@ -64,57 +64,65 @@ export const SectionSettingsPanel = ({
   const t = useTranslation();
   const setVisibility = (visibility: ConditionalAttrs | undefined) =>
     onChange({ ...node, attrs: { ...node.attrs, visibility } });
+  const sectionName =
+    node.attrs.title?.trim() || t("templates.editor.untitledSection");
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-start justify-between gap-2 border-border-1 border-b px-4 py-3">
-        <div className="min-w-0">
-          <span className="font-semibold text-sm text-text-1">
-            {t("templates.editor.section.title")}
-          </span>
-          <p className="text-text-3 text-xs">
-            {t("templates.editor.section.ownedBy")}
-          </p>
+      <div className="flex shrink-0 flex-col gap-1 border-border-1 border-b px-4 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+              {t("templates.editor.section.title")}
+            </p>
+            <span className="block truncate font-semibold text-sm text-text-1">
+              {sectionName}
+            </span>
+          </div>
+          {!readOnly &&
+          (capabilities.duplicateable || capabilities.removable) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={t("templates.editor.block.moreActions")}
+                  />
+                }
+              >
+                <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                {capabilities.duplicateable ? (
+                  <DropdownMenuItem onClick={onDuplicate}>
+                    <CopyIcon aria-hidden="true" />
+                    {t("templates.editor.section.duplicate")}
+                  </DropdownMenuItem>
+                ) : null}
+                {capabilities.removable ? (
+                  <DropdownMenuItem variant="destructive" onClick={onRemove}>
+                    <Trash2Icon aria-hidden="true" />
+                    {t("templates.editor.section.delete")}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </div>
-        {!readOnly && (capabilities.duplicateable || capabilities.removable) ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={t("templates.editor.block.moreActions")}
-                />
-              }
-            >
-              <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {capabilities.duplicateable ? (
-                <DropdownMenuItem onClick={onDuplicate}>
-                  <CopyIcon aria-hidden="true" />
-                  {t("templates.editor.section.duplicate")}
-                </DropdownMenuItem>
-              ) : null}
-              {capabilities.removable ? (
-                <DropdownMenuItem variant="destructive" onClick={onRemove}>
-                  <Trash2Icon aria-hidden="true" />
-                  {t("templates.editor.section.delete")}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
+        <p className="text-text-3 text-xs">
+          {t("templates.editor.section.ownedBy")}
+        </p>
       </div>
       <div className="min-h-0 flex-1 divide-y divide-border-1 overflow-y-auto">
-        <Group label={t("templates.editor.section.title")}>
+        <section className="space-y-2 px-4 py-3">
           <SectionTitleFields
             node={node}
             readOnly={readOnly}
             onChange={onChange}
           />
-        </Group>
+        </section>
 
         {supportsVisibility ? (
           <Group label={t("templates.editor.visibility.heading")}>

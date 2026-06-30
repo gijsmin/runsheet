@@ -140,7 +140,7 @@ export const BRIEFING_TEMPLATE_NAME = "Guest list confirmation";
  * The seeded briefing page reproduces the approved external design
  * (`docs/designs/external/briefing/`). It is variable-driven: the attendee name
  * resolves through `{{ attendee.fullName }}` and the per-attendee data renders
- * through the `attendee_details` + `assigned_items` smart blocks. The copy is
+ * through the `attendee_details` smart block. The copy is
  * Upclose-specific (the festival event is seeded as "Upclose 2026"). The design's
  * banner/map images and PDF download rows are intentionally omitted: those need
  * seeded `template_media` files + uploaded bytes (a separate follow-up); the
@@ -159,7 +159,6 @@ const briefingPage: DemoTemplateDefinition = {
       heading: "General information",
       density: "comfortable",
     }),
-    dynamic("assigned_items", { groupBy: "date", showStatus: false }),
     // Editable sections.
     section(
       { showTitle: false },

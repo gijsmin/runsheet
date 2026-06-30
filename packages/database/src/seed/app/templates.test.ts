@@ -99,13 +99,9 @@ describe("demo seed templates", () => {
     expect(briefing).toBeDefined();
     const order = (briefing?.content.content ?? []).map((block) => block.type);
     // System · required blocks lead (event header + the per-attendee general
-    // information + assigned items), then editable sections (+ a standalone
-    // link block between sections).
-    expect(order.slice(0, 3)).toEqual([
-      "event_header",
-      "attendee_details",
-      "assigned_items",
-    ]);
+    // information), then editable sections (+ a standalone link block between
+    // sections).
+    expect(order.slice(0, 2)).toEqual(["event_header", "attendee_details"]);
     expect(
       order.filter((type) => type === "section").length,
     ).toBeGreaterThanOrEqual(5);

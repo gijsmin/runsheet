@@ -9,7 +9,6 @@ import {
 describe("block categories", () => {
   it("classifies data-driven blocks as system", () => {
     expect(getBlockCategory("attendee_details")).toBe("system");
-    expect(getBlockCategory("assigned_items")).toBe("system");
     expect(getBlockCategory("order_summary")).toBe("system");
   });
 

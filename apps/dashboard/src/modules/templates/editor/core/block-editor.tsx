@@ -1,19 +1,21 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
+import { cn } from "@runsheet/ui/lib/utils";
+import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import {
   type BlockNode,
   type ConditionalAttrs,
   getBlockCategory,
   getTemplateDefinition,
+  isBlockAllowedForType,
   resolveBlockCapabilities,
   type SectionNode,
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
-import { PlusIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
-import { AddBlockMenu } from "../components/add-block-menu";
+import { EyeIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
 import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
@@ -27,9 +29,10 @@ import { ActionButtonPanel } from "../components/panels/action-button-panel";
 import { ManagedBlockPanel } from "../components/panels/managed-block-panel";
 import { SectionSettingsPanel } from "../components/panels/section-settings-panel";
 import { PropertiesPanel } from "../components/properties-panel";
+import { createSectionNode } from "../lib/section-node";
 import { getGuestlistOptions } from "../lib/section-visibility";
+import { getTemplateStyleVars } from "../lib/template-style";
 import {
-  blockCardGroup,
   blockLabelKey,
   blockTitleOverride,
 } from "../registries/block-card-registry";
@@ -44,20 +47,27 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   typeValue: TemplateType;
   onTypeChange: (next: TemplateType) => void;
   typeLocked: boolean;
+  /** Guestlists referencing this template — shown in the styles panel meta block. */
+  referencedCount?: number;
+  /** ISO timestamp of the last server save — shown as "Last saved". */
+  lastSavedAt?: string | null;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
+  /**
+   * Desktop action-row right side (Preview as · Template styles · overflow),
+   * composed by the templates module from form state. Mobile ignores this.
+   */
+  headerActions?: ReactNode;
   /** Email subject (the persisted `templates.subject` string), email types only. */
   subject?: string;
   onSubjectChange?: (value: string) => void;
-  /**
-   * When provided, the editor renders the mobile action bar (Edit · Preview ·
-   * Add) on mobile. "Add" opens the editor's own add sheet; preview is a
-   * form-level action passed in here. Desktop ignores this.
-   */
-  mobileActionBar?: { onPreview?: (() => void) | undefined } | undefined;
+  /** Render the mobile Edit · Preview · Add bar (mobile only; desktop ignores). */
+  mobileActionBar?: boolean | undefined;
 };
 
 const RightPanel = ({
@@ -74,80 +84,108 @@ const RightPanel = ({
   onEditCustom: () => void;
 }) => {
   const t = useTranslation();
+  const reduceMotion = useReducedMotion();
+
+  // Each selection maps to one panel + a stable key; changing the key re-mounts
+  // the motion wrapper so the new panel fades + settles in (a contextual swap).
+  let key: string;
+  let content: ReactNode;
+
   if (!selected) {
-    return (
+    key = "styles";
+    content = (
       <PropertiesPanel
         style={props.styleConfiguration}
         onStyleChange={props.onStyleChange}
         typeValue={props.typeValue}
         onTypeChange={props.onTypeChange}
         typeLocked={props.typeLocked}
-        onClose={() => props.onPanelOpenChange?.(false)}
+        referencedCount={props.referencedCount ?? 0}
+        lastSavedAt={props.lastSavedAt ?? null}
         disabled={props.readOnly}
       />
     );
-  }
-
-  const node = selected.node;
-  const capabilities = resolveBlockCapabilities(node.type, props.templateType);
-  const definition = getTemplateDefinition(props.templateType);
-
-  if (node.type === "section") {
-    return (
-      <SectionSettingsPanel
-        node={node}
-        capabilities={capabilities}
-        supportsVisibility={definition.supportsVisibilityRules}
-        guestlistOptions={getGuestlistOptions(guestlistOptions)}
-        readOnly={props.readOnly}
-        onChange={(next: SectionNode) => doc.replace(selected.id, next)}
-        onMove={(direction) => doc.move(selected.id, direction)}
-        onDuplicate={() => doc.duplicate(selected.id)}
-        onRemove={() => doc.remove(selected.id)}
-        onEditCustom={onEditCustom}
-      />
+  } else {
+    const node = selected.node;
+    const capabilities = resolveBlockCapabilities(
+      node.type,
+      props.templateType,
     );
+    const definition = getTemplateDefinition(props.templateType);
+
+    if (node.type === "section") {
+      key = `section:${selected.id}`;
+      content = (
+        <SectionSettingsPanel
+          node={node}
+          capabilities={capabilities}
+          supportsVisibility={definition.supportsVisibilityRules}
+          guestlistOptions={getGuestlistOptions(guestlistOptions)}
+          readOnly={props.readOnly}
+          onChange={(next: SectionNode) => doc.replace(selected.id, next)}
+          onMove={(direction) => doc.move(selected.id, direction)}
+          onDuplicate={() => doc.duplicate(selected.id)}
+          onRemove={() => doc.remove(selected.id)}
+          onEditCustom={onEditCustom}
+        />
+      );
+    } else if (node.type === "email_button") {
+      key = `button:${selected.id}`;
+      content = (
+        <ActionButtonPanel
+          node={node}
+          label={t(blockLabelKey(node.type))}
+          accentDefault={props.styleConfiguration.accentColor}
+          readOnly={props.readOnly}
+          onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+        />
+      );
+    } else {
+      const category = getBlockCategory(node.type);
+      if (category === "system" || category === "hybrid") {
+        key = `managed:${selected.id}`;
+        content = (
+          <ManagedBlockPanel
+            node={node}
+            label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
+            removable={capabilities.removable}
+            movable={capabilities.movable}
+            readOnly={props.readOnly}
+            onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+            onMove={(direction) => doc.move(selected.id, direction)}
+          />
+        );
+      } else {
+        // Standalone editable blocks (divider / image / …) — minimal panel.
+        key = `block:${selected.id}`;
+        content = (
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="shrink-0 border-border-1 border-b px-4 py-3">
+              <span className="font-semibold text-sm text-text-1">
+                {t(blockLabelKey(node.type))}
+              </span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <p className="text-sm text-text-3">
+                {t("templates.editor.blockSettings")}
+              </p>
+            </div>
+          </div>
+        );
+      }
+    }
   }
 
-  if (node.type === "email_button") {
-    return (
-      <ActionButtonPanel
-        node={node}
-        label={t(blockLabelKey(node.type))}
-        accentDefault={props.styleConfiguration.accentColor}
-        readOnly={props.readOnly}
-        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
-      />
-    );
-  }
-
-  const category = getBlockCategory(node.type);
-  if (category === "system" || category === "hybrid") {
-    return (
-      <ManagedBlockPanel
-        node={node}
-        label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
-        removable={capabilities.removable}
-        readOnly={props.readOnly}
-        onChange={(next: BlockNode) => doc.replace(selected.id, next)}
-      />
-    );
-  }
-
-  // Standalone editable blocks (divider / image / …) — minimal panel for now.
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-border-1 border-b px-4 py-3">
-        <span className="font-semibold text-sm text-text-1">
-          {t(blockLabelKey(node.type))}
-        </span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <p className="text-sm text-text-3">
-          {t("templates.editor.blockSettings")}
-        </p>
-      </div>
-    </div>
+    <motion.div
+      key={key}
+      initial={reduceMotion ? false : { opacity: 0, x: 10 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      className="h-full w-full"
+    >
+      {content}
+    </motion.div>
   );
 };
 
@@ -170,6 +208,15 @@ export const BlockEditor = (props: BlockEditorProps) => {
     null,
   );
   const [mobileSheet, setMobileSheet] = useState<MobileSheet | null>(null);
+  // Edit/Preview toggles a read-only canvas preview — it reuses the existing
+  // read-only render path (hides handles, menus, add, inline editing); there is
+  // no separate render pipeline. Permission read-only always wins.
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const canvasReadOnly = props.readOnly || mode === "preview";
+  const enterPreview = () => {
+    setMode("preview");
+    doc.select(null);
+  };
 
   // The mobile "…" opens a bottom sheet: sections get the actions sheet, the
   // confirmation button its settings sheet, system blocks their details sheet.
@@ -193,29 +240,15 @@ export const BlockEditor = (props: BlockEditorProps) => {
   // Partner-worksheet (order) templates have no authorable blocks yet — the
   // editor shows a friendly deferred state instead of a canvas.
   const isOrder = definition.context === "partner_order";
-  // Email surfaces show a single ordered "email body" (intro, the required
-  // confirmation button, footer — all reorderable). Briefing pages keep their
-  // separate "system · required" group above the editable sections.
-  const inBody = (block: EditorBlock): boolean =>
-    isEmail || blockCardGroup(block.node.type) === "editable";
-  const systemBlocks = isEmail
-    ? []
-    : doc.blocks.filter(
-        (block) => blockCardGroup(block.node.type) === "system",
-      );
-  const editableBlocks = doc.blocks.filter(inBody);
-  const includedKinds = useMemo(
-    () => new Set(doc.blocks.map((block) => block.node.type)),
-    [doc.blocks],
-  );
-
-  const onReorderEditable = (orderedEditableIds: string[]) => {
-    let cursor = 0;
-    const fullOrder = doc.blocks.map((block) =>
-      inBody(block) ? (orderedEditableIds[cursor++] ?? block.id) : block.id,
-    );
-    doc.reorder(fullOrder);
-  };
+  // One continuous, drag-to-reorder list (v3): the required system cards (event
+  // header, general information) and the editable sections / email body all live
+  // in document order and reorder together — required cards are movable but not
+  // removable. `+ Add section` inserts a fresh rich-text section directly (no add
+  // menu) and selects it; only types that allow a section get the control.
+  const canAddSection =
+    !canvasReadOnly && isBlockAllowedForType("section", props.templateType);
+  const addSection = () =>
+    doc.insert(createSectionNode(t("templates.editor.newSectionTitle")));
 
   const panelOpen = props.panelOpen ?? true;
   const customSection =
@@ -225,6 +258,72 @@ export const BlockEditor = (props: BlockEditorProps) => {
   const customNode =
     customSection?.node.type === "section" ? customSection.node : null;
 
+  // The action row: Edit/Preview mode + Add section, then (desktop) the
+  // form-supplied Preview-as / Template-styles / overflow actions. Rendered
+  // inside the canvas column so the inspector panel rises full-height beside it.
+  const actionBar = isMobile ? (
+    props.mobileActionBar ? (
+      <MobileActionBar
+        addLabel={t("templates.editor.addSection")}
+        mode={mode}
+        onModeChange={(next) =>
+          next === "preview" ? enterPreview() : setMode("edit")
+        }
+        onAdd={addSection}
+        canAdd={canAddSection}
+      />
+    ) : null
+  ) : (
+    <div className="flex shrink-0 items-center gap-2 bg-canvas px-4 pb-3 md:px-6">
+      <div className="inline-flex items-center rounded-md border border-border-2 bg-surface-3 p-0.5">
+        <button
+          type="button"
+          aria-pressed={mode === "edit"}
+          onClick={() => setMode("edit")}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
+            mode === "edit"
+              ? "bg-surface text-text-1"
+              : "text-text-2 hover:text-text-1",
+          )}
+        >
+          <PencilIcon className="size-3.5" aria-hidden="true" />
+          {t("templates.actions.edit")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "preview"}
+          onClick={enterPreview}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
+            mode === "preview"
+              ? "bg-surface text-text-1"
+              : "text-text-2 hover:text-text-1",
+          )}
+        >
+          <EyeIcon className="size-3.5" aria-hidden="true" />
+          {t("templates.actions.preview")}
+        </button>
+      </div>
+      {canAddSection ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={addSection}
+        >
+          <PlusIcon className="size-4" data-icon="inline-start" />
+          {t("templates.editor.addSection")}
+        </Button>
+      ) : null}
+      {props.headerActions ? (
+        <div className="ml-auto flex items-center gap-1">
+          {props.headerActions}
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {props.header}
@@ -233,23 +332,26 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <DeferredWorksheetSurface type={props.templateType} />
       ) : (
         <>
-          {isMobile && props.mobileActionBar ? (
-            <MobileActionBar
-              addLabel={
-                isEmail
-                  ? t("templates.editor.addBlock")
-                  : t("templates.editor.addSection")
-              }
-              onAdd={() => setMobileSheet({ type: "add" })}
-              onPreview={props.mobileActionBar.onPreview}
-            />
-          ) : null}
-          <div className="flex min-h-0 flex-1">
-            <div className="flex min-h-0 flex-1 flex-col">
+          {/* The template style tokens are set on the row that wraps BOTH the
+              canvas and the inspector, so the panel's variable chips (e.g. the
+              REQUIRED "what it shows" table) tint with the same accent as the
+              canvas, not just the canvas alone. */}
+          <div
+            className="flex min-h-0 flex-1"
+            style={getTemplateStyleVars(props.styleConfiguration)}
+          >
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {actionBar}
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
               {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
               <div
-                className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
+                className="min-h-0 flex-1 overflow-y-auto transition-colors"
+                style={{
+                  backgroundColor: "var(--tpl-page-bg)",
+                  backgroundImage:
+                    "radial-gradient(var(--border) 1px, transparent 1px)",
+                  backgroundSize: "16px 16px",
+                }}
                 onClick={() => doc.select(null)}
               >
                 <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6">
@@ -263,59 +365,45 @@ export const BlockEditor = (props: BlockEditorProps) => {
                   ) : null}
                   <BlockCanvas
                     templateType={props.templateType}
-                    readOnly={props.readOnly}
+                    readOnly={canvasReadOnly}
                     selectedId={doc.selectedId}
                     variableCatalog={props.variableCatalog}
+                    guestlistOptions={getGuestlistOptions(
+                      props.conditionCatalog,
+                    )}
                     placeholder={props.placeholder}
                     resolveImageUrl={props.resolveImageUrl}
+                    uploadHandler={props.uploadHandler}
+                    accentDefault={props.styleConfiguration.accentColor}
+                    eventInitials={props.eventInitials}
                     onContentChange={doc.replace}
-                    systemBlocks={systemBlocks}
-                    editableBlocks={editableBlocks}
-                    editableGroupLabel={
-                      isEmail
-                        ? t("templates.editor.groups.editableBlocks")
-                        : t("templates.editor.groups.editableSections")
-                    }
-                    addLabel={
-                      isEmail
-                        ? t("templates.editor.addBlock")
-                        : t("templates.editor.addSection")
-                    }
-                    addMenu={
-                      props.readOnly ? undefined : isMobile ? (
+                    blocks={doc.blocks}
+                    addControl={
+                      canAddSection ? (
                         <Button
                           type="button"
                           variant="outline"
                           className="w-full border-dashed"
-                          onClick={() => setMobileSheet({ type: "add" })}
+                          onClick={(event) => {
+                            // The canvas background clears selection on click;
+                            // stop the bubble so the new section stays selected.
+                            event.stopPropagation();
+                            addSection();
+                          }}
                         >
                           <PlusIcon
                             className="size-4"
                             data-icon="inline-start"
                           />
-                          {isEmail
-                            ? t("templates.editor.addBlock")
-                            : t("templates.editor.addSection")}
+                          {t("templates.editor.addSection")}
                         </Button>
-                      ) : (
-                        <AddBlockMenu
-                          templateType={props.templateType}
-                          includedKinds={includedKinds}
-                          uploadHandler={props.uploadHandler}
-                          label={
-                            isEmail
-                              ? t("templates.editor.addBlock")
-                              : t("templates.editor.addSection")
-                          }
-                          onInsert={(node: BlockNode) => doc.insert(node)}
-                        />
-                      )
+                      ) : undefined
                     }
                     onSelect={doc.select}
                     onMove={doc.move}
                     onDuplicate={doc.duplicate}
                     onRemove={doc.remove}
-                    onReorderEditable={onReorderEditable}
+                    onReorder={doc.reorder}
                     onOpenActions={isMobile ? openActions : undefined}
                   />
                 </div>
@@ -369,16 +457,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
               guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
               supportsVisibility={definition.supportsVisibilityRules}
               readOnly={props.readOnly}
-              includedKinds={includedKinds}
-              uploadHandler={props.uploadHandler}
-              addTitle={
-                isEmail
-                  ? t("templates.editor.mobile.addBlockTitle")
-                  : t("templates.editor.mobile.addSectionTitle")
-              }
-              addSubtitle={`${t(`templates.types.${props.templateType}`)} · ${t(
-                "templates.editor.mobile.addIncludedNote",
-              )}`}
               onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
             />
           ) : null}

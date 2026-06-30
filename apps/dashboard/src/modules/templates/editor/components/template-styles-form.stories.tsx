@@ -13,6 +13,8 @@ type StoryArgs = {
   disabled: boolean;
   initialType: TemplateType;
   initialStyle: TemplateStyleConfiguration;
+  referencedCount: number;
+  lastSavedAt: string | null;
 };
 
 const StatefulForm = ({
@@ -20,6 +22,8 @@ const StatefulForm = ({
   disabled,
   initialType,
   initialStyle,
+  referencedCount,
+  lastSavedAt,
 }: StoryArgs) => {
   const [value, setValue] = useState<TemplateStyleConfiguration>(initialStyle);
   const [type, setType] = useState<TemplateType>(initialType);
@@ -32,6 +36,8 @@ const StatefulForm = ({
         onTypeChange={setType}
         typeLocked={typeLocked}
         disabled={disabled}
+        referencedCount={referencedCount}
+        lastSavedAt={lastSavedAt}
       />
     </div>
   );
@@ -45,6 +51,8 @@ const meta = {
     disabled: false,
     initialType: "briefing_page",
     initialStyle: DEFAULT_TEMPLATE_STYLE,
+    referencedCount: 2,
+    lastSavedAt: "2026-06-29T12:00:00.000Z",
   },
   parameters: { layout: "centered" },
 } satisfies Meta<typeof StatefulForm>;
@@ -56,62 +64,61 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Colors are editable: pick an accent preset and confirm the field's hex.
-    await expect(canvas.getByText("Accent color")).toBeInTheDocument();
-    await userEvent.click(canvas.getByLabelText("#4F5BC4"));
-    await expect(canvas.getByText("#4F5BC4")).toBeInTheDocument();
-    // The "+" custom swatch opens the draggable spectrum picker (hex field).
-    await userEvent.click(canvas.getByLabelText("Accent color — custom"));
     const page = within(document.body);
+    // Colours are compact rows: open the Accent swatch and pick a preset.
+    await expect(canvas.getByText("Accent")).toBeInTheDocument();
+    await userEvent.click(canvas.getByLabelText("Accent"));
+    await userEvent.click(await page.findByLabelText("#4F5BC4"));
+    await expect(canvas.getByText("#4F5BC4")).toBeInTheDocument();
+    // The swatch popover also exposes the draggable spectrum (hex field).
     await expect(
-      await page.findByLabelText("Accent color hex value"),
+      await page.findByLabelText("Accent hex value"),
     ).toBeInTheDocument();
-    // Layout sliders are present with semantic labels (not pixel values).
-    await expect(canvas.getByText("Corners")).toBeInTheDocument();
-    await expect(canvas.getByText("Padding")).toBeInTheDocument();
-    await expect(canvas.getByText("Spacing")).toBeInTheDocument();
+    // Layout controls with px readouts.
+    await expect(canvas.getByText("Card radius")).toBeInTheDocument();
+    await expect(canvas.getByText("Section padding")).toBeInTheDocument();
+    await expect(canvas.getByText("Card spacing")).toBeInTheDocument();
     await expect(
-      canvas.getByRole("slider", { name: "Corners" }),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("slider", { name: "Padding" }),
+      canvas.getByRole("slider", { name: "Card radius" }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("slider", { name: "Spacing" }),
+      canvas.getByRole("slider", { name: "Section padding" }),
     ).toBeInTheDocument();
-    // The default values read as semantic steps.
-    await expect(canvas.getByText("Rounded")).toBeInTheDocument();
-    await expect(canvas.getByText("Comfortable")).toBeInTheDocument();
-    await expect(canvas.getByText("Normal")).toBeInTheDocument();
-    // No raw pixel value is shown anywhere in the panel.
-    expect(canvasElement.textContent ?? "").not.toMatch(/\d\s*px/i);
-    // Disallowed controls stay removed.
-    expect(canvas.queryByText("Content background")).toBeNull();
+    await expect(
+      canvas.getByRole("slider", { name: "Card spacing" }),
+    ).toBeInTheDocument();
+    // The default values read in pixels (radius + spacing both 12 px).
+    await expect(canvas.getAllByText("12 px").length).toBeGreaterThanOrEqual(1);
+    await expect(canvas.getByText("24 px")).toBeInTheDocument();
+    // Content background is now editable; muted text is not shown.
+    await expect(canvas.getByText("Content background")).toBeInTheDocument();
+    expect(canvas.queryByText("Muted text")).toBeNull();
     expect(canvas.queryByText("Content width")).toBeNull();
+    // The Template metadata block is present.
+    await expect(canvas.getByText("Referenced by")).toBeInTheDocument();
+    await expect(canvas.getByText("Last saved")).toBeInTheDocument();
   },
 };
 
-/** Moving each slider updates the semantic label on the right — no pixels. */
+/** Moving each slider updates the px readout on the right. */
 export const LayoutSlidersInteractive: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Corners: default Rounded -> ArrowLeft -> Soft.
-    const corners = canvas.getByRole("slider", { name: "Corners" });
-    corners.focus();
-    await userEvent.keyboard("[ArrowLeft]");
-    await expect(canvas.getByText("Soft")).toBeInTheDocument();
-    // Padding: default Comfortable -> ArrowRight -> Roomy.
-    const padding = canvas.getByRole("slider", { name: "Padding" });
+    // Card radius: 12 px -> ArrowRight (+1px) -> 13 px.
+    const radius = canvas.getByRole("slider", { name: "Card radius" });
+    radius.focus();
+    await userEvent.keyboard("[ArrowRight]");
+    await expect(canvas.getByText("13 px")).toBeInTheDocument();
+    // Section padding: 24 px -> ArrowRight -> 32 px.
+    const padding = canvas.getByRole("slider", { name: "Section padding" });
     padding.focus();
     await userEvent.keyboard("[ArrowRight]");
-    await expect(canvas.getByText("Roomy")).toBeInTheDocument();
-    // Spacing: default Normal -> ArrowRight -> Relaxed.
-    const spacing = canvas.getByRole("slider", { name: "Spacing" });
+    await expect(canvas.getByText("32 px")).toBeInTheDocument();
+    // Card spacing: 12 px -> ArrowRight -> 16 px.
+    const spacing = canvas.getByRole("slider", { name: "Card spacing" });
     spacing.focus();
     await userEvent.keyboard("[ArrowRight]");
-    await expect(canvas.getByText("Relaxed")).toBeInTheDocument();
-    // Still no pixel value after interacting.
-    expect(canvasElement.textContent ?? "").not.toMatch(/\d\s*px/i);
+    await expect(canvas.getByText("16 px")).toBeInTheDocument();
   },
 };
 
@@ -155,9 +162,11 @@ export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Read-only panel: both layout sliders are disabled.
-    expect(canvas.getByRole("slider", { name: "Corners" })).toBeDisabled();
-    expect(canvas.getByRole("slider", { name: "Padding" })).toBeDisabled();
-    expect(canvas.getByRole("slider", { name: "Spacing" })).toBeDisabled();
+    // Read-only panel: the layout sliders are disabled.
+    expect(canvas.getByRole("slider", { name: "Card radius" })).toBeDisabled();
+    expect(
+      canvas.getByRole("slider", { name: "Section padding" }),
+    ).toBeDisabled();
+    expect(canvas.getByRole("slider", { name: "Card spacing" })).toBeDisabled();
   },
 };

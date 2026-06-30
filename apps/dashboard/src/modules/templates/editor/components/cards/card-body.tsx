@@ -5,10 +5,15 @@ import {
   getBlockCategory,
 } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
+import {
+  buttonVariantStyle,
+  resolveButtonAccent,
+} from "../../lib/button-accent";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
-import { ManagedPlaceholder } from "./managed-placeholder";
+import { SystemBlockPreview } from "./system-block-preview";
 
 const ImageBody = ({
   node,
@@ -36,49 +41,51 @@ const ImageBody = ({
 
 /**
  * Card preview for an action button — the styled button (variant / accent /
- * alignment / width), plus, for the required email confirmation button, its
- * locked action line and a placement note while selected.
+ * alignment / width). The required email confirmation button sits in a dashed
+ * placeholder with an "action managed by Runsheet" subtitle.
  */
 const ButtonCardBody = ({
   node,
-  selected,
+  accentDefault,
 }: {
   node: ButtonNode;
-  selected: boolean;
+  /** Template accent — the effective colour when the button has no override. */
+  accentDefault: string;
 }) => {
   const t = useTranslation();
+  const isEmail = node.type === "email_button";
   const variant = node.attrs.variant ?? "solid";
-  const accent = node.attrs.accentColor ?? "#4F5BC4";
+  const accent = resolveButtonAccent(node.attrs.accentColor, accentDefault);
   const align = node.attrs.alignment ?? "left";
   const full = node.attrs.widthMode === "full";
-  const buttonStyle =
-    variant === "outline"
-      ? { color: accent, border: `1px solid ${accent}` }
-      : variant === "soft"
-        ? { backgroundColor: "#eff1f6", color: accent }
-        : { backgroundColor: accent, color: "#fff" };
+  const buttonStyle = buttonVariantStyle(variant, accent);
+  const button = (
+    <span
+      className={`rounded-md px-4 py-2 font-medium text-sm ${
+        full ? "block text-center" : "inline-flex"
+      }`}
+      style={buttonStyle}
+    >
+      {node.attrs.label}
+    </span>
+  );
   return (
     <div className="space-y-2">
-      <div style={{ textAlign: align }}>
-        <span
-          className={`rounded-md px-4 py-2 font-medium text-sm ${
-            full ? "block text-center" : "inline-flex"
-          }`}
-          style={buttonStyle}
+      {isEmail ? (
+        <p className="text-text-3 text-xs">
+          {t("templates.editor.button.cardSubtitle")}
+        </p>
+      ) : null}
+      {isEmail ? (
+        <div
+          className="rounded-md border border-border-2 border-dashed px-3 py-4"
+          style={{ textAlign: align }}
         >
-          {node.attrs.label}
-        </span>
-      </div>
-      {node.type === "email_button" ? (
-        <p className="text-text-4 text-xs">
-          {t("templates.editor.button.cardActionUrl")}
-        </p>
-      ) : null}
-      {selected && node.type === "email_button" ? (
-        <p className="rounded-md bg-muted px-3 py-2 text-text-3 text-xs">
-          {t("templates.editor.button.cardNote")}
-        </p>
-      ) : null}
+          {button}
+        </div>
+      ) : (
+        <div style={{ textAlign: align }}>{button}</div>
+      )}
     </div>
   );
 };
@@ -89,6 +96,11 @@ export type CardBodyContext = {
   variableCatalog: VariableScopeGroup[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
+  /** Template accent — the action-button fallback when it has no own accent. */
+  accentDefault: string;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -110,6 +122,8 @@ export const CardBody = ({
           readOnly={ctx.readOnly}
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
+          resolveImageUrl={ctx.resolveImageUrl}
+          uploadHandler={ctx.uploadHandler}
           onChange={(content) =>
             ctx.onContentChange(block.id, { ...node, content })
           }
@@ -122,11 +136,18 @@ export const CardBody = ({
     case "button":
     case "email_button":
     case "order_button":
-      return <ButtonCardBody node={node} selected={ctx.selected} />;
+      return <ButtonCardBody node={node} accentDefault={ctx.accentDefault} />;
     default: {
       const category = getBlockCategory(node.type);
       if (category === "system" || category === "hybrid") {
-        return <ManagedPlaceholder kind={node.type} />;
+        // The "what it fills in" line is now the card subtitle; the body is just
+        // the render preview (event-header identity / general-information table).
+        return (
+          <SystemBlockPreview
+            kind={node.type}
+            eventInitials={ctx.eventInitials}
+          />
+        );
       }
       // Other standalone editable blocks (callout / button / link) — the card
       // title + actions suffice for v1; their config panels land later.

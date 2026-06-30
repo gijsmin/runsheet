@@ -1,7 +1,9 @@
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
+import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { InlineRichTextToolbar } from "./inline-rich-text-toolbar";
 import { StaticRichText } from "./static-rich-text";
@@ -10,7 +12,7 @@ import { useSectionEditor } from "./use-section-editor";
 // Prose typography for the active editor (colours come from dashboard tokens —
 // the editor canvas is dashboard chrome, not a live template-colour preview).
 const EDITOR_PROSE = cn(
-  "text-sm text-text-1 leading-6",
+  "text-sm text-[color:var(--tpl-text)] leading-6",
   "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[2rem]",
   "[&_.ProseMirror>*+*]:mt-2",
   "[&_h2]:font-semibold [&_h2]:text-base",
@@ -24,30 +26,76 @@ const ActiveBody = ({
   content,
   placeholder,
   variableCatalog,
+  resolveImageUrl,
+  uploadHandler,
   onChange,
 }: {
   content: BlockNode[];
   placeholder?: string | undefined;
   variableCatalog: VariableScopeGroup[];
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
   const isMobile = useIsMobile();
-  const editor = useSectionEditor({ content, placeholder, onChange });
-  if (!editor) return <StaticRichText content={content} />;
+  const reduceMotion = useReducedMotion();
+  const editor = useSectionEditor({
+    content,
+    placeholder,
+    resolveImageUrl,
+    uploadHandler,
+    onChange,
+  });
+  if (!editor)
+    return (
+      <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
+    );
   const toolbar = (
-    <InlineRichTextToolbar editor={editor} variableCatalog={variableCatalog} />
+    <InlineRichTextToolbar
+      editor={editor}
+      variableCatalog={variableCatalog}
+      uploadHandler={uploadHandler}
+    />
   );
+  if (isMobile) {
+    // Mobile: the dark contextual toolbar is docked to the bottom of the
+    // viewport (above the safe area), fading up when editing starts.
+    return (
+      <>
+        <EditorContent editor={editor} className={EDITOR_PROSE} />
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="dark fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)]"
+        >
+          <InlineRichTextToolbar
+            editor={editor}
+            variableCatalog={variableCatalog}
+            uploadHandler={uploadHandler}
+            docked
+          />
+        </motion.div>
+      </>
+    );
+  }
+  // Desktop: the dark toolbar is a floating bubble that hovers ABOVE the card —
+  // it is absolutely positioned against the relative `BlockCardShell` (there is
+  // no positioned wrapper in between) and offset with `bottom-full`, so it
+  // overlays the gap above the block instead of taking layout space inside it.
+  // It fades + rises in when a section becomes active; there is no global toolbar.
   return (
-    <div className="space-y-2">
-      {isMobile ? (
-        // Contextual toolbar: a dark bar docked to the top of the active block
-        // (the `.dark` wrapper flips the toolbar's tokens). No global toolbar.
-        <div className="dark sticky top-2 z-10 mb-1 max-w-full">{toolbar}</div>
-      ) : (
-        toolbar
-      )}
+    <>
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
+        className="dark absolute bottom-full left-3 z-20 mb-1.5 w-max max-w-[calc(100%-1.5rem)] rounded-md shadow-lg"
+      >
+        {toolbar}
+      </motion.div>
       <EditorContent editor={editor} className={EDITOR_PROSE} />
-    </div>
+    </>
   );
 };
 
@@ -63,6 +111,8 @@ export const RichTextBody = ({
   readOnly,
   placeholder,
   variableCatalog,
+  resolveImageUrl,
+  uploadHandler,
   onChange,
 }: {
   content: BlockNode[];
@@ -70,6 +120,8 @@ export const RichTextBody = ({
   readOnly: boolean;
   placeholder?: string | undefined;
   variableCatalog: VariableScopeGroup[];
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
   if (active && !readOnly) {
@@ -78,9 +130,11 @@ export const RichTextBody = ({
         content={content}
         placeholder={placeholder}
         variableCatalog={variableCatalog}
+        resolveImageUrl={resolveImageUrl}
+        uploadHandler={uploadHandler}
         onChange={onChange}
       />
     );
   }
-  return <StaticRichText content={content} />;
+  return <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />;
 };

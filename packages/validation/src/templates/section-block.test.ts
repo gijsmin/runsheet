@@ -133,23 +133,31 @@ describe("section content validation", () => {
     ).toBe(true);
   });
 
-  it("rejects standalone-only blocks (image/divider) inside a section body", () => {
+  it("rejects a standalone-only block (divider) inside a section body", () => {
     expect(
       validateTemplateContent(
         doc([section({ showTitle: false }, [{ type: "divider" }])]),
         "briefing_page",
       ).success,
     ).toBe(false);
+  });
+
+  it("accepts an inline image (with filename) inside a section body", () => {
     expect(
       validateTemplateContent(
         doc([
-          section({ showTitle: false }, [
-            { type: "image", attrs: { fileId: ITEM } },
+          section({ showTitle: true, title: "Travel & access" }, [
+            { type: "paragraph" },
+            {
+              type: "image",
+              attrs: { fileId: ITEM, filename: "south-gate-map.jpg" },
+            },
+            { type: "paragraph" },
           ]),
         ]),
         "briefing_page",
       ).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -245,5 +253,20 @@ describe("default documents", () => {
       );
       expect(result.success, `${type} default document`).toBe(true);
     }
+  });
+
+  it("titles the default attendee email body sections", () => {
+    const document = createDefaultDocument("attendee_email");
+    // One reorderable email body: Intro section, required confirmation button,
+    // Footer & instructions section (subject lives on templates.subject).
+    expect(document.content.map((node) => node.type)).toEqual([
+      "section",
+      "email_button",
+      "section",
+    ]);
+    const titles = document.content.flatMap((node) =>
+      node.type === "section" ? [node.attrs.title] : [],
+    );
+    expect(titles).toEqual(["Intro", "Footer & instructions"]);
   });
 });

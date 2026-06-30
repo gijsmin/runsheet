@@ -125,28 +125,11 @@ export type ResolvedAttendeeDetails = {
   rows: AttendeeDetailRow[];
 };
 
-/** One aggregated assigned-items row (one row per unit, aggregated to a quantity). */
-export type AssignedItemRow = {
-  quantity: number;
-  name: string;
-  note?: string;
-  status?: string;
-};
-
-/** A date/category group of assigned items (date-less group label = "Event"). */
-export type AssignedItemGroup = { label: string; items: AssignedItemRow[] };
-
-/** Resolved assigned-items list (spec 0037, task 05). */
-export type ResolvedAssignedItems = {
-  type: "assigned_items";
-  groups: AssignedItemGroup[];
-};
-
 /**
  * A dynamic/smart block with its validated config — the typed placeholder for
  * kinds whose data resolution is not yet implemented (e.g. `attendee_table`,
- * `credential_summary`). `attendee_details` and `assigned_items` resolve to
- * their own typed models (above) instead.
+ * `credential_summary`). `attendee_details` resolves to its own typed model
+ * (above) instead.
  */
 export type ResolvedDynamicBlock = {
   type: "dynamic_block";
@@ -167,7 +150,6 @@ export type ResolvedBlockNode =
   | ResolvedFileDownload
   | ResolvedLinkBlock
   | ResolvedAttendeeDetails
-  | ResolvedAssignedItems
   | ResolvedDynamicBlock;
 
 /**

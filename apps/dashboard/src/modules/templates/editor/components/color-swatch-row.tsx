@@ -21,9 +21,10 @@ export type ColorSwatchRowProps = {
 };
 
 /**
- * One colour field as a full-width divided swatch strip: a label + the hex value,
- * then equal-width preset swatches (active one ringed) plus a "+" custom swatch
- * that opens a draggable spectrum picker for arbitrary colours / hex entry.
+ * One colour field as a full-width divided swatch strip: a label, then
+ * equal-width preset swatches (active one ringed) plus a "+" custom swatch that
+ * opens a draggable spectrum picker for arbitrary colours / hex entry. The
+ * effective hex is shown inside the picker, not as a standalone readout (v3).
  */
 export const ColorSwatchRow = ({
   label,
@@ -36,12 +37,7 @@ export const ColorSwatchRow = ({
   const current = value.toLowerCase();
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <Label className="text-text-2 text-xs">{label}</Label>
-        <span className="font-mono text-text-3 text-xxs uppercase">
-          {value}
-        </span>
-      </div>
+      <Label className="text-text-2 text-xs">{label}</Label>
       <div className="flex items-stretch gap-1.5">
         {palette.map((color) => {
           const selected = color.toLowerCase() === current;
