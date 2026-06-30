@@ -261,7 +261,6 @@ export const templates = {
       emailSection: "Email section",
       requiredAction: "Required action · style is yours to set",
       visibility: "Visibility",
-      shownTo: "Shown to",
       back: "Back",
       saved: "Saved",
       unsaved: "Unsaved",
@@ -297,7 +296,6 @@ export const templates = {
       editCustom: "Edit custom visibility",
       guestlists: "Guestlists",
       searchAudiences: "Search audiences…",
-      selectAudiences: "Select one or more audiences",
       everyoneSubtitle: "All attendees with access",
       dialogTitle: "Custom visibility",
       dialogSubtitle: 'Choose exactly who should see "{section}".',
@@ -376,8 +374,6 @@ export const templates = {
       systemUrl: "System URL",
       actionNote:
         "Runsheet creates a personal link for each attendee when this email is sent.",
-      requiredNote:
-        "The confirmation button is required for attendee emails, so it can't be removed.",
       cardSubtitle: "Action managed by Runsheet",
     },
     devicePreview: {
