@@ -28,7 +28,7 @@
     "@runsheet/tsconfig": "workspace:*",
     "@tailwindcss/vite": "^4.3.2",
     "@tanstack/router-cli": "^1.167.17",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.0.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
