@@ -220,6 +220,16 @@ export const EmailConfirmationButtonSelected: Story = {
         "The confirmation button is required for attendee emails, so it can't be removed.",
       ),
     ).toBeInTheDocument();
+    // The default button has no per-button accent, so its effective colour is the
+    // template accent (#1E5C7E) — the card preview and the panel's selected swatch
+    // must agree (no hardcoded indigo), matching the email renderer's fallback.
+    await expect(canvas.getByText("Confirm attendance")).toHaveStyle({
+      backgroundColor: "#1E5C7E",
+    });
+    await expect(canvas.getByLabelText("#1E5C7E")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   },
 };
 

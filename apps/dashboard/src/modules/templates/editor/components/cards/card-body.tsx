@@ -6,6 +6,7 @@ import {
 } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
+import { resolveButtonAccent } from "../../lib/button-accent";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
@@ -40,11 +41,18 @@ const ImageBody = ({
  * alignment / width). The required email confirmation button sits in a dashed
  * placeholder with an "action managed by Runsheet" subtitle.
  */
-const ButtonCardBody = ({ node }: { node: ButtonNode }) => {
+const ButtonCardBody = ({
+  node,
+  accentDefault,
+}: {
+  node: ButtonNode;
+  /** Template accent — the effective colour when the button has no override. */
+  accentDefault: string;
+}) => {
   const t = useTranslation();
   const isEmail = node.type === "email_button";
   const variant = node.attrs.variant ?? "solid";
-  const accent = node.attrs.accentColor ?? "#4F5BC4";
+  const accent = resolveButtonAccent(node.attrs.accentColor, accentDefault);
   const align = node.attrs.alignment ?? "left";
   const full = node.attrs.widthMode === "full";
   const buttonStyle =
@@ -91,6 +99,8 @@ export type CardBodyContext = {
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
+  /** Template accent — the action-button fallback when it has no own accent. */
+  accentDefault: string;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -126,7 +136,7 @@ export const CardBody = ({
     case "button":
     case "email_button":
     case "order_button":
-      return <ButtonCardBody node={node} />;
+      return <ButtonCardBody node={node} accentDefault={ctx.accentDefault} />;
     default: {
       const category = getBlockCategory(node.type);
       if (category === "system" || category === "hybrid") {

@@ -14,9 +14,12 @@ import {
 } from "@runsheet/validation";
 import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { resolveButtonAccent } from "../../lib/button-accent";
 import { ColorSwatchRow } from "../color-swatch-row";
 
-/** Curated accent presets for an action button (includes the seeded green). */
+/** Curated accent overrides for an action button. Indigo (#4F5BC4) is the v3
+ *  brand colour, offered as a selectable override only — the default stays the
+ *  template accent. The live template accent is prepended to these at render. */
 const ACCENT_PALETTE = [
   "#16A34A",
   "#4F5BC4",
@@ -72,6 +75,22 @@ export const ActionButtonSettingsBody = ({
   const t = useTranslation();
   const setAttrs = (patch: Partial<ButtonNode["attrs"]>) =>
     onChange({ ...node, attrs: { ...node.attrs, ...patch } });
+
+  // The effective accent — an explicit override, else the template accent —
+  // matching the card preview and the email renderer.
+  const effectiveAccent = resolveButtonAccent(
+    node.attrs.accentColor,
+    accentDefault,
+  );
+  // Lead the swatches with the live template accent so the default (no-override)
+  // state has a ringed swatch reflecting the real colour, then the curated
+  // overrides (deduped so the template accent never appears twice).
+  const accentPalette = [
+    accentDefault,
+    ...ACCENT_PALETTE.filter(
+      (color) => color.toLowerCase() !== accentDefault.toLowerCase(),
+    ),
+  ];
 
   // The required email-confirmation button offers Left / Center only (v3, both
   // desktop and mobile); right-alignment isn't part of the confirmation-CTA
@@ -153,8 +172,8 @@ export const ActionButtonSettingsBody = ({
         </div>
         <ColorSwatchRow
           label={t("templates.editor.button.accentColor")}
-          value={node.attrs.accentColor ?? accentDefault}
-          palette={ACCENT_PALETTE}
+          value={effectiveAccent}
+          palette={accentPalette}
           disabled={readOnly}
           onChange={(accentColor) => setAttrs({ accentColor })}
         />

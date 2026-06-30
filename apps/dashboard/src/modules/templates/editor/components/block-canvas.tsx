@@ -50,6 +50,8 @@ type CardHandlers = {
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   /** Uploads a picked file for inline section images. */
   uploadHandler?: TemplateUploadHandler | undefined;
+  /** Template accent — the action-button preview fallback (mirrors the renderer). */
+  accentDefault: string;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -139,6 +141,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
     uploadHandler: handlers.uploadHandler,
+    accentDefault: handlers.accentDefault,
     onContentChange: handlers.onContentChange,
   };
   return {
