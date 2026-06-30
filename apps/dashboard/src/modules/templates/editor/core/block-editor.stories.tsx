@@ -8,12 +8,7 @@ import {
   type TemplateType,
 } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  ChevronDownIcon,
-  EyeIcon,
-  MoreHorizontalIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
+import { EyeIcon, MoreHorizontalIcon, Sun } from "lucide-react";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { TemplateSaveBar } from "@/modules/templates/components/save-bar";
@@ -54,13 +49,15 @@ const StatefulBlockEditor = ({
       <Button type="button" size="sm" variant="ghost">
         <EyeIcon className="size-4" data-icon="inline-start" />
         {t("templates.actions.previewAs")}
-        <ChevronDownIcon
-          className="size-3.5 opacity-60"
-          data-icon="inline-end"
-        />
       </Button>
-      <Button type="button" size="sm" variant="secondary" aria-pressed>
-        <SlidersHorizontalIcon className="size-4" data-icon="inline-start" />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-pressed
+        className="border-primary text-primary hover:text-primary"
+      >
+        <Sun className="size-4" data-icon="inline-start" />
         {t("templates.properties.title")}
       </Button>
       <Button

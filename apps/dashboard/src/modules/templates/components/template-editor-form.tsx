@@ -26,14 +26,13 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
   ArchiveIcon,
-  CheckIcon,
-  ChevronDownIcon,
   ChevronRightIcon,
+  CloudCheck,
   EyeIcon,
   MoreHorizontalIcon,
   RotateCcwIcon,
   SendIcon,
-  SlidersHorizontalIcon,
+  Sun,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
@@ -138,7 +137,7 @@ const SaveStatusIndicator = ({ state }: { state: SaveState }) => {
   }
   if (state === "dirty") {
     return (
-      <span className="flex items-center gap-1.5 text-text-2 text-xs">
+      <span className="flex items-center gap-1.5 text-status-yellow-fg text-xs">
         <span className="size-2 rounded-full bg-status-yellow" />
         {t("templates.save.unsaved")}
       </span>
@@ -154,7 +153,7 @@ const SaveStatusIndicator = ({ state }: { state: SaveState }) => {
   }
   return (
     <span className="flex items-center gap-1.5 text-status-green-fg text-xs">
-      <CheckIcon className="size-3.5" aria-hidden="true" />
+      <CloudCheck className="size-4" aria-hidden="true" />
       {t("templates.save.allSaved")}
     </span>
   );
@@ -434,23 +433,21 @@ export const TemplateEditorForm = ({
                 >
                   <EyeIcon className="size-4" data-icon="inline-start" />
                   {t("templates.actions.previewAs")}
-                  <ChevronDownIcon
-                    className="size-3.5 opacity-60"
-                    data-icon="inline-end"
-                  />
                 </Button>
               ) : null}
               <Button
                 type="button"
                 size="sm"
-                variant={panelOpen ? "secondary" : "ghost"}
+                variant={panelOpen ? "outline" : "ghost"}
                 aria-pressed={panelOpen}
+                className={
+                  panelOpen
+                    ? "border-primary text-primary hover:text-primary"
+                    : undefined
+                }
                 onClick={() => setPanelOpen((open) => !open)}
               >
-                <SlidersHorizontalIcon
-                  className="size-4"
-                  data-icon="inline-start"
-                />
+                <Sun className="size-4" data-icon="inline-start" />
                 {t("templates.properties.title")}
               </Button>
               {hasManageMenu ? (
