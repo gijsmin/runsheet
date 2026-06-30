@@ -68,11 +68,33 @@ const buildDefaultNode = (kind: BlockKind): BlockNode => {
   }
 };
 
+/**
+ * Titles applied, in order, to a type's default `section` blocks. The attendee
+ * email opens with a titled Intro and Footer & instructions (persisted document
+ * content, hardcoded like the confirmation-button label — not i18n). Sections
+ * without a title here stay untitled starters.
+ */
+const DEFAULT_SECTION_TITLES: Partial<Record<TemplateType, readonly string[]>> =
+  {
+    attendee_email: ["Intro", "Footer & instructions"],
+  };
+
 /** A starter `TemplateDocument` for a new template of the given type. */
 export const createDefaultDocument = (
   templateType: TemplateType,
-): TemplateDocument => ({
-  type: "doc",
-  version: TEMPLATE_DOCUMENT_VERSION,
-  content: DEFAULT_BLOCK_KINDS_BY_TYPE[templateType].map(buildDefaultNode),
-});
+): TemplateDocument => {
+  const titles = DEFAULT_SECTION_TITLES[templateType] ?? [];
+  let sectionIndex = 0;
+  return {
+    type: "doc",
+    version: TEMPLATE_DOCUMENT_VERSION,
+    content: DEFAULT_BLOCK_KINDS_BY_TYPE[templateType].map((kind) => {
+      const node = buildDefaultNode(kind);
+      if (node.type !== "section") return node;
+      const title = titles[sectionIndex++];
+      // The title labels the section card (and is editable); it isn't shown on
+      // the rendered page by default (showTitle stays false).
+      return title ? { ...node, attrs: { ...node.attrs, title } } : node;
+    }),
+  };
+};

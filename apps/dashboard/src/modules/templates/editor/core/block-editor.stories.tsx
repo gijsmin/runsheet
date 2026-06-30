@@ -171,8 +171,11 @@ export const AttendeeEmail: Story = {
     // variable chip preview.
     await expect(canvas.getByText("Subject")).toBeInTheDocument();
     await expect(canvas.getByText("Event name")).toBeInTheDocument();
-    // The default attendee email seeds the required confirmation button.
+    // The default attendee email body: titled Intro / Footer & instructions
+    // sections around the required confirmation button.
+    await expect(canvas.getByText("Intro")).toBeInTheDocument();
     await expect(canvas.getByText("Confirmation button")).toBeInTheDocument();
+    await expect(canvas.getByText("Footer & instructions")).toBeInTheDocument();
   },
 };
 
