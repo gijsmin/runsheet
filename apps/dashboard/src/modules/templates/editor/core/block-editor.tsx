@@ -332,7 +332,14 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <DeferredWorksheetSurface type={props.templateType} />
       ) : (
         <>
-          <div className="flex min-h-0 flex-1">
+          {/* The template style tokens are set on the row that wraps BOTH the
+              canvas and the inspector, so the panel's variable chips (e.g. the
+              REQUIRED "what it shows" table) tint with the same accent as the
+              canvas, not just the canvas alone. */}
+          <div
+            className="flex min-h-0 flex-1"
+            style={getTemplateStyleVars(props.styleConfiguration)}
+          >
             <div className="relative flex min-h-0 flex-1 flex-col">
               {actionBar}
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
@@ -340,7 +347,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
               <div
                 className="min-h-0 flex-1 overflow-y-auto transition-colors"
                 style={{
-                  ...getTemplateStyleVars(props.styleConfiguration),
                   backgroundColor: "var(--tpl-page-bg)",
                   backgroundImage:
                     "radial-gradient(var(--border) 1px, transparent 1px)",
