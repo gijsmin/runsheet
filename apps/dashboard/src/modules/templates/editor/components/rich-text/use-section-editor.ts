@@ -17,6 +17,7 @@ import {
   docToSectionContent,
   sectionContentToDoc,
 } from "../../lib/section-prosemirror";
+import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
 
@@ -32,6 +33,7 @@ export const useSectionEditor = (options: {
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
+  variableCatalog: VariableScopeGroup[];
   onChange: (content: BlockNode[]) => void;
 }): Editor | null => {
   const t = useTranslation();
@@ -44,6 +46,9 @@ export const useSectionEditor = (options: {
   resolveRef.current = options.resolveImageUrl;
   const uploadRef = useRef(options.uploadHandler);
   uploadRef.current = options.uploadHandler;
+  // Snapshot the catalog at creation — it's stable per template type (the editor
+  // remounts when the type changes), and the variable node reads it via options.
+  const catalogRef = useRef(options.variableCatalog);
 
   return useEditor(
     {
@@ -75,7 +80,9 @@ export const useSectionEditor = (options: {
         }).configure({ openOnClick: false, autolink: false }),
         UndoRedo,
         Placeholder.configure({ placeholder: options.placeholder ?? "" }),
-        SectionVariableNode,
+        SectionVariableNode.configure({
+          variableCatalog: catalogRef.current,
+        }),
         SectionImageNode.configure({
           resolveImageUrl: (fileId) => resolveRef.current?.(fileId),
           uploadHandler: (file) =>

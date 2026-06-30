@@ -324,6 +324,35 @@ const BRIEFING_WITH_SECTION: TemplateDocument = {
   ],
 };
 
+const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Welcome, " },
+            {
+              type: "variable",
+              attrs: { scope: "attendee", key: "firstName" },
+            },
+            { type: "text", text: "." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export const SectionSelected: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
@@ -777,6 +806,27 @@ export const MobileSectionImage: Story = {
     await userEvent.click(chip);
     await expect(
       await screen.findByRole("button", { name: "Remove image" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopVariableEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION_VARIABLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activate the section, click the variable pill to open the in-place catalog
+    // popover (portaled), and swap the variable — the pill updates to the new one.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    const pill = await canvas.findByRole("button", { name: "First name" });
+    await userEvent.click(pill);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Full name" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "Full name" }),
     ).toBeInTheDocument();
   },
 };

@@ -1,20 +1,25 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
-import type { Editor } from "@tiptap/react";
 import { useMemo, useState } from "react";
 import type {
   VariablePresentation,
   VariableScopeGroup,
 } from "../registries/template-variable-catalog";
 
+/**
+ * Searchable variable catalog list. Caller-driven: `onSelect` decides what
+ * happens with a chosen variable — the toolbar inserts a new node, the inline
+ * variable pill swaps its own `scope`/`key`. The catalog passed in is already
+ * scoped to the template type's allow-list.
+ */
 export const VariablePicker = ({
-  editor,
   variableCatalog,
+  onSelect,
   onClose,
 }: {
-  editor: Editor;
   variableCatalog: VariableScopeGroup[];
+  onSelect: (entry: VariablePresentation) => void;
   onClose: () => void;
 }) => {
   const t = useTranslation();
@@ -33,15 +38,8 @@ export const VariablePicker = ({
       .filter((group) => group.entries.length > 0);
   }, [search, variableCatalog]);
 
-  const insertVariable = (entry: VariablePresentation) => {
-    editor
-      .chain()
-      .focus()
-      .insertContent({
-        type: "variable",
-        attrs: { scope: entry.scope, key: entry.key },
-      })
-      .run();
+  const choose = (entry: VariablePresentation) => {
+    onSelect(entry);
     onClose();
   };
 
@@ -70,7 +68,7 @@ export const VariablePicker = ({
                 <button
                   key={entry.id}
                   type="button"
-                  onClick={() => insertVariable(entry)}
+                  onClick={() => choose(entry)}
                   className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm text-text-1 hover:bg-overlay-item-hover"
                 >
                   <span className="truncate">{entry.label}</span>

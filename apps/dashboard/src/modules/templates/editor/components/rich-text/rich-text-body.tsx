@@ -42,6 +42,7 @@ const ActiveBody = ({
   const editor = useSectionEditor({
     content,
     placeholder,
+    variableCatalog,
     resolveImageUrl,
     uploadHandler,
     onChange,

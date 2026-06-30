@@ -306,8 +306,17 @@ export const InlineRichTextToolbar = ({
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 p-0">
           <VariablePicker
-            editor={editor}
             variableCatalog={variableCatalog}
+            onSelect={(entry) =>
+              editor
+                .chain()
+                .focus()
+                .insertContent({
+                  type: "variable",
+                  attrs: { scope: entry.scope, key: entry.key },
+                })
+                .run()
+            }
             onClose={() => setVariableOpen(false)}
           />
         </PopoverContent>

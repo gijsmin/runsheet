@@ -1,40 +1,110 @@
+import { cn } from "@runsheet/ui/lib/utils";
 import { mergeAttributes, Node } from "@tiptap/core";
 import {
   type NodeViewProps,
   NodeViewWrapper,
   ReactNodeViewRenderer,
 } from "@tiptap/react";
+import { useState } from "react";
 import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
+import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
+import { VariablePicker } from "../variable-picker";
+import { FloatingPopover } from "./floating-popover";
 import { humanizeVariableKey } from "./variable-label";
+
+/** Node options injected by `useSectionEditor` (node-views can't read app
+ *  context); the catalog is already scoped to the template type's allow-list. */
+export type SectionVariableOptions = {
+  variableCatalog: VariableScopeGroup[];
+};
+
+const PILL_CLASS =
+  "mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]";
 
 /**
  * The section editor's inline variable token — a self-contained copy of the
  * domain `variable` node (same `scope`/`key` attrs and node name, so it round-
- * trips to the strict TemplateDocument), but with a context-free pill view so it
- * works inside the per-section editor without the legacy editor provider.
+ * trips to the strict TemplateDocument). Clicking the pill while editing opens a
+ * Floating-UI popover with the variable catalog so the author can swap it for
+ * another variable in place: the node's attrs are replaced, never re-inserted.
  */
-const SectionVariablePill = ({ node }: NodeViewProps) => {
-  const key = typeof node.attrs.key === "string" ? node.attrs.key : "";
-  const scope = typeof node.attrs.scope === "string" ? node.attrs.scope : "";
+const SectionVariablePill = (props: NodeViewProps) => {
+  const key =
+    typeof props.node.attrs.key === "string" ? props.node.attrs.key : "";
+  const scope =
+    typeof props.node.attrs.scope === "string" ? props.node.attrs.scope : "";
+  const options = props.extension.options as SectionVariableOptions;
+  const editable = props.editor.isEditable;
+  const [open, setOpen] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const label = humanizeVariableKey(key) || scope || "Variable";
+
+  if (!editable) {
+    return (
+      <NodeViewWrapper
+        as="span"
+        data-variable=""
+        contentEditable={false}
+        className={PILL_CLASS}
+        style={VARIABLE_PILL_STYLE}
+      >
+        {label}
+      </NodeViewWrapper>
+    );
+  }
+
   return (
-    <NodeViewWrapper
-      as="span"
-      data-variable=""
-      contentEditable={false}
-      className="mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]"
-      style={VARIABLE_PILL_STYLE}
-    >
-      {humanizeVariableKey(key) || scope || "Variable"}
+    <NodeViewWrapper as="span" data-variable="" contentEditable={false}>
+      <button
+        type="button"
+        ref={setAnchorEl}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={cn(
+          PILL_CLASS,
+          "cursor-pointer transition hover:brightness-95",
+        )}
+        style={VARIABLE_PILL_STYLE}
+        // Toggle on mousedown + preventDefault: ProseMirror would otherwise move
+        // the selection into/around the atom and swallow the click.
+        onMouseDown={(event) => {
+          event.preventDefault();
+          setOpen((value) => !value);
+        }}
+      >
+        {label}
+      </button>
+      <FloatingPopover
+        anchor={anchorEl}
+        open={open}
+        onOpenChange={setOpen}
+        placement="top"
+        trapFocus
+      >
+        <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+          <VariablePicker
+            variableCatalog={options.variableCatalog}
+            onSelect={(entry) =>
+              props.updateAttributes({ scope: entry.scope, key: entry.key })
+            }
+            onClose={() => setOpen(false)}
+          />
+        </div>
+      </FloatingPopover>
     </NodeViewWrapper>
   );
 };
 
-export const SectionVariableNode = Node.create({
+export const SectionVariableNode = Node.create<SectionVariableOptions>({
   name: "variable",
   group: "inline",
   inline: true,
   atom: true,
   selectable: true,
+
+  addOptions() {
+    return { variableCatalog: [] };
+  },
 
   addAttributes() {
     return { scope: { default: "" }, key: { default: "" } };
