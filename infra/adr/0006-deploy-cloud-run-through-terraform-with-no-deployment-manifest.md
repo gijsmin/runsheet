@@ -2,7 +2,14 @@
 
 ## Status
 
-Accepted — 2026-05-28
+Superseded — 2026-06-29 by [ADR 0013](0013-self-hosted-vm-ansible-kamal.md) and [ADR 0016](0016-sops-age-ghcr-kamal-by-sha.md).
+
+> Originally accepted 2026-05-28. **Cloud Run was retired** for a self-hosted VM
+> ([ADR 0013](0013-self-hosted-vm-ansible-kamal.md)): `api`/`worker` now deploy with **Kamal**
+> (`kamal deploy --version <git-sha>`) from **GHCR** images tagged by immutable Git SHA
+> ([ADR 0016](0016-sops-age-ghcr-kamal-by-sha.md)). There is no Terraform-owned Cloud Run image and no current-image
+> fallback pattern — OpenTofu/Terragrunt no longer deploys compute at all (it manages only the Cloudflare stacks). The
+> historical decision below is kept for the record.
 
 ## Context
 

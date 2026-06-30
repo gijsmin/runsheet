@@ -1,69 +1,88 @@
 # Environments
 
-Three GCP projects: `shared`, `dev`, `prd`. Each is a hard isolation boundary. (Project layout detail lives in
-[gcp-projects.md](gcp-projects.md); this doc is about the environment model and how code moves between them.)
+Two environments: **`dev`** and **`prd`** ([ADR 0011](../adr/0011-keep-dev-prd-environment-naming.md)). Each is a hard
+isolation boundary — a **separate self-hosted VM** plus its own Cloudflare Pages projects and its own encrypted secrets.
+This doc is about the environment model and how code moves between them.
+
+> **No more `shared` GCP project.** The GCP-specific shared resources — Artifact Registry, the GCS Terraform state
+> bucket, GitHub OIDC/WIF, and the SOPS KMS key — were removed with the rest of GCP in PR #38. Today the cross-env
+> pieces are the **GHCR** registry (`ghcr.io/gijsmin/runsheet-*`) and a single **Cloudflare** account/zone
+> (`runsheet.events`); Terraform/OpenTofu state lives in **Cloudflare R2** (see
+> [terraform-terragrunt.md](terraform-terragrunt.md)).
+
+`dev` here is **not** a developer's local machine — it is the shared **cloud integration/test** environment. Local
+development runs locally (local Postgres + in-memory pub/sub) and is separate from any shared environment
+([ADR 0011](../adr/0011-keep-dev-prd-environment-naming.md)).
 
 ## 1. Environments at a glance
 
-| Environment | GCP project (placeholder) | Purpose | Deploy trigger | Approval |
+| Environment | Host | Purpose | Deploy trigger | Approval |
 | --- | --- | --- | --- | --- |
-| `shared` | `ado-shared` | Cross-env infra: Artifact Registry, Terraform state, OIDC/WIF, SOPS KMS | Manual / rare | n/a |
-| `dev` | `ado-dev` | Integration + internal testing | Auto on push to `main` | None |
-| `prd` | `ado-prd` | Customer-facing | Version Packages PR merge → deploy *candidate* | **Required** before any apply (GitHub Environment) |
+| `dev` | `run-dev` EC2 VM + Cloudflare Pages (`*-dev`) | Integration + internal testing | Auto on push to `main` (path-filtered) | None |
+| `prd` | prd EC2 VM + Cloudflare Pages (`*-prd`) | Customer-facing | Manual `workflow_dispatch` from `main`, by Git SHA | **Required** (`prd` GitHub Environment) |
 
-**Decided:** separate projects per environment (not one project with prefixes). Cleaner IAM blast radius, quotas, and
-billing visibility.
+`dev` and `prd` are **separate VMs with identical Ansible/Kamal config** — only the host inventory and secrets differ
+([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)).
 
-> **Prd is approval-gated, not automatic.** Merging the Version Packages PR creates a **production deploy candidate**.
-> The production workflow may start automatically, but it **must pause before any prd plan/apply/deploy step** behind
-> **GitHub Environment approval**. No prd Terraform apply, migration, or Cloud Run revision update happens without
-> approval. Release-PR merge = *candidate*; approval = *permission to deploy*.
+> **Prd is approval-gated, not automatic.** A production deploy is a manual `workflow_dispatch` from `main` that **must
+> pause before any prd deploy or migration step** behind **GitHub Environment approval**. No prd Kamal deploy or
+> database migration happens without approval.
 
 ## 2. Image promotion (Decided)
 
-The same Docker image digest flows dev → prd. We do **not** rebuild for prd unless absolutely necessary.
+CI builds the backend images once and tags them by **immutable Git SHA** in GHCR
+(`ghcr.io/gijsmin/runsheet-{api,worker,migrator}:<git-sha>`). The **same SHA-tagged image** is deployed to dev and then,
+after approval, to prd — we do **not** rebuild for prd, and we **never** deploy `latest`
+([ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md)).
 
 ```mermaid
 flowchart LR
-  pr[Feature PR + changeset] --> main[Merge to main]
-  main --> devimg[Build sha-tagged image\nin shared Artifact Registry]
-  devimg --> devdeploy[Deploy dev by digest]
-  main --> verpr[Changesets opens/updates\nVersion Packages PR]
-  verpr --> relmerge[Merge release PR]
-  relmerge --> vertag[Tag same digest with\npackage.json version]
-  vertag --> approve{Prd approval}
-  approve -->|approved| proddeploy[Deploy prd by digest]
+  pr[Feature PR] --> main[Merge to main]
+  main --> build[CI builds GHCR image\ntagged by Git SHA]
+  build --> devdeploy[Auto-deploy dev VM\npath-filtered, by SHA]
+  main --> dispatch[Manual workflow_dispatch]
+  dispatch --> approve{prd Environment approval}
+  approve -->|approved| prddeploy[Deploy same SHA to prd VM]
 ```
 
-Artifact Registry, image tags, and version mapping are detailed in [releases-and-versioning.md](releases-and-versioning.md).
-The **initial rule is strict promotion** of the existing `sha-<git-sha>` image (no rebuild on release); the open detail is
-exactly how the release workflow locates and verifies that source image — see
-[releases-and-versioning.md](releases-and-versioning.md) §5 and [open-questions.md](open-questions.md).
+Push to `main` is **path-filtered**: `apps/api/**` deploys **api only**, `apps/worker/**` deploys **worker only**, and
+`packages/**` deploys **both**. Migrations are explicit and **separate** from app deploys (a dedicated SHA-tagged
+migrator image; manual, and prd approval-gated). The static frontends deploy via their own Cloudflare Pages workflows.
+See [`infra/README.md`](../README.md).
 
 ## 3. Config per environment (Decided)
 
-- **Non-secret config** (CPU/memory/concurrency, min/max instances, timeouts, safe feature flags) lives in Terraform
-  variables per environment and is visible in `terraform plan`.
-- **Secret values** never live in Terraform. They are synced from SOPS to Secret Manager and referenced by name. See
-  [secrets-sops.md](secrets-sops.md).
+- **Non-secret config** (VM size, instance settings, Kamal/proxy config, Cloudflare account/zone/domain, Pages project
+  names) lives in version control per environment: the host descriptors [`infra/hosts/<env>.yml`](../hosts), the Ansible
+  inventory/roles, the Kamal deploy configs (`infra/kamal/*/config/deploy.<env>.yml`), and the Cloudflare stack inputs
+  `infra/live/<env>/env.hcl` (the Cloudflare account/zone IDs there are **not** secrets).
+- **Secret values** never live in version control as plaintext. They are **SOPS + age** dotenv files under
+  `infra/secrets/<env>/*.env.enc`, decrypted at deploy time (CI uses the `SOPS_AGE_KEY` secret). See
+  [`infra/secrets/README.md`](../secrets/README.md) and [ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md).
 
 ## 4. What differs between dev and prd
 
-| Dimension | dev | prd (beta) |
+| Dimension | dev | prd |
 | --- | --- | --- |
-| Cloud Run min instances | 0 (scale to zero) | `api` 1; `worker` **1 during beta** → 0 only after Pub/Sub+Scheduler migration (see [cloud-run.md](cloud-run.md)). Frontends are Cloudflare Pages, not Cloud Run. |
-| Cloud SQL tier | `db-f1-micro`, no HA, backups off/minimal | `db-g1-small`, single-zone, backups on |
-| Secret sync | auto on `main` when dev secrets change | manual / protected workflow |
-| Approval to deploy | none | required |
+| VM instance | `t3a.medium` (2 vCPU / 4 GB) | `t3a.large` (2 vCPU / 8 GB) |
+| Postgres backups | pgBackRest **local** stanza | pgBackRest **off-box (S3/R2) + tested restore required before prod** |
+| Approval to deploy | none | required (`prd` GitHub Environment) |
+| Deploy trigger | auto on push to `main` | manual `workflow_dispatch` |
+| Secrets | `infra/secrets/dev/` | `infra/secrets/prd/` |
+| Cloudflare Pages | `runsheet-{web,dashboard,external}-dev` on `dev.runsheet.events` | `runsheet-{web,dashboard,external}-prd` on `runsheet.events` |
 
-Full sizing tables: [cloud-run.md](cloud-run.md) and [cloud-sql.md](cloud-sql.md).
+Full VM sizing and the AWS operator setup live in [`infra/README.md`](../README.md).
 
 ## 5. Deferred
 
 - A `staging` environment. Not needed for beta; dev plus prd-with-approval is enough. Revisit if pre-prd verification
   becomes a bottleneck.
-- Per-customer / per-region project isolation. Out of scope until customer requirements demand it.
+- Per-customer / per-region isolation. Out of scope until customer requirements demand it.
 
 ## API custom domain
 
-The API Cloud Run service is reachable at `api.<domain>` (`api.dev.runsheet.events`, `api.runsheet.events`) via a Cloud Run domain mapping with a Google-managed certificate; the Pages apps use `VITE_API_URL=https://api.<domain>`. See [cloud-run-domain-mapping.md](cloud-run-domain-mapping.md) (note its one-time Search Console verification prerequisite).
+The API is reachable at `api.<domain>` (`api.dev.runsheet.events`, `api.runsheet.events`) via a **DNS-only (grey-cloud)
+A record** pointing at the VM's **Elastic IP**; `kamal-proxy` on the VM terminates TLS with a Let's Encrypt
+(HTTP-01) certificate. The Pages apps read `VITE_API_URL=https://api.<domain>`. DNS-only is intentional — it keeps
+Let's Encrypt working and avoids Cloudflare's ~100s proxy timeout cutting SSE, at the cost of exposing the origin IP.
+See [`infra/README.md`](../README.md) for the full tradeoff and the steps to move behind Cloudflare's proxy later.

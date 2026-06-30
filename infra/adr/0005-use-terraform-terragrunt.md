@@ -2,8 +2,14 @@
 
 ## Status
 
-Accepted — 2026-05-28. The engine binary is pinned to OpenTofu by [ADR 0012](0012-use-opentofu-as-iac-engine.md)
-(modules, Terragrunt, and GCS remote state are unchanged).
+Superseded — 2026-06-29 by [ADR 0016](0016-sops-age-ghcr-kamal-by-sha.md).
+
+> Originally accepted 2026-05-28; the engine was refined to OpenTofu by [ADR 0012](0012-use-opentofu-as-iac-engine.md).
+> The GCP runtime this IaC provisioned (Cloud Run, Cloud SQL, Pub/Sub, VPC) was retired for a self-hosted VM
+> ([ADR 0013](0013-self-hosted-vm-ansible-kamal.md)), and the **GCS remote-state bucket + one-time bootstrap stack** were
+> removed in PR #38. Terragrunt + modules live on, **but only for the Cloudflare stacks** (Pages / DNS / R2) with remote
+> state now in **Cloudflare R2** — see [terraform-terragrunt.md](../docs/terraform-terragrunt.md). The historical
+> decision below is kept for the record.
 
 ## Context
 
