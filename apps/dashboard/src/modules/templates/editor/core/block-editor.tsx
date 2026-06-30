@@ -148,8 +148,10 @@ const RightPanel = ({
             node={node}
             label={blockTitleOverride(node) ?? t(blockLabelKey(node.type))}
             removable={capabilities.removable}
+            movable={capabilities.movable}
             readOnly={props.readOnly}
             onChange={(next: BlockNode) => doc.replace(selected.id, next)}
+            onMove={(direction) => doc.move(selected.id, direction)}
           />
         );
       } else {

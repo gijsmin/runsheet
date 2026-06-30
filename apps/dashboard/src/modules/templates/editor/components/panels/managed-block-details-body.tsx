@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-control";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Label } from "@runsheet/ui/components/ui/label";
 import {
@@ -9,40 +10,45 @@ import {
   attendeeDetailsDensityValues,
   type BlockNode,
 } from "@runsheet/validation";
-import { LockIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { managedDescriptionKey } from "../cards/managed-placeholder";
+import { SystemBlockPreview } from "../cards/system-block-preview";
 
 /**
- * The details body for a system/managed block — the "Managed by Runsheet"
- * explanation, the per-block editable presentation options ("You can change …"),
- * and the required-block note. Shared by the desktop managed panel and the
- * mobile "View details" sheet.
+ * The required-block inspector body: WHAT IT SHOWS (the render preview + a short
+ * description), YOU CAN CHANGE (the per-block presentation options), ARRANGE
+ * (move, when the block is movable), and the can't-be-removed footer note.
+ * Shared by the desktop managed panel and the mobile "View details" sheet.
  */
 export const ManagedBlockDetailsBody = ({
   node,
   label,
   removable,
+  movable = false,
   readOnly,
   onChange,
+  onMove,
 }: {
   node: BlockNode;
   label: string;
   removable: boolean;
+  movable?: boolean;
   readOnly: boolean;
   onChange: (node: BlockNode) => void;
+  onMove?: ((direction: "up" | "down") => void) | undefined;
 }) => {
   const t = useTranslation();
   return (
     <>
-      <div className="space-y-2 px-4 py-3">
-        <p className="flex items-center gap-1.5 font-medium text-[11px] text-text-4 uppercase tracking-wide">
-          <LockIcon className="size-3" aria-hidden="true" />
-          {t("templates.editor.managedByRunsheet")}
+      <section className="space-y-2.5 px-4 py-3">
+        <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+          {t("templates.editor.managed.whatItShows")}
         </p>
-        <p className="text-sm text-text-2">
+        <p className="text-sm text-text-2 leading-relaxed">
           {t(managedDescriptionKey(node.type))}
         </p>
-      </div>
+        <SystemBlockPreview kind={node.type} />
+      </section>
 
       {node.type === "attendee_details" ? (
         <AttendeeDetailsControls
@@ -51,6 +57,34 @@ export const ManagedBlockDetailsBody = ({
           readOnly={readOnly}
           onChange={(attrs) => onChange({ ...node, attrs })}
         />
+      ) : null}
+
+      {movable && onMove && !readOnly ? (
+        <section className="space-y-2 px-4 py-3">
+          <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+            {t("templates.editor.managed.arrange")}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onMove("up")}
+            >
+              <ArrowUpIcon className="size-4" data-icon="inline-start" />
+              {t("templates.editor.block.moveUp")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onMove("down")}
+            >
+              <ArrowDownIcon className="size-4" data-icon="inline-start" />
+              {t("templates.editor.block.moveDown")}
+            </Button>
+          </div>
+        </section>
       ) : null}
 
       {removable ? null : (
@@ -110,9 +144,6 @@ const AttendeeDetailsControls = ({
             update({ heading: event.target.value || undefined })
           }
         />
-        <p className="text-text-3 text-xs">
-          {t("templates.editor.managed.headingHelp")}
-        </p>
       </div>
       <div className="space-y-1.5">
         <Label>{t("templates.editor.managed.density")}</Label>

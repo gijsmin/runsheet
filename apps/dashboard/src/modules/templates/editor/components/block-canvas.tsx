@@ -16,7 +16,6 @@ import { useTranslation } from "@runsheet/i18n";
 import { Badge } from "@runsheet/ui/components/ui/badge";
 import {
   type BlockNode,
-  getBlockCategory,
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
@@ -26,11 +25,11 @@ import {
   blockLabelKey,
   blockTitleOverride,
 } from "../registries/block-card-registry";
-import { iconForKind } from "../registries/template-block-registry";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
 import { CardBody, type CardBodyContext } from "./cards/card-body";
+import { managedCardSubtitleKey } from "./cards/managed-placeholder";
 
 type CardHandlers = {
   templateType: TemplateType;
@@ -59,25 +58,13 @@ const useBlockLabel = () => {
   };
 };
 
-const ManagedBadge = () => {
+/** The card subtitle for a required system block (else none). */
+const useBlockDescription = () => {
   const t = useTranslation();
-  return (
-    <Badge variant="secondary" className="shrink-0">
-      {t("templates.editor.managedByRunsheet")}
-    </Badge>
-  );
-};
-
-const RequestActionBadge = () => {
-  const t = useTranslation();
-  return (
-    <Badge
-      variant="outline"
-      className="shrink-0 gap-1 border-brand/20 bg-brand-soft text-brand-soft-fg"
-    >
-      {t("templates.editor.requestAction")}
-    </Badge>
-  );
+  return (node: BlockNode): string | undefined => {
+    const key = managedCardSubtitleKey(node.type);
+    return key ? t(key) : undefined;
+  };
 };
 
 const VisibilityChip = () => {
@@ -91,9 +78,6 @@ const VisibilityChip = () => {
 };
 
 const cardBadge = (block: EditorBlock): ReactNode => {
-  if (block.node.type === "email_button") return <RequestActionBadge />;
-  const category = getBlockCategory(block.node.type);
-  if (category === "system" || category === "hybrid") return <ManagedBadge />;
   if (
     block.node.type === "section" &&
     block.node.attrs.visibility &&
@@ -113,7 +97,6 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     resolveImageUrl: handlers.resolveImageUrl,
     onContentChange: handlers.onContentChange,
   };
-  const Icon = iconForKind(block.node.type);
   return {
     selected: handlers.selectedId === block.id,
     readOnly: handlers.readOnly,
@@ -121,7 +104,6 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
       block.node.type,
       handlers.templateType,
     ),
-    icon: <Icon className="size-4" aria-hidden="true" />,
     badge: cardBadge(block),
     onSelect: () => handlers.onSelect(block.id),
     onMove: (direction: "up" | "down") => handlers.onMove(block.id, direction),
@@ -138,20 +120,30 @@ const StaticBlockCard = ({
   block,
   handlers,
   label,
+  description,
 }: {
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
-}) => <BlockCardShell label={label} {...cardCommon(block, handlers)} />;
+  description?: string | undefined;
+}) => (
+  <BlockCardShell
+    label={label}
+    description={description}
+    {...cardCommon(block, handlers)}
+  />
+);
 
 const SortableBlockCard = ({
   block,
   handlers,
   label,
+  description,
 }: {
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
+  description?: string | undefined;
 }) => {
   const t = useTranslation();
   const {
@@ -174,6 +166,7 @@ const SortableBlockCard = ({
     >
       <BlockCardShell
         label={label}
+        description={description}
         dragHandle={
           common.capabilities.movable && !handlers.readOnly ? (
             <button
@@ -211,6 +204,7 @@ export type BlockCanvasProps = CardHandlers & {
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const label = useBlockLabel();
+  const description = useBlockDescription();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
@@ -237,6 +231,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
           block={block}
           handlers={handlers}
           label={label(block.node)}
+          description={description(block.node)}
         />
       ))}
       <DndContext
@@ -254,6 +249,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
               block={block}
               handlers={handlers}
               label={label(block.node)}
+              description={description(block.node)}
             />
           ))}
         </SortableContext>

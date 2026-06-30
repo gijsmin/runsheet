@@ -231,10 +231,11 @@ export const SelectingABlockOpensSettings: Story = {
     // Event header block switches the right panel to its managed-block panel.
     await expect(canvas.getByText("Template styles")).toBeInTheDocument();
     await userEvent.click(canvas.getByText("Event header"));
-    // The managed-block panel shows the required-block note (panel-only).
+    // The required-block inspector: REQUIRED eyebrow + the can't-be-removed note.
+    await expect(await canvas.findByText("Required")).toBeInTheDocument();
     await expect(
-      await canvas.findByText(
-        "This block is required, so it can't be deleted.",
+      canvas.getByText(
+        "Required for briefing pages. You can move it, but it cannot be removed.",
       ),
     ).toBeInTheDocument();
   },
@@ -347,6 +348,21 @@ export const DesktopSectionSelected: Story = {
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Unsaved changes")).toBeInTheDocument();
+  },
+};
+
+export const DesktopRequiredSelected: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("General information"));
+    // The REQUIRED inspector: eyebrow, what-it-shows table, can't-remove note.
+    await expect(await canvas.findByText("Required")).toBeInTheDocument();
+    await expect(canvas.getByText("What it shows")).toBeInTheDocument();
+    await expect(canvas.getByText("You can change")).toBeInTheDocument();
   },
 };
 

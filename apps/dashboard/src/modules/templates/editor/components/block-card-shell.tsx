@@ -19,9 +19,10 @@ import type { ReactNode } from "react";
 
 export type BlockCardShellProps = {
   label: string;
-  /** A chip rendered next to the label (visibility, "Managed by Runsheet", …). */
+  /** A subtitle under the title (required cards: "Shown at the top of …"). */
+  description?: string | undefined;
+  /** A chip rendered next to the label (visibility). */
   badge?: ReactNode;
-  icon?: ReactNode;
   selected: boolean;
   readOnly: boolean;
   capabilities: BlockCapabilities;
@@ -43,8 +44,8 @@ export type BlockCardShellProps = {
  */
 export const BlockCardShell = ({
   label,
+  description,
   badge,
-  icon,
   selected,
   readOnly,
   capabilities,
@@ -86,11 +87,6 @@ export const BlockCardShell = ({
         {dragHandle ? (
           <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
         ) : null}
-        {icon ? (
-          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-text-3">
-            {icon}
-          </div>
-        ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate font-medium text-sm text-text-1">
@@ -98,8 +94,11 @@ export const BlockCardShell = ({
             </span>
             {badge}
           </div>
+          {description ? (
+            <p className="mt-0.5 text-text-3 text-xs">{description}</p>
+          ) : null}
           {children ? (
-            <div className="mt-1 text-sm text-text-2">{children}</div>
+            <div className="mt-2 text-sm text-text-2">{children}</div>
           ) : null}
         </div>
         {onOpenActions ? (

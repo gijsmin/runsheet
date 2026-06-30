@@ -229,8 +229,6 @@ export const templates = {
     untitledSection: "Untitled section",
     applyLink: "Apply",
     removeLink: "Remove",
-    managedByRunsheet: "Managed by Runsheet",
-    requestAction: "Request action",
     blockSettings: "Block settings",
     subject: {
       label: "Subject line",
@@ -308,25 +306,36 @@ export const templates = {
       joinAll: "and",
     },
     managed: {
-      event_header: "Event identity shown at the top of every briefing.",
+      required: "Required",
+      // Card subtitle (under the card title).
+      cardEventHeader: "Shown at the top of every briefing",
+      cardAttendeeDetails: "Filled from each attendee's record",
+      // Inspector subtitle (under the REQUIRED title).
+      panelEventHeader: "Shown at the top of every briefing.",
+      panelAttendeeDetails: "Filled automatically from attendee records.",
+      whatItShows: "What it shows",
+      // Inspector "what it shows" descriptions (also the system-block fallback).
+      event_header: "The event name, date and venue, with your workspace logo.",
       attendee_details:
-        "Automatically shows attendee name, partner, assigned items and arrival date.",
+        "Attendee name, partner, assigned items and arrival date — kept in sync with each attendee's record.",
       credential_summary: "The attendee's accreditation and collection point.",
       attendee_table: "A table of the attendees on this guest list.",
       confirmation_details: "Event, date and guest-list confirmation details.",
-      requiredNote: "This block is required, so it can't be deleted.",
+      requiredNote:
+        "Required for briefing pages. You can move it, but it cannot be removed.",
       youCanChange: "You can change",
       heading: "Heading",
-      headingHelp: "The details below are filled in for you.",
       density: "Density",
       densityComfortable: "Comfortable",
       densityCompact: "Compact",
+      arrange: "Arrange",
       placeholderNote: "Filled in automatically when the page is rendered.",
     },
     preview: {
       eventName: "Event name",
       eventDate: "Event date",
       venue: "Venue",
+      pageTitleLogo: "Page title & logo",
       attendee: "Attendee",
       firstName: "First name",
       lastName: "Last name",
@@ -334,7 +343,6 @@ export const templates = {
       partnerName: "Partner name",
       assignedItems: "Assigned items",
       items: "Items",
-      date: "Date",
       arrivalDate: "Arrival date",
     },
     button: {
