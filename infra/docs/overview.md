@@ -4,15 +4,10 @@ The runtime for Runsheet: **`api` and `worker` run as Docker containers on a sin
 Ubuntu 24.04), provisioned with **Ansible** and deployed with **Kamal** over SSH, backed by **native PostgreSQL 18** on
 the same box, with async work delivered through **Valkey** (Streams + Pub/Sub) and objects stored in **Cloudflare R2**.
 Secrets are SOPS + age dotenv files; images come from GHCR, deployed by immutable Git SHA. The **three frontends**
-(`web` marketing, `dashboard`, `external`) are **static Cloudflare Pages** sites — not on the VM.
-
-> **This replaces the previous GCP target** (Cloud Run + Cloud SQL + Pub/Sub + Secret Manager). The backend moved to a
-> self-hosted VM ([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)) with native Postgres + Valkey
-> ([ADR 0014](../adr/0014-native-postgres-and-valkey-on-vm.md)), Valkey messaging
-> ([ADR 0015](../adr/0015-valkey-messaging.md)), and SOPS-age + GHCR + Kamal deploys
-> ([ADR 0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md)). The GCP / OpenTofu stack was removed in PR #38; the only
-> remaining IaC is the Cloudflare stacks (see [terraform-terragrunt.md](terraform-terragrunt.md)). The static frontends
-> stay on Cloudflare Pages ([ADR 0010](../adr/0010-separate-marketing-and-dashboard.md)).
+(`web` marketing, `dashboard`, `external`) are **static Cloudflare Pages** sites — not on the VM. The only IaC is the
+Cloudflare stacks (see [terraform-terragrunt.md](terraform-terragrunt.md)); see [ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md),
+[0014](../adr/0014-native-postgres-and-valkey-on-vm.md), [0015](../adr/0015-valkey-messaging.md),
+[0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md) for the architecture decisions.
 
 The operational entry point — VM sizing, AWS setup, and the deploy / rollback / migrate / backup commands — is
 [`infra/README.md`](../README.md). This doc is the architecture overview: surfaces, topology, request flows, and the

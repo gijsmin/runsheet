@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — 2026-06-29. Supersedes [ADR 0008](0008-adopt-pubsub-push-as-async-target.md) (Pub/Sub push as the async
+Accepted — 2026-06-29. Supersedes ADR 0008 (Pub/Sub push as the async
 target). Realised in `@runsheet/pubsub` (Valkey providers), `apps/worker` (stream consumers), and `apps/api` (realtime
 publish + SSE). The provider abstraction is preserved — only the transport changes.
 
