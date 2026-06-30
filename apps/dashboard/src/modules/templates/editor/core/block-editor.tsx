@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
+import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import {
   type BlockNode,
@@ -13,7 +14,7 @@ import {
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
-import { PlusIcon } from "lucide-react";
+import { EyeIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
@@ -56,15 +57,16 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   footer?: ReactNode;
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
+  /**
+   * Desktop action-row right side (Preview as · Template styles · overflow),
+   * composed by the templates module from form state. Mobile ignores this.
+   */
+  headerActions?: ReactNode;
   /** Email subject (the persisted `templates.subject` string), email types only. */
   subject?: string;
   onSubjectChange?: (value: string) => void;
-  /**
-   * When provided, the editor renders the mobile action bar (Edit · Preview ·
-   * Add) on mobile. "Add" opens the editor's own add sheet; preview is a
-   * form-level action passed in here. Desktop ignores this.
-   */
-  mobileActionBar?: { onPreview?: (() => void) | undefined } | undefined;
+  /** Render the mobile Edit · Preview · Add bar (mobile only; desktop ignores). */
+  mobileActionBar?: boolean | undefined;
 };
 
 const RightPanel = ({
@@ -203,6 +205,15 @@ export const BlockEditor = (props: BlockEditorProps) => {
     null,
   );
   const [mobileSheet, setMobileSheet] = useState<MobileSheet | null>(null);
+  // Edit/Preview toggles a read-only canvas preview — it reuses the existing
+  // read-only render path (hides handles, menus, add, inline editing); there is
+  // no separate render pipeline. Permission read-only always wins.
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const canvasReadOnly = props.readOnly || mode === "preview";
+  const enterPreview = () => {
+    setMode("preview");
+    doc.select(null);
+  };
 
   // The mobile "…" opens a bottom sheet: sections get the actions sheet, the
   // confirmation button its settings sheet, system blocks their details sheet.
@@ -241,7 +252,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
   // selects it. Briefings and emails both compose from sections; only types that
   // allow a section get the control.
   const canAddSection =
-    !props.readOnly && isBlockAllowedForType("section", props.templateType);
+    !canvasReadOnly && isBlockAllowedForType("section", props.templateType);
   const addSection = () =>
     doc.insert(createSectionNode(t("templates.editor.newSectionTitle")));
 
@@ -261,6 +272,72 @@ export const BlockEditor = (props: BlockEditorProps) => {
   const customNode =
     customSection?.node.type === "section" ? customSection.node : null;
 
+  // The action row: Edit/Preview mode + Add section, then (desktop) the
+  // form-supplied Preview-as / Template-styles / overflow actions. Rendered
+  // inside the canvas column so the inspector panel rises full-height beside it.
+  const actionBar = isMobile ? (
+    props.mobileActionBar ? (
+      <MobileActionBar
+        addLabel={t("templates.editor.addSection")}
+        mode={mode}
+        onModeChange={(next) =>
+          next === "preview" ? enterPreview() : setMode("edit")
+        }
+        onAdd={addSection}
+        canAdd={canAddSection}
+      />
+    ) : null
+  ) : (
+    <div className="flex shrink-0 items-center gap-2 bg-canvas px-4 pb-3 md:px-6">
+      <div className="inline-flex items-center rounded-md border border-border-2 bg-surface-3 p-0.5">
+        <button
+          type="button"
+          aria-pressed={mode === "edit"}
+          onClick={() => setMode("edit")}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
+            mode === "edit"
+              ? "bg-surface text-text-1"
+              : "text-text-2 hover:text-text-1",
+          )}
+        >
+          <PencilIcon className="size-3.5" aria-hidden="true" />
+          {t("templates.actions.edit")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "preview"}
+          onClick={enterPreview}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
+            mode === "preview"
+              ? "bg-surface text-text-1"
+              : "text-text-2 hover:text-text-1",
+          )}
+        >
+          <EyeIcon className="size-3.5" aria-hidden="true" />
+          {t("templates.actions.preview")}
+        </button>
+      </div>
+      {canAddSection ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={addSection}
+        >
+          <PlusIcon className="size-4" data-icon="inline-start" />
+          {t("templates.editor.addSection")}
+        </Button>
+      ) : null}
+      {props.headerActions ? (
+        <div className="ml-auto flex items-center gap-1">
+          {props.headerActions}
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {props.header}
@@ -269,15 +346,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <DeferredWorksheetSurface type={props.templateType} />
       ) : (
         <>
-          {isMobile && props.mobileActionBar ? (
-            <MobileActionBar
-              addLabel={t("templates.editor.addSection")}
-              onAdd={addSection}
-              onPreview={props.mobileActionBar.onPreview}
-            />
-          ) : null}
           <div className="flex min-h-0 flex-1">
-            <div className="flex min-h-0 flex-1 flex-col">
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {actionBar}
               {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
               {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
               <div
@@ -302,7 +373,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                   ) : null}
                   <BlockCanvas
                     templateType={props.templateType}
-                    readOnly={props.readOnly}
+                    readOnly={canvasReadOnly}
                     selectedId={doc.selectedId}
                     variableCatalog={props.variableCatalog}
                     placeholder={props.placeholder}
@@ -310,11 +381,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     onContentChange={doc.replace}
                     systemBlocks={systemBlocks}
                     editableBlocks={editableBlocks}
-                    editableGroupLabel={
-                      isEmail
-                        ? t("templates.editor.groups.editableBlocks")
-                        : t("templates.editor.groups.editableSections")
-                    }
                     addControl={
                       canAddSection ? (
                         <Button

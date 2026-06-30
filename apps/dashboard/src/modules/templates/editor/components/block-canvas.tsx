@@ -194,45 +194,22 @@ const SortableBlockCard = ({
   );
 };
 
-const CanvasGroup = ({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string | undefined;
-  children: ReactNode;
-}) => (
-  <section className="space-y-2">
-    <div className="flex items-center gap-2 px-1">
-      <span className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
-        {label}
-      </span>
-      {hint ? (
-        <span className="text-[11px] text-text-4 normal-case">· {hint}</span>
-      ) : null}
-    </div>
-    <div className="space-y-2">{children}</div>
-  </section>
-);
-
 export type BlockCanvasProps = CardHandlers & {
   systemBlocks: EditorBlock[];
   editableBlocks: EditorBlock[];
-  editableGroupLabel: string;
-  /** The `+ Add section` control, rendered below the editable group. */
+  /** The `+ Add section` control, rendered below the cards. */
   addControl?: ReactNode;
   onReorderEditable: (orderedIds: string[]) => void;
 };
 
 /**
- * The block-card canvas: a "System · required" group (system + hybrid, not
- * reorderable) and an editable group (drag-to-reorder via dnd-kit). Each card
- * renders a kind-specific body; section bodies host the per-section rich-text
- * editor when selected.
+ * The block-card canvas: required system cards (not reorderable) flow straight
+ * into the editable cards (drag-to-reorder via dnd-kit) in one continuous list,
+ * then the `+ Add section` control — no group labels (v3). Each card renders a
+ * kind-specific body; section bodies host the per-section rich-text editor when
+ * selected.
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
-  const t = useTranslation();
   const label = useBlockLabel();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -253,49 +230,35 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   };
 
   return (
-    <div className="space-y-6">
-      {props.systemBlocks.length > 0 ? (
-        <CanvasGroup label={t("templates.editor.groups.systemRequired")}>
-          {props.systemBlocks.map((block) => (
-            <StaticBlockCard
+    <div className="space-y-3">
+      {props.systemBlocks.map((block) => (
+        <StaticBlockCard
+          key={block.id}
+          block={block}
+          handlers={handlers}
+          label={label(block.node)}
+        />
+      ))}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+      >
+        <SortableContext
+          items={editableIds}
+          strategy={verticalListSortingStrategy}
+        >
+          {props.editableBlocks.map((block) => (
+            <SortableBlockCard
               key={block.id}
               block={block}
               handlers={handlers}
               label={label(block.node)}
             />
           ))}
-        </CanvasGroup>
-      ) : null}
-
-      <CanvasGroup
-        label={props.editableGroupLabel}
-        hint={
-          props.readOnly
-            ? undefined
-            : t("templates.editor.groups.dragToReorder")
-        }
-      >
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={onDragEnd}
-        >
-          <SortableContext
-            items={editableIds}
-            strategy={verticalListSortingStrategy}
-          >
-            {props.editableBlocks.map((block) => (
-              <SortableBlockCard
-                key={block.id}
-                block={block}
-                handlers={handlers}
-                label={label(block.node)}
-              />
-            ))}
-          </SortableContext>
-        </DndContext>
-        {props.readOnly ? null : props.addControl}
-      </CanvasGroup>
+        </SortableContext>
+      </DndContext>
+      {props.readOnly ? null : props.addControl}
     </div>
   );
 };

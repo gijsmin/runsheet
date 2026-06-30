@@ -11,8 +11,17 @@ import { useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { MOCK_CONDITION_DATA } from "@/modules/templates/editor/__fixtures__/condition-catalog-data";
 import { sampleBriefingDocument } from "@/modules/templates/editor/__fixtures__/template-documents";
+import { Button } from "@runsheet/ui/components/ui/button";
+import {
+  ChevronDownIcon,
+  EyeIcon,
+  MoreHorizontalIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
+import { TemplateSaveBar } from "@/modules/templates/components/save-bar";
 import { MobileEditorHeader } from "@/modules/templates/editor/components/mobile/mobile-editor-header";
 import { MobileSaveBar } from "@/modules/templates/editor/components/mobile/mobile-save-bar";
+import { TemplateEditorHeader } from "@/modules/templates/editor/components/template-editor-header";
 import { BlockEditor } from "@/modules/templates/editor/core/block-editor";
 import { buildConditionCatalog } from "@/modules/templates/editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
@@ -23,6 +32,7 @@ const StatefulBlockEditor = ({
   initialContent,
   initialSubject,
   chrome,
+  desktopChrome,
 }: {
   initialType: TemplateType;
   readOnly?: boolean;
@@ -30,12 +40,39 @@ const StatefulBlockEditor = ({
   initialSubject?: string;
   /** When set, renders the demo mobile chrome (header / action bar / save bar). */
   chrome?: { title: string; unsavedCount: number };
+  /** When set, renders the full desktop chrome (header / action-row right /
+   *  floating save pill) so the editor can be verified against the v3 designs. */
+  desktopChrome?: { title: string; description: string };
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
     DEFAULT_TEMPLATE_STYLE,
   );
   const [subject, setSubject] = useState(initialSubject ?? "");
+  const desktopActions = desktopChrome ? (
+    <>
+      <Button type="button" size="sm" variant="ghost">
+        <EyeIcon className="size-4" data-icon="inline-start" />
+        {t("templates.actions.previewAs")}
+        <ChevronDownIcon
+          className="size-3.5 opacity-60"
+          data-icon="inline-end"
+        />
+      </Button>
+      <Button type="button" size="sm" variant="secondary" aria-pressed>
+        <SlidersHorizontalIcon className="size-4" data-icon="inline-start" />
+        {t("templates.properties.title")}
+      </Button>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        aria-label={t("templates.actions.more")}
+      >
+        <MoreHorizontalIcon className="size-4" />
+      </Button>
+    </>
+  ) : undefined;
   return (
     <div className="flex h-[760px] w-full flex-col overflow-hidden border-border-1 border-t bg-surface">
       <BlockEditor
@@ -58,9 +95,21 @@ const StatefulBlockEditor = ({
         onStyleChange={setStyle}
         subject={subject}
         onSubjectChange={setSubject}
-        mobileActionBar={chrome ? {} : undefined}
+        mobileActionBar={chrome ? true : undefined}
+        headerActions={desktopActions}
         header={
-          chrome ? (
+          desktopChrome ? (
+            <TemplateEditorHeader
+              isNew={false}
+              readOnly={false}
+              name={desktopChrome.title}
+              description={desktopChrome.description}
+              type={initialType}
+              status="active"
+              onNameChange={() => undefined}
+              onDescriptionChange={() => undefined}
+            />
+          ) : chrome ? (
             <MobileEditorHeader
               title={chrome.title}
               typeLabel={t(`templates.types.${initialType}`)}
@@ -69,7 +118,14 @@ const StatefulBlockEditor = ({
           ) : undefined
         }
         footer={
-          chrome ? (
+          desktopChrome ? (
+            <TemplateSaveBar
+              state="dirty"
+              canSave
+              onCancel={() => undefined}
+              onSave={() => undefined}
+            />
+          ) : chrome ? (
             <MobileSaveBar
               state={chrome.unsavedCount > 0 ? "dirty" : "idle"}
               canSave
@@ -96,10 +152,12 @@ export const Briefing: Story = {
     initialContent: sampleBriefingDocument,
   },
   play: async ({ canvas }) => {
-    // Flat fixture normalizes to the section model: system group + sections.
-    await expect(canvas.getByText("System · required")).toBeInTheDocument();
-    await expect(canvas.getByText("Sections · editable")).toBeInTheDocument();
+    // Flat fixture normalizes to the section model: required cards flow into the
+    // editable sections in one continuous list — no group labels (v3).
     await expect(canvas.getByText("Event header")).toBeInTheDocument();
+    await expect(
+      canvas.queryByText("System · required"),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -114,13 +172,8 @@ export const AttendeeEmail: Story = {
     await expect(canvas.getByText("Subject line")).toBeInTheDocument();
     await expect(canvas.getByText("Required")).toBeInTheDocument();
     await expect(canvas.getByText("Event name")).toBeInTheDocument();
-    await expect(canvas.getByText("Email body")).toBeInTheDocument();
     // The default attendee email seeds the required confirmation button.
     await expect(canvas.getByText("Confirmation button")).toBeInTheDocument();
-    // Email surfaces have a single ordered body — no separate system group.
-    await expect(
-      canvas.queryByText("System · required"),
-    ).not.toBeInTheDocument();
   },
 };
 
@@ -244,9 +297,10 @@ export const GeneralInformationSelected: Story = {
 export const AddSectionInsertsDirectly: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
-    // `+ Add section` inserts a fresh section directly (no add menu) and selects
-    // it — the section panel opens with the new title.
-    await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
+    // Two affordances read "Add section" now (action row + canvas) — either
+    // inserts a fresh section directly (no add menu) and selects it.
+    const [addButton] = canvas.getAllByRole("button", { name: "Add section" });
+    if (addButton) await userEvent.click(addButton);
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
@@ -255,6 +309,44 @@ export const AddSectionInsertsDirectly: Story = {
     await expect(
       screen.queryByText("Rich text section"),
     ).not.toBeInTheDocument();
+  },
+};
+
+const DESKTOP_CHROME = {
+  title: "Arrival & access briefing",
+  description:
+    "What artists and crew need on arrival — gates, parking and contacts.",
+} as const;
+
+export const DesktopBriefing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Full desktop chrome: header surface pill, action row, dotted canvas, token
+    // cards, and the styles panel — with no group labels (v3).
+    await expect(canvas.getByText("External page")).toBeInTheDocument();
+    await expect(
+      canvas.queryByText("System · required"),
+    ).not.toBeInTheDocument();
+  },
+};
+
+export const DesktopSectionSelected: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("Travel & access"));
+    // Selecting a section swaps the panel and shows the floating save pill.
+    await expect(
+      await canvas.findByText("Editable section · owned by your team."),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Unsaved changes")).toBeInTheDocument();
   },
 };
 
@@ -315,8 +407,7 @@ export const MobileBriefing: Story = {
     // no right properties panel.
     await expect(canvas.getByText("Arrival & access briefing")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Edit" })).toBeVisible();
-    await expect(canvas.getByText("System · required")).toBeVisible();
-    await expect(canvas.getByText("Sections · editable")).toBeVisible();
+    await expect(canvas.getByText("Event header")).toBeVisible();
     await expect(canvas.getByText("Unsaved changes")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
   },
@@ -387,7 +478,6 @@ export const MobileEmail: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Subject line")).toBeVisible();
-    await expect(canvas.getByText("Email body")).toBeVisible();
     await expect(canvas.getByText("Confirmation button")).toBeVisible();
     await expect(canvas.getByText("Unsaved changes")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();

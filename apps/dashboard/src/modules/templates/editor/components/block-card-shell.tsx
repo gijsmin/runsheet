@@ -7,7 +7,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockCapabilities } from "@runsheet/validation";
 import {
   ArrowDownIcon,
@@ -73,12 +72,15 @@ export const BlockCardShell = ({
         event.stopPropagation();
         onSelect();
       }}
-      className={cn(
-        "group/card relative rounded-lg border bg-surface transition-colors",
-        selected
-          ? "border-primary ring-1 ring-primary"
-          : "border-border-1 hover:border-border-2",
-      )}
+      style={{
+        // Cards mirror the live template style tokens so the canvas previews the
+        // rendered page: content surface, card border + radius, accent selection.
+        background: "var(--tpl-content-bg)",
+        borderColor: selected ? "var(--tpl-accent)" : "var(--tpl-border)",
+        borderRadius: "var(--tpl-card-radius)",
+        boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
+      }}
+      className="group/card relative border transition-colors"
     >
       <div className="flex items-start gap-2 px-3 py-2.5">
         {dragHandle ? (

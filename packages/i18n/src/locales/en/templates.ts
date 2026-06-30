@@ -27,6 +27,11 @@ export const templates = {
     attendee_email: "Attendee email",
     order_email: "Partner worksheet email",
   },
+  surfaces: {
+    page: "External page",
+    email: "Email",
+    portal: "Worksheet",
+  },
   create: {
     heading: "Create a template",
     title: "New template",
@@ -59,8 +64,10 @@ export const templates = {
     restore: "Restore",
     save: "Save changes",
     cancel: "Cancel",
+    discard: "Discard",
     properties: "Properties",
     preview: "Preview",
+    previewAs: "Preview as",
     more: "More",
     insert: "Insert",
     variable: "Variable",
@@ -216,12 +223,6 @@ export const templates = {
     },
     canvas: {
       placeholder: "Write briefing details…",
-    },
-    groups: {
-      systemRequired: "System · required",
-      editableSections: "Sections · editable",
-      editableBlocks: "Email body",
-      dragToReorder: "drag to reorder",
     },
     addSection: "Add section",
     newSectionTitle: "New section",
@@ -521,6 +522,7 @@ export const templates = {
     unsaved: "Unsaved changes",
     saving: "Saving…",
     saved: "Saved",
+    allSaved: "All changes saved",
     error: "Couldn't save. Try again.",
   },
   scopes: {
