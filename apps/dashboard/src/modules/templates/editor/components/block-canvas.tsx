@@ -21,6 +21,7 @@ import {
 } from "@runsheet/validation";
 import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { TemplateUploadHandler } from "../core/editor-state";
 import {
   type Audience,
   audienceNames,
@@ -47,6 +48,8 @@ type CardHandlers = {
   guestlistOptions: ConditionValueOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  /** Uploads a picked file for inline section images. */
+  uploadHandler?: TemplateUploadHandler | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -135,6 +138,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     variableCatalog: handlers.variableCatalog,
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
+    uploadHandler: handlers.uploadHandler,
     onContentChange: handlers.onContentChange,
   };
   return {

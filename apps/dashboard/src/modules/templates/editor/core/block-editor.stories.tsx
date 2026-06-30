@@ -593,3 +593,74 @@ export const MobileTextEditing: Story = {
     await expect(canvas.getByLabelText("Link")).toBeVisible();
   },
 };
+
+const IMAGE_FILE_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+const BRIEFING_WITH_IMAGE: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Approach via the South Gate." }],
+        },
+        {
+          type: "image",
+          attrs: { fileId: IMAGE_FILE_ID, filename: "south-gate-map.jpg" },
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Stewards may ask to see this page." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const DesktopSectionImage: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_IMAGE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Selecting the section activates editing: the embedded image renders with
+    // its filename chip + Replace / remove controls, and the contextual toolbar
+    // exposes the image button.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(
+      await canvas.findByText("south-gate-map.jpg"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Replace" }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Remove image" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Image")).toBeInTheDocument();
+  },
+};
+
+export const MobileSectionImage: Story = {
+  parameters: MOBILE,
+  args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_IMAGE },
+  play: async ({ canvas }) => {
+    // Mobile: tapping the section docks the toolbar (with the image button); the
+    // embedded image keeps its filename chip.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(await canvas.findByText("south-gate-map.jpg")).toBeVisible();
+    // The docked toolbar fades in; assert presence (not mid-animation visibility).
+    await expect(canvas.getByLabelText("Image")).toBeInTheDocument();
+  },
+};

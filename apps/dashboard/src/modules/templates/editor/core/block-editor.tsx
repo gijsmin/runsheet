@@ -383,6 +383,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     )}
                     placeholder={props.placeholder}
                     resolveImageUrl={props.resolveImageUrl}
+                    uploadHandler={props.uploadHandler}
                     onContentChange={doc.replace}
                     systemBlocks={systemBlocks}
                     editableBlocks={editableBlocks}

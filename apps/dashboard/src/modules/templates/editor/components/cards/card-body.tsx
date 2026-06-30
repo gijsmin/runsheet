@@ -5,6 +5,7 @@ import {
   getBlockCategory,
 } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
@@ -89,6 +90,7 @@ export type CardBodyContext = {
   variableCatalog: VariableScopeGroup[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -110,6 +112,8 @@ export const CardBody = ({
           readOnly={ctx.readOnly}
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
+          resolveImageUrl={ctx.resolveImageUrl}
+          uploadHandler={ctx.uploadHandler}
           onChange={(content) =>
             ctx.onContentChange(block.id, { ...node, content })
           }

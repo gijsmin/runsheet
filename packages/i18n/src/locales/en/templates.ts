@@ -209,9 +209,14 @@ export const templates = {
       bulletList: "Bulleted list",
       orderedList: "Numbered list",
       link: "Link",
+      image: "Image",
       linkPlaceholder: "https://…",
       undo: "Undo",
       redo: "Redo",
+    },
+    image: {
+      replace: "Replace",
+      remove: "Remove image",
     },
     link: {
       menu: "Link options",

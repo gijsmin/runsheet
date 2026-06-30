@@ -41,13 +41,40 @@ describe("docToSectionContent", () => {
     });
   });
 
-  it("drops non-text-structural nodes defensively", () => {
+  it("drops non-section-body nodes defensively", () => {
     const json = {
       type: "doc",
-      content: [para("keep"), { type: "image", attrs: { fileId: "x" } }],
+      content: [para("keep"), { type: "divider" }],
     } as unknown as JSONContent;
     expect(docToSectionContent(json).map((node) => node.type)).toEqual([
       "paragraph",
+    ]);
+  });
+
+  it("round-trips an inline image (filename kept, null attrs stripped)", () => {
+    const fileId = "11111111-1111-4111-8111-111111111111";
+    const json = {
+      type: "doc",
+      content: [
+        para("before"),
+        {
+          type: "image",
+          attrs: {
+            fileId,
+            filename: "south-gate-map.jpg",
+            alt: null,
+            width: null,
+            widthMode: null,
+            alignment: null,
+          },
+        },
+        para("after"),
+      ],
+    } as unknown as JSONContent;
+    expect(docToSectionContent(json)).toEqual([
+      para("before"),
+      { type: "image", attrs: { fileId, filename: "south-gate-map.jpg" } },
+      para("after"),
     ]);
   });
 

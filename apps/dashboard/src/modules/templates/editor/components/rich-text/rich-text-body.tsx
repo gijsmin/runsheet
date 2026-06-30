@@ -3,6 +3,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
 import { EditorContent } from "@tiptap/react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { InlineRichTextToolbar } from "./inline-rich-text-toolbar";
 import { StaticRichText } from "./static-rich-text";
@@ -25,19 +26,36 @@ const ActiveBody = ({
   content,
   placeholder,
   variableCatalog,
+  resolveImageUrl,
+  uploadHandler,
   onChange,
 }: {
   content: BlockNode[];
   placeholder?: string | undefined;
   variableCatalog: VariableScopeGroup[];
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
-  const editor = useSectionEditor({ content, placeholder, onChange });
-  if (!editor) return <StaticRichText content={content} />;
+  const editor = useSectionEditor({
+    content,
+    placeholder,
+    resolveImageUrl,
+    uploadHandler,
+    onChange,
+  });
+  if (!editor)
+    return (
+      <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
+    );
   const toolbar = (
-    <InlineRichTextToolbar editor={editor} variableCatalog={variableCatalog} />
+    <InlineRichTextToolbar
+      editor={editor}
+      variableCatalog={variableCatalog}
+      uploadHandler={uploadHandler}
+    />
   );
   if (isMobile) {
     // Mobile: the dark contextual toolbar is docked to the bottom of the
@@ -54,6 +72,7 @@ const ActiveBody = ({
           <InlineRichTextToolbar
             editor={editor}
             variableCatalog={variableCatalog}
+            uploadHandler={uploadHandler}
             docked
           />
         </motion.div>
@@ -92,6 +111,8 @@ export const RichTextBody = ({
   readOnly,
   placeholder,
   variableCatalog,
+  resolveImageUrl,
+  uploadHandler,
   onChange,
 }: {
   content: BlockNode[];
@@ -99,6 +120,8 @@ export const RichTextBody = ({
   readOnly: boolean;
   placeholder?: string | undefined;
   variableCatalog: VariableScopeGroup[];
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
   if (active && !readOnly) {
@@ -107,9 +130,11 @@ export const RichTextBody = ({
         content={content}
         placeholder={placeholder}
         variableCatalog={variableCatalog}
+        resolveImageUrl={resolveImageUrl}
+        uploadHandler={uploadHandler}
         onChange={onChange}
       />
     );
   }
-  return <StaticRichText content={content} />;
+  return <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />;
 };

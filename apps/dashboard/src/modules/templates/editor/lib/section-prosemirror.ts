@@ -9,12 +9,14 @@ import type { JSONContent } from "@tiptap/core";
  * top-level `EditorBlock`, never inside this content.
  */
 
-/** Text-structural kinds a section body may contain (mirrors content-validation). */
+/** Kinds a section body may contain (mirrors content-validation): text-structural
+ *  blocks plus inline `image`. */
 const SECTION_BODY_KINDS: ReadonlySet<string> = new Set([
   "paragraph",
   "heading",
   "bulletList",
   "orderedList",
+  "image",
 ]);
 
 /** Deep-removes `null`-valued keys (Tiptap emits `null` for unset attrs). */
