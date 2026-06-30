@@ -90,6 +90,7 @@ const ActiveBody = ({
   );
   const editorContent = (
     // biome-ignore lint/a11y/noStaticElementInteractions: a thin wrapper that opens the in-place link editor when a rendered link is clicked; the same links are editable from the toolbar, so no keyboard-only path is lost.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the click only opens an editor for an already-rendered link; keyboard users reach and edit links via the toolbar, so nothing is keyboard-inaccessible.
     <div onClick={openLinkEditor}>
       <EditorContent editor={editor} className={EDITOR_PROSE} />
     </div>

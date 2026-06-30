@@ -47,7 +47,6 @@ export const LinkEditorForm = ({
   return (
     <div className="w-72 space-y-2 p-2">
       <Input
-        // biome-ignore lint/a11y/noAutofocus: the popover opens on an explicit user action (toolbar click or clicking a link), so focusing the URL field is expected.
         autoFocus
         value={href}
         aria-label={t("templates.editor.link.url")}

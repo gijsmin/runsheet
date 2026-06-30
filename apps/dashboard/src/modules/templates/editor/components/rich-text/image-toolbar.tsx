@@ -13,8 +13,8 @@ import type { ReactNode } from "react";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import {
   type ImageAlignment,
-  isSpanningWidth,
   type ImageWidthMode,
+  isSpanningWidth,
 } from "../../lib/image-layout";
 
 export type ImageToolbarLabels = {
