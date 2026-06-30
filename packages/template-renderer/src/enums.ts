@@ -51,7 +51,6 @@ export const dynamicBlockKinds = [
   "attendee_table",
   "attendee_details",
   "credential_summary",
-  "assigned_items",
   "confirmation_details",
   "order_summary",
   "order_items_table",

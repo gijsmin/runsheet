@@ -1,17 +1,16 @@
 import { useTranslation } from "@runsheet/i18n";
 import {
   type BlockNode,
+  getTemplateDefinition,
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
-import type { TemplateUploadHandler } from "../../core/editor-state";
 import {
   blockLabelKey,
   blockTitleOverride,
 } from "../../registries/block-card-registry";
 import type { ConditionValueOption } from "../../registries/template-condition-catalog";
 import type { BlockDocumentApi } from "../../state/use-block-document";
-import { MobileAddBlockSheet } from "./mobile-add-block-sheet";
 import { MobileBlockActionsSheet } from "./mobile-block-actions-sheet";
 import { MobileButtonSettingsSheet } from "./mobile-button-settings-sheet";
 import { MobileManagedDetailsSheet } from "./mobile-managed-details-sheet";
@@ -24,8 +23,7 @@ export type MobileSheet =
   | { type: "section"; id: string }
   | { type: "visibility"; id: string }
   | { type: "button"; id: string }
-  | { type: "managed"; id: string }
-  | { type: "add" };
+  | { type: "managed"; id: string };
 
 /**
  * Routes the open mobile sheet to its component, resolving the target block from
@@ -41,10 +39,6 @@ export const MobileEditorSheets = ({
   guestlistOptions,
   supportsVisibility,
   readOnly,
-  includedKinds,
-  uploadHandler,
-  addTitle,
-  addSubtitle,
   onOpenCustomVisibility,
 }: {
   sheet: MobileSheet | null;
@@ -55,10 +49,6 @@ export const MobileEditorSheets = ({
   guestlistOptions: ConditionValueOption[];
   supportsVisibility: boolean;
   readOnly: boolean;
-  includedKinds: ReadonlySet<string>;
-  uploadHandler: TemplateUploadHandler;
-  addTitle: string;
-  addSubtitle: string;
   onOpenCustomVisibility: (id: string) => void;
 }) => {
   const t = useTranslation();
@@ -69,21 +59,6 @@ export const MobileEditorSheets = ({
   const labelOf = (node: BlockNode): string =>
     blockTitleOverride(node) ?? t(blockLabelKey(node.type));
 
-  if (sheet?.type === "add") {
-    return (
-      <MobileAddBlockSheet
-        open
-        onOpenChange={onOpenChange}
-        templateType={templateType}
-        includedKinds={includedKinds}
-        uploadHandler={uploadHandler}
-        title={addTitle}
-        subtitle={addSubtitle}
-        onInsert={(node) => doc.insert(node)}
-      />
-    );
-  }
-
   const block = sheet
     ? (doc.blocks.find((b) => b.id === sheet.id) ?? null)
     : null;
@@ -91,6 +66,11 @@ export const MobileEditorSheets = ({
   const node = block.node;
   const capabilities = resolveBlockCapabilities(node.type, templateType);
   const label = labelOf(node);
+  // Surface-specific section descriptor for the actions-sheet subtitle.
+  const sectionSubtitle =
+    getTemplateDefinition(templateType).surface === "email"
+      ? t("templates.editor.mobile.emailSection")
+      : t("templates.editor.mobile.briefingSection");
 
   if (sheet.type === "actions" && node.type === "section") {
     return (
@@ -99,6 +79,7 @@ export const MobileEditorSheets = ({
         onOpenChange={onOpenChange}
         node={node}
         label={label}
+        subtitle={sectionSubtitle}
         capabilities={capabilities}
         supportsVisibility={supportsVisibility}
         guestlistOptions={guestlistOptions}
@@ -164,9 +145,7 @@ export const MobileEditorSheets = ({
         label={label}
         accentDefault={accentDefault}
         readOnly={readOnly}
-        movable={capabilities.movable}
         onChange={(next) => doc.replace(sheet.id, next)}
-        onMove={(direction) => doc.move(sheet.id, direction)}
       />
     );
   }

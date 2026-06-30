@@ -9,7 +9,6 @@ import {
   CopyIcon,
   EyeIcon,
   PencilIcon,
-  TextIcon,
   Trash2Icon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -60,6 +59,7 @@ export const MobileBlockActionsSheet = ({
   onOpenChange,
   node,
   label,
+  subtitle,
   capabilities,
   supportsVisibility,
   guestlistOptions,
@@ -73,6 +73,8 @@ export const MobileBlockActionsSheet = ({
   onOpenChange: (open: boolean) => void;
   node: SectionNode;
   label: string;
+  /** Surface-specific descriptor (e.g. "Briefing section" / "Email section"). */
+  subtitle: string;
   capabilities: BlockCapabilities;
   supportsVisibility: boolean;
   guestlistOptions: ConditionValueOption[];
@@ -96,8 +98,7 @@ export const MobileBlockActionsSheet = ({
       open={open}
       onOpenChange={onOpenChange}
       title={label}
-      subtitle={t("templates.editor.mobile.editableSection")}
-      icon={<TextIcon className="size-4" aria-hidden="true" />}
+      subtitle={subtitle}
     >
       <div className="py-1">
         <ActionRow

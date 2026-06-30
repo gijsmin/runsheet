@@ -1,5 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Badge } from "@runsheet/ui/components/ui/badge";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import {
@@ -9,7 +8,8 @@ import {
 } from "@runsheet/ui/components/ui/popover";
 import { cn } from "@runsheet/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { VARIABLE_PILL_STYLE } from "../lib/editor-control-styles";
 import {
   formatSubjectVariable,
   parseSubjectSegments,
@@ -22,9 +22,10 @@ import type {
 /**
  * The attendee-email subject as a first-class card above the block canvas (it is
  * the persisted `templates.subject` string — NOT part of `TemplateDocument`).
- * Editing is a plain input over `{{ scope.key }}` tokens with a variable picker
- * that inserts at the caret; a chip preview shows how variables will read. Blank
- * is the invalid/required state (save validation stays in the form).
+ * When idle the field renders the subject with inline variable pills (matching
+ * v3); focusing it swaps to a plain input over the raw `{{ scope.key }}` tokens,
+ * with a variable picker that inserts at the caret. Blank is the invalid/required
+ * state (save validation stays in the form).
  */
 export const EmailSubjectCard = ({
   value,
@@ -41,10 +42,18 @@ export const EmailSubjectCard = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const blank = value.trim() === "";
   const segments = parseSubjectSegments(value, variableCatalog);
-  const hasVariable = segments.some((segment) => segment.type === "variable");
+  // Raw input while editing (or while empty, so it's immediately typeable); the
+  // pretty inline-pill display otherwise.
+  const showInput = !readOnly && (editing || blank);
+
+  // Focus the input when entering edit mode from the display (or after insert).
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
 
   const trackCaret = () => {
     caretRef.current = inputRef.current?.selectionStart ?? null;
@@ -55,6 +64,7 @@ export const EmailSubjectCard = ({
     const pos = caretRef.current ?? value.length;
     onChange(`${value.slice(0, pos)}${token}${value.slice(pos)}`);
     setOpen(false);
+    setEditing(true);
     requestAnimationFrame(() => {
       const input = inputRef.current;
       if (!input) return;
@@ -68,33 +78,62 @@ export const EmailSubjectCard = ({
   return (
     <section
       className={cn(
-        "rounded-lg border bg-surface px-3 py-2.5",
+        "rounded-lg border bg-surface-2 px-3 py-3",
         blank ? "border-destructive" : "border-border-1",
       )}
     >
-      <div className="flex items-center gap-2">
-        <span className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 font-medium text-sm text-text-2">
           {t("templates.editor.subject.label")}
         </span>
-        <Badge variant="outline" className="text-text-3">
-          {t("templates.editor.subject.required")}
-        </Badge>
-      </div>
-
-      <div className="mt-1.5 flex items-center gap-2">
-        <Input
-          ref={inputRef}
-          value={value}
-          disabled={readOnly}
-          maxLength={200}
-          aria-invalid={blank}
-          aria-label={t("templates.editor.subject.label")}
-          placeholder={t("templates.editor.subject.placeholder")}
-          onChange={(event) => onChange(event.target.value)}
-          onSelect={trackCaret}
-          onKeyUp={trackCaret}
-          onClick={trackCaret}
-        />
+        {showInput ? (
+          <Input
+            ref={inputRef}
+            value={value}
+            disabled={readOnly}
+            maxLength={200}
+            aria-invalid={blank}
+            aria-label={t("templates.editor.subject.label")}
+            placeholder={t("templates.editor.subject.placeholder")}
+            onChange={(event) => onChange(event.target.value)}
+            onFocus={() => setEditing(true)}
+            onBlur={() => setEditing(false)}
+            onSelect={trackCaret}
+            onKeyUp={trackCaret}
+            onClick={trackCaret}
+            className="flex-1"
+          />
+        ) : (
+          <button
+            type="button"
+            disabled={readOnly}
+            aria-label={t("templates.editor.subject.label")}
+            onClick={() => setEditing(true)}
+            className="flex h-9 flex-1 items-center gap-0.5 overflow-x-auto rounded-md border border-input bg-transparent px-3 text-left text-sm text-text-1"
+          >
+            {blank ? (
+              <span className="text-text-4">
+                {t("templates.editor.subject.placeholder")}
+              </span>
+            ) : (
+              segments.map((segment, index) =>
+                segment.type === "text" ? (
+                  <span key={index} className="whitespace-pre">
+                    {segment.text}
+                  </span>
+                ) : (
+                  <span
+                    key={index}
+                    className="mx-0.5 inline-flex shrink-0 items-center rounded-sm border px-1.5 py-0.5 font-medium font-mono text-xs"
+                    style={VARIABLE_PILL_STYLE}
+                  >
+                    {segment.label}
+                  </span>
+                ),
+              )
+            )}
+          </button>
+        )}
         {readOnly ? null : (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
@@ -127,25 +166,14 @@ export const EmailSubjectCard = ({
       </div>
 
       {blank ? (
-        <p className="mt-1.5 text-destructive text-xs">
+        <p className="mt-2 text-destructive text-xs">
           {t("templates.editor.subject.requiredHint")}
         </p>
-      ) : hasVariable ? (
-        <p className="mt-1.5 text-sm text-text-2">
-          {segments.map((segment, index) =>
-            segment.type === "text" ? (
-              <span key={index}>{segment.text}</span>
-            ) : (
-              <span
-                key={index}
-                className="mx-0.5 inline-flex items-center rounded bg-brand-soft px-1.5 py-0.5 text-brand-soft-fg text-xs"
-              >
-                {segment.label}
-              </span>
-            ),
-          )}
+      ) : (
+        <p className="mt-1.5 text-text-3 text-xs">
+          {t("templates.editor.subject.helper")}
         </p>
-      ) : null}
+      )}
     </section>
   );
 };

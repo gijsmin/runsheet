@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  assignedItemsConfigSchema,
   attendeeDetailsConfigSchema,
   attendeeTableConfigSchema,
   confirmationDetailsConfigSchema,
@@ -157,6 +156,8 @@ export type ImageNode = {
   type: "image";
   attrs: {
     fileId: string;
+    /** Original upload filename, for the editor's filename chip. */
+    filename?: string | undefined;
     alt?: string | undefined;
     width?: number | undefined;
     widthMode?: ImageWidthMode | undefined;
@@ -340,6 +341,7 @@ const imageSchema = z
     attrs: z
       .object({
         fileId: z.uuid(),
+        filename: z.string().max(255).optional(),
         alt: z.string().max(500).optional(),
         width: z.number().int().min(40).max(2000).optional(),
         widthMode: z.enum(imageWidthModeValues).optional(),
@@ -394,10 +396,6 @@ const credentialSummarySchema = dynamicBlock(
   "credential_summary",
   credentialSummaryConfigSchema,
 );
-const assignedItemsSchema = dynamicBlock(
-  "assigned_items",
-  assignedItemsConfigSchema,
-);
 const confirmationDetailsSchema = dynamicBlock(
   "confirmation_details",
   confirmationDetailsConfigSchema,
@@ -444,7 +442,6 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   attendeeTableSchema,
   attendeeDetailsSchema,
   credentialSummarySchema,
-  assignedItemsSchema,
   confirmationDetailsSchema,
   orderSummarySchema,
   orderItemsTableSchema,
@@ -454,16 +451,18 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
 ]);
 
 /**
- * The block kinds allowed inside a `section` body — a single rich-text region, so
- * only text-structural blocks (paragraph / heading / lists). Standalone editable
- * blocks (image, divider, callout, button, …) live at top level beside sections,
- * never inside them; `listItem` is validated within its list.
+ * The block kinds allowed inside a `section` body — a single rich-text region:
+ * text-structural blocks (paragraph / heading / lists) plus inline `image`
+ * (embedded in the section's rich text, never a top-level block). Other editable
+ * blocks (divider, callout, button, …) live at top level beside sections, never
+ * inside them; `listItem` is validated within its list.
  */
 const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
   "paragraph",
   "heading",
   "bulletList",
   "orderedList",
+  "image",
 ]);
 
 /**

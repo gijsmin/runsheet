@@ -13,6 +13,19 @@ describe("block capabilities (base, type-independent)", () => {
     );
   });
 
+  it("the event header is movable but never removable or duplicable", () => {
+    // Required system cards (event header, general information) reorder like the
+    // rest of the page; they just can't be removed or duplicated.
+    const eventHeader = resolveBaseBlockCapabilities("event_header");
+    expect(eventHeader.movable).toBe(true);
+    expect(eventHeader.removable).toBe(false);
+    expect(eventHeader.duplicateable).toBe(false);
+    const generalInfo = resolveBaseBlockCapabilities("attendee_details");
+    expect(generalInfo.movable).toBe(true);
+    expect(generalInfo.removable).toBe(false);
+    expect(generalInfo.duplicateable).toBe(false);
+  });
+
   it("editable content blocks are removable, movable, and duplicateable by default", () => {
     const editable = CATEGORY_DEFAULT_CAPABILITIES.editable;
     expect(editable.removable).toBe(true);

@@ -1,18 +1,24 @@
 import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockNode, InlineNode, Mark } from "@runsheet/validation";
-import { BracesIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
 import { humanizeVariableKey } from "./variable-label";
 
 /**
  * Static, read-only render of a section body (the inactive-section preview). Pure
- * presentation of the text-structural blocks; links render as styled, non-
- * navigable text (this is an editor preview, not the published page).
+ * presentation of the text-structural blocks plus embedded images; links render
+ * as styled, non-navigable text (this is an editor preview, not the published
+ * page).
  */
 
+type Resolve = ((fileId: string) => string | undefined) | undefined;
+
 const VariablePill = ({ variableKey }: { variableKey: string }) => (
-  <span className="mx-0.5 inline-flex select-none items-center gap-1 rounded-sm border border-brand/20 bg-brand-soft px-1 align-baseline font-medium text-[0.95em] text-brand-soft-fg">
-    <BracesIcon className="size-[0.85em] shrink-0" aria-hidden="true" />
+  <span
+    className="mx-0.5 inline-flex select-none items-center rounded-sm border px-1 align-baseline font-medium font-mono text-[0.95em]"
+    style={VARIABLE_PILL_STYLE}
+  >
     {humanizeVariableKey(variableKey) || "Variable"}
   </span>
 );
@@ -43,18 +49,77 @@ const InlineContent = ({ content }: { content: InlineNode[] | undefined }) => (
   </>
 );
 
-const ListItems = ({ node }: { node: BlockNode }): ReactNode => {
+/** Read-only embedded image: the preview when a URL resolves, else the v3 soft
+ *  placeholder; always carries the filename chip. No edit controls. */
+const StaticImage = ({
+  node,
+  resolveImageUrl,
+}: {
+  node: Extract<BlockNode, { type: "image" }>;
+  resolveImageUrl: Resolve;
+}) => {
+  const filename = node.attrs.filename ?? "";
+  const url = node.attrs.fileId
+    ? resolveImageUrl?.(node.attrs.fileId)
+    : undefined;
+  return (
+    <div className="relative my-2 overflow-hidden rounded-md border border-border-2 bg-surface-2">
+      {url ? (
+        <img
+          src={url}
+          alt={node.attrs.alt ?? filename}
+          className="block max-h-64 w-full object-contain"
+        />
+      ) : (
+        <div
+          className="flex h-24 w-full items-center justify-center text-text-4"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(45deg, color-mix(in srgb, currentColor 8%, transparent) 0 8px, transparent 8px 16px)",
+          }}
+          aria-hidden="true"
+        >
+          <ImageIcon className="size-6" />
+        </div>
+      )}
+      {filename ? (
+        <span className="absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md bg-foreground/85 px-2 py-1 font-medium text-[11px] text-background">
+          <ImageIcon className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{filename}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
+const ListItems = ({
+  node,
+  resolveImageUrl,
+}: {
+  node: BlockNode;
+  resolveImageUrl: Resolve;
+}): ReactNode => {
   if (node.type !== "bulletList" && node.type !== "orderedList") return null;
   return node.content.map((item, index) => (
     <li key={index}>
       {item.content.map((child, childIndex) => (
-        <Block key={childIndex} node={child} />
+        <Block
+          key={childIndex}
+          node={child}
+          resolveImageUrl={resolveImageUrl}
+        />
       ))}
     </li>
   ));
 };
 
-const Block = ({ node }: { node: BlockNode }): ReactNode => {
+const Block = ({
+  node,
+  resolveImageUrl,
+}: {
+  node: BlockNode;
+  resolveImageUrl: Resolve;
+}): ReactNode => {
   switch (node.type) {
     case "paragraph":
       return <p>{<InlineContent content={node.content} />}</p>;
@@ -67,32 +132,40 @@ const Block = ({ node }: { node: BlockNode }): ReactNode => {
     case "bulletList":
       return (
         <ul className="list-disc pl-5">
-          <ListItems node={node} />
+          <ListItems node={node} resolveImageUrl={resolveImageUrl} />
         </ul>
       );
     case "orderedList":
       return (
         <ol className="list-decimal pl-5">
-          <ListItems node={node} />
+          <ListItems node={node} resolveImageUrl={resolveImageUrl} />
         </ol>
       );
+    case "image":
+      return <StaticImage node={node} resolveImageUrl={resolveImageUrl} />;
     default:
       return null;
   }
 };
 
-export const StaticRichText = ({ content }: { content: BlockNode[] }) => {
+export const StaticRichText = ({
+  content,
+  resolveImageUrl,
+}: {
+  content: BlockNode[];
+  resolveImageUrl?: Resolve;
+}) => {
   if (content.length === 0) return null;
   return (
     <div
       className={cn(
-        "space-y-2 text-sm text-text-2",
-        "[&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-text-1",
-        "[&_h3]:font-semibold [&_h3]:text-sm [&_h3]:text-text-1",
+        "space-y-2 text-sm text-[color:var(--tpl-text)]",
+        "[&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-[color:var(--tpl-text)]",
+        "[&_h3]:font-semibold [&_h3]:text-sm [&_h3]:text-[color:var(--tpl-text)]",
       )}
     >
       {content.map((node, index) => (
-        <Block key={index} node={node} />
+        <Block key={index} node={node} resolveImageUrl={resolveImageUrl} />
       ))}
     </div>
   );

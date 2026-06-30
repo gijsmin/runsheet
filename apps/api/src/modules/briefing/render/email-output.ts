@@ -131,18 +131,6 @@ const blockHtml = (
         .join("");
       return `<div style="margin:0 0 14px;">${heading}<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">${rows}</table></div>`;
     }
-    case "assigned_items":
-      return block.groups
-        .map(
-          (group) =>
-            `<div style="margin:0 0 14px;"><div style="font-weight:600;color:${style.mutedTextColor};margin:0 0 4px;">${escapeHtml(group.label)}</div><ul style="margin:0;padding-left:22px;">${group.items
-              .map(
-                (item) =>
-                  `<li style="margin:0 0 4px;">${escapeHtml(itemLine(item))}</li>`,
-              )
-              .join("")}</ul></div>`,
-        )
-        .join("");
     default:
       // dynamic_block: unresolved data placeholder — omitted from email output.
       return "";
@@ -160,13 +148,6 @@ export const renderEmailHtml = (model: TemplateRenderModel): string => {
   const body = blocksHtml(model.content, s);
   return `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body style="margin:0;padding:0;background:${s.pageBackground};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${s.pageBackground};"><tr><td align="center" style="padding:24px;"><table role="presentation" width="${s.contentWidth}" cellpadding="0" cellspacing="0" style="width:100%;max-width:${s.contentWidth}px;background:${s.contentBackground};border:1px solid ${s.borderColor};border-radius:${s.cardRadius}px;"><tr><td style="padding:28px;color:${s.textColor};font-family:${FONT_FAMILY};font-size:14px;line-height:1.6;">${body}</td></tr></table></td></tr></table></body></html>`;
 };
-
-const itemLine = (item: {
-  quantity: number;
-  name: string;
-  status?: string;
-}): string =>
-  `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.status ? ` (${item.status})` : ""}`;
 
 const inlineText = (nodes: ResolvedInlineNode[]): string =>
   nodes.map((node) => node.text).join("");
@@ -205,13 +186,6 @@ const blockText = (block: ResolvedBlockNode): string => {
         ...(block.heading ? [block.heading] : []),
         ...block.rows.map((row) => `${row.label}: ${row.value}`),
       ].join("\n");
-    case "assigned_items":
-      return block.groups
-        .map(
-          (group) =>
-            `${group.label}\n${group.items.map((item) => `- ${itemLine(item)}`).join("\n")}`,
-        )
-        .join("\n\n");
     default:
       return "";
   }

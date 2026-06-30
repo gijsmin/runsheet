@@ -49,7 +49,6 @@ export const BLOCK_CATEGORY_BY_KIND: Record<BlockKind, BlockCategory> = {
   attendee_table: "system",
   attendee_details: "system",
   credential_summary: "system",
-  assigned_items: "system",
   confirmation_details: "system",
   order_summary: "system",
   order_items_table: "system",

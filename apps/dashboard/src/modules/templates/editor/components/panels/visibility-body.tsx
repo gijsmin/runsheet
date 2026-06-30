@@ -54,6 +54,15 @@ export const VisibilityBody = ({
         onEditCustom={onEditCustom}
       />
       <p className="text-text-3 text-xs">{sentence}</p>
+      {!readOnly && audience.kind !== "everyone" ? (
+        <button
+          type="button"
+          onClick={onEditCustom}
+          className="text-left font-medium text-primary text-xs hover:underline"
+        >
+          {t("templates.editor.visibility.editCustom")}
+        </button>
+      ) : null}
     </>
   );
 };

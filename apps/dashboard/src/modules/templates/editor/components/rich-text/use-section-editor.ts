@@ -1,3 +1,4 @@
+import { useTranslation } from "@runsheet/i18n";
 import type { BlockNode } from "@runsheet/validation";
 import Bold from "@tiptap/extension-bold";
 import Document from "@tiptap/extension-document";
@@ -11,10 +12,12 @@ import Underline from "@tiptap/extension-underline";
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useRef } from "react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import {
   docToSectionContent,
   sectionContentToDoc,
 } from "../../lib/section-prosemirror";
+import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
 
 /**
@@ -27,12 +30,20 @@ import { SectionVariableNode } from "./section-variable-node";
 export const useSectionEditor = (options: {
   content: BlockNode[];
   placeholder?: string | undefined;
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }): Editor | null => {
-  // Read callbacks/initial content through a ref so the editor is created once.
+  const t = useTranslation();
+  // Read callbacks/initial content through a ref so the editor is created once
+  // while the image resolver/uploader always read the latest props.
   const initial = useRef(options.content);
   const onChangeRef = useRef(options.onChange);
   onChangeRef.current = options.onChange;
+  const resolveRef = useRef(options.resolveImageUrl);
+  resolveRef.current = options.resolveImageUrl;
+  const uploadRef = useRef(options.uploadHandler);
+  uploadRef.current = options.uploadHandler;
 
   return useEditor(
     {
@@ -65,6 +76,15 @@ export const useSectionEditor = (options: {
         UndoRedo,
         Placeholder.configure({ placeholder: options.placeholder ?? "" }),
         SectionVariableNode,
+        SectionImageNode.configure({
+          resolveImageUrl: (fileId) => resolveRef.current?.(fileId),
+          uploadHandler: (file) =>
+            uploadRef.current?.(file) ?? Promise.resolve(undefined),
+          labels: {
+            replace: t("templates.editor.image.replace"),
+            remove: t("templates.editor.image.remove"),
+          },
+        }),
       ],
       content: sectionContentToDoc(initial.current),
       onUpdate: ({ editor }) => {

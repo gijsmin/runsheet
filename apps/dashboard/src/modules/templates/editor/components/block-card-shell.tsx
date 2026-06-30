@@ -7,7 +7,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import { cn } from "@runsheet/ui/lib/utils";
 import type { BlockCapabilities } from "@runsheet/validation";
 import {
   ArrowDownIcon,
@@ -20,9 +19,10 @@ import type { ReactNode } from "react";
 
 export type BlockCardShellProps = {
   label: string;
-  /** A chip rendered next to the label (visibility, "Managed by Runsheet", …). */
+  /** A subtitle under the title (required cards: "Shown at the top of …"). */
+  description?: string | undefined;
+  /** A chip rendered next to the label (visibility). */
   badge?: ReactNode;
-  icon?: ReactNode;
   selected: boolean;
   readOnly: boolean;
   capabilities: BlockCapabilities;
@@ -44,8 +44,8 @@ export type BlockCardShellProps = {
  */
 export const BlockCardShell = ({
   label,
+  description,
   badge,
-  icon,
   selected,
   readOnly,
   capabilities,
@@ -73,19 +73,19 @@ export const BlockCardShell = ({
         event.stopPropagation();
         onSelect();
       }}
-      className={cn(
-        "group/card relative rounded-lg border bg-surface transition-colors",
-        selected
-          ? "border-primary ring-1 ring-primary"
-          : "border-border-1 hover:border-border-2",
-      )}
+      style={{
+        // Cards mirror the live template style tokens so the canvas previews the
+        // rendered page: content surface, card border + radius, accent selection.
+        background: "var(--tpl-content-bg)",
+        borderColor: selected ? "var(--tpl-accent)" : "var(--tpl-border)",
+        borderRadius: "var(--tpl-card-radius)",
+        boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
+      }}
+      className="group/card relative border transition-colors"
     >
       <div className="flex items-start gap-2 px-3 py-2.5">
         {dragHandle ? (
           <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
-        ) : null}
-        {icon ? (
-          <div className="shrink-0 pt-0.5 text-text-3">{icon}</div>
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -94,8 +94,11 @@ export const BlockCardShell = ({
             </span>
             {badge}
           </div>
+          {description ? (
+            <p className="mt-0.5 text-text-3 text-xs">{description}</p>
+          ) : null}
           {children ? (
-            <div className="mt-1 text-sm text-text-2">{children}</div>
+            <div className="mt-2 text-sm text-text-2">{children}</div>
           ) : null}
         </div>
         {onOpenActions ? (

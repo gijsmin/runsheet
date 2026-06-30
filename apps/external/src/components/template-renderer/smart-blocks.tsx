@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import type { ResolvedAssignedItems, ResolvedAttendeeDetails } from "./model";
+import type { ResolvedAttendeeDetails } from "./model";
 import { attendeeDetailsRowPadding, borderStyle } from "./node-utils";
 
 // --- smart blocks (normal text color only; hierarchy from weight + border) --
@@ -39,49 +39,6 @@ export const AttendeeDetails = ({
           </div>
         ))}
       </dl>
-    </div>
-  );
-};
-
-export const AssignedItems = ({ node }: { node: ResolvedAssignedItems }) => {
-  if (node.groups.length === 0) return null;
-  return (
-    <div className="space-y-5" style={{ color: "var(--tpl-text)" }}>
-      {node.groups.map((group, groupIndex) => (
-        <div key={groupIndex}>
-          <h4
-            className="border-b pb-2 text-[13px] font-semibold"
-            style={borderStyle}
-          >
-            {group.label}
-          </h4>
-          <ul className="mt-2.5 space-y-1.5">
-            {group.items.map((item, itemIndex) => (
-              <li key={itemIndex} className="flex items-baseline gap-1.5">
-                <span className="shrink-0 text-[15px] tabular-nums">
-                  {item.quantity} &times;
-                </span>
-                <div className="min-w-0 flex-1 text-[15px]">
-                  <div>{item.name}</div>
-                  {item.note ? (
-                    <div
-                      className="mt-px text-[14px] leading-[1.55]"
-                      style={{ color: "var(--tpl-muted)" }}
-                    >
-                      {item.note}
-                    </div>
-                  ) : null}
-                  {item.status ? (
-                    <div className="mt-0.5 text-xs font-medium uppercase tracking-wide">
-                      {item.status}
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
     </div>
   );
 };

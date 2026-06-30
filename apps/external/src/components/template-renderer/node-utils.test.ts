@@ -56,7 +56,6 @@ describe("isSupportedNode", () => {
         "link_block",
         "map_link",
         "attendee_details",
-        "assigned_items",
       ]),
     );
     expect(SUPPORTED_NODE_TYPES).not.toContain("dynamic_block");

@@ -27,7 +27,7 @@ import {
   fileDownloadHref,
   isSupportedNode,
 } from "./node-utils";
-import { AssignedItems, AttendeeDetails } from "./smart-blocks";
+import { AttendeeDetails } from "./smart-blocks";
 
 // --- leaf blocks -----------------------------------------------------------
 
@@ -291,8 +291,6 @@ const BlockNode = ({
       return <LinkRow node={node} />;
     case "attendee_details":
       return <AttendeeDetails node={node} />;
-    case "assigned_items":
-      return <AssignedItems node={node} />;
     default:
       // dynamic_block placeholders and any future/unknown kind → skipped.
       return null;
