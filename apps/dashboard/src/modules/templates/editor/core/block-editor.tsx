@@ -14,7 +14,7 @@ import {
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
-import { EyeIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
@@ -61,11 +61,6 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   saveBarVisible?: boolean;
   panelOpen?: boolean;
   onPanelOpenChange?: (open: boolean) => void;
-  /**
-   * Desktop action-row right side (Preview as · Template styles · overflow),
-   * composed by the templates module from form state. Mobile ignores this.
-   */
-  headerActions?: ReactNode;
   /** Email subject (the persisted `templates.subject` string), email types only. */
   subject?: string;
   onSubjectChange?: (value: string) => void;
@@ -262,11 +257,11 @@ export const BlockEditor = (props: BlockEditorProps) => {
   const customNode =
     customSection?.node.type === "section" ? customSection.node : null;
 
-  // The action row: Edit/Preview mode + Add section, then (desktop) the
-  // form-supplied Preview-as / Template-styles / overflow actions. Rendered
-  // inside the canvas column so the inspector panel rises full-height beside it.
-  const actionBar = isMobile ? (
-    props.mobileActionBar ? (
+  // Mobile keeps an Edit/Preview/Add bar; desktop has no action band — its
+  // actions (Preview as · Template styles · overflow) dock into the header title
+  // row, and Add section lives at the bottom of the canvas.
+  const actionBar =
+    isMobile && props.mobileActionBar ? (
       <MobileActionBar
         addLabel={t("templates.editor.addSection")}
         mode={mode}
@@ -276,57 +271,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
         onAdd={addSection}
         canAdd={canAddSection}
       />
-    ) : null
-  ) : (
-    <div className="flex shrink-0 items-center gap-2 bg-canvas px-4 pb-3 md:px-6">
-      <div className="inline-flex items-center rounded-md border border-border-2 bg-surface-3 p-0.5">
-        <button
-          type="button"
-          aria-pressed={mode === "edit"}
-          onClick={() => setMode("edit")}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
-            mode === "edit"
-              ? "bg-surface text-text-1"
-              : "text-text-2 hover:text-text-1",
-          )}
-        >
-          <PencilIcon className="size-3.5" aria-hidden="true" />
-          {t("templates.actions.edit")}
-        </button>
-        <button
-          type="button"
-          aria-pressed={mode === "preview"}
-          onClick={enterPreview}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-medium text-xs transition-colors",
-            mode === "preview"
-              ? "bg-surface text-text-1"
-              : "text-text-2 hover:text-text-1",
-          )}
-        >
-          <EyeIcon className="size-3.5" aria-hidden="true" />
-          {t("templates.actions.preview")}
-        </button>
-      </div>
-      {canAddSection ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={addSection}
-        >
-          <PlusIcon className="size-4" data-icon="inline-start" />
-          {t("templates.editor.addSection")}
-        </Button>
-      ) : null}
-      {props.headerActions ? (
-        <div className="ml-auto flex items-center gap-1">
-          {props.headerActions}
-        </div>
-      ) : null}
-    </div>
-  );
+    ) : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -336,11 +281,11 @@ export const BlockEditor = (props: BlockEditorProps) => {
         <DeferredWorksheetSurface type={props.templateType} />
       ) : (
         <>
-          {/* Template style tokens wrap the action row, subject band, canvas and
-              inspector together, so the subject's variable pills and the panel's
-              variable chips tint with the same accent as the canvas. The action
-              row + subject band are full-width ABOVE the canvas/inspector split
-              (matching v3), so the inspector starts below the subject band. */}
+          {/* Template style tokens wrap the subject band, canvas and inspector
+              together, so the subject's variable pills and the panel's variable
+              chips tint with the same accent as the canvas. The subject band is
+              full-width ABOVE the canvas/inspector split (matching v3), so the
+              inspector starts below it. */}
           <div
             className="flex min-h-0 flex-1 flex-col"
             style={getTemplateStyleVars(props.styleConfiguration)}
@@ -370,7 +315,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                 >
                   <div
                     className={cn(
-                      "mx-auto w-full max-w-2xl space-y-6 px-4 pt-6",
+                      "mx-auto w-full max-w-2xl space-y-6 px-4 pt-5",
                       // Clear the floating save pill only while it's shown; stays
                       // tight (pb-6) otherwise so a clean editor has no dead space.
                       props.saveBarVisible ? "pb-20" : "pb-6",

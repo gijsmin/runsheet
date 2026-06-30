@@ -120,7 +120,6 @@ const StatefulBlockEditor = ({
         subject={subject}
         onSubjectChange={setSubject}
         mobileActionBar={chrome ? true : undefined}
-        headerActions={desktopActions}
         header={
           desktopChrome ? (
             <TemplateEditorHeader
@@ -132,6 +131,7 @@ const StatefulBlockEditor = ({
               status="active"
               onNameChange={() => undefined}
               onDescriptionChange={() => undefined}
+              actions={desktopActions}
             />
           ) : chrome ? (
             <MobileEditorHeader
@@ -220,9 +220,11 @@ export const EmailSubjectRequired: Story = {
 export const EmailSubjectEditing: Story = {
   args: { initialType: "attendee_email", initialSubject: "" },
   play: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Subject");
-    await userEvent.type(input, "Welcome aboard");
-    await expect(input).toHaveValue("Welcome aboard");
+    // The subject is an always-editable single-line rich field (a contenteditable
+    // textbox), not an <input>, so assert on its text content.
+    const field = canvas.getByRole("textbox", { name: "Subject" });
+    await userEvent.type(field, "Welcome aboard");
+    await expect(field).toHaveTextContent("Welcome aboard");
     // Typing a subject clears the required state.
     await expect(
       canvas.queryByText("A subject is required for attendee emails."),
@@ -233,14 +235,15 @@ export const EmailSubjectEditing: Story = {
 export const EmailSubjectInsertVariable: Story = {
   args: { initialType: "attendee_email", initialSubject: "Hi " },
   play: async ({ canvas }) => {
-    // The idle field shows the subject text; inserting a variable via "+ Variable"
-    // keeps the persisted value a raw `{{ scope.key }}` string (no document
-    // model), and the field shows it raw while editing.
+    // Inserting a variable via "+ Variable" drops an inline pill (its catalog
+    // label) at the caret; the persisted string stays `{{ scope.key }}` but the
+    // field never shows the raw token.
     await userEvent.click(canvas.getByRole("button", { name: "Variable" }));
     await userEvent.click(await screen.findByText("Event name"));
-    await expect(canvas.getByLabelText("Subject")).toHaveValue(
-      "Hi {{ event.name }}",
-    );
+    await expect(await canvas.findByText("Event name")).toBeInTheDocument();
+    await expect(
+      canvas.queryByText("{{ event.name }}"),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -421,10 +424,10 @@ export const GeneralInformationSelected: Story = {
 export const AddSectionInsertsDirectly: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
-    // Two affordances read "Add section" now (action row + canvas) — either
-    // inserts a fresh section directly (no add menu) and selects it.
-    const [addButton] = canvas.getAllByRole("button", { name: "Add section" });
-    if (addButton) await userEvent.click(addButton);
+    // The sole "Add section" affordance lives at the bottom of the canvas (the
+    // desktop action band is gone); it inserts a fresh section directly (no add
+    // menu) and selects it. getByRole also asserts there's exactly one.
+    await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
@@ -449,8 +452,8 @@ export const DesktopBriefing: Story = {
     desktopChrome: DESKTOP_CHROME,
   },
   play: async ({ canvas }) => {
-    // Full desktop chrome: header surface pill, action row, dotted canvas, token
-    // cards, and the styles panel — with no group labels (v3).
+    // Full desktop chrome: header (with surface pill + docked actions), dotted
+    // canvas, token cards, and the styles panel — with no group labels (v3).
     await expect(canvas.getByText("External page")).toBeInTheDocument();
     await expect(
       canvas.queryByText("System · required"),

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 import {
+  editorDocToSubject,
   formatSubjectVariable,
   parseSubjectSegments,
+  subjectToEditorDoc,
 } from "./subject-variables";
 
 const catalog: VariableScopeGroup[] = [
@@ -62,5 +64,89 @@ describe("parseSubjectSegments", () => {
       { type: "variable", token: "{{ event.name }}", label: "Event name" },
       { type: "text", text: " update" },
     ]);
+  });
+});
+
+describe("subjectToEditorDoc", () => {
+  it("builds a single paragraph of text + variable atoms", () => {
+    expect(subjectToEditorDoc("Hi {{ event.name }}!")).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Hi " },
+            { type: "variable", attrs: { scope: "event", key: "name" } },
+            { type: "text", text: "!" },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("parses a custom-field token into its composite scope", () => {
+    expect(subjectToEditorDoc("{{ attendee.customField.dietary }}")).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "variable",
+              attrs: { scope: "attendee.customField", key: "dietary" },
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("keeps a malformed token verbatim as a single text run", () => {
+    expect(subjectToEditorDoc("a {{ bogus }} b")).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "a {{ bogus }} b" }],
+        },
+      ],
+    });
+  });
+
+  it("produces an empty paragraph (no content) for a blank subject", () => {
+    expect(subjectToEditorDoc("")).toEqual({
+      type: "doc",
+      content: [{ type: "paragraph" }],
+    });
+  });
+});
+
+describe("editorDocToSubject", () => {
+  it("serializes variable atoms back to spaced tokens", () => {
+    expect(
+      editorDocToSubject({
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "variable", attrs: { scope: "event", key: "name" } },
+              { type: "text", text: " update" },
+            ],
+          },
+        ],
+      }),
+    ).toBe("{{ event.name }} update");
+  });
+
+  it("returns an empty string for an empty paragraph", () => {
+    expect(
+      editorDocToSubject({ type: "doc", content: [{ type: "paragraph" }] }),
+    ).toBe("");
+  });
+
+  it("round-trips a string through the editor doc and back", () => {
+    const subject = "You're confirmed for {{ event.name }} on {{ event.date }}";
+    expect(editorDocToSubject(subjectToEditorDoc(subject))).toBe(subject);
   });
 });

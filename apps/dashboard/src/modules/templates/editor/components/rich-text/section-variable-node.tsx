@@ -16,6 +16,12 @@ import { humanizeVariableKey } from "./variable-label";
  *  context); the catalog is already scoped to the template type's allow-list. */
 export type SectionVariableOptions = {
   variableCatalog: VariableScopeGroup[];
+  /**
+   * Resolve a pill's display label from its `scope`/`key`. Defaults to humanizing
+   * the key; the subject editor injects a catalog-aware resolver so its pills read
+   * like the variable picker's labels (e.g. "Event name", not "Name").
+   */
+  resolveLabel?: (scope: string, key: string) => string;
 };
 
 const PILL_CLASS =
@@ -37,7 +43,11 @@ const SectionVariablePill = (props: NodeViewProps) => {
   const editable = props.editor.isEditable;
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
-  const label = humanizeVariableKey(key) || scope || "Variable";
+  const label =
+    options.resolveLabel?.(scope, key) ||
+    humanizeVariableKey(key) ||
+    scope ||
+    "Variable";
 
   if (!editable) {
     return (

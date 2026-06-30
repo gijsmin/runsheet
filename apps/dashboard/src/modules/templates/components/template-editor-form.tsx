@@ -403,6 +403,80 @@ export const TemplateEditorForm = ({
   // Mobile folds attendee preview into the same "…" sheet as the manage actions.
   const canShowMore = canPreview || hasManageMenu;
 
+  // Desktop chrome actions, docked to the right of the header title row (no
+  // separate action band): the Preview-as dialog trigger, the Template-styles
+  // panel toggle, and the manage overflow (send / archive / restore).
+  const desktopActions = (
+    <>
+      {canPreview ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => setPreviewOpen(true)}
+        >
+          <EyeIcon className="size-4" data-icon="inline-start" />
+          {t("templates.actions.previewAs")}
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant={panelOpen ? "outline" : "ghost"}
+        aria-pressed={panelOpen}
+        className={
+          panelOpen
+            ? "border-primary text-primary hover:text-primary"
+            : undefined
+        }
+        onClick={() => setPanelOpen((open) => !open)}
+      >
+        <Sun className="size-4" data-icon="inline-start" />
+        {t("templates.properties.title")}
+      </Button>
+      {hasManageMenu ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t("templates.actions.more")}
+              />
+            }
+          >
+            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            {canSend && canManage ? (
+              <DropdownMenuItem onClick={() => setSendOpen(true)}>
+                <SendIcon aria-hidden="true" />
+                {t("templates.send.title")}
+              </DropdownMenuItem>
+            ) : null}
+            {template && canManage ? (
+              template.status === "ARCHIVED" ? (
+                <DropdownMenuItem onClick={() => onRestore(template.id)}>
+                  <RotateCcwIcon aria-hidden="true" />
+                  {t("templates.actions.restore")}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => onArchive(template.id)}
+                >
+                  <ArchiveIcon aria-hidden="true" />
+                  {t("templates.actions.archive")}
+                </DropdownMenuItem>
+              )
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {isMobile ? null : (
@@ -459,78 +533,6 @@ export const TemplateEditorForm = ({
           }}
           panelOpen={panelOpen}
           onPanelOpenChange={setPanelOpen}
-          headerActions={
-            <>
-              {canPreview ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setPreviewOpen(true)}
-                >
-                  <EyeIcon className="size-4" data-icon="inline-start" />
-                  {t("templates.actions.previewAs")}
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                size="sm"
-                variant={panelOpen ? "outline" : "ghost"}
-                aria-pressed={panelOpen}
-                className={
-                  panelOpen
-                    ? "border-primary text-primary hover:text-primary"
-                    : undefined
-                }
-                onClick={() => setPanelOpen((open) => !open)}
-              >
-                <Sun className="size-4" data-icon="inline-start" />
-                {t("templates.properties.title")}
-              </Button>
-              {hasManageMenu ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={t("templates.actions.more")}
-                      />
-                    }
-                  >
-                    <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    {canSend && canManage ? (
-                      <DropdownMenuItem onClick={() => setSendOpen(true)}>
-                        <SendIcon aria-hidden="true" />
-                        {t("templates.send.title")}
-                      </DropdownMenuItem>
-                    ) : null}
-                    {template && canManage ? (
-                      template.status === "ARCHIVED" ? (
-                        <DropdownMenuItem
-                          onClick={() => onRestore(template.id)}
-                        >
-                          <RotateCcwIcon aria-hidden="true" />
-                          {t("templates.actions.restore")}
-                        </DropdownMenuItem>
-                      ) : (
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => onArchive(template.id)}
-                        >
-                          <ArchiveIcon aria-hidden="true" />
-                          {t("templates.actions.archive")}
-                        </DropdownMenuItem>
-                      )
-                    ) : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : null}
-            </>
-          }
           subject={subject}
           onSubjectChange={(next) => {
             setSubject(next);
@@ -572,6 +574,7 @@ export const TemplateEditorForm = ({
                   setDescription(next);
                   markDirty("metadata");
                 }}
+                actions={desktopActions}
               />
             )
           }
