@@ -1,77 +1,79 @@
 # Runsheet VM provisioning (Ansible)
 
-Provisions a fresh **AWS EC2** VM (Ubuntu 24.04 LTS, amd64/x86_64 — DEV is `run-dev`,
-t3a.medium) into the state Kamal expects: `apps/api` + `apps/worker` are deployed
-**later by Kamal** (not by Ansible), backed by **native PostgreSQL 18** and **Valkey**.
+Brings a fresh **AWS EC2** VM (Ubuntu 24.04 LTS, amd64 — DEV is `run-dev`, t3a.medium)
+to the state Kamal expects: a hardened `deploy` user, **PostgreSQL 18**, **Valkey 9**,
+Docker, firewall, and backups. `apps/api` + `apps/worker` are deployed **later by Kamal**
+(see [`../README.md`](../README.md)) — not by Ansible.
 
-See [`infra/adr/0013-self-hosted-vm-ansible-kamal.md`](../adr/0013-self-hosted-vm-ansible-kamal.md)
-and [`infra/adr/0016-sops-age-ghcr-kamal-by-sha.md`](../adr/0016-sops-age-ghcr-kamal-by-sha.md).
+ADRs: [0013](../adr/0013-self-hosted-vm-ansible-kamal.md) ·
+[0014](../adr/0014-native-postgres-and-valkey-on-vm.md) ·
+[0016](../adr/0016-sops-age-ghcr-kamal-by-sha.md)
 
 ## Prerequisites
 
 ```bash
-# Install the required collections (NOT assumed preinstalled).
 ansible-galaxy collection install -r infra/ansible/requirements.yml
 ```
 
-- `inventory/dev.yml` — dev VM `run-dev` (currently `18.193.145.21`; switch to the
-  Elastic IP once attached). Bootstrap connects as `ubuntu` with the `run-sh-key` key pair.
-- `inventory/prd.yml` — copy from `prd.yml.example`; gitignored so a real prod IP
-  is never committed.
-- Secrets (`postgres_*`, `valkey_password`, optional `pgbackrest_s3_*`) come from
-  **decrypted SOPS** at provision time. Pass them with `-e @secrets.yml` and treat
-  that file as transient (gitignored).
+- The EC2 key pair for the first login, e.g. `~/.ssh/run-sh-key.pem` — must be `chmod 600`.
+- `inventory/<env>.yml` host IP matches the VM (dev pins `18.193.145.21` /
+  `api.dev.runsheet.events`). For prd: `cp inventory/prd.yml.example inventory/prd.yml`.
+- **Provision only:** `sops` + `age` installed, and `infra/secrets/<env>/{postgres,valkey}.env.enc`
+  present (copy the `*.example`, fill in, encrypt with `infra/bin/encrypt-secret`).
 
 ## Connection model
 
-1. **bootstrap.yml** connects as the image admin (`bootstrap_user`, default
-   `ubuntu`) with `become`. It runs `users` → `security`: create the `deploy`
-   user + install its SSH key, **then** harden SSH (disable password auth). The
-   key is installed before password auth is disabled — no lockout.
-2. **Everything else** connects as `deploy` (inventory `ansible_user`) with
-   `become` (passwordless sudo).
+- **Bootstrap** connects as `ubuntu` (the image admin), creates `deploy` + installs its key,
+  **then** hardens SSH. One-shot: once hardened, only `deploy` may log in.
+- **Everything else** connects as `deploy` (passwordless sudo).
 
-## Run order
+Use the `infra/bin/*` wrappers — they load the repo Ansible config + roles, force the right
+SSH user, and (provision) decrypt the SOPS secrets. `ANSIBLE_PRIVATE_KEY_FILE` is passed
+through as `--private-key`.
+
+## 1 · Bootstrap — first touch, once per fresh VM
 
 ```bash
-cd infra/ansible
-
-# 1) First touch (creates deploy, hardens SSH). Provide the deploy public key(s).
-ansible-playbook -i inventory/dev.yml playbooks/bootstrap.yml \
-  -e 'deploy_ssh_public_keys=["ssh-ed25519 AAAA... operator","ssh-ed25519 AAAA... ci"]'
-
-# 2) Full provision (idempotent, re-runnable). Provide secrets from SOPS.
-ansible-playbook -i inventory/dev.yml playbooks/site.yml -e @secrets.yml
+ssh-keygen -R api.dev.runsheet.events                 # drop the old host key (reinstalled VM)
+ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/bootstrap-server dev
+ssh -i ~/.ssh/run-sh-key.pem deploy@api.dev.runsheet.events 'whoami && sudo -n true && echo ok'
 ```
 
-`site.yml` imports: `app-server.yml` (common, users, security, docker, firewall,
-kamal) → `postgres.yml` → `valkey.yml` → `backups.yml`.
+`deploy`'s authorized key defaults to the public half of `ANSIBLE_PRIVATE_KEY_FILE`. To set
+explicit operator/CI keys instead:
 
-## Security-critical design
-
-- **SSH** (`security` role): key-only (`PasswordAuthentication no`,
-  `PermitRootLogin no`, `KbdInteractiveAuthentication no`), `AllowUsers deploy`,
-  fail2ban sshd jail, unattended security upgrades.
-- **PostgreSQL** (`postgres` role): `listen_addresses = 'localhost,<bridge
-  gateway>'` (never `0.0.0.0`/`*`); `pg_hba.conf` allows the app role only from
-  the Docker bridge subnet with `scram-sha-256`. Bridged Kamal containers reach
-  it via `host.docker.internal`.
-- **Valkey** (`valkey` role): pinned container under systemd, bound to
-  `127.0.0.1` + the bridge gateway only, `--requirepass`, AOF on.
-- **Firewall** (`firewall` role): UFW default-deny in / allow out (22/80/443)
-  **plus** explicit `DOCKER-USER` rules so Docker's iptables NAT cannot expose
-  5432/6379 to the public interface (the bridge subnet still can).
-- **Secrets**: all passwords are variables with `CHANGE_ME` defaults; roles
-  `assert` they were overridden. Nothing real is committed.
-
-## host.docker.internal
-
-Kamal must add the host gateway mapping so api/worker resolve `host.docker.internal`
-to the bridge gateway (then reach Postgres/Valkey). In the Kamal config:
-
-```yaml
-servers:
-  ...
-options:
-  add-host: host.docker.internal:host-gateway
+```bash
+DEPLOY_SSH_PUBLIC_KEYS=$'ssh-ed25519 AAAA… operator\nssh-ed25519 AAAA… ci' \
+  ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/bootstrap-server dev
 ```
+
+## 2 · Provision — idempotent, re-runnable
+
+```bash
+ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/bin/provision-server dev
+```
+
+Connects as `deploy`, decrypts the postgres + valkey SOPS secrets into a temp vars file, and
+runs `site.yml`: common → users → security → docker → firewall → kamal → PostgreSQL 18 →
+Valkey → pgBackRest.
+
+## Security-critical design (enforced by the roles)
+
+- **SSH** (`security`): key-only (`PasswordAuthentication no`, `PermitRootLogin no`),
+  `AllowUsers deploy`, fail2ban sshd jail, unattended security upgrades.
+- **PostgreSQL** (`postgres`): `listen_addresses = localhost,<bridge-gateway>` (never
+  `0.0.0.0`/`*`); `pg_hba` allows the app role from the Docker bridge subnet only
+  (`scram-sha-256`).
+- **Valkey** (`valkey`): pinned container under systemd, bound to `127.0.0.1` + the bridge
+  gateway only, `--requirepass`, AOF on.
+- **Firewall** (`firewall`): UFW default-deny **plus** `DOCKER-USER` rules so Docker's NAT
+  can't expose 5432/6379 publicly.
+- **Secrets**: SOPS/age; every password defaults to `CHANGE_ME` and roles `assert` it was set.
+
+## Notes
+
+- **Bootstrap is one-shot** — after hardening, `ubuntu` is locked out; re-runs go through
+  provision (connects as `deploy`).
+- Kamal maps `host.docker.internal` to the bridge gateway so api/worker reach Postgres/Valkey
+  (`options: { add-host: host.docker.internal:host-gateway }`).
+- If the VM IP changes, update `inventory/<env>.yml`, `infra/hosts/<env>.yml`, and DNS.

@@ -5,7 +5,11 @@
 # NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
 service: runsheet-worker
 
-image: ghcr.io/gijsmin/runsheet-worker
+# This app has no `web` role (Kamal's default primary_role); its single role is `worker`.
+primary_role: worker
+
+# Repository only — `registry.server` (ghcr.io) is prepended by Kamal.
+image: gijsmin/runsheet-worker
 
 ssh:
   user: deploy
@@ -19,10 +23,13 @@ registry:
 builder:
   arch: amd64 # x86_64 (amd64) VM — t3a.medium
 
-# No `proxy:` — the worker is not internet-facing. Kamal uses the image's Docker
-# HEALTHCHECK (dist/healthcheck.js -> :3001/health; WORKER_HEALTH_ENABLED=true).
+# The worker is not internet-facing — disable kamal-proxy for its role. Kamal 2.x
+# proxies the primary role by default; per-role `proxy: false` (under the role, NOT
+# top-level which must be a hash) is the supported opt-out. Health comes from the
+# image's Docker HEALTHCHECK (dist/healthcheck.js -> :3001; WORKER_HEALTH_ENABLED).
 servers:
   worker:
+    proxy: false
     options:
       add-host: host.docker.internal:host-gateway
     # hosts: set per-environment in deploy.<env>.yml — EXACTLY ONE (single instance).
