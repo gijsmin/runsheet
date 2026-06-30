@@ -21,12 +21,32 @@ import { BlockEditor } from "@/modules/templates/editor/core/block-editor";
 import { buildConditionCatalog } from "@/modules/templates/editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 
+/**
+ * The v3 mock's template style (indigo accent on lavender, 13px corners, 16px
+ * spacing) — the briefing + email PNGs are all authored in this style, so the
+ * stories adopt it as their default to compare like-for-like. The product
+ * default (`DEFAULT_TEMPLATE_STYLE`, teal) is unchanged; the custom-theme story
+ * overrides to the green/cream mock instead. Components never hardcode a colour —
+ * every accent-driven element resolves from these tokens.
+ */
+const V3_STYLE: TemplateStyleConfiguration = {
+  ...DEFAULT_TEMPLATE_STYLE,
+  pageBackground: "#F4F1FA",
+  contentBackground: "#FFFFFF",
+  accentColor: "#5E6AD2",
+  textColor: "#1C1C1D",
+  borderColor: "#E7E5E2",
+  cardRadius: 13,
+  contentSpacing: "relaxed",
+};
+
 const StatefulBlockEditor = ({
   initialType,
   readOnly = false,
   initialContent,
   initialSubject,
   initialStyle,
+  eventInitials = "RV",
   chrome,
   desktopChrome,
 }: {
@@ -36,6 +56,8 @@ const StatefulBlockEditor = ({
   initialSubject?: string;
   /** Seed a non-default template style (custom-theme story). */
   initialStyle?: TemplateStyleConfiguration;
+  /** Event monogram for the header tile (the v3 "Riverside" fixture → "RV"). */
+  eventInitials?: string;
   /** When set, renders the demo mobile chrome (header / action bar / save bar). */
   chrome?: { title: string; unsavedCount: number };
   /** When set, renders the full desktop chrome (header / action-row right /
@@ -44,7 +66,7 @@ const StatefulBlockEditor = ({
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
-    initialStyle ?? DEFAULT_TEMPLATE_STYLE,
+    initialStyle ?? V3_STYLE,
   );
   const [subject, setSubject] = useState(initialSubject ?? "");
   const desktopActions = desktopChrome ? (
@@ -93,6 +115,7 @@ const StatefulBlockEditor = ({
         onTypeChange={() => undefined}
         onDocChange={() => undefined}
         onStyleChange={setStyle}
+        eventInitials={eventInitials}
         subject={subject}
         onSubjectChange={setSubject}
         mobileActionBar={chrome ? true : undefined}
@@ -122,6 +145,7 @@ const StatefulBlockEditor = ({
             <TemplateSaveBar
               state="dirty"
               canSave
+              unsavedCount={2}
               onCancel={() => undefined}
               onSave={() => undefined}
             />
@@ -129,6 +153,7 @@ const StatefulBlockEditor = ({
             <MobileSaveBar
               state={chrome.unsavedCount > 0 ? "dirty" : "idle"}
               canSave
+              unsavedCount={chrome.unsavedCount}
             />
           ) : undefined
         }
@@ -204,6 +229,34 @@ export const EmailSubjectEditing: Story = {
   },
 };
 
+export const EmailSubjectInsertVariable: Story = {
+  args: { initialType: "attendee_email", initialSubject: "Hi " },
+  play: async ({ canvas }) => {
+    // The idle field shows the subject text; inserting a variable via "+ Variable"
+    // keeps the persisted value a raw `{{ scope.key }}` string (no document
+    // model), and the field shows it raw while editing.
+    await userEvent.click(canvas.getByRole("button", { name: "Variable" }));
+    await userEvent.click(await screen.findByText("Event name"));
+    await expect(canvas.getByLabelText("Subject")).toHaveValue(
+      "Hi {{ event.name }}",
+    );
+  },
+};
+
+export const EmailSubjectInlinePills: Story = {
+  args: {
+    initialType: "attendee_email",
+    initialSubject: "You're confirmed for {{ event.name }}",
+  },
+  play: async ({ canvas }) => {
+    // Idle subject renders inline variable pills (no raw token visible).
+    await expect(canvas.getByText("Event name")).toBeInTheDocument();
+    await expect(
+      canvas.queryByText("{{ event.name }}"),
+    ).not.toBeInTheDocument();
+  },
+};
+
 export const EmailConfirmationButtonSelected: Story = {
   args: { initialType: "attendee_email" },
   play: async ({ canvas }) => {
@@ -216,12 +269,13 @@ export const EmailConfirmationButtonSelected: Story = {
     await expect(canvas.getByText("Accent color")).toBeInTheDocument();
     await expect(canvas.getByText("System URL")).toBeInTheDocument();
     // The default button has no per-button accent, so its effective colour is the
-    // template accent (#1E5C7E) — the card preview and the panel's selected swatch
-    // must agree (no hardcoded indigo), matching the email renderer's fallback.
+    // template accent (the story's v3 indigo, #5E6AD2) — the card preview and the
+    // panel's selected swatch must agree (no hardcoded colour), matching the email
+    // renderer's fallback.
     await expect(canvas.getByText("Confirm attendance")).toHaveStyle({
-      backgroundColor: "#1E5C7E",
+      backgroundColor: "#5E6AD2",
     });
-    await expect(canvas.getByLabelText("#1E5C7E")).toHaveAttribute(
+    await expect(canvas.getByLabelText("#5E6AD2")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -354,7 +408,7 @@ export const DesktopSectionSelected: Story = {
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Unsaved changes")).toBeInTheDocument();
+    await expect(canvas.getByText("2 unsaved changes")).toBeInTheDocument();
   },
 };
 
@@ -533,7 +587,7 @@ export const MobileBriefing: Story = {
     await expect(canvas.getByText("Arrival & access briefing")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Edit" })).toBeVisible();
     await expect(canvas.getByText("Event header")).toBeVisible();
-    await expect(canvas.getByText("Unsaved changes")).toBeVisible();
+    await expect(canvas.getByText("2 unsaved changes")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
   },
 };
@@ -606,7 +660,7 @@ export const MobileEmail: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Subject")).toBeVisible();
     await expect(canvas.getByText("Confirmation button")).toBeVisible();
-    await expect(canvas.getByText("Unsaved changes")).toBeVisible();
+    await expect(canvas.getByText("1 unsaved change")).toBeVisible();
     await expect(canvas.queryByText("Template styles")).not.toBeInTheDocument();
   },
 };
@@ -619,8 +673,10 @@ export const MobileButtonSettings: Story = {
     const more = canvas.getAllByRole("button", { name: "More actions" });
     if (more[1]) await userEvent.click(more[1]);
     await expect(await screen.findByText("Button label")).toBeVisible();
-    await expect(screen.getByText("Variant")).toBeVisible();
+    // The mobile sheet hides the variant chooser (v3) but keeps accent + a
+    // combined locked action row.
     await expect(screen.getByText("Accent color")).toBeVisible();
+    await expect(screen.queryByText("Variant")).not.toBeInTheDocument();
   },
 };
 

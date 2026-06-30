@@ -24,18 +24,28 @@ export const TemplateSaveBar = ({
   onCancel,
   onSave,
   canSave,
+  unsavedCount = 0,
 }: {
   state: SaveState;
   onCancel: () => void;
   onSave: () => void;
   canSave: boolean;
+  /** Number of dirty areas (content / style / subject / metadata) — shown as
+   *  "1 unsaved change" / "N unsaved changes". */
+  unsavedCount?: number;
 }) => {
   const t = useTranslation();
   if (state === "idle" || state === "saved") return null;
   const saving = state === "saving";
+  const dirtyMessage =
+    unsavedCount === 1
+      ? t("templates.save.unsavedOne")
+      : unsavedCount > 1
+        ? t("templates.save.unsavedMany", { count: unsavedCount })
+        : t("templates.save.unsaved");
   const message: Record<SaveState, string> = {
     idle: "",
-    dirty: t("templates.save.unsaved"),
+    dirty: dirtyMessage,
     saving: t("templates.save.saving"),
     saved: "",
     error: t("templates.save.error"),

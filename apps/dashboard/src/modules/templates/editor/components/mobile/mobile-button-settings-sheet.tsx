@@ -39,6 +39,7 @@ export const MobileButtonSettingsSheet = ({
           node={node}
           accentDefault={accentDefault}
           readOnly={readOnly}
+          compact
           onChange={onChange}
         />
       </div>

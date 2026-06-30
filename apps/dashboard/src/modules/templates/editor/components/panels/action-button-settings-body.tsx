@@ -2,6 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-control";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Label } from "@runsheet/ui/components/ui/label";
+import { cn } from "@runsheet/ui/lib/utils";
 import {
   type BlockNode,
   type ButtonAlignment,
@@ -14,7 +15,10 @@ import {
 } from "@runsheet/validation";
 import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { resolveButtonAccent } from "../../lib/button-accent";
+import {
+  buttonVariantStyle,
+  resolveButtonAccent,
+} from "../../lib/button-accent";
 import { ColorSwatchRow } from "../color-swatch-row";
 
 /** Curated accent overrides for an action button (v3 swatch set: green, indigo,
@@ -50,21 +54,81 @@ const LockedRow = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
+/** The variant chooser as selectable button-preview tiles (Solid / Soft /
+ *  Outline) — each tile renders the label in that variant's actual treatment, so
+ *  the choice is shown, not just named (v3). */
+const VariantField = ({
+  value,
+  accent,
+  disabled,
+  options,
+  label,
+  onChange,
+}: {
+  value: ButtonVariant;
+  accent: string;
+  disabled: boolean;
+  options: readonly { value: ButtonVariant; label: string }[];
+  label: string;
+  onChange: (variant: ButtonVariant) => void;
+}) => (
+  <div className="space-y-1.5">
+    <Label>{label}</Label>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="grid grid-cols-3 gap-2"
+    >
+      {options.map((option) => {
+        const active = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={option.label}
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "flex h-11 items-center justify-center rounded-md border bg-surface transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              active
+                ? "border-primary ring-1 ring-primary"
+                : "border-border-2 hover:border-border-1",
+            )}
+          >
+            <span
+              className="rounded px-2.5 py-1 font-medium text-[11px]"
+              style={buttonVariantStyle(option.value, accent)}
+            >
+              {option.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
 /**
  * The editable presentation + locked action for a required action button —
- * label, alignment, width, variant, accent, the server-managed action, and the
- * "can't be removed" note. Shared by the desktop action-button panel and the
- * mobile button-settings sheet.
+ * label, alignment, width, variant, accent, and the server-managed action.
+ * Shared by the desktop action-button panel and the mobile button-settings
+ * sheet. The `compact` (mobile) layout drops the variant chooser and folds the
+ * locked action + destination into a single row, matching the v3 mobile sheet.
  */
 export const ActionButtonSettingsBody = ({
   node,
   accentDefault,
   readOnly,
+  compact = false,
   onChange,
 }: {
   node: ButtonNode;
   accentDefault: string;
   readOnly: boolean;
+  /** Mobile-sheet layout: hide the variant chooser, combine the action rows. */
+  compact?: boolean;
   onChange: (node: BlockNode) => void;
 }) => {
   const t = useTranslation();
@@ -155,16 +219,16 @@ export const ActionButtonSettingsBody = ({
       </Group>
 
       <Group>
-        <div className="space-y-1.5">
-          <Label>{t("templates.editor.button.variant")}</Label>
-          <SegmentedControl
-            ariaLabel={t("templates.editor.button.variant")}
-            className="w-full"
-            options={variantOptions}
+        {compact ? null : (
+          <VariantField
+            label={t("templates.editor.button.variant")}
             value={node.attrs.variant ?? "solid"}
-            onValueChange={(variant: ButtonVariant) => setAttrs({ variant })}
+            accent={effectiveAccent}
+            disabled={readOnly}
+            options={variantOptions}
+            onChange={(variant) => setAttrs({ variant })}
           />
-        </div>
+        )}
         <ColorSwatchRow
           label={t("templates.editor.button.accentColor")}
           value={effectiveAccent}
@@ -175,14 +239,26 @@ export const ActionButtonSettingsBody = ({
       </Group>
 
       <Group label={t("templates.editor.button.action")}>
-        <LockedRow
-          label={t("templates.editor.button.does")}
-          value={t("templates.editor.button.actionValue")}
-        />
-        <LockedRow
-          label={t("templates.editor.button.destination")}
-          value={t("templates.editor.button.systemUrl")}
-        />
+        {compact ? (
+          <div className="flex items-center gap-1.5 rounded-md border border-border-2 px-3 py-2 text-text-3 text-sm">
+            <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {t("templates.editor.button.action")} ·{" "}
+              {t("templates.editor.button.actionValue")}
+            </span>
+          </div>
+        ) : (
+          <>
+            <LockedRow
+              label={t("templates.editor.button.does")}
+              value={t("templates.editor.button.actionValue")}
+            />
+            <LockedRow
+              label={t("templates.editor.button.destination")}
+              value={t("templates.editor.button.systemUrl")}
+            />
+          </>
+        )}
         <p className="text-text-3 text-xs">
           {t("templates.editor.button.actionNote")}
         </p>

@@ -11,3 +11,18 @@ export const resolveButtonAccent = (
   accentColor: string | undefined,
   templateAccent: string,
 ): string => accentColor ?? templateAccent;
+
+/**
+ * Inline style for a button rendered in `variant` with `accent`. Shared by the
+ * card preview and the variant-picker preview tiles so the two never drift (soft
+ * uses a fixed neutral fill, mirroring the renderer).
+ */
+export const buttonVariantStyle = (
+  variant: "solid" | "soft" | "outline",
+  accent: string,
+): { backgroundColor?: string; color: string; border?: string } =>
+  variant === "outline"
+    ? { color: accent, border: `1px solid ${accent}` }
+    : variant === "soft"
+      ? { backgroundColor: "#eff1f6", color: accent }
+      : { backgroundColor: accent, color: "#fff" };

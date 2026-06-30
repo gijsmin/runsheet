@@ -83,6 +83,23 @@ const TYPE_TO_GQL: Record<TemplateType, GqlTemplateType> = {
   order_email: "ORDER_EMAIL",
 };
 
+/** The high-level areas of the editor that can carry unsaved edits — counted in
+ *  the save bar ("2 unsaved changes"). */
+type DirtyArea = "content" | "style" | "subject" | "metadata";
+
+/** Up-to-two-letter monogram for the event-header logo tile: first letters of
+ *  the first two words, or the first two letters of a single-word name. */
+const initialsFromName = (name: string): string | undefined => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return undefined;
+  const [first, second] = words;
+  const letters =
+    words.length === 1
+      ? (first ?? "").slice(0, 2)
+      : `${first?.[0] ?? ""}${second?.[0] ?? ""}`;
+  return letters.toUpperCase() || undefined;
+};
+
 /** Display label for an item-category enum value (e.g. `ACCESS` → "Access"). */
 const humanizeCategory = (value: string): string =>
   value
@@ -286,8 +303,22 @@ export const TemplateEditorForm = ({
     () => buildConditionCatalog(lowerType, conditionData, t),
     [lowerType, conditionData, t],
   );
+  // The event-header logo tile shows the event monogram (derived from its name),
+  // falling back to a generic glyph when the name isn't loaded yet.
+  const eventInitials = initialsFromName(itemsData?.eventBySlug?.name ?? "");
 
-  const markDirty = () => {
+  // High-level dirty areas, so the save bar can report a real count ("2 unsaved
+  // changes") rather than a boolean. Cleared on a successful save.
+  const [dirtyAreas, setDirtyAreas] = useState<ReadonlySet<DirtyArea>>(
+    () => new Set(),
+  );
+  const markDirty = (area: DirtyArea) => {
+    setDirtyAreas((prev) => {
+      if (prev.has(area)) return prev;
+      const next = new Set(prev);
+      next.add(area);
+      return next;
+    });
     setSaveState("dirty");
     onDirtyChange(true);
   };
@@ -332,6 +363,7 @@ export const TemplateEditorForm = ({
           styleConfiguration: style,
         });
         setSaveState("saved");
+        setDirtyAreas(new Set());
         onDirtyChange(false);
       } else {
         // `onCreate` clears dirty synchronously right before it navigates to the
@@ -348,6 +380,7 @@ export const TemplateEditorForm = ({
         });
         if (created) {
           setSaveState("saved");
+          setDirtyAreas(new Set());
         } else {
           setSaveState("error");
           setError(t("templates.save.error"));
@@ -407,18 +440,19 @@ export const TemplateEditorForm = ({
           typeLocked={typeLocked}
           referencedCount={referenced}
           lastSavedAt={template?.updatedAt ?? null}
+          eventInitials={eventInitials}
           onTypeChange={(next) => {
             setType(TYPE_TO_GQL[next]);
-            markDirty();
+            markDirty("metadata");
           }}
           onDocChange={(getDocument) => {
             getDocumentRef.current = getDocument;
-            markDirty();
+            markDirty("content");
             refreshMedia.call(getDocument);
           }}
           onStyleChange={(next) => {
             setStyle(next);
-            markDirty();
+            markDirty("style");
           }}
           panelOpen={panelOpen}
           onPanelOpenChange={setPanelOpen}
@@ -497,7 +531,7 @@ export const TemplateEditorForm = ({
           subject={subject}
           onSubjectChange={(next) => {
             setSubject(next);
-            markDirty();
+            markDirty("subject");
           }}
           mobileActionBar={isMobile}
           header={
@@ -529,11 +563,11 @@ export const TemplateEditorForm = ({
                 }
                 onNameChange={(next) => {
                   setName(next);
-                  markDirty();
+                  markDirty("metadata");
                 }}
                 onDescriptionChange={(next) => {
                   setDescription(next);
-                  markDirty();
+                  markDirty("metadata");
                 }}
               />
             )
@@ -553,12 +587,14 @@ export const TemplateEditorForm = ({
                 <MobileSaveBar
                   state={saveState}
                   canSave={canSave}
+                  unsavedCount={dirtyAreas.size}
                   onSave={() => void save()}
                 />
               ) : (
                 <TemplateSaveBar
                   state={saveState}
                   canSave={canSave}
+                  unsavedCount={dirtyAreas.size}
                   onCancel={onCancel}
                   onSave={() => void save()}
                 />

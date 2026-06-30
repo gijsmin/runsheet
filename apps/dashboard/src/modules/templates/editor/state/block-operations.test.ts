@@ -101,14 +101,22 @@ describe("moveBlock", () => {
       "s1",
     ]);
   });
-  it("does not move a pinned (non-movable) event header", () => {
+  it("moves the required event header (it is movable, just not removable)", () => {
     const blocks = [eventHeader("h"), section("s")];
-    expect(moveBlock(blocks, "h", "down", briefing)).toBe(blocks);
+    expect(moveBlock(blocks, "h", "down", briefing).map((b) => b.id)).toEqual([
+      "s",
+      "h",
+    ]);
   });
-  it("does not move a block past a non-movable neighbor", () => {
+  it("moves a required system block past another required block", () => {
     const blocks = [eventHeader("h"), attendeeDetails("d"), section("s")];
-    // attendee_details moving up would swap with the pinned event header.
-    expect(moveBlock(blocks, "d", "up", briefing)).toBe(blocks);
+    // Both required cards are movable now, so general information can move up
+    // past the event header.
+    expect(moveBlock(blocks, "d", "up", briefing).map((b) => b.id)).toEqual([
+      "d",
+      "h",
+      "s",
+    ]);
   });
   it("is a no-op at the boundaries", () => {
     const blocks = [section("s1"), section("s2")];

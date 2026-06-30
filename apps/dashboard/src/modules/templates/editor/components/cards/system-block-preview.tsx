@@ -29,7 +29,11 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-const EventHeaderPreview = () => {
+const EventHeaderPreview = ({
+  initials,
+}: {
+  initials?: string | undefined;
+}) => {
   const t = useTranslation();
   return (
     <div className="flex items-center gap-3 rounded-md border border-border-1 bg-surface-2 px-3 py-2.5">
@@ -37,8 +41,9 @@ const EventHeaderPreview = () => {
         className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md text-white"
         style={{ backgroundColor: "var(--tpl-accent)" }}
       >
-        {/* The diagonal hatch mirrors the v3 logo-tile texture; the icon marks it
-            as the page's title/logo slot. */}
+        {/* The diagonal hatch mirrors the v3 logo-tile texture; the event
+            monogram (when known) marks it as the page's title/logo slot, else a
+            generic image glyph. */}
         <span
           className="absolute inset-0"
           style={{
@@ -47,7 +52,13 @@ const EventHeaderPreview = () => {
           }}
           aria-hidden="true"
         />
-        <ImageIcon className="relative size-5" aria-hidden="true" />
+        {initials ? (
+          <span className="relative font-semibold text-sm tracking-wide">
+            {initials}
+          </span>
+        ) : (
+          <ImageIcon className="relative size-5" aria-hidden="true" />
+        )}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -92,10 +103,14 @@ const AttendeeDetailsPreview = () => {
  */
 export const SystemBlockPreview = ({
   kind,
+  eventInitials,
 }: {
   kind: BlockNode["type"];
+  /** Event monogram for the header logo tile; falls back to a generic glyph. */
+  eventInitials?: string | undefined;
 }): ReactNode => {
-  if (kind === "event_header") return <EventHeaderPreview />;
+  if (kind === "event_header")
+    return <EventHeaderPreview initials={eventInitials} />;
   if (kind === "attendee_details") return <AttendeeDetailsPreview />;
   return null;
 };

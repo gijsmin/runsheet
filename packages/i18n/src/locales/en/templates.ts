@@ -520,6 +520,8 @@ export const templates = {
   },
   save: {
     unsaved: "Unsaved changes",
+    unsavedOne: "1 unsaved change",
+    unsavedMany: "{count} unsaved changes",
     saving: "Saving…",
     saved: "Saved",
     allSaved: "All changes saved",

@@ -52,6 +52,8 @@ type CardHandlers = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button preview fallback (mirrors the renderer). */
   accentDefault: string;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -142,6 +144,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     resolveImageUrl: handlers.resolveImageUrl,
     uploadHandler: handlers.uploadHandler,
     accentDefault: handlers.accentDefault,
+    eventInitials: handlers.eventInitials,
     onContentChange: handlers.onContentChange,
   };
   return {
@@ -162,24 +165,6 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     children: <CardBody block={block} ctx={ctx} />,
   };
 };
-
-const StaticBlockCard = ({
-  block,
-  handlers,
-  label,
-  description,
-}: {
-  block: EditorBlock;
-  handlers: CardHandlers;
-  label: string;
-  description?: string | undefined;
-}) => (
-  <BlockCardShell
-    label={label}
-    description={description}
-    {...cardCommon(block, handlers)}
-  />
-);
 
 const SortableBlockCard = ({
   block,
@@ -235,19 +220,20 @@ const SortableBlockCard = ({
 };
 
 export type BlockCanvasProps = CardHandlers & {
-  systemBlocks: EditorBlock[];
-  editableBlocks: EditorBlock[];
+  /** All top-level blocks in document order (system + editable). */
+  blocks: EditorBlock[];
   /** The `+ Add section` control, rendered below the cards. */
   addControl?: ReactNode;
-  onReorderEditable: (orderedIds: string[]) => void;
+  onReorder: (orderedIds: string[]) => void;
 };
 
 /**
- * The block-card canvas: required system cards (not reorderable) flow straight
- * into the editable cards (drag-to-reorder via dnd-kit) in one continuous list,
- * then the `+ Add section` control — no group labels (v3). Each card renders a
- * kind-specific body; section bodies host the per-section rich-text editor when
- * selected.
+ * The block-card canvas: every top-level card in one continuous, drag-to-reorder
+ * list (dnd-kit) — no group labels (v3). Required system cards (event header,
+ * general information) are movable like the rest (each shows a drag handle when
+ * its capabilities allow it) but stay non-removable; the `+ Add section` control
+ * sits below. Each card renders a kind-specific body; section bodies host the
+ * per-section rich-text editor when selected.
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const label = useBlockLabel();
@@ -256,41 +242,29 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
   const handlers: CardHandlers = props;
-  const editableIds = props.editableBlocks.map((block) => block.id);
+  const ids = props.blocks.map((block) => block.id);
 
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const from = editableIds.indexOf(String(active.id));
-    const to = editableIds.indexOf(String(over.id));
+    const from = ids.indexOf(String(active.id));
+    const to = ids.indexOf(String(over.id));
     if (from === -1 || to === -1) return;
-    const next = editableIds.slice();
+    const next = ids.slice();
     const [moved] = next.splice(from, 1);
     if (moved) next.splice(to, 0, moved);
-    props.onReorderEditable(next);
+    props.onReorder(next);
   };
 
   return (
     <div className="space-y-3">
-      {props.systemBlocks.map((block) => (
-        <StaticBlockCard
-          key={block.id}
-          block={block}
-          handlers={handlers}
-          label={label(block.node)}
-          description={description(block.node)}
-        />
-      ))}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={onDragEnd}
       >
-        <SortableContext
-          items={editableIds}
-          strategy={verticalListSortingStrategy}
-        >
-          {props.editableBlocks.map((block) => (
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          {props.blocks.map((block) => (
             <SortableBlockCard
               key={block.id}
               block={block}

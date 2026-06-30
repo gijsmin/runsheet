@@ -33,7 +33,6 @@ import { createSectionNode } from "../lib/section-node";
 import { getGuestlistOptions } from "../lib/section-visibility";
 import { getTemplateStyleVars } from "../lib/template-style";
 import {
-  blockCardGroup,
   blockLabelKey,
   blockTitleOverride,
 } from "../registries/block-card-registry";
@@ -52,6 +51,8 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   referencedCount?: number;
   /** ISO timestamp of the last server save — shown as "Last saved". */
   lastSavedAt?: string | null;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
@@ -239,32 +240,15 @@ export const BlockEditor = (props: BlockEditorProps) => {
   // Partner-worksheet (order) templates have no authorable blocks yet — the
   // editor shows a friendly deferred state instead of a canvas.
   const isOrder = definition.context === "partner_order";
-  // Email surfaces show a single ordered "email body" (intro, the required
-  // confirmation button, footer — all reorderable). Briefing pages keep their
-  // separate "system · required" group above the editable sections.
-  const inBody = (block: EditorBlock): boolean =>
-    isEmail || blockCardGroup(block.node.type) === "editable";
-  const systemBlocks = isEmail
-    ? []
-    : doc.blocks.filter(
-        (block) => blockCardGroup(block.node.type) === "system",
-      );
-  const editableBlocks = doc.blocks.filter(inBody);
-  // `+ Add section` inserts a fresh rich-text section directly (no add menu) and
-  // selects it. Briefings and emails both compose from sections; only types that
-  // allow a section get the control.
+  // One continuous, drag-to-reorder list (v3): the required system cards (event
+  // header, general information) and the editable sections / email body all live
+  // in document order and reorder together — required cards are movable but not
+  // removable. `+ Add section` inserts a fresh rich-text section directly (no add
+  // menu) and selects it; only types that allow a section get the control.
   const canAddSection =
     !canvasReadOnly && isBlockAllowedForType("section", props.templateType);
   const addSection = () =>
     doc.insert(createSectionNode(t("templates.editor.newSectionTitle")));
-
-  const onReorderEditable = (orderedEditableIds: string[]) => {
-    let cursor = 0;
-    const fullOrder = doc.blocks.map((block) =>
-      inBody(block) ? (orderedEditableIds[cursor++] ?? block.id) : block.id,
-    );
-    doc.reorder(fullOrder);
-  };
 
   const panelOpen = props.panelOpen ?? true;
   const customSection =
@@ -385,9 +369,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     resolveImageUrl={props.resolveImageUrl}
                     uploadHandler={props.uploadHandler}
                     accentDefault={props.styleConfiguration.accentColor}
+                    eventInitials={props.eventInitials}
                     onContentChange={doc.replace}
-                    systemBlocks={systemBlocks}
-                    editableBlocks={editableBlocks}
+                    blocks={doc.blocks}
                     addControl={
                       canAddSection ? (
                         <Button
@@ -413,7 +397,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                     onMove={doc.move}
                     onDuplicate={doc.duplicate}
                     onRemove={doc.remove}
-                    onReorderEditable={onReorderEditable}
+                    onReorder={doc.reorder}
                     onOpenActions={isMobile ? openActions : undefined}
                   />
                 </div>

@@ -6,7 +6,10 @@ import {
 } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
-import { resolveButtonAccent } from "../../lib/button-accent";
+import {
+  buttonVariantStyle,
+  resolveButtonAccent,
+} from "../../lib/button-accent";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
@@ -55,12 +58,7 @@ const ButtonCardBody = ({
   const accent = resolveButtonAccent(node.attrs.accentColor, accentDefault);
   const align = node.attrs.alignment ?? "left";
   const full = node.attrs.widthMode === "full";
-  const buttonStyle =
-    variant === "outline"
-      ? { color: accent, border: `1px solid ${accent}` }
-      : variant === "soft"
-        ? { backgroundColor: "#eff1f6", color: accent }
-        : { backgroundColor: accent, color: "#fff" };
+  const buttonStyle = buttonVariantStyle(variant, accent);
   const button = (
     <span
       className={`rounded-md px-4 py-2 font-medium text-sm ${
@@ -101,6 +99,8 @@ export type CardBodyContext = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button fallback when it has no own accent. */
   accentDefault: string;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -142,7 +142,12 @@ export const CardBody = ({
       if (category === "system" || category === "hybrid") {
         // The "what it fills in" line is now the card subtitle; the body is just
         // the render preview (event-header identity / general-information table).
-        return <SystemBlockPreview kind={node.type} />;
+        return (
+          <SystemBlockPreview
+            kind={node.type}
+            eventInitials={ctx.eventInitials}
+          />
+        );
       }
       // Other standalone editable blocks (callout / button / link) — the card
       // title + actions suffice for v1; their config panels land later.
