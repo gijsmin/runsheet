@@ -9,14 +9,12 @@ import { ImageIcon, XIcon } from "lucide-react";
 import { type ChangeEvent, useRef } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 
-export type SectionImageLabels = { replace: string; remove: string };
-
 /** Node options injected by `useSectionEditor` (kept off the React-context path —
  *  Tiptap node-views don't reliably receive parent context). */
 export type SectionImageOptions = {
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
-  labels: SectionImageLabels;
+  labels: { replace: string; remove: string };
 };
 
 const readAttrs = (attrs: Record<string, unknown>) => ({

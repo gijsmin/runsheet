@@ -171,6 +171,61 @@ describe("buildTemplateRenderModel", () => {
     expect(JSON.stringify(model)).not.toContain(STORAGE_KEY);
   });
 
+  it("flattens a section body and resolves an embedded inline image", async () => {
+    const deps = makeDeps({
+      "file-1": {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: STORAGE_KEY,
+      },
+    });
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "section",
+          attrs: { showTitle: true, title: "Travel & access" },
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Approach via the South Gate." }],
+            },
+            {
+              type: "image",
+              attrs: {
+                fileId: "file-1",
+                filename: "south-gate-map.jpg",
+                alt: "Map",
+              },
+            },
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Stewards may ask." }],
+            },
+          ],
+        },
+      ]),
+      deps,
+    );
+    // The section flattens to its title heading + body, with the embedded image
+    // resolved to a signed URL like any other image.
+    expect(model.content.map((node) => node.type)).toEqual([
+      "heading",
+      "paragraph",
+      "image",
+      "paragraph",
+    ]);
+    expect(model.content[2]).toMatchObject({
+      type: "image",
+      url: "https://cdn.example/signed-token",
+      alt: "Map",
+    });
+    // `filename` is an editor-only chip label — it never reaches the render model.
+    expect(JSON.stringify(model)).not.toContain("south-gate-map.jpg");
+    expect(JSON.stringify(model)).not.toContain(STORAGE_KEY);
+  });
+
   it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {
     const cases: FakeFile[] = [
       {

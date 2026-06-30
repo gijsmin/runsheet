@@ -54,7 +54,13 @@ const buildDefaultNode = (kind: BlockKind): BlockNode => {
     case "email_button":
       return {
         type: "email_button",
-        attrs: { label: "Confirm attendance", style: "primary" },
+        // Centered by default (matches v3); explicit so the card, the settings
+        // panel, and the email renderer all agree on alignment.
+        attrs: {
+          label: "Confirm attendance",
+          style: "primary",
+          alignment: "center",
+        },
       };
     case "order_button":
       return {

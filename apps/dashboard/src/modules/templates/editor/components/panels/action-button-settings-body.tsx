@@ -73,15 +73,18 @@ export const ActionButtonSettingsBody = ({
   const setAttrs = (patch: Partial<ButtonNode["attrs"]>) =>
     onChange({ ...node, attrs: { ...node.attrs, ...patch } });
 
-  const alignmentOptions = buttonAlignmentValues.map((value) => ({
-    value,
-    label:
-      value === "left"
-        ? t("templates.editor.button.alignLeft")
-        : value === "center"
-          ? t("templates.editor.button.alignCenter")
-          : t("templates.editor.button.alignRight"),
-  }));
+  // The required email-confirmation button offers Left / Center only (v3, both
+  // desktop and mobile); right-alignment isn't part of the confirmation-CTA
+  // treatment. `right` stays valid in the domain enum for other button kinds.
+  const alignmentOptions = buttonAlignmentValues
+    .filter((value) => value !== "right")
+    .map((value) => ({
+      value,
+      label:
+        value === "left"
+          ? t("templates.editor.button.alignLeft")
+          : t("templates.editor.button.alignCenter"),
+    }));
   const widthOptions = buttonWidthValues.map((value) => ({
     value,
     label:

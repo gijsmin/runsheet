@@ -45,7 +45,7 @@ const ButtonCardBody = ({ node }: { node: ButtonNode }) => {
   const isEmail = node.type === "email_button";
   const variant = node.attrs.variant ?? "solid";
   const accent = node.attrs.accentColor ?? "#4F5BC4";
-  const align = node.attrs.alignment ?? (isEmail ? "center" : "left");
+  const align = node.attrs.alignment ?? "left";
   const full = node.attrs.widthMode === "full";
   const buttonStyle =
     variant === "outline"
