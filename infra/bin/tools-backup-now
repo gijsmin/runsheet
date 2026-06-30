@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Trigger an immediate internal-tools backup (Beszel + Uptime Kuma) on the VM and show the
+# result. Usage: infra/bin/tools-backup-now <dev|prd>
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+env="$(require_env "${1:-}")"
+need ssh
+ssh "$(ssh_target "$env")" \
+  "sudo systemctl start runsheet-tools-backup.service && \
+   sudo journalctl -u runsheet-tools-backup.service -n 25 --no-pager && \
+   ls -lh /srv/runsheet/backups/tools | tail -n 5"

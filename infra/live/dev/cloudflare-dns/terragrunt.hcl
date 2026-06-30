@@ -9,6 +9,19 @@ terraform {
 locals {
   env    = read_terragrunt_config(find_in_parent_folders("env.hcl"))
   domain = local.env.locals.domain
+  vm_ip  = local.env.locals.vm_ip
+
+  # Internal tooling stack: PROXIED (orange-cloud) A records to the kamal-proxy VM so
+  # Cloudflare Access can gate logs/monitor/uptime; the public status page is proxied too
+  # (no Access policy). SINGLE-LEVEL hostnames on the runsheet.events apex (deliberately NOT
+  # under dev.runsheet.events) so free Universal SSL covers them — no ACM/Total TLS needed.
+  # Gated on vm_ip, so an unset (prd) IP creates nothing.
+  tool_records = local.vm_ip == "" ? {} : {
+    tools_logs    = { name = "logs-dev.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+    tools_monitor = { name = "monitor-dev.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+    tools_uptime  = { name = "uptime-dev.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+    tools_status  = { name = "status-dev.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+  }
 }
 
 # The Pages projects provide the *.pages.dev CNAME targets. mock_outputs let validate/plan
@@ -48,7 +61,7 @@ inputs = {
   # from dev would clobber it. So dev skips the redirect — www.dev.<domain> serves web-dev directly.
   enable_www_redirect = false
 
-  records = {
+  records = merge({
     # Marketing on the apex — the acquisition surface.
     apex = {
       name    = local.domain
@@ -76,5 +89,5 @@ inputs = {
     # NOTE: api.<domain> is intentionally NOT managed here — it is a DNS-only (grey-cloud)
     # A record to the VM's Elastic IP (kamal-proxy terminates TLS), managed outside this stack.
     # A proxied record would break Let's Encrypt HTTP-01 and cut SSE at Cloudflare's proxy timeout.
-  }
+  }, local.tool_records)
 }

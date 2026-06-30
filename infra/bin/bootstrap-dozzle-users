@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Generate the Dozzle `simple`-auth users file (the fallback behind Cloudflare Access). The
+# file is baked into the Dozzle wrapper image at build time (Dockerfile COPY) and is gitignored.
+#
+# Non-interactive password sources, in order: $DOZZLE_ADMIN_PASSWORD; else a hidden prompt (TTY);
+# else a strong generated one written to a gitignored file. The password is NEVER printed to stdout.
+#
+# Usage: infra/bin/bootstrap-dozzle-users
+#   env: DOZZLE_ADMIN_PASSWORD (optional), DOZZLE_ADMIN_USER (default admin),
+#        DOZZLE_ADMIN_EMAIL (default admin@runsheet.events)
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+need docker
+need openssl
+
+pin="$(awk -F: '/^FROM/ {print $NF; exit}' "$ROOT/infra/kamal/tools/dozzle/Dockerfile")"
+user="${DOZZLE_ADMIN_USER:-admin}"
+email="${DOZZLE_ADMIN_EMAIL:-admin@runsheet.events}"
+out="$ROOT/infra/kamal/tools/dozzle/config/users.yml"
+pwfile="$ROOT/infra/kamal/tools/dozzle/config/.admin-password"
+
+if [ -f "$out" ]; then
+  echo "users.yml already exists — leaving it untouched (delete it to regenerate)." >&2
+  exit 0
+fi
+
+pw="${DOZZLE_ADMIN_PASSWORD:-}"
+if [ -z "$pw" ]; then
+  if [ -t 0 ]; then
+    read -rsp "Dozzle admin password (hidden): " pw
+    echo >&2
+  else
+    pw="$(openssl rand -base64 24)"
+    (umask 077; printf '%s\n' "$pw" >"$pwfile")
+    echo "no DOZZLE_ADMIN_PASSWORD and no TTY — generated a strong password into $pwfile (gitignored, mode 600)." >&2
+  fi
+fi
+[ -n "$pw" ] || {
+  echo "error: empty password" >&2
+  exit 2
+}
+
+# Dozzle's `generate` prints a complete users.yml block (bcrypt hash) to stdout. Capture it to the
+# file; never echo the password. (The password is passed as a docker arg — transient + local only.)
+(umask 077
+  docker run --rm "amir20/dozzle:$pin" generate "$user" \
+    --password "$pw" --email "$email" --name "$user" >"$out")
+unset pw
+
+echo "wrote $out (gitignored) for Dozzle simple-auth user '$user'. It is COPYed into the wrapper image at build." >&2

@@ -10,4 +10,9 @@ locals {
   web_pages_project_name       = "runsheet-web-prd"
   dashboard_pages_project_name = "runsheet-dashboard-prd"
   external_pages_project_name  = "runsheet-external-prd"
+
+  # The prd VM (kamal-proxy host). NOT provisioned yet — leave empty until the prd Elastic IP
+  # exists. While empty, the cloudflare-dns stack creates NO internal-tools records (gated on
+  # this value), so prd plan/apply stays inert for the tooling stack. Set it to roll out prd.
+  vm_ip = ""
 }

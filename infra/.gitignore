@@ -32,6 +32,15 @@ terraform.rc
 # OS cruft.
 .DS_Store
 
+# Kamal decrypted secrets — written transiently by infra/bin/deploy* and CI, removed on exit.
+# Never commit; only the SOPS-encrypted infra/secrets/<env>/*.env.enc are tracked.
+kamal/**/.kamal/secrets*
+
+# Dozzle `simple` auth users file — contains a bcrypt hash. Commit ONLY the .example template.
+kamal/tools/dozzle/config/users.yml
+# Dozzle admin password written by bootstrap-dozzle-users when it generates one (mode 600).
+kamal/tools/dozzle/config/.admin-password
+
 # SOPS secrets (secrets/<env>/*.enc.yaml). Commit ONLY the encrypted *.enc.yaml and the
 # *.enc.yaml.example templates — never a decrypted file or any private key material.
 secrets/**/*.decrypted.*

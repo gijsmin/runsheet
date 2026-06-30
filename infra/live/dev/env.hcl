@@ -10,4 +10,9 @@ locals {
   web_pages_project_name       = "runsheet-web-dev"
   dashboard_pages_project_name = "runsheet-dashboard-dev"
   external_pages_project_name  = "runsheet-external-dev"
+
+  # The VM that kamal-proxy runs on (api + worker + the internal tooling stack). The
+  # internal-tools DNS records (logs/monitor/uptime.admin + status) are PROXIED A records to
+  # this IP. Mirrors infra/hosts/dev.yml public_ip — use the Elastic IP once attached.
+  vm_ip = "18.193.145.21"
 }

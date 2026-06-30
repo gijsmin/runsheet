@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Production rollout — GUARDED. Production is intentionally INERT until the prd VM exists:
+# this refuses to run while infra/live/prd/env.hcl has an empty vm_ip. Once the prd Elastic IP
+# is set there (and the prd VM + secrets exist), this runs the same sequence as the dev rollout.
+#
+#   infra/bin/rollout-tools-prd            # full rollout (only once vm_ip is set)
+#   infra/bin/rollout-tools-prd --check    # verify prerequisites only (no deploy)
+set -euo pipefail
+source "$(dirname "$0")/_lib.sh"
+source "$(dirname "$0")/_rollout-tools.sh"
+
+ip="$(rt_vm_ip prd)"
+if [ -z "$ip" ]; then
+  echo "refusing: prd vm_ip is unset in infra/live/prd/env.hcl." >&2
+  echo "Production is intentionally inert until the prd VM is provisioned and its Elastic IP is set there." >&2
+  exit 3
+fi
+
+rt_main prd "${1:-run}"

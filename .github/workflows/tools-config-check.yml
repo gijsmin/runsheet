@@ -1,0 +1,159 @@
+# Validate the internal tooling stack config on PRs — credential-free, so it runs without the
+# deploy/Cloudflare secrets. Guards the hostname + TLS model, renders each tool's Kamal config
+# (dev + prd), validates the OpenTofu module, syntax-checks Ansible + shell, and blocks committed
+# secrets. The live rollout (infra/bin/rollout-tools-*) is operator-run, never from CI.
+name: Internal tools config check
+
+on:
+  pull_request:
+    paths:
+      - "infra/kamal/tools/**"
+      - "infra/modules/cloudflare-access/**"
+      - "infra/live/**/cloudflare-dns/**"
+      - "infra/live/**/cloudflare-access/**"
+      - "infra/live/**/env.hcl"
+      - "infra/secrets/**"
+      - "infra/ansible/roles/tools/**"
+      - "infra/ansible/playbooks/tools.yml"
+      - "infra/bin/**"
+      - ".github/workflows/tools-config-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KAMAL_IMAGE: ghcr.io/basecamp/kamal:v2.12.0 # matches infra/kamal/Gemfile + _deploy-vm.yml
+
+jobs:
+  guards:
+    name: Hostname + TLS guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      # Scope: active config under infra/ only. Docs intentionally mention the forbidden forms to
+      # explain the choice, and this workflow names them in its own step titles — neither is config.
+      - name: No *.admin.* tool hostnames in active config (must be single-level)
+        run: |
+          if grep -rInE '[a-z0-9-]+\.admin\.(dev\.)?runsheet\.events' infra; then
+            echo "::error::found *.admin.* hostnames — tool hosts must be single-level (logs.runsheet.events / logs-dev.runsheet.events)"; exit 1
+          fi
+          echo "ok: no *.admin.* hostnames in infra/"
+
+      - name: No deep dev tool hostnames in active config (logs.dev.runsheet.events style)
+        run: |
+          if grep -rInE '(logs|monitor|uptime|status)\.dev\.runsheet\.events' infra; then
+            echo "::error::found deep dev hostnames — use the single-level form (e.g. logs-dev.runsheet.events)"; exit 1
+          fi
+          echo "ok: no deep dev tool hostnames in infra/"
+
+      - name: No ACM / Total TLS in the Cloudflare Access config
+        run: |
+          if grep -rInE 'cloudflare_total_tls|enable_total_tls|total_tls' infra/modules/cloudflare-access infra/live/*/cloudflare-access; then
+            echo "::error::ACM/Total TLS resource or variable present — single-level hosts use free Universal SSL"; exit 1
+          fi
+          echo "ok: no ACM/Total TLS resources or variables"
+
+  kamal-config:
+    name: Kamal config (tools, dev + prd)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Render each tool's Kamal config for dev AND prd
+        run: |
+          set -euo pipefail
+          for tool in docker-socket-proxy dozzle beszel uptime-kuma; do
+            dir="infra/kamal/tools/$tool"
+            mkdir -p "$dir/.kamal"
+            # `kamal config` resolves env.secret NAMES; placeholders let it render credential-free.
+            for env in dev prd; do
+              printf '%s\n' 'KAMAL_REGISTRY_PASSWORD=x' 'TOOLS_ORIGIN_CERT_PEM=x' 'TOOLS_ORIGIN_KEY_PEM=x' 'KEY=x' 'TOKEN=x' > "$dir/.kamal/secrets.$env"
+            done
+            docker run --rm -v "$PWD:/repo" -w "/repo/$dir" --entrypoint /bin/sh "$KAMAL_IMAGE" -c \
+              "git config --global --add safe.directory '*' && for e in dev prd; do kamal config -d \$e >/dev/null && echo \"  ok $tool \$e\" || exit 1; done"
+            rm -rf "$dir/.kamal"
+          done
+
+  opentofu:
+    name: OpenTofu fmt + module validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install OpenTofu (standalone)
+        run: |
+          curl -fsSL https://get.opentofu.org/install-opentofu.sh -o /tmp/install-opentofu.sh
+          chmod +x /tmp/install-opentofu.sh
+          sudo /tmp/install-opentofu.sh --install-method standalone --install-path /usr/local/bin --skip-verify
+
+      - name: tofu fmt (check) — Terraform modules
+        run: tofu fmt -check -recursive infra/modules
+
+      - name: tofu validate — cloudflare-access module
+        run: |
+          cd infra/modules/cloudflare-access
+          tofu init -backend=false -input=false
+          tofu validate
+
+  ansible:
+    name: Ansible syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install ansible-core
+        run: pipx install ansible-core
+
+      - name: Syntax-check the tools playbook
+        run: cd infra/ansible && ansible-playbook -i inventory/dev.yml playbooks/tools.yml --syntax-check
+
+  shell:
+    name: Shellcheck + parse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: shellcheck (new tool scripts; SC1091 = sourced _lib.sh, expected)
+        run: |
+          shellcheck -e SC1091 \
+            infra/bin/deploy-tool infra/bin/tools-backup-now \
+            infra/bin/bootstrap-tools-secrets infra/bin/bootstrap-dozzle-users infra/bin/bootstrap-beszel-agent \
+            infra/bin/rollout-tools-dev infra/bin/rollout-tools-prd infra/bin/_rollout-tools.sh
+
+      - name: bash -n (parse)
+        run: |
+          for f in infra/bin/deploy-tool infra/bin/tools-backup-now \
+                   infra/bin/bootstrap-tools-secrets infra/bin/bootstrap-dozzle-users infra/bin/bootstrap-beszel-agent \
+                   infra/bin/rollout-tools-dev infra/bin/rollout-tools-prd infra/bin/_rollout-tools.sh; do
+            bash -n "$f" && echo "  ok $f"
+          done
+
+  secret-hygiene:
+    name: Secret hygiene (tools)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: No decrypted secrets / users.yml / generated auth committed; *.env.enc are SOPS-encrypted
+        run: |
+          set -euo pipefail
+          fail=0
+
+          decrypted="$(git ls-files 'infra/kamal/**/.kamal/secrets*')"
+          if [ -n "$decrypted" ]; then echo "::error::decrypted Kamal secrets tracked:"; echo "$decrypted"; fail=1; fi
+
+          users="$(git ls-files 'infra/kamal/tools/dozzle/config/users.yml')"
+          if [ -n "$users" ]; then echo "::error::Dozzle users.yml tracked (commit only users.yml.example):"; echo "$users"; fail=1; fi
+
+          pw="$(git ls-files 'infra/kamal/tools/dozzle/config/.admin-password')"
+          if [ -n "$pw" ]; then echo "::error::Dozzle .admin-password tracked:"; echo "$pw"; fail=1; fi
+
+          # Any real (non-.example) tools secret must be SOPS-encrypted (contains an ENC[ marker).
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            if ! grep -q 'ENC\[' "$f"; then echo "::error::$f is not SOPS-encrypted"; fail=1; fi
+          done < <(git ls-files 'infra/secrets/*/tools-*.env.enc' | grep -v '\.example$' || true)
+
+          exit "$fail"

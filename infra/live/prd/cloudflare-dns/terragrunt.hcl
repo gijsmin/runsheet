@@ -9,6 +9,18 @@ terraform {
 locals {
   env    = read_terragrunt_config(find_in_parent_folders("env.hcl"))
   domain = local.env.locals.domain
+  vm_ip  = local.env.locals.vm_ip
+
+  # Internal tooling stack: PROXIED (orange-cloud) A records to the kamal-proxy VM so
+  # Cloudflare Access can gate logs/monitor/uptime; the public status page is proxied too
+  # (no Access policy). SINGLE-LEVEL hostnames on the apex, covered by free Universal SSL —
+  # no ACM/Total TLS needed. Gated on vm_ip, so while the prd VM is unset this creates nothing.
+  tool_records = local.vm_ip == "" ? {} : {
+    tools_logs    = { name = "logs.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+    tools_monitor = { name = "monitor.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+    tools_uptime  = { name = "uptime.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+    tools_status  = { name = "status.runsheet.events", type = "A", content = local.vm_ip, proxied = true }
+  }
 }
 
 # The Pages projects provide the *.pages.dev CNAME targets. mock_outputs let validate/plan
@@ -48,7 +60,7 @@ inputs = {
   # Workers record there, so this module skips its own apex record (avoids 400 managed-by-Workers).
   apex_managed_by_pages = true
 
-  records = {
+  records = merge({
     # Marketing on the apex — the acquisition surface.
     apex = {
       name    = local.domain
@@ -76,5 +88,5 @@ inputs = {
     # NOTE: api.<domain> is intentionally NOT managed here — it is a DNS-only (grey-cloud)
     # A record to the VM's Elastic IP (kamal-proxy terminates TLS), managed outside this stack.
     # A proxied record would break Let's Encrypt HTTP-01 and cut SSE at Cloudflare's proxy timeout.
-  }
+  }, local.tool_records)
 }

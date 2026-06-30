@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Runsheet internal-tools backup. Takes a CONSISTENT online snapshot of each tool's SQLite
+# database(s) plus the rest of its data dir, writes a timestamped tarball to the local repo,
+# prunes old ones, and (if R2 is configured) copies the tarball off-box. Run by the systemd
+# timer (runsheet-tools-backup.timer) or on demand via `infra/bin/tools-backup-now <env>`.
+set -euo pipefail
+
+BACKUP_DIR="{{ tools_backup_dir }}"
+RETENTION_DAYS="{{ tools_backup_retention_days }}"
+SOURCES=({% for d in tools_backup_sources %}"{{ d }}"{% if not loop.last %} {% endif %}{% endfor %})
+
+ts="$(date -u +%Y%m%dT%H%M%SZ)"
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+
+for src in "${SOURCES[@]}"; do
+  if [ ! -d "$src" ]; then
+    echo "skip: $src (absent)"
+    continue
+  fi
+  name="$(basename "$src")"
+  dest="$stage/$name"
+  mkdir -p "$dest"
+
+  # Consistent online copy of each SQLite DB (handles WAL correctly, no downtime).
+  while IFS= read -r -d '' db; do
+    sqlite3 "$db" ".backup '$dest/$(basename "$db")'"
+  done < <(find "$src" -maxdepth 3 -type f -name '*.db' -print0)
+
+  # Copy the rest of the tree (config, uploaded files), EXCLUDING the live db + its -wal/-shm
+  # (already captured consistently above) so the archive can't contain a torn database.
+  tar -C "$src" --exclude='*.db' --exclude='*.db-wal' --exclude='*.db-shm' -cf - . \
+    | tar -C "$dest" -xf -
+done
+
+archive="$BACKUP_DIR/tools-$ts.tar.gz"
+tar -czf "$archive" -C "$stage" .
+echo "wrote $archive"
+
+# Prune old local archives.
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'tools-*.tar.gz' -mtime "+$RETENTION_DAYS" -delete
+
+# Optional off-box copy to Cloudflare R2 (S3-compatible), configured via the EnvironmentFile.
+if [ -n "${TOOLS_BACKUP_S3_BUCKET:-}" ]; then
+  AWS_ACCESS_KEY_ID="${TOOLS_BACKUP_S3_ACCESS_KEY_ID:-}" \
+    AWS_SECRET_ACCESS_KEY="${TOOLS_BACKUP_S3_SECRET_ACCESS_KEY:-}" \
+    aws s3 cp "$archive" "s3://${TOOLS_BACKUP_S3_BUCKET}/tools/$(basename "$archive")" \
+    --endpoint-url "${TOOLS_BACKUP_S3_ENDPOINT}" --only-show-errors
+  echo "uploaded s3://${TOOLS_BACKUP_S3_BUCKET}/tools/$(basename "$archive")"
+else
+  echo "note: off-box R2 repo not configured (local-only backup; not disaster-safe)"
+fi

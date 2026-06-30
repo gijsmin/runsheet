@@ -101,3 +101,9 @@ in `infra/adr/*`; these pages are the high-level map.
 
 - [../infra/README.md](../infra/README.md) — Hosting (self-hosted VM + Cloudflare), deployment / release / secrets strategy, and ADRs.
 - [../infra/docs/cloudflare-pages.md](../infra/docs/cloudflare-pages.md) — Marketing + dashboard on Cloudflare Pages (build, deploy, domains, caching).
+
+## Internal Tooling
+
+Self-hosted admin tools deployed with Kamal onto the application VM (reusing kamal-proxy, GHCR, SOPS, and Cloudflare).
+
+- [internal-tools/overview.md](internal-tools/overview.md) — Dozzle, Beszel, Uptime Kuma: what runs where, version pins, and an index of the deployment/domains/security/backups docs.
