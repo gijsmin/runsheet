@@ -17,18 +17,16 @@ const DOT: Record<MobileSaveState, string> = {
 
 /**
  * Mobile sticky save bar — a dark pill above the safe area showing the real save
- * state + Discard/Save, driven by `TemplateEditorForm`'s single `saveState` (no
- * second save state). Floats only when there's something to act on.
+ * state + a single Save action (discard is the header back affordance), driven by
+ * `TemplateEditorForm`'s `saveState`. Floats only when there's something to act on.
  */
 export const MobileSaveBar = ({
   state,
   canSave,
-  onDiscard,
   onSave,
 }: {
   state: MobileSaveState;
   canSave: boolean;
-  onDiscard?: () => void;
   onSave?: () => void;
 }) => {
   const t = useTranslation();
@@ -53,27 +51,15 @@ export const MobileSaveBar = ({
           )}
           {message}
         </span>
-        <span className="flex items-center gap-1">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={saving}
-            className="h-8 text-background hover:bg-white/10 hover:text-background"
-            onClick={onDiscard}
-          >
-            {t("templates.actions.cancel")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="h-8"
-            disabled={!canSave || saving}
-            onClick={onSave}
-          >
-            {t("templates.actions.save")}
-          </Button>
-        </span>
+        <Button
+          type="button"
+          size="sm"
+          className="h-8"
+          disabled={!canSave || saving}
+          onClick={onSave}
+        >
+          {t("templates.editor.mobile.save")}
+        </Button>
       </div>
     </div>
   );

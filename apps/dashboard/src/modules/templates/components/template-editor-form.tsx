@@ -557,7 +557,6 @@ export const TemplateEditorForm = ({
                   state={saveState}
                   canSave={canSave}
                   onSave={() => void save()}
-                  onDiscard={onCancel}
                 />
               ) : (
                 <TemplateSaveBar

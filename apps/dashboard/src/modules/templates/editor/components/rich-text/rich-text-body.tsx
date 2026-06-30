@@ -40,20 +40,24 @@ const ActiveBody = ({
     <InlineRichTextToolbar editor={editor} variableCatalog={variableCatalog} />
   );
   if (isMobile) {
-    // Mobile: a dark contextual bar docked (sticky) to the top of the block,
-    // fading in when editing starts.
+    // Mobile: the dark contextual toolbar is docked to the bottom of the
+    // viewport (above the safe area), fading up when editing starts.
     return (
-      <div className="space-y-2">
+      <>
+        <EditorContent editor={editor} className={EDITOR_PROSE} />
         <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: -4 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="dark sticky top-2 z-10 mb-1 max-w-full"
+          className="dark fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)]"
         >
-          {toolbar}
+          <InlineRichTextToolbar
+            editor={editor}
+            variableCatalog={variableCatalog}
+            docked
+          />
         </motion.div>
-        <EditorContent editor={editor} className={EDITOR_PROSE} />
-      </div>
+      </>
     );
   }
   // Desktop: the dark toolbar is a floating bubble that hovers ABOVE the card —

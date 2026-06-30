@@ -142,9 +142,12 @@ const LinkPopover = ({ editor }: { editor: Editor }) => {
 export const InlineRichTextToolbar = ({
   editor,
   variableCatalog,
+  docked = false,
 }: {
   editor: Editor;
   variableCatalog: VariableScopeGroup[];
+  /** Full-width, square, horizontally-scrolling variant for the mobile dock. */
+  docked?: boolean;
 }) => {
   const t = useTranslation();
   const [variableOpen, setVariableOpen] = useState(false);
@@ -177,7 +180,10 @@ export const InlineRichTextToolbar = ({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-0.5 rounded-md border border-border-2 bg-surface p-1 shadow-sm",
+        "flex items-center gap-0.5 bg-surface",
+        docked
+          ? "w-full flex-nowrap overflow-x-auto border-border-2 border-t px-2 py-1.5"
+          : "flex-wrap rounded-md border border-border-2 p-1 shadow-sm",
       )}
     >
       <Select value={blockType} onValueChange={onBlockTypeChange}>
