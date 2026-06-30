@@ -885,3 +885,51 @@ export const DesktopLinkEditing: Story = {
     ).toBeInTheDocument();
   },
 };
+
+const BRIEFING_CUSTOM_VISIBILITY: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "section",
+      attrs: {
+        showTitle: true,
+        title: "Crew notes",
+        visibility: {
+          version: 1,
+          mode: "hide",
+          logic: "all",
+          conditions: [
+            {
+              source: "guestlist",
+              field: "id",
+              operator: "equals",
+              value: {
+                kind: "id",
+                id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              },
+            },
+          ],
+        },
+      },
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Crew only." }] },
+      ],
+    },
+  ],
+};
+
+export const DesktopSectionCustomVisibility: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_CUSTOM_VISIBILITY,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // A custom rule shows a readable summary of the rule in the panel (the
+    // resolved field/operator/value), not just the generic "A custom rule…" hint.
+    await userEvent.click(canvas.getByText("Crew notes"));
+    await expect(await canvas.findByText(/Artists/)).toBeInTheDocument();
+  },
+};

@@ -124,6 +124,7 @@ const RightPanel = ({
           capabilities={capabilities}
           supportsVisibility={definition.supportsVisibilityRules}
           guestlistOptions={getGuestlistOptions(guestlistOptions)}
+          conditionCatalog={guestlistOptions}
           readOnly={props.readOnly}
           onChange={(next: SectionNode) => doc.replace(selected.id, next)}
           onMove={(direction) => doc.move(selected.id, direction)}
