@@ -176,7 +176,9 @@ export const StaticRichText = ({
   return (
     <div
       className={cn(
-        "space-y-2 text-sm text-[color:var(--tpl-text)]",
+        // leading-6 mirrors the active editor (EDITOR_PROSE) so a section's line
+        // height doesn't shift between its selected (Tiptap) and idle (static) views.
+        "space-y-2 text-sm text-[color:var(--tpl-text)] leading-6",
         "[&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-[color:var(--tpl-text)]",
         "[&_h3]:font-semibold [&_h3]:text-sm [&_h3]:text-[color:var(--tpl-text)]",
       )}
