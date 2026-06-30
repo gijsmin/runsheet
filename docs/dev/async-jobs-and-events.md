@@ -8,8 +8,7 @@ This document describes the async foundation shared by the API and worker.
 > truth** and a low-frequency outbox **backstop poller** as the durability net. See
 > [`docs/pubsub-migration.md`](../pubsub-migration.md) for the model, the
 > publish-failure tradeoff, and recovery. The `domain_events` relay remains in the
-> packages but is **not started**. (A legacy GCP Pub/Sub provider also remains in
-> `@runsheet/pubsub`, dormant, pending removal.)
+> packages but is **not started**.
 
 ## Ownership
 
@@ -29,8 +28,7 @@ This document describes the async foundation shared by the API and worker.
   database provider, DB types, migrations, and Drizzle config.
 - `@runsheet/pubsub` is the provider-agnostic messaging package: typed topic
   contracts, the message envelope, the publisher interface, the **Valkey** provider
-  (Streams + Pub/Sub — the deployed transport), and an in-memory test provider. A
-  legacy GCP provider remains in the package, dormant, pending removal.
+  (Streams + Pub/Sub — the deployed transport), and an in-memory test provider.
 - `@runsheet/email` owns email rendering/provider code plus the email outbox
   worker runtime and outbox body helpers.
 - `@runsheet/billing` owns Stripe client code, billing action constants, sync
@@ -232,7 +230,7 @@ Worker:
 
 The repo ships no deployment artifacts (no Dockerfile, Procfile, fly.toml, or
 compose file); create them per your platform from the requirements below. The
-key invariant: a deployment that runs only the API is incomplete — Pub/Sub push
+key invariant: a deployment that runs only the API is incomplete — Valkey stream
 handling for email/billing outbox rows and over-limit reconciliation live in the
 worker.
 

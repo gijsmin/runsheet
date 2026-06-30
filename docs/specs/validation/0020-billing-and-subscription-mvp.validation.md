@@ -34,14 +34,14 @@ All AC1–AC38 **Implemented**, except AC15 **Different** (CSP disabled) and the
 | AC16/17: deactivate enqueues cancel via outbox; restore no auto-reactivate | Implemented | `deactivate-workspace.ts:59-90` (in-tx enqueue + post-commit publish) | durability caveat — DIFF-1/SEC-5 |
 | AC29/31/32: paid→paid via changePlan; Pro→Scale immediate `always_invoice`; Scale→Pro Subscription Schedule + `pending_*` | Implemented | `get-or-create-stripe-customer.ts:38-43`; `apply-stripe-change.ts:33-93` | |
 | AC34: pending-webhook poll 2s up to 60s | Implemented | `checkout-return-poller.ts` | |
-| AC38: outbox drained for post-commit only | **Different** | `apps/worker/.../billing/start.ts:13-21` poller removed, pub/sub push only | DIFF-1 |
+| AC38: outbox drained for post-commit only | **Different** | `apps/worker/.../billing/start.ts:13-21` poller removed, Valkey-stream trigger only | DIFF-1 |
 | Webhook idempotency (replay no-op, failed-retry, pending-lock) | Implemented | `stripe-webhook.integration.test.ts:180,221,279` | strong coverage |
 | Out-of-order webhook ordering guard | **Missing** | `workspace-billing/subscription.ts` no event-timestamp guard | CQ-2 (latent, not spec-required) |
 | Secrets never logged; Stripe errors redacted | Implemented | `redact-stripe-error.ts` | |
 
 ## Implementation vs spec differences
 
-- **DIFF-1 — Billing-action outbox is push-only (poller removed).** Spec AC38 described a draining worker; code processes rows only via the `billing.action.requested.v1` Pub/Sub push handler, and `publishBillingActionRequested` **swallows** publish failures (`manualRecoveryRequired=true`). *Spec outdated* (matches the repo-wide pub/sub migration) — but the durability gap is real (SEC-5). Update spec wording + add a backstop.
+- **DIFF-1 — Billing-action outbox is stream-trigger-only (poller removed).** Spec AC38 described a draining worker; code processes rows only via the `billing.action.requested.v1` Valkey stream handler, and `publishBillingActionRequested` **swallows** publish failures (`manualRecoveryRequired=true`). *Spec outdated* (matches the repo-wide Valkey migration) — but the durability gap is real (SEC-5). Update spec wording + add a backstop.
 - **DIFF-2 — Webhook handlers call `recomputeOverLimit` (0022 code).** Spec said 0020 doesn't write `over_limit` "until 0022 ships." 0022 is shipped, so this is expected. *Spec clause historical.*
 - **DIFF-3 — API CSP is `false` (disabled).** Spec AC15 said CSP enabled. *Both acceptable* — the API serves GraphQL/REST not dashboard HTML; CSP ownership is an open 0018/dashboard coordination item. Track there, not 0020.
 - **DIFF-4 — Canonical route slug is `plans`** (`upgrade` is a redirect alias), spec said the slug "stays `upgrade`." *Both acceptable* — cosmetic; header reads "Plans & pricing", gating correct.

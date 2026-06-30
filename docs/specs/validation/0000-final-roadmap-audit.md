@@ -111,14 +111,11 @@ references; `boundaries.test.ts:96-109` still bans the symbols). Stale prose rem
 - `.codex/agents/runsheet-worker-async-implementer.toml:2`, `docs/ai/agents/README.md:39`,
   `shared-agent-playbook.md:160` — still list "domain-event relay" as an owned responsibility.
 
-### 4.2 "push-only" / "no poller fallback" (backstop pollers are now wired)
+### 4.2 outbox durability backstop (resolved)
 Both backstop workers are wired (`apps/worker/src/server.ts:115-133`) and behavior-pinned
-(`boundaries.test.ts:112-127`). Stale prose remains in:
-- `docs/dev/async-jobs-and-events.md:5-12,165-167` — "Pub/Sub push only … the worker runtime no
-  longer starts the … polling loops … with no poller fallback" (this is the doc the operating
-  manual points to as authoritative).
-- `packages/pubsub/README.md:162-167` — "There is no poller fallback … needs manual recovery".
-- `docs/refactor-plan/documentation.md:21,41`, `docs/refactor-plan/summary.md:41,58,99` — "push-only"
+(`boundaries.test.ts:112-127`), and the canonical docs now describe the Valkey-stream transport
+with the wired backstop (`docs/dev/async-jobs-and-events.md`, `packages/pubsub/README.md`). No
+stale "no fallback" prose remains.
   (non-canonical planning docs).
 - **Inline code comments** asserting "There is no poller fallback":
   `apps/api/.../publish-email-send-requested.ts:14,43`, `.../publish-billing-action-requested.ts:13,35`,

@@ -53,7 +53,7 @@ The producer/consumer boundary is a hard rule: `apps/api` is producer-only and `
 1. Lock scope to the worker/async slice of the task.
 2. Identify whether the task needs a **shared contract** change — a new `@runsheet/pubsub` topic/payload, a new `@runsheet/events` event kind/schema, or a new outbox row type. Those are serialization points (see `parallel-coordination.md`): add the contract first, then implement the consumer here while the producer side (`apps/api`) is handled by the backend implementer.
 3. Implement consumers and runtime per the operating manual §7 "Async foundations":
-   - Publish and consume only through `@runsheet/pubsub`; provider SDKs (`@google-cloud/pubsub`) live only inside that package.
+   - Publish and consume only through `@runsheet/pubsub`; the underlying messaging client libraries live only inside that package.
    - Register pub/sub handlers in `apps/worker/src/handlers/` (mounted via `apps/worker/src/pubsub/register-pubsub-routes.ts`) and event subscribers in `apps/worker/src/events/register-subscribers.ts`.
    - Pub/sub handlers must be idempotent (at-least-once delivery); dedupe on `message.id` / `message.metadata`.
    - Domain-event relay subscribers run inside the claim transaction and must be fast and local; offload slow or external work by publishing a `@runsheet/pubsub` message.
@@ -78,7 +78,7 @@ The producer/consumer boundary is a hard rule: `apps/api` is producer-only and `
 
 ## Quality checklist
 
-- Provider SDKs (e.g. `@google-cloud/pubsub`) are imported only inside `@runsheet/pubsub`.
+- Messaging client libraries are imported only inside `@runsheet/pubsub`.
 - No import of `apps/api` from `apps/worker` or the async packages; `boundaries.test.ts` passes.
 - Pub/sub handlers are idempotent; domain-event relay subscribers are fast and local, with slow work published as a message.
 - `process.env` is read only in `apps/worker/src/config/`.
@@ -107,7 +107,7 @@ Stop immediately and emit a stop report when any common stop condition in `imple
 ## Things it must not do
 
 - Import `apps/api` from `apps/worker` or any async package.
-- Import a provider SDK (e.g. `@google-cloud/pubsub`) anywhere except inside `@runsheet/pubsub`.
+- Import a messaging client library anywhere except inside `@runsheet/pubsub`.
 - Start consumer loops or outbox polling from `apps/api` (that is producer territory and belongs to the backend implementer).
 - Use `process.env` outside `apps/worker/src/config/`.
 - Edit `apps/api/src/modules/*` (backend implementer) or dashboard code (frontend implementer).

@@ -50,7 +50,7 @@ durability, the design system, and a migration-history reset.
   baseline (old `0001`–`0006` deleted, new `0001`/`0002`); new `check_ins`
   schema + repo + loader; `domain_events` schema source removed (table retained).
 - **Worker / async** — `@runsheet/events` package + domain-event relay/dispatcher
-  deleted; outbox processing moved to Pub/Sub push **plus** a new low-frequency
+  deleted; outbox processing moved to Valkey streams **plus** a new low-frequency
   durability **backstop** poller for the email + billing outboxes.
 - **API/backend** — attendee check-in / issue / undo mutations + lifecycle /
   eligibility / transition helpers; auth (OAuth sign-in, email change); billing
@@ -112,7 +112,7 @@ found no correctness risk in the new mutation paths to justify the cost).
 | ID | File | Fix |
 |---|---|---|
 | W1 | `apps/worker/src/config/billing-outbox.ts` | Two comments claimed "the poller has been removed" / "No poller is started"; both contradict the re-added durability backstop. Reworded to describe push + backstop. |
-| W2 | `.env.example` | Replaced the two stale "push-only via Pub/Sub" comments and documented the four new `*_OUTBOX_BACKSTOP_*` env vars (default 60000 ms) the PR introduced. |
+| W2 | `.env.example` | Replaced the two stale outbox-trigger comments and documented the four new `*_OUTBOX_BACKSTOP_*` env vars (default 60000 ms) the PR introduced. |
 | W4 | `docs/pubsub-migration.md` | Disambiguated the garbled "both push (`PUBSUB_GCP_PUSH_ENABLED`) and the backstops disabled" sentence. |
 | F1 (api-other) | `apps/api/src/modules/workspaces/invitations/fields.ts` | `countNonStaleEventGrants` JSDoc claimed it mirrors the **full** `materializeInvitationEventGrants` skip rules; it only applies the staleness subset. Softened to match. |
 | F2 (dashboard) | `apps/dashboard/src/graphql/fragments/assigned-item.ts` | Fragment doc claimed all three 0035 issuing fields drive client behavior; only `issuedAt` does. Comment corrected to reflect reality. |
@@ -147,7 +147,7 @@ green via `pnpm verify:fast` (31/31) after applying.
 | W3 | `packages/billing/src/over-limit/recompute.ts` | Reads `workspace_billing` twice per recompute (direct `findByWorkspaceId` + again inside `getWorkspaceLimitUsage`). Minor; surface the existing `overLimit` flag from the read-model to drop one query. |
 | W5 | `packages/billing/src/over-limit/recompute.ts` | `over_limit_entered` logs `violations:` while spec 0022 specifies `resources_over`. Reconcile the field name in impl **or** spec. |
 | UI primitives staged ahead of consumers | `packages/ui/src/components/layout/{auth-layout,app-shell}.tsx`, `data-display/stepper.tsx`, `forms/quantity-stepper.tsx`, `layout/{reorderable-list,summary-panel}.tsx` | All are story-only, no external consumers, not in the package exports map. `auth-layout`/`app-shell` also duplicate live dashboard components. This is the intentional "Tier-1 primitives expansion" design-sync workflow. Decide whether to keep staging or complete the dashboard migration (and delete the duplicate local copies). Code quality is good (typed, no `any`, token-correct, story-covered). |
-| DOC-01..05 | `docs/dev/operating-manual.md` §7, `docs/dev/async-jobs-and-events.md`, `packages/pubsub/README.md`, `docs/specs/0012-session-management.md`, `docs/domains/check-in.md` + `attendees.md` | Canonical docs still describe deleted/changed implementation: the removed `@runsheet/events`/`publishDomainEvent` relay, "push-only … no poller fallback", the removed `signOutOtherSessions` flag, and the pre-polymorphic `checked_in_by_user_id` FK. All real (verified against code). Already tracked by the author's `0000-final-roadmap-audit.md` as the WP-23 docs sweep — fold into this PR or land as the tracked follow-up. Not auto-edited to avoid a sprawling multi-doc rewrite that could diverge from the author's plan. |
+| DOC-01..05 | `docs/dev/operating-manual.md` §7, `docs/dev/async-jobs-and-events.md`, `packages/pubsub/README.md`, `docs/specs/0012-session-management.md`, `docs/domains/check-in.md` + `attendees.md` | Canonical docs still describe deleted/changed implementation: the removed `@runsheet/events`/`publishDomainEvent` relay, the earlier messaging model, the removed `signOutOtherSessions` flag, and the pre-polymorphic `checked_in_by_user_id` FK. All real (verified against code). Already tracked by the author's `0000-final-roadmap-audit.md` as the WP-23 docs sweep — fold into this PR or land as the tracked follow-up. Not auto-edited to avoid a sprawling multi-doc rewrite that could diverge from the author's plan. |
 
 ---
 
@@ -211,7 +211,7 @@ database migration baseline, and the design system.
   with lifecycle, eligibility, and transition helpers; permission-ordered,
   workspace/event-isolated, transactional, idempotent undo.
 - **Async durability** — removed the `@runsheet/events` domain-event relay;
-  outbox processing is now Pub/Sub push **plus** a low-frequency durability
+  outbox processing is now Valkey streams **plus** a low-frequency durability
   backstop poller for the email and billing outboxes.
 - **Database** — squashed the migration history to a fresh `0000` baseline;
   added `check_ins`; completed the `notes`→`remarks` rename at the schema layer.

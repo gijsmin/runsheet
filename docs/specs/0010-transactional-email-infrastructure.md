@@ -621,7 +621,7 @@ Worker runtime migration removed scheduler-driven `POST /internal/email/tick`. R
 
 ## Open questions
 
-- **Deployment runtime.** No `Dockerfile`/`fly.toml`/Cloud Run config is present in the repo. The design works on both long-running and scale-to-zero runtimes via the worker driver split, but ops still needs to pick one and configure the scheduler if scale-to-zero. Flag for the team.
+- **Deployment runtime.** The backend runs on a self-hosted VM — Docker images deployed with Kamal, long-running, with the worker as a separate always-on process. The design's worker driver split still applies.
 - **Whole-row deletion.** The spec keeps rows for 90 days after `bodyPurgedAt`. Should this be enforced by the retention sweep or by a separate operator-triggered cleanup? Defer.
 - **Plaintext `recipientEmail` after `bodyPurgedAt`.** Keep until row deletion in MVP. A future spec may purge or encrypt; flag in compliance review.
 - **Resend webhooks.** Bounces/complaints via webhook are a follow-up; until then, the Resend dashboard is authoritative.

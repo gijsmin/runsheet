@@ -165,8 +165,8 @@ in the relevant phases (and consolidated in the summary):
    `@runsheet/i18n2` Paraglide/web). Consolidation candidate — note once in the
    summary, not per-spec.
 5. **Async durability gaps** (from orientation): domain-event **relay poller
-   not wired** into the worker; email/billing outbox rows rely on Pub/Sub push
-   with **no fallback poller** (failed publish ⇒ manual recovery). Check in
+   not wired** into the worker; email/billing outbox rows rely on the Valkey
+   stream trigger plus the outbox backstop poller. Check in
    Phases 2 (0010), 4 (0020).
 6. **Stale path references in docs.** 0001's audit-notes cite
    `apps/api/src/db/schema/` and `apps/api/src/db/repositories`, but schema +
