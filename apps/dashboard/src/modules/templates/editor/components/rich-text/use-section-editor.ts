@@ -35,6 +35,10 @@ export const useSectionEditor = (options: {
   uploadHandler?: TemplateUploadHandler | undefined;
   variableCatalog: VariableScopeGroup[];
   onChange: (content: BlockNode[]) => void;
+  /** Called with a variable atom's document position when its pill is clicked, so
+   *  the section body can open + anchor the swap catalog (the node view re-mounts
+   *  on such a click, so it can't own the popover itself). */
+  onVariableMouseDown?: (pos: number) => void;
 }): Editor | null => {
   const t = useTranslation();
   // Read callbacks/initial content through a ref so the editor is created once
@@ -49,6 +53,8 @@ export const useSectionEditor = (options: {
   // Snapshot the catalog at creation — it's stable per template type (the editor
   // remounts when the type changes), and the variable node reads it via options.
   const catalogRef = useRef(options.variableCatalog);
+  const onVariableMouseDownRef = useRef(options.onVariableMouseDown);
+  onVariableMouseDownRef.current = options.onVariableMouseDown;
 
   return useEditor(
     {
@@ -85,6 +91,7 @@ export const useSectionEditor = (options: {
         Placeholder.configure({ placeholder: options.placeholder ?? "" }),
         SectionVariableNode.configure({
           variableCatalog: catalogRef.current,
+          onPillMouseDown: (pos) => onVariableMouseDownRef.current?.(pos),
         }),
         SectionImageNode.configure({
           resolveImageUrl: (fileId) => resolveRef.current?.(fileId),

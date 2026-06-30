@@ -357,6 +357,79 @@ const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
   ],
 };
 
+const BRIEFING_WITH_LIST_VARIABLE: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { showCustomFields: true, heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "What's next" },
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Keep this email handy, you'll need it, along with photo ID, at the accreditation desk.",
+            },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Arrive at " },
+                    {
+                      type: "variable",
+                      attrs: { scope: "event", key: "location" },
+                    },
+                    { type: "text", text: " in good time." },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Bring photo ID matching " },
+                    {
+                      type: "variable",
+                      attrs: { scope: "attendee", key: "fullName" },
+                    },
+                    { type: "text", text: "." },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "image",
+          attrs: {
+            fileId: "00000000-0000-4000-8000-000000000000",
+            filename: "image.png",
+            widthMode: "normal",
+            alignment: "center",
+          },
+        },
+      ],
+    },
+  ],
+};
+
 const BRIEFING_WITH_SECTION_LINK: TemplateDocument = {
   type: "doc",
   version: 1,
@@ -885,6 +958,28 @@ export const DesktopInactiveVariableEditing: Story = {
     );
     await expect(
       await canvas.findByRole("button", { name: "Full name" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const DesktopListVariableEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_LIST_VARIABLE,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activate the section, then click a variable pill INSIDE A LIST — it should
+    // open the in-place catalog popover and swap, exactly like a paragraph variable.
+    await userEvent.click(canvas.getByText("What's next"));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Full name" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "First name" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "First name" }),
     ).toBeInTheDocument();
   },
 };

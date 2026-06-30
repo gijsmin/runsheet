@@ -2,11 +2,12 @@ import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
-import { EditorContent } from "@tiptap/react";
-import { type MouseEvent as ReactMouseEvent, useState } from "react";
+import { type Editor, EditorContent } from "@tiptap/react";
+import { type MouseEvent as ReactMouseEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import { replaceInlineNode } from "../../lib/replace-inline-node";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
+import { VariablePicker } from "../variable-picker";
 import { FloatingPopover } from "./floating-popover";
 import { InlineRichTextToolbar } from "./inline-rich-text-toolbar";
 import { LinkEditorForm } from "./link-editor";
@@ -43,6 +44,12 @@ const ActiveBody = ({
 }) => {
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
+  const editorRef = useRef<Editor | null>(null);
+  const [linkAnchor, setLinkAnchor] = useState<HTMLElement | null>(null);
+  const [variablePicker, setVariablePicker] = useState<{
+    pos: number;
+    anchor: HTMLElement;
+  } | null>(null);
   const editor = useSectionEditor({
     content,
     placeholder,
@@ -50,8 +57,17 @@ const ActiveBody = ({
     resolveImageUrl,
     uploadHandler,
     onChange,
+    // The variable pill reports its click position; PM re-mounts the inline-atom
+    // node view on that click, so the catalog lives HERE (stable) and is anchored
+    // to the node's settled DOM on the next frame.
+    onVariableMouseDown: (pos) => {
+      requestAnimationFrame(() => {
+        const dom = editorRef.current?.view.nodeDOM(pos);
+        if (dom instanceof HTMLElement) setVariablePicker({ pos, anchor: dom });
+      });
+    },
   });
-  const [linkAnchor, setLinkAnchor] = useState<HTMLElement | null>(null);
+  editorRef.current = editor;
   if (!editor)
     return (
       <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
@@ -89,6 +105,39 @@ const ActiveBody = ({
       </div>
     </FloatingPopover>
   );
+  // The variable swap catalog, owned by the body so a node-view re-mount can't
+  // tear it down. `setNodeMarkup` at the reported position swaps the variable.
+  const variablePopover =
+    variablePicker !== null ? (
+      <FloatingPopover
+        anchor={variablePicker.anchor}
+        open
+        onOpenChange={(next) => {
+          if (!next) setVariablePicker(null);
+        }}
+        placement="top"
+        trapFocus
+      >
+        <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+          <VariablePicker
+            variableCatalog={variableCatalog}
+            onSelect={(entry) => {
+              editor
+                .chain()
+                .command(({ tr }) => {
+                  tr.setNodeMarkup(variablePicker.pos, undefined, {
+                    scope: entry.scope,
+                    key: entry.key,
+                  });
+                  return true;
+                })
+                .run();
+            }}
+            onClose={() => setVariablePicker(null)}
+          />
+        </div>
+      </FloatingPopover>
+    ) : null;
   const editorContent = (
     // biome-ignore lint/a11y/noStaticElementInteractions: a thin wrapper that opens the in-place link editor when a rendered link is clicked; the same links are editable from the toolbar, so no keyboard-only path is lost.
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click only opens an editor for an already-rendered link; keyboard users reach and edit links via the toolbar, so nothing is keyboard-inaccessible.
@@ -123,6 +172,7 @@ const ActiveBody = ({
           />
         </motion.div>
         {linkEditor}
+        {variablePopover}
       </>
     );
   }
@@ -145,6 +195,7 @@ const ActiveBody = ({
         </motion.div>
       </FloatingPopover>
       {linkEditor}
+      {variablePopover}
     </>
   );
 };

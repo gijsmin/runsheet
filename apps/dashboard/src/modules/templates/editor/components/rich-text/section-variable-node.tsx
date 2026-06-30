@@ -22,6 +22,15 @@ export type SectionVariableOptions = {
    * like the variable picker's labels (e.g. "Event name", not "Name").
    */
   resolveLabel?: (scope: string, key: string) => string;
+  /**
+   * When provided (the multi-line section editor), the swap catalog is owned by
+   * the section BODY, not this node view: clicking an inline atom that isn't the
+   * last node in a list item re-mounts the node view, which would tear down a
+   * popover owned here before it's usable. The body opens + anchors a popover that
+   * survives. The single-line subject editor omits this and uses the in-view
+   * popover below (no lists, so no re-mount).
+   */
+  onPillMouseDown?: (pos: number) => void;
 };
 
 const PILL_CLASS =
@@ -30,9 +39,9 @@ const PILL_CLASS =
 /**
  * The section editor's inline variable token — a self-contained copy of the
  * domain `variable` node (same `scope`/`key` attrs and node name, so it round-
- * trips to the strict TemplateDocument). Clicking the pill while editing opens a
- * Floating-UI popover with the variable catalog so the author can swap it for
- * another variable in place: the node's attrs are replaced, never re-inserted.
+ * trips to the strict TemplateDocument). Clicking the pill while editing opens the
+ * variable catalog so the author can swap it in place — either an in-view popover
+ * (subject) or, when `onPillMouseDown` is set, a body-owned one (section).
  */
 const SectionVariablePill = (props: NodeViewProps) => {
   const key =
@@ -41,6 +50,7 @@ const SectionVariablePill = (props: NodeViewProps) => {
     typeof props.node.attrs.scope === "string" ? props.node.attrs.scope : "";
   const options = props.extension.options as SectionVariableOptions;
   const editable = props.editor.isEditable;
+  const bodyOwnsPicker = typeof options.onPillMouseDown === "function";
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const label =
@@ -69,38 +79,47 @@ const SectionVariablePill = (props: NodeViewProps) => {
         type="button"
         ref={setAnchorEl}
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={bodyOwnsPicker ? undefined : open}
         className={cn(
           PILL_CLASS,
           "cursor-pointer transition hover:brightness-95",
         )}
         style={VARIABLE_PILL_STYLE}
-        // Toggle on mousedown + preventDefault: ProseMirror would otherwise move
-        // the selection into/around the atom and swallow the click.
+        // preventDefault stops ProseMirror moving the caret into/around the atom.
+        // When the body owns the catalog, report the click position; otherwise
+        // toggle the in-view popover.
         onMouseDown={(event) => {
           event.preventDefault();
+          if (bodyOwnsPicker) {
+            const pos =
+              typeof props.getPos === "function" ? props.getPos() : null;
+            if (typeof pos === "number") options.onPillMouseDown?.(pos);
+            return;
+          }
           setOpen((value) => !value);
         }}
       >
         {label}
       </button>
-      <FloatingPopover
-        anchor={anchorEl}
-        open={open}
-        onOpenChange={setOpen}
-        placement="top"
-        trapFocus
-      >
-        <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
-          <VariablePicker
-            variableCatalog={options.variableCatalog}
-            onSelect={(entry) =>
-              props.updateAttributes({ scope: entry.scope, key: entry.key })
-            }
-            onClose={() => setOpen(false)}
-          />
-        </div>
-      </FloatingPopover>
+      {bodyOwnsPicker ? null : (
+        <FloatingPopover
+          anchor={anchorEl}
+          open={open}
+          onOpenChange={setOpen}
+          placement="top"
+          trapFocus
+        >
+          <div className="w-72 overflow-hidden rounded-md border border-border-1 bg-popover text-popover-foreground shadow-md">
+            <VariablePicker
+              variableCatalog={options.variableCatalog}
+              onSelect={(entry) =>
+                props.updateAttributes({ scope: entry.scope, key: entry.key })
+              }
+              onClose={() => setOpen(false)}
+            />
+          </div>
+        </FloatingPopover>
+      )}
     </NodeViewWrapper>
   );
 };
