@@ -1,7 +1,8 @@
 import { useTranslation } from "@runsheet/i18n";
-import type {
-  TemplateStyleConfiguration,
-  TemplateType,
+import {
+  getTemplateDefinition,
+  type TemplateStyleConfiguration,
+  type TemplateType,
 } from "@runsheet/validation";
 import { TemplateStylesForm } from "./template-styles-form";
 
@@ -44,7 +45,11 @@ export const PropertiesPanel = ({
               {t("templates.properties.title")}
             </h2>
             <p className="text-text-3 text-xs leading-relaxed">
-              {t("templates.properties.description")}
+              {t(
+                getTemplateDefinition(typeValue).surface === "email"
+                  ? "templates.properties.descriptionEmail"
+                  : "templates.properties.descriptionPage",
+              )}
             </p>
           </header>
           <TemplateStylesForm

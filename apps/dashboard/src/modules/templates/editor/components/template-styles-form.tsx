@@ -1,14 +1,14 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { Label } from "@runsheet/ui/components/ui/label";
 import { Separator } from "@runsheet/ui/components/ui/separator";
+import { Slider } from "@runsheet/ui/components/ui/slider";
 import type {
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
 import {
-  cardRadiusToStepIndex,
   contentSpacingToStepIndex,
   paddingDensityToStepIndex,
-  stepIndexToCardRadius,
   stepIndexToContentSpacing,
   stepIndexToPaddingDensity,
 } from "../lib/template-style";
@@ -16,23 +16,22 @@ import { StepSliderField } from "./step-slider-field";
 import { StyleColorRow } from "./style-color-row";
 import { TemplateMetaBlock } from "./template-meta-block";
 
-/** Editable colour tokens, in panel order. Content background and content width
- *  stay fixed from `DEFAULT_TEMPLATE_STYLE` and are intentionally not exposed;
- *  card radius / padding / spacing are edited via the Layout sliders below. */
+/** Editable colour tokens, in panel order. Muted text and content width stay
+ *  fixed from `DEFAULT_TEMPLATE_STYLE` and are intentionally not exposed. */
 const COLOR_FIELDS = [
   "pageBackground",
+  "contentBackground",
   "accentColor",
   "textColor",
-  "mutedTextColor",
   "borderColor",
 ] as const;
 type ColorField = (typeof COLOR_FIELDS)[number];
 
 const FIELD_LABEL_KEY: Record<ColorField, TranslationKey> = {
   pageBackground: "templates.properties.pageBackground",
+  contentBackground: "templates.properties.contentBackground",
   accentColor: "templates.properties.accentColor",
   textColor: "templates.properties.textColor",
-  mutedTextColor: "templates.properties.mutedTextColor",
   borderColor: "templates.properties.borderColor",
 };
 
@@ -47,6 +46,16 @@ const FIELD_PALETTE: Record<ColorField, readonly string[]> = {
     "#ECFDF5",
     "#FAF5FF",
     "#1F2933",
+  ],
+  contentBackground: [
+    "#FFFFFF",
+    "#FCFCFD",
+    "#F8FAFC",
+    "#FAFAF9",
+    "#F9FAFB",
+    "#FFFBEB",
+    "#F5F3FF",
+    "#0F172A",
   ],
   accentColor: [
     "#1E5C7E",
@@ -68,16 +77,6 @@ const FIELD_PALETTE: Record<ColorField, readonly string[]> = {
     "#292524",
     "#000000",
   ],
-  mutedTextColor: [
-    "#6B7280",
-    "#64748B",
-    "#71717A",
-    "#78716C",
-    "#94A3B8",
-    "#9CA3AF",
-    "#475569",
-    "#525252",
-  ],
   borderColor: [
     "#E5E7EB",
     "#E2E8F0",
@@ -90,6 +89,13 @@ const FIELD_PALETTE: Record<ColorField, readonly string[]> = {
   ],
 };
 
+/** Card-corner radius is a free 0–24px value (shown in px). */
+const CARD_RADIUS_MAX = 24;
+/** Representative px per padding step (compact / comfortable / spacious). */
+const PADDING_PX = [16, 24, 32] as const;
+/** Representative px per spacing step (tight / snug / normal / relaxed / airy). */
+const SPACING_PX = [8, 10, 12, 16, 20] as const;
+
 const SectionLabel = ({ children }: { children: string }) => (
   <p className="font-medium text-[12px] text-text-3 uppercase tracking-wide">
     {children}
@@ -98,10 +104,10 @@ const SectionLabel = ({ children }: { children: string }) => (
 
 /**
  * Template styles panel body: the editable colour tokens as compact swatch rows
- * (page background, accent, text, muted, border), the Layout sliders (Corners →
- * cardRadius, Padding → paddingDensity, Spacing → contentSpacing) as semantic
- * stepped controls, and a bottom Template metadata block (type, referenced-by,
- * last saved). Content background and content width stay fixed and are not shown.
+ * (page background, content background, accent, text, card border), the Layout
+ * controls (card radius / section padding / card spacing) with px readouts, and
+ * a bottom Template metadata block (type, referenced-by, last saved). Muted text
+ * and content width stay fixed and are not shown.
  */
 export const TemplateStylesForm = ({
   value,
@@ -123,26 +129,9 @@ export const TemplateStylesForm = ({
   lastSavedAt?: string | null;
 }) => {
   const t = useTranslation();
-
-  // Semantic step labels — order matches CARD_RADIUS_STEPS / PADDING_DENSITY_STEPS.
-  const cornerSteps = [
-    t("templates.properties.cornersSquare"),
-    t("templates.properties.cornersSoft"),
-    t("templates.properties.cornersRounded"),
-    t("templates.properties.cornersPill"),
-  ];
-  const paddingSteps = [
-    t("templates.properties.paddingCompact"),
-    t("templates.properties.paddingComfortable"),
-    t("templates.properties.paddingRoomy"),
-  ];
-  const spacingSteps = [
-    t("templates.properties.spacingTight"),
-    t("templates.properties.spacingSnug"),
-    t("templates.properties.spacingNormal"),
-    t("templates.properties.spacingRelaxed"),
-    t("templates.properties.spacingAiry"),
-  ];
+  const px = (n: number) => t("templates.properties.pxValue", { value: n });
+  const paddingSteps = PADDING_PX.map(px);
+  const spacingSteps = SPACING_PX.map(px);
 
   return (
     <div className="flex flex-col gap-5 p-4">
@@ -164,17 +153,30 @@ export const TemplateStylesForm = ({
 
       <section className="flex flex-col gap-4">
         <SectionLabel>{t("templates.properties.layout")}</SectionLabel>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-text-2 text-xs">
+              {t("templates.properties.cardRadius")}
+            </Label>
+            <span className="text-text-3 text-xs">{px(value.cardRadius)}</span>
+          </div>
+          <Slider
+            aria-label={t("templates.properties.cardRadius")}
+            value={value.cardRadius}
+            min={0}
+            max={CARD_RADIUS_MAX}
+            step={1}
+            disabled={disabled}
+            onValueChange={(next) =>
+              onChange({
+                ...value,
+                cardRadius: typeof next === "number" ? next : (next[0] ?? 0),
+              })
+            }
+          />
+        </div>
         <StepSliderField
-          label={t("templates.properties.corners")}
-          steps={cornerSteps}
-          index={cardRadiusToStepIndex(value.cardRadius)}
-          onIndexChange={(next) =>
-            onChange({ ...value, cardRadius: stepIndexToCardRadius(next) })
-          }
-          disabled={disabled}
-        />
-        <StepSliderField
-          label={t("templates.properties.padding")}
+          label={t("templates.properties.sectionPadding")}
           steps={paddingSteps}
           index={paddingDensityToStepIndex(value.paddingDensity)}
           onIndexChange={(next) =>
@@ -186,7 +188,7 @@ export const TemplateStylesForm = ({
           disabled={disabled}
         />
         <StepSliderField
-          label={t("templates.properties.spacing")}
+          label={t("templates.properties.cardSpacing")}
           steps={spacingSteps}
           index={contentSpacingToStepIndex(value.contentSpacing)}
           onIndexChange={(next) =>

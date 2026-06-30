@@ -53,10 +53,11 @@ export const StylesOnly: Story = {
     await expect(canvas.getByText("Template styles")).toBeInTheDocument();
     await expect(
       canvas.getByText(
-        "Applies to the whole template. Select a section to edit it on its own.",
+        "Applies to the whole briefing page. Select a section to edit it on its own.",
       ),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Page background")).toBeInTheDocument();
+    await expect(canvas.getByText("Content background")).toBeInTheDocument();
     // The bottom Template metadata block is present.
     await expect(canvas.getByText("Referenced by")).toBeInTheDocument();
     await expect(canvas.getByText("Last saved")).toBeInTheDocument();

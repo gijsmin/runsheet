@@ -64,9 +64,7 @@ export const TemplateMetaBlock = ({
           label={t("templates.detail.typeLabel")}
         >
           <span className="text-text-2 text-xs">
-            {`${t(`templates.types.${typeValue}` as TranslationKey)} · ${t(
-              "templates.properties.locked",
-            )}`}
+            {t(`templates.types.${typeValue}` as TranslationKey)}
           </span>
         </MetaRow>
       ) : (
