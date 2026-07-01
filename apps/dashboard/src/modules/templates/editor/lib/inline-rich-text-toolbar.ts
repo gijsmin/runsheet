@@ -1,0 +1,81 @@
+import type { JSONContent } from "@tiptap/core";
+
+const RICH_TEXT_BLOCK_TYPES = ["paragraph", "h2", "h3"] as const;
+
+export type RichTextBlockType = (typeof RICH_TEXT_BLOCK_TYPES)[number];
+
+export const INLINE_RICH_TEXT_CONTROLS = [
+  {
+    id: "bold",
+    labelKey: "templates.editor.toolbar.bold",
+    activeKey: "bold",
+  },
+  {
+    id: "italic",
+    labelKey: "templates.editor.toolbar.italic",
+    activeKey: "italic",
+  },
+  {
+    id: "underline",
+    labelKey: "templates.editor.toolbar.underline",
+    activeKey: "underline",
+  },
+  {
+    id: "bulletList",
+    labelKey: "templates.editor.toolbar.bulletList",
+    activeKey: "bulletList",
+  },
+  {
+    id: "orderedList",
+    labelKey: "templates.editor.toolbar.orderedList",
+    activeKey: "orderedList",
+  },
+] as const;
+
+export type InlineRichTextControlId =
+  (typeof INLINE_RICH_TEXT_CONTROLS)[number]["id"];
+
+export type RichTextHeadingState = {
+  heading2: boolean;
+  heading3: boolean;
+};
+
+export const getRichTextBlockType = ({
+  heading2,
+  heading3,
+}: RichTextHeadingState): RichTextBlockType =>
+  heading2 ? "h2" : heading3 ? "h3" : "paragraph";
+
+export const getRichTextLinkButtonState = ({
+  active,
+  selectionEmpty,
+}: {
+  active: boolean;
+  selectionEmpty: boolean;
+}): { active: boolean; disabled: boolean } => ({
+  active,
+  disabled: !active && selectionEmpty,
+});
+
+export const imageInsertContent = (
+  filename: string,
+  uploaded: { id: string; url?: string | null | undefined },
+): JSONContent => ({
+  type: "image",
+  attrs: {
+    fileId: uploaded.id,
+    filename,
+    previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
+  },
+});
+
+export const variableInsertContent = ({
+  scope,
+  key,
+}: {
+  scope: string;
+  key: string;
+}): JSONContent => ({
+  type: "variable",
+  attrs: { scope, key },
+});

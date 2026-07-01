@@ -19,92 +19,33 @@ import {
   BoldIcon,
   ImageIcon,
   ItalicIcon,
-  LinkIcon,
   ListIcon,
   ListOrderedIcon,
+  type LucideIcon,
   Sparkles,
   UnderlineIcon,
 } from "lucide-react";
 import { type ChangeEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
+import {
+  INLINE_RICH_TEXT_CONTROLS,
+  type InlineRichTextControlId,
+  getRichTextBlockType,
+  imageInsertContent,
+  variableInsertContent,
+} from "../../lib/inline-rich-text-toolbar";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
-import { LinkEditorForm } from "./link-editor";
+import { LinkPopover } from "./link-popover";
+import { RichTextToolbarButton } from "./toolbar-button";
 
-const BLOCK_TYPES = ["paragraph", "h2", "h3"] as const;
-type BlockTypeValue = (typeof BLOCK_TYPES)[number];
-
-const ToolbarButton = ({
-  label,
-  active,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <Button
-    type="button"
-    size="icon-sm"
-    variant="ghost"
-    className={EDITOR_ICON_BUTTON_CLASS}
-    aria-label={label}
-    aria-pressed={active ?? false}
-    disabled={disabled}
-    onMouseDown={(event) => event.preventDefault()}
-    onClick={onClick}
-  >
-    {children}
-  </Button>
-);
-
-const LinkPopover = ({ editor }: { editor: Editor }) => {
-  const t = useTranslation();
-  const [open, setOpen] = useState(false);
-  const active = editor.isActive("link");
-  const empty = editor.state.selection.empty;
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            className={EDITOR_ICON_BUTTON_CLASS}
-            aria-label={t("templates.editor.toolbar.link")}
-            aria-pressed={active}
-            disabled={!active && empty}
-            onMouseDown={(event) => event.preventDefault()}
-          />
-        }
-      >
-        <LinkIcon className="size-4" />
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="p-0"
-        aria-label={t("templates.editor.link.menu")}
-      >
-        {open ? (
-          <LinkEditorForm
-            editor={editor}
-            initialHref={
-              active ? String(editor.getAttributes("link").href ?? "") : ""
-            }
-            canRemove={active}
-            onClose={() => setOpen(false)}
-          />
-        ) : null}
-      </PopoverContent>
-    </Popover>
-  );
+const CONTROL_ICONS: Record<InlineRichTextControlId, LucideIcon> = {
+  bold: BoldIcon,
+  italic: ItalicIcon,
+  underline: UnderlineIcon,
+  bulletList: ListIcon,
+  orderedList: ListOrderedIcon,
 };
 
 /**
@@ -137,14 +78,7 @@ export const InlineRichTextToolbar = ({
       editor
         .chain()
         .focus()
-        .insertContent({
-          type: "image",
-          attrs: {
-            fileId: uploaded.id,
-            filename: file.name,
-            previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
-          },
-        })
+        .insertContent(imageInsertContent(file.name, uploaded))
         .run();
     });
   };
@@ -161,17 +95,21 @@ export const InlineRichTextToolbar = ({
     }),
   });
 
-  const blockType: BlockTypeValue = state.heading2
-    ? "h2"
-    : state.heading3
-      ? "h3"
-      : "paragraph";
+  const blockType = getRichTextBlockType(state);
 
   const onBlockTypeChange = (value: string | null) => {
     const chain = editor.chain().focus();
     if (value === "h2") chain.toggleHeading({ level: 2 }).run();
     else if (value === "h3") chain.toggleHeading({ level: 3 }).run();
     else chain.setParagraph().run();
+  };
+  const onInlineControl = (id: InlineRichTextControlId) => {
+    const chain = editor.chain().focus();
+    if (id === "bold") chain.toggleBold().run();
+    else if (id === "italic") chain.toggleItalic().run();
+    else if (id === "underline") chain.toggleUnderline().run();
+    else if (id === "bulletList") chain.toggleBulletList().run();
+    else chain.toggleOrderedList().run();
   };
 
   return (
@@ -214,51 +152,29 @@ export const InlineRichTextToolbar = ({
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
-      <ToolbarButton
-        label={t("templates.editor.toolbar.bold")}
-        active={state.bold}
-        onClick={() => editor.chain().focus().toggleBold().run()}
-      >
-        <BoldIcon className="size-4" />
-      </ToolbarButton>
-      <ToolbarButton
-        label={t("templates.editor.toolbar.italic")}
-        active={state.italic}
-        onClick={() => editor.chain().focus().toggleItalic().run()}
-      >
-        <ItalicIcon className="size-4" />
-      </ToolbarButton>
-      <ToolbarButton
-        label={t("templates.editor.toolbar.underline")}
-        active={state.underline}
-        onClick={() => editor.chain().focus().toggleUnderline().run()}
-      >
-        <UnderlineIcon className="size-4" />
-      </ToolbarButton>
-      <ToolbarButton
-        label={t("templates.editor.toolbar.bulletList")}
-        active={state.bulletList}
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
-      >
-        <ListIcon className="size-4" />
-      </ToolbarButton>
-      <ToolbarButton
-        label={t("templates.editor.toolbar.orderedList")}
-        active={state.orderedList}
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
-      >
-        <ListOrderedIcon className="size-4" />
-      </ToolbarButton>
+      {INLINE_RICH_TEXT_CONTROLS.map((control) => {
+        const Icon = CONTROL_ICONS[control.id];
+        return (
+          <RichTextToolbarButton
+            key={control.id}
+            label={t(control.labelKey)}
+            active={state[control.activeKey]}
+            onClick={() => onInlineControl(control.id)}
+          >
+            <Icon className="size-4" />
+          </RichTextToolbarButton>
+        );
+      })}
 
       <LinkPopover editor={editor} />
 
       {uploadHandler ? (
-        <ToolbarButton
+        <RichTextToolbarButton
           label={t("templates.editor.toolbar.image")}
           onClick={() => imageInputRef.current?.click()}
         >
           <ImageIcon className="size-4" />
-        </ToolbarButton>
+        </RichTextToolbarButton>
       ) : null}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
@@ -289,10 +205,7 @@ export const InlineRichTextToolbar = ({
               editor
                 .chain()
                 .focus()
-                .insertContent({
-                  type: "variable",
-                  attrs: { scope: entry.scope, key: entry.key },
-                })
+                .insertContent(variableInsertContent(entry))
                 .run()
             }
             onClose={() => setVariableOpen(false)}

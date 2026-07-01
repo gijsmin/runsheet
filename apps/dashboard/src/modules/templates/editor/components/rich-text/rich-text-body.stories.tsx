@@ -7,6 +7,17 @@ import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/
 import { getTemplateStyleVars } from "../../lib/template-style";
 import { RichTextBody } from "./rich-text-body";
 
+const expectInDocumentOrder = (nodes: readonly HTMLElement[]) => {
+  for (let index = 0; index < nodes.length - 1; index += 1) {
+    const current = nodes[index];
+    const next = nodes[index + 1];
+    if (!current || !next) throw new Error("missing toolbar control");
+    expect(
+      current.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+};
+
 const SAMPLE: BlockNode[] = [
   {
     type: "paragraph",
@@ -81,6 +92,17 @@ export const ActiveEditing: Story = {
     // The inline toolbar is present only in the active body — it's portaled
     // (Floating-UI) so it escapes the card overflow; query it via `screen`.
     await expect(await screen.findByLabelText("Bold")).toBeInTheDocument();
+    expectInDocumentOrder([
+      await screen.findByLabelText("Paragraph"),
+      screen.getByLabelText("Bold"),
+      screen.getByLabelText("Italic"),
+      screen.getByLabelText("Underline"),
+      screen.getByLabelText("Bulleted list"),
+      screen.getByLabelText("Numbered list"),
+      screen.getByRole("button", { name: "Link" }),
+      screen.getByRole("button", { name: "Variable" }),
+    ]);
+    await expect(screen.getByRole("button", { name: "Link" })).toBeDisabled();
     // …and the Tiptap instance renders the content incl. the variable pill.
     await expect(await canvas.findByText("First name")).toBeInTheDocument();
   },
