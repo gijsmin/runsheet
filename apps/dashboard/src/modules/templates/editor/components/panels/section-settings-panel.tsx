@@ -19,7 +19,10 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { ConditionValueOption } from "../../registries/template-condition-catalog";
+import type {
+  ConditionSourceGroup,
+  ConditionValueOption,
+} from "../../registries/template-condition-catalog";
 import { SectionTitleFields } from "./section-title-fields";
 import { VisibilityBody } from "./visibility-body";
 
@@ -43,6 +46,7 @@ export const SectionSettingsPanel = ({
   capabilities,
   supportsVisibility,
   guestlistOptions,
+  conditionCatalog,
   readOnly,
   onChange,
   onMove,
@@ -54,6 +58,7 @@ export const SectionSettingsPanel = ({
   capabilities: BlockCapabilities;
   supportsVisibility: boolean;
   guestlistOptions: ConditionValueOption[];
+  conditionCatalog: ConditionSourceGroup[];
   readOnly: boolean;
   onChange: (node: SectionNode) => void;
   onMove: (direction: "up" | "down") => void;
@@ -129,6 +134,7 @@ export const SectionSettingsPanel = ({
             <VisibilityBody
               value={node.attrs.visibility}
               guestlistOptions={guestlistOptions}
+              conditionCatalog={conditionCatalog}
               readOnly={readOnly}
               onChange={setVisibility}
               onEditCustom={onEditCustom}

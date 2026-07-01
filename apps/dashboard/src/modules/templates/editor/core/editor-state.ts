@@ -6,8 +6,16 @@ import type {
 import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
-/** Uploads a file and resolves to its `fileId` (or undefined on failure). */
-export type TemplateUploadHandler = (file: File) => Promise<string | undefined>;
+/** Uploaded template media returned to the editor. `url` is preview-only. */
+export type TemplateUploadResult = {
+  id: string;
+  url?: string | null | undefined;
+};
+
+/** Uploads a file and resolves to its file id + preview URL when available. */
+export type TemplateUploadHandler = (
+  file: File,
+) => Promise<TemplateUploadResult | undefined>;
 
 /**
  * Config-driven editor core props. The core imports no GraphQL hooks, route
@@ -28,9 +36,9 @@ export type TemplateEditorCoreProps = {
   readOnly: boolean;
   uploadHandler: TemplateUploadHandler;
   /**
-   * Resolves a media `fileId` to a short-lived, signed preview URL for authoring
-   * only; returns undefined while loading or when not permitted. The core never
-   * fetches — the templates module supplies this (stories inject a mock).
+   * Resolves a media `fileId` to a public preview URL for authoring only;
+   * returns undefined while loading or when not permitted. The core never fetches
+   * — the templates module supplies this (stories inject a mock).
    */
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   /** Empty-canvas prompt (copy-as-prop; the core imports no i18n). */

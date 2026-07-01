@@ -78,6 +78,27 @@ describe("docToSectionContent", () => {
     ]);
   });
 
+  it("strips editor-only image preview urls before persistence", () => {
+    const fileId = "11111111-1111-4111-8111-111111111111";
+    const json = {
+      type: "doc",
+      content: [
+        {
+          type: "image",
+          attrs: {
+            fileId,
+            filename: "new-map.jpg",
+            previewUrl: "http://localhost:9000/attendoor-dev/new-map.jpg",
+          },
+        },
+      ],
+    } as unknown as JSONContent;
+
+    expect(docToSectionContent(json)).toEqual([
+      { type: "image", attrs: { fileId, filename: "new-map.jpg" } },
+    ]);
+  });
+
   it("round-trips text content (incl. marks + variables)", () => {
     const content: BlockNode[] = [
       {

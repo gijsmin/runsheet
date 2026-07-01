@@ -9,7 +9,7 @@ import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
-import { Placeholder, UndoRedo } from "@tiptap/extensions";
+import { Placeholder, TrailingNode, UndoRedo } from "@tiptap/extensions";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useRef } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
@@ -17,6 +17,7 @@ import {
   docToSectionContent,
   sectionContentToDoc,
 } from "../../lib/section-prosemirror";
+import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
 
@@ -30,9 +31,15 @@ import { SectionVariableNode } from "./section-variable-node";
 export const useSectionEditor = (options: {
   content: BlockNode[];
   placeholder?: string | undefined;
+  ariaLabel: string;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
+  variableCatalog: VariableScopeGroup[];
   onChange: (content: BlockNode[]) => void;
+  /** Called with a variable atom's document position when its pill is clicked, so
+   *  the section body can open + anchor the swap catalog (the node view re-mounts
+   *  on such a click, so it can't own the popover itself). */
+  onVariableMouseDown?: (pos: number) => void;
 }): Editor | null => {
   const t = useTranslation();
   // Read callbacks/initial content through a ref so the editor is created once
@@ -44,6 +51,11 @@ export const useSectionEditor = (options: {
   resolveRef.current = options.resolveImageUrl;
   const uploadRef = useRef(options.uploadHandler);
   uploadRef.current = options.uploadHandler;
+  // Snapshot the catalog at creation — it's stable per template type (the editor
+  // remounts when the type changes), and the variable node reads it via options.
+  const catalogRef = useRef(options.variableCatalog);
+  const onVariableMouseDownRef = useRef(options.onVariableMouseDown);
+  onVariableMouseDownRef.current = options.onVariableMouseDown;
 
   return useEditor(
     {
@@ -53,6 +65,7 @@ export const useSectionEditor = (options: {
         attributes: {
           role: "textbox",
           "aria-multiline": "true",
+          "aria-label": options.ariaLabel,
           class: "outline-none",
         },
       },
@@ -74,15 +87,29 @@ export const useSectionEditor = (options: {
           },
         }).configure({ openOnClick: false, autolink: false }),
         UndoRedo,
+        // Always keep a trailing paragraph so there's a caret target after an
+        // atom (e.g. an embedded image at the end of a section).
+        TrailingNode,
         Placeholder.configure({ placeholder: options.placeholder ?? "" }),
-        SectionVariableNode,
+        SectionVariableNode.configure({
+          variableCatalog: catalogRef.current,
+          onPillMouseDown: (pos) => onVariableMouseDownRef.current?.(pos),
+        }),
         SectionImageNode.configure({
           resolveImageUrl: (fileId) => resolveRef.current?.(fileId),
           uploadHandler: (file) =>
             uploadRef.current?.(file) ?? Promise.resolve(undefined),
           labels: {
+            menu: t("templates.editor.image.menu"),
             replace: t("templates.editor.image.replace"),
             remove: t("templates.editor.image.remove"),
+            alignLeft: t("templates.editor.image.alignLeft"),
+            alignCenter: t("templates.editor.image.alignCenter"),
+            alignRight: t("templates.editor.image.alignRight"),
+            sizeNormal: t("templates.editor.image.sizeNormal"),
+            sizeFull: t("templates.editor.image.sizeFull"),
+            sizeBleed: t("templates.editor.image.sizeBleed"),
+            resize: t("templates.editor.image.resize"),
           },
         }),
       ],

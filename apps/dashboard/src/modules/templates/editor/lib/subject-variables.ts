@@ -63,3 +63,82 @@ export const parseSubjectSegments = (
   }
   return segments;
 };
+
+/** One inline node in the subject editor's single paragraph. */
+type SubjectInlineNode =
+  | { type: "text"; text: string }
+  | { type: "variable"; attrs: { scope: string; key: string } };
+
+/**
+ * Builds the subject editor's single-paragraph ProseMirror doc from the
+ * persisted string: text runs interleaved with `variable` atoms. Tokens that
+ * don't parse to a `{scope, key}` ref are kept verbatim as text so nothing is
+ * lost on the round-trip. The inverse of {@link editorDocToSubject}.
+ */
+export const subjectToEditorDoc = (
+  subject: string,
+): {
+  type: "doc";
+  content: Array<{ type: "paragraph"; content?: SubjectInlineNode[] }>;
+} => {
+  const content: SubjectInlineNode[] = [];
+  // Coalesce adjacent text so the paragraph never holds two text nodes in a row
+  // (a verbatim-kept malformed token can abut a following text run); ProseMirror
+  // rejects empty text nodes, so blanks are dropped.
+  const pushText = (text: string) => {
+    if (text === "") return;
+    const tail = content[content.length - 1];
+    if (tail && tail.type === "text") tail.text += text;
+    else content.push({ type: "text", text });
+  };
+  const pattern = /\{\{([^{}]*)\}\}/g;
+  let last = 0;
+  let match = pattern.exec(subject);
+  while (match !== null) {
+    if (match.index > last) pushText(subject.slice(last, match.index));
+    const ref = parseRef(match[1] ?? "");
+    if (ref) content.push({ type: "variable", attrs: ref });
+    else pushText(match[0]);
+    last = match.index + match[0].length;
+    match = pattern.exec(subject);
+  }
+  if (last < subject.length) pushText(subject.slice(last));
+  return {
+    type: "doc",
+    content: [
+      content.length > 0
+        ? { type: "paragraph", content }
+        : { type: "paragraph" },
+    ],
+  };
+};
+
+/**
+ * Serializes the subject editor's single-paragraph doc back to the persisted
+ * `{{ scope.key }}` string. The inverse of {@link subjectToEditorDoc}.
+ */
+export const editorDocToSubject = (doc: {
+  type?: string;
+  content?: Array<{
+    type?: string;
+    content?: Array<{
+      type?: string;
+      text?: string;
+      attrs?: { scope?: string; key?: string };
+    }>;
+  }>;
+}): string => {
+  const nodes = doc.content?.[0]?.content ?? [];
+  let out = "";
+  for (const node of nodes) {
+    if (node.type === "variable") {
+      out += formatSubjectVariable(
+        node.attrs?.scope ?? "",
+        node.attrs?.key ?? "",
+      );
+    } else if (typeof node.text === "string") {
+      out += node.text;
+    }
+  }
+  return out;
+};

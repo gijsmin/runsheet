@@ -1,4 +1,3 @@
-import { useTranslation } from "@runsheet/i18n";
 import {
   type BlockNode,
   type ButtonNode,
@@ -52,7 +51,6 @@ const ButtonCardBody = ({
   /** Template accent — the effective colour when the button has no override. */
   accentDefault: string;
 }) => {
-  const t = useTranslation();
   const isEmail = node.type === "email_button";
   const variant = node.attrs.variant ?? "solid";
   const accent = resolveButtonAccent(node.attrs.accentColor, accentDefault);
@@ -72,11 +70,6 @@ const ButtonCardBody = ({
   return (
     <div className="space-y-2">
       {isEmail ? (
-        <p className="text-text-3 text-xs">
-          {t("templates.editor.button.cardSubtitle")}
-        </p>
-      ) : null}
-      {isEmail ? (
         <div
           className="rounded-md border border-border-2 border-dashed px-3 py-4"
           style={{ textAlign: align }}
@@ -93,6 +86,10 @@ const ButtonCardBody = ({
 export type CardBodyContext = {
   selected: boolean;
   readOnly: boolean;
+  /** Block-level content-edit capability. A block whose content isn't editable
+   *  (system/hybrid kinds, or a type-gated section) keeps a static body and
+   *  non-editable variable pills even when the editor as a whole is editable. */
+  contentEditable: boolean;
   variableCatalog: VariableScopeGroup[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
@@ -119,7 +116,9 @@ export const CardBody = ({
         <RichTextBody
           content={node.content}
           active={ctx.selected}
-          readOnly={ctx.readOnly}
+          // A non-content-editable block reads as read-only here, so neither the
+          // live editor nor the single-click variable swap is offered.
+          readOnly={ctx.readOnly || !ctx.contentEditable}
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
           resolveImageUrl={ctx.resolveImageUrl}

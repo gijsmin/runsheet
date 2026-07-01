@@ -69,37 +69,37 @@ export const BlockCardShell = ({
     // biome-ignore lint/a11y/noStaticElementInteractions: a selectable card with interactive children (menu, drag handle) can't be a <button>.
     <div
       data-selected={selected}
+      data-block-card=""
       onClick={(event) => {
         event.stopPropagation();
         onSelect();
       }}
       style={{
         // Cards mirror the live template style tokens so the canvas previews the
-        // rendered page: content surface, card border + radius, accent selection.
+        // rendered page: content surface + text colour, card border + radius,
+        // accent selection. Title/subtitle/handle inherit `--tpl-text` so chrome
+        // stays readable on any content background (e.g. white on a dark card).
         background: "var(--tpl-content-bg)",
+        color: "var(--tpl-text)",
         borderColor: selected ? "var(--tpl-accent)" : "var(--tpl-border)",
         borderRadius: "var(--tpl-card-radius)",
         boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
       }}
-      className="group/card relative border transition-colors"
+      className="group/card relative cursor-pointer border transition-colors"
     >
-      <div className="flex items-start gap-2 px-3 py-2.5">
+      <div className="flex items-start gap-2 px-3 py-2.5 sm:px-4 sm:py-4">
         {dragHandle ? (
           <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate font-medium text-sm text-text-1">
-              {label}
-            </span>
+            <span className="truncate font-medium text-sm">{label}</span>
             {badge}
           </div>
           {description ? (
-            <p className="mt-0.5 text-text-3 text-xs">{description}</p>
+            <p className="mt-0.5 text-xs opacity-70">{description}</p>
           ) : null}
-          {children ? (
-            <div className="mt-2 text-sm text-text-2">{children}</div>
-          ) : null}
+          {children ? <div className="mt-2 text-sm">{children}</div> : null}
         </div>
         {onOpenActions ? (
           <Button

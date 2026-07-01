@@ -35,6 +35,13 @@ const stripNulls = (value: unknown): unknown => {
   return value;
 };
 
+const stripEditorOnlyImageAttrs = (node: BlockNode): BlockNode => {
+  if (node.type !== "image") return node;
+  const attrs = { ...node.attrs } as Record<string, unknown>;
+  delete attrs.previewUrl;
+  return { ...node, attrs } as BlockNode;
+};
+
 /** Seeds a per-section Tiptap doc; an empty body becomes a single paragraph. */
 export const sectionContentToDoc = (content: BlockNode[]): JSONContent => ({
   type: "doc",
@@ -51,7 +58,7 @@ export const sectionContentToDoc = (content: BlockNode[]): JSONContent => ({
  */
 export const docToSectionContent = (json: JSONContent): BlockNode[] => {
   const nodes = (json.content ?? []) as unknown[];
-  return (stripNulls(nodes) as BlockNode[]).filter((node) =>
-    SECTION_BODY_KINDS.has(node.type),
-  );
+  return (stripNulls(nodes) as BlockNode[])
+    .filter((node) => SECTION_BODY_KINDS.has(node.type))
+    .map(stripEditorOnlyImageAttrs);
 };

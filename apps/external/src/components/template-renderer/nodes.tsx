@@ -1,3 +1,4 @@
+import { imagePresentation } from "@runsheet/template-renderer";
 import {
   DownloadIcon,
   ExternalLinkIcon,
@@ -180,8 +181,8 @@ const ImageBlock = ({
   isFirst: boolean;
 }) => {
   const alt = node.alt ?? "";
-  const bleed = node.widthMode === "bleed" || node.widthMode === "full";
-  if (bleed) {
+  const presentation = imagePresentation(node);
+  if (presentation.bleed) {
     // Escape the content padding so the image spans the card; if it leads the
     // page it also escapes the top padding and clips to the card's rounded top
     // (the content box sets `overflow-hidden`).
@@ -192,17 +193,22 @@ const ImageBlock = ({
     );
   }
   const align =
-    node.alignment === "left"
+    presentation.alignment === "left"
       ? "mr-auto"
-      : node.alignment === "right"
+      : presentation.alignment === "right"
         ? "ml-auto"
         : "mx-auto";
   return (
     <img
       src={node.url}
       alt={alt}
-      className={cn("block h-auto max-w-full rounded-md", align)}
-      style={node.width ? { width: `${node.width}px` } : undefined}
+      className={cn(
+        "block h-auto max-w-full rounded-md",
+        presentation.full ? "w-full" : align,
+      )}
+      style={
+        presentation.width ? { width: `${presentation.width}px` } : undefined
+      }
     />
   );
 };

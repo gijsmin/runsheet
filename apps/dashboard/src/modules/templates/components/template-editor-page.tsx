@@ -90,14 +90,16 @@ export const TemplateEditorPage = ({
 
   const { uploadFile } = useFileUpload();
   const uploadHandler: TemplateUploadHandler = useCallback(
-    async (file) =>
-      (
-        await uploadFile({
-          kind: "TEMPLATE_MEDIA",
-          eventId: shellEvent.id,
-          file,
-        })
-      )?.id,
+    async (file) => {
+      const uploaded = await uploadFile({
+        kind: "TEMPLATE_MEDIA",
+        eventId: shellEvent.id,
+        file,
+      });
+      return uploaded
+        ? { id: uploaded.id, url: uploaded.url ?? undefined }
+        : undefined;
+    },
     [uploadFile, shellEvent.id],
   );
 
@@ -189,7 +191,11 @@ export const TemplateEditorPage = ({
 
   return (
     <>
-      <WorkspaceRoot>
+      {/* Flush the editor card against the sidebar (no left gutter) like the
+          default dashboard SidebarInset surface (ml-0), so there's no stray
+          vertical edge between the sidebar and the editor. Route-scoped: the
+          override only applies to this page's WorkspaceRoot. */}
+      <WorkspaceRoot className="sm:pl-0 md:pl-0">
         <WorkspaceMain className="flex-1">
           <TemplateEditorForm
             key={editorTemplate?.id ?? "new"}

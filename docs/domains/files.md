@@ -79,7 +79,7 @@ Files are classified **public** or **private** by their kind, using a **default-
 
 **Private files** (future) are never served from the public domain. They live in a separate private bucket and are accessed through a mechanism designed with that feature.
 
-**Signed URLs are used only for uploads** (presigned PUT). There are no signed GET/download URLs anywhere: reads of public files always use the public URL, and private-file reads will be designed separately. When `S3_PUBLIC_BASE_URL` is unset (the local default), a public file's URL resolves to null rather than falling back to a signed URL.
+**Signed URLs are used only for uploads** (presigned PUT). There are no signed GET/download URLs anywhere: reads of public files always use the public URL, and private-file reads will be designed separately. When `S3_PUBLIC_BASE_URL` is unset, a public file's URL resolves to null rather than falling back to a signed URL. Local development sets `S3_PUBLIC_BASE_URL` to the loopback S3Proxy bucket URL so previews behave like the public R2 custom domain.
 
 ### Security model for public URLs
 

@@ -210,6 +210,7 @@ export const templates = {
       orderedList: "Numbered list",
       link: "Link",
       image: "Image",
+      textFormatting: "Text formatting",
       linkPlaceholder: "https://…",
       undo: "Undo",
       redo: "Redo",
@@ -217,6 +218,14 @@ export const templates = {
     image: {
       replace: "Replace",
       remove: "Remove image",
+      menu: "Image options",
+      alignLeft: "Align left",
+      alignCenter: "Align center",
+      alignRight: "Align right",
+      sizeNormal: "Normal width",
+      sizeFull: "Full width",
+      sizeBleed: "Edge to edge",
+      resize: "Drag to resize",
     },
     link: {
       menu: "Link options",
@@ -227,6 +236,7 @@ export const templates = {
       invalidUrl: "Enter a valid link (https, mailto, tel, or a page path).",
     },
     canvas: {
+      label: "Section body",
       placeholder: "Write briefing details…",
     },
     addSection: "Add section",
@@ -239,7 +249,6 @@ export const templates = {
       label: "Subject",
       placeholder: "What attendees see in their inbox",
       variable: "Variable",
-      helper: "Used as the subject when this email is sent.",
       requiredHint: "A subject is required for attendee emails.",
     },
     deferred: {
@@ -324,9 +333,6 @@ export const templates = {
       event_header: "The event name, date and venue, with your workspace logo.",
       attendee_details:
         "Attendee name, partner, assigned items and arrival date — kept in sync with each attendee's record.",
-      credential_summary: "The attendee's accreditation and collection point.",
-      attendee_table: "A table of the attendees on this guest list.",
-      confirmation_details: "Event, date and guest-list confirmation details.",
       requiredNote:
         "Required for briefing pages. You can move it, but it cannot be removed.",
       youCanChange: "You can change",
@@ -374,7 +380,6 @@ export const templates = {
       systemUrl: "System URL",
       actionNote:
         "Runsheet creates a personal link for each attendee when this email is sent.",
-      cardSubtitle: "Action managed by Runsheet",
     },
     devicePreview: {
       mobile: "Mobile preview width",
@@ -594,10 +599,7 @@ export const templates = {
     link_block: "Link",
     email_button: "Confirmation button",
     order_button: "Order button",
-    attendee_table: "Attendee table",
     attendee_details: "Attendee details",
-    credential_summary: "Credential summary",
-    confirmation_details: "Confirmation details",
     order_summary: "Order summary",
     order_items_table: "Order items table",
     order_deadline: "Order deadline",

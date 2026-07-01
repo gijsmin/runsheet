@@ -6,6 +6,8 @@ approved
 
 Approved by the human reviewer on `2026-06-25T15:52:18Z`; **amended and re-approved `2026-06-25T16:11:46Z`** to move external attendee access from a one-time briefing code + stored HMAC hash to a directly-stored, reusable **external access key**. Open questions OQ-C/OQ-E/OQ-F/OQ-G are resolved (see Approval Record) and implementation may proceed (P1 → P4). Not yet shipped.
 
+> **Update (post-merge):** the `attendee_table`, `credential_summary`, and `confirmation_details` dynamic blocks have been removed — a briefing page now renders only `event_header` + `attendee_details`. `assigned_items` was never built as a block (only the `assignedItems` condition/variable and the database item-assignment feature exist). Mentions of those blocks below are retained as the historical design record; see [`template-blocks.md`](../domains/template-blocks.md) for the current taxonomy.
+
 ## Approval Record
 
 - Reviewer approval: the human reviewer explicitly approved the frozen decisions below (OQ-C/OQ-E/OQ-F/OQ-G, plus the previously-resolved OQ-D surface and the `attendee_details` block kind) and the promotion of this spec out of `draft`.
@@ -29,7 +31,7 @@ The briefing access model is canonical (`briefing-pages.md`, `attendees.md`) wit
 ## Goals
 - Render one attendee's personalized `briefing_page` against allowed context only.
 - Issue a per-attendee **external access key** at creation; store `access_key`; surface the briefing link via Generate/Regenerate (and, preferably, in the create result — OQ-E).
-- Resolve variables, evaluate conditionals (hidden branches omitted server-side), expand dynamic blocks (`attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`) **read-only**.
+- Resolve variables, evaluate conditionals (hidden branches omitted server-side), expand the dynamic blocks (`event_header`, `attendee_details`) **read-only**.
 - Resolve `template_media` `file_id` to derived, time-bounded URLs; never expose storage keys.
 - Mobile-first external surface reachable only with a valid access key; never grants workspace/event access.
 - Internal preview for authorized members; regenerate (and thereby revoke) the access key; "regenerate & copy link".
@@ -107,7 +109,7 @@ Post-0038 the body becomes `resolveTemplate(attendee,'briefing_page')` and `NO_T
 ## Rendering Behavior
 New module `apps/api/src/modules/briefing/render/` — the sibling walk of `packages/validation/src/templates/content-validation.ts`. Loads a **bounded `BriefingData` bag** from catalog-allowed sources only (attendee, guestlist, custom-field values, non-deleted assigned items + item/category, event, event dates, template media). **No order/partner load.**
 - **Variables** resolve only if allowed for `briefing_page` by `variable-catalog.ts` (`event.*`, `guestlist.*`, `attendee.*`, `attendee.customField.*`, `credential.*`, `assignedItems.count`); off-catalog → empty; **missing required → empty string** (graceful), not error.
-- **Dynamic blocks** (`attendee_table`, `attendee_details`, `credential_summary`, `assigned_items`) expand **read-only** per `block-configs.ts`. **`attendee_details` is a new dynamic block kind this spec adds** — a single-attendee **description list** (selected attendee fields + custom-field values, rendered as `<dl>`), semantically distinct from the multi-attendee `attendee_table` (guestlist row-per-attendee table); it is the block the external design features (fallback if a new kind's blast radius is too large: an `attendee_table` `renderMode:'single_attendee_details'`). No download/issue.
+- **Dynamic blocks** (`event_header`, `attendee_details`) expand **read-only** per `block-configs.ts`. **`attendee_details` is a single-attendee description list** — selected attendee fields + custom-field values, rendered as `<dl>`; it is the block the external design features. No download/issue. *(The multi-attendee `attendee_table`, plus `credential_summary` and `confirmation_details`, were later removed.)*
 - **Conditionals** (`ALL`/`ANY` over `condition-catalog.ts`: `attendee.status/source`, `attendee.customField.*`, `assignedItems.item/category`, `guestlist.id`) evaluated server-side; **hidden subtrees omitted from output**; stale id → false. (`segment` becomes an evaluable source once 0038C lands.)
 - **Images/files** resolve `file_id` via Files domain (kind `template_media`, uploaded, not deleted, **same event**); mint derived time-bounded URL (reuse `apps/api/src/modules/files/resolvers.ts` presign + `WeakMap` cache); unresolved/foreign-event → node dropped; **storage keys never in the model**. Event image via `events.image_file_id`.
 - **Sanitization.** No raw HTML in the pipeline: structured JSON, plain text, closed mark enum, hrefs pass `isSafeHref` at persist + re-checked at render. Client renders typed nodes (no `dangerouslySetInnerHTML`). Responses: `Cache-Control: no-store`, `Referrer-Policy: no-referrer`.
@@ -195,7 +197,7 @@ Regenerated key → old links unavailable. Template detached → "not published 
 - [ ] Archived/deleted/invalid linked template → generic "unavailable" + server warn/error + admin-alert; archived/deleted/invalid content is **never** rendered.
 - [ ] Missing/malformed request body `key`, or a key-generation/internal failure, **fails closed** to generic "unavailable" (no distinct error oracle, no stack/500).
 - [ ] Variables resolve only from the `briefing_page` allowlist; off-catalog and missing → empty (no error); conditional hidden branches absent from the response payload.
-- [ ] `assigned_items`/`attendee_table`/`attendee_details`/`credential_summary` render read-only; **no order/partner data** appears anywhere.
+- [ ] `event_header`/`attendee_details` render read-only; **no order/partner data** appears anywhere.
 - [ ] Media resolves to time-bounded URLs scoped to the template's event (gate re-checked at mint time); storage keys never in any response; foreign-event/unresolved media dropped.
 - [ ] External surface grants no workspace/event access and never satisfies `requireAuth`; no internal data/remarks/unrelated attendees reachable.
 - [ ] Regeneration atomically replaces the access key, invalidates prior links, and records `attendee.access_key_regenerated`.

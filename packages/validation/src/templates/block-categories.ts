@@ -46,10 +46,7 @@ export const BLOCK_CATEGORY_BY_KIND: Record<BlockKind, BlockCategory> = {
 
   // System — data-driven blocks resolved from event / attendee / order context.
   event_header: "system",
-  attendee_table: "system",
   attendee_details: "system",
-  credential_summary: "system",
-  confirmation_details: "system",
   order_summary: "system",
   order_items_table: "system",
   order_deadline: "system",

@@ -49,8 +49,8 @@ time-bounded media URLs — never exposing storage keys or raw HTML.
    subtrees are omitted from the output payload** (never sent to the client). A stale referenced id →
    the branch evaluates false. (`segment` becomes evaluable only once 0038C lands — not here.)
 6. **Dynamic block expansion (read-only):** expand the dynamic blocks valid for `briefing_page` per
-   `block-registry.ts` (`attendee_table`, `credential_summary`, `assigned_items`, and the new
-   `attendee_details` from task 05) into resolved read-only models. No download/issue.
+   `block-registry.ts` (`event_header`, `attendee_details`) into resolved read-only models. No
+   download/issue.
 7. **Media/file resolution:** resolve each `file_id` via the Files domain — must be kind
    `template_media`, uploaded, **not deleted**, and **same event**; mint a derived **time-bounded** URL
    (reuse the files presign + `WeakMap` cache). The kind/event/uploaded/not-deleted gate is **re-checked

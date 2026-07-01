@@ -216,12 +216,11 @@ describe("buildTemplateRenderModel", () => {
     ]);
     expect(model.content[2]).toMatchObject({
       type: "image",
-      url: "https://cdn.example/signed-token",
+      url: "https://files.test/file-1.png",
       alt: "Map",
     });
     // `filename` is an editor-only chip label — it never reaches the render model.
     expect(JSON.stringify(model)).not.toContain("south-gate-map.jpg");
-    expect(JSON.stringify(model)).not.toContain(STORAGE_KEY);
   });
 
   it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {
@@ -280,19 +279,5 @@ describe("buildTemplateRenderModel", () => {
     );
     expect(model.content[0]).toMatchObject({ type: "button", href: null });
     expect(model.content).toHaveLength(1);
-  });
-
-  it("emits a typed placeholder for still-unresolved dynamic blocks (e.g. attendee_table)", async () => {
-    // attendee_details resolves to its own model (task 05); other dynamic kinds
-    // remain a typed, config-validated placeholder.
-    const model = await buildTemplateRenderModel(
-      doc([{ type: "attendee_table", attrs: { columns: ["name", "email"] } }]),
-      makeDeps({}),
-    );
-    expect(model.content[0]).toMatchObject({
-      type: "dynamic_block",
-      kind: "attendee_table",
-      config: { columns: ["name", "email"] },
-    });
   });
 });

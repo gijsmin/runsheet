@@ -4,6 +4,8 @@ import type {
   TemplateRenderModel,
   TemplateRenderStyle,
 } from "@runsheet/template-renderer";
+import { imagePresentation } from "@runsheet/template-renderer";
+import { cn } from "@runsheet/ui/lib/utils";
 import { type CSSProperties, Fragment, type ReactNode } from "react";
 
 /**
@@ -118,14 +120,41 @@ const PreviewBlock = ({ block }: { block: ResolvedBlockNode }): ReactNode => {
     }
     case "divider":
       return <hr style={{ borderColor: "var(--tpl-border)" }} />;
-    case "image":
+    case "image": {
+      const presentation = imagePresentation(block);
+      if (presentation.bleed) {
+        return (
+          <div className="-mx-6">
+            <img
+              src={block.url}
+              alt={block.alt ?? ""}
+              className="block w-full rounded-md"
+            />
+          </div>
+        );
+      }
+      const align =
+        presentation.alignment === "left"
+          ? "mr-auto"
+          : presentation.alignment === "right"
+            ? "ml-auto"
+            : "mx-auto";
       return (
         <img
           src={block.url}
           alt={block.alt ?? ""}
-          className="max-w-full rounded-md"
+          className={cn(
+            "max-w-full rounded-md",
+            presentation.full ? "w-full" : align,
+          )}
+          style={
+            presentation.width
+              ? { width: `${presentation.width}px` }
+              : undefined
+          }
         />
       );
+    }
     case "file_download":
       return (
         <a

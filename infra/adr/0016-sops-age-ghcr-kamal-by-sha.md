@@ -3,7 +3,7 @@
 ## Status
 
 Accepted — 2026-06-29. Supersedes [ADR 0004](0004-use-sops-secret-manager.md) (SOPS→GCP KMS→Secret Manager),
-[ADR 0005](0005-use-terraform-terragrunt.md) + [ADR 0006](0006-deploy-cloud-run-through-terraform-with-no-deployment-manifest.md)
+ADR 0005 + ADR 0006
 (Terraform/Terragrunt deploy), and [ADR 0012](0012-use-opentofu-as-iac-engine.md) (OpenTofu engine). The GCP/OpenTofu
 stack, GCP workflows, and GCP-KMS secrets are removed in the final migration step, only after the VM path is green.
 

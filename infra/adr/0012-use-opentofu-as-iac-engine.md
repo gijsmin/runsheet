@@ -2,12 +2,12 @@
 
 ## Status
 
-Accepted — 2026-06-26. Refines the engine choice in [ADR 0005](0005-use-terraform-terragrunt.md); modules + Terragrunt
+Accepted — 2026-06-26. Refines the engine choice in ADR 0005; modules + Terragrunt
 live stacks + GCS remote state are unchanged.
 
 ## Context
 
-[ADR 0005](0005-use-terraform-terragrunt.md) selected "Terraform modules + Terragrunt" but did not pin which engine
+ADR 0005 selected "Terraform modules + Terragrunt" but did not pin which engine
 binary Terragrunt drives. The repo already pins `opentofu 1.12.1` and `terragrunt 1.0.6` in `.tool-versions`, and
 `pnpm all:fix` runs `tofu fmt`. But the engine was never pinned in-repo, so it depended on what was on `PATH` — a
 machine with HashiCorp `terraform` installed could silently run a different engine than CI.
