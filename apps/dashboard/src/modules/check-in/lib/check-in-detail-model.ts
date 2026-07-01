@@ -1,6 +1,6 @@
+import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestration";
 import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
-import type { AttendeeDetailRecord } from "@/modules/attendees/api/use-attendee-detail";
 import type { CheckInInfoField } from "../components/check-in-attendee-info";
 import type { CheckInDateCard } from "../components/check-in-date-cards";
 import type { CheckInRelatedView } from "../components/check-in-related-attendees";
@@ -9,7 +9,11 @@ import { authorName, formatFieldValue } from "./check-in-detail-format";
 import { eventDateLabel } from "./check-in-format";
 import { buildCheckInItems, type CheckInItemsView } from "./check-in-items";
 import { deriveCheckInState } from "./check-in-status";
-import type { CheckInAttendeeStatus, CheckInDetailState, CheckInRowView } from "./types";
+import type {
+  CheckInAttendeeStatus,
+  CheckInDetailState,
+  CheckInRowView,
+} from "./types";
 
 export type CheckInDetailData = {
   attendee: {

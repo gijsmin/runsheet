@@ -15,12 +15,10 @@ import {
   SunIcon,
 } from "lucide-react";
 
-export type TemplateEditorActionTemplate =
-  | {
-      id: string;
-      status: "ACTIVE" | "ARCHIVED";
-    }
-  | null;
+export type TemplateEditorActionTemplate = {
+  id: string;
+  status: "ACTIVE" | "ARCHIVED";
+} | null;
 
 type TemplateEditorActionsProps = {
   canPreview: boolean;

@@ -78,9 +78,9 @@ describe("getItemAssignmentRowMeta", () => {
   it("adds scope except in single quantity mode", () => {
     const labels = { eventColumn: "Event", itemDateSpecific: "Date-specific" };
 
-    expect(getItemAssignmentRowMeta(row, [eventColumn, dateColumn], labels)).toBe(
-      "Access · Date-specific",
-    );
+    expect(
+      getItemAssignmentRowMeta(row, [eventColumn, dateColumn], labels),
+    ).toBe("Access · Date-specific");
     expect(getItemAssignmentRowMeta(row, [quantityColumn], labels)).toBe(
       "Access",
     );

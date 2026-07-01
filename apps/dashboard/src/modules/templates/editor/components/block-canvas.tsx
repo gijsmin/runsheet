@@ -24,6 +24,7 @@ import {
 import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { TemplateUploadHandler } from "../core/editor-state";
+import { reorderBlockIdsForDrag } from "../lib/block-drag";
 import {
   type Audience,
   audienceNames,
@@ -302,14 +303,12 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   const onDragEnd = (event: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
-    if (from === -1 || to === -1) return;
-    const next = ids.slice();
-    const [moved] = next.splice(from, 1);
-    if (moved) next.splice(to, 0, moved);
-    props.onReorder(next);
+    const next = reorderBlockIdsForDrag(
+      ids,
+      String(active.id),
+      over ? String(over.id) : null,
+    );
+    if (next) props.onReorder(next);
   };
 
   return (

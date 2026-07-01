@@ -9,7 +9,12 @@ const record = {
   displayId: "GST-001",
   email: "ada@example.com",
   status: "APPROVED",
-  guestlist: { id: "guestlist_1", name: "Guests", slug: "guests", color: "#5E6AD2" },
+  guestlist: {
+    id: "guestlist_1",
+    name: "Guests",
+    slug: "guests",
+    color: "#5E6AD2",
+  },
   eventDates: [
     { id: "date_1", name: "Day 1", startsAt: "2026-03-01T10:00:00.000Z" },
   ],

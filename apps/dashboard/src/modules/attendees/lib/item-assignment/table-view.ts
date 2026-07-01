@@ -44,7 +44,8 @@ export const getItemAssignmentRowMeta = (
   columns: readonly ItemAssignmentColumn[],
   labels: RowMetaLabels,
 ): string => {
-  const singleQuantity = columns.length === 1 && columns[0]?.kind === "quantity";
+  const singleQuantity =
+    columns.length === 1 && columns[0]?.kind === "quantity";
   const scope = singleQuantity
     ? null
     : row.supportsDates
