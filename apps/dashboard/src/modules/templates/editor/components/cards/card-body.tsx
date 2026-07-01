@@ -52,7 +52,12 @@ const ButtonCardBody = ({
   accentDefault: string;
 }) => {
   const isEmail = node.type === "email_button";
-  const variant = node.attrs.variant ?? "solid";
+  // soft is deprecated for the email confirmation button — show it as solid so
+  // the card matches the rendered page. Generic buttons keep their variant.
+  const variant =
+    isEmail && node.attrs.variant === "soft"
+      ? "solid"
+      : (node.attrs.variant ?? "solid");
   const accent = resolveButtonAccent(node.attrs.accentColor, accentDefault);
   const align = node.attrs.alignment ?? "left";
   const full = node.attrs.widthMode === "full";
