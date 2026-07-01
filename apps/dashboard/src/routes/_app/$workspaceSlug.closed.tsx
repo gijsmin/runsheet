@@ -13,6 +13,7 @@ import { coerceAppError } from "@/lib/app-error";
 import { routes } from "@/lib/routes";
 import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { AuthLayout } from "@/modules/auth/components/auth-layout";
+import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 import { useRestorableWorkspace } from "@/modules/workspaces/settings/api/use-restorable-workspace";
 import { useRestoreWorkspace } from "@/modules/workspaces/settings/api/use-restore-workspace";
 import { getWorkspaceClosedRouteDecision } from "@/modules/workspaces/settings/lib/workspace-closed-route";
@@ -176,12 +177,3 @@ const formatDate = (value: string): string =>
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
-
-const formatUserName = (user: {
-  firstName?: string | null | undefined;
-  lastName?: string | null | undefined;
-  email: string;
-}): string => {
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-  return fullName || user.email;
-};

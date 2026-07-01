@@ -6,7 +6,6 @@ import {
   SettingsPanelHeader,
   SettingsPanelTitle,
 } from "@runsheet/ui/components/layout/settings-panel";
-import { useMemo } from "react";
 import { Form } from "@/components/form/form";
 import { getTimezoneOptions } from "@/modules/account/lib/timezone-options";
 import type { WorkspaceSettingsRecord } from "@/modules/workspaces/settings/api/use-workspace-settings";
@@ -28,7 +27,7 @@ export const TimeRegionSection = ({
   workspace,
 }: TimeRegionSectionProps) => {
   const t = useTranslation();
-  const timezoneOptions = useMemo(() => getTimezoneOptions(), []);
+  const timezoneOptions = getTimezoneOptions();
   const handle = useTimeRegionForm({ readOnly, workspace });
 
   return (

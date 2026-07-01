@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { composeDescribedBy } from "@/lib/aria";
 import { useEventsIndexQuery } from "@/modules/events/api/use-events-index-query";
 import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
 import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-role-options";
@@ -82,8 +83,7 @@ export const useInviteMemberDialogController = ({
 
   const formErrorId = formError ? "invite-member-form-error" : undefined;
   const rowErrorId = rowError ? "invite-member-grants-error" : undefined;
-  const errorDescriptionIds =
-    [formErrorId, rowErrorId].filter(Boolean).join(" ") || undefined;
+  const errorDescriptionIds = composeDescribedBy([formErrorId, rowErrorId]);
 
   const eventOptions = manageableEvents.map((event) => ({
     id: event.id,

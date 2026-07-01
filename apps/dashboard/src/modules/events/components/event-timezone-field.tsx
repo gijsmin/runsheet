@@ -9,7 +9,6 @@ import {
 } from "@runsheet/ui/components/ui/combobox";
 import { InputGroupAddon } from "@runsheet/ui/components/ui/input-group";
 import { ClockIcon } from "lucide-react";
-import { useMemo } from "react";
 import { getTimezoneOptions } from "@/modules/account/lib/timezone-options";
 
 type EventTimezoneSelectProps = {
@@ -34,7 +33,7 @@ export const EventTimezoneSelect = ({
   ariaDescribedBy,
 }: EventTimezoneSelectProps) => {
   const t = useTranslation();
-  const options = useMemo(() => getTimezoneOptions(), []);
+  const options = getTimezoneOptions();
 
   return (
     <Combobox
