@@ -46,17 +46,6 @@ export const getRichTextBlockType = ({
 }: RichTextHeadingState): RichTextBlockType =>
   heading2 ? "h2" : heading3 ? "h3" : "paragraph";
 
-export const getRichTextLinkButtonState = ({
-  active,
-  selectionEmpty,
-}: {
-  active: boolean;
-  selectionEmpty: boolean;
-}): { active: boolean; disabled: boolean } => ({
-  active,
-  disabled: !active && selectionEmpty,
-});
-
 export const imageInsertContent = (
   filename: string,
   uploaded: { id: string; url?: string | null | undefined },

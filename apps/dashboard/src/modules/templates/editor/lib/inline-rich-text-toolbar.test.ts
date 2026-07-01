@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   getRichTextBlockType,
-  getRichTextLinkButtonState,
   INLINE_RICH_TEXT_CONTROLS,
   imageInsertContent,
   variableInsertContent,
@@ -56,20 +55,6 @@ describe("getRichTextBlockType", () => {
     expect(getRichTextBlockType({ heading2: false, heading3: false })).toBe(
       "paragraph",
     );
-  });
-});
-
-describe("getRichTextLinkButtonState", () => {
-  it("disables new-link creation only when the selection is empty", () => {
-    expect(
-      getRichTextLinkButtonState({ active: false, selectionEmpty: true }),
-    ).toEqual({ active: false, disabled: true });
-    expect(
-      getRichTextLinkButtonState({ active: false, selectionEmpty: false }),
-    ).toEqual({ active: false, disabled: false });
-    expect(
-      getRichTextLinkButtonState({ active: true, selectionEmpty: true }),
-    ).toEqual({ active: true, disabled: false });
   });
 });
 

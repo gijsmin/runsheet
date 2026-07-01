@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { type BlockNode, DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 import { getTemplateStyleVars } from "../../lib/template-style";
 import { RichTextBody } from "./rich-text-body";
@@ -102,7 +102,6 @@ export const ActiveEditing: Story = {
       screen.getByRole("button", { name: "Link" }),
       screen.getByRole("button", { name: "Variable" }),
     ]);
-    await expect(screen.getByRole("button", { name: "Link" })).toBeDisabled();
     await waitFor(() =>
       expect(document.querySelector("[data-rich-text-toolbar]")).toHaveStyle({
         opacity: "1",
@@ -110,5 +109,26 @@ export const ActiveEditing: Story = {
     );
     // …and the Tiptap instance renders the content incl. the variable pill.
     await expect(await canvas.findByText("First name")).toBeInTheDocument();
+  },
+};
+
+// Empty selection (the editor autofocuses to a bare caret): the link button must
+// be clickable — the bug was it stayed disabled — and Apply inserts the URL as
+// linked, normalized text (`example.com` → `https://example.com`).
+export const LinkInsert: Story = {
+  args: { active: true },
+  play: async ({ canvas }) => {
+    const linkButton = await screen.findByLabelText("Link");
+    await expect(linkButton).toBeEnabled();
+    await userEvent.click(linkButton);
+
+    const url = await screen.findByLabelText("Link URL");
+    await userEvent.type(url, "example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    const link = await canvas.findByRole("link", {
+      name: "https://example.com",
+    });
+    await expect(link).toHaveAttribute("href", "https://example.com");
   },
 };

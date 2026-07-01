@@ -139,8 +139,11 @@ const ActiveBody = ({
       <div className={FLOATING_PANEL_CLASS}>
         <LinkEditorForm
           editor={editor}
+          mode="update"
+          // openLinkEditor already selected the whole link range, so the form
+          // acts on the editor's current selection — no snapshot to restore.
+          selection={null}
           initialHref={String(editor.getAttributes("link").href ?? "")}
-          canRemove
           onClose={() => setLinkAnchor(null)}
         />
       </div>

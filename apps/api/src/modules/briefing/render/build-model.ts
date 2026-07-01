@@ -137,7 +137,12 @@ const resolveBlock = async (
           label: node.attrs.label,
           style: node.attrs.style,
           href: resolveHref(node.attrs, data),
-          variant: node.attrs.variant ?? null,
+          // soft is deprecated for email confirmation buttons; render legacy
+          // values as solid. Alignment / width / accent are unchanged.
+          variant:
+            node.type === "email_button" && node.attrs.variant === "soft"
+              ? "solid"
+              : (node.attrs.variant ?? null),
           alignment: node.attrs.alignment ?? null,
           widthMode: node.attrs.widthMode ?? null,
           accentColor: node.attrs.accentColor ?? null,

@@ -84,15 +84,25 @@ export const InlineRichTextToolbar = ({
   };
   const state = useEditorState({
     editor,
-    selector: ({ editor: instance }) => ({
-      bold: instance.isActive("bold"),
-      italic: instance.isActive("italic"),
-      underline: instance.isActive("underline"),
-      bulletList: instance.isActive("bulletList"),
-      orderedList: instance.isActive("orderedList"),
-      heading2: instance.isActive("heading", { level: 2 }),
-      heading3: instance.isActive("heading", { level: 3 }),
-    }),
+    selector: ({ editor: instance }) => {
+      // getAttributes returns Record<string, any>; narrow href to a string here so
+      // no `any` escapes into the toolbar.
+      const linkHref = instance.getAttributes("link").href;
+      return {
+        bold: instance.isActive("bold"),
+        italic: instance.isActive("italic"),
+        underline: instance.isActive("underline"),
+        bulletList: instance.isActive("bulletList"),
+        orderedList: instance.isActive("orderedList"),
+        heading2: instance.isActive("heading", { level: 2 }),
+        heading3: instance.isActive("heading", { level: 3 }),
+        // Track link state + selection emptiness so the link button reacts to a
+        // plain selection change (formatting flags alone don't cover it).
+        linkActive: instance.isActive("link"),
+        selectionEmpty: instance.state.selection.empty,
+        linkHref: typeof linkHref === "string" ? linkHref : "",
+      };
+    },
   });
 
   const blockType = getRichTextBlockType(state);
@@ -166,7 +176,12 @@ export const InlineRichTextToolbar = ({
         );
       })}
 
-      <LinkPopover editor={editor} />
+      <LinkPopover
+        editor={editor}
+        active={state.linkActive}
+        empty={state.selectionEmpty}
+        href={state.linkHref}
+      />
 
       {uploadHandler ? (
         <RichTextToolbarButton

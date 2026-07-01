@@ -7,21 +7,37 @@ import {
 } from "@runsheet/ui/components/ui/popover";
 import type { Editor } from "@tiptap/react";
 import { LinkIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
-import { getRichTextLinkButtonState } from "../../lib/inline-rich-text-toolbar";
-import { LinkEditorForm } from "./link-editor";
+import { LinkEditorForm, type LinkMode } from "./link-editor";
 
-export const LinkPopover = ({ editor }: { editor: Editor }) => {
+export const LinkPopover = ({
+  editor,
+  active,
+  empty,
+  href,
+}: {
+  editor: Editor;
+  active: boolean;
+  empty: boolean;
+  href: string;
+}) => {
   const t = useTranslation();
   const [open, setOpen] = useState(false);
-  const linkState = getRichTextLinkButtonState({
-    active: editor.isActive("link"),
-    selectionEmpty: editor.state.selection.empty,
-  });
+  const selectionRef = useRef<{ from: number; to: number } | null>(null);
+  const mode: LinkMode = active ? "update" : empty ? "insert" : "create";
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          const { from, to } = editor.state.selection;
+          selectionRef.current = { from, to };
+        }
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger
         render={
           <Button
@@ -30,8 +46,7 @@ export const LinkPopover = ({ editor }: { editor: Editor }) => {
             variant="ghost"
             className={EDITOR_ICON_BUTTON_CLASS}
             aria-label={t("templates.editor.toolbar.link")}
-            aria-pressed={linkState.active}
-            disabled={linkState.disabled}
+            aria-pressed={active}
             onMouseDown={(event) => event.preventDefault()}
           />
         }
@@ -46,12 +61,9 @@ export const LinkPopover = ({ editor }: { editor: Editor }) => {
         {open ? (
           <LinkEditorForm
             editor={editor}
-            initialHref={
-              linkState.active
-                ? String(editor.getAttributes("link").href ?? "")
-                : ""
-            }
-            canRemove={linkState.active}
+            mode={mode}
+            selection={selectionRef.current}
+            initialHref={active ? href : ""}
             onClose={() => setOpen(false)}
           />
         ) : null}
