@@ -7,6 +7,7 @@ import {
 } from "@runsheet/ui/components/layout/workspace";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { matchesTextSearch } from "@/lib/text-search";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { usePermissionCatalog } from "@/modules/workspaces/roles/api/use-permission-catalog";
 import {
@@ -141,12 +142,7 @@ export const RolesSettingsPage = ({
 };
 
 const matchesSearch = (role: WorkspaceRoleRow, search: string): boolean => {
-  const query = search.trim().toLowerCase();
-  if (!query) return true;
-  return (
-    role.name.toLowerCase().includes(query) ||
-    (role.description?.toLowerCase().includes(query) ?? false)
-  );
+  return matchesTextSearch([role.name, role.description], search);
 };
 
 const compareRoles = (

@@ -103,25 +103,14 @@ export const RolesSettingsView = ({
         ]}
         action={
           canCreate ? (
-            <Button
+            <RoleCreateButton
+              workspaceSlug={workspaceSlug}
+              scope={scope}
               size="sm"
-              nativeButton={false}
-              render={
-                <Link
-                  to="/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
-                  params={{
-                    workspaceSlug,
-                    drawerSegment: "new",
-                    drawerDetailSegment: undefined,
-                    drawerTabSegment: undefined,
-                  }}
-                  search={{ scope: toSearchScope(scope) }}
-                />
-              }
             >
               <PlusIcon data-icon="inline-start" aria-hidden="true" />
               {t("roles.list.create")}
-            </Button>
+            </RoleCreateButton>
           ) : null
         }
       />
@@ -188,23 +177,9 @@ export const RolesSettingsView = ({
                   {t("roles.filters.clear")}
                 </Button>
               ) : canCreate ? (
-                <Button
-                  nativeButton={false}
-                  render={
-                    <Link
-                      to="/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
-                      params={{
-                        workspaceSlug,
-                        drawerSegment: "new",
-                        drawerDetailSegment: undefined,
-                        drawerTabSegment: undefined,
-                      }}
-                      search={{ scope: toSearchScope(scope) }}
-                    />
-                  }
-                >
+                <RoleCreateButton workspaceSlug={workspaceSlug} scope={scope}>
                   {t("roles.list.customEmptyAction")}
-                </Button>
+                </RoleCreateButton>
               ) : undefined
             }
           />
@@ -238,3 +213,34 @@ export const RolesSettingsView = ({
     />
   );
 };
+
+const RoleCreateButton = ({
+  workspaceSlug,
+  scope,
+  size,
+  children,
+}: {
+  workspaceSlug: string;
+  scope: RoleScopeFilter;
+  size?: "sm" | undefined;
+  children: ReactNode;
+}) => (
+  <Button
+    {...(size ? { size } : {})}
+    nativeButton={false}
+    render={
+      <Link
+        to="/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
+        params={{
+          workspaceSlug,
+          drawerSegment: "new",
+          drawerDetailSegment: undefined,
+          drawerTabSegment: undefined,
+        }}
+        search={{ scope: toSearchScope(scope) }}
+      />
+    }
+  >
+    {children}
+  </Button>
+);

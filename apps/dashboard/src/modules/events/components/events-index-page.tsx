@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { useMemo } from "react";
 import { ButtonLink } from "@/components/routing/button-link";
+import { DataTableCountFooter } from "@/components/tables/data-table-count-footer";
 import { getAppErrorDescriptionKey } from "@/lib/app-error";
 import {
   type EventsIndexEvent,
@@ -178,23 +179,18 @@ const EventsTableFooter = ({
   const footerDisplayClassName = hasNextPage ? "flex" : "hidden md:flex";
 
   return (
-    <DataTable.Footer
+    <DataTableCountFooter
       className={`${footerDisplayClassName} flex-col gap-3 px-5 py-4 md:px-0 md:py-0 sm:flex-row sm:items-center sm:justify-between`}
-    >
-      <span>
-        {t("events.index.summary", {
-          shown: rows.length,
-          total: totalCount ?? rows.length,
-        })}
-      </span>
-      <DataTable.LoadMore
-        hasMore={hasNextPage}
-        isLoading={isLoadingMore}
-        onLoadMore={onLoadMore}
-        label={t("events.index.actions.loadMore")}
-        loadingLabel={t("common.loading")}
-      />
-    </DataTable.Footer>
+      summary={t("events.index.summary", {
+        shown: rows.length,
+        total: totalCount ?? rows.length,
+      })}
+      hasMore={hasNextPage}
+      isLoadingMore={isLoadingMore}
+      onLoadMore={onLoadMore}
+      loadMoreLabel={t("events.index.actions.loadMore")}
+      loadingLabel={t("common.loading")}
+    />
   );
 };
 

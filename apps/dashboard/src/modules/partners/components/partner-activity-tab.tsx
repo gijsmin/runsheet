@@ -2,6 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useMemo } from "react";
+import { ActivityLoadMoreButton } from "@/modules/activity/components/activity-load-more-button";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import {
   type ActivityFormatContext,
@@ -78,17 +79,11 @@ export const PartnerActivityTab = ({
       />
       {activity.hasNextPage ? (
         <div className="flex justify-center pt-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={activity.loadingMore}
-            onClick={activity.loadMore}
-          >
-            {activity.loadingMore
-              ? t("common.loading")
-              : t("partners.drawer.activityLoadMore")}
-          </Button>
+          <ActivityLoadMoreButton
+            loading={activity.loadingMore}
+            label={t("partners.drawer.activityLoadMore")}
+            onLoadMore={activity.loadMore}
+          />
         </div>
       ) : null}
     </div>

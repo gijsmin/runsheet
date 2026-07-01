@@ -4,6 +4,7 @@ import { Badge } from "@runsheet/ui/components/ui/badge";
 import { cn } from "@runsheet/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, ShieldIcon, UsersIcon } from "lucide-react";
+import { SELECTED_ROW_ACCENT_CLASS_NAME } from "@/components/tables/selected-row-accent";
 import type { WorkspaceRoleRow } from "@/modules/workspaces/roles/api/use-roles";
 import { getPermissionCountDenominator } from "@/modules/workspaces/roles/lib/role-permission-count";
 import { RoleTypeBadge } from "./role-badges";
@@ -140,8 +141,7 @@ const RoleTableRow = ({
       search={(current) => current}
       className={cn(
         "relative grid min-h-[64px] border-border-1 border-b px-5 py-3 text-xs transition-colors last:border-b-0 hover:bg-hover md:grid-cols-[minmax(18rem,2fr)_9rem_9rem_minmax(14rem,1fr)_9rem] md:items-center md:gap-4",
-        selected &&
-          "bg-surface-2 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-brand before:content-['']",
+        selected && `bg-surface-2 ${SELECTED_ROW_ACCENT_CLASS_NAME}`,
       )}
     >
       <div className="min-w-0">

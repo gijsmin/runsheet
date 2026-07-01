@@ -1,3 +1,5 @@
+import { readStringParam } from "@/lib/search-param-readers";
+
 /**
  * Returns `input` only when it is a safe same-origin path; otherwise `null`.
  * Used to gate `?next=` redirects so an attacker cannot push the user to an
@@ -30,6 +32,12 @@ export const safeNextPath = (
 
   return input;
 };
+
+/** Reads a `?next=` value from untyped route search params. */
+export const readSafeNextParam = (
+  search: Record<string, unknown>,
+): string | undefined =>
+  safeNextPath(readStringParam(search.next)) ?? undefined;
 
 const AUTH_ROUTE_PATHS: ReadonlySet<string> = new Set([
   "/login",

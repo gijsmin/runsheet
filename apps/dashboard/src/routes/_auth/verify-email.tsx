@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { coerceAppError } from "@/lib/app-error";
+import { readStringParam } from "@/lib/search-param-readers";
 import { useConfirmEmailChange } from "@/modules/auth/api/use-confirm-email-change";
 import { useVerifyEmailLanding } from "@/modules/auth/api/use-verify-email-landing";
 import { AuthCard } from "@/modules/auth/components/auth-card";
@@ -35,7 +36,7 @@ export type VerifyEmailSearch = {
 export const validateVerifyEmailSearch = (
   search: Record<string, unknown>,
 ): VerifyEmailSearch => {
-  const token = typeof search.token === "string" ? search.token : undefined;
+  const token = readStringParam(search.token);
   const intent = search.intent === "email_change" ? "email_change" : undefined;
   return {
     ...(token !== undefined ? { token } : {}),

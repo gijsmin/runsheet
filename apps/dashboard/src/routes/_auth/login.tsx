@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { safeNextPath } from "@/lib/safe-next";
+import { readSafeNextParam } from "@/lib/safe-next";
 import { LoginForm } from "@/modules/auth/components/login-form";
 
 type LoginSearch = { next?: string };
 
 export const Route = createFileRoute("/_auth/login")({
   validateSearch: (search: Record<string, unknown>): LoginSearch => {
-    const raw = typeof search.next === "string" ? search.next : undefined;
-    const next = safeNextPath(raw) ?? undefined;
+    const next = readSafeNextParam(search);
     return next === undefined ? {} : { next };
   },
   component: LoginRoute,

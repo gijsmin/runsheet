@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { coerceAppError } from "@/lib/app-error";
+import { readStringParam } from "@/lib/search-param-readers";
 import { useCancelEmailChangeByToken } from "@/modules/auth/api/use-cancel-email-change-by-token";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { StatusFeedbackCard } from "@/modules/auth/components/status-feedback-card";
@@ -25,7 +26,7 @@ type CancelEmailChangeSearch = { token?: string };
 const validateCancelEmailChangeSearch = (
   search: Record<string, unknown>,
 ): CancelEmailChangeSearch => {
-  const token = typeof search.token === "string" ? search.token : undefined;
+  const token = readStringParam(search.token);
   return token === undefined ? {} : { token };
 };
 

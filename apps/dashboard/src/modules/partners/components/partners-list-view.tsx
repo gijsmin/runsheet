@@ -7,6 +7,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { Building2Icon, PlusIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
+import { SELECTED_ROW_ACCENT_CLASS_NAME } from "@/components/tables/selected-row-accent";
 import { PartnerAccessLimited } from "@/modules/partners/components/partner-access-limited";
 import {
   getErrorDescription,
@@ -87,7 +88,7 @@ export const PartnersListView = ({
         className: cn(
           "relative cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-[-2px]",
           selected &&
-            "bg-hover dark:bg-hover before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-brand before:content-['']",
+            `bg-hover dark:bg-hover ${SELECTED_ROW_ACCENT_CLASS_NAME}`,
         ),
         onClick: () => rowActions.onViewDetails(row),
         onKeyDown: (event: KeyboardEvent) => {

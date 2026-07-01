@@ -1,5 +1,6 @@
 import type { TranslationKey } from "@runsheet/i18n";
 import type { AppError } from "@/lib/app-error";
+import { matchesTextSearch } from "@/lib/text-search";
 
 export type InviteErrorClassification = {
   level: "row" | "form";
@@ -29,9 +30,7 @@ const extractTargetGrant = (
 const messageMatches = (
   message: string | null | undefined,
   needle: string,
-): boolean =>
-  typeof message === "string" &&
-  message.toLowerCase().includes(needle.toLowerCase());
+): boolean => matchesTextSearch([message], needle);
 
 /**
  * Classifies a server error from `inviteWorkspaceMember` into a row-level

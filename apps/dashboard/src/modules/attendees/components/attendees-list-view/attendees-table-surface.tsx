@@ -8,6 +8,7 @@ import {
 } from "@runsheet/ui/data-table";
 import { cn } from "@runsheet/ui/lib/utils";
 import { type RefObject, useMemo } from "react";
+import { DataTableCountFooter } from "@/components/tables/data-table-count-footer";
 import type {
   AttendeeGroupCount,
   AttendeeListRow,
@@ -227,12 +228,13 @@ export const AttendeesTableSurface = ({
           <DataTable.Table />
         </DataTable.Body>
       </div>
-      <DataTable.Footer className="hidden border-border-1 border-t px-5 py-2 text-text-3 text-xxs md:flex">
-        {t("attendees.list.showingCount", {
+      <DataTableCountFooter
+        className="hidden border-border-1 border-t px-5 py-2 text-text-3 text-xxs md:flex"
+        summary={t("attendees.list.showingCount", {
           shown: rows.length,
           total: totalCount ?? rows.length,
         })}
-      </DataTable.Footer>
+      />
     </DataTable.Root>
   );
 };
