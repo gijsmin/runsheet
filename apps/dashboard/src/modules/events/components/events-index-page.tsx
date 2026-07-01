@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { useMemo } from "react";
 import { ButtonLink } from "@/components/routing/button-link";
-import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { getAppErrorDescriptionKey } from "@/lib/app-error";
 import {
   type EventsIndexEvent,
   useEventsIndexQuery,
@@ -202,10 +202,7 @@ const getErrorDescription = (
   error: unknown,
   t: ReturnType<typeof useTranslation>,
 ): string => {
-  const appError = coerceAppError(error);
-  return appError
-    ? t(getSafeAppErrorMessageKey(appError))
-    : t("events.index.error.description");
+  return t(getAppErrorDescriptionKey(error, "events.index.error.description"));
 };
 
 const getEventTabCounts = (

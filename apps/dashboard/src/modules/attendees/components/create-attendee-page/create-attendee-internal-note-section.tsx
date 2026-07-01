@@ -8,7 +8,7 @@ import {
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
 
 /**
- * Internal-note composer. Compact by default with a "team only" label; expands
+ * Internal-note composer. Compact by default with a"team only" label; expands
  * on focus or once it has content and reveals the workspace-only helper. Enter
  * inserts a newline and never submits (the keydown is kept from bubbling).
  */
@@ -30,7 +30,7 @@ export const CreateAttendeeInternalNoteSection = ({
       <BlockHeader
         title={t("attendees.create.noteTitle")}
         action={
-          <span className="flex items-center gap-1.5 text-or text-text-3">
+          <span className="flex items-center gap-1.5 text-text-3">
             <ShieldIcon className="size-3 shrink-0" aria-hidden="true" />
             {t("attendees.create.teamOnly")}
           </span>

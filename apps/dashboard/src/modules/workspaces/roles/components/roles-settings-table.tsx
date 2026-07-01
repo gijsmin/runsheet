@@ -32,7 +32,7 @@ export const RoleTable = ({
       className="overflow-x-auto border-border-1 border-t"
     >
       <div className="md:min-w-max">
-        <div className="hidden grid-cols-[minmax(18rem,2fr)_9rem_9rem_minmax(14rem,1fr)_9rem] items-center gap-4 border-border-1 border-b bg-surface-2 px-5 py-3 text-or font-semibold tracking-[0.08em] text-text-1 uppercase md:grid">
+        <div className="hidden grid-cols-[minmax(18rem,2fr)_9rem_9rem_minmax(14rem,1fr)_9rem] items-center gap-4 border-border-1 border-b bg-surface-2 px-5 py-3 font-semibold tracking-[0.08em] text-text-1 uppercase md:grid">
           <div>{t("roles.table.role")}</div>
           <div>{t("roles.table.type")}</div>
           <div>{t("roles.table.assignedUsers")}</div>
@@ -109,11 +109,9 @@ const RoleSectionHeader = ({
   title: string;
   count: number;
 }) => (
-  <div className="flex items-center gap-2 border-border-1 border-b bg-surface-2 px-5 py-2.5 text-or font-semibold tracking-[0.08em] text-text-3 uppercase">
+  <div className="flex items-center gap-2 border-border-1 border-b bg-surface-2 px-5 py-2.5 font-semibold tracking-[0.08em] text-text-3 uppercase">
     <span>{title}</span>
-    <span className="text-or tracking-normal text-text-4 tabular-nums">
-      {count}
-    </span>
+    <span className="tracking-normal text-text-4 tabular-nums">{count}</span>
   </div>
 );
 
@@ -172,7 +170,7 @@ const RoleTableRow = ({
       </div>
       <div className="mt-2 text-xxs text-text-2 md:mt-0">
         {role.isSystem ? (
-          <Badge variant="secondary" className="h-5 rounded px-2 text-or">
+          <Badge variant="secondary" className="h-5 rounded px-2">
             {t("roles.drawer.builtIn")}
           </Badge>
         ) : (

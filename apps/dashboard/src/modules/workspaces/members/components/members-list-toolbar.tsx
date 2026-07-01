@@ -22,6 +22,7 @@ import {
   ShieldIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { scheduleDebouncedSearchChange } from "@/lib/debounced-search";
 import type { MembersListSearch } from "@/modules/workspaces/members/lib/members-list-search";
 
 export const MembersToolbar = ({
@@ -41,14 +42,15 @@ export const MembersToolbar = ({
     setSearchValue(search.search);
   }, [search.search]);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      if (searchValue !== search.search) {
-        onSearchChange({ ...search, search: searchValue });
-      }
-    }, 180);
-    return () => window.clearTimeout(timeout);
-  }, [onSearchChange, search, search.search, searchValue]);
+  useEffect(
+    () =>
+      scheduleDebouncedSearchChange({
+        search,
+        value: searchValue,
+        onSearchChange,
+      }),
+    [onSearchChange, search, searchValue],
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

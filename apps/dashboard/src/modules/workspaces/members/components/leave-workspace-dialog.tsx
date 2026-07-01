@@ -70,7 +70,7 @@ export const LeaveWorkspaceDialog = ({
           role="img"
           aria-label={workspace.name}
           size="sm"
-          className="size-7 text-or"
+          className="size-7"
         >
           <AvatarImage src={workspace.logo?.url ?? undefined} alt="" />
           <AvatarFallback style={seedToColors(workspace.id)}>
@@ -81,9 +81,7 @@ export const LeaveWorkspaceDialog = ({
           <p className="truncate text-xs font-medium leading-[1.2] text-foreground">
             {workspace.name}
           </p>
-          <p className="truncate text-or leading-4 text-text-3">
-            {workspace.slug}
-          </p>
+          <p className="truncate leading-4 text-text-3">{workspace.slug}</p>
         </div>
       </div>
       {error ? (

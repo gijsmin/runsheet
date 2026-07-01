@@ -39,10 +39,10 @@ export const ActivityTimeline = <
       {groups.map((group) => (
         <section key={group.label} className="flex flex-col">
           <div className="flex items-center justify-between border-border-1 border-b bg-surface-2 px-4 py-2">
-            <span className="font-semibold text-or text-text-3 uppercase tracking-wider">
+            <span className="font-semibold text-text-3 uppercase tracking-wider">
               {t(group.label)}
             </span>
-            <span className="font-mono text-or text-text-3">
+            <span className="font-mono text-text-3">
               {formatGroupDate(group.rows[0]?.createdAt)}
             </span>
           </div>

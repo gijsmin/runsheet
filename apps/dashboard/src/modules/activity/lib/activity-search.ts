@@ -1,3 +1,4 @@
+import { readCsvParam } from "@/lib/search-param-readers";
 import { ACTIVITY_TYPE_FILTERS } from "@/modules/activity/lib/activity-filter-options";
 
 export type WorkspaceActivityFilters = {
@@ -31,8 +32,8 @@ const ACTIVITY_TYPE_FILTER_IDS = new Set(
 export const parseWorkspaceActivitySearch = (
   search: Record<string, unknown>,
 ): WorkspaceActivityFilters => ({
-  actorUserIds: parseCsv(search.actors),
-  types: parseCsv(search.types).filter((type) =>
+  actorUserIds: readCsvParam(search.actors),
+  types: readCsvParam(search.types).filter((type) =>
     ACTIVITY_TYPE_FILTER_IDS.has(type),
   ),
   sinceDate: parseDateParam(search.since),
@@ -122,19 +123,6 @@ const expandTypeFilters = (values: readonly string[]): string[] => [
     ),
   ),
 ];
-
-const parseCsv = (value: unknown): string[] => {
-  if (typeof value !== "string") return [];
-  const seen = new Set<string>();
-  const values: string[] = [];
-  for (const item of value.split(",")) {
-    const trimmed = item.trim();
-    if (!trimmed || seen.has(trimmed)) continue;
-    seen.add(trimmed);
-    values.push(trimmed);
-  }
-  return values;
-};
 
 const parseDateParam = (value: unknown): string => {
   if (typeof value !== "string" || !isDateParam(value)) return "";

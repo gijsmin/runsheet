@@ -4,7 +4,7 @@ import { StatusCircle } from "@runsheet/ui/components/data-display/status-circle
 import type { DataTableColumnDef } from "@runsheet/ui/data-table";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
 import { useMemo } from "react";
-import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { getAppErrorDescriptionKey } from "@/lib/app-error";
 import type { AttendeeListRow } from "@/modules/attendees/api/use-attendees-list";
 import {
   type AttendeeRowItemBadge,
@@ -216,8 +216,5 @@ export const getAttendeesErrorDescription = (
   error: unknown,
   t: ReturnType<typeof useTranslation>,
 ): string => {
-  const appError = coerceAppError(error);
-  return appError
-    ? t(getSafeAppErrorMessageKey(appError))
-    : t("attendees.list.errorDescription");
+  return t(getAppErrorDescriptionKey(error, "attendees.list.errorDescription"));
 };

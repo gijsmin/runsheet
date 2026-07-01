@@ -99,8 +99,7 @@ export const PartnersListView = ({
       };
     },
     mobileRow: ({ row }) => <PartnerMobileRow row={row} />,
-    headerClassName:
-      "bg-surface-2 px-5 py-3 text-or font-semibold tracking-[0.08em]",
+    headerClassName: "bg-surface-2 px-5 py-3 font-semibold tracking-[0.08em]",
     rowClassName: "min-h-[64px] px-5 py-3 text-xs",
     mobileRowClassName: "px-5 py-4",
   });

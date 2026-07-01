@@ -12,7 +12,7 @@ import type { AttendeeDetailData, Remark } from "../attendee-detail-view-model";
 import { EmptyState } from "./section-empty-state";
 
 /**
- * Compact remark row for the Overview "Latest remarks" preview — lighter than the
+ * Compact remark row for the Overview"Latest remarks" preview — lighter than the
  * full Remarks-tab card (no role line, no edit affordance, 2-line body clamp).
  */
 const RemarkRow = ({ remark }: { remark: Remark }) => (
@@ -20,14 +20,14 @@ const RemarkRow = ({ remark }: { remark: Remark }) => (
     <SeededAvatar
       name={remark.author || "—"}
       seed={remark.seed ?? remark.id}
-      className="size-6 shrink-0 text-or"
+      className="size-6 shrink-0"
     />
     <div className="min-w-0">
       <div className="flex items-baseline gap-2">
         <span className="truncate font-medium text-foreground text-xxs">
           {remark.author}
         </span>
-        <span className="shrink-0 text-or text-text-3">{remark.when}</span>
+        <span className="shrink-0 text-text-3">{remark.when}</span>
       </div>
       <p className="mt-0.5 line-clamp-2 text-foreground leading-relaxed">
         {remark.body}

@@ -4,7 +4,7 @@ import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-l
 import { ATTENDEES_DETAIL_TO } from "@/modules/attendees/lib/attendee-routes";
 
 const badgeClassName =
-  "inline-flex min-w-0 items-center gap-1.5 rounded border border-border-2 px-1.5 py-0.5 text-or text-text-2";
+  "inline-flex min-w-0 items-center gap-1.5 rounded border border-border-2 px-1.5 py-0.5 text-text-2";
 
 /**
  * Identifies the attendee an attendee-targeted activity row is about, for feeds

@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { StatusCircle } from "@runsheet/ui/components/data-display/status-circle";
 
 /**
- * Temporary "New attendee" draft row shown while the create pane is open. It is
+ * Temporary"New attendee" draft row shown while the create pane is open. It is
  * pinned at the top of the list body (not part of the virtualized/grouped
  * table) and tracks the live-typed name; the saved attendee lands in its real
  * status group once created. Non-interactive — the create pane owns the draft.
@@ -30,7 +30,7 @@ export const AttendeeDraftRow = ({
       {guestlistName.length > 0 ? (
         <span className="shrink-0 text-text-3">{guestlistName}</span>
       ) : null}
-      <span className="shrink-0 rounded-full border border-border-2 bg-surface px-2 py-0.5 text-or text-text-3">
+      <span className="shrink-0 rounded-full border border-border-2 bg-surface px-2 py-0.5 text-text-3">
         {t("attendees.create.draftBadge")}
       </span>
     </div>

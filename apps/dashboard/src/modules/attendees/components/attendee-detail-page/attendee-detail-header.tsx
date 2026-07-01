@@ -80,11 +80,12 @@ export const AttendeeDetailContextBar = ({
           <span className="px-1 text-text-3 text-xxs tabular-nums whitespace-nowrap">
             <b className="font-medium text-foreground">
               {listContext.position.index}
-            </b>{" "}
+            </b>
+            {""}
             of {listContext.position.total}
             {listContext.position.suffix ? (
               <span className="max-lg:hidden">
-                {" "}
+                {""}
                 {listContext.position.suffix}
               </span>
             ) : null}
@@ -272,7 +273,7 @@ export const AttendeeDetailHeader = ({
               {attendee.name}
             </h1>
           )}
-          <span className="rounded-md border border-border-3 bg-card px-2 py-0.5 font-mono text-or text-text-2">
+          <span className="rounded-md border border-border-3 bg-card px-2 py-0.5 font-mono text-text-2">
             {attendee.displayId}
           </span>
           <StatusBadge

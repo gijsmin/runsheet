@@ -8,7 +8,7 @@ export const RoleTypeBadge = ({ isSystem }: { isSystem: boolean }) => {
     <Badge
       variant="outline"
       className={cn(
-        "h-6 rounded-md px-2.5 text-or font-medium",
+        "h-6 rounded-md px-2.5 font-medium",
         isSystem
           ? "border-brand/25 bg-brand-soft text-brand-soft-fg"
           : "border-border-1 bg-surface text-text-2",
@@ -24,7 +24,7 @@ export const RoleScopeBadge = ({ scope }: { scope: "WORKSPACE" | "EVENT" }) => {
   return (
     <Badge
       variant="outline"
-      className="h-6 rounded-md border-border-1 bg-surface px-2.5 text-or font-medium text-text-2"
+      className="h-6 rounded-md border-border-1 bg-surface px-2.5 font-medium text-text-2"
     >
       {scope === "WORKSPACE"
         ? t("roles.scope.workspace")

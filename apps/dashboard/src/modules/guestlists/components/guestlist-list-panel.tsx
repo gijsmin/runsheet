@@ -106,7 +106,8 @@ export const GuestlistListPanel = ({
           {t("guestlists.list.title")}
         </h2>
         <span className="text-text-3 text-xs">
-          {t("guestlists.list.activeCount", { count: activeCount })} {"·"}{" "}
+          {t("guestlists.list.activeCount", { count: activeCount })} {"·"}
+          {""}
           {t("guestlists.list.archivedCount", { count: archivedCount })}
         </span>
       </div>
@@ -187,9 +188,7 @@ export const GuestlistListPanel = ({
               <p className="font-medium text-xs">
                 {t("guestlists.plan.limitTitle")}
               </p>
-              <p className="text-or">
-                {t("guestlists.plan.limitShortDescription")}
-              </p>
+              <p className="">{t("guestlists.plan.limitShortDescription")}</p>
             </div>
           </div>
         </div>

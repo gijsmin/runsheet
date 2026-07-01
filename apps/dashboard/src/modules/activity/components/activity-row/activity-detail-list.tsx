@@ -72,13 +72,13 @@ const ActivityDetailItemView = ({ detail }: { detail: ActivityDetailItem }) => {
     return (
       <span
         className={cn(
-          "inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-or",
+          "inline-flex items-center rounded-md px-1.5 py-0.5 font-mono",
           detail.tone === "added"
             ? "bg-status-green-soft text-status-green-fg"
             : "bg-status-red-soft text-status-red-fg",
         )}
       >
-        {detail.tone === "added" ? "+ " : "\u2212 "}
+        {detail.tone === "added" ? "+" : "\u2212"}
         {detail.label}
       </span>
     );

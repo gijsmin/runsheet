@@ -158,10 +158,10 @@ const ColumnHeader = memo(
       // size/weight/font as the date weekdays, only neutral in color.
       return (
         <span className="flex flex-col items-center leading-tight">
-          <span className="font-mono font-semibold text-or uppercase tracking-wide">
+          <span className="font-mono font-semibold uppercase tracking-wide">
             {labels.eventColumn}
           </span>
-          <span className="font-normal text-or text-text-4">
+          <span className="font-normal text-text-4">
             {labels.eventColumnSub}
           </span>
         </span>
@@ -172,7 +172,7 @@ const ColumnHeader = memo(
       // date / no-date distinction (operationally everything is the one date).
       return (
         <span className="flex flex-col items-center leading-tight">
-          <span className="font-mono font-semibold text-or uppercase tracking-wide">
+          <span className="font-mono font-semibold uppercase tracking-wide">
             {labels.quantityColumn}
           </span>
         </span>
@@ -188,7 +188,7 @@ const ColumnHeader = memo(
       >
         <span
           className={cn(
-            "flex items-center gap-1 font-mono text-or uppercase tracking-wide font-semibold",
+            "flex items-center gap-1 font-mono uppercase tracking-wide font-semibold",
             isShowDay && "text-brand",
           )}
         >
@@ -200,9 +200,7 @@ const ColumnHeader = memo(
           )}
           {column.date?.weekday}
         </span>
-        <span className="font-normal text-or text-text-4">
-          {column.date?.dayLabel}
-        </span>
+        <span className="font-normal text-text-4">{column.date?.dayLabel}</span>
       </span>
     );
   },
@@ -255,7 +253,7 @@ const ItemRow = memo(
               <div className="truncate font-medium text-foreground text-sm">
                 {row.name}
               </div>
-              <div className="truncate text-or text-text-3">{meta}</div>
+              <div className="truncate text-text-3">{meta}</div>
             </div>
             {accessory ? <div className="shrink-0">{accessory}</div> : null}
           </div>
@@ -454,7 +452,7 @@ export const AssignedItemsAllocationTable = (
           <TableHead
             className={cn(
               ITEM_COLUMN,
-              "bg-[#f3f4f6] align-middle text-or uppercase tracking-wide dark:bg-surface-2",
+              "bg-[#f3f4f6] align-middle uppercase tracking-wide dark:bg-surface-2",
             )}
           >
             {labels.itemColumn}

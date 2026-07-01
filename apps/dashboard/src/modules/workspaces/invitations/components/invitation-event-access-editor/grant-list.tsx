@@ -68,7 +68,7 @@ export const InvitationEventGrantList = ({
               <div className="truncate text-xs font-medium">
                 {row.event.name}
               </div>
-              <div className="truncate text-or text-text-3">
+              <div className="truncate text-text-3">
                 {formatEventDateLabel(row.event)}
               </div>
               {classification.kind !== "valid" ? (

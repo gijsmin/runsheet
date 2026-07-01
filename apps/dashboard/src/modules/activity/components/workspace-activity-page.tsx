@@ -1,6 +1,14 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useMemo, useState } from "react";
+<<<<<<< Updated upstream
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+=======
+import { getAppErrorDescriptionKey } from "@/lib/app-error";
+import {
+  canViewWorkspaceMembers,
+  canViewWorkspaceRoles,
+} from "@/lib/permissions";
+>>>>>>> Stashed changes
 import { useWorkspaceActivity } from "@/modules/activity/api/use-workspace-activity";
 import { WorkspaceActivityView } from "@/modules/activity/components/workspace-activity-view";
 import {
@@ -115,8 +123,7 @@ const getErrorDescription = (
   error: unknown,
   t: ReturnType<typeof useTranslation>,
 ): string => {
-  const appError = coerceAppError(error);
-  return appError
-    ? t(getSafeAppErrorMessageKey(appError))
-    : t("workspaceActivity.error.description");
+  return t(
+    getAppErrorDescriptionKey(error, "workspaceActivity.error.description"),
+  );
 };

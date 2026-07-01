@@ -36,7 +36,7 @@ export const CreateAttendeeDatesSection = ({
       <BlockHeader
         title={t("attendees.create.attendingDatesTitle")}
         action={
-          <span className="text-or text-text-3">
+          <span className="text-text-3">
             {t("attendees.create.attendingDatesHelp")}
           </span>
         }

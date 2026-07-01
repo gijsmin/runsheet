@@ -60,7 +60,7 @@ export const CreateAttendeeDetailsSection = ({
       <BlockHeader
         title={t("attendees.create.detailsTitle")}
         action={
-          <span className="text-or text-text-3">
+          <span className="text-text-3">
             {t("attendees.create.configuredFor", { guestlist: guestlistName })}
           </span>
         }

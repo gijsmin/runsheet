@@ -9,8 +9,9 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { seedToColors } from "@runsheet/ui/lib/seed";
 import { UploadIcon } from "lucide-react";
-import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
+import { type ChangeEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useFileInputTriggerBlur } from "@/lib/use-file-input-trigger-blur";
 import { useSetUserAvatar } from "@/modules/account/api/use-set-user-avatar";
 import { useViewer, type Viewer } from "@/modules/account/api/use-viewer";
 import { RemoveAvatarConfirmDialog } from "@/modules/account/components/remove-avatar-confirm-dialog";
@@ -44,14 +45,7 @@ export const AvatarControl = ({ viewer }: AvatarControlProps) => {
   const busy = uploading || linking;
   const displayName = getDisplayName(viewer);
 
-  const blurTrigger = () => triggerButtonRef.current?.blur();
-
-  useEffect(() => {
-    const input = fileInputRef.current;
-    if (!input) return;
-    input.addEventListener("cancel", blurTrigger);
-    return () => input.removeEventListener("cancel", blurTrigger);
-  }, []);
+  const blurTrigger = useFileInputTriggerBlur(fileInputRef, triggerButtonRef);
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];

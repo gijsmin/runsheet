@@ -91,7 +91,7 @@ const MemberEventAccessMembershipRow = ({
         <div className="truncate text-xs font-medium">
           {membership.event.name}
         </div>
-        <div className="truncate text-or text-text-3">
+        <div className="truncate text-text-3">
           {formatEventDateLabel(membership.event)}
         </div>
       </div>

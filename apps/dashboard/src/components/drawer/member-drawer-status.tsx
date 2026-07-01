@@ -9,7 +9,7 @@ export const ActiveStatusBadge = () => {
       label={t("members.table.active")}
       tone="success"
       variant="outline"
-      className="h-5 px-2 text-or"
+      className="h-5 px-2"
     />
   );
 };
@@ -22,7 +22,7 @@ export const PendingInviteStatusBadge = () => {
       label={t("members.table.pendingInvite")}
       tone="warning"
       variant="outline"
-      className="h-5 px-2 text-or"
+      className="h-5 px-2"
     />
   );
 };

@@ -32,7 +32,7 @@ export const GuestlistDetailTabs = ({
           onClick={() => onChangeTab("fields")}
         >
           {t("guestlists.detail.customFieldsTab")}
-          <span className="rounded bg-surface-3 px-1.5 text-or text-text-3">
+          <span className="rounded bg-surface-3 px-1.5 text-text-3">
             {activeFieldCount}
           </span>
         </TabButton>

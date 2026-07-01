@@ -3,15 +3,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import {
-  ArchiveIcon,
-  EyeIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { ArchiveIcon, EyeIcon, PencilIcon, RotateCcwIcon } from "lucide-react";
+import { OverflowMenuTrigger } from "@/components/menus/overflow-menu-trigger";
 import type { PartnerListRow } from "@/modules/partners/lib/partner-row-model";
 
 export type PartnerRowActions = {
@@ -35,19 +29,11 @@ export const PartnerRowMenu = ({
   const isActive = row.status === "ACTIVE";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            data-component="PartnerRowMenu"
-            className="grid size-7 shrink-0 place-items-center rounded text-text-3 hover:bg-muted hover:text-foreground"
-            aria-label={t("partners.table.actionsAria", { name: row.name })}
-            onClick={(event) => event.stopPropagation()}
-          />
-        }
-      >
-        <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
-      </DropdownMenuTrigger>
+      <OverflowMenuTrigger
+        componentName="PartnerRowMenu"
+        ariaLabel={t("partners.table.actionsAria", { name: row.name })}
+        onClick={(event) => event.stopPropagation()}
+      />
       <DropdownMenuContent
         align="end"
         className="w-44"

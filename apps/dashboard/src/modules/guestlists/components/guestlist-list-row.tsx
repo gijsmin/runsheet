@@ -111,17 +111,14 @@ export const GuestlistListRow = ({
         <span className="block truncate font-medium text-foreground text-sm leading-tight">
           {guestlist.name}
         </span>
-        <span className="block text-text-3 text-or leading-tight">
+        <span className="block text-text-3 leading-tight">
           {t("guestlists.list.fieldsCount", {
             count: countActiveFields(guestlist),
           })}
         </span>
       </button>
       <div className="flex items-center gap-2">
-        <Badge
-          variant="outline"
-          className="rounded-md font-mono text-or tracking-wide"
-        >
+        <Badge variant="outline" className="rounded-md font-mono tracking-wide">
           {guestlist.codePrefix}
         </Badge>
         <GuestlistStatusBadge status={guestlist.status} />
@@ -192,7 +189,7 @@ export const GuestlistRowDragPreview = ({
     <span className="truncate font-semibold text-foreground text-sm">
       {guestlist.name}
     </span>
-    <Badge variant="outline" className="rounded-md font-mono text-or">
+    <Badge variant="outline" className="rounded-md font-mono">
       {guestlist.codePrefix}
     </Badge>
   </div>

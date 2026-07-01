@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import type { DataTableColumnDef } from "@runsheet/ui/data-table";
 import { useMemo } from "react";
 
-import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { getAppErrorDescriptionKey } from "@/lib/app-error";
 import {
   PartnerIdentityCell,
   PartnerStatusBadge,
@@ -107,10 +107,7 @@ export const usePartnersTableColumns = (
 };
 
 export const getErrorDescription = (error: unknown, t: Translate): string => {
-  const appError = coerceAppError(error);
-  return appError
-    ? t(getSafeAppErrorMessageKey(appError))
-    : t("partners.list.errorDescription");
+  return t(getAppErrorDescriptionKey(error, "partners.list.errorDescription"));
 };
 
 const formatLastUpdated = (value: string, t: Translate): string => {

@@ -129,7 +129,7 @@ export const CreateAttendeeDraftSummary = ({
         </div>
 
         <div className="border-border-1 border-t px-3.5 py-3">
-          <h3 className="mb-1.5 font-medium text-or text-text-3 uppercase tracking-wide">
+          <h3 className="mb-1.5 font-medium text-text-3 uppercase tracking-wide">
             {t("attendees.create.issuesTitle")}
           </h3>
           {ready ? (

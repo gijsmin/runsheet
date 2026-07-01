@@ -1,3 +1,5 @@
+import { readEnumParam } from "@/lib/search-param-readers";
+
 const EVENT_LIST_VIEWS = [
   "all",
   "draft",
@@ -66,9 +68,9 @@ export const parseEventListSearch = (
   search: Record<string, unknown>,
 ): EventListSearch => {
   const parsed: EventListSearch = { ...DEFAULT_EVENT_LIST_SEARCH };
-  parsed.view = readEnum(search.view, EVENT_LIST_VIEWS) ?? parsed.view;
-  parsed.sort = readEnum(search.sort, EVENT_LIST_SORTS) ?? parsed.sort;
-  parsed.dir = readEnum(search.dir, EVENT_LIST_DIRECTIONS) ?? parsed.dir;
+  parsed.view = readEnumParam(search.view, EVENT_LIST_VIEWS) ?? parsed.view;
+  parsed.sort = readEnumParam(search.sort, EVENT_LIST_SORTS) ?? parsed.sort;
+  parsed.dir = readEnumParam(search.dir, EVENT_LIST_DIRECTIONS) ?? parsed.dir;
   const text = readSearchText(search.search);
   if (text) parsed.search = text;
   return parsed;
@@ -156,14 +158,6 @@ const buildEventsFilter = (
   if (search.search) filter.search = search.search;
   return Object.keys(filter).length > 0 ? filter : undefined;
 };
-
-const readEnum = <TValue extends string>(
-  value: unknown,
-  options: readonly TValue[],
-): TValue | undefined =>
-  typeof value === "string" && options.includes(value as TValue)
-    ? (value as TValue)
-    : undefined;
 
 const readSearchText = (value: unknown): string | undefined => {
   if (typeof value !== "string") return undefined;

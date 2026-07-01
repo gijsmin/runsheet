@@ -27,7 +27,7 @@ export const InvitationEventAccessStaleBadge = ({
   return (
     <>
       <Badge
-        className="h-5 rounded-full border border-status-orange/30 bg-status-orange-soft px-2 text-or font-medium text-status-orange-fg"
+        className="h-5 rounded-full border border-status-orange/30 bg-status-orange-soft px-2 font-medium text-status-orange-fg"
         aria-describedby={tooltipId}
       >
         {t("members.eventAccess.invitation.willNotApply")}

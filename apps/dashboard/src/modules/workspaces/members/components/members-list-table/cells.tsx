@@ -31,7 +31,7 @@ export const MemberIdentityCell = ({
           {row.kind === "member" && row.member.user.id === viewerId ? (
             <Badge
               variant="secondary"
-              className="h-5 rounded-md bg-surface-3 px-1.5 text-or font-medium text-text-3"
+              className="h-5 rounded-md bg-surface-3 px-1.5 font-medium text-text-3"
             >
               {t("members.table.you")}
             </Badge>
@@ -95,7 +95,7 @@ export const MemberStatusBadge = ({
       }
       tone={isActive ? "success" : "warning"}
       variant="outline"
-      className="h-6 px-2.5 text-or shadow-xs"
+      className="h-6 px-2.5 shadow-xs"
     />
   );
 };
@@ -118,7 +118,7 @@ export const MemberEventAccessCell = ({
           <div className="truncate text-xs font-medium">
             {t("members.table.allEvents")}
           </div>
-          <div className="truncate text-or text-text-3">
+          <div className="truncate text-text-3">
             {t("members.table.eventAccessViaRole", {
               roleName,
             })}
@@ -147,9 +147,7 @@ export const MemberEventAccessCell = ({
         <div className="truncate text-xs text-text-3">
           {t("members.table.noEventAccess")}
         </div>
-        <div className="text-or text-text-3">
-          {t("members.table.grantInInspector")}
-        </div>
+        <div className="text-text-3">{t("members.table.grantInInspector")}</div>
       </div>
     );
   }
@@ -158,7 +156,7 @@ export const MemberEventAccessCell = ({
       <div className="truncate text-xs text-text-3">
         {t("members.table.noEventAccess")}
       </div>
-      <div className="truncate text-or text-text-3">
+      <div className="truncate text-text-3">
         {t("members.table.grantInInspector")}
       </div>
     </div>

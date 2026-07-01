@@ -15,7 +15,7 @@ export const CustomFieldsUpgradeBanner = ({
         <p className="font-medium text-xs">
           {t("guestlists.plan.customFieldsUnavailableTitle")}
         </p>
-        <p className="text-or">
+        <p className="">
           {t("guestlists.plan.customFieldsUnavailableDescription")}
         </p>
       </div>

@@ -54,7 +54,7 @@ export const MultiSelectFilter = ({
       </span>
       <span className="min-w-0 truncate">{label}</span>
       {values.length > 0 ? (
-        <span className="grid size-[18px] place-items-center rounded-md bg-brand font-semibold text-or text-primary-foreground">
+        <span className="grid size-[18px] place-items-center rounded-md bg-brand font-semibold text-primary-foreground">
           {values.length}
         </span>
       ) : null}
