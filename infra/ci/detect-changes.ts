@@ -30,7 +30,6 @@ function createResult() {
         {
           build: false,
           deploy: false,
-          deployOnly: false,
           environments: [],
           reasons: [],
         },
@@ -38,7 +37,6 @@ function createResult() {
     ),
     infra: {
       tofuPlan: false,
-      tofuApply: false,
       ansibleCheck: false,
       toolsDeploy: false,
       pagesDeploy: false,
@@ -57,7 +55,6 @@ function markApp(result, app, options) {
   if (!target) return;
   if (options.build) target.build = true;
   if (options.deploy || options.build) target.deploy = true;
-  target.deployOnly = target.deploy && !target.build;
   if (options.environment) addUnique(target.environments, options.environment);
   addUnique(target.reasons, options.reason);
 }
@@ -179,11 +176,6 @@ function detectChangedServices(paths) {
     if (path.startsWith(".github/actions/kamal-deploy/")) {
       markApps(result, [...KAMAL_APPS], { deploy: true, reason: path });
     }
-  }
-
-  for (const app of APPS) {
-    result.apps[app].deployOnly =
-      result.apps[app].deploy && !result.apps[app].build;
   }
 
   return result;

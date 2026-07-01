@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Shared logic for the internal-tools rollout (sourced by rollout-tools-dev / -prd, which set
-# `set -euo pipefail` and source _lib.sh first). Stops on error, never prints secrets, and the
+# Shared logic for the internal-tools rollout (sourced by rollout-tools, which sets
+# `set -euo pipefail` and sources lib/env.sh first). Stops on error, never prints secrets, and the
 # verification checks are NOT silenced — a failed check aborts the rollout.
 
 # Hostname for a tool in an env: dev uses the "-dev" single-level suffix, prd uses none.

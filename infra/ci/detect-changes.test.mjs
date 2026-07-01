@@ -20,7 +20,6 @@ test("Kamal config change deploys without rebuilding", () => {
 
   assert.equal(result.apps.api.build, false);
   assert.equal(result.apps.api.deploy, true);
-  assert.equal(result.apps.api.deployOnly, true);
 });
 
 test("secret-only production app change is deploy-only and approval gated", () => {
@@ -78,7 +77,6 @@ test("infra, ansible, and tools changes are classified separately", () => {
   ]);
 
   assert.equal(result.infra.tofuPlan, true);
-  assert.equal(result.infra.tofuApply, false);
   assert.equal(result.infra.ansibleCheck, true);
   assert.equal(result.infra.toolsDeploy, true);
   assert.equal(result.infra.manualApproval, true);
