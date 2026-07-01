@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { attendeeDetailsConfigSchema } from "./block-configs";
+import {
+  attendeeDetailsConfigSchema,
+  getDefaultAttendeeDetailsFields,
+  normalizeAttendeeDetailsBlockConfig,
+} from "./block-configs";
 import { isBlockAllowedForType } from "./block-registry";
 import { validateTemplateContent } from "./content-validation";
 
@@ -71,5 +75,77 @@ describe("attendee_details block (spec 0037, task 05)", () => {
     expect(
       attendeeDetailsConfigSchema.safeParse({ density: "cozy" }).success,
     ).toBe(false);
+  });
+
+  it("accepts an optional configured fields array (and stays backward-compatible)", () => {
+    expect(attendeeDetailsConfigSchema.parse({}).fields).toBeUndefined();
+    const parsed = attendeeDetailsConfigSchema.parse({
+      fields: [
+        {
+          id: "1",
+          label: "Email",
+          source: { type: "variable", scope: "attendee", key: "email" },
+        },
+      ],
+    });
+    // `visible` defaults to true when omitted.
+    expect(parsed.fields).toEqual([
+      {
+        id: "1",
+        label: "Email",
+        source: { type: "variable", scope: "attendee", key: "email" },
+        visible: true,
+      },
+    ]);
+    // Unknown source variants are rejected (strict discriminated union).
+    expect(
+      attendeeDetailsConfigSchema.safeParse({
+        fields: [{ id: "1", label: "x", source: { type: "bogus" } }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("attendee_details field helpers", () => {
+  it("seeds four default rows when showCustomFields is on, three when off", () => {
+    const on = getDefaultAttendeeDetailsFields(true);
+    expect(on.map((f) => f.label)).toEqual([
+      "Attendee",
+      "Partner",
+      "Email",
+      "Custom fields",
+    ]);
+    expect(on.at(-1)?.source).toEqual({ type: "customFields", mode: "all" });
+    expect(getDefaultAttendeeDetailsFields(false).map((f) => f.label)).toEqual([
+      "Attendee",
+      "Partner",
+      "Email",
+    ]);
+  });
+
+  it("normalizes an old block (no fields) into a display list without mutating configured blocks", () => {
+    const legacy = attendeeDetailsConfigSchema.parse({});
+    expect(normalizeAttendeeDetailsBlockConfig(legacy).fields).toHaveLength(4);
+
+    const legacyNoCustom = attendeeDetailsConfigSchema.parse({
+      showCustomFields: false,
+    });
+    expect(
+      normalizeAttendeeDetailsBlockConfig(legacyNoCustom).fields,
+    ).toHaveLength(3);
+
+    const configured = attendeeDetailsConfigSchema.parse({
+      fields: [
+        {
+          id: "1",
+          label: "Name",
+          source: { type: "variable", scope: "attendee", key: "fullName" },
+        },
+      ],
+    });
+    // Already configured → returned as-is.
+    expect(normalizeAttendeeDetailsBlockConfig(configured).fields).toBe(
+      configured.fields,
+    );
   });
 });
