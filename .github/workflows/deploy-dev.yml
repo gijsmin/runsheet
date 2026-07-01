@@ -1,0 +1,70 @@
+name: Deploy dev services
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  detect:
+    name: Detect affected services
+    runs-on: ubuntu-latest
+    outputs:
+      api_deploy: ${{ steps.outputs.outputs.api_deploy }}
+      api_build: ${{ steps.outputs.outputs.api_build }}
+      api_version: ${{ steps.outputs.outputs.api_version }}
+      worker_deploy: ${{ steps.outputs.outputs.worker_deploy }}
+      worker_build: ${{ steps.outputs.outputs.worker_build }}
+      worker_version: ${{ steps.outputs.outputs.worker_version }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed services
+        run: node infra/ci/detect-changes.ts --base "${{ github.event.before }}" --head "${{ github.sha }}" > changes.json
+
+      - name: Write job outputs
+        id: outputs
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const fs = require("node:fs");
+          const changes = JSON.parse(fs.readFileSync("changes.json", "utf8"));
+          for (const app of ["api", "worker"]) {
+            const state = changes.apps[app];
+            console.log(`${app}_deploy=${state.deploy}`);
+            console.log(`${app}_build=${state.build}`);
+            console.log(`${app}_version=${state.build ? process.env.GITHUB_SHA : "--current"}`);
+          }
+          NODE
+
+      - name: Summary
+        run: |
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat changes.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-api:
+    needs: detect
+    if: ${{ needs.detect.outputs.api_deploy == 'true' }}
+    uses: ./.github/workflows/_deploy-vm.yml
+    with:
+      app: api
+      environment: dev
+      version: ${{ needs.detect.outputs.api_version }}
+      build: ${{ needs.detect.outputs.api_build == 'true' }}
+    secrets: inherit
+
+  deploy-worker:
+    needs: detect
+    if: ${{ needs.detect.outputs.worker_deploy == 'true' }}
+    uses: ./.github/workflows/_deploy-vm.yml
+    with:
+      app: worker
+      environment: dev
+      version: ${{ needs.detect.outputs.worker_version }}
+      build: ${{ needs.detect.outputs.worker_build == 'true' }}
+    secrets: inherit

@@ -89,16 +89,16 @@ const services = [
       "apps/api/src/modules/email/config.ts",
     ]),
     manifests: [
-      "infra/kamal/api/config/deploy.yml",
-      "infra/kamal/api/config/deploy.dev.yml",
+      "infra/kamal/apps/api/config/deploy.yml",
+      "infra/kamal/apps/api/config/deploy.dev.yml",
     ],
   },
   {
     name: "worker",
     required: collectRequired(listConfigTs("apps/worker/src/config")),
     manifests: [
-      "infra/kamal/worker/config/deploy.yml",
-      "infra/kamal/worker/config/deploy.dev.yml",
+      "infra/kamal/apps/worker/config/deploy.yml",
+      "infra/kamal/apps/worker/config/deploy.dev.yml",
     ],
   },
 ];

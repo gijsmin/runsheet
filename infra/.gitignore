@@ -1,18 +1,16 @@
-# Terraform — never commit local state, provider plugins, or real tfvars.
+# OpenTofu — never commit local state or provider plugins.
 **/.terraform/*
-# Provider lock files: intentionally NOT pinned while iterating — every `init` resolves
-# the newest version allowed by the `~>` constraints. Switch to committing these (with
-# multi-platform hashes via `tofu providers lock -platform=...`) before production.
-**/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 *.tfstate.backup
 crash.log
 crash.*.log
 
-# Real variable files (keep only the .example placeholders).
+# Variable files are ignored by default, but the OpenTofu env roots use committed,
+# non-secret tfvars for domain/project/shape inputs. Secrets stay in SOPS files.
 *.tfvars
 *.tfvars.json
+!tofu/envs/**/*.tfvars
 !*.tfvars.example
 
 # Local overrides.
@@ -26,13 +24,10 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-# Terragrunt — generated cache, backend.tf/provider.tf are generated into here.
-.terragrunt-cache/
-
 # OS cruft.
 .DS_Store
 
-# Kamal decrypted secrets — written transiently by infra/bin/deploy* and CI, removed on exit.
+# Kamal decrypted secrets — written transiently by infra/scripts/deploy* and CI, removed on exit.
 # Never commit; only the SOPS-encrypted infra/secrets/<env>/*.env.enc are tracked.
 kamal/**/.kamal/secrets*
 

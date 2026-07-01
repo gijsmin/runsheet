@@ -7,7 +7,7 @@
 # slug / entry-page is a documented first-run step (docs/internal-tools/deployment.md).
 #
 # State (SQLite) on a host bind-mount under /srv/runsheet/tools/uptime-kuma (backed up by
-# the tools-backup timer). Validate: `kamal config -d dev`. Deploy: `infra/bin/deploy-tool uptime-kuma <env>`.
+# the tools-backup timer). Validate: `kamal config -d dev`. Deploy: `task infra:deploy-tool TOOL=uptime-kuma ENV=<env>`.
 service: runsheet-uptime-kuma
 
 # Thin GHCR wrapper (FROM louislam/uptime-kuma:<pin> + service label); pin lives in the Dockerfile.

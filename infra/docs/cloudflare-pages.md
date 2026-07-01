@@ -1,63 +1,67 @@
-# Cloudflare Pages (web / dashboard / external)
+# Cloudflare Pages
 
-Three **direct-upload** Pages projects front the public surface; `api` + `worker` run on the self-hosted VM
-([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)), not on Pages. Cloudflare **DNS, R2, and the three Pages
-projects + custom domains** are managed by OpenTofu + Terragrunt under `infra/live/<env>/cloudflare-*`
-([terraform-terragrunt.md](terraform-terragrunt.md)).
+Pages hosts:
 
-## 1. Projects (Decided)
+| App | Dev project | Prd project | Dev domain | Prd domain |
+| --- | --- | --- | --- | --- |
+| `web` | `runsheet-web-dev` | `runsheet-web-prd` | `dev.runsheet.events` | `runsheet.events` |
+| `dashboard` | `runsheet-dashboard-dev` | `runsheet-dashboard-prd` | `app.dev.runsheet.events` | `app.runsheet.events` |
+| `external` | `runsheet-external-dev` | `runsheet-external-prd` | `external.dev.runsheet.events` | `external.runsheet.events` |
 
-| App | Pages project (dev / prd) | Custom domain (dev / prd) |
-| --- | --- | --- |
-| `apps/web` (marketing) | `runsheet-web-dev` / `runsheet-web-prd` | `dev.runsheet.events` / `runsheet.events` |
-| `apps/dashboard` (app) | `runsheet-dashboard-dev` / `runsheet-dashboard-prd` | `app.dev.runsheet.events` / `app.runsheet.events` |
-| `apps/external` (attendee) | `runsheet-external-dev` / `runsheet-external-prd` | `external.dev.runsheet.events` / `external.runsheet.events` |
+CI/CD still builds and uploads static assets with Wrangler. Kamal does not deploy Pages apps.
 
-All three are **direct upload** (no git integration, no Pages-side build config): CI builds with Turbo/Vite and uploads
-the static output. OpenTofu owns the `cloudflare_pages_project` + `cloudflare_pages_domain`; the proxied CNAME to the
-project's `*.pages.dev` lives in the `cloudflare-dns` stack.
+## Repo-known inventory
 
-## 2. Deploy via wrangler in CI (Decided)
+The current workflows use direct upload with `wrangler pages deploy ... --branch=main`.
 
-[`deploy-web.yml`](../../.github/workflows/deploy-web.yml), [`deploy-dashboard.yml`](../../.github/workflows/deploy-dashboard.yml),
-and [`deploy-external.yml`](../../.github/workflows/deploy-external.yml):
+| App | Root | Build command | Output | Public env vars |
+| --- | --- | --- | --- | --- |
+| `web` | `apps/web` | `pnpm --filter @runsheet/i18n2 build && pnpm --filter @runsheet/web build` | `apps/web/dist/client` | `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`, `PUBLIC_GTM_ID` |
+| `dashboard` | `apps/dashboard` | `pnpm --filter @runsheet/dashboard exec vite build` | `apps/dashboard/dist` | `VITE_API_URL` |
+| `external` | `apps/external` | `pnpm --filter @runsheet/external build` | `apps/external/dist` | `VITE_API_URL` |
 
-- **Trigger:** push to `main` (path-filtered) → **prd**; manual `workflow_dispatch` with an `environment` input → **dev**.
-- **Build:** the app's static output (`apps/web` static prerender, `apps/dashboard` / `apps/external` Vite build).
-- **Deploy:** `wrangler pages deploy <dir> --project-name=<env project> --branch=main`.
-- The wrangler `--project-name` **must equal** the OpenTofu `project_name`.
+Known from repo:
 
-Required CI values: `CLOUDFLARE_API_TOKEN` (secret) + `CLOUDFLARE_ACCOUNT_ID`. See [ci-cd.md](ci-cd.md).
+- Production branch: `main`.
+- Source mode: Wrangler direct upload from GitHub Actions, not Pages-side builds.
+- Git source connection: no repo-managed Pages Git integration is configured in code.
+- Preview settings and Pages dashboard environment variables must be verified in Cloudflare before import.
+- Secret Pages environment variables are not declared in repo workflows; if any exist in Cloudflare, do not import/manage that project until an approved migration path exists.
 
-## 3. Environment-specific build config (Decided + caveat)
+OpenTofu roots exist under `infra/tofu/envs/<env>/cloudflare/pages/*` with the same former state keys. Import/apply is gated until the current Cloudflare dashboard setup is fully inventoried:
 
-Public client config is **baked into the bundle at build time**, so each Pages build is environment-specific:
+- project name,
+- production branch,
+- Git source or direct-upload mode,
+- build command,
+- output directory,
+- root directory,
+- plain environment variables,
+- secret environment variables,
+- custom domains,
+- preview settings.
 
-- **web:** `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`, `PUBLIC_GTM_ID`.
-- **dashboard / external:** `VITE_API_URL` (dev → `https://api.dev.runsheet.events`, prd → `https://api.runsheet.events`).
+If a Pages project has secret environment variables that OpenTofu would delete or expose, leave that project dashboard-managed until an approved migration path exists.
 
-Never put secrets behind `PUBLIC_*` / `VITE_*` — anything in the bundle is public.
+## Import commands
 
-## 4. DNS & custom domains (Decided)
+Only run these after the inventory above is complete and the project is safe to manage.
 
-`cloudflare_pages_domain` attaches the hostname; the proxied CNAME (apex / `app` / `external` / `www`) is created by the
-`cloudflare-dns` stack pointing at the project's `*.pages.dev` subdomain. `www` 301-redirects to the apex.
+Example for dev web:
 
-The `api.<domain>` record is **not** a Pages domain — it is a **DNS-only (grey-cloud) A record** to the VM's Elastic IP,
-where `kamal-proxy` terminates TLS. See [`infra/README.md`](../README.md).
+```bash
+cd infra/tofu/envs/dev/cloudflare/pages/web
+tofu init -migrate-state=false
+tofu import -var-file="../../../env.tfvars" module.pages_web.cloudflare_pages_project.this 1bfee1daa398cd0d6f9a8f09ed4e4de5/runsheet-web-dev
+tofu import -var-file="../../../env.tfvars" module.pages_web.cloudflare_pages_domain.custom 1bfee1daa398cd0d6f9a8f09ed4e4de5/runsheet-web-dev/dev.runsheet.events
+```
 
-## 5. Caching & headers (Decided)
+Use the same pattern for:
 
-Each app emits a `_headers` file in its output:
+- `runsheet-dashboard-dev` / `app.dev.runsheet.events`
+- `runsheet-external-dev` / `external.dev.runsheet.events`
+- `runsheet-web-prd` / `runsheet.events`
+- `runsheet-dashboard-prd` / `app.runsheet.events`
+- `runsheet-external-prd` / `external.runsheet.events`
 
-- **web** — security headers + immutable caching for `/assets/*`; route metadata controls robots behavior, and
-  `apps/web/scripts/emit-pages-assets.mjs` emits `robots.txt`, `_headers`, and `_redirects`.
-- **dashboard / external** — `X-Robots-Tag: noindex, nofollow` (authenticated / attendee apps), immutable `/assets/*`,
-  plus a `_redirects` SPA fallback (`/* /index.html 200`).
-
-Marketing HTML is fully static and safe to cache at the edge; never blanket-cache the dashboard or external app.
-
-## 6. Rollback (Decided)
-
-Cloudflare Pages keeps deployment history per project. Roll back by promoting a previous deployment (Cloudflare
-dashboard or `wrangler pages deployment`); no image digest is involved.
+DNS record imports require existing Cloudflare record IDs. Use `cf-terraforming` or the Cloudflare API to list IDs, then import into the DNS root before any apply.

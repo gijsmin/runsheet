@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# OpenTofu runner for infra roots. Public operator entry point is `task infra:*`.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+usage() {
+  cat >&2 <<'USAGE'
+Usage:
+  infra/scripts/tofu-run fmt [all]
+  infra/scripts/tofu-run fmt-check [all]
+  infra/scripts/tofu-run validate <dev|prd> [stack]
+  infra/scripts/tofu-run plan <dev|prd> [stack]
+  infra/scripts/tofu-run apply <dev|prd> [stack]
+
+Stacks:
+  phase1           dns, access, r2, aws
+  all              phase1 + pages-web + pages-dashboard + pages-external
+  dns              Cloudflare DNS
+  access           Cloudflare Access
+  r2               Cloudflare R2
+  aws              AWS VM module root
+  pages-web        Cloudflare Pages web project root
+  pages-dashboard  Cloudflare Pages dashboard project root
+  pages-external   Cloudflare Pages external project root
+USAGE
+}
+
+cmd="${1:-}"
+env="${2:-dev}"
+stack="${3:-phase1}"
+
+need_tofu() {
+  if ! command -v tofu >/dev/null 2>&1; then
+    echo "error: tofu is required" >&2
+    exit 127
+  fi
+}
+
+case "$cmd" in
+  fmt)
+    need_tofu
+    exec tofu fmt -recursive "$ROOT/infra/tofu"
+    ;;
+  fmt-check)
+    need_tofu
+    exec tofu fmt -check -recursive "$ROOT/infra/tofu"
+    ;;
+  validate | plan | apply) ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac
+
+case "$env" in
+  dev | prd) ;;
+  *)
+    echo "error: ENV must be dev or prd" >&2
+    exit 2
+    ;;
+esac
+
+need_tofu
+
+expand_stack() {
+  case "$1" in
+    phase1) printf '%s\n' dns access r2 aws ;;
+    all) printf '%s\n' dns access r2 aws pages-web pages-dashboard pages-external ;;
+    dns | access | r2 | aws | pages-web | pages-dashboard | pages-external) printf '%s\n' "$1" ;;
+    *)
+      echo "error: unknown stack '$1'" >&2
+      usage
+      exit 2
+      ;;
+  esac
+}
+
+root_for_stack() {
+  case "$1" in
+    dns) printf '%s/infra/tofu/envs/%s/cloudflare/dns' "$ROOT" "$env" ;;
+    access) printf '%s/infra/tofu/envs/%s/cloudflare/access' "$ROOT" "$env" ;;
+    r2) printf '%s/infra/tofu/envs/%s/cloudflare/r2' "$ROOT" "$env" ;;
+    aws) printf '%s/infra/tofu/envs/%s/aws' "$ROOT" "$env" ;;
+    pages-web) printf '%s/infra/tofu/envs/%s/cloudflare/pages/web' "$ROOT" "$env" ;;
+    pages-dashboard) printf '%s/infra/tofu/envs/%s/cloudflare/pages/dashboard' "$ROOT" "$env" ;;
+    pages-external) printf '%s/infra/tofu/envs/%s/cloudflare/pages/external' "$ROOT" "$env" ;;
+  esac
+}
+
+var_file_for_stack() {
+  case "$1" in
+    dns | access | r2 | pages-web | pages-dashboard | pages-external)
+      printf '%s\n' "$ROOT/infra/tofu/envs/$env/env.tfvars"
+      ;;
+    aws)
+      ;;
+  esac
+}
+
+for s in $(expand_stack "$stack"); do
+  dir="$(root_for_stack "$s")"
+  echo "== tofu $cmd: $env/$s =="
+  case "$cmd" in
+    validate)
+      tofu -chdir="$dir" init -backend=false -input=false
+      tofu -chdir="$dir" validate
+      ;;
+    plan)
+      tofu -chdir="$dir" init -migrate-state=false -input=false
+      var_args=()
+      var_file="$(var_file_for_stack "$s")"
+      [ -n "$var_file" ] && var_args=("-var-file=$var_file")
+      tofu -chdir="$dir" plan -input=false "${var_args[@]}"
+      ;;
+    apply)
+      tofu -chdir="$dir" init -migrate-state=false -input=false
+      var_args=()
+      var_file="$(var_file_for_stack "$s")"
+      [ -n "$var_file" ] && var_args=("-var-file=$var_file")
+      tofu -chdir="$dir" apply -input=false "${var_args[@]}"
+      ;;
+  esac
+done

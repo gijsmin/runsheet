@@ -3,7 +3,7 @@ name: Version packages
 # Maintains the "Version Packages" PR from accumulated changesets. When changesets exist on main,
 # this opens/updates a PR that runs `changeset version` (bumps versions + writes CHANGELOGs). Apps
 # are PRIVATE (no npm publish) — this is release METADATA only; the deploy source of truth stays the
-# git SHA + image digest + Cloud Run revision. Merging the PR is the prd release signal (promote the
+# git SHA + immutable image tag. Merging the PR is the prd release signal (promote the
 # tested digest with release-production.yml).
 
 on:

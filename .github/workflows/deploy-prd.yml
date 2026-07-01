@@ -1,0 +1,59 @@
+name: Deploy prd services
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Git SHA or release tag to promote. The immutable images must already exist in GHCR.
+        required: true
+        type: string
+      services:
+        description: Services to deploy
+        required: true
+        type: choice
+        options:
+          - api
+          - worker
+          - api,worker
+        default: api,worker
+      run_migrations:
+        description: Run the production migrator before app promotion.
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  migrate:
+    if: ${{ inputs.run_migrations }}
+    uses: ./.github/workflows/_migrate-vm.yml
+    with:
+      environment: prd
+      version: ${{ inputs.version }}
+      build: false
+    secrets: inherit
+
+  deploy-api:
+    needs: [migrate]
+    if: ${{ always() && !failure() && contains(inputs.services, 'api') }}
+    uses: ./.github/workflows/_deploy-vm.yml
+    with:
+      app: api
+      environment: prd
+      version: ${{ inputs.version }}
+      build: false
+    secrets: inherit
+
+  deploy-worker:
+    needs: [migrate]
+    if: ${{ always() && !failure() && contains(inputs.services, 'worker') }}
+    uses: ./.github/workflows/_deploy-vm.yml
+    with:
+      app: worker
+      environment: prd
+      version: ${{ inputs.version }}
+      build: false
+    secrets: inherit

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Deploy an app to <env> via Kamal using an immutable image tag.
+#
+# Usage:
+#   infra/scripts/deploy-app <api|worker> <dev|prd> <git-sha-or-release-tag>
+#   infra/scripts/deploy-app <api|worker> <dev|prd> --current
+#
+# --current is for config-only/secret-only rollouts. It resolves the currently
+# running image from the target host, validates it is a ghcr.io/gijsmin/runsheet-*
+# image with a non-latest tag, then redeploys that exact tag.
+set -euo pipefail
+source "$(dirname "$0")/lib/env.sh"
+
+app="$(require_arg "${1:-}" "<app>")"
+env="$(require_env "${2:-}")"
+version="$(require_arg "${3:-}" "<git-sha|release-tag|--current>")"
+need kamal
+
+case "$app" in
+  api | worker) ;;
+  *)
+    echo "error: app must be 'api' or 'worker' (got '$app')" >&2
+    exit 2
+    ;;
+esac
+
+: "${KAMAL_REGISTRY_PASSWORD:?set KAMAL_REGISTRY_PASSWORD (a GHCR token with package read access)}"
+
+resolve_current_version() {
+  local remote_image service
+  service="runsheet-$app"
+  need ssh
+  remote_image="$(
+    ssh "$(ssh_target "$env")" \
+      "docker ps --filter name='${service}' --format '{{.Image}}' | head -1" 2>/dev/null
+  )"
+  case "$remote_image" in
+    ghcr.io/gijsmin/runsheet-"$app":*)
+      version="${remote_image##*:}"
+      ;;
+    gijsmin/runsheet-"$app":*)
+      version="${remote_image##*:}"
+      ;;
+    *)
+      echo "error: could not resolve a valid running image for $app on $env (got '${remote_image:-<empty>}')" >&2
+      exit 1
+      ;;
+  esac
+  if [ -z "$version" ] || [ "$version" = "latest" ]; then
+    echo "error: refusing to redeploy unresolved or floating image tag '$version'" >&2
+    exit 1
+  fi
+}
+
+if [ "$version" = "--current" ]; then
+  resolve_current_version
+fi
+
+secrets="$ROOT/infra/kamal/apps/$app/.kamal/secrets.$env"
+trap 'rm -f "$secrets"' EXIT
+mkdir -p "$(dirname "$secrets")"
+(umask 077; { decrypt_env "$env" "$app"; echo "KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD"; } >"$secrets")
+
+cd "$ROOT/infra/kamal/apps/$app"
+exec kamal deploy -d "$env" --version "$version" --skip-push

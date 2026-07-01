@@ -1,0 +1,72 @@
+version: "3"
+
+tasks:
+  check:
+    desc: Run local infra validation without applies, deploys, imports, or secret decryption.
+    cmds:
+      - ./infra/scripts/validate-infra
+
+  fmt:
+    desc: Format OpenTofu files and shell scripts where possible.
+    cmds:
+      - ./infra/scripts/tofu-run fmt {{.ENV | default "all"}}
+
+  plan:
+    desc: Plan OpenTofu roots for an environment. Use STACK=dns|access|r2|aws|pages-web|pages-dashboard|pages-external|all.
+    cmds:
+      - ./infra/scripts/tofu-run plan {{.ENV | default "dev"}} {{.STACK | default "phase1"}}
+
+  apply:
+    desc: Apply OpenTofu roots manually. Production and Pages applies require explicit operator approval outside Task.
+    cmds:
+      - ./infra/scripts/tofu-run apply {{.ENV | default "dev"}} {{.STACK | default "phase1"}}
+
+  bootstrap:
+    desc: Bootstrap a host with Ansible.
+    cmds:
+      - ./infra/scripts/bootstrap-server {{.ENV | default "dev"}}
+
+  provision:
+    desc: Configure a host with Ansible after bootstrap.
+    cmds:
+      - ./infra/scripts/provision-server {{.ENV | default "dev"}}
+
+  deploy:
+    desc: Deploy api or worker through Kamal. VERSION defaults to --current for config/secret-only redeploys.
+    cmds:
+      - ./infra/scripts/deploy-app {{.APP}} {{.ENV | default "dev"}} {{.VERSION | default "--current"}}
+
+  rollback:
+    desc: Roll back api or worker through Kamal.
+    cmds:
+      - ./infra/scripts/rollback-app {{.APP}} {{.ENV | default "dev"}}
+
+  deploy-tools:
+    desc: Manually roll out internal tools. Use MODE=--check for preflight only.
+    cmds:
+      - ./infra/scripts/rollout-tools {{.ENV | default "dev"}} {{.MODE | default "run"}}
+
+  deploy-tool:
+    desc: Deploy one internal tool manually. Requires TOOL=docker-socket-proxy|dozzle|beszel|uptime-kuma.
+    cmds:
+      - ./infra/scripts/deploy-tool {{.TOOL}} {{.ENV | default "dev"}} {{.MODE | default ""}}
+
+  secrets:edit:
+    desc: Edit a SOPS-encrypted env file. Requires APP=api|worker|postgres|valkey|pgbackrest|tools-shared|tools-beszel.
+    cmds:
+      - ./infra/scripts/edit-secret {{.ENV | default "dev"}} {{.APP}}
+
+  secrets:decrypt:
+    desc: Print a SOPS-encrypted env file to stdout. Operator-only; never use in CI logs.
+    cmds:
+      - ./infra/scripts/decrypt-secret {{.ENV | default "dev"}} {{.APP}}
+
+  backup:
+    desc: Trigger an immediate pgBackRest backup on the VM.
+    cmds:
+      - ./infra/scripts/backup-now {{.ENV | default "dev"}}
+
+  ci:detect:
+    desc: Run deterministic affected-service detection for changed files.
+    cmds:
+      - node infra/ci/detect-changes.ts

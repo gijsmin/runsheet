@@ -27,7 +27,6 @@ on:
         type: boolean
 
 env:
-  KAMAL_IMAGE: ghcr.io/basecamp/kamal:v2.12.0 # docker image is v-prefixed (gem is 2.12.0 in infra/kamal/Gemfile)
   SOPS_VERSION: v3.10.2
 
 jobs:
@@ -40,6 +39,12 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install Task
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -75,28 +80,15 @@ jobs:
           # Kamal connects to the host in deploy.<env>.yml; accept-new avoids a prompt.
           printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
 
-      - name: Decrypt secrets into .kamal/secrets.<env>
+      - name: Deploy with Taskfile and Kamal
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: |
-          dir="infra/kamal/${{ inputs.app }}/.kamal"
-          mkdir -p "$dir"
-          umask 077
-          # Kamal reads the destination-specific file when deploying with `-d <env>`.
-          sops --decrypt --input-type dotenv --output-type dotenv \
-            "infra/secrets/${{ inputs.environment }}/${{ inputs.app }}.env.enc" > "$dir/secrets.${{ inputs.environment }}"
-          echo "KAMAL_REGISTRY_PASSWORD=${{ secrets.GITHUB_TOKEN }}" >> "$dir/secrets.${{ inputs.environment }}"
-
-      - name: Deploy (Kamal, pre-built image)
-        run: |
-          docker run --rm \
-            -v "$PWD/infra/kamal/${{ inputs.app }}:/workdir" -w /workdir \
-            -v "$HOME/.ssh:/root/.ssh:ro" \
-            "$KAMAL_IMAGE" deploy -d "${{ inputs.environment }}" --version "${{ inputs.version }}" --skip-push
+          KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: task infra:deploy APP=${{ inputs.app }} ENV=${{ inputs.environment }} VERSION=${{ inputs.version }}
 
       - name: Clean up decrypted secrets
         if: always()
-        run: rm -f "infra/kamal/${{ inputs.app }}/.kamal/secrets.${{ inputs.environment }}"
+        run: rm -f "infra/kamal/apps/${{ inputs.app }}/.kamal/secrets.${{ inputs.environment }}"
 
       - name: Verify API health
         if: ${{ inputs.app == 'api' }}

@@ -18,7 +18,7 @@
   gather_facts: true
   # Connect as the image admin for first touch (deploy does not exist yet).
   # NOTE: an inventory-level `ansible_user: deploy` OVERRIDES this `remote_user`
-  # keyword, so `infra/bin/bootstrap-server` is the effective override — it passes
+  # keyword, so `task infra:bootstrap` is the effective override — it passes
   # `-e ansible_user=$bootstrap_user` (extra-vars win). Kept here to document intent.
   remote_user: "{{ bootstrap_user }}"
   become: true

@@ -1,7 +1,7 @@
 ---
 # postgres role defaults.
 
-# PostgreSQL major version (mirrors infra/hosts/*.yml postgres_version).
+# PostgreSQL major version (mirrors the active host inventory).
 postgres_version: "18"
 
 # PGDG apt repo for Ubuntu 24.04 (noble).

@@ -9,7 +9,7 @@
 # never the raw socket.
 #
 # Per-env host in deploy.dev.yml / deploy.prd.yml. Validate: `kamal config -d dev`.
-# Deploy: `infra/bin/deploy-tool dozzle <env>`.
+# Deploy: `task infra:deploy-tool TOOL=dozzle ENV=<env>`.
 service: runsheet-dozzle
 
 # Thin GHCR wrapper (FROM amir20/dozzle:<pin> + service label); pin lives in the Dockerfile.

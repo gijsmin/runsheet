@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Compatibility helper for existing script callers. Prefer: task infra:deploy APP=worker ENV=<env> VERSION=<sha|--current>
+set -euo pipefail
+exec "$(dirname "$0")/deploy-app" worker "$@"

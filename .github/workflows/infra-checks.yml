@@ -1,0 +1,64 @@
+name: Infra checks
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - "Taskfile.yml"
+      - ".github/workflows/infra-checks.yml"
+      - ".github/workflows/deploy-dev.yml"
+      - ".github/workflows/deploy-prd.yml"
+      - ".github/workflows/_deploy-vm.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate infra
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install Task
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install OpenTofu
+        run: |
+          curl -fsSL https://get.opentofu.org/install-opentofu.sh -o /tmp/install-opentofu.sh
+          chmod +x /tmp/install-opentofu.sh
+          sudo /tmp/install-opentofu.sh --install-method standalone --install-path /usr/local/bin --skip-verify
+
+      - name: Install Ansible and shellcheck
+        run: |
+          pipx install ansible-core
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Install Kamal
+        run: gem install kamal -v 2.12.0
+
+      - name: Run infra validation
+        run: task infra:check
+
+  detect:
+    name: Changed-service summary
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Detect affected services
+        run: node infra/ci/detect-changes.ts --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}" > changes.json
+
+      - name: Summary
+        run: |
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat changes.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

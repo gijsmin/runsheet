@@ -3,7 +3,7 @@
 # Runsheet internal-tools backup. Takes a CONSISTENT online snapshot of each tool's SQLite
 # database(s) plus the rest of its data dir, writes a timestamped tarball to the local repo,
 # prunes old ones, and (if R2 is configured) copies the tarball off-box. Run by the systemd
-# timer (runsheet-tools-backup.timer) or on demand via `infra/bin/tools-backup-now <env>`.
+# timer (runsheet-tools-backup.timer) or on demand via `infra/scripts/tools-backup-now <env>`.
 set -euo pipefail
 
 BACKUP_DIR="{{ tools_backup_dir }}"

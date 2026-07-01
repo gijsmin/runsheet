@@ -26,7 +26,7 @@ common_packages:
 common_owner: deploy
 common_group: deploy
 
-# Root data path (mirrors infra/hosts/*.yml data_path).
+# Root data path (mirrors the active host inventory).
 common_data_path: /srv/runsheet
 
 # Directories created under the data tree, all owned by deploy:deploy.

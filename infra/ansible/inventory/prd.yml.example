@@ -4,11 +4,10 @@
 # Copy to prd.yml and fill in the real Elastic IP:
 #   cp infra/ansible/inventory/prd.yml.example infra/ansible/inventory/prd.yml
 #
-# prd.yml is gitignored so a real production IP is never committed (mirrors the
-# infra/hosts/prd.yml.example convention).
+# prd.yml is gitignored so a real production IP is never committed.
 #
-# Mirrors infra/hosts/prd.yml (the host descriptor / source of truth):
-#   AWS EC2, eu-central-1, t3a.large (2 vCPU / 8 GB), amd64/x86_64, Ubuntu 24.04.
+# Source of truth for prd host connection data until OpenTofu output sync replaces
+# manual inventory. AWS EC2, eu-central-1, t3a.large, amd64/x86_64, Ubuntu 24.04.
 all:
   vars:
     ansible_user: deploy

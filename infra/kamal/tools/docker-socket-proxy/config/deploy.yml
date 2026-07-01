@@ -8,7 +8,7 @@
 #
 # Per-environment host lives in deploy.dev.yml / deploy.prd.yml (`kamal ... -d <env>`).
 # Validate against the pinned Kamal (infra/kamal/Gemfile): `kamal config -d dev`.
-# Deploy: `infra/bin/deploy-tool docker-socket-proxy <env>`.
+# Deploy: `task infra:deploy-tool TOOL=docker-socket-proxy ENV=<env>`.
 service: runsheet-docker-socket-proxy
 
 # Built from a thin wrapper Dockerfile (FROM tecnativa/docker-socket-proxy:<pin> + the

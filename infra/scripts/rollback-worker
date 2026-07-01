@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Compatibility helper for existing script callers. Prefer: task infra:rollback APP=worker ENV=<env>
+set -euo pipefail
+exec "$(dirname "$0")/rollback-app" worker "$@"

@@ -1,7 +1,7 @@
 # Domains
 
 The domain/zone is an environment-specific Terraform variable; DNS is managed in the `cloudflare-dns` stack
-(`infra/live/<env>/cloudflare-dns`).
+(`infra/tofu/envs/<env>/cloudflare/dns`).
 
 | Surface | prd | dev |
 | --- | --- | --- |

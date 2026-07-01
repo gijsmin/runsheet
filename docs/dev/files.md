@@ -122,7 +122,7 @@ extension), and the public URL is simply `{S3_PUBLIC_BASE_URL}/{key}`:
 
 In production/dev this is the R2 **custom domain**, which serves the bucket's
 objects publicly over HTTPS (no bucket in the path). The deploy config sets
-`S3_PUBLIC_BASE_URL` per environment (`infra/kamal/api/config/deploy.{dev,prd}.yml`);
+`S3_PUBLIC_BASE_URL` per environment (`infra/kamal/apps/api/config/deploy.{dev,prd}.yml`);
 production boot fails if it is missing.
 
 **Reads are never signed** — there are no signed GET/download URLs. Signed URLs

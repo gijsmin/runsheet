@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Local infra validation. No applies, imports, deploys, or real secret decryption.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+fail=0
+
+section() {
+  printf '\n== %s ==\n' "$1"
+}
+
+run_check() {
+  "$@" || fail=1
+}
+
+section "Taskfile"
+if command -v task >/dev/null 2>&1; then
+  run_check task --list
+else
+  echo "skip: task binary not installed"
+fi
+
+section "OpenTofu fmt"
+if command -v tofu >/dev/null 2>&1; then
+  run_check ./infra/scripts/tofu-run fmt-check all
+else
+  echo "skip: tofu not installed"
+fi
+
+section "OpenTofu validate"
+if command -v tofu >/dev/null 2>&1; then
+  run_check ./infra/scripts/tofu-run validate dev all
+  run_check ./infra/scripts/tofu-run validate prd all
+else
+  echo "skip: tofu not installed"
+fi
+
+section "Ansible syntax"
+if command -v ansible-playbook >/dev/null 2>&1; then
+  export ANSIBLE_CONFIG="$ROOT/infra/ansible/ansible.cfg"
+  export ANSIBLE_ROLES_PATH="$ROOT/infra/ansible/roles"
+  (
+    cd "$ROOT/infra/ansible"
+    for playbook in playbooks/*.yml; do
+      ansible-playbook -i inventory/dev.yml "$playbook" --syntax-check
+    done
+  ) || fail=1
+else
+  echo "skip: ansible-playbook not installed"
+fi
+
+section "Kamal render"
+if ./infra/scripts/kamal-render-check; then
+  :
+else
+  status="$?"
+  if [ "$status" -eq 75 ]; then
+  echo "skip: kamal render unavailable"
+  else
+    fail=1
+  fi
+fi
+
+section "Shell syntax"
+while IFS= read -r script; do
+  run_check bash -n "$script"
+done < <(find infra/scripts -type f -perm -111 | sort)
+
+if command -v shellcheck >/dev/null 2>&1; then
+  section "Shellcheck"
+  mapfile -t shell_scripts < <(find infra/scripts -type f -perm -111 | sort)
+  if [ "${#shell_scripts[@]}" -gt 0 ]; then
+    run_check shellcheck -e SC1091 "${shell_scripts[@]}"
+  fi
+else
+  echo "skip: shellcheck not installed"
+fi
+
+section "Secret hygiene"
+run_check ./infra/scripts/secret-hygiene
+
+section "Affected-service detector tests"
+run_check node --test infra/ci/detect-changes.test.mjs
+
+exit "$fail"
