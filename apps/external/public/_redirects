@@ -1,3 +1,1 @@
-# SPA fallback: existing static files are served directly; every other path
-# renders the client shell (which client-routes /b/:accessKey, etc.).
 /*    /index.html    200

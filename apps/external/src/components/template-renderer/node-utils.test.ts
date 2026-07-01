@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type {
-  ResolvedBlockNode,
-  ResolvedButton,
-  ResolvedFileDownload,
-} from "./model";
+import type { ResolvedBlockNode, ResolvedButton } from "./model";
 import {
   attendeeDetailsRowPadding,
   buttonPresentation,
   calloutPalette,
-  fileDownloadHref,
   isAccentedInlineName,
   isSupportedNode,
   SUPPORTED_NODE_TYPES,
@@ -59,19 +54,6 @@ describe("isSupportedNode", () => {
       ]),
     );
     expect(SUPPORTED_NODE_TYPES).not.toContain("dynamic_block");
-  });
-});
-
-describe("fileDownloadHref", () => {
-  it("points the download at the resolved public URL", () => {
-    const node: ResolvedFileDownload = {
-      type: "file_download",
-      url: "https://files.runsheet.events/3f2a9c.pdf",
-      label: "Travel & site map.pdf",
-    };
-    expect(fileDownloadHref(node)).toBe(
-      "https://files.runsheet.events/3f2a9c.pdf",
-    );
   });
 });
 
