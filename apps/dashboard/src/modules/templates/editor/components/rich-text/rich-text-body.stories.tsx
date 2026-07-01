@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { type BlockNode, DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/template-variable-catalog";
 import { getTemplateStyleVars } from "../../lib/template-style";
 import { RichTextBody } from "./rich-text-body";
@@ -103,6 +103,11 @@ export const ActiveEditing: Story = {
       screen.getByRole("button", { name: "Variable" }),
     ]);
     await expect(screen.getByRole("button", { name: "Link" })).toBeDisabled();
+    await waitFor(() =>
+      expect(document.querySelector("[data-rich-text-toolbar]")).toHaveStyle({
+        opacity: "1",
+      }),
+    );
     // …and the Tiptap instance renders the content incl. the variable pill.
     await expect(await canvas.findByText("First name")).toBeInTheDocument();
   },

@@ -59,7 +59,7 @@ export const ImageToolbar = ({
     <div
       role="toolbar"
       aria-label={labels.menu}
-      className="dark flex items-center gap-0.5 rounded-md border border-border-2 bg-surface p-1 shadow-lg"
+      className="dark flex items-center gap-0.5 rounded-md border border-border-2 bg-background p-1 shadow-lg"
     >
       <RichTextToolbarButton
         label={labels.alignLeft}

@@ -115,7 +115,7 @@ export const InlineRichTextToolbar = ({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5 bg-surface",
+        "flex items-center gap-0.5 bg-background",
         docked
           ? "w-full flex-nowrap overflow-x-auto border-border-2 border-t px-2 py-1.5"
           : "flex-wrap rounded-md border border-border-2 p-1 shadow-sm",
@@ -124,7 +124,7 @@ export const InlineRichTextToolbar = ({
       <Select value={blockType} onValueChange={onBlockTypeChange}>
         <SelectTrigger
           size="sm"
-          className="h-7 w-28 text-foreground"
+          className="h-7 w-28 !bg-transparent !text-white [&_[data-slot=select-value]]:!text-white"
           aria-label={t("templates.editor.toolbar.paragraph")}
         >
           <SelectValue>
