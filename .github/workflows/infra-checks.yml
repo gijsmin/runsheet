@@ -8,7 +8,9 @@ on:
       - ".github/workflows/infra-checks.yml"
       - ".github/workflows/deploy-dev.yml"
       - ".github/workflows/deploy-prd.yml"
-      - ".github/workflows/_deploy-vm.yml"
+      - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/migrations.yml"
+      - ".github/actions/kamal-deploy/**"
   workflow_dispatch:
 
 permissions:

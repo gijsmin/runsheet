@@ -38,18 +38,15 @@ jobs:
           GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Install OpenTofu, Ansible, sops, age, and Kamal
+      - name: Install OpenTofu, Ansible, and Kamal
         run: |
           curl -fsSL https://get.opentofu.org/install-opentofu.sh -o /tmp/install-opentofu.sh
           chmod +x /tmp/install-opentofu.sh
           sudo /tmp/install-opentofu.sh --install-method standalone --install-path /usr/local/bin --skip-verify
           pipx install ansible-core
-          sudo apt-get update
-          sudo apt-get install -y age
-          sudo curl -fsSLo /usr/local/bin/sops \
-            "https://github.com/getsops/sops/releases/download/v3.10.2/sops-v3.10.2.linux.amd64"
-          sudo chmod +x /usr/local/bin/sops
           gem install kamal -v 2.12.0
+
+      - uses: ./.github/actions/setup-sops
 
       - name: Configure SSH
         run: |

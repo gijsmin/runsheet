@@ -81,6 +81,9 @@ fi
 section "Secret hygiene"
 run_check ./infra/scripts/secret-hygiene
 
+section "Forbidden references"
+run_check ./infra/scripts/forbidden-refs
+
 section "Affected-service detector tests"
 run_check node --test infra/ci/detect-changes.test.mjs
 

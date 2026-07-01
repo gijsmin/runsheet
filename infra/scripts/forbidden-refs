@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Forbidden hostname/resource references in infra config. Static — no secret decryption,
+# no host contact. Guards two policies:
+#   (1) no floating ':latest' image tags — deploys must pin immutable tags
+#   (2) no hardcoded public IPv4 in reusable OpenTofu modules — real IPs live in envs/*/*.tfvars
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+fail=0
+
+# (1) Floating tags. deploy-prd.yml / migrations.yml promote immutable SHA/tag images only.
+if grep -rn ':latest' infra/kamal infra/tofu infra/ansible 2>/dev/null; then
+  echo "error: floating ':latest' image tag found above — pin an immutable tag instead" >&2
+  fail=1
+fi
+
+# (2) Hardcoded public IPs in modules. Excludes 0.0.0.0, 127.0.0.1, and RFC1918 private ranges.
+public_ips="$(
+  grep -rEno '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' infra/tofu/modules 2>/dev/null \
+    | grep -vE '\b(0\.0\.0\.0|127\.0\.0\.1|10\.([0-9]{1,3}\.){2}[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\b' \
+    || true
+)"
+if [ -n "$public_ips" ]; then
+  echo "error: hardcoded public IP in infra/tofu/modules — pass it via a variable (envs/*/*.tfvars):" >&2
+  printf '%s\n' "$public_ips" >&2
+  fail=1
+fi
+
+exit "$fail"

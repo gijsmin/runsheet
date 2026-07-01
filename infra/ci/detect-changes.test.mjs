@@ -51,6 +51,25 @@ test("shared UI package rebuilds only Pages frontends", () => {
   assert.equal(result.apps.worker.build, false);
 });
 
+test("deploy-pages workflow change rebuilds every Pages frontend", () => {
+  const result = detectChangedServices([".github/workflows/deploy-pages.yml"]);
+
+  for (const app of ["web", "dashboard", "external"]) {
+    assert.equal(result.apps[app].build, true, `${app} should build`);
+  }
+  assert.equal(result.infra.pagesDeploy, true);
+  assert.equal(result.apps.api.build, false);
+});
+
+test("kamal-deploy composite action change redeploys Kamal apps", () => {
+  const result = detectChangedServices([".github/actions/kamal-deploy/action.yml"]);
+
+  assert.equal(result.apps.api.deploy, true);
+  assert.equal(result.apps.api.build, false);
+  assert.equal(result.apps.worker.deploy, true);
+  assert.equal(result.apps.worker.build, false);
+});
+
 test("infra, ansible, and tools changes are classified separately", () => {
   const result = detectChangedServices([
     "infra/tofu/envs/dev/cloudflare/dns/main.tf",

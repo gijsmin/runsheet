@@ -1,0 +1,178 @@
+name: Deploy Pages apps (Cloudflare)
+
+# Static frontends (web / dashboard / external) -> Cloudflare Pages (direct upload via wrangler).
+# Replaces the per-app deploy-web/deploy-dashboard/deploy-external workflows.
+# Push to main deploys PRD (affected apps only, via detect-changes); the manual trigger deploys a
+# chosen app (or all) to a chosen environment. These apps are NOT on Kamal.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "apps/dashboard/**"
+      - "apps/external/**"
+      - "packages/ui/**"
+      - "packages/validation/**"
+      - "packages/i18n/**"
+      - "packages/i18n2/**"
+      - "packages/template-renderer/**"
+      - "packages/tsconfig/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, prd]
+        default: prd
+      app:
+        description: App to deploy
+        type: choice
+        options: [all, web, dashboard, external]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Resolve target apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Resolve apps (dispatch input, or affected on push)
+        id: apps
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            case "${{ inputs.app }}" in
+              all) echo 'apps=["web","dashboard","external"]' >> "$GITHUB_OUTPUT" ;;
+              *)   echo 'apps=["${{ inputs.app }}"]' >> "$GITHUB_OUTPUT" ;;
+            esac
+          else
+            node infra/ci/detect-changes.ts --base "${{ github.event.before }}" --head "${{ github.sha }}" > changes.json
+            node <<'NODE' >> "$GITHUB_OUTPUT"
+            const c = require("./changes.json");
+            const a = ["web", "dashboard", "external"].filter((x) => c.apps[x].deploy);
+            console.log(`apps=${JSON.stringify(a)}`);
+            NODE
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat changes.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy:
+    needs: detect
+    if: ${{ needs.detect.outputs.apps != '[]' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'prd' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.detect.outputs.apps) }}
+    concurrency:
+      group: deploy-pages-${{ matrix.app }}-${{ github.event.inputs.environment || 'prd' }}
+      cancel-in-progress: true
+    env:
+      CI: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      # Public (non-secret) per-app + per-env config. VITE_/PUBLIC_ vars are baked into the
+      # bundle at build time, so they are environment-specific. Values preserved verbatim from
+      # the former deploy-web / deploy-dashboard / deploy-external workflows.
+      - name: Resolve environment config
+        run: |
+          ENV="${{ github.event.inputs.environment || 'prd' }}"
+          APP="${{ matrix.app }}"
+          echo "Deploying $APP to: $ENV"
+          case "$APP" in
+            web)
+              if [ "$ENV" = "prd" ]; then
+                {
+                  echo "PUBLIC_SITE_ENV=prd"
+                  echo "PUBLIC_SITE_URL=https://runsheet.events"
+                  echo "PUBLIC_APP_URL=https://app.runsheet.events"
+                  echo "PUBLIC_API_URL=https://api.runsheet.events"
+                  echo "PUBLIC_GTM_ID=GTM-K5TTBCWB"
+                  echo "CF_PROJECT=runsheet-web-prd"
+                  echo "DIST=apps/web/dist/client"
+                } >> "$GITHUB_ENV"
+              else
+                {
+                  echo "PUBLIC_SITE_ENV=dev"
+                  echo "PUBLIC_SITE_URL=https://dev.runsheet.events"
+                  echo "PUBLIC_APP_URL=https://app.dev.runsheet.events"
+                  echo "PUBLIC_API_URL=https://api.dev.runsheet.events"
+                  echo "PUBLIC_GTM_ID=GTM-K5TTBCWB"
+                  echo "CF_PROJECT=runsheet-web-dev"
+                  echo "DIST=apps/web/dist/client"
+                } >> "$GITHUB_ENV"
+              fi
+              ;;
+            dashboard)
+              if [ "$ENV" = "prd" ]; then
+                { echo "VITE_API_URL=https://api.runsheet.events"; echo "CF_PROJECT=runsheet-dashboard-prd"; echo "DIST=apps/dashboard/dist"; } >> "$GITHUB_ENV"
+              else
+                { echo "VITE_API_URL=https://api.dev.runsheet.events"; echo "CF_PROJECT=runsheet-dashboard-dev"; echo "DIST=apps/dashboard/dist"; } >> "$GITHUB_ENV"
+              fi
+              ;;
+            external)
+              if [ "$ENV" = "prd" ]; then
+                { echo "VITE_API_URL=https://api.runsheet.events"; echo "CF_PROJECT=runsheet-external-prd"; echo "DIST=apps/external/dist"; } >> "$GITHUB_ENV"
+              else
+                { echo "VITE_API_URL=https://api.dev.runsheet.events"; echo "CF_PROJECT=runsheet-external-dev"; echo "DIST=apps/external/dist"; } >> "$GITHUB_ENV"
+              fi
+              ;;
+          esac
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Build ${{ matrix.app }}
+        run: |
+          case "${{ matrix.app }}" in
+            web)
+              pnpm --filter @runsheet/i18n2 build   # generate paraglide/*.js (gitignored) before vite
+              pnpm --filter @runsheet/web build
+              ;;
+            dashboard)
+              # vite build only (skip check:gql — a CI quality-gate concern, not a deploy concern;
+              # graphql-env.d.ts is committed).
+              pnpm --filter @runsheet/dashboard exec vite build
+              ;;
+            external)
+              pnpm --filter @runsheet/external build
+              ;;
+          esac
+
+      - name: Verify build output
+        run: |
+          case "${{ matrix.app }}" in
+            web)
+              # Gate: never deploy unless every route prerendered to real static HTML.
+              base=apps/web/dist/client
+              for f in index.html nl/index.html privacy/index.html nl/privacy/index.html 404.html sitemap.xml robots.txt _headers _redirects; do
+                if [ ! -f "$base/$f" ]; then echo "missing $base/$f"; exit 1; fi
+              done
+              echo "All prerendered routes present."
+              ;;
+            dashboard)
+              ! grep -R "http://localhost:3000" apps/dashboard/dist
+              ;;
+            external)
+              : # no extra output checks
+              ;;
+          esac
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@4 pages deploy "$DIST" --project-name="$CF_PROJECT" --branch=main

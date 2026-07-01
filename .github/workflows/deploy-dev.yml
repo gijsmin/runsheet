@@ -50,21 +50,39 @@ jobs:
   deploy-api:
     needs: detect
     if: ${{ needs.detect.outputs.api_deploy == 'true' }}
-    uses: ./.github/workflows/_deploy-vm.yml
-    with:
-      app: api
-      environment: dev
-      version: ${{ needs.detect.outputs.api_version }}
-      build: ${{ needs.detect.outputs.api_build == 'true' }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: ./.github/actions/kamal-deploy
+        with:
+          app: api
+          environment: dev
+          version: ${{ needs.detect.outputs.api_version }}
+          build: ${{ needs.detect.outputs.api_build }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          sops-age-key: ${{ secrets.SOPS_AGE_KEY }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
   deploy-worker:
     needs: detect
     if: ${{ needs.detect.outputs.worker_deploy == 'true' }}
-    uses: ./.github/workflows/_deploy-vm.yml
-    with:
-      app: worker
-      environment: dev
-      version: ${{ needs.detect.outputs.worker_version }}
-      build: ${{ needs.detect.outputs.worker_build == 'true' }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: ./.github/actions/kamal-deploy
+        with:
+          app: worker
+          environment: dev
+          version: ${{ needs.detect.outputs.worker_version }}
+          build: ${{ needs.detect.outputs.worker_build }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          sops-age-key: ${{ secrets.SOPS_AGE_KEY }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}

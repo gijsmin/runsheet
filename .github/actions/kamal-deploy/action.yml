@@ -1,0 +1,90 @@
+name: Kamal deploy to VM
+description: >
+  Build (optional) + Kamal-deploy api/worker to a VM environment via the Taskfile.
+  Replaces the former reusable _deploy-vm.yml workflow. Run AFTER actions/checkout.
+  The prd approval gate lives on the CALLING job (environment: prd) — composite
+  actions cannot declare `environment:`.
+
+inputs:
+  app:
+    description: api | worker
+    required: true
+  environment:
+    description: dev | prd
+    required: true
+  version:
+    description: Git SHA / tag to deploy, or --current for a config-only redeploy
+    required: true
+  build:
+    description: "true: build+push the image; false: deploy an image already in GHCR"
+    required: true
+  ghcr-token:
+    description: GHCR token (pass secrets.GITHUB_TOKEN). Also used as KAMAL_REGISTRY_PASSWORD.
+    required: true
+  sops-age-key:
+    description: age private key (pass secrets.SOPS_AGE_KEY)
+    required: true
+  ssh-private-key:
+    description: deploy user's SSH key (pass secrets.SSH_PRIVATE_KEY)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Task
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/bin"
+        GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+    - name: Log in to GHCR
+      shell: bash
+      run: echo "${{ inputs.ghcr-token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+    - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+      if: ${{ inputs.build == 'true' }} # docker-container driver so `cache-to: type=gha` works
+
+    - name: Build and push image (${{ inputs.app }}:${{ inputs.version }})
+      if: ${{ inputs.build == 'true' }}
+      uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+      with:
+        context: .
+        file: apps/${{ inputs.app }}/Dockerfile
+        platforms: linux/amd64
+        push: true
+        tags: ghcr.io/gijsmin/runsheet-${{ inputs.app }}:${{ inputs.version }}
+        labels: service=runsheet-${{ inputs.app }} # Kamal verifies this on the pre-built image
+        cache-from: type=gha,scope=${{ inputs.app }}
+        cache-to: type=gha,mode=max,scope=${{ inputs.app }}
+
+    - uses: ./.github/actions/setup-sops
+
+    - name: Configure SSH
+      shell: bash
+      run: |
+        mkdir -p ~/.ssh && chmod 700 ~/.ssh
+        printf '%s\n' "${{ inputs.ssh-private-key }}" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        # Kamal connects to the host in deploy.<env>.yml; accept-new avoids a prompt.
+        printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
+
+    - name: Deploy with Taskfile and Kamal
+      shell: bash
+      env:
+        SOPS_AGE_KEY: ${{ inputs.sops-age-key }}
+        KAMAL_REGISTRY_PASSWORD: ${{ inputs.ghcr-token }}
+      run: task infra:deploy APP=${{ inputs.app }} ENV=${{ inputs.environment }} VERSION=${{ inputs.version }}
+
+    - name: Clean up decrypted secrets
+      if: always()
+      shell: bash
+      run: rm -f "infra/kamal/apps/${{ inputs.app }}/.kamal/secrets.${{ inputs.environment }}"
+
+    - name: Verify API health
+      if: ${{ inputs.app == 'api' }}
+      shell: bash
+      run: |
+        host="${{ inputs.environment == 'prd' && 'api.runsheet.events' || 'api.dev.runsheet.events' }}"
+        for _ in $(seq 1 30); do curl -fsS "https://$host/health" && exit 0; sleep 2; done
+        echo "API health check failed" >&2; exit 1

@@ -167,16 +167,16 @@ function detectChangedServices(paths) {
       continue;
     }
 
-    const pagesWorkflowMatch = path.match(
-      /^\.github\/workflows\/deploy-(web|dashboard|external)\.yml$/,
-    );
-    if (pagesWorkflowMatch) {
-      markApp(result, pagesWorkflowMatch[1], { build: true, reason: path });
+    if (path === ".github/workflows/deploy-pages.yml") {
+      markApps(result, ["web", "dashboard", "external"], {
+        build: true,
+        reason: path,
+      });
       result.infra.pagesDeploy = true;
       continue;
     }
 
-    if (path === ".github/workflows/_deploy-vm.yml") {
+    if (path.startsWith(".github/actions/kamal-deploy/")) {
       markApps(result, [...KAMAL_APPS], { deploy: true, reason: path });
     }
   }
