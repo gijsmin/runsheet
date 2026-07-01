@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { readWorkspaceShellData } from "@/components/shell/route-shell/resolver";
 import type { RouteShellResolverContext } from "@/components/shell/route-shell/types";
-import { canViewBilling } from "@/lib/permissions";
 import { BillingSettingsPage } from "@/modules/workspaces/billing/components/billing-settings-page";
 import { BillingSuccessPage } from "@/modules/workspaces/billing/components/billing-success-page";
 import { parseCheckoutRedirectParams } from "@/modules/workspaces/billing/lib/parse-checkout-redirect-params";
@@ -49,7 +48,7 @@ function BillingSettingsRoute() {
     }
   }, [action, router, workspace.slug, t]);
 
-  if (!canViewBilling(workspace.permissions)) {
+  if (!workspace.permissions.includes("workspace.billing.view")) {
     return (
       <Navigate
         to="/$workspaceSlug/settings"

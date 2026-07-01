@@ -21,13 +21,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { WorkspaceSection } from "@/components/shell/route-shell/types";
-import {
-  canViewBilling,
-  canViewWorkspaceActivity,
-  canViewWorkspaceMembers,
-  canViewWorkspaceRoles,
-  canViewWorkspaceSettings,
-} from "@/lib/permissions";
+import { canViewWorkspaceSettings } from "@/lib/permissions";
 import { DEFAULT_PARTNERS_LIST_SEARCH } from "@/modules/partners/lib/parse-partner-route";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { DEFAULT_MEMBER_LIST_FILTERS } from "@/modules/workspaces/members/lib/member-list-filtering";
@@ -76,7 +70,7 @@ export const SidebarNav = ({ activeSection, workspace }: SidebarNavProps) => {
     },
   ];
 
-  const activityItem: NavItem | null = canViewWorkspaceActivity(permissionKeys)
+  const activityItem: NavItem | null = permissionKeys.includes("activity.view")
     ? {
         id: "activity",
         label: t("shell.nav.activity"),
@@ -84,7 +78,9 @@ export const SidebarNav = ({ activeSection, workspace }: SidebarNavProps) => {
         icon: ActivityIcon,
       }
     : null;
-  const membersItem: NavItem | null = canViewWorkspaceMembers(permissionKeys)
+  const membersItem: NavItem | null = permissionKeys.includes(
+    "workspace.members.view",
+  )
     ? {
         id: "members",
         label: t("shell.nav.members"),
@@ -111,7 +107,9 @@ export const SidebarNav = ({ activeSection, workspace }: SidebarNavProps) => {
         icon: SettingsIcon,
       }
     : null;
-  const billingSub: NavItem | null = canViewBilling(permissionKeys)
+  const billingSub: NavItem | null = permissionKeys.includes(
+    "workspace.billing.view",
+  )
     ? {
         id: "billing",
         label: t("billing.nav.billingAndPlan"),
@@ -119,7 +117,9 @@ export const SidebarNav = ({ activeSection, workspace }: SidebarNavProps) => {
         icon: CreditCardIcon,
       }
     : null;
-  const rolesSub: NavItem | null = canViewWorkspaceRoles(permissionKeys)
+  const rolesSub: NavItem | null = permissionKeys.includes(
+    "workspace.roles.view",
+  )
     ? {
         id: "roles",
         label: t("roles.list.title"),

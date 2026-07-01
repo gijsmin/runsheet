@@ -68,10 +68,7 @@ describe("demo seed templates", () => {
       });
 
       it("passes definition validation for its type", () => {
-        const result = validateAgainstTemplateDefinition(
-          def.content,
-          def.type,
-        );
+        const result = validateAgainstTemplateDefinition(def.content, def.type);
         expect(result).toEqual({ success: true, document: def.content });
       });
 

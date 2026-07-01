@@ -3,7 +3,6 @@ import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon } from "lucide-react";
-import { canUpdateWorkspaceRolePermissions } from "@/lib/permissions";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { usePermissionCatalog } from "@/modules/workspaces/roles/api/use-permission-catalog";
 import { useRoleDetail } from "@/modules/workspaces/roles/api/use-role-detail";
@@ -94,7 +93,9 @@ export const RoleDetailPane = ({
               canEdit={
                 !role.isSystem &&
                 !role.isDeleted &&
-                canUpdateWorkspaceRolePermissions(workspace.permissions)
+                workspace.permissions.includes(
+                  "workspace.roles.permissions.update",
+                )
               }
             />
           ) : tab === "assigned-users" ? (

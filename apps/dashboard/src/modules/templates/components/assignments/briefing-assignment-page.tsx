@@ -2,7 +2,6 @@ import { useTranslation } from "@runsheet/i18n";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
-import { canManageTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useBriefingAssignmentMutations } from "../../api/use-briefing-assignment-mutations";
 import { useBriefingAssignmentsQuery } from "../../api/use-briefing-assignments-query";
@@ -28,7 +27,7 @@ export const BriefingAssignmentPage = () => {
   // access — including the read-only render in an archived event — is gated on the
   // manage permission, not template view. Mutating additionally needs an editable
   // (non-archived) event.
-  const canAccessAssignments = canManageTemplates(permissions);
+  const canAccessAssignments = permissions.includes("event.templates.manage");
   const canManage = canAccessAssignments && !isArchived;
 
   const [{ data, error, fetching }] = useBriefingAssignmentsQuery({

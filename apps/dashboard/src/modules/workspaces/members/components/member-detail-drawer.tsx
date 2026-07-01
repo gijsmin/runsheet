@@ -5,7 +5,6 @@ import { DrawerTabLink } from "@/components/drawer/drawer-tab-link";
 import { MemberDrawerHeader } from "@/components/drawer/member-drawer-header";
 import { ActiveStatusBadge } from "@/components/drawer/member-drawer-status";
 import { formatAbsoluteDate } from "@/lib/format-date";
-import { canViewWorkspaceActivity } from "@/lib/permissions";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import type {
   WorkspaceInvitationRow,
@@ -85,7 +84,7 @@ export const MemberDrawerFrame = ({
         >
           {t("members.drawer.details")}
         </DrawerTabLink>
-        {canViewWorkspaceActivity(workspace.permissions) ? (
+        {workspace.permissions.includes("activity.view") ? (
           <DrawerTabLink
             active={activeTab === "activity"}
             to="/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"

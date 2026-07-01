@@ -1,9 +1,3 @@
-import {
-  canArchiveEvent,
-  canDeleteEvent,
-  canRestoreEvent,
-} from "@/lib/permissions";
-
 export type EventLifecycleStatus = "ACTIVE" | "ARCHIVED" | "DRAFT";
 export type EventLifecycleAction = "archive" | "restore" | "delete";
 
@@ -19,17 +13,17 @@ export const selectEventLifecycleActions = ({
 }: SelectEventLifecycleActionsInput): EventLifecycleAction[] => {
   const actions: EventLifecycleAction[] = [];
 
-  if (status === "ACTIVE" && canArchiveEvent(permissions)) {
+  if (status === "ACTIVE" && permissions.includes("event.archive")) {
     actions.push("archive");
   }
 
-  if (status === "ARCHIVED" && canRestoreEvent(permissions)) {
+  if (status === "ARCHIVED" && permissions.includes("event.restore")) {
     actions.push("restore");
   }
 
   if (
     (status === "ACTIVE" || status === "ARCHIVED") &&
-    canDeleteEvent(permissions)
+    permissions.includes("event.delete")
   ) {
     actions.push("delete");
   }

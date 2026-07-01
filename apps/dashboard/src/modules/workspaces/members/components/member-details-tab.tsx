@@ -15,10 +15,6 @@ import {
   type DrawerRoleOption,
 } from "@/components/drawer/member-drawer-role-card";
 import { coerceAppError } from "@/lib/app-error";
-import {
-  canRemoveWorkspaceMembers,
-  canUpdateWorkspaceMembers,
-} from "@/lib/permissions";
 import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-role-options";
 import { useWorkspaceRoleOptions } from "@/modules/workspaces/access/api/use-workspace-role-options";
 import {
@@ -61,12 +57,12 @@ export const MemberDetailsTab = ({
   const targetIsLastOwner = targetIsOwner && activeOwnerCount <= 1;
   const callerIsOwner = isCallerOwner(workspace.role?.key);
   const canUpdateRole =
-    canUpdateWorkspaceMembers(workspace.permissions) &&
+    workspace.permissions.includes("workspace.members.update") &&
     !isSelf &&
     !targetIsLastOwner &&
     (!targetIsOwner || callerIsOwner);
   const canRemove =
-    canRemoveWorkspaceMembers(workspace.permissions) &&
+    workspace.permissions.includes("workspace.members.remove") &&
     !isSelf &&
     !targetIsLastOwner &&
     (!targetIsOwner || callerIsOwner);
@@ -78,7 +74,9 @@ export const MemberDetailsTab = ({
       : null,
   ].filter(Boolean);
 
-  const canEditTitle = canUpdateWorkspaceMembers(workspace.permissions);
+  const canEditTitle = workspace.permissions.includes(
+    "workspace.members.update",
+  );
 
   return (
     <div className="pb-6">

@@ -4,10 +4,6 @@ import { Badge } from "@runsheet/ui/components/ui/badge";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { CopyIcon, KeyIcon, LockIcon, UsersIcon } from "lucide-react";
-import {
-  canCreateWorkspaceRoles,
-  canDeleteWorkspaceRoles,
-} from "@/lib/permissions";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import type { useRoleDetail } from "@/modules/workspaces/roles/api/use-role-detail";
 import { formatDate } from "@/modules/workspaces/roles/lib/role-detail-formatting";
@@ -37,7 +33,7 @@ export const RoleDetailHeader = ({
   onClose: () => void;
 }) => {
   const t = useTranslation();
-  const canDuplicate = canCreateWorkspaceRoles(workspace.permissions);
+  const canDuplicate = workspace.permissions.includes("workspace.roles.create");
   return (
     <div className="shrink-0 border-border-1 border-b px-[22px] py-4">
       <div className="flex min-w-0 items-start justify-between gap-4">
@@ -69,7 +65,7 @@ export const RoleDetailHeader = ({
           ) : null}
           {!role.isSystem &&
           !role.isDeleted &&
-          canDeleteWorkspaceRoles(workspace.permissions) ? (
+          workspace.permissions.includes("workspace.roles.delete") ? (
             <RoleDeleteAction role={role} workspace={workspace} />
           ) : null}
           <WorkspaceCloseButton

@@ -11,10 +11,6 @@ import {
 import { DataTable } from "@runsheet/ui/data-table";
 import { UserPlusIcon, UsersIcon } from "lucide-react";
 import { useCallback, useState } from "react";
-import {
-  canManageEventMembers,
-  canUpdateWorkspaceMembers,
-} from "@/lib/permissions";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useRoleAssignedEventMemberships } from "@/modules/workspaces/roles/api/use-role-assigned-event-memberships";
 import { useRoleAssignedInvitations } from "@/modules/workspaces/roles/api/use-role-assigned-invitations";
@@ -57,8 +53,8 @@ export const RoleDetailAssignedUsersTab = ({
     !role.isDeleted &&
     !role.isSystem &&
     (role.scope === "WORKSPACE"
-      ? canUpdateWorkspaceMembers(workspace.permissions)
-      : canManageEventMembers(workspace.permissions));
+      ? workspace.permissions.includes("workspace.members.update")
+      : workspace.permissions.includes("event.members.manage"));
   const hasRows =
     role.scope === "WORKSPACE"
       ? members.edges.length > 0 || invitations.edges.length > 0

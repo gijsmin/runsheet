@@ -510,7 +510,7 @@ const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
         !(
           isPlainRecord(node) &&
           typeof node.type === "string" &&
-            REMOVED_BLOCK_KINDS.has(node.type)
+          REMOVED_BLOCK_KINDS.has(node.type)
         ),
     )
     .map((node) => {

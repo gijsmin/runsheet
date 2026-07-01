@@ -1,7 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
-import { canViewWorkspaceRoles } from "@/lib/permissions";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import {
   buildActivityActorOptions,
@@ -60,7 +59,9 @@ export const MemberActivityTab = ({
     filter: activityFilter,
   });
   const rolesQuery = useRoles(
-    canViewWorkspaceRoles(workspace.permissions) ? workspace.id : null,
+    workspace.permissions.includes("workspace.roles.view")
+      ? workspace.id
+      : null,
     { includeDeleted: true },
   );
   const groups = groupMemberActivityRows(activity.rows, new Date());

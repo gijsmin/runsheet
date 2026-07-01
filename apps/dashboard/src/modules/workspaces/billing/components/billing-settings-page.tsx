@@ -4,7 +4,6 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 import { coerceAppError } from "@/lib/app-error";
-import { canViewInvoices } from "@/lib/permissions";
 import { useOpenWorkspaceBillingPortal } from "@/modules/workspaces/billing/api/use-open-workspace-billing-portal";
 import { usePlanCatalog } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import { useReactivateWorkspaceSubscription } from "@/modules/workspaces/billing/api/use-reactivate-workspace-subscription";
@@ -43,7 +42,9 @@ export const BillingSettingsPage = ({ workspace }: Props) => {
   const billingQuery = useWorkspaceBilling(workspace.id);
   const usageQuery = useWorkspaceBillingUsage(workspace.id);
   const planCatalogQuery = usePlanCatalog();
-  const canSeeInvoices = canViewInvoices(workspace.permissions);
+  const canSeeInvoices = workspace.permissions.includes(
+    "workspace.billing.view_invoices",
+  );
   const invoicesQuery = useWorkspaceBillingInvoices(workspace.id, {
     paused: !canSeeInvoices,
   });

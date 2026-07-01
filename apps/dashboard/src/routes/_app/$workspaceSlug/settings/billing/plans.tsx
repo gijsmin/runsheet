@@ -2,7 +2,6 @@ import { translate, useTranslation } from "@runsheet/i18n";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { readWorkspaceShellData } from "@/components/shell/route-shell/resolver";
 import type { RouteShellResolverContext } from "@/components/shell/route-shell/types";
-import { canChangePlan } from "@/lib/permissions";
 import { PlansPricingPage } from "@/modules/workspaces/billing/components/plans-pricing-page";
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { getSettingsBreadcrumbs } from "@/modules/workspaces/settings/lib/settings-route-shell";
@@ -24,7 +23,7 @@ function BillingPlansRoute() {
   const t = useTranslation();
   const workspace = useActiveWorkspace();
 
-  if (!canChangePlan(workspace.permissions)) {
+  if (!workspace.permissions.includes("workspace.billing.change_plan")) {
     return (
       <Navigate
         to="/$workspaceSlug/settings/billing"

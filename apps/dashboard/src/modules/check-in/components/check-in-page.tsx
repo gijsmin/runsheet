@@ -1,19 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  canApproveAttendee,
-  canApproveItems,
-  canAssignItems,
-  canIssueItems,
-  canManageAttendeeRemarks,
-  canPerformCheckIn,
-  canUndoCheckIn,
-  canViewAttendeeRemarks,
-  canViewCheckIn,
-  canViewItems,
-  canViewRelated,
-} from "@/lib/permissions";
 import { useAttendeeAssignItemAction } from "@/modules/attendees/api/use-attendee-assign-item-action";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
@@ -91,17 +78,17 @@ export const CheckInPage = ({
 
   const perms = useMemo(
     () => ({
-      view: canViewCheckIn(permissions),
-      perform: canPerformCheckIn(permissions),
-      undo: canUndoCheckIn(permissions),
-      approve: canApproveAttendee(permissions),
-      issue: canIssueItems(permissions),
-      approveItems: canApproveItems(permissions),
-      assign: canAssignItems(permissions),
-      addRemark: canManageAttendeeRemarks(permissions),
-      viewRemarks: canViewAttendeeRemarks(permissions),
-      viewRelated: canViewRelated(permissions),
-      viewItems: canViewItems(permissions),
+      view: permissions.includes("checkin.view"),
+      perform: permissions.includes("checkin.perform"),
+      undo: permissions.includes("checkin.undo"),
+      approve: permissions.includes("attendee.approve"),
+      issue: permissions.includes("item.issue"),
+      approveItems: permissions.includes("item.approve"),
+      assign: permissions.includes("item.assign"),
+      addRemark: permissions.includes("attendee.remarks.manage"),
+      viewRemarks: permissions.includes("attendee.remarks.view"),
+      viewRelated: permissions.includes("attendee.related.view"),
+      viewItems: permissions.includes("item.view"),
     }),
     [permissions],
   );

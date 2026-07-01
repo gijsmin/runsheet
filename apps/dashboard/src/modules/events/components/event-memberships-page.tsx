@@ -2,7 +2,6 @@ import { useTranslation } from "@runsheet/i18n";
 import { useState } from "react";
 import { toast } from "sonner";
 import { coerceAppError } from "@/lib/app-error";
-import { canManageEventMembers } from "@/lib/permissions";
 import { useEventMembershipOptions } from "@/modules/events/api/use-event-membership-options";
 import {
   type EventMembershipRecord,
@@ -35,7 +34,7 @@ export const EventMembershipsPage = () => {
   const t = useTranslation();
   const { event, isArchived } = useActiveEvent();
   const workspace = useActiveWorkspace();
-  const canManage = canManageEventMembers(event.permissions);
+  const canManage = event.permissions.includes("event.members.manage");
   const canMutateMemberships = canManage && !isArchived;
 
   const { memberships, fetching, error, refetch } = useEventMembershipsQuery(

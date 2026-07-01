@@ -12,7 +12,6 @@ import {
   TicketIcon,
   UsersIcon,
 } from "lucide-react";
-import { canViewAttendees, canViewGuestlists } from "@/lib/permissions";
 import { useEventNavGuestlists } from "@/modules/events/api/use-event-nav-guestlists";
 import { EventNavAttendeesSection } from "@/modules/events/components/event-nav-attendees-section";
 import { EventNavGroup } from "@/modules/events/components/event-nav-group";
@@ -61,7 +60,10 @@ export const EventNav = ({
   // Guestlist sub-nav under Attendees needs attendee counts (attendee.view) and
   // the guestlists themselves (guestlist.view); pause otherwise.
   const { guestlists } = useEventNavGuestlists(eventId, {
-    paused: !(canViewAttendees(permissions) && canViewGuestlists(permissions)),
+    paused: !(
+      permissions.includes("attendee.view") &&
+      permissions.includes("guestlist.view")
+    ),
   });
 
   const isActive = (to: EventNavTo, fuzzy: boolean): boolean =>

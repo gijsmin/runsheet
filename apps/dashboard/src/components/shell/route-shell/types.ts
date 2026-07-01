@@ -1,5 +1,4 @@
 import type { AnyRouteMatch, LinkProps } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 
 export type WorkspaceSection =
   | "events"
@@ -97,37 +96,3 @@ export type ResolvedRouteShell = {
   /** Resolved surface variant; always concrete. */
   surface: SurfaceVariant;
 };
-
-export type RouteShellSlotName = "primary" | "secondary";
-
-type RouteShellSlotEntry = {
-  ownerId: string;
-  node: ReactNode;
-  scopeKey: string;
-};
-
-export type RouteShellSlotState = Record<
-  RouteShellSlotName,
-  RouteShellSlotEntry | null
->;
-
-export type RouteShellSlotAction =
-  | {
-      type: "set";
-      ownerId: string;
-      slot: RouteShellSlotName;
-      node: ReactNode;
-      scopeKey: string;
-    }
-  | {
-      type: "clear";
-      ownerId: string;
-      slot: RouteShellSlotName;
-      /**
-       * When set, the clear only applies if the stored slot was registered under
-       * the same scope — so a stale cleanup from a previous route scope cannot
-       * wipe a registration the same owner just made under the current scope.
-       */
-      scopeKey?: string;
-    }
-  | { type: "reset" };

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { canManageEventMembers } from "@/lib/permissions";
 import { useEventsIndexQuery } from "@/modules/events/api/use-events-index-query";
 import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
@@ -28,8 +27,8 @@ export const DrawerInvitationEventAccess = ({
     search: DEFAULT_EVENT_LIST_SEARCH,
     pageSize: 100,
   });
-  const workspaceWideEventManager = canManageEventMembers(
-    workspace.permissions,
+  const workspaceWideEventManager = workspace.permissions.includes(
+    "event.members.manage",
   );
   const eventRowsById = useMemo(
     () => new Map(events.rows.map((event) => [event.id, event])),
@@ -37,7 +36,9 @@ export const DrawerInvitationEventAccess = ({
   );
   const canManageEvent = (targetEventId: string): boolean =>
     workspaceWideEventManager ||
-    canManageEventMembers(eventRowsById.get(targetEventId)?.permissions ?? []);
+    (eventRowsById.get(targetEventId)?.permissions ?? []).includes(
+      "event.members.manage",
+    );
 
   const availableEvents = events.rows
     .filter(

@@ -1,10 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useMemo, useState } from "react";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
-import {
-  canViewWorkspaceMembers,
-  canViewWorkspaceRoles,
-} from "@/lib/permissions";
 import { useWorkspaceActivity } from "@/modules/activity/api/use-workspace-activity";
 import { WorkspaceActivityView } from "@/modules/activity/components/workspace-activity-view";
 import {
@@ -33,8 +29,10 @@ export const WorkspaceActivityPage = ({
 }) => {
   const t = useTranslation();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const canLoadMembers = canViewWorkspaceMembers(workspace.permissions);
-  const canLoadRoles = canViewWorkspaceRoles(workspace.permissions);
+  const canLoadMembers = workspace.permissions.includes(
+    "workspace.members.view",
+  );
+  const canLoadRoles = workspace.permissions.includes("workspace.roles.view");
   const invalidDateRange = hasInvalidWorkspaceActivityDateRange(filters);
   const membersQuery = useWorkspaceMembers(
     canLoadMembers ? workspace.id : null,

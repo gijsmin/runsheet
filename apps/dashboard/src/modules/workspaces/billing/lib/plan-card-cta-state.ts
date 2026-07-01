@@ -1,5 +1,4 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import { canChangePlan } from "@/lib/permissions";
 import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 
 /**
@@ -124,7 +123,7 @@ export const planCardCtaState = ({
   if (base.kind === "currentPlan") {
     return { ...base, disabled: true };
   }
-  if (!canChangePlan(permissions)) {
+  if (!permissions.includes("workspace.billing.change_plan")) {
     return {
       ...base,
       disabled: true,

@@ -2,7 +2,6 @@ import { translate, useTranslation } from "@runsheet/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { startTransition, useEffect } from "react";
 import { toast } from "sonner";
-import { canViewWorkspaceActivity } from "@/lib/permissions";
 import { WorkspaceActivityPage } from "@/modules/activity/components/workspace-activity-page";
 import {
   normalizeWorkspaceActivityRouteSearch,
@@ -35,7 +34,7 @@ function WorkspaceActivityRoute() {
   const search = Route.useSearch();
   const filters = parseWorkspaceActivitySearch(search);
   const navigate = Route.useNavigate();
-  const canViewActivity = canViewWorkspaceActivity(workspace.permissions);
+  const canViewActivity = workspace.permissions.includes("activity.view");
 
   useEffect(() => {
     if (canViewActivity) return;
