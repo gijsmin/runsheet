@@ -1,9 +1,8 @@
 name: Kamal deploy to VM
 description: >
   Build (optional) + Kamal-deploy api/worker to a VM environment via the Taskfile.
-  Replaces the former reusable _deploy-vm.yml workflow. Run AFTER actions/checkout.
-  The prd approval gate lives on the CALLING job (environment: prd) — composite
-  actions cannot declare `environment:`.
+  Run AFTER actions/checkout. The prd approval gate lives on the CALLING job
+  (environment: prd) — composite actions cannot declare `environment:`.
 
 inputs:
   app:
