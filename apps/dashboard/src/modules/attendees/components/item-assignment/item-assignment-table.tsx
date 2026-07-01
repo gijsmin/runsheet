@@ -21,6 +21,11 @@ import {
   type ItemAssignmentRow,
   type ItemAssignmentTable,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
+import {
+  getColumnForCell,
+  getColumnLabel,
+  getItemAssignmentRowMeta,
+} from "@/modules/attendees/lib/item-assignment/table-view";
 import { AllocationCellSheet } from "./allocation-cell-sheet";
 import { AssignedItemGlyph } from "./assigned-item-glyph";
 import {
@@ -126,22 +131,6 @@ type CellRenderer = (args: {
   saving: boolean;
 }) => ReactNode;
 
-/**
- * The column a cell renders under, resolved by the cell's index within its row
- * rather than by key. In single/zero-date "Quantity" mode the visible column key
- * (`QUANTITY_COLUMN_KEY`) differs from the cell's semantic `columnKey`, so a
- * key-equality lookup would miss; index alignment holds in every mode (cells are
- * built 1:1 with columns).
- */
-const getColumnForCell = (
-  table: ItemAssignmentTable,
-  row: ItemAssignmentRow,
-  cell: { columnKey: string },
-): ItemAssignmentColumn | undefined => {
-  const index = row.cells.findIndex((c) => c.columnKey === cell.columnKey);
-  return index >= 0 ? table.columns[index] : undefined;
-};
-
 // Memoized like ItemRow: headers depend only on their (stable) column + labels,
 // so opening/saving a cell — which re-renders the table shell — never rebuilds
 // the header band.
@@ -231,18 +220,7 @@ const ItemRow = memo(
     renderCell: CellRenderer;
     renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
   }) => {
-    // Muted secondary line: category + whether the item is date-specific or sits
-    // on the EVENT (no-date) column. Explains why some cells are editable and
-    // others dashed. In single/zero-date "Quantity" mode there is no date /
-    // no-date distinction, so the scope suffix is dropped (category only).
-    const singleQuantity =
-      columns.length === 1 && columns[0]?.kind === "quantity";
-    const scope = singleQuantity
-      ? null
-      : row.supportsDates
-        ? labels.itemDateSpecific
-        : labels.eventColumn;
-    const meta = [row.category, scope].filter(Boolean).join(" · ");
+    const meta = getItemAssignmentRowMeta(row, columns, labels);
     const accessory = renderRowAccessory?.(row);
     return (
       <TableRow className="border-border-1 hover:bg-transparent">
@@ -271,12 +249,7 @@ const ItemRow = memo(
               </TableCell>
             );
           }
-          const columnLabel =
-            column?.kind === "date"
-              ? (column.date?.label ?? "")
-              : column?.kind === "quantity"
-                ? labels.quantityColumn
-                : labels.eventColumn;
+          const columnLabel = getColumnLabel(column, labels);
           return (
             <TableCell key={cell.columnKey} className={cellClass}>
               {column
@@ -433,12 +406,7 @@ export const AssignedItemsAllocationTable = (
     openCell && openRow
       ? getColumnForCell(table, openRow, openCell)
       : undefined;
-  const openColumnLabel =
-    openColumn?.kind === "date"
-      ? (openColumn.date?.label ?? "")
-      : openColumn?.kind === "quantity"
-        ? labels.quantityColumn
-        : labels.eventColumn;
+  const openColumnLabel = getColumnLabel(openColumn, labels);
 
   const matrix = (
     // Min width = sticky item column (13rem) + one fixed 5.5rem column each, so
@@ -447,12 +415,12 @@ export const AssignedItemsAllocationTable = (
     <Table
       style={{ minWidth: `calc(13rem + ${table.columns.length} * 5.5rem)` }}
     >
-      <TableHeader className="bg-[#f3f4f6] text-[#262626] dark:bg-surface-2 dark:text-text-2">
+      <TableHeader className="bg-surface-3 text-foreground dark:bg-surface-2 dark:text-text-2">
         <TableRow className="border-border-1 hover:bg-transparent">
           <TableHead
             className={cn(
               ITEM_COLUMN,
-              "bg-[#f3f4f6] align-middle uppercase tracking-wide dark:bg-surface-2",
+              "bg-surface-3 align-middle uppercase tracking-wide dark:bg-surface-2",
             )}
           >
             {labels.itemColumn}

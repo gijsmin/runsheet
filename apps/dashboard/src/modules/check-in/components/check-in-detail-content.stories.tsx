@@ -1,13 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent } from "storybook/test";
 import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
+import type { CheckInDetailData } from "../lib/check-in-detail-model";
 import { buildCheckInItems } from "../lib/check-in-items";
 import { deriveCheckInState } from "../lib/check-in-status";
 import type { CheckInAttendeeStatus } from "../lib/types";
-import {
-  CheckInDetailContent,
-  type CheckInDetailData,
-} from "./check-in-detail-content";
+import { CheckInDetailContent } from "./check-in-detail-content";
 
 const TZ = "Europe/Amsterdam";
 const DAY_2 = "d2";
