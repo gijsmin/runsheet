@@ -30,7 +30,7 @@ import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
-import { LinkEditorForm } from "./link-editor";
+import { LinkEditorForm, type LinkMode } from "./link-editor";
 
 const BLOCK_TYPES = ["paragraph", "h2", "h3"] as const;
 type BlockTypeValue = (typeof BLOCK_TYPES)[number];
@@ -63,14 +63,41 @@ const ToolbarButton = ({
   </Button>
 );
 
-const LinkPopover = ({ editor }: { editor: Editor }) => {
+const LinkPopover = ({
+  editor,
+  active,
+  empty,
+  href,
+}: {
+  editor: Editor;
+  /** Reactive (from the toolbar's `useEditorState`) — cursor is inside a link. */
+  active: boolean;
+  /** Reactive — the current selection is empty (a bare caret). */
+  empty: boolean;
+  /** Reactive — the active link's href, so the form prefills without a stale read. */
+  href: string;
+}) => {
   const t = useTranslation();
   const [open, setOpen] = useState(false);
-  const active = editor.isActive("link");
-  const empty = editor.state.selection.empty;
+  const selectionRef = useRef<{ from: number; to: number } | null>(null);
+  // Pick the command shape from the selection at open time: on a link ⇒ edit it,
+  // empty caret ⇒ insert the URL as text, otherwise ⇒ link the selected text.
+  const mode: LinkMode = active ? "update" : empty ? "insert" : "create";
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        // Snapshot the live selection the instant the popover opens (the trigger's
+        // mousedown-preventDefault keeps it intact); the URL input steals focus
+        // next, so the form restores from this before running any link command.
+        if (next) {
+          const { from, to } = editor.state.selection;
+          selectionRef.current = { from, to };
+        }
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger
         render={
           <Button
@@ -80,7 +107,6 @@ const LinkPopover = ({ editor }: { editor: Editor }) => {
             className={EDITOR_ICON_BUTTON_CLASS}
             aria-label={t("templates.editor.toolbar.link")}
             aria-pressed={active}
-            disabled={!active && empty}
             onMouseDown={(event) => event.preventDefault()}
           />
         }
@@ -95,10 +121,9 @@ const LinkPopover = ({ editor }: { editor: Editor }) => {
         {open ? (
           <LinkEditorForm
             editor={editor}
-            initialHref={
-              active ? String(editor.getAttributes("link").href ?? "") : ""
-            }
-            canRemove={active}
+            mode={mode}
+            selection={selectionRef.current}
+            initialHref={active ? href : ""}
             onClose={() => setOpen(false)}
           />
         ) : null}
@@ -150,15 +175,25 @@ export const InlineRichTextToolbar = ({
   };
   const state = useEditorState({
     editor,
-    selector: ({ editor: instance }) => ({
-      bold: instance.isActive("bold"),
-      italic: instance.isActive("italic"),
-      underline: instance.isActive("underline"),
-      bulletList: instance.isActive("bulletList"),
-      orderedList: instance.isActive("orderedList"),
-      heading2: instance.isActive("heading", { level: 2 }),
-      heading3: instance.isActive("heading", { level: 3 }),
-    }),
+    selector: ({ editor: instance }) => {
+      // getAttributes returns Record<string, any>; narrow href to a string here so
+      // no `any` escapes into the toolbar.
+      const linkHref = instance.getAttributes("link").href;
+      return {
+        bold: instance.isActive("bold"),
+        italic: instance.isActive("italic"),
+        underline: instance.isActive("underline"),
+        bulletList: instance.isActive("bulletList"),
+        orderedList: instance.isActive("orderedList"),
+        heading2: instance.isActive("heading", { level: 2 }),
+        heading3: instance.isActive("heading", { level: 3 }),
+        // Track link state + selection emptiness so the link button reacts to a
+        // plain selection change (formatting flags alone don't cover it).
+        linkActive: instance.isActive("link"),
+        selectionEmpty: instance.state.selection.empty,
+        linkHref: typeof linkHref === "string" ? linkHref : "",
+      };
+    },
   });
 
   const blockType: BlockTypeValue = state.heading2
@@ -250,7 +285,12 @@ export const InlineRichTextToolbar = ({
         <ListOrderedIcon className="size-4" />
       </ToolbarButton>
 
-      <LinkPopover editor={editor} />
+      <LinkPopover
+        editor={editor}
+        active={state.linkActive}
+        empty={state.selectionEmpty}
+        href={state.linkHref}
+      />
 
       {uploadHandler ? (
         <ToolbarButton

@@ -280,4 +280,51 @@ describe("buildTemplateRenderModel", () => {
     expect(model.content[0]).toMatchObject({ type: "button", href: null });
     expect(model.content).toHaveLength(1);
   });
+
+  it("renders a legacy soft email_button as solid, preserving width and alignment", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "email_button",
+          attrs: {
+            label: "Confirm",
+            style: "primary",
+            href: "https://ex.test/confirm",
+            variant: "soft",
+            alignment: "center",
+            widthMode: "full",
+          },
+        },
+      ]),
+      makeDeps({}),
+    );
+    // soft normalizes to solid; width/alignment are untouched.
+    expect(model.content[0]).toMatchObject({
+      type: "email_button",
+      variant: "solid",
+      alignment: "center",
+      widthMode: "full",
+    });
+  });
+
+  it("passes a non-soft email_button variant through unchanged", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "email_button",
+          attrs: {
+            label: "Confirm",
+            style: "primary",
+            href: "https://ex.test/confirm",
+            variant: "outline",
+          },
+        },
+      ]),
+      makeDeps({}),
+    );
+    expect(model.content[0]).toMatchObject({
+      type: "email_button",
+      variant: "outline",
+    });
+  });
 });

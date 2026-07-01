@@ -71,6 +71,9 @@ export type TextNode = {
   text: string;
   marks?: Mark[] | undefined;
 };
+// Variables are inline atoms and intentionally do not support marks (no `marks`
+// field). Supporting linked variables would require schema, serializer, and
+// renderer changes.
 export type VariableNode = { type: "variable"; attrs: VariableReference };
 export type InlineNode = TextNode | VariableNode;
 

@@ -9,10 +9,12 @@ describe("normalizeLinkHref", () => {
     expect(normalizeLinkHref("www.foo.com/x")).toBe("https://www.foo.com/x");
     expect(normalizeLinkHref("https://ok.test")).toBe("https://ok.test");
     expect(normalizeLinkHref("mailto:a@b.co")).toBe("mailto:a@b.co");
+    expect(normalizeLinkHref("tel:+15551234567")).toBe("tel:+15551234567");
   });
 
   it("returns null for unsafe or empty targets", () => {
     expect(normalizeLinkHref("javascript:alert(1)")).toBeNull();
+    expect(normalizeLinkHref("data:text/html,<script>")).toBeNull();
     expect(normalizeLinkHref("not a url")).toBeNull();
     expect(normalizeLinkHref("")).toBeNull();
   });

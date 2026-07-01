@@ -9,6 +9,8 @@ import type {
 /** A custom-field definition paired with this attendee's value (null if unset). */
 export type BriefingCustomField = {
   id: string;
+  /** Stable per-guestlist key — the portable reference used by configured rows. */
+  key: string;
   label: string;
   value: AttendeeCustomFieldValueData;
 };
@@ -94,6 +96,7 @@ export const loadBriefingData = async (
   }
   const customFields: BriefingCustomField[] = fieldDefs.map((field) => ({
     id: field.id,
+    key: field.key,
     label: field.label,
     value: customFieldValues.get(field.id) ?? null,
   }));

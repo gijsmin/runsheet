@@ -273,8 +273,15 @@ export const EmailConfirmationButtonSelected: Story = {
     // presentation is editable, the action is locked, and it can't be removed.
     await userEvent.click(canvas.getByText("Confirmation button"));
     await expect(await canvas.findByText("Button label")).toBeInTheDocument();
+    // Alignment + Width controls stay; their segmented switches are content-width
+    // (not stretched — a visual check, not asserted here).
     await expect(canvas.getByText("Alignment")).toBeInTheDocument();
+    await expect(canvas.getByText("Width")).toBeInTheDocument();
     await expect(canvas.getByText("Variant")).toBeInTheDocument();
+    // Variant offers Solid + Outline only — Soft is removed for this block.
+    await expect(canvas.getByLabelText("Solid")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Outline")).toBeInTheDocument();
+    await expect(canvas.queryByLabelText("Soft")).not.toBeInTheDocument();
     await expect(canvas.getByText("Accent color")).toBeInTheDocument();
     await expect(canvas.getByText("System URL")).toBeInTheDocument();
     // The default button has no per-button accent, so its effective colour is the

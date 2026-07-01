@@ -54,9 +54,9 @@ const LockedRow = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-/** The variant chooser as selectable button-preview tiles (Solid / Soft /
- *  Outline) — each tile renders the label in that variant's actual treatment, so
- *  the choice is shown, not just named (v3). */
+/** The variant chooser as selectable button-preview tiles (Solid / Outline) —
+ *  each tile renders the label in that variant's actual treatment, so the choice
+ *  is shown, not just named (v3). Soft is deprecated (rendered as Solid). */
 const VariantField = ({
   value,
   accent,
@@ -170,15 +170,17 @@ export const ActionButtonSettingsBody = ({
         ? t("templates.editor.button.widthAuto")
         : t("templates.editor.button.widthFull"),
   }));
-  const variantOptions = buttonVariantValues.map((value) => ({
-    value,
-    label:
-      value === "solid"
-        ? t("templates.editor.button.variantSolid")
-        : value === "soft"
-          ? t("templates.editor.button.variantSoft")
+  // Soft is deprecated for the email confirmation button — offer Solid / Outline
+  // only. Legacy `soft` still validates and renders as Solid (below + renderer).
+  const variantOptions = buttonVariantValues
+    .filter((value) => value !== "soft")
+    .map((value) => ({
+      value,
+      label:
+        value === "solid"
+          ? t("templates.editor.button.variantSolid")
           : t("templates.editor.button.variantOutline"),
-  }));
+    }));
 
   return (
     <>
@@ -198,7 +200,6 @@ export const ActionButtonSettingsBody = ({
           <Label>{t("templates.editor.button.alignment")}</Label>
           <SegmentedControl
             ariaLabel={t("templates.editor.button.alignment")}
-            className="w-full"
             options={alignmentOptions}
             value={node.attrs.alignment ?? "left"}
             onValueChange={(alignment: ButtonAlignment) =>
@@ -210,7 +211,6 @@ export const ActionButtonSettingsBody = ({
           <Label>{t("templates.editor.button.width")}</Label>
           <SegmentedControl
             ariaLabel={t("templates.editor.button.width")}
-            className="w-full"
             options={widthOptions}
             value={node.attrs.widthMode ?? "auto"}
             onValueChange={(widthMode: ButtonWidth) => setAttrs({ widthMode })}
@@ -222,7 +222,11 @@ export const ActionButtonSettingsBody = ({
         {compact ? null : (
           <VariantField
             label={t("templates.editor.button.variant")}
-            value={node.attrs.variant ?? "solid"}
+            value={
+              node.attrs.variant === "soft"
+                ? "solid"
+                : (node.attrs.variant ?? "solid")
+            }
             accent={effectiveAccent}
             disabled={readOnly}
             options={variantOptions}

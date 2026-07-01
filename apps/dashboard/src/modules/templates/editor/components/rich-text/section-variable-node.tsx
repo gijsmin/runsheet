@@ -134,6 +134,8 @@ export const SectionVariableNode = Node.create<SectionVariableOptions>({
   name: "variable",
   group: "inline",
   inline: true,
+  // Variables are inline atoms and intentionally do not support marks. Supporting
+  // linked variables would require schema, serializer, and renderer changes.
   atom: true,
   selectable: true,
 
