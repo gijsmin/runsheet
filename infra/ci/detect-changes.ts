@@ -220,7 +220,7 @@ function parseArgs(argv) {
 
 function main() {
   const parsed = parseArgs(process.argv.slice(2));
-  let files;
+  let files: string[];
   if (parsed.stdin) {
     files = fs.readFileSync(0, "utf8").split(/\r?\n/).filter(Boolean);
   } else if (parsed.files) {
