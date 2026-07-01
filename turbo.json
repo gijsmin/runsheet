@@ -9,6 +9,12 @@
     "tsconfig.json",
     "packages/tsconfig/*.json"
   ],
+  "globalPassThroughEnv": [
+    "BASE_SHA",
+    "HEAD_SHA",
+    "GITHUB_BASE_REF",
+    "GITHUB_SHA"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "typecheck"],

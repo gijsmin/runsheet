@@ -1,0 +1,49 @@
+# Kamal base config for Uptime Kuma (uptime monitoring + public status page) — internal
+# tooling stack. ONE container serves two hostnames (set per-env in deploy.<env>.yml):
+#   - uptime[-dev].runsheet.events  -> PRIVATE dashboard, gated by Cloudflare Access.
+#   - status[-dev].runsheet.events  -> PUBLIC status page (no Access policy).
+# The admin dashboard requires Uptime Kuma's own login regardless of which host is used,
+# so the public host cannot reach admin controls without credentials. The status-page
+# slug / entry-page is a documented first-run step (docs/internal-tools/deployment.md).
+#
+# State (SQLite) on a host bind-mount under /srv/runsheet/tools/uptime-kuma (backed up by
+# the tools-backup timer). Validate: `kamal config -d dev`. Deploy: `task infra:deploy-tool TOOL=uptime-kuma ENV=<env>`.
+service: runsheet-uptime-kuma
+
+# Thin GHCR wrapper (FROM louislam/uptime-kuma:<pin> + service label); pin lives in the Dockerfile.
+image: gijsmin/runsheet-uptime-kuma
+
+ssh:
+  user: deploy
+
+# Reuse the existing GHCR registry + token, like the api/worker apps.
+registry:
+  server: ghcr.io
+  username: gijsmin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+# Fronted by kamal-proxy with the Cloudflare Origin CA cert (orange-cloud hosts). The
+# `hosts` list is set per-environment so both the admin and status hostnames route here.
+proxy:
+  ssl:
+    certificate_pem: TOOLS_ORIGIN_CERT_PEM
+    private_key_pem: TOOLS_ORIGIN_KEY_PEM
+  app_port: 3001
+  healthcheck:
+    path: /
+    interval: 5
+    timeout: 5
+
+servers:
+  web:
+    options:
+      memory: 384m
+      cpus: "0.75"
+    # hosts: set per-environment in deploy.<env>.yml
+
+volumes:
+  - /srv/runsheet/tools/uptime-kuma:/app/data

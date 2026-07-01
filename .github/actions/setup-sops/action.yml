@@ -1,0 +1,14 @@
+name: Set up sops
+description: >
+  Install the sops binary for CI secret decryption. age support is built into sops
+  (used via the SOPS_AGE_KEY env var), so no separate `age` binary is needed.
+
+runs:
+  using: composite
+  steps:
+    - name: Install sops
+      shell: bash
+      run: |
+        sudo curl -fsSLo /usr/local/bin/sops \
+          "https://github.com/getsops/sops/releases/download/v3.10.2/sops-v3.10.2.linux.amd64"
+        sudo chmod +x /usr/local/bin/sops

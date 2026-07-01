@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Render Kamal configs with placeholder values. Does not decrypt real secrets.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+write_app_secrets() {
+  local dir="$1" env="$2"
+  mkdir -p "$dir/.kamal"
+  {
+    echo "KAMAL_REGISTRY_PASSWORD=x"
+    echo "DATABASE_URL=postgres://runsheet:x@host.docker.internal:5432/runsheet"
+    echo "RUNSHEET_VALKEY_URL=redis://:x@host.docker.internal:6379/0"
+    echo "TOKEN_SECRET=x"
+    echo "EMAIL_CHANGE_CANCEL_TOKEN_SECRET=x"
+    echo "STRIPE_SECRET_KEY=x"
+    echo "STRIPE_WEBHOOK_SECRET=x"
+    echo "MAIL_RECIPIENT_HASH_SECRET=x"
+    echo "MAIL_INTERNAL_HMAC_SECRET=x"
+    echo "MAIL_OUTBOX_BODY_ENCRYPTION_KEY=x"
+    echo "S3_ACCESS_KEY_ID=x"
+    echo "S3_SECRET_ACCESS_KEY=x"
+    echo "GOOGLE_CLIENT_SECRET=x"
+  } >"$dir/.kamal/secrets.$env"
+}
+
+write_tool_secrets() {
+  local dir="$1" env="$2"
+  mkdir -p "$dir/.kamal"
+  {
+    echo "KAMAL_REGISTRY_PASSWORD=x"
+    echo "TOOLS_ORIGIN_CERT_PEM=x"
+    echo "TOOLS_ORIGIN_KEY_PEM=x"
+    echo "KEY=x"
+    echo "TOKEN=x"
+  } >"$dir/.kamal/secrets.$env"
+}
+
+cleanup() {
+  rm -f "$ROOT"/infra/kamal/apps/*/.kamal/secrets.dev "$ROOT"/infra/kamal/apps/*/.kamal/secrets.prd
+  rm -f "$ROOT"/infra/kamal/tools/*/.kamal/secrets.dev "$ROOT"/infra/kamal/tools/*/.kamal/secrets.prd
+}
+trap cleanup EXIT
+
+run_kamal() {
+  local dir="$1" env="$2"
+  if command -v kamal >/dev/null 2>&1; then
+    (cd "$dir" && kamal config -d "$env" >/dev/null)
+  elif command -v docker >/dev/null 2>&1; then
+    docker run --rm \
+      -v "$ROOT:/repo" \
+      -w "/repo/${dir#$ROOT/}" \
+      --entrypoint /bin/sh \
+      ghcr.io/basecamp/kamal:v2.12.0 \
+      -c "git config --global --add safe.directory '*' && kamal config -d '$env' >/dev/null"
+  else
+    echo "skip: kamal config render requires kamal or docker" >&2
+    return 75
+  fi
+}
+
+for app in api worker; do
+  dir="$ROOT/infra/kamal/apps/$app"
+  for env in dev prd; do
+    write_app_secrets "$dir" "$env"
+    run_kamal "$dir" "$env"
+    echo "ok: kamal config $app $env"
+  done
+done
+
+for tool in docker-socket-proxy dozzle beszel uptime-kuma; do
+  dir="$ROOT/infra/kamal/tools/$tool"
+  for env in dev prd; do
+    write_tool_secrets "$dir" "$env"
+    run_kamal "$dir" "$env"
+    echo "ok: kamal config $tool $env"
+  done
+done

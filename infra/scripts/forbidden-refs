@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Forbidden hostname/resource references in infra config. Static — no secret decryption,
+# no host contact. Guards: no floating ':latest' image tags — deploys must pin immutable
+# SHA/tag images (see deploy-prd.yml / migrations.yml).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+fail=0
+
+if grep -rn ':latest' infra/kamal infra/tofu infra/ansible 2>/dev/null; then
+  echo "error: floating ':latest' image tag found above — pin an immutable tag instead" >&2
+  fail=1
+fi
+
+exit "$fail"

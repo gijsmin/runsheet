@@ -1,0 +1,14 @@
+environment                       = "dev"
+aws_region                        = "eu-central-1"
+name                              = "run-dev"
+ami_id                            = "ami-00000000000000000"
+instance_type                     = "t3a.medium"
+ssh_key_name                      = "run-sh-key"
+ssh_user                          = "ubuntu"
+vpc_id                            = "vpc-REPLACE_WITH_IMPORTED_DEV_VPC"
+subnet_id                         = "subnet-REPLACE_WITH_IMPORTED_DEV_SUBNET"
+admin_cidrs                       = ["CHANGE_ME/32"]
+root_volume_size                  = 80
+root_volume_type                  = "gp3"
+enable_elastic_ip                 = false
+existing_elastic_ip_allocation_id = ""

@@ -1,0 +1,92 @@
+---
+# Prepare host bind-mount dirs for the internal tooling stack and schedule a daily
+# consistent SQLite backup of the stateful tools (Beszel, Uptime Kuma) via a systemd timer.
+# The tool CONTAINERS are deployed by Kamal (infra/kamal/tools/*), not here.
+
+- name: Create internal-tools data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop: "{{ tools_data_dirs }}"
+
+- name: Create internal-tools local backup directory
+  ansible.builtin.file:
+    path: "{{ tools_backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install sqlite3 (consistent online SQLite .backup)
+  ansible.builtin.apt:
+    name: sqlite3
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install awscli (only when an off-box R2 backup repo is configured)
+  ansible.builtin.apt:
+    name: awscli
+    state: present
+  when: tools_backup_s3_bucket | length > 0
+
+# --- Optional R2 credentials, loaded by the service as an EnvironmentFile -------
+- name: Ensure /etc/runsheet exists (for the backup env file)
+  ansible.builtin.file:
+    path: /etc/runsheet
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  when: tools_backup_s3_bucket | length > 0
+
+- name: Install tools backup R2 environment file
+  ansible.builtin.copy:
+    dest: /etc/runsheet/tools-backup.env
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      TOOLS_BACKUP_S3_BUCKET={{ tools_backup_s3_bucket }}
+      TOOLS_BACKUP_S3_ENDPOINT={{ tools_backup_s3_endpoint }}
+      TOOLS_BACKUP_S3_ACCESS_KEY_ID={{ tools_backup_s3_access_key_id }}
+      TOOLS_BACKUP_S3_SECRET_ACCESS_KEY={{ tools_backup_s3_secret_access_key }}
+  no_log: true
+  when: tools_backup_s3_bucket | length > 0
+
+# --- Backup script + systemd timer ---------------------------------------------
+- name: Install the internal-tools backup script
+  ansible.builtin.template:
+    src: runsheet-tools-backup.sh.j2
+    dest: /usr/local/bin/runsheet-tools-backup
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install internal-tools backup service unit
+  ansible.builtin.template:
+    src: runsheet-tools-backup.service.j2
+    dest: /etc/systemd/system/runsheet-tools-backup.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Install internal-tools backup timer unit
+  ansible.builtin.template:
+    src: runsheet-tools-backup.timer.j2
+    dest: /etc/systemd/system/runsheet-tools-backup.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Enable and start internal-tools backup timer
+  ansible.builtin.systemd_service:
+    name: runsheet-tools-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

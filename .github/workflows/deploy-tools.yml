@@ -1,0 +1,79 @@
+name: Deploy internal tools
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        required: true
+        type: choice
+        options: [dev, prd]
+        default: dev
+      tool:
+        description: Tool to deploy
+        required: true
+        type: choice
+        options: [all, docker-socket-proxy, uptime-kuma, beszel, dozzle]
+        default: all
+      check_only:
+        description: Preflight only.
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install Task
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install OpenTofu, Ansible, and Kamal
+        run: |
+          curl -fsSL https://get.opentofu.org/install-opentofu.sh -o /tmp/install-opentofu.sh
+          chmod +x /tmp/install-opentofu.sh
+          sudo /tmp/install-opentofu.sh --install-method standalone --install-path /usr/local/bin --skip-verify
+          pipx install ansible-core
+          gem install kamal -v 2.12.0
+
+      - uses: ./.github/actions/setup-sops
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
+
+      - name: Deploy tools
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          ANSIBLE_PRIVATE_KEY_FILE: /home/runner/.ssh/id_ed25519
+        run: |
+          if [ "${{ inputs.tool }}" = "all" ]; then
+            if [ "${{ inputs.check_only }}" = "true" ]; then
+              task infra:deploy-tools ENV=${{ inputs.environment }} MODE=--check
+            else
+              task infra:deploy-tools ENV=${{ inputs.environment }}
+            fi
+          else
+            if [ "${{ inputs.check_only }}" = "true" ]; then
+              task infra:deploy-tool TOOL=${{ inputs.tool }} ENV=${{ inputs.environment }} MODE=--config-only
+            else
+              task infra:deploy-tool TOOL=${{ inputs.tool }} ENV=${{ inputs.environment }}
+            fi
+          fi

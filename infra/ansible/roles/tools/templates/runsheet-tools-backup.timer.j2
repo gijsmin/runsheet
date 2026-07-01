@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Runsheet internal-tools daily backup timer.
+# Unit path: /etc/systemd/system/runsheet-tools-backup.timer
+[Unit]
+Description=Runsheet internal-tools daily backup timer
+
+[Timer]
+OnCalendar={{ tools_backup_oncalendar }}
+# Run a missed backup on next boot (e.g. box was off at the scheduled time).
+Persistent=true
+# Spread load if multiple timers fire together.
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

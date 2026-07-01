@@ -1,0 +1,67 @@
+name: Run database migrations
+
+# The ONLY database-migration path. Manual + explicit, separate from app promotion.
+# Production requires GitHub Environment approval — configure required reviewers on the
+# `prd` environment. deploy-prd.yml promotes images only and never runs migrations.
+#
+# Required repo secrets: SOPS_AGE_KEY (age private key), SSH_PRIVATE_KEY (deploy user's key).
+# GHCR auth uses the automatic GITHUB_TOKEN.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: dev | prd (also the GitHub Environment gating this run)
+        required: true
+        type: choice
+        options: [dev, prd]
+        default: dev
+      version:
+        description: Git SHA whose migrations to apply. For prd the migrator image must already exist in GHCR.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest # standard amd64 runner (the VMs are x86_64/amd64)
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # dev builds+pushes the SHA-tagged migrator; prd reuses the immutable image built earlier
+      # (promote the same SHA dev -> prd). Immutable tag only — never `latest`.
+      - name: Build and push migrator image
+        if: ${{ inputs.environment == 'dev' }}
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: infra/docker/migrate.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/gijsmin/runsheet-migrator:${{ inputs.version }}
+
+      - uses: ./.github/actions/setup-sops
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
+
+      # infra/scripts/migrate decrypts postgres creds, refreshes the VM's GHCR login
+      # (GHCR_TOKEN is set, so it never relies on stale VM credentials), pulls the SHA-tagged
+      # migrator and runs it against the VM's local Postgres.
+      - name: Run migrations on the VM
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: ./infra/scripts/migrate ${{ inputs.environment }} ${{ inputs.version }}

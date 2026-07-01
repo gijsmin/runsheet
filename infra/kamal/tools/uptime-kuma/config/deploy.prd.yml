@@ -1,0 +1,11 @@
+# Prd destination for Uptime Kuma: `kamal ... -d prd`. Merged over deploy.yml.
+# Prd VM not provisioned yet — set the Elastic IP below before deploying (fails fast until then).
+proxy:
+  hosts:
+    - uptime.runsheet.events
+    - status.runsheet.events
+
+servers:
+  web:
+    hosts:
+      - REPLACE_WITH_PRD_VM_IP

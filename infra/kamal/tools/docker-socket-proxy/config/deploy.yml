@@ -1,0 +1,83 @@
+# Kamal base config for the shared Docker socket proxy (internal tooling stack).
+#
+# This is the ONLY container that mounts the real /var/run/docker.sock. It exposes a
+# filtered, READ-ONLY subset of the Docker API on the host loopback (127.0.0.1:2375),
+# so the log/metrics viewers (Dozzle, Beszel agent) never touch the raw socket — a
+# raw socket is root-equivalent on the host. POST=0 blocks every mutating API call.
+# Security rationale + threat model: docs/internal-tools/security.md.
+#
+# Per-environment host lives in deploy.dev.yml / deploy.prd.yml (`kamal ... -d <env>`).
+# Validate against the pinned Kamal (infra/kamal/Gemfile): `kamal config -d dev`.
+# Deploy: `task infra:deploy-tool TOOL=docker-socket-proxy ENV=<env>`.
+service: runsheet-docker-socket-proxy
+
+# Built from a thin wrapper Dockerfile (FROM tecnativa/docker-socket-proxy:<pin> + the
+# `service` LABEL Kamal needs to manage the container) pushed to GHCR. The upstream version
+# is pinned in infra/kamal/tools/docker-socket-proxy/Dockerfile and the deploy passes
+# `--version <tag>` (same tag), so two deploys never ship different upstreams.
+image: gijsmin/runsheet-docker-socket-proxy
+
+ssh:
+  user: deploy
+
+# Reuse the existing GHCR registry + token (KAMAL_REGISTRY_PASSWORD), exactly like the
+# api/worker apps — no separate Docker Hub credentials needed.
+registry:
+  server: ghcr.io
+  username: gijsmin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64 # x86_64 (amd64) VM — t3a.medium
+
+# Internal only — never internet-facing, so disable kamal-proxy for its role (mirrors the
+# worker pattern: `proxy: false` under the single non-web role, not at the top level).
+primary_role: socket
+
+servers:
+  socket:
+    proxy: false
+    options:
+      # Publish the FILTERED API to the host LOOPBACK ONLY — never the public IP or the
+      # Docker bridge gateway. Dozzle (default bridge) reaches it via host.docker.internal:2375;
+      # the Beszel agent (host network) reaches it via 127.0.0.1:2375.
+      publish:
+        - "127.0.0.1:2375:2375"
+      memory: 32m
+      cpus: "0.25"
+    # hosts: set per-environment in deploy.<env>.yml
+
+# The raw socket, read-only. The proxy itself only ever issues GET calls (POST=0), but we
+# mount :ro as defence in depth.
+volumes:
+  - /var/run/docker.sock:/var/run/docker.sock:ro
+
+env:
+  clear:
+    # Read-only allowlist. Enable ONLY what the consumers need:
+    #   Dozzle      -> containers list/inspect, logs, events.
+    #   Beszel agent-> containers list/inspect, stats, info.
+    # POST=0 (the default) blocks all mutating calls; the explicit 0s below document that
+    # exec/images/networks/volumes/swarm/etc. stay denied even if upstream defaults change.
+    CONTAINERS: "1"
+    INFO: "1"
+    EVENTS: "1"
+    PING: "1"
+    VERSION: "1"
+    POST: "0"
+    EXEC: "0"
+    IMAGES: "0"
+    NETWORKS: "0"
+    VOLUMES: "0"
+    SERVICES: "0"
+    TASKS: "0"
+    SECRETS: "0"
+    CONFIGS: "0"
+    SWARM: "0"
+    NODES: "0"
+    PLUGINS: "0"
+    SYSTEM: "0"
+    DISTRIBUTION: "0"
+    BUILD: "0"
+    COMMIT: "0"

@@ -1,0 +1,9 @@
+# Prd destination for the Docker socket proxy: `kamal ... -d prd`. Merged over deploy.yml.
+#
+# The production VM is NOT provisioned yet (infra/ansible/inventory/prd.yml.example only). Set the prd
+# Elastic IP here once it exists; until then `kamal deploy -d prd` fails fast (cannot SSH to
+# the placeholder), which is intentional. See docs/internal-tools/deployment.md.
+servers:
+  socket:
+    hosts:
+      - REPLACE_WITH_PRD_VM_IP

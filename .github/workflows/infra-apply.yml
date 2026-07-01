@@ -1,0 +1,80 @@
+name: Infra apply (OpenTofu + Ansible)
+
+# Manual infrastructure operations: OpenTofu plan/apply and Ansible bootstrap/provision.
+# Production requires GitHub Environment approval (configure required reviewers on `prd`).
+# Nothing here runs automatically on merge.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        required: true
+        type: choice
+        options: [dev, prd]
+        default: dev
+      action:
+        description: Action
+        required: true
+        type: choice
+        options: [plan, apply, ansible-bootstrap, ansible-provision]
+        default: plan
+      stack:
+        description: OpenTofu stack (plan/apply only; ignored for ansible-*)
+        required: true
+        type: choice
+        options: [phase1, dns, access, r2, aws, pages-web, pages-dashboard, pages-external, all]
+        default: phase1
+
+permissions:
+  contents: read
+
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install Task
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install OpenTofu
+        if: ${{ inputs.action == 'plan' || inputs.action == 'apply' }}
+        run: |
+          curl -fsSL https://get.opentofu.org/install-opentofu.sh -o /tmp/install-opentofu.sh
+          chmod +x /tmp/install-opentofu.sh
+          sudo /tmp/install-opentofu.sh --install-method standalone --install-path /usr/local/bin --skip-verify
+
+      - name: Install Ansible
+        if: ${{ startsWith(inputs.action, 'ansible-') }}
+        run: pipx install ansible-core
+
+      - uses: ./.github/actions/setup-sops
+        if: ${{ startsWith(inputs.action, 'ansible-') }}
+
+      - name: Configure SSH
+        if: ${{ startsWith(inputs.action, 'ansible-') }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
+
+      - name: Run OpenTofu
+        if: ${{ inputs.action == 'plan' || inputs.action == 'apply' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: task infra:${{ inputs.action }} ENV=${{ inputs.environment }} STACK=${{ inputs.stack }}
+
+      - name: Run Ansible
+        if: ${{ startsWith(inputs.action, 'ansible-') }}
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          ANSIBLE_PRIVATE_KEY_FILE: /home/runner/.ssh/id_ed25519
+        # ansible-bootstrap -> task infra:bootstrap, ansible-provision -> task infra:provision
+        run: task infra:${{ inputs.action == 'ansible-bootstrap' && 'bootstrap' || 'provision' }} ENV=${{ inputs.environment }}

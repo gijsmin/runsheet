@@ -1,0 +1,6 @@
+# Production destination for the worker. The production VM is not provisioned/imported yet,
+# so this placeholder intentionally fails fast until the approved prd IP is set.
+servers:
+  worker:
+    hosts:
+      - CHANGE_PRD_VM_IP

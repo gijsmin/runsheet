@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Roll an app back with Kamal.
+# Usage: infra/scripts/rollback-app <api|worker> <dev|prd>
+set -euo pipefail
+source "$(dirname "$0")/lib/env.sh"
+
+app="$(require_arg "${1:-}" "<app>")"
+env="$(require_env "${2:-}")"
+need kamal
+
+case "$app" in
+  api | worker) ;;
+  *)
+    echo "error: app must be 'api' or 'worker' (got '$app')" >&2
+    exit 2
+    ;;
+esac
+
+: "${KAMAL_REGISTRY_PASSWORD:?set KAMAL_REGISTRY_PASSWORD (a GHCR token with package read access)}"
+
+secrets="$ROOT/infra/kamal/apps/$app/.kamal/secrets.$env"
+trap 'rm -f "$secrets"' EXIT
+mkdir -p "$(dirname "$secrets")"
+(umask 077; { decrypt_env "$env" "$app"; echo "KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD"; } >"$secrets")
+
+cd "$ROOT/infra/kamal/apps/$app"
+exec kamal rollback -d "$env"

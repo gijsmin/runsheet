@@ -1,0 +1,14 @@
+---
+# Internal tooling stack host prep + backups (Beszel, Uptime Kuma). Connects as deploy
+# with become. The tool CONTAINERS are deployed separately by Kamal (infra/kamal/tools/*);
+# this only creates the bind-mount data dirs and the daily SQLite backup timer.
+#
+# Local-only backups need no secrets. For the off-box R2 repo (REQUIRED before prd), pass
+# the S3 vars from decrypted SOPS:
+#   ansible-playbook -i inventory/prd.yml playbooks/tools.yml -e @secrets.yml
+- name: Provision internal tooling stack (data dirs + backups)
+  hosts: app_servers
+  gather_facts: true
+  become: true
+  roles:
+    - role: tools

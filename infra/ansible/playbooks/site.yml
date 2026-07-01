@@ -3,7 +3,7 @@
 # Assumes bootstrap.yml has already run (deploy user exists, SSH hardened).
 #
 # Imports the focused playbooks in dependency order:
-#   app-server -> postgres -> valkey -> backups
+#   app-server -> postgres -> valkey -> backups -> tools
 #
 # Re-runnable / idempotent. Run:
 #   ansible-playbook -i inventory/dev.yml playbooks/site.yml
@@ -20,3 +20,6 @@
 
 - name: Provision — pgBackRest backups
   import_playbook: backups.yml
+
+- name: Provision — internal tooling stack (data dirs + backups)
+  import_playbook: tools.yml

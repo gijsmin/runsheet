@@ -1,8 +1,10 @@
 name: CI
 
 on:
-  # DISABLED for now — these CI jobs are failing / being reworked. Re-enable by
-  # restoring the pull_request + push(main) triggers below. Still runnable via the UI.
+  # Product-code CI is intentionally MANUAL-ONLY for now — these jobs are failing / being
+  # reworked, and the infra-workflow consolidation deliberately did not re-enable them.
+  # TODO: fix the failing jobs, then re-enable by restoring the pull_request + push(main)
+  # triggers below. (Infra validation still runs on PRs via infra-checks.yml.)
   workflow_dispatch:
 
 env:

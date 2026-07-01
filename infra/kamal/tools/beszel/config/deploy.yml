@@ -1,0 +1,84 @@
+# Kamal base config for Beszel (lightweight server + container monitoring) — internal
+# tooling stack. The HUB is private: fronted by the shared kamal-proxy and gated by
+# Cloudflare Access (orange-cloud); Beszel's own login is the backstop. The AGENT runs
+# as an accessory on the same host and reports host + container metrics to the hub.
+#
+# State (SQLite, PocketBase) lives on a host bind-mount under /srv/runsheet/tools/beszel
+# so the tools-backup timer can snapshot it. Per-env host in deploy.<env>.yml.
+# Validate: `kamal config -d dev`. Deploy: `task infra:deploy-tool TOOL=beszel ENV=<env>`.
+#
+# FIRST-RUN (manual, documented in docs/internal-tools/deployment.md): deploy the hub,
+# create the admin user, add a "system" to obtain the agent KEY + TOKEN, put them in
+# infra/secrets/<env>/tools-beszel.env.enc, then deploy (which boots the agent accessory).
+service: runsheet-beszel
+
+# Thin GHCR wrapper (FROM henrygd/beszel:<pin> + service label); pin lives in the Dockerfile.
+image: gijsmin/runsheet-beszel
+
+ssh:
+  user: deploy
+
+# Reuse the existing GHCR registry + token, like the api/worker apps.
+registry:
+  server: ghcr.io
+  username: gijsmin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+# Hub fronted by kamal-proxy with the Cloudflare Origin CA cert (orange-cloud host).
+proxy:
+  ssl:
+    certificate_pem: TOOLS_ORIGIN_CERT_PEM
+    private_key_pem: TOOLS_ORIGIN_KEY_PEM
+  app_port: 8090
+  healthcheck:
+    path: /api/health
+    interval: 5
+    timeout: 5
+
+servers:
+  web:
+    options:
+      # Also publish the hub on the host LOOPBACK so the host-networked agent can reach it
+      # WITHOUT traversing Cloudflare Access (intra-host link). Never bound to a public IP.
+      publish:
+        - "127.0.0.1:8090:8090"
+      memory: 256m
+      cpus: "0.75"
+    # hosts: set per-environment in deploy.<env>.yml
+
+# Hub state on a host bind-mount (backed up by the tools-backup timer).
+volumes:
+  - /srv/runsheet/tools/beszel:/beszel_data
+
+env:
+  clear:
+    # Public canonical URL (used for links/emails); the agent uses the loopback HUB_URL below.
+    APP_URL: https://monitor.runsheet.events # overridden per-env in deploy.<env>.yml
+
+# The agent: monitors THIS host. Runs on the host network (required for network-interface
+# stats) and reads the Docker API through the read-only socket proxy on loopback — never
+# the raw socket. It dials the hub on loopback, so it does not need to pass Cloudflare Access.
+accessories:
+  agent:
+    image: henrygd/beszel-agent:0.18.7
+    roles:
+      - web # same host as the hub
+    network: host
+    volumes:
+      - /srv/runsheet/tools/beszel-agent:/var/lib/beszel-agent
+    options:
+      memory: 128m
+      cpus: "0.5"
+    env:
+      clear:
+        DOCKER_HOST: tcp://127.0.0.1:2375 # read-only docker-socket-proxy (loopback)
+        HUB_URL: http://127.0.0.1:8090 # intra-host link to the hub (bypasses Cloudflare)
+        LISTEN: "45876" # agent-initiated mode; UFW blocks this port from the public iface
+      secret:
+        # KEY = hub system public key, TOKEN = registration token (from the hub UI, first run).
+        - KEY
+        - TOKEN

@@ -1,0 +1,65 @@
+name: Deploy prd services
+
+# Manual promotion of already-built, immutable image tags to production.
+# Migrations are NOT run here — use the migrations.yml workflow (explicit + approval-gated)
+# before promoting if a release needs database changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Git SHA or release tag to promote. The immutable images must already exist in GHCR.
+        required: true
+        type: string
+      services:
+        description: Services to deploy
+        required: true
+        type: choice
+        options:
+          - api
+          - worker
+          - api,worker
+        default: api,worker
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy-api:
+    if: ${{ contains(inputs.services, 'api') }}
+    runs-on: ubuntu-latest
+    environment: prd
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: ./.github/actions/kamal-deploy
+        with:
+          app: api
+          environment: prd
+          version: ${{ inputs.version }}
+          build: false
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          sops-age-key: ${{ secrets.SOPS_AGE_KEY }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+  deploy-worker:
+    if: ${{ contains(inputs.services, 'worker') }}
+    runs-on: ubuntu-latest
+    environment: prd
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: ./.github/actions/kamal-deploy
+        with:
+          app: worker
+          environment: prd
+          version: ${{ inputs.version }}
+          build: false
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          sops-age-key: ${{ secrets.SOPS_AGE_KEY }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}

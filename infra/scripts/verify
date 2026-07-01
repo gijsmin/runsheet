@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Post-deploy verification: API health, worker container, Postgres, Valkey, disk, backups,
+# and the firewall bind-address assertion. Usage: infra/scripts/verify <dev|prd>
+set -euo pipefail
+source "$(dirname "$0")/lib/env.sh"
+env="$(require_env "${1:-}")"; need ssh; need curl
+api_host="$(host_value "$env" api)"
+echo "== API https://$api_host/health =="
+curl -fsS "https://$api_host/health" && echo
+echo "== remote checks on $(ssh_target "$env") =="
+ssh "$(ssh_target "$env")" 'bash -s' <<'REMOTE'
+set +e
+echo "- arch:     $(uname -m)  (expect x86_64)"
+echo "- os:       $( (. /etc/os-release && echo "$VERSION_ID") 2>/dev/null )  (expect 24.04)"
+echo "- worker:   $(docker ps --filter name=runsheet-worker --format '{{.Names}} {{.Status}}')"
+echo "- postgres: $(pg_isready -h 127.0.0.1 -p 5432)"
+echo "- valkey:   $(docker ps --filter name=runsheet-valkey --format '{{.Names}} {{.Status}}')"
+echo "- disk:     $(df -h /srv/runsheet | tail -1)"
+echo "- backups:  $(sudo -u postgres pgbackrest --stanza=runsheet info 2>/dev/null | head -1 || echo 'pgbackrest not configured')"
+echo "- 5432/6379 bind addresses (must be 127.0.0.1 + docker bridge only, never 0.0.0.0):"
+ss -tlnH 'sport = :5432 or sport = :6379' | awk '{print "    "$4}'
+REMOTE
+echo "NOTE: also confirm from an EXTERNAL host that 5432/6379 are unreachable — Docker can bypass UFW, so the DOCKER-USER rules (firewall role) are what enforce this."

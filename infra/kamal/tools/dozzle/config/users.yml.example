@@ -1,0 +1,15 @@
+# Dozzle `simple` auth users — BACKSTOP behind Cloudflare Access.
+#
+# Copy to config/users.yml (gitignored) and replace the bcrypt hash. The hash below is a
+# PLACEHOLDER and must be regenerated — do NOT ship it.
+#
+# Generate a real entry (prints a ready-to-paste users.yml block):
+#   docker run --rm amir20/dozzle:v10.6.2 generate admin --password '<strong-password>' --email admin@runsheet.events --name Admin
+#
+# Store the chosen password in your password manager; only the bcrypt hash lives here.
+users:
+  admin:
+    email: admin@runsheet.events
+    name: Admin
+    # PLACEHOLDER bcrypt hash — REPLACE. (This is the hash of the literal string "changeme".)
+    password: $2a$11$9ho4vY2LdJ/WBopFcsAS0uORC0x2vuFHQgT/yBqZyzclhHsoaIkzK

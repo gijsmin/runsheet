@@ -1,0 +1,25 @@
+# Production destination for the API. The production VM is not provisioned/imported yet,
+# so this placeholder intentionally fails fast until the approved prd IP is set.
+servers:
+  web:
+    hosts:
+      - CHANGE_PRD_VM_IP
+
+proxy:
+  host: api.runsheet.events
+
+env:
+  clear:
+    DASHBOARD_ORIGIN: https://app.runsheet.events
+    EXTERNAL_ORIGIN: https://external.runsheet.events
+    MAIL_PUBLIC_API_ORIGIN: https://api.runsheet.events
+    MAIL_FROM_ADDRESS: info@runsheet.events
+    GOOGLE_OAUTH_REDIRECT_URI: https://api.runsheet.events/auth/oauth/google/callback
+    S3_BUCKET: runsheet-prd
+    GOOGLE_CLIENT_ID: CHANGE_ME
+    S3_ENDPOINT: CHANGE_ME
+    S3_PUBLIC_BASE_URL: https://files.runsheet.events
+    STRIPE_PRICE_PRO_MONTHLY: CHANGE_ME
+    STRIPE_PRICE_PRO_YEARLY: CHANGE_ME
+    STRIPE_PRICE_SCALE_MONTHLY: CHANGE_ME
+    STRIPE_PRICE_SCALE_YEARLY: CHANGE_ME

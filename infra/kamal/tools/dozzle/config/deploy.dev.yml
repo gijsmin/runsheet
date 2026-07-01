@@ -1,0 +1,8 @@
+# Dev destination for Dozzle: `kamal ... -d dev`. Merged over deploy.yml.
+proxy:
+  host: logs-dev.runsheet.events
+
+servers:
+  web:
+    hosts:
+      - 18.193.145.21 # run-dev public IPv4 — replace with the Elastic IP once attached
