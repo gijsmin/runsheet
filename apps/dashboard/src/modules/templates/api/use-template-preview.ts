@@ -7,7 +7,7 @@ import type { ResultOf } from "@/lib/graphql";
 type PreviewPayload = NonNullable<
   ResultOf<typeof TemplatePreviewQuery>["templatePreview"]
 >;
-export type TemplatePreviewStatus = PreviewPayload["status"];
+type TemplatePreviewStatus = PreviewPayload["status"];
 
 export type TemplatePreviewState =
   | { kind: "idle" }

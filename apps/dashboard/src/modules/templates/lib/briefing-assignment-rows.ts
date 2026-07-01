@@ -8,7 +8,7 @@
  */
 
 /** The slot state a guestlist row resolves to. */
-export type BriefingResolvedState = "use-template" | "disabled" | "not-set";
+type BriefingResolvedState = "use-template" | "disabled" | "not-set";
 
 /** A guestlist as the matrix needs it (identity + sort order). */
 export type GuestlistInput = {

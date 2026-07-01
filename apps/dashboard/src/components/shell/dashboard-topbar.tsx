@@ -6,7 +6,7 @@ import { useRouteShell } from "@/components/shell/route-shell/provider";
 /** Topbar for workspace pages with mobile sidebar trigger and breadcrumbs. */
 export const DashboardTopbar = () => {
   const t = useTranslation();
-  const { routeShell } = useRouteShell();
+  const routeShell = useRouteShell();
 
   return (
     <header className="sticky top-0 z-20 flex h-11 shrink-0 items-center gap-2 border-b border-border-1 bg-canvas px-3 md:pl-5 md:pr-5">

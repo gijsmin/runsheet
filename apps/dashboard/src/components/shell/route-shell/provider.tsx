@@ -9,11 +9,7 @@ import {
 import { resolveRouteShell } from "@/components/shell/route-shell/resolver";
 import type { ResolvedRouteShell } from "@/components/shell/route-shell/types";
 
-type RouteShellContextValue = {
-  routeShell: ResolvedRouteShell;
-};
-
-const RouteShellContext = createContext<RouteShellContextValue | null>(null);
+const RouteShellContext = createContext<ResolvedRouteShell | null>(null);
 
 /** Provides resolved route shell state. */
 export const RouteShellProvider = ({ children }: { children: ReactNode }) => {
@@ -34,17 +30,15 @@ export const RouteShellProvider = ({ children }: { children: ReactNode }) => {
     document.title = routeShell.documentTitle;
   }, [routeShell.documentTitle]);
 
-  const value = useMemo(() => ({ routeShell }), [routeShell]);
-
   return (
-    <RouteShellContext.Provider value={value}>
+    <RouteShellContext.Provider value={routeShell}>
       {children}
     </RouteShellContext.Provider>
   );
 };
 
 /** Returns resolved route shell state. */
-export const useRouteShell = (): RouteShellContextValue => {
+export const useRouteShell = (): ResolvedRouteShell => {
   const value = useContext(RouteShellContext);
   if (!value) {
     throw new Error("useRouteShell must be used within RouteShellProvider");

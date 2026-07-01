@@ -11,7 +11,7 @@
  * No schema, render, or validation changes — richer audiences (attendee type,
  * custom fields, assigned items, dates) and hide/exclude mode are future gaps.
  */
-export type AudienceConditionValue = { kind: string; id?: string | undefined };
+type AudienceConditionValue = { kind: string; id?: string | undefined };
 
 export type AudienceCondition = {
   source: string;

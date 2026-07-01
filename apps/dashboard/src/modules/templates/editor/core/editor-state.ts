@@ -7,7 +7,7 @@ import type { ConditionSourceGroup } from "../registries/template-condition-cata
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
 /** Uploaded template media returned to the editor. `url` is preview-only. */
-export type TemplateUploadResult = {
+type TemplateUploadResult = {
   id: string;
   url?: string | null | undefined;
 };
