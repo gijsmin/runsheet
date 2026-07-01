@@ -190,6 +190,41 @@ describe("stripRemovedBlockKinds + parse migration", () => {
     ]);
   });
 
+  it("strips legacy hybrid action targets at the parse boundary", () => {
+    const parsed = parseTemplateDocument({
+      type: "doc",
+      version: 1,
+      content: [
+        {
+          type: "email_button",
+          attrs: {
+            label: "Confirm attendance",
+            style: "primary",
+            href: "https://legacy.example/confirm",
+          },
+        },
+        {
+          type: "order_button",
+          attrs: {
+            label: "Open worksheet",
+            style: "primary",
+            variableHref: { scope: "order", key: "portalUrl" },
+          },
+        },
+      ],
+    });
+    expect(parsed.content).toEqual([
+      {
+        type: "email_button",
+        attrs: { label: "Confirm attendance", style: "primary" },
+      },
+      {
+        type: "order_button",
+        attrs: { label: "Open worksheet", style: "primary" },
+      },
+    ]);
+  });
+
   it("salvages a persisted doc with a removed block instead of emptying it", () => {
     const parsed = parseTemplateDocument({
       type: "doc",

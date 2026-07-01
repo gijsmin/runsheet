@@ -124,6 +124,7 @@ const AttendeeDetailsControls = ({
       value === "compact"
         ? t("templates.editor.managed.densityCompact")
         : t("templates.editor.managed.densityComfortable"),
+    disabled: readOnly,
   }));
 
   return (

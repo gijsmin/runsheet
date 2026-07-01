@@ -1,6 +1,6 @@
 import type { Attendee, Repositories } from "@runsheet/database";
 import { logger } from "@runsheet/observability";
-import { validateTemplateContent } from "@runsheet/validation";
+import { validateAgainstTemplateDefinition } from "@runsheet/validation";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import { loadBriefingData } from "./briefing-data";
 import { buildTemplateRenderModel } from "./build-model";
@@ -75,8 +75,9 @@ export const renderResolvedBriefing = async (
       return { state: "unavailable" };
     }
 
-    // Re-validate stored content at render; invalid → unavailable + admin-alert.
-    const validation = validateTemplateContent(
+    // Re-validate stored content at render; invalid/misconfigured →
+    // unavailable + admin-alert. This includes required system blocks.
+    const validation = validateAgainstTemplateDefinition(
       resolved.template.content,
       "briefing_page",
     );

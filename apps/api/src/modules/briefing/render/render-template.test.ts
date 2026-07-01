@@ -63,12 +63,11 @@ const render = (document: unknown) =>
     context: { kind: "attendee", deps: deps() },
   });
 
-const emailButton = (href?: string) => ({
+const emailButton = () => ({
   type: "email_button",
   attrs: {
     label: "Confirm attendance",
     style: "primary",
-    ...(href ? { href } : {}),
   },
 });
 
@@ -277,9 +276,9 @@ describe("renderTemplate (attendee_email, attendee context)", () => {
     }
   });
 
-  it("neutralizes the email action button href when no server URL is supplied (preview)", async () => {
+  it("neutralizes the email action button when no server URL is supplied (preview)", async () => {
     const result = await renderEmail(
-      doc([para("Hi"), emailButton("https://author.example.com/confirm")]),
+      doc([para("Hi"), emailButton()]),
       "Subject",
     );
     expect(result.status).toBe("ok");
@@ -294,9 +293,9 @@ describe("renderTemplate (attendee_email, attendee context)", () => {
     }
   });
 
-  it("injects the server-managed action URL, ignoring the author href", async () => {
+  it("injects the server-managed action URL", async () => {
     const result = await renderEmail(
-      doc([para("Hi"), emailButton("https://author.example.com/ignored")]),
+      doc([para("Hi"), emailButton()]),
       "Subject",
       { email_button: "https://ext.example.com/b/KEY123" },
     );

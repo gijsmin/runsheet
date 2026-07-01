@@ -4,7 +4,7 @@ import {
   type TemplateType,
   templateStyleConfigurationSchema,
   templateTypeValues,
-  validateTemplateContent,
+  validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
 import { DEMO_TEMPLATE_DEFINITIONS } from "./templates";
@@ -67,8 +67,11 @@ describe("demo seed templates", () => {
         expect(def.description.length).toBeGreaterThan(0);
       });
 
-      it("passes validateTemplateContent for its type", () => {
-        const result = validateTemplateContent(def.content, def.type);
+      it("passes definition validation for its type", () => {
+        const result = validateAgainstTemplateDefinition(
+          def.content,
+          def.type,
+        );
         expect(result).toEqual({ success: true, document: def.content });
       });
 

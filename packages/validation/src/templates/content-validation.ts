@@ -209,6 +209,15 @@ const validateBlock = (
     case "button":
     case "email_button":
     case "order_button": {
+      if (
+        (node.type === "email_button" || node.type === "order_button") &&
+        (node.attrs.href !== undefined || node.attrs.variableHref !== undefined)
+      ) {
+        throw new ContentValidationFailure(
+          `Block "${node.type}" uses a server-managed action target and cannot store an href`,
+          [...path, "attrs"],
+        );
+      }
       const variableHref = node.attrs.variableHref;
       if (
         variableHref &&

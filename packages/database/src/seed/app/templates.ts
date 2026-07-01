@@ -113,7 +113,7 @@ const style = (
 
 // ---------------------------------------------------------------------------
 // Template definitions — one realistic example per template type. Each passes
-// `validateTemplateContent(content, type)` (covered by `templates.test.ts`).
+// `validateAgainstTemplateDefinition(content, type)` (covered by `templates.test.ts`).
 // ---------------------------------------------------------------------------
 
 export type DemoTemplateDefinition = {
@@ -322,7 +322,6 @@ const attendeeEmail: DemoTemplateDefinition = {
     button("email_button", {
       label: "Confirm attendance",
       style: "primary",
-      href: "https://app.example.com/briefing",
       variant: "solid",
       alignment: "center",
       widthMode: "auto",
@@ -386,7 +385,6 @@ const orderEmail: DemoTemplateDefinition = {
     button("order_button", {
       label: "Review your order",
       style: "primary",
-      href: "https://partners.example.com/orders",
     }),
     divider(),
     paragraph(

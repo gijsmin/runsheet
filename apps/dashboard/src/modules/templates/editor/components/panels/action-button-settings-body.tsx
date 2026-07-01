@@ -162,6 +162,7 @@ export const ActionButtonSettingsBody = ({
         value === "left"
           ? t("templates.editor.button.alignLeft")
           : t("templates.editor.button.alignCenter"),
+      disabled: readOnly,
     }));
   const widthOptions = buttonWidthValues.map((value) => ({
     value,
@@ -169,6 +170,7 @@ export const ActionButtonSettingsBody = ({
       value === "auto"
         ? t("templates.editor.button.widthAuto")
         : t("templates.editor.button.widthFull"),
+    disabled: readOnly,
   }));
   const variantOptions = buttonVariantValues.map((value) => ({
     value,

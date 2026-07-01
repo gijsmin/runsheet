@@ -13,9 +13,9 @@ import { resolveSubject } from "./resolve-subject";
  *
  * Generalizes the validate → build step the briefing pipeline already performs,
  * so preview (and, later, the order worksheet + a real email send path) can render
- * through one path. It is **additive**: the public briefing route
- * (`renderResolvedBriefing`) keeps its own structural validation + orchestration
- * unchanged; both reuse `buildTemplateRenderModel`.
+ * through one path. The public briefing route (`renderResolvedBriefing`) keeps
+ * its own orchestration but uses the same definition validation and model
+ * builder.
  *
  * Supported today: the attendee context — `briefing_page` (page surface) and
  * `attendee_email` (email surface). Email surfaces additionally resolve the
