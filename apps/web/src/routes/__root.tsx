@@ -88,13 +88,15 @@ function RootDocument({ children }: { children: ReactNode }) {
       <body className="min-h-dvh bg-bg font-sans text-foreground antialiased">
         {children}
         {isStatic404 ? null : (
-          <CookieConsentBar
-            cookieConsentEnabled={SITE.cookieConsentEnabled}
-            gtmId={SITE.gtmId}
-            locale={locale}
-          />
+          <>
+            <CookieConsentBar
+              cookieConsentEnabled={SITE.cookieConsentEnabled}
+              gtmId={SITE.gtmId}
+              locale={locale}
+            />
+            <Scripts />
+          </>
         )}
-        {isStatic404 ? null : <Scripts />}
       </body>
     </html>
   );

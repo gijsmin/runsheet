@@ -12,7 +12,6 @@ Vite mode selects the env file when it exists:
 
 - `pnpm dev` → `.env` if present, otherwise the in-code default `http://localhost:3000`.
 - `pnpm --filter @runsheet/dashboard build` → `.env.production` if present.
-- `pnpm --filter @runsheet/dashboard build:staging` → `.env.staging` if present.
 
 Only `.env.example` is committed. `.env`, `.env.local`, and `.env.<mode>.local` are gitignored for personal overrides. Anything behind a `VITE_` prefix is inlined into the browser bundle — never put secrets there.
 
@@ -56,8 +55,9 @@ routes such as login/register/invite compose their module components directly.
 document title, breadcrumbs, actions) from route matches. Keep product behavior
 and data fetching in route loaders or module components.
 
-Vite keeps TanStack Router `autoCodeSplitting: true`; do not add manual chunking
-unless measured build output proves a real bundle issue. `src/routeTree.gen.ts`
+Vite keeps TanStack Router `autoCodeSplitting: true`. Vendor `manualChunks`
+live in `vite.config.ts` (`dashboardManualChunks`); do not extend them unless
+measured build output proves a real bundle issue. `src/routeTree.gen.ts`
 is generated and committed, never edited by hand.
 
 ## Testing
@@ -92,14 +92,15 @@ audit workflow:
 - `playwright` → `npx @playwright/mcp@latest` (stdio). No install required;
   pulled on first invocation.
 
-**Viewports**: `.storybook/preview.tsx` defines five named viewports for
-audits. Always walk all five for stories under review:
+**Viewports**: `.storybook/preview.tsx` defines six named viewports for
+audits. Always walk all six for stories under review:
 
 - `mobileSm` 320px
 - `mobileLg` 414px
 - `tablet` 768px
 - `desktop` 1024px
 - `desktopLg` 1440px
+- `ultrawide` 1920px
 
 **Audit rules** (full list in the skill):
 

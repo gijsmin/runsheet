@@ -37,7 +37,7 @@ const CONTENT_COLUMN = "mx-auto w-full max-w-2xl";
 /**
  * The selected-attendee workspace, shared by the desktop pane and the mobile
  * sheet: a fixed header, a bounded-scroll body (date cards, alerts, items,
- * remarks, related, info), and a sticky action bar footer.
+ * info, related, remarks), and a sticky action bar footer.
  */
 export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
   const { attendee, detail } = data;

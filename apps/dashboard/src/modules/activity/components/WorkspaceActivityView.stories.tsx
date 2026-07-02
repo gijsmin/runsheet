@@ -22,7 +22,7 @@ const emptyFormatContext: ActivityFormatContext = {
 
 const filteredFilters: WorkspaceActivityFilters = {
   ...EMPTY_WORKSPACE_ACTIVITY_FILTERS,
-  types: ["member.invited"],
+  types: ["member_changes"],
 };
 
 const invalidDateFilters: WorkspaceActivityFilters = {
@@ -84,10 +84,12 @@ export const FilteredEmpty: Story = {
     isFiltered: true,
     activeChips: [
       {
-        id: "type:member.invited",
+        id: "type:member_changes",
         kind: "type",
-        label: "Member invited",
-        value: "member.invited",
+        label: "Type: Member changes",
+        prefix: "Type",
+        valueLabel: "Member changes",
+        value: "member_changes",
       },
     ],
   },

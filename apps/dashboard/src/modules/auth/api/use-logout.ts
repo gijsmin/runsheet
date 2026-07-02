@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { LogoutMutation } from "@/graphql/mutations/logout";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 import { clearLastWorkspaceSlug } from "@/lib/storage";
 
@@ -16,9 +16,7 @@ export const useLogout = () => {
       .catch(() => null);
 
     clearLastWorkspaceSlug();
-    await client
-      .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-      .toPromise();
+    await refetchAppBootstrap(client);
   }, [client, executeMutation]);
 
   return { logout, fetching: result.fetching, data: result.data?.logout };

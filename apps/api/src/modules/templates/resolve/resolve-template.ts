@@ -18,11 +18,11 @@ export type ResolveTemplateContext = {
   eventId: string;
   templateType: TemplateType;
   guestlistId: string | null;
-  /** Segment slot is honored only in 0038C; pass null/undefined in 0038A. */
+  /** Segment slot is ignored by current callers; pass null/undefined. */
   segmentId?: string | null;
   /**
    * Whether to consult the event-default slot. Defaults to `false` so callers
-   * (the briefing seam) fail safe — event-default exposure is opt-in only.
+   * fail safe — event-default exposure is opt-in only.
    */
   includeEventDefault?: boolean;
 };
@@ -60,12 +60,11 @@ const isUsable = (
   template.workspaceId === ctx.workspaceId;
 
 /**
- * Generic template resolver. Walks the slot precedence
- * segment → guestlist → event-default (the last only when `includeEventDefault`),
- * returning the most-specific *usable* template. A `disabled` slot stops
- * resolution with no fall-through; an unusable assignment falls through to the
- * next slot. Reads only `template_assignments` — no legacy fallback. Every read
- * is workspace + event scoped.
+ * Generic template resolver. Walks the slot precedence segment → guestlist →
+ * event-default, returning the most-specific usable template. A `disabled` slot
+ * stops resolution with no fall-through; an unusable assignment falls through to
+ * the next slot. Reads only `template_assignments` — no legacy fallback. Every
+ * read is workspace + event scoped.
  */
 export const resolveTemplate = async (
   repos: ResolveRepos,

@@ -15,5 +15,4 @@ export const Route = createFileRoute(
       replace: true,
     });
   },
-  component: () => null,
 });

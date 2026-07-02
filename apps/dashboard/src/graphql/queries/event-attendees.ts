@@ -1,3 +1,4 @@
+import { AttendeeListAssignedItemFragment } from "@/graphql/fragments/attendee-list-assigned-item";
 import { AttendeeListItemFragment } from "@/graphql/fragments/attendee-list-item";
 import { graphql } from "@/lib/graphql";
 
@@ -35,24 +36,7 @@ export const EventAttendeesQuery = graphql(
             node {
               ...AttendeeListItem
               assignedItems @include(if: $includeAssignedItems) {
-                id
-                status
-                createdAt
-                item {
-                  id
-                  name
-                  category
-                  color
-                  icon
-                  status
-                }
-                eventDate {
-                  id
-                  startsAt
-                  endsAt
-                  name
-                  isShowDay
-                }
+                ...AttendeeListAssignedItem
               }
             }
           }
@@ -60,5 +44,5 @@ export const EventAttendeesQuery = graphql(
       }
     }
   `,
-  [AttendeeListItemFragment],
+  [AttendeeListItemFragment, AttendeeListAssignedItemFragment],
 );

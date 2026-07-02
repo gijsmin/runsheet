@@ -8,7 +8,6 @@ import {
 } from "./verify-email-landing-state";
 
 const validToken = "A".repeat(24);
-const validEmailChangeToken = "B".repeat(24);
 
 describe("verify email landing state", () => {
   it("treats missing tokens as invalid without submitting", () => {
@@ -99,21 +98,12 @@ describe("verify email landing state", () => {
     });
   });
 
-  it("uses the email-change token pattern (24 chars) when intent=email_change", () => {
-    expect(
-      getVerifyEmailInitialState(validEmailChangeToken, "email_change"),
-    ).toEqual({
-      kind: "ready",
-      shouldSubmit: true,
-      token: validEmailChangeToken,
-    });
-    const longVerificationToken = "A".repeat(25);
-    expect(
-      getVerifyEmailInitialState(longVerificationToken, "email_change"),
-    ).toEqual({
+  it("flags tokens longer than 24 chars as invalid but still submits", () => {
+    const longToken = "A".repeat(25);
+    expect(getVerifyEmailInitialState(longToken)).toEqual({
       kind: "invalid",
       shouldSubmit: true,
-      token: longVerificationToken,
+      token: longToken,
     });
   });
 

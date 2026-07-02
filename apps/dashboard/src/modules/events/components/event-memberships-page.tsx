@@ -22,12 +22,9 @@ import {
   createEventRoleChangePlan,
   createPartialFailureRetryPlan,
   type EventRoleChangeRetryPlan,
+  type EventRoleChangeSubmitResult,
   runEventRoleChangePlan,
 } from "@/modules/workspaces/members/lib/event-role-change-plan";
-
-type RoleChangeSubmitResult =
-  | { kind: "changed" }
-  | { kind: "partial-failure"; retryInput: EventRoleChangeRetryPlan };
 
 /** Settings → Members container: hooks + state; delegates rendering to EventMembersView. */
 export const EventMembershipsPage = () => {
@@ -80,7 +77,7 @@ export const EventMembershipsPage = () => {
   const handleChangeRole = async (
     membership: EventMembershipRecord,
     nextRoleId: string,
-  ): Promise<RoleChangeSubmitResult> => {
+  ): Promise<EventRoleChangeSubmitResult> => {
     const plan = createEventRoleChangePlan({
       eventMembershipId: membership.id,
       workspaceMembershipId: membership.workspaceMember.id,

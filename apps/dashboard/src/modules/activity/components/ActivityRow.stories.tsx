@@ -30,7 +30,6 @@ const actorOptionsById = new Map(
 );
 
 const formatContext = {
-  actors: actorOptions,
   invitations: [
     {
       id: "invite_cam",

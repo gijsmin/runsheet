@@ -3,8 +3,8 @@
 # (it cannot move existing data later — get it right on the first apply).
 #
 # This module creates ONLY the bucket. S3-compatible R2 access keys (S3_ACCESS_KEY_ID,
-# S3_SECRET_ACCESS_KEY) are delivered to the runtime via the existing SOPS -> Secret
-# Manager pipeline (the `secrets` stack), never created here.
+# S3_SECRET_ACCESS_KEY) are delivered to the runtime as SOPS + age secrets at deploy
+# time (see docs/secrets-sops.md), never created here.
 resource "cloudflare_r2_bucket" "this" {
   account_id    = var.account_id
   name          = var.bucket_name

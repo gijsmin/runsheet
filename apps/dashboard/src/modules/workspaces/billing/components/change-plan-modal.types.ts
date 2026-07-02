@@ -1,5 +1,5 @@
 import type { PlanCatalogEntry } from "@/modules/workspaces/billing/api/use-plan-catalog";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 export type BillingInterval = "MONTHLY" | "YEARLY";
 

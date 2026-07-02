@@ -1,3 +1,4 @@
+import { makeRowId } from "@/lib/make-row-id";
 import {
   draftSignature,
   type EventDateDraft,
@@ -8,8 +9,7 @@ import { sortEventDates } from "@/modules/events/lib/event-date-form";
 
 export const COMMIT_DEBOUNCE_MS = 600;
 
-export const makeEventDateDraftId = (): string =>
-  `date-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+export const makeEventDateDraftId = (): string => makeRowId("date");
 
 export const seedEventDateDrafts = (
   dates: readonly EventDateRecord[],

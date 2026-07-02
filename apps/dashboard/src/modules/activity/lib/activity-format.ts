@@ -1,3 +1,4 @@
+import { formatUserName } from "@/lib/format-user-name";
 import { formatAttendeeActivity } from "@/modules/activity/lib/activity-format/attendees";
 import {
   buildLookupMaps,
@@ -54,7 +55,6 @@ export const formatActivityRow = (
     row,
     metadata,
     details,
-    lookups,
     roleName,
     memberName,
     invitation: invitation ?? null,
@@ -93,13 +93,7 @@ const formatActivityParts = (
 
 const formatActivityActor = (row: ActivityRowForDisplay): string | null => {
   if (row.actorLabel) return row.actorLabel;
-  if (row.actorUser) {
-    const name = [row.actorUser.firstName, row.actorUser.lastName]
-      .filter(Boolean)
-      .join(" ")
-      .trim();
-    return name || row.actorUser.email || null;
-  }
+  if (row.actorUser) return formatUserName(row.actorUser) || null;
   return null;
 };
 

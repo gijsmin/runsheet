@@ -43,4 +43,19 @@ describe("unsubscribe token", () => {
     expect(verifyUnsubscribeToken("not.a.valid.token", secret)).toBeNull();
     expect(verifyUnsubscribeToken("abc.def", secret)).toBeNull();
   });
+
+  it("rejects correctly signed payloads with invalid shape", () => {
+    const token = createUnsubscribeToken(
+      { v: 1, uid: "user-1", type: "system.workspace_deactivated" },
+      secret,
+    );
+    const [, signaturePart] = token.split(".");
+    const invalidPayloadPart = Buffer.from(
+      JSON.stringify({ v: 1, uid: "", type: "system.workspace_deactivated" }),
+    ).toString("base64url");
+
+    expect(
+      verifyUnsubscribeToken(`${invalidPayloadPart}.${signaturePart}`, secret),
+    ).toBeNull();
+  });
 });

@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { CopyIcon, UsersIcon } from "lucide-react";
+import { makeRowId } from "@/lib/make-row-id";
 import { ChipButton } from "@/modules/events/components/chip-button";
 import { QuickAddTray } from "@/modules/events/components/quick-add-tray";
 import { GUESTLIST_COLORS } from "../constants";
@@ -13,8 +14,7 @@ type EventCreateGuestlistsSectionProps = {
   onChange: (rows: CreateEventGuestlistRow[]) => void;
 };
 
-const makeId = (): string =>
-  `guestlist-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+const makeId = (): string => makeRowId("guestlist");
 
 export const EventCreateGuestlistsSection = ({
   rows,

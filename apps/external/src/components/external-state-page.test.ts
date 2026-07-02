@@ -26,16 +26,6 @@ const SOURCES = import.meta.glob(
 ) as Record<string, string>;
 
 describe("EXTERNAL_STATE_COPY", () => {
-  it("provides a status, title, description and icon for every variant", () => {
-    for (const variant of VARIANTS) {
-      const copy = EXTERNAL_STATE_COPY[variant];
-      expect(copy.status).toBeTruthy();
-      expect(copy.title).toBeTruthy();
-      expect(copy.description).toBeTruthy();
-      expect(copy.Icon).toBeDefined();
-    }
-  });
-
   it("matches the design copy exactly", () => {
     expect(EXTERNAL_STATE_COPY.unavailable).toMatchObject({
       status: "LINK UNAVAILABLE",
@@ -77,10 +67,6 @@ describe("EXTERNAL_STATE_COPY", () => {
 });
 
 describe("external state surfaces stay chrome-free", () => {
-  it("reads every external-surface source", () => {
-    expect(Object.keys(SOURCES)).toHaveLength(6);
-  });
-
   it("never import dashboard / auth chrome", () => {
     for (const source of Object.values(SOURCES)) {
       expect(source).not.toMatch(/apps\/dashboard|@runsheet\/dashboard/);

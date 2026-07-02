@@ -6,13 +6,19 @@ import {
   EventAccessAllEventsBox,
 } from "@/components/drawer/member-drawer-role-card";
 
+const adminRole: DrawerRoleOption = {
+  id: "admin",
+  name: "Admin",
+  description: "Manage members and events.",
+};
+
 const roles: DrawerRoleOption[] = [
   {
     id: "owner",
     name: "Owner",
     description: "Full control of this workspace.",
   },
-  { id: "admin", name: "Admin", description: "Manage members and events." },
+  adminRole,
   {
     id: "event_creator",
     name: "Event creator",
@@ -25,7 +31,7 @@ const meta = {
   title: "Dashboard/Drawer/MemberDrawerRoleCard",
   component: DrawerRoleCard,
   args: {
-    role: roles[1] as DrawerRoleOption,
+    role: adminRole,
     roles,
     disabled: false,
     description: "Manage members and events.",

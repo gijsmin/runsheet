@@ -10,13 +10,10 @@ import { handleCustomerSubscriptionCreated } from "./handlers/customer-subscript
 import { handleCustomerSubscriptionDeleted } from "./handlers/customer-subscription-deleted";
 import { handleCustomerSubscriptionUpdated } from "./handlers/customer-subscription-updated";
 import { handleCustomerUpdated } from "./handlers/customer-updated";
-import { handleInvoicePaid } from "./handlers/invoice-paid";
 import { handleInvoicePaymentFailed } from "./handlers/invoice-payment-failed";
 import { handleInvoicePaymentSucceeded } from "./handlers/invoice-payment-succeeded";
 import { handleInvoiceUpdated } from "./handlers/invoice-updated";
-import { handlePaymentMethodAttached } from "./handlers/payment-method-attached";
-import { handlePaymentMethodAutomaticallyUpdated } from "./handlers/payment-method-automatically-updated";
-import { handlePaymentMethodDetached } from "./handlers/payment-method-detached";
+import { handlePaymentMethodSummaryRefresh } from "./handlers/payment-method-summary";
 
 const SUPPORTED_STRIPE_WEBHOOK_EVENT_TYPES = [
   "checkout.session.completed",
@@ -88,7 +85,10 @@ const dispatchSupportedStripeWebhookEvent = async (
       );
       return;
     case "invoice.paid":
-      await handleInvoicePaid(ctx, ctx.event.data.object as Stripe.Invoice);
+      await handleInvoicePaymentSucceeded(
+        ctx,
+        ctx.event.data.object as Stripe.Invoice,
+      );
       return;
     case "invoice.payment_failed":
       await handleInvoicePaymentFailed(
@@ -109,21 +109,24 @@ const dispatchSupportedStripeWebhookEvent = async (
       await handleChargeSucceeded(ctx, ctx.event.data.object as Stripe.Charge);
       return;
     case "payment_method.attached":
-      await handlePaymentMethodAttached(
+      await handlePaymentMethodSummaryRefresh(
         ctx,
         ctx.event.data.object as Stripe.PaymentMethod,
+        "payment_method_attached",
       );
       return;
     case "payment_method.automatically_updated":
-      await handlePaymentMethodAutomaticallyUpdated(
+      await handlePaymentMethodSummaryRefresh(
         ctx,
         ctx.event.data.object as Stripe.PaymentMethod,
+        "payment_method_automatically_updated",
       );
       return;
     case "payment_method.detached":
-      await handlePaymentMethodDetached(
+      await handlePaymentMethodSummaryRefresh(
         ctx,
         ctx.event.data.object as Stripe.PaymentMethod,
+        "payment_method_detached",
       );
       return;
     default:

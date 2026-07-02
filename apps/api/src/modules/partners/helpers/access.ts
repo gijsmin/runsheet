@@ -40,8 +40,7 @@ export const loadPartner = async (
  * requires the given workspace-scoped permission. Throws `NOT_FOUND` when the
  * partner is missing or soft-deleted (anti-enumeration); non-members get
  * `NOT_FOUND` and members missing the key get `FORBIDDEN` via
- * `requireWorkspacePermission`. Archived partners remain resolvable. Reused by
- * the read queries and (in Tasks 07/08) the partner/contact mutations.
+ * `requireWorkspacePermission`. Archived partners remain resolvable.
  */
 export const requirePartnerAccess = async (
   ctx: GraphQLContext,
@@ -67,7 +66,7 @@ export const requirePartnerAccess = async (
  * soft-deleted (anti-enumeration). The workspace is always derived from the
  * loaded *partner* row (`loadPartner`), never the contact's denormalized
  * `workspace_id` or client input, then `requireWorkspacePermission` enforces the
- * given key. Reused by the contact mutations (Task 08).
+ * given key.
  */
 export const requireContactAccess = async (
   ctx: GraphQLContext,

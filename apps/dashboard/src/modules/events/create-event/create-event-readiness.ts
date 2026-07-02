@@ -12,15 +12,9 @@ export const getCreateEventReadiness = (
 
   if (!hasName && !hasDates && !hasGuestlists) return "empty";
   if (hasBlockingDateError) return "validation";
-  if (hasName && !hasShowDay) return "basics";
-  if (hasName && hasShowDay && !hasGuestlists) return "dates";
-  if (hasName && hasShowDay && hasGuestlists && state.items.length === 0) {
-    return "ready";
-  }
-  if (hasName && hasShowDay && hasGuestlists && state.items.length > 0) {
-    return "items";
-  }
-  return "basics";
+  if (!hasName || !hasShowDay) return "basics";
+  if (!hasGuestlists) return "dates";
+  return state.items.length > 0 ? "items" : "ready";
 };
 
 const hasDateError = (date: {

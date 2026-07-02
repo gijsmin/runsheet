@@ -1,7 +1,8 @@
-import { type Locale, translate } from "@runsheet/i18n";
+import type { Locale } from "@runsheet/i18n";
 import React from "react";
 import { Container, Link, Text } from "react-email";
 import { colors, fontFamily, sizing, typography } from "../theme";
+import { createTranslator } from "../translate";
 import { useEmailFooterLinks } from "./footer-context";
 
 const linkStyle = {
@@ -9,8 +10,7 @@ const linkStyle = {
 };
 
 export const Footer = ({ locale }: { locale: Locale }): React.ReactElement => {
-  const t = (key: Parameters<typeof translate>[0]) =>
-    translate(key, undefined, locale);
+  const t = createTranslator(locale);
   const footerLinks = useEmailFooterLinks();
   const dotSep = (
     <span style={{ color: colors.textSecondary, padding: "0 6px" }}>·</span>

@@ -16,7 +16,7 @@ The current workflows use direct upload with `wrangler pages deploy ... --branch
 
 | App | Root | Build command | Output | Public env vars |
 | --- | --- | --- | --- | --- |
-| `web` | `apps/web` | `pnpm --filter @runsheet/i18n2 build && pnpm --filter @runsheet/web build` | `apps/web/dist/client` | `PUBLIC_SITE_ENV`, `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`, `PUBLIC_GTM_ID` |
+| `web` | `apps/web` | `pnpm --filter @runsheet/i18n2 build && pnpm --filter @runsheet/web build` | `apps/web/dist/client` | `PUBLIC_SITE_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL`, `PUBLIC_GTM_ID` |
 | `dashboard` | `apps/dashboard` | `pnpm --filter @runsheet/dashboard exec vite build` | `apps/dashboard/dist` | `VITE_API_URL` |
 | `external` | `apps/external` | `pnpm --filter @runsheet/external build` | `apps/external/dist` | `VITE_API_URL` |
 

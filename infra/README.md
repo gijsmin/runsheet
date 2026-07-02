@@ -51,7 +51,6 @@ More detail:
 
 - [Architecture](docs/architecture.md)
 - [Deployment](docs/deployment.md)
-- [Secrets](docs/secrets.md)
+- [Secrets](docs/secrets-sops.md)
 - [CI/CD](docs/ci-cd.md)
 - [Disaster Recovery](docs/disaster-recovery.md)
-- [Migration](docs/migration.md)

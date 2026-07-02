@@ -11,7 +11,7 @@ try {
 
 process.env.NODE_ENV ??= "test";
 process.env.DASHBOARD_ORIGIN ??= "http://localhost:3300";
-process.env.TOKEN_SECRET ??= "test-secret-test-secret-test-secret-test"; // 40 chars
+process.env.TOKEN_SECRET ??= "test-secret-test-secret-test-secret-test";
 process.env.MAIL_PUBLIC_API_ORIGIN ??= "http://localhost:3000";
 process.env.STRIPE_SECRET_KEY ??= "sk_test_test-secret";
 process.env.STRIPE_WEBHOOK_SECRET ??= "whsec_test-secret";

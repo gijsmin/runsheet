@@ -4,6 +4,7 @@ import {
   SettingsPanelRowDescription,
   SettingsPanelRowLabel,
 } from "@runsheet/ui/components/layout/settings-panel";
+import type { KeyboardEvent } from "react";
 import {
   getAutosaveStatus,
   SettingsAutosaveStatus,
@@ -13,6 +14,26 @@ import type {
   EventSettingsSaveStatus,
 } from "@/modules/events/lib/event-settings-autosave";
 import type { EventIdentityFormState } from "./types";
+
+export const handleInputKeyDown =
+  ({
+    commitField,
+    field,
+    resetField,
+  }: {
+    commitField: EventIdentityFormState["commitField"];
+    field: "name" | "slug" | "location";
+    resetField: EventIdentityFormState["resetField"];
+  }) =>
+  (keyEvent: KeyboardEvent<HTMLInputElement>) => {
+    if (keyEvent.key === "Enter") {
+      keyEvent.preventDefault();
+      void commitField(field);
+    } else if (keyEvent.key === "Escape") {
+      keyEvent.preventDefault();
+      resetField(field);
+    }
+  };
 
 export const EventIdentityRowText = ({
   field,

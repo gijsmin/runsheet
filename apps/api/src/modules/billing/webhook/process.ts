@@ -112,8 +112,8 @@ export const processStripeWebhookEvent = async (
 
   // Publish outbox triggers only AFTER the tx commits with effects intact. A
   // savepoint rollback yields a non-`processed` outcome, so nothing is published
-  // for rolled-back rows. Best-effort; the producer helpers log failures (no
-  // poller fallback — see docs/pubsub-migration.md).
+  // for rolled-back rows. Best-effort; the producer helpers log failures while
+  // the committed rows remain recoverable by the worker backstop.
   if (outcome.status === "processed") {
     await publishDeferredOutboxTriggers(appContext.pubsub, deferredPublishes, {
       correlationId: eventIdHash,

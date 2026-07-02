@@ -133,15 +133,19 @@ export const MembersListView = ({
     mobileRowClassName: "px-5 py-4",
   });
 
-  const emptyActions = (
-    <Button
-      type="button"
-      variant="outline"
-      onClick={() => onSearchChange(DEFAULT_MEMBER_LIST_FILTERS)}
-    >
-      {t("members.list.resetFilters")}
-    </Button>
-  );
+  const emptyStateConfig = {
+    title: t("members.list.noResultsTitle"),
+    description: t("members.list.noResultsDescription"),
+    actions: (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onSearchChange(DEFAULT_MEMBER_LIST_FILTERS)}
+      >
+        {t("members.list.resetFilters")}
+      </Button>
+    ),
+  };
 
   const mainPane = (
     <>
@@ -174,16 +178,8 @@ export const MembersListView = ({
             />
             <DataTable.EmptyState
               isFiltered={isFiltered}
-              empty={{
-                title: t("members.list.noResultsTitle"),
-                description: t("members.list.noResultsDescription"),
-                actions: emptyActions,
-              }}
-              filtered={{
-                title: t("members.list.noResultsTitle"),
-                description: t("members.list.noResultsDescription"),
-                actions: emptyActions,
-              }}
+              empty={emptyStateConfig}
+              filtered={emptyStateConfig}
             />
             <DataTable.Table />
           </DataTable.Body>

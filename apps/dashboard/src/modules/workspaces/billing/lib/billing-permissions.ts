@@ -35,11 +35,10 @@ export const classifyBillingActionRow = (
   permissionKeys: readonly string[],
 ): BillingActionRowState => {
   const readOnly = isReadOnlyBillingViewer(permissionKeys);
-  const reasonKey = READONLY_REASON_KEY;
 
   const enabledIf = (predicate: boolean): ActionState =>
     readOnly || !predicate
-      ? { enabled: false, disabledReasonKey: reasonKey }
+      ? { enabled: false, disabledReasonKey: READONLY_REASON_KEY }
       : { enabled: true };
 
   return {

@@ -220,12 +220,20 @@ const Block = ({
 }): ReactNode => {
   switch (node.type) {
     case "paragraph":
-      return <p>{<InlineContent content={node.content} />}</p>;
+      return (
+        <p>
+          <InlineContent content={node.content} />
+        </p>
+      );
     case "heading":
       return node.attrs.level === 2 ? (
-        <h2>{<InlineContent content={node.content} />}</h2>
+        <h2>
+          <InlineContent content={node.content} />
+        </h2>
       ) : (
-        <h3>{<InlineContent content={node.content} />}</h3>
+        <h3>
+          <InlineContent content={node.content} />
+        </h3>
       );
     case "bulletList":
       return (

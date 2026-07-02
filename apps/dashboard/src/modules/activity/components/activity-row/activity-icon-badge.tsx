@@ -7,7 +7,6 @@ import {
   KeyIcon,
   Link2Icon,
   Link2OffIcon,
-  MailIcon,
   MailXIcon,
   PencilIcon,
   RotateCcwIcon,
@@ -68,8 +67,6 @@ const renderActivityIcon = (icon: ActivityTypeIcon): ReactNode => {
       return <KeyIcon aria-hidden="true" />;
     case "link":
       return <Link2Icon aria-hidden="true" />;
-    case "mail":
-      return <MailIcon aria-hidden="true" />;
     case "mail-x":
       return <MailXIcon aria-hidden="true" />;
     case "pencil":

@@ -5,6 +5,7 @@ import {
   getAvatarInitials,
 } from "@runsheet/ui/components/ui/avatar";
 import { seedToColors } from "@runsheet/ui/lib/seed";
+import { formatUserName } from "@/lib/format-user-name";
 import type { Viewer } from "@/modules/account/api/use-viewer";
 
 type AccountDialogIdentityProps = {
@@ -15,7 +16,7 @@ type AccountDialogIdentityProps = {
 export const AccountDialogIdentity = ({
   viewer,
 }: AccountDialogIdentityProps) => {
-  const displayName = getDisplayName(viewer);
+  const displayName = formatUserName(viewer);
 
   return (
     <div className="flex items-center gap-2 px-2 pt-1 pb-3">
@@ -40,11 +41,4 @@ export const AccountDialogIdentity = ({
       </div>
     </div>
   );
-};
-
-const getDisplayName = (viewer: Viewer): string => {
-  const fullName = [viewer.firstName, viewer.lastName]
-    .filter(Boolean)
-    .join(" ");
-  return fullName || viewer.email;
 };

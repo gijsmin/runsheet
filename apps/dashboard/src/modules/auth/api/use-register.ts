@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { RegisterMutation } from "@/graphql/mutations/register";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
@@ -18,9 +18,7 @@ export const useRegister = () => {
         unwrapMutationPayload((data) => data?.register),
       );
       if (payload) {
-        await client
-          .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-          .toPromise();
+        await refetchAppBootstrap(client);
       }
       return payload;
     },

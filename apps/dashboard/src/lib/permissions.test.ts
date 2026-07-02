@@ -29,9 +29,6 @@ describe("event nav permission helpers", () => {
   });
 
   it("enables General edits only with both event.settings.manage and event.update", () => {
-    // The backend authorizes identity/image/date edits with `event.update`; the
-    // Settings surface additionally requires `event.settings.manage`, so editing
-    // is offered only when the viewer holds both keys.
     expect(
       canEditEventSettings(["event.settings.manage", "event.update"]),
     ).toBe(true);

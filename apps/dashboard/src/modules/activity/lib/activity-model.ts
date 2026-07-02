@@ -38,16 +38,15 @@ export type ActivityDensity = "default" | "scoped" | "compact";
 export type WorkspaceActivityFilterChip = {
   id: string;
   kind: "actor" | "type" | "since" | "until" | "events";
+  /** Full "Prefix: value" text, used for aria/removal labels. */
   label: string;
+  /** Display prefix (e.g. "Type"). */
+  prefix: string;
+  /** Display value (e.g. "Member changes"). */
+  valueLabel: string;
+  /** Machine value used when removing the chip (e.g. a type id or user id). */
   value: string;
 };
-
-export type WorkspaceActivityViewState =
-  | "loading"
-  | "error"
-  | "empty"
-  | "empty-filtered"
-  | "loaded";
 
 export type ActivityTypeIcon =
   | "activity"
@@ -56,7 +55,6 @@ export type ActivityTypeIcon =
   | "file"
   | "key"
   | "link"
-  | "mail"
   | "mail-x"
   | "pencil"
   | "rotate"
@@ -91,7 +89,6 @@ export type FormattedActivityRow = {
 };
 
 export type ActivityFormatContext = {
-  actors?: readonly { id: string; label: string }[] | undefined;
   invitations?:
     | readonly {
         id: string;

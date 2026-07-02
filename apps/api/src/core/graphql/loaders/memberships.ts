@@ -1,11 +1,9 @@
 import type { EventMembership, WorkspaceMembership } from "@runsheet/database";
+import { roleGrantsAllEvents } from "@runsheet/validation";
 import DataLoader from "dataloader";
-import {
-  type EventAccessSummary,
-  workspaceRoleGrantsAllEvents,
-} from "@/modules/workspaces/members/constants";
 import type {
   CreateDataLoadersDeps,
+  EventAccessSummary,
   WorkspaceMembershipByUserAndWorkspaceKey,
 } from "./types";
 import { createGroupedLoader, createNullableByIdLoader } from "./utils";
@@ -58,7 +56,7 @@ export const createEventAccessSummaryByMembershipIdLoader = (
       const row = byMembershipId.get(id);
       if (!row) return { allEvents: false, specificEventCount: 0 };
       return {
-        allEvents: workspaceRoleGrantsAllEvents(row.permissions),
+        allEvents: roleGrantsAllEvents(row.permissions),
         specificEventCount: row.specificEventCount,
       };
     });

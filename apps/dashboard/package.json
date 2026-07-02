@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3300",
     "build": "pnpm check:gql && vite build",
-    "build:staging": "pnpm check:gql && vite build --mode staging",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=6144 pnpm check:gql && NODE_OPTIONS=--max-old-space-size=6144 tsc -p tsconfig.json --noEmit && NODE_OPTIONS=--max-old-space-size=6144 tsc -p tsconfig.tools.json --noEmit",
     "codegen": "pnpm routes:generate && gql.tada generate-output",
     "routes:generate": "tsr generate",

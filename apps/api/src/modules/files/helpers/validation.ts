@@ -11,8 +11,8 @@ const allowedFileMimeTypeSet = new Set<string>(allowedFileMimeTypes);
 /**
  * Maps a validated MIME type to the file extension used in the (public) object
  * key. Derived only from the trusted, magic-byte-verified MIME — never from the
- * user-supplied file name. Kept beside `allowedFileMimeTypes` so the two stay in
- * sync (the exhaustive `Record` fails to compile if a kind is added without one).
+ * user-supplied file name. The exhaustive `Record` fails to compile if a MIME
+ * type is added to `allowedFileMimeTypes` without an extension.
  */
 const fileExtensionByMimeType: Record<AllowedFileMimeType, string> = {
   "image/png": "png",

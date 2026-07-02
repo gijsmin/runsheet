@@ -5,22 +5,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@runsheet/ui/components/ui/accordion";
+import { PLAN_COLUMNS } from "@/modules/workspaces/billing/components/feature-comparison-table";
 import { BILLING_COMPARISON_SECTIONS } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-
-const PLAN_COLUMNS = [
-  { key: "free", labelKey: "billing.plans.free.name", valueKey: "freeKey" },
-  { key: "pro", labelKey: "billing.plans.pro.name", valueKey: "proKey" },
-  {
-    key: "scale",
-    labelKey: "billing.plans.scale.name",
-    valueKey: "scaleKey",
-  },
-  {
-    key: "enterprise",
-    labelKey: "billing.plans.enterprise.name",
-    valueKey: "enterpriseKey",
-  },
-] as const;
 
 const DEFAULT_OPEN_SECTIONS = ["billing.comparison.sections.limits"];
 

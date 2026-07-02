@@ -31,6 +31,20 @@ export type ItemGuestlistScope = "all" | "selected";
 
 export type PerDateLimitEntry = { eventDateId: string; limit: number };
 
+export type EventDateOption = {
+  id: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  name?: string | null;
+};
+
+export type GuestlistOption = {
+  id: string;
+  name: string;
+  color?: string | null;
+  activeCount?: number | null;
+};
+
 export type ItemDraft = {
   name: string;
   description: string;
@@ -48,10 +62,6 @@ export type ItemDraft = {
   guestlistScope: ItemGuestlistScope;
   selectedGuestlistIds: string[];
   perDateLimits: PerDateLimitEntry[];
-  /** @deprecated retained for API payload mapping; use dateScope + selectedDateIds */
-  eventDateIds: string[];
-  /** @deprecated retained for API payload mapping; use guestlistScope + selectedGuestlistIds */
-  guestlistIds: string[];
 };
 
 export type ItemDetailMode =

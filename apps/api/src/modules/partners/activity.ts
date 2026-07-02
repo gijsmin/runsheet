@@ -46,14 +46,12 @@ const freeTextChanged = (
 ): Record<string, { changed: true }> =>
   Object.fromEntries(fields.map((field) => [field, { changed: true }]));
 
-/** Records `partner.created` (target type `partner`). */
 export const recordPartnerCreated = (
   repos: Repositories,
   args: PartnerActivityBase & { partnerId: string; partnerName: string },
 ): Promise<void> =>
   recordPartnerActivity(repos, { ...args, type: "partner.created" });
 
-/** Records `partner.updated` with a bounded `type` delta and changed-free-text markers. */
 export const recordPartnerUpdated = (
   repos: Repositories,
   args: PartnerActivityBase & {
@@ -72,21 +70,18 @@ export const recordPartnerUpdated = (
     },
   });
 
-/** Records `partner.archived`. */
 export const recordPartnerArchived = (
   repos: Repositories,
   args: PartnerActivityBase & { partnerId: string; partnerName: string },
 ): Promise<void> =>
   recordPartnerActivity(repos, { ...args, type: "partner.archived" });
 
-/** Records `partner.restored`. */
 export const recordPartnerRestored = (
   repos: Repositories,
   args: PartnerActivityBase & { partnerId: string; partnerName: string },
 ): Promise<void> =>
   recordPartnerActivity(repos, { ...args, type: "partner.restored" });
 
-/** Records `partner_contact.created` against the partner; contact id in metadata. */
 export const recordPartnerContactCreated = (
   repos: Repositories,
   args: PartnerActivityBase & {
@@ -126,7 +121,6 @@ export const recordPartnerContactUpdated = (
     },
   });
 
-/** Records `partner_contact.archived`. */
 export const recordPartnerContactArchived = (
   repos: Repositories,
   args: PartnerActivityBase & {

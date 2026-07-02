@@ -1,15 +1,7 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { Button, buttonVariants } from "@runsheet/ui/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@runsheet/ui/components/ui/dialog";
-import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { cn } from "@runsheet/ui/lib/utils";
 import { GlobeIcon, Link2OffIcon } from "lucide-react";
 import { useState } from "react";
@@ -119,46 +111,18 @@ export const GoogleTab = () => {
         </div>
       </div>
 
-      <Dialog
+      <ConfirmDialog
         open={confirmOpen}
         onOpenChange={(next) => {
           if (!next && !fetching) setConfirmOpen(false);
         }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          className="gap-5 p-5 sm:max-w-md"
-        >
-          <DialogHeader className="gap-1.5">
-            <DialogTitle className="text-sm leading-5 font-semibold">
-              {t("account.google.confirm.title")}
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-5 text-text-2">
-              {t("account.google.confirm.body")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 border-t border-border-1 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={fetching}
-              onClick={() => setConfirmOpen(false)}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={fetching}
-              onClick={onDisconnect}
-            >
-              {fetching ? <Spinner data-icon="inline-start" /> : null}
-              {t("account.google.confirm.confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={t("account.google.confirm.title")}
+        description={t("account.google.confirm.body")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("account.google.confirm.confirm")}
+        confirming={fetching}
+        onConfirm={() => void onDisconnect()}
+      />
     </section>
   );
 };

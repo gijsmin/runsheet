@@ -1,13 +1,13 @@
-import { RoleDetailFragment } from "@/graphql/fragments/role-detail";
+import { RoleRowFragment } from "@/graphql/fragments/role-row";
 import { graphql } from "@/lib/graphql";
 
 export const UpdateRolePermissionsMutation = graphql(
   `
     mutation UpdateRolePermissions($roleId: ID!, $permissionKeys: [String!]!) {
       updateRolePermissions(roleId: $roleId, permissionKeys: $permissionKeys) {
-        ...RoleDetail
+        ...RoleRow
       }
     }
   `,
-  [RoleDetailFragment],
+  [RoleRowFragment],
 );

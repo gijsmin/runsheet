@@ -46,10 +46,6 @@ const memberships = [
     id: "membership_long",
     workspace: createMockMembershipWorkspace(longWorkspace),
   }),
-  createMockWorkspaceMembership({
-    id: "membership_closed",
-    workspace: createMockMembershipWorkspace(closedWorkspace),
-  }),
 ];
 
 const meta = {
@@ -95,6 +91,12 @@ export const LongActiveWorkspace: Story = {
 
 export const WithClosedWorkspace: Story = {
   args: {
-    memberships,
+    memberships: [
+      ...memberships,
+      createMockWorkspaceMembership({
+        id: "membership_closed",
+        workspace: createMockMembershipWorkspace(closedWorkspace),
+      }),
+    ],
   },
 };

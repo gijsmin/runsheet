@@ -14,7 +14,6 @@ import {
   buildEmailPreferenceMutationEntries,
   type EmailPreferenceRow,
   groupEmailPreferences,
-  reconcileEmailPreferences,
   rollbackEmailPreference,
 } from "@/modules/account/lib/email-preferences-state";
 
@@ -55,9 +54,7 @@ export const NotificationsTab = () => {
     try {
       const returned = await mutate({ preferences: entries });
       if (returned) {
-        setRows((current) =>
-          reconcileEmailPreferences(current, returned as EmailPreferenceRow[]),
-        );
+        setRows(returned);
       }
       toast.success(t("account.emailPreferences.updateSuccess"));
     } catch {

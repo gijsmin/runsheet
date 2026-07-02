@@ -22,6 +22,8 @@ export const fileStatusEnum = pgEnum("file_status", fileStatusValues);
 export const files = pgTable(
   "files",
   {
+    // No defaultRandom(): the upload flow supplies the id (it is part of the
+    // storage key before the row exists). See files.repo insertPending.
     id: uuid("id").primaryKey(),
     workspaceId: uuid("workspace_id").references(
       (): AnyPgColumn => workspaces.id,

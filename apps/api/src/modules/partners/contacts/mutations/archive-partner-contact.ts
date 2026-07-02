@@ -4,7 +4,6 @@ import { requireContactAccess } from "../../helpers/access";
 import { assertPartnerEditable } from "../../helpers/assertions";
 import { toPartnerContactParent } from "../mapper";
 
-/** `archivePartnerContact(contactId)`: idempotent archive that always clears `is_primary`; rejected on archived partners. */
 export const archivePartnerContactResolver: NonNullable<
   MutationResolvers["archivePartnerContact"]
 > = async (_parent, { contactId }, ctx) => {

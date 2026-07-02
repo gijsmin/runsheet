@@ -11,6 +11,7 @@
     "vite.config.ts",
     "vite.shared.ts",
     "vitest.config.ts",
-    "vitest.storybook.config.ts"
+    "vitest.storybook.config.ts",
+    "vitest.unit.config.ts"
   ]
 }

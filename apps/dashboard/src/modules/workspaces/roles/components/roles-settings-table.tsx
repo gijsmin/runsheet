@@ -7,9 +7,8 @@ import { ChevronRightIcon, ShieldIcon, UsersIcon } from "lucide-react";
 import { SELECTED_ROW_ACCENT_CLASS_NAME } from "@/components/tables/selected-row-accent";
 import type { WorkspaceRoleRow } from "@/modules/workspaces/roles/api/use-roles";
 import { getPermissionCountDenominator } from "@/modules/workspaces/roles/lib/role-permission-count";
+import { categoryLabel } from "./permission-draft-editor/category-label";
 import { RoleTypeBadge } from "./role-badges";
-
-type Translate = ReturnType<typeof useTranslation>;
 
 export type RoleRow = WorkspaceRoleRow & { group: "system" | "custom" };
 
@@ -214,21 +213,6 @@ const RolePermissionSummary = ({
       </span>
     </div>
   );
-};
-
-const categoryLabel = (category: string, t: Translate): string => {
-  if (category === "workspace")
-    return t("roles.permissions.category.workspace");
-  if (category === "members") return t("roles.permissions.category.members");
-  if (category === "roles") return t("roles.permissions.category.roles");
-  if (category === "events") return t("roles.permissions.category.events");
-  if (category === "guestlists")
-    return t("roles.permissions.category.guestlists");
-  if (category === "items") return t("roles.permissions.category.items");
-  if (category === "attendees")
-    return t("roles.permissions.category.attendees");
-  if (category === "activity") return t("roles.permissions.category.activity");
-  return category;
 };
 
 const formatShortDate = (value: string | Date): string =>

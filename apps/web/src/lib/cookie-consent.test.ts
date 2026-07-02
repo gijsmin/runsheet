@@ -96,4 +96,28 @@ describe("cookie consent storage", () => {
 
     expect(readCookieConsent(storage)).toBeNull();
   });
+
+  it("degrades to undecided when storage is unavailable", () => {
+    expect(readCookieConsent(undefined)).toBeNull();
+    expect(writeCookieConsent("accepted", undefined)).toBe(false);
+    expect(clearCookieConsent(undefined)).toBe(false);
+  });
+
+  it("degrades to undecided when storage access throws (private mode)", () => {
+    const throwingStorage = {
+      getItem() {
+        throw new Error("SecurityError");
+      },
+      setItem() {
+        throw new Error("SecurityError");
+      },
+      removeItem() {
+        throw new Error("SecurityError");
+      },
+    };
+
+    expect(readCookieConsent(throwingStorage)).toBeNull();
+    expect(writeCookieConsent("accepted", throwingStorage)).toBe(false);
+    expect(clearCookieConsent(throwingStorage)).toBe(false);
+  });
 });

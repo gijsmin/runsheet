@@ -1,17 +1,13 @@
 import type { AttendeesFilter, EventResolvers } from "@generated/resolvers";
-import {
-  type AttendeesConnectionCursor,
-  decodeAttendeesCursor,
-  type ListAttendeesFilter,
-} from "@runsheet/database";
-import { ApiError } from "@/core/errors/api-error";
+import type { ListAttendeesFilter } from "@runsheet/database";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import {
+  parseAttendeesCursor,
+  parseAttendeesFirst,
+} from "../helpers/connection-args";
 import { fromGqlAttendeeStatus } from "../helpers/graphql-enums";
 import type { AttendeeConnectionParent } from "../mapper";
 import { toAttendeeParent } from "../mapper";
-
-const DEFAULT_FIRST = 25;
-const MAX_FIRST = 100;
 
 /**
  * `Event.attendees` connection. Uses the repository connection helper (not a
@@ -29,8 +25,8 @@ export const eventAttendeesResolver: NonNullable<
     requiredKey: "attendee.view",
   });
 
-  const first = parseFirst(args.first);
-  const cursor = parseCursor(args.after);
+  const first = parseAttendeesFirst(args.first);
+  const cursor = parseAttendeesCursor(args.after);
   const filter = toRepoFilter(args.filter);
 
   const page = await ctx.repos.attendees.listConnectionForEvent({
@@ -54,23 +50,6 @@ export const eventAttendeesResolver: NonNullable<
     },
     totalCount: page.totalCount,
   };
-};
-
-const parseFirst = (first: number | null | undefined): number => {
-  const value = first ?? DEFAULT_FIRST;
-  if (!Number.isInteger(value) || value < 1 || value > MAX_FIRST) {
-    throw new ApiError("INVALID_INPUT", "Invalid page size");
-  }
-  return value;
-};
-
-const parseCursor = (
-  after: string | null | undefined,
-): AttendeesConnectionCursor | null => {
-  if (!after) return null;
-  const cursor = decodeAttendeesCursor(after);
-  if (!cursor) throw new ApiError("INVALID_INPUT", "Invalid cursor");
-  return cursor;
 };
 
 const toRepoFilter = (

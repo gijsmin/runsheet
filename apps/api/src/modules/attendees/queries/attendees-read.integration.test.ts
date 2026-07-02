@@ -9,7 +9,7 @@ import { expectNoGraphQLErrors, postGraphQL } from "@test/helpers/graphql";
 import { beforeEach, expect, it } from "vitest";
 
 /**
- * Attendee read-path coverage (spec 0029 §Test Plan; Tasks 06/06a). Proves:
+ * Attendee read-path coverage. Proves:
  * `attendee(id)` returns a soft-deleted row to authorized viewers (restore/audit)
  * while `Event.attendees` hides soft-deleted rows unless `includeDeleted: true`;
  * and `AttendeeConnection.groupCounts` are facet counts that EXCLUDE the active

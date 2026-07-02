@@ -15,12 +15,6 @@ import {
 import { quantitiesToAssignInputs } from "@/modules/attendees/lib/item-assignment/create-item-assignment";
 import type { ItemAssignmentTable } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
 
-/**
- * Pure payload builders for the Create Attendee submit flow — no React, no
- * mutations, no toasts, no navigation. The page keeps the orchestration and
- * calls these to shape its inputs.
- */
-
 /** Identity + custom fields + attending dates → the atomic create payload. */
 export const buildCreateAttendeeInput = (
   draft: AttendeeIdentityDraft,

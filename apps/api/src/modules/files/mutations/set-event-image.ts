@@ -27,8 +27,9 @@ export const setEventImageResolver: NonNullable<
   });
   assertEventEditable(current);
   const dates = await ctx.repos.eventDates.listForEvent(eventId);
+  const previousFileId = current.imageFileId;
 
-  if (fileId === current.imageFileId) {
+  if (fileId === previousFileId) {
     return toEventParent(
       current,
       deriveScheduleState({ status: current.status, dates }),
@@ -36,7 +37,7 @@ export const setEventImageResolver: NonNullable<
   }
 
   if (!fileId) {
-    if (!current.imageFileId) {
+    if (!previousFileId) {
       return toEventParent(
         current,
         deriveScheduleState({ status: current.status, dates }),
@@ -53,7 +54,7 @@ export const setEventImageResolver: NonNullable<
         workspaceId: current.workspaceId,
         eventId,
         actorUserId: access.membership.userId,
-        previousFileId: current.imageFileId as string,
+        previousFileId,
         targetType: "event",
         targetId: eventId,
       });
@@ -62,7 +63,7 @@ export const setEventImageResolver: NonNullable<
         eventId,
         actorUserId: access.membership.userId,
         type: "event.image_removed",
-        previousFileId: current.imageFileId as string,
+        previousFileId,
       });
       return row;
     });
@@ -77,7 +78,7 @@ export const setEventImageResolver: NonNullable<
     kind: "event_image",
     workspaceId: current.workspaceId,
     eventId,
-    currentFileId: current.imageFileId,
+    currentFileId: previousFileId,
   });
 
   const updated = await ctx.db.transaction(async ({ repos }) => {
@@ -94,21 +95,21 @@ export const setEventImageResolver: NonNullable<
       throw new ApiError("FILE_ALREADY_DELETED", "File is already deleted");
     }
     await recordFileLinked(repos, {
-      file: file as typeof file & { workspaceId: string },
+      file,
+      workspaceId: current.workspaceId,
       actorUserId: access.membership.userId,
       targetType: "event",
       targetId: eventId,
-      previousFileId: current.imageFileId,
+      previousFileId,
     });
-    const eventActivity = {
+    await recordEventImageChanged(repos, {
       workspaceId: current.workspaceId,
       eventId,
       actorUserId: access.membership.userId,
-      type: current.imageFileId ? "event.image_changed" : "event.image_added",
+      type: previousFileId ? "event.image_changed" : "event.image_added",
       fileId,
-      ...(current.imageFileId ? { previousFileId: current.imageFileId } : {}),
-    } as const;
-    await recordEventImageChanged(repos, eventActivity);
+      ...(previousFileId ? { previousFileId } : {}),
+    });
     return row;
   });
 

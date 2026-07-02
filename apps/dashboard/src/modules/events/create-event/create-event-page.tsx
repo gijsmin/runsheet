@@ -3,6 +3,7 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { useNavigate } from "@tanstack/react-router";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
+import { getBrowserTimezone } from "@/lib/browser-timezone";
 import { useCreateEvent } from "@/modules/events/api/use-create-event";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { CreateEventFooter } from "./components/create-event-footer";
@@ -19,14 +20,6 @@ type CreateEventPageProps = {
   workspace: ActiveWorkspace;
 };
 
-const browserTimezone = (): string => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-};
-
 export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
   const navigate = useNavigate();
   const t = useTranslation();
@@ -34,7 +27,7 @@ export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
     name: "",
     description: "",
     location: "",
-    timezone: workspace.defaultTimezone ?? browserTimezone(),
+    timezone: workspace.defaultTimezone ?? getBrowserTimezone() ?? "UTC",
     dates: [],
     guestlists: [],
     items: [],

@@ -130,7 +130,7 @@ export type DemoTemplateDefinition = {
  * Shared briefing-template name so the create step and the assignment lookup
  * (`seedBriefingAssignments`) never drift.
  */
-export const BRIEFING_TEMPLATE_NAME = "Guest list confirmation";
+const BRIEFING_TEMPLATE_NAME = "Guest list confirmation";
 
 /**
  * The seeded briefing page reproduces the approved external design

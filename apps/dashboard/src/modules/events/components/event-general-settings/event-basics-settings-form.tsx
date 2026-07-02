@@ -2,13 +2,11 @@ import { useTranslation } from "@runsheet/i18n";
 import { useId } from "react";
 import { Form } from "@/components/form/form";
 import { EventBasicsSection } from "@/modules/events/components/event-basics-section";
-import {
-  EventDescriptionSettingsRow,
-  EventImageSettingsRow,
-  EventSlugSettingsRow,
-  EventTextSettingsRow,
-  EventTimezoneSettingsRow,
-} from "@/modules/events/components/event-general-settings/event-identity-field-rows";
+import { EventDescriptionSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/description-settings-row";
+import { EventImageSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/image-settings-row";
+import { EventSlugSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/slug-settings-row";
+import { EventTextSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/text-settings-row";
+import { EventTimezoneSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/timezone-settings-row";
 import { EventSlugChangeConfirmDialog } from "@/modules/events/components/event-slug-change-confirm-dialog";
 import type { ActiveEvent } from "@/modules/events/context/event-context";
 import type { useEventSettingsForm } from "@/modules/events/hooks/use-event-settings-form";

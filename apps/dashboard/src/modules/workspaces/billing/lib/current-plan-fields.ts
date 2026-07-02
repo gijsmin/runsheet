@@ -1,15 +1,8 @@
 import { translate } from "@runsheet/i18n";
+import type { SubscriptionStatus } from "@/modules/workspaces/billing/lib/format-status-label";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
-type PlanKey = "FREE" | "PRO" | "SCALE" | "ENTERPRISE";
 type BillingInterval = "MONTHLY" | "YEARLY" | null | undefined;
-type SubscriptionStatus =
-  | "FREE"
-  | "TRIALING"
-  | "ACTIVE"
-  | "PAST_DUE"
-  | "CANCELED"
-  | "UNPAID"
-  | "INCOMPLETE";
 
 type PaymentMethodSummary = {
   brand: string | null | undefined;

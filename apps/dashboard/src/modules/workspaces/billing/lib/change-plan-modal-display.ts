@@ -1,26 +1,24 @@
 import type { TranslationKey, useTranslation } from "@runsheet/i18n";
 import type { PlanCatalogEntry } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import type { BillingInterval } from "@/modules/workspaces/billing/components/change-plan-modal.types";
-import { CHANGE_PLAN_OPTION_KEYS } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-import type {
-  ChangePlanModalTarget,
-  PlanKey,
-} from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import { SELF_SERVICE_PLAN_KEYS } from "@/modules/workspaces/billing/lib/billing-pricing-config";
+import type { ChangePlanModalTarget } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import { formatLimit } from "@/modules/workspaces/billing/lib/format-limit";
 import { formatPlanPrice } from "@/modules/workspaces/billing/lib/format-plan-price";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 type Translate = ReturnType<typeof useTranslation>;
+
+const lowerIntervalLabel = (interval: BillingInterval, t: Translate): string =>
+  interval === "YEARLY"
+    ? t("billing.interval.yearly").toLowerCase()
+    : t("billing.interval.monthly").toLowerCase();
 
 /** Lowercase "monthly" / "yearly" label for a billing interval; null when unknown. */
 export const intervalLabel = (
   interval: BillingInterval | null,
   t: Translate,
-): string | null => {
-  if (!interval) return null;
-  return interval === "YEARLY"
-    ? t("billing.interval.yearly").toLowerCase()
-    : t("billing.interval.monthly").toLowerCase();
-};
+): string | null => (interval ? lowerIntervalLabel(interval, t) : null);
 
 /** Note translation key for a change-plan flow path; null when there's no note. */
 export const flowNoteKey = (
@@ -45,8 +43,10 @@ export const flowNoteKey = (
 export const orderedChangePlanPlans = (
   plans: readonly PlanCatalogEntry[],
 ): PlanCatalogEntry[] => {
-  const byKey = new Map(plans.map((plan) => [plan.key as PlanKey, plan]));
-  return CHANGE_PLAN_OPTION_KEYS.flatMap((key) => {
+  const byKey = new Map<PlanKey, PlanCatalogEntry>(
+    plans.map((plan) => [plan.key, plan]),
+  );
+  return SELF_SERVICE_PLAN_KEYS.flatMap((key) => {
     const plan = byKey.get(key);
     return plan ? [plan] : [];
   });
@@ -62,14 +62,9 @@ export const planPriceParts = (
     interval === "YEARLY"
       ? plan.yearlyMonthlyPriceCents
       : plan.monthlyPriceCents;
-  const price = formatPlanPrice(cents, plan.currency);
-  const intervalLower =
-    interval === "YEARLY"
-      ? t("billing.interval.yearly").toLowerCase()
-      : t("billing.interval.monthly").toLowerCase();
   return {
-    label: price,
-    subline: `${t("billing.interval.perMonth")} · ${intervalLower}`,
+    label: formatPlanPrice(cents, plan.currency),
+    subline: `${t("billing.interval.perMonth")} · ${lowerIntervalLabel(interval, t)}`,
   };
 };
 

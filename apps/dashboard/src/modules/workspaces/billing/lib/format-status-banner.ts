@@ -1,4 +1,5 @@
 import type { SubscriptionStatus } from "@/modules/workspaces/billing/lib/format-status-label";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 export type BillingBanner =
   | "past_due"
@@ -6,8 +7,6 @@ export type BillingBanner =
   | "canceling"
   | "pending_change"
   | "free_limits_reaching";
-
-type PlanKey = "FREE" | "PRO" | "SCALE" | "ENTERPRISE";
 
 type Input = {
   status: SubscriptionStatus;

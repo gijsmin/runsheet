@@ -1,5 +1,4 @@
 import type { DrawerRoleOption } from "@/components/drawer/member-drawer-role-card";
-import type { InvitationEventGrantStaleness } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
 
 export type EventOption = {
   id: string;
@@ -34,9 +33,7 @@ export type GrantHandlers = {
   }) => void;
 };
 
-export type EditorMode =
-  | ({ kind: "drawer" } & GrantHandlers)
-  | ({ kind: "dialog" } & GrantHandlers);
+export type EditorMode = { kind: "drawer" | "dialog" } & GrantHandlers;
 
 export type EventAccessPagination =
   | {
@@ -45,9 +42,5 @@ export type EventAccessPagination =
       onLoadMore: () => void;
     }
   | undefined;
-
-export type InvitationEventAccessClassifier = (
-  row: InvitationEventAccessRow,
-) => InvitationEventGrantStaleness;
 
 export type { DrawerRoleOption };

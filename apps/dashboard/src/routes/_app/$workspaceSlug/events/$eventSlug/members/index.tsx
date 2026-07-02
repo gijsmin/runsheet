@@ -1,8 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// The standalone event "Members" section was folded into Settings → Memberships
-// by 0025. This obsolete route now redirects so old links/bookmarks resolve to
-// the current memberships page instead of a stale "coming soon" placeholder.
+// Members was folded into Settings → Memberships; keeps old links working.
 export const Route = createFileRoute(
   "/_app/$workspaceSlug/events/$eventSlug/members/",
 )({
@@ -16,5 +14,4 @@ export const Route = createFileRoute(
       replace: true,
     });
   },
-  component: () => null,
 });

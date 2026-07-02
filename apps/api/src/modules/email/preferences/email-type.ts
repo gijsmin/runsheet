@@ -3,11 +3,11 @@ const STABLE_EMAIL_TYPE_RE =
 
 /** Derives the stable preference email type by stripping only the final `.vN` suffix. */
 export const parseStableEmailType = (templateKey: string): string => {
-  const match = STABLE_EMAIL_TYPE_RE.exec(templateKey);
-  if (!match) {
+  const [, stableType] = STABLE_EMAIL_TYPE_RE.exec(templateKey) ?? [];
+  if (!stableType) {
     throw new Error(
       `Invalid email template key: "${templateKey}". Expected a final ".v<number>" suffix.`,
     );
   }
-  return match[1] as string;
+  return stableType;
 };

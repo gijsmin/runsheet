@@ -10,7 +10,6 @@ const DEFAULT_PUBLIC_API_ORIGIN_DEV = "http://localhost:3000";
 
 const baseEmailEnvSchema = z.object({
   MAIL_FROM_ADDRESS: z.string().optional(),
-  MAIL_FROM_NAME: z.string().optional(),
   MAIL_REPLY_TO: z.string().optional(),
   MAIL_RECIPIENT_HASH_SECRET: z.string().optional(),
   MAIL_INTERNAL_HMAC_SECRET: z.string().optional(),
@@ -20,7 +19,6 @@ const baseEmailEnvSchema = z.object({
 
 export type EmailConfig = {
   fromAddress: string;
-  fromName: string;
   replyTo: string | null;
   recipientHashSecret: string;
   internalHmacSecret: string;
@@ -51,7 +49,7 @@ const parseBodyEncryptionKey = (value: string): string => {
 const requireProductionSecret = (
   name: string,
   value: string | undefined,
-): string => {
+): void => {
   const provided = value?.trim();
   if (!provided) {
     throw new Error(`${name} must be set in production`);
@@ -59,7 +57,6 @@ const requireProductionSecret = (
   if (provided.length < 32) {
     throw new Error(`${name} must be at least 32 characters in production`);
   }
-  return provided;
 };
 
 const parsePublicApiOrigin = (value: string): string => {
@@ -78,7 +75,7 @@ const parsePublicApiOrigin = (value: string): string => {
   return url.origin;
 };
 
-/** Parses email-related env vars. Production validation lives in `app/config.ts`. */
+/** Parses email-related env vars; strict checks apply when `isProduction`. */
 export const parseEmailConfig = (
   env: NodeJS.ProcessEnv,
   options: {
@@ -93,7 +90,7 @@ export const parseEmailConfig = (
     if (!parsed.MAIL_FROM_ADDRESS) {
       throw new Error("MAIL_FROM_ADDRESS must be set in production");
     }
-    if (parsed.MAIL_FROM_ADDRESS && !isValidEmail(parsed.MAIL_FROM_ADDRESS)) {
+    if (!isValidEmail(parsed.MAIL_FROM_ADDRESS)) {
       throw new Error("MAIL_FROM_ADDRESS must be a valid email address");
     }
     requireProductionSecret(
@@ -120,7 +117,6 @@ export const parseEmailConfig = (
 
   return {
     fromAddress: parsed.MAIL_FROM_ADDRESS ?? "Runsheet <no-reply@localhost>",
-    fromName: parsed.MAIL_FROM_NAME ?? "Runsheet",
     replyTo: parsed.MAIL_REPLY_TO ?? null,
     recipientHashSecret:
       parsed.MAIL_RECIPIENT_HASH_SECRET ?? DEFAULT_HASH_SECRET_DEV,

@@ -64,8 +64,6 @@ const baseDraft = {
   guestlistScope: "all",
   selectedGuestlistIds: [],
   perDateLimits: [],
-  eventDateIds: [],
-  guestlistIds: [],
 } satisfies ItemDraft;
 
 const meta = {

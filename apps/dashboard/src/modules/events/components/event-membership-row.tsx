@@ -17,6 +17,7 @@ import {
 import { seedToColors } from "@runsheet/ui/lib/seed";
 import { cn } from "@runsheet/ui/lib/utils";
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { formatUserName } from "@/lib/format-user-name";
 import type { EventMembershipRecord } from "@/modules/events/api/use-event-memberships-query";
 
 type EventMembershipRowProps = {
@@ -130,17 +131,6 @@ export const EventRolePill = ({ role }: { role: RolePillRole }) => {
     </Badge>
   );
 };
-
-type NamedUser = {
-  firstName?: string | null | undefined;
-  lastName?: string | null | undefined;
-  email?: string | null | undefined;
-};
-
-export function formatUserName(user: NamedUser): string {
-  const full = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-  return full || user.email || "";
-}
 
 function formatGrantedAt(value: string): string {
   const date = new Date(value);

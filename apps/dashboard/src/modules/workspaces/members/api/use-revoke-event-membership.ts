@@ -3,7 +3,6 @@ import { useMutation } from "urql";
 import { RevokeEventMembershipMutation } from "@/graphql/mutations/revoke-event-membership";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
-/** Revokes an event membership through the existing 0001 mutation. */
 export const useRevokeEventMembership = () => {
   const [result, executeMutation] = useMutation(RevokeEventMembershipMutation);
 

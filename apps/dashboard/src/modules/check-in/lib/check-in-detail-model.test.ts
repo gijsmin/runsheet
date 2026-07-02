@@ -71,18 +71,8 @@ describe("buildCheckInDetailData", () => {
       event: {
         timezone: "UTC",
         dates: [
-          {
-            id: "date_1",
-            name: "Day 1",
-            startsAt: "2026-03-01T10:00:00.000Z",
-            isShowDay: true,
-          },
-          {
-            id: "date_2",
-            name: "Day 2",
-            startsAt: "2026-03-02T10:00:00.000Z",
-            isShowDay: true,
-          },
+          { id: "date_1", name: "Day 1", startsAt: "2026-03-01T10:00:00.000Z" },
+          { id: "date_2", name: "Day 2", startsAt: "2026-03-02T10:00:00.000Z" },
         ],
       },
       single: false,

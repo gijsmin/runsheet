@@ -14,7 +14,6 @@ export const AttendeeDetailFragment = graphql(
   `
     fragment AttendeeDetail on Attendee {
       ...AttendeeListItem
-      email
       source
       createdAt
       updatedAt

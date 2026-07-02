@@ -17,6 +17,12 @@ describe("resolveSiteConfig", () => {
     expect(resolveSiteConfig({}).url).toBe("https://runsheet.events");
   });
 
+  it("strips trailing slashes so canonicals never double up", () => {
+    expect(
+      resolveSiteConfig({ PUBLIC_SITE_URL: "https://runsheet.events///" }).url,
+    ).toBe("https://runsheet.events");
+  });
+
   it("does not expose the deployment environment as an indexing switch", () => {
     for (const env of [
       {},
@@ -61,7 +67,6 @@ describe("emit-pages-assets", () => {
       await execFileAsync("node", [emitPagesAssetsScript], {
         env: {
           ...process.env,
-          PUBLIC_SITE_ENV: "dev",
           WEB_OUTPUT_DIR: outDir,
         },
       });

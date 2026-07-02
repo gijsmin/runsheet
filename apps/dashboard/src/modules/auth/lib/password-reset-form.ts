@@ -9,18 +9,18 @@ export type ResetPasswordDraft = {
   confirmPassword: string;
 };
 
-type ValidationResult<T> =
+type ValidationResult<T, Field extends string> =
   | ({ success: true } & T)
   | {
       success: false;
-      field: string;
+      field: Field;
       messageKey: TranslationKey;
     };
 
 /** Validates forgot-password form state without React dependencies. */
 export const validateForgotPasswordDraft = (
   draft: ForgotPasswordDraft,
-): ValidationResult<{ email: string }> => {
+): ValidationResult<{ email: string }, "email"> => {
   const parsed = z.string().trim().email().safeParse(draft.email);
   if (!parsed.success) {
     return {
@@ -49,7 +49,10 @@ export const canResendForgotPassword = (
 /** Validates reset-password form state without React dependencies. */
 export const validateResetPasswordDraft = (
   draft: ResetPasswordDraft,
-): ValidationResult<{ token: string; newPassword: string }> => {
+): ValidationResult<
+  { token: string; newPassword: string },
+  "token" | "newPassword" | "confirmPassword"
+> => {
   const token = draft.token?.trim();
   if (!token) {
     return {

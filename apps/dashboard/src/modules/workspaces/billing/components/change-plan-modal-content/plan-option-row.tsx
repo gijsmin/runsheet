@@ -6,7 +6,7 @@ import {
   planPriceParts,
   planSummary,
 } from "@/modules/workspaces/billing/lib/change-plan-modal-display";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { PlanOptionRowProps } from "../change-plan-modal.types";
 
 export const PlanOptionRow = ({

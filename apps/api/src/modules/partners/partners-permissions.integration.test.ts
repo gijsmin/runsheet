@@ -23,9 +23,9 @@ import { beforeEach, expect, it } from "vitest";
 import { assertSafeActivityMetadata } from "@/core/activity/metadata";
 
 /**
- * Partner permission + workspace-isolation + activity coverage (spec 0030
- * §Test Plan; Tasks 06/07/08). Proves: every partner/contact mutation + read
- * is rejected without its workspace-scoped key (FORBIDDEN); `Partner.contacts`
+ * Partner permission + workspace-isolation + activity coverage. Proves every
+ * partner/contact mutation + read is rejected without its workspace-scoped key
+ * (FORBIDDEN); `Partner.contacts`
  * needs `partner.contacts.view` and `partnerActivity` needs `partner.view` +
  * `partner.activity.view`; the ownership chain (contact → partner → workspace)
  * rejects non-members with NOT_FOUND and blocks cross-workspace contact writes

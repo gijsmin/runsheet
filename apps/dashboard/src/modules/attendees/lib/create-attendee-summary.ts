@@ -1,9 +1,3 @@
-/**
- * Pure helpers for the Create Attendee draft summary panel: selected-date count
- * and the ordered list of blocking issues that gates the "Ready to create" pill
- * and the Issues card. No React/GraphQL so they unit-test directly.
- */
-
 export type SelectedDatesSummary = {
   /** Selected dates that are real event dates (stale ids ignored). */
   selected: number;

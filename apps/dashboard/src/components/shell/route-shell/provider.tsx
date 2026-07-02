@@ -17,7 +17,6 @@ export const RouteShellProvider = ({ children }: { children: ReactNode }) => {
     select: (routeMatches) =>
       routeMatches.map((match) => ({
         id: match.id,
-        routeId: match.routeId,
         loaderData: match.loaderData,
         staticData: match.staticData,
         params: match.params,

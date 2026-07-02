@@ -54,7 +54,7 @@ export const WithLocaleAndStartOfWeek: Story = {
   args: {
     workspace: buildSettingsRecord({
       defaultTimezone: "Europe/Amsterdam",
-      defaultLocale: "EN_NL",
+      defaultLocale: "nl-NL",
       startOfWeek: "MONDAY",
     }),
   },
@@ -65,7 +65,7 @@ export const ReadOnly: Story = {
     readOnly: true,
     workspace: buildSettingsRecord({
       defaultTimezone: "America/Los_Angeles",
-      defaultLocale: "EN_US",
+      defaultLocale: "en-US",
       startOfWeek: "SUNDAY",
     }),
   },

@@ -1,11 +1,7 @@
 /**
- * Routing helpers for the dedicated attendee surfaces: the list
- * (`/attendees/{guestlistSlug}`), the create pane (`/attendees/{guestlistSlug}/new`),
- * and the full-page detail (`/attendees/{guestlistSlug}/{attendeeId}/{tab}`). The
- * guestlist scope (`all` or a guestlist slug) is the `{-$guestlistSlug}` path
- * segment; the attendee detail is its own page (not a drawer), addressed by the
- * rendered display id (`CRW-12`). Pure string/segment helpers — no router import —
- * so they stay unit-testable and free of cycles.
+ * Pure string/segment routing helpers for the dedicated attendee surfaces (list,
+ * create, full-page detail). The guestlist scope (`all` or a slug) is the
+ * `{-$guestlistSlug}` segment. No router import so these stay cycle-free.
  */
 
 /** Sentinel guestlist-scope slug for the unfiltered "all guestlists" list. */
@@ -15,25 +11,15 @@ export const ALL_GUESTLISTS_SLUG = "all";
 export const normalizeGuestlistSlug = (slug?: string): string =>
   slug ?? ALL_GUESTLISTS_SLUG;
 
-/**
- * Attendee detail tabs (full-page `AttendeeDetailPage`): Overview is the main
- * operational page (attendee details, attending dates, and the assigned-items
- * allocation matrix); Remarks is the internal remarks; History is the activity
- * timeline. The former Items tab folded into Overview, so a stale `/items` URL
- * simply parses to Overview (no redirect — see `parseAttendeeDetailTab`).
- */
 export type AttendeeDetailTab = "overview" | "remarks" | "history";
 
 /**
- * URL `{-$tab}` segment ↔ tab. Overview has no segment. History is addressed as
- * `activity` in the URL (the app convention) while the UI label stays "History".
- * The removed `items` segment is intentionally absent, so `parseAttendeeDetailTab`
- * treats it as unknown → `overview`. The legacy `notes` segment is kept as a
- * read-only alias so links shared before the remarks rename still open Remarks.
+ * URL `{-$tab}` segment ↔ tab. Overview has no segment; History is addressed as
+ * `activity` in the URL while the UI label stays "History". Any unknown segment
+ * parses to `overview` (see `parseAttendeeDetailTab`).
  */
 const TAB_BY_SEGMENT: Record<string, AttendeeDetailTab> = {
   remarks: "remarks",
-  notes: "remarks",
   activity: "history",
 };
 

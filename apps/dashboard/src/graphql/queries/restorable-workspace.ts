@@ -1,25 +1,13 @@
-import { FileFieldsFragment } from "@/graphql/fragments/file";
+import { RestorableWorkspaceFieldsFragment } from "@/graphql/fragments/restorable-workspace";
 import { graphql } from "@/lib/graphql";
 
 export const RestorableWorkspaceQuery = graphql(
   `
     query RestorableWorkspace($workspaceId: ID!) {
       restorableWorkspace(workspaceId: $workspaceId) {
-        id
-        name
-        slug
-        deactivatedAt
-        deactivatedBy {
-          id
-          firstName
-          lastName
-          email
-        }
-        logo {
-          ...FileFields
-        }
+        ...RestorableWorkspaceFields
       }
     }
   `,
-  [FileFieldsFragment],
+  [RestorableWorkspaceFieldsFragment],
 );

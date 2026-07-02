@@ -19,10 +19,10 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CompactSelect } from "@/components/drawer/drawer-section";
 import { coerceAppError } from "@/lib/app-error";
+import { formatUserName } from "@/lib/format-user-name";
 import { useTransferWorkspaceOwnership } from "@/modules/workspaces/members/api/use-transfer-workspace-ownership";
 import type { WorkspaceMemberDetail } from "@/modules/workspaces/members/api/use-workspace-members";
 import { mapTransferOwnershipError } from "@/modules/workspaces/members/lib/member-error-map";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 import {
   buildTransferOwnershipPayload,
   isEligibleDemoteRole,

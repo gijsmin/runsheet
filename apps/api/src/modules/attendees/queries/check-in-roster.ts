@@ -4,25 +4,23 @@ import type {
   CheckInRosterFilter as GraphQLCheckInRosterFilter,
   CheckInStateFilter as GraphQLCheckInStateFilter,
 } from "@generated/resolvers";
-import {
-  type AttendeesConnectionCursor,
-  type CheckInDateScopeValue,
-  type CheckInRosterFilter,
-  type CheckInRosterItemSummary,
-  type CheckInStateFilterValue,
-  decodeAttendeesCursor,
+import type {
+  CheckInDateScopeValue,
+  CheckInRosterFilter,
+  CheckInRosterItemSummary,
+  CheckInStateFilterValue,
 } from "@runsheet/database";
-import { ApiError } from "@/core/errors/api-error";
 import {
   requireEventPermission,
   resolveEventPermissions,
 } from "@/modules/events/helpers/permissions";
+import {
+  parseAttendeesCursor,
+  parseAttendeesFirst,
+} from "../helpers/connection-args";
 import { fromGqlAttendeeStatus } from "../helpers/graphql-enums";
 import type { CheckInRosterConnectionParent } from "../mapper";
 import { toAttendeeParent } from "../mapper";
-
-const DEFAULT_FIRST = 25;
-const MAX_FIRST = 100;
 
 const EMPTY_ITEM_SUMMARY: CheckInRosterItemSummary = {
   assigned: 0,
@@ -47,8 +45,8 @@ export const eventCheckInRosterResolver: NonNullable<
     requiredKey: "checkin.view",
   });
 
-  const first = parseFirst(args.first);
-  const cursor = parseCursor(args.after);
+  const first = parseAttendeesFirst(args.first);
+  const cursor = parseAttendeesCursor(args.after);
   const filter = toRepoFilter(args.filter);
 
   const page = await ctx.repos.checkInRoster.listRosterConnectionForEvent({
@@ -97,23 +95,6 @@ export const eventCheckInRosterResolver: NonNullable<
     },
     totalCount: page.totalCount,
   };
-};
-
-const parseFirst = (first: number | null | undefined): number => {
-  const value = first ?? DEFAULT_FIRST;
-  if (!Number.isInteger(value) || value < 1 || value > MAX_FIRST) {
-    throw new ApiError("INVALID_INPUT", "Invalid page size");
-  }
-  return value;
-};
-
-const parseCursor = (
-  after: string | null | undefined,
-): AttendeesConnectionCursor | null => {
-  if (!after) return null;
-  const cursor = decodeAttendeesCursor(after);
-  if (!cursor) throw new ApiError("INVALID_INPUT", "Invalid cursor");
-  return cursor;
 };
 
 const toRepoFilter = (

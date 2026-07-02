@@ -1,3 +1,4 @@
+import { formatUserName } from "@/lib/format-user-name";
 import type {
   WorkspaceInvitationRow,
   WorkspaceMemberDetail,
@@ -85,12 +86,3 @@ export const toMemberListRows = (
     invitation,
   })),
 ];
-
-export const formatUserName = (user: {
-  firstName?: string | null;
-  lastName?: string | null;
-  email: string;
-}): string => {
-  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-  return name || user.email;
-};

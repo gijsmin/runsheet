@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
 
 /**
  * Mobile bottom-sheet wrapper for an allocation cell's details. Renders the SAME
- * inner content as the desktop popover (passed as `children`, with
- * `variant="sheet"`), anchored to the bottom with a drag handle, rounded top,
- * backdrop, internal scroll, and safe-area bottom padding. The content keeps its
+ * inner content as the desktop popover (passed as `children`), anchored to the
+ * bottom with a drag handle, rounded top, backdrop, internal scroll, and
+ * safe-area bottom padding. The content keeps its
  * own close button (which drives `onOpenChange`), so the sheet's built-in close
  * is suppressed. The hidden `SheetTitle` (the item name) keeps the dialog
  * accessible while the visible title lives in the shared content header.

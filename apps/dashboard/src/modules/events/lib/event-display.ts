@@ -1,4 +1,5 @@
 import type { useTranslation } from "@runsheet/i18n";
+import { calendarDayKey } from "@/lib/format-date";
 import type { EventsIndexEvent } from "@/modules/events/api/use-events-index-query";
 
 type Translate = ReturnType<typeof useTranslation>;
@@ -118,18 +119,7 @@ export const sameCalendarDay = (
   right: Date,
   timezone: string,
 ): boolean =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(left) ===
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(right);
+  calendarDayKey(left, timezone) === calendarDayKey(right, timezone);
 
 /** Formats relative update timestamps for the events table. */
 export const formatUpdatedAt = (value: string, t: Translate): string => {

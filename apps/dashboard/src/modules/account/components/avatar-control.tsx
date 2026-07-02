@@ -9,8 +9,9 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { seedToColors } from "@runsheet/ui/lib/seed";
 import { UploadIcon } from "lucide-react";
-import { type ChangeEvent, useId, useRef, useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { toast } from "sonner";
+import { formatUserName } from "@/lib/format-user-name";
 import { useFileInputTriggerBlur } from "@/lib/use-file-input-trigger-blur";
 import { useSetUserAvatar } from "@/modules/account/api/use-set-user-avatar";
 import { useViewer, type Viewer } from "@/modules/account/api/use-viewer";
@@ -27,15 +28,13 @@ type AvatarControlProps = {
 };
 
 /**
- * Avatar attach / replace / remove. Reuses the 0004 file flow:
+ * Avatar attach / replace / remove. Reuses the file upload flow:
  * `createFileUpload` → presigned PUT → `completeFileUpload` →
- * `setUserAvatar(fileId | null)`. Enforces the 4 MB / image-MIME
- * ceiling client-side so the helper copy is true; backend defends in
- * depth at 5 MB + magic-byte detection.
+ * `setUserAvatar(fileId | null)`. Enforces the image-MIME + size ceiling
+ * client-side; backend defends in depth via magic-byte detection.
  */
 export const AvatarControl = ({ viewer }: AvatarControlProps) => {
   const t = useTranslation();
-  const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const triggerButtonRef = useRef<HTMLButtonElement>(null);
   const { fetching: uploading, uploadFile } = useFileUpload();
@@ -43,7 +42,7 @@ export const AvatarControl = ({ viewer }: AvatarControlProps) => {
   const { refetch } = useViewer();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const busy = uploading || linking;
-  const displayName = getDisplayName(viewer);
+  const displayName = formatUserName(viewer);
 
   const blurTrigger = useFileInputTriggerBlur(fileInputRef, triggerButtonRef);
 
@@ -86,7 +85,6 @@ export const AvatarControl = ({ viewer }: AvatarControlProps) => {
     <div className="flex items-center gap-5">
       <input
         ref={fileInputRef}
-        id={inputId}
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="sr-only"
@@ -140,11 +138,4 @@ export const AvatarControl = ({ viewer }: AvatarControlProps) => {
       />
     </div>
   );
-};
-
-const getDisplayName = (viewer: Viewer): string => {
-  const fullName = [viewer.firstName, viewer.lastName]
-    .filter(Boolean)
-    .join(" ");
-  return fullName || viewer.email;
 };

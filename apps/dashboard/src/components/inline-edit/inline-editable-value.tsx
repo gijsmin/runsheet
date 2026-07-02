@@ -1,4 +1,4 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { Textarea } from "@runsheet/ui/components/ui/textarea";
@@ -11,9 +11,7 @@ import type {
 } from "react";
 import { useId, useRef } from "react";
 import {
-  getInlineEditBlurAction,
   getInlineEditKeyAction,
-  type InlineEditBlurBehavior,
   inlineTextValueEquals,
 } from "@/lib/inline-edit";
 import { InlineEditTrigger } from "./inline-edit-trigger";
@@ -39,7 +37,6 @@ export type InlineEditableValueProps<TValue = string | null> = {
     | undefined;
   maxLength?: number | undefined;
   multiline?: boolean | undefined;
-  blurBehavior?: InlineEditBlurBehavior | undefined;
   className?: string | undefined;
   previewClassName?: string | undefined;
   inputClassName?: string | undefined;
@@ -98,7 +95,6 @@ export const InlineEditableValue = <TValue = string | null>({
   autoComplete,
   maxLength,
   multiline,
-  blurBehavior = "save",
   className,
   previewClassName,
   inputClassName,
@@ -164,7 +160,7 @@ export const InlineEditableValue = <TValue = string | null>({
     }
   };
 
-  const onBlur = () => settle(getInlineEditBlurAction(blurBehavior));
+  const onBlur = () => settle("save");
   const readContent = value ? (display ?? value) : placeholder;
   // Width floor shared by the read trigger and the edit control. The edit
   // control's upper bound and grow/shrink come from the auto-size classes below.
@@ -273,7 +269,7 @@ export const InlineEditableValue = <TValue = string | null>({
       {state.errorKey ? (
         <InlineError
           id={errorId}
-          message={t(state.errorKey as TranslationKey)}
+          message={t(state.errorKey)}
           className={errorClassName}
         />
       ) : null}

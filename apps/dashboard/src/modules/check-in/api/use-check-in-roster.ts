@@ -61,6 +61,29 @@ export const useCheckInRoster = ({
   loadedCountRef.current = edges.length;
 
   const enabled = Boolean(eventId) && !pause;
+
+  const queryPage = useCallback(
+    (id: string, after: string | null) =>
+      client
+        .query(
+          CheckInRosterQuery,
+          { eventId: id, filter: filter ?? null, first: pageSize, after },
+          { requestPolicy: "network-only" },
+        )
+        .toPromise(),
+    [client, filter, pageSize],
+  );
+
+  const applyConnection = useCallback(
+    (connection: RosterConnection | undefined) => {
+      setFacets(connection?.facets ?? EMPTY_FACETS);
+      setTotalCount(connection?.totalCount ?? 0);
+      setHasNextPage(connection?.pageInfo.hasNextPage ?? false);
+      setEndCursor(connection?.pageInfo.endCursor ?? null);
+    },
+    [],
+  );
+
   const run = useCallback(
     async (mode: "initial" | "more") => {
       if (!enabled || !eventId) return;
@@ -75,18 +98,10 @@ export const useCheckInRoster = ({
       mode === "more" ? setLoadingMore(true) : setFetching(true);
       setError(null);
       try {
-        const result = await client
-          .query(
-            CheckInRosterQuery,
-            {
-              eventId,
-              filter: filter ?? null,
-              first: pageSize,
-              after: mode === "more" ? endCursorRef.current : null,
-            },
-            { requestPolicy: "network-only" },
-          )
-          .toPromise();
+        const result = await queryPage(
+          eventId,
+          mode === "more" ? endCursorRef.current : null,
+        );
         if (requestId !== requestIdRef.current) return;
         if (result.error) throw result.error;
         const connection = result.data?.event?.checkInRoster;
@@ -94,10 +109,7 @@ export const useCheckInRoster = ({
         setEdges((current) =>
           mode === "more" ? appendEdges(current, page) : page,
         );
-        setFacets(connection?.facets ?? EMPTY_FACETS);
-        setTotalCount(connection?.totalCount ?? 0);
-        setHasNextPage(connection?.pageInfo.hasNextPage ?? false);
-        setEndCursor(connection?.pageInfo.endCursor ?? null);
+        applyConnection(connection);
       } catch (caught) {
         if (requestId === requestIdRef.current) setError(caught);
       } finally {
@@ -108,22 +120,20 @@ export const useCheckInRoster = ({
         }
       }
     },
-    [client, enabled, eventId, filter, pageSize],
+    [applyConnection, enabled, eventId, queryPage],
   );
 
   useEffect(() => {
     if (!enabled) {
       setEdges([]);
-      setFacets(EMPTY_FACETS);
-      setTotalCount(0);
-      setHasNextPage(false);
-      setEndCursor(null);
+      applyConnection(undefined);
       return;
     }
     void run("initial");
-    // `run` is memoized on eventId/filter/pageSize, so it re-fetches page one
-    // whenever the event or filters change.
-  }, [enabled, run]);
+    // `run` is memoized on eventId/filter/pageSize (the latter two via
+    // `queryPage`), so it re-fetches page one whenever the event or filters
+    // change.
+  }, [applyConnection, enabled, run]);
 
   // Re-fetch enough pages to cover the rows currently loaded, so a post-mutation
   // refresh keeps the operator's scroll depth instead of collapsing to page one.
@@ -139,13 +149,7 @@ export const useCheckInRoster = ({
       let cursor: string | null = null;
       let connection: RosterConnection | undefined;
       do {
-        const result = await client
-          .query(
-            CheckInRosterQuery,
-            { eventId, filter: filter ?? null, first: pageSize, after: cursor },
-            { requestPolicy: "network-only" },
-          )
-          .toPromise();
+        const result = await queryPage(eventId, cursor);
         if (requestId !== requestIdRef.current) return;
         if (result.error) throw result.error;
         connection = result.data?.event?.checkInRoster;
@@ -158,16 +162,13 @@ export const useCheckInRoster = ({
       );
       if (requestId !== requestIdRef.current) return;
       setEdges(collected);
-      setFacets(connection?.facets ?? EMPTY_FACETS);
-      setTotalCount(connection?.totalCount ?? 0);
-      setHasNextPage(connection?.pageInfo.hasNextPage ?? false);
-      setEndCursor(connection?.pageInfo.endCursor ?? null);
+      applyConnection(connection);
     } catch (caught) {
       if (requestId === requestIdRef.current) setError(caught);
     } finally {
       if (requestId === requestIdRef.current) setFetching(false);
     }
-  }, [client, enabled, eventId, filter, pageSize]);
+  }, [applyConnection, enabled, eventId, pageSize, queryPage]);
   const loadMore = useCallback(() => run("more"), [run]);
 
   return {

@@ -22,8 +22,8 @@ import {
   guestlistIdsForUpdate,
 } from "../helpers/item-mutation-normalization";
 import {
-  loadValidItemEventDates,
-  loadValidItemGuestlists,
+  assertValidItemEventDates,
+  assertValidItemGuestlists,
   loadValidItemPerDateLimits,
 } from "../helpers/references";
 import { assertItemNameAvailable } from "../helpers/uniqueness";
@@ -50,10 +50,10 @@ export const updateItemResolver: NonNullable<
   const guestlistIds = guestlistIdsForUpdate(parsed);
 
   if (eventDateIds !== undefined) {
-    await loadValidItemEventDates(ctx.repos, { event, eventDateIds });
+    await assertValidItemEventDates(ctx.repos, { event, eventDateIds });
   }
   if (guestlistIds !== undefined) {
-    await loadValidItemGuestlists(ctx.repos, { event, guestlistIds });
+    await assertValidItemGuestlists(ctx.repos, { event, guestlistIds });
   }
   if (parsed.name !== undefined && parsed.name !== item.name) {
     await assertItemNameAvailable(ctx.repos, {

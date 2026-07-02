@@ -1,57 +1,53 @@
 import type {
   Event,
-  EventDate,
-  Guestlist,
   PerDateLimitInput,
   Repositories,
 } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 
-export const loadValidItemEventDates = async (
+export const assertValidItemEventDates = async (
   repos: Repositories,
   args: { event: Event; eventDateIds: readonly string[] },
-): Promise<EventDate[]> => {
-  if (args.eventDateIds.length === 0) return [];
+): Promise<void> => {
+  if (args.eventDateIds.length === 0) return;
   const rows = await repos.eventDates.findByIds({ ids: args.eventDateIds });
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const ordered = args.eventDateIds.map((id) => byId.get(id));
-  if (
-    ordered.some(
-      (row) =>
-        !row ||
-        row.eventId !== args.event.id ||
-        row.workspaceId !== args.event.workspaceId,
-    )
-  ) {
+  const allValid = args.eventDateIds.every((id) => {
+    const row = byId.get(id);
+    return (
+      row !== undefined &&
+      row.eventId === args.event.id &&
+      row.workspaceId === args.event.workspaceId
+    );
+  });
+  if (!allValid) {
     throw new ApiError("INVALID_INPUT", "Invalid event date reference", {
       path: ["eventDateIds"],
     });
   }
-  return ordered as EventDate[];
 };
 
-export const loadValidItemGuestlists = async (
+export const assertValidItemGuestlists = async (
   repos: Repositories,
   args: { event: Event; guestlistIds: readonly string[] },
-): Promise<Guestlist[]> => {
-  if (args.guestlistIds.length === 0) return [];
+): Promise<void> => {
+  if (args.guestlistIds.length === 0) return;
   const rows = await repos.guestlists.findByIds({ ids: args.guestlistIds });
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const ordered = args.guestlistIds.map((id) => byId.get(id));
-  if (
-    ordered.some(
-      (row) =>
-        !row ||
-        row.deletedAt !== null ||
-        row.eventId !== args.event.id ||
-        row.workspaceId !== args.event.workspaceId,
-    )
-  ) {
+  const allValid = args.guestlistIds.every((id) => {
+    const row = byId.get(id);
+    return (
+      row !== undefined &&
+      row.deletedAt === null &&
+      row.eventId === args.event.id &&
+      row.workspaceId === args.event.workspaceId
+    );
+  });
+  if (!allValid) {
     throw new ApiError("INVALID_INPUT", "Invalid guestlist reference", {
       path: ["guestlistIds"],
     });
   }
-  return ordered as Guestlist[];
 };
 
 /**

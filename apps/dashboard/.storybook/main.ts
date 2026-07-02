@@ -32,10 +32,6 @@ const config = {
     name: "@storybook/react-vite",
     options: {},
   },
-  env: (env = {}) => ({
-    ...env,
-    VITE_API_URL: env.VITE_API_URL ?? STORYBOOK_API_URL,
-  }),
   viteFinal: async (viteConfig) =>
     mergeConfig(viteConfig, {
       define: {

@@ -207,6 +207,12 @@ const navLink = ({
   workspaceSlug: string;
   active: boolean;
 }) => {
+  const drawerParams = {
+    workspaceSlug,
+    drawerSegment: undefined,
+    drawerDetailSegment: undefined,
+    drawerTabSegment: undefined,
+  };
   if (
     item.to ===
     "/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
@@ -214,12 +220,7 @@ const navLink = ({
     return (
       <Link
         to="/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
-        params={{
-          workspaceSlug,
-          drawerSegment: undefined,
-          drawerDetailSegment: undefined,
-          drawerTabSegment: undefined,
-        }}
+        params={drawerParams}
         search={DEFAULT_PARTNERS_LIST_SEARCH}
         aria-current={active ? "page" : undefined}
       />
@@ -232,12 +233,7 @@ const navLink = ({
     return (
       <Link
         to="/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
-        params={{
-          workspaceSlug,
-          drawerSegment: undefined,
-          drawerDetailSegment: undefined,
-          drawerTabSegment: undefined,
-        }}
+        params={drawerParams}
         search={DEFAULT_MEMBER_LIST_FILTERS}
         aria-current={active ? "page" : undefined}
       />
@@ -250,12 +246,7 @@ const navLink = ({
     return (
       <Link
         to="/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
-        params={{
-          workspaceSlug,
-          drawerSegment: undefined,
-          drawerDetailSegment: undefined,
-          drawerTabSegment: undefined,
-        }}
+        params={drawerParams}
         aria-current={active ? "page" : undefined}
       />
     );

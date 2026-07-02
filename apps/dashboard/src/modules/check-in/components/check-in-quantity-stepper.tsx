@@ -15,7 +15,7 @@ type Props = {
 
 /**
  * Compact `[ − n + ]` quantity control shared by the issue row (capped at the
- * issuable count) and the inline assign row (uncapped). Thumb-friendly 28px hit
+ * issuable count) and the inline assign row (uncapped). Thumb-friendly 32px hit
  * targets; clamps to `[min, max]` so the value can never go below `min`.
  */
 export const CheckInQuantityStepper = ({

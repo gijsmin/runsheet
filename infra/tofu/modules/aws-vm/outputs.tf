@@ -22,8 +22,3 @@ output "environment" {
   value       = var.environment
   description = "Environment name."
 }
-
-output "hostname" {
-  value       = ""
-  description = "DNS hostname is managed by Cloudflare roots; left empty unless a future root wires it explicitly."
-}

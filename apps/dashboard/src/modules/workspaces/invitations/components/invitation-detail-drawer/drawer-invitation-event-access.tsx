@@ -4,7 +4,6 @@ import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-searc
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { InvitationEventAccessEditor } from "@/modules/workspaces/invitations/components/invitation-event-access-editor";
 import type { GrantReplacementChange } from "@/modules/workspaces/invitations/lib/build-grant-replacement-payload";
-import { classifyInvitationEventGrant } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
 import type { WorkspaceInvitationRow } from "@/modules/workspaces/members/api/use-workspace-members";
 
 export const DrawerInvitationEventAccess = ({
@@ -94,7 +93,6 @@ export const DrawerInvitationEventAccess = ({
         onLoadMore: () => void events.loadMore(),
       }}
       allEventsBranch={invitation.eventAccessSummary.allEvents}
-      classifyRow={(row) => classifyInvitationEventGrant(row)}
     />
   );
 };

@@ -15,6 +15,7 @@ import {
   type DrawerRoleOption,
 } from "@/components/drawer/member-drawer-role-card";
 import { coerceAppError } from "@/lib/app-error";
+import { formatUserName } from "@/lib/format-user-name";
 import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-role-options";
 import { useWorkspaceRoleOptions } from "@/modules/workspaces/access/api/use-workspace-role-options";
 import {
@@ -31,7 +32,6 @@ import {
   mapRemoveMemberError,
   mapRoleChangeError,
 } from "@/modules/workspaces/members/lib/member-error-map";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 import { getWorkspaceRoleDescription } from "@/modules/workspaces/roles/lib/role-display";
 
 /** Details tab inside the member drawer: workspace role + event access + remove action. */

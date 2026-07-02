@@ -12,7 +12,6 @@ import type {
   EditorMode,
   EventAccessPagination,
   EventOption,
-  InvitationEventAccessClassifier,
   InvitationEventAccessRow,
 } from "@/modules/workspaces/invitations/components/invitation-event-access-editor/types";
 import { getInvitationEventAccessPickerState } from "@/modules/workspaces/invitations/lib/invitation-event-access-editor-state";
@@ -28,11 +27,6 @@ export type InvitationEventAccessEditorProps = {
   eventPagination?: EventAccessPagination;
   /** When true, the section collapses into a non-removable "All events" box. */
   allEventsBranch?: boolean;
-  /**
-   * Override the per-row staleness classification — used by code that has
-   * already classified its grants. Defaults to `classifyInvitationEventGrant`.
-   */
-  classifyRow?: InvitationEventAccessClassifier;
 };
 
 /**
@@ -59,7 +53,6 @@ export const InvitationEventAccessEditor = ({
   busy,
   eventPagination,
   allEventsBranch,
-  classifyRow,
 }: InvitationEventAccessEditorProps) => {
   const t = useTranslation();
   const [drawerPickerOpen, setDrawerPickerOpen] = useState(false);
@@ -133,7 +126,6 @@ export const InvitationEventAccessEditor = ({
         canManageInvitations={canManageInvitations}
         canManageEvent={canManageEvent}
         busy={busy}
-        classifyRow={classifyRow}
         onRemoveGrant={mode.onRemoveGrant}
         onChangeRole={mode.onChangeRole}
       />

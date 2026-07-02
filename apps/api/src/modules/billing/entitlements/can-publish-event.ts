@@ -5,7 +5,7 @@ export type PublishEventLimitCheck =
   | { ok: true; violations: [] }
   | { ok: false; reason: "limit"; violations: LimitViolation[] };
 
-/** Returns the future per-event publish-limit result; no countable per-event resources exist in 0022. */
+/** Publish-limit placeholder until the publish-event mutation exists. */
 export const canPublishEvent = async (
   _repos: Repositories,
   _eventId: string,

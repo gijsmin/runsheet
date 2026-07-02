@@ -11,22 +11,19 @@ import { resolveSubject } from "./resolve-subject";
 /**
  * Shared template render foundation (spec 0031 / docs/domains/template-rendering.md).
  *
- * Generalizes the validate → build step the briefing pipeline already performs,
- * so preview (and, later, the order worksheet + a real email send path) can render
- * through one path. The public briefing route (`renderResolvedBriefing`) keeps
- * its own orchestration but uses the same definition validation and model
- * builder.
+ * Generalizes the validate → build step the briefing pipeline already performs.
+ * The public briefing route (`renderResolvedBriefing`) keeps its own
+ * orchestration but uses the same definition validation and model builder.
  *
  * Supported today: the attendee context — `briefing_page` (page surface) and
  * `attendee_email` (email surface). Email surfaces additionally resolve the
- * subject and apply server-managed hybrid action-button targets — injected from
- * `actionUrls` when supplied, dropped (non-clickable) in preview. Order / partner
- * contexts and a real email send path remain forward-seams.
+ * subject and apply server-managed hybrid action-button targets: injected from
+ * `actionUrls` when supplied, dropped (non-clickable) in preview.
  */
 
 /**
- * The render context. Both supported types share the attendee context (the
- * briefing data bag + build deps). Order/partner contexts are a forward-seam.
+ * The render context. Both supported types share the attendee context: the
+ * briefing data bag plus build deps.
  */
 export type RenderTemplateContext = {
   kind: "attendee";
@@ -45,11 +42,9 @@ type HybridActionBlockKind = "email_button";
 /**
  * Server-managed targets for hybrid action blocks, keyed by block kind.
  *
- * Required hybrid action blocks (the attendee-email action button today; order
- * surfaces later) must resolve their target from the surface at render time, never
- * from user-authored content. A supplied target is injected (validated safe); an
- * absent one (e.g. preview) drops the action so the button renders non-clickable.
- * The email **send** path supplies the resolved per-recipient URL here.
+ * Hybrid action blocks must resolve their target from the surface at render time,
+ * never from user-authored content. A supplied target is injected after scheme
+ * validation; an absent one drops the action so the button renders non-clickable.
  */
 export type HybridActionUrls = Partial<Record<HybridActionBlockKind, string>>;
 

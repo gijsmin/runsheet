@@ -3,7 +3,6 @@ import { useMutation } from "urql";
 import { UpdateWorkspaceMemberRoleMutation } from "@/graphql/mutations/update-workspace-member-role";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
-/** Updates a workspace member role through the existing 0001 mutation. */
 export const useUpdateWorkspaceMemberRole = () => {
   const [result, executeMutation] = useMutation(
     UpdateWorkspaceMemberRoleMutation,

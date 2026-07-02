@@ -24,7 +24,6 @@ describe("getInvitationEventAccessPickerState", () => {
       }),
     ).toMatchObject({
       pickerEvents: [{ id: "event-2", name: "Closing" }],
-      canShowPicker: true,
       pickerVisible: true,
       selectedRoleId: "role-2",
       selectedRoleLabel: "Manager",
@@ -65,7 +64,6 @@ describe("getInvitationEventAccessPickerState", () => {
         pickerRoleId: "",
       }),
     ).toMatchObject({
-      canShowPicker: false,
       pickerVisible: false,
       showEmptyState: true,
       showHeaderToggle: false,

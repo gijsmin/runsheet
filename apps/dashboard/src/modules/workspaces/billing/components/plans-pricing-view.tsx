@@ -7,9 +7,9 @@ import { EnterprisePlanCard } from "@/modules/workspaces/billing/components/ente
 import { FeatureComparisonAccordion } from "@/modules/workspaces/billing/components/feature-comparison-accordion";
 import { FeatureComparisonTable } from "@/modules/workspaces/billing/components/feature-comparison-table";
 import { PlanCard } from "@/modules/workspaces/billing/components/plan-card";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import { resolveEnterpriseContactHref } from "@/modules/workspaces/billing/lib/enterprise-contact";
 import { planCardCtaState } from "@/modules/workspaces/billing/lib/plan-card-cta-state";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
 type BillingInterval = "MONTHLY" | "YEARLY";

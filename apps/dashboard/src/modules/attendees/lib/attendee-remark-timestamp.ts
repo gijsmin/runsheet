@@ -1,3 +1,5 @@
+import { calendarDayKey } from "@/lib/format-date";
+
 // Dashboard locale selection is not exposed yet, so remark timestamps stay
 // English (en-US); the instant itself is rendered in the event's timezone.
 const timeFormat = (timeZone: string) =>
@@ -15,15 +17,6 @@ const dateFormat = (timeZone: string) =>
     timeZone,
   });
 
-// `YYYY-MM-DD` in the target zone, used to compare calendar days.
-const dayKey = (date: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone,
-  }).format(date);
-
 /**
  * Formats a remark timestamp for the drawer rows as `Today · 14:08` for same-day
  * remarks and `Jun 13 · 16:47` otherwise. The instant and the same-day check are
@@ -40,7 +33,7 @@ export const formatRemarkTimestamp = (
   const date = new Date(value);
   const time = timeFormat(timeZone).format(date);
   const datePart =
-    dayKey(date, timeZone) === dayKey(now, timeZone)
+    calendarDayKey(date, timeZone) === calendarDayKey(now, timeZone)
       ? todayLabel
       : dateFormat(timeZone).format(date);
   return `${datePart} · ${time}`;

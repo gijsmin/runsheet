@@ -4,12 +4,13 @@ import { recordActivity } from "@/core/activity/record";
 export const recordFileUploaded = async (
   repos: Repositories,
   args: {
-    file: File & { workspaceId: string };
+    file: File;
+    workspaceId: string;
     actorUserId: string;
   },
 ): Promise<void> => {
   await recordActivity(repos, {
-    workspaceId: args.file.workspaceId,
+    workspaceId: args.workspaceId,
     eventId: args.file.eventId,
     actorType: "user",
     actorUserId: args.actorUserId,
@@ -30,7 +31,8 @@ export const recordFileUploaded = async (
 export const recordFileLinked = async (
   repos: Repositories,
   args: {
-    file: File & { workspaceId: string };
+    file: File;
+    workspaceId: string;
     actorUserId: string;
     targetType: "workspace" | "event";
     targetId: string;
@@ -40,7 +42,7 @@ export const recordFileLinked = async (
   const replaced =
     !!args.previousFileId && args.previousFileId !== args.file.id;
   await recordActivity(repos, {
-    workspaceId: args.file.workspaceId,
+    workspaceId: args.workspaceId,
     eventId: args.file.eventId,
     actorType: "user",
     actorUserId: args.actorUserId,
@@ -87,12 +89,13 @@ export const recordFileUnlinked = async (
 export const recordFileDeleted = async (
   repos: Repositories,
   args: {
-    file: File & { workspaceId: string };
+    file: File;
+    workspaceId: string;
     actorUserId: string;
   },
 ): Promise<void> => {
   await recordActivity(repos, {
-    workspaceId: args.file.workspaceId,
+    workspaceId: args.workspaceId,
     eventId: args.file.eventId,
     actorType: "user",
     actorUserId: args.actorUserId,

@@ -10,7 +10,7 @@ import { parseCheckoutRedirectParams } from "@/modules/workspaces/billing/lib/pa
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { getSettingsBreadcrumbs } from "@/modules/workspaces/settings/lib/settings-route-shell";
 
-type BillingSearch = { checkout?: "success" | "cancelled" | string };
+type BillingSearch = { checkout?: string };
 
 export const Route = createFileRoute("/_app/$workspaceSlug/settings/billing/")({
   staticData: {

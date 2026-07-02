@@ -1,4 +1,3 @@
-import type { BillingInterval } from "@runsheet/billing";
 import {
   isFreePlan,
   isPaidPlanKey,
@@ -17,11 +16,6 @@ export const coerceActivityPlanKey = (
   }
   return PLANS.FREE;
 };
-
-export const coerceBillingInterval = (
-  interval: string | null,
-): BillingInterval | null =>
-  interval === "monthly" || interval === "yearly" ? interval : null;
 
 export const coerceEmailPlanKey = (planKey: string): PaidPlanKey | null =>
   isPaidPlanKey(planKey) ? planKey : null;

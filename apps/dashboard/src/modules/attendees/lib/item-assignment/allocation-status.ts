@@ -1,7 +1,6 @@
 /**
  * Status primitives shared by the allocation matrix's cell underline, the cell
- * popover's status bar, and the breakdown rows. Pure (no React) — unit-tested
- * directly. The matrix builder depends on these types, not the other way around.
+ * popover's status bar, and the breakdown rows.
  */
 
 /** The three active allocation statuses surfaced in the assigned-items matrix. */

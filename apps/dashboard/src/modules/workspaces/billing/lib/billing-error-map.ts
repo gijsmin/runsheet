@@ -2,8 +2,9 @@ import type { TranslationKey } from "@runsheet/i18n";
 
 /**
  * Maps backend `ApiError.code` strings to user-facing i18n keys under
- * `billing.errors.*`. Unknown codes (including enforcement codes owned by
- * 0022) fall back to a generic key.
+ * `billing.errors.*`; unknown codes fall back to a generic key. Enforcement
+ * codes like PLAN_LIMIT_EXCEEDED are intentionally not mapped here — they are
+ * handled by `plan-limit-error.ts`.
  */
 
 const KNOWN_CODE_KEYS: Record<string, TranslationKey> = {

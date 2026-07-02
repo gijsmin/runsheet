@@ -28,7 +28,10 @@ import { validateInvitationEventGrants } from "../invitations/event-grants";
 import { toWorkspaceInvitationParent } from "../invitations/mapper";
 import { publishWorkspaceMemberInvited } from "../invitations/publish-invited-event";
 import { assertCallerCanAssignOwnerRole } from "../members/owner-target";
-import { assertCallerCanAssignWorkspaceRole } from "../roles/assignability";
+import {
+  assertAssignableWorkspaceRole,
+  assertCallerCanAssignWorkspaceRole,
+} from "../roles/assignability";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -185,8 +188,7 @@ export const inviteWorkspaceMemberResolver: NonNullable<
     ...(ctx.session ? { actorId: ctx.session.userId } : {}),
   });
 
-  // Best-effort post-commit trigger over the durable invitation email outbox
-  // row. There is no poller fallback.
+  // Best-effort post-commit trigger over the durable invitation email outbox row.
   if (emailOutboxId) {
     await publishEmailSendRequested(ctx.pubsub, {
       outboxId: emailOutboxId,
@@ -214,29 +216,10 @@ const loadInviteRoles = async (
       key: "owner",
     }),
   ]);
-  validateInvitedRole(role, workspaceId);
+  assertAssignableWorkspaceRole(role, workspaceId);
   assertInvariant(owner, "System Owner role missing");
   return { role, owner };
 };
-
-function validateInvitedRole(
-  role: Role | null,
-  workspaceId: string,
-): asserts role is Role {
-  if (!role) throw new ApiError("INVALID_INPUT", "Role not found");
-  if (role.scope !== "workspace") {
-    throw new ApiError("INVALID_INPUT", "Role must be workspace-scoped");
-  }
-  if (role.deletedAt !== null) {
-    throw new ApiError("INVALID_INPUT", "Role is deleted");
-  }
-  if (role.workspaceId !== null && role.workspaceId !== workspaceId) {
-    throw new ApiError(
-      "INVALID_INPUT",
-      "Role belongs to a different workspace",
-    );
-  }
-}
 
 const assertInviteeIsNotActiveMember = async (
   repos: Repositories,

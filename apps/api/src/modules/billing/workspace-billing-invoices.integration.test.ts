@@ -289,6 +289,13 @@ describeWithTestApp(
         limit: 26,
       });
 
+      // Default page size is ten visible nodes plus one lookahead.
+      await queryInvoices(testApp, { workspaceId, headers: owner.auth });
+      expect(stripeClient.listInvoicesCalls.at(-1)).toEqual({
+        customerId: "cus_paged",
+        limit: 11,
+      });
+
       const billingActivities = await testApp
         .getDb()
         .select()

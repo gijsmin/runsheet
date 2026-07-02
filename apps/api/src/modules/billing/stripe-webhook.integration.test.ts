@@ -770,15 +770,21 @@ describeWithTestApp(
     it("marks unsupported signed event types processed without business side effects", async () => {
       const response = await postSignedWebhook(
         testApp,
-        buildEvent("evt_unsupported", "charge.succeeded", {
-          object: "charge",
-          id: "ch_unsupported",
+        buildEvent("evt_unsupported", "customer.created", {
+          object: "customer",
+          id: "cus_unsupported",
         }),
       );
       expect(response.statusCode).toBe(200);
       const row =
         await testApp.repos.stripeEvents.findByStripeEventId("evt_unsupported");
       expect(row?.processingStatus).toBe("processed");
+      const activities = await testApp
+        .getDb()
+        .select()
+        .from(activityLog)
+        .where(sql`${activityLog.type} LIKE 'billing.%'`);
+      expect(activities).toHaveLength(0);
     });
   },
   {

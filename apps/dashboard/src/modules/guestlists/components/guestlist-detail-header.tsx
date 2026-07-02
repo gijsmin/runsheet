@@ -63,8 +63,7 @@ export const GuestlistDetailHeader = ({
             </Badge>
             {guestlist ? (
               <span>
-                {"·"}
-                {""}
+                {"· "}
                 {t("guestlists.detail.customFieldsCount", {
                   count: activeFieldCount,
                 })}

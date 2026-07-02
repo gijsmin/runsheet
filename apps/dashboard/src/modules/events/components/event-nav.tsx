@@ -9,7 +9,6 @@ import {
   type LucideIcon,
   QrCodeIcon,
   SettingsIcon,
-  TicketIcon,
   UsersIcon,
 } from "lucide-react";
 import { useEventNavGuestlists } from "@/modules/events/api/use-event-nav-guestlists";
@@ -29,8 +28,6 @@ import {
 /** Leading icons for top-level event nav rows, keyed by nav entry key. */
 const NAV_ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboardIcon,
-  attendees: UsersIcon,
-  items: TicketIcon,
   briefings: ClipboardListIcon,
   templates: FileTextIcon,
   "check-in": QrCodeIcon,

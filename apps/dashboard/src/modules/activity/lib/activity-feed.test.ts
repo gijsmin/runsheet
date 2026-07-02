@@ -6,7 +6,6 @@ import {
   buildWorkspaceActivityVariables,
   formatActivityRow,
   getWorkspaceActivityActiveFilterChips,
-  getWorkspaceActivityViewState,
   groupActivityByPeriod,
   removeWorkspaceActivityFilterChip,
 } from "./activity-feed";
@@ -563,7 +562,7 @@ describe("workspace activity feed helpers", () => {
     });
   });
 
-  it("keeps active chips available while mobile filters are open", () => {
+  it("builds active filter chips with display prefixes and values", () => {
     const filters = {
       actorUserIds: ["user-1"],
       types: ["member_changes"],
@@ -575,14 +574,24 @@ describe("workspace activity feed helpers", () => {
       actors: [{ id: "user-1", label: "Alex Carter" }],
     });
 
-    expect(chips.map((chip) => chip.label)).toEqual([
-      "Type: Member changes",
-      "Actor: Alex Carter",
+    expect(chips).toEqual([
+      {
+        id: "type:member_changes",
+        kind: "type",
+        value: "member_changes",
+        prefix: "Type",
+        valueLabel: "Member changes",
+        label: "Type: Member changes",
+      },
+      {
+        id: "actor:user-1",
+        kind: "actor",
+        value: "user-1",
+        prefix: "Actor",
+        valueLabel: "Alex Carter",
+        label: "Actor: Alex Carter",
+      },
     ]);
-    expect(
-      getWorkspaceActivityViewState({ filters, mobileFiltersOpen: true })
-        .activeChipsVisible,
-    ).toBe(true);
   });
 
   it("removes the selected active filter chip without changing other filters", () => {
@@ -599,6 +608,8 @@ describe("workspace activity feed helpers", () => {
         id: "actor:user-1",
         kind: "actor",
         value: "user-1",
+        prefix: "Actor",
+        valueLabel: "Alex Carter",
         label: "Actor: Alex Carter",
       }),
     ).toEqual({
@@ -610,43 +621,14 @@ describe("workspace activity feed helpers", () => {
         id: "events",
         kind: "events",
         value: "1",
+        prefix: "Events",
+        valueLabel: "Included",
         label: "Events: Included",
       }),
     ).toEqual({
       ...filters,
       includeEventScoped: false,
     });
-  });
-
-  it("classifies empty and error states", () => {
-    expect(
-      getWorkspaceActivityViewState({
-        filters: {
-          actorUserIds: [],
-          types: ["member_changes"],
-          sinceDate: "",
-          untilDate: "",
-          includeEventScoped: false,
-        },
-        rows: [],
-        fetching: false,
-        error: null,
-      }).state,
-    ).toBe("empty-filtered");
-    expect(
-      getWorkspaceActivityViewState({
-        filters: {
-          actorUserIds: [],
-          types: [],
-          sinceDate: "",
-          untilDate: "",
-          includeEventScoped: false,
-        },
-        rows,
-        fetching: false,
-        error: new Error("Failed"),
-      }).state,
-    ).toBe("error");
   });
 });
 

@@ -29,7 +29,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 # Shared builder -> dist/run.js. worker has no direct npm deps; all external
 # runtime deps come transitively from the bundled @runsheet/* packages
-# (pino, drizzle-orm, postgres, fastify, ...).
+# (pino, drizzle-orm, postgres, ...).
 COPY --from=pruner /repo/out/full/ ./
 RUN pnpm --filter @runsheet/worker build
 

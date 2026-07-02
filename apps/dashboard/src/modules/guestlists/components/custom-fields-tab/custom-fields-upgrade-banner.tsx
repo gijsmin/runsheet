@@ -15,9 +15,7 @@ export const CustomFieldsUpgradeBanner = ({
         <p className="font-medium text-xs">
           {t("guestlists.plan.customFieldsUnavailableTitle")}
         </p>
-        <p className="">
-          {t("guestlists.plan.customFieldsUnavailableDescription")}
-        </p>
+        <p>{t("guestlists.plan.customFieldsUnavailableDescription")}</p>
       </div>
       <ButtonLink
         to="/$workspaceSlug/settings/billing"

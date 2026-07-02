@@ -27,5 +27,5 @@ Excludes Cloudflare (free / modest tiers early for DNS, Pages, R2), the email pr
 ## 3. Portability as cost insurance (Decided)
 
 Nothing depends on AWS beyond the VM itself. The Docker / Postgres / S3-compatible / `@runsheet/pubsub` seams
-([overview.md](overview.md) §4) mean moving to Hetzner / Netcup is a host-inventory change
+([overview.md](overview.md)) mean moving to Hetzner / Netcup is a host-inventory change
 ([ADR 0013](../adr/0013-self-hosted-vm-ansible-kamal.md)) — the hedge if AWS economics stop making sense.

@@ -23,9 +23,6 @@ all:
     # Override here if your AMI uses a different default admin (e.g. admin/ec2-user).
     bootstrap_user: ubuntu
 
-    # Logical environment name; roles key some defaults off this.
-    runsheet_env: dev
-
   children:
     app_servers:
       hosts:
@@ -33,7 +30,5 @@ all:
           # Current auto-assigned public IPv4 for run-dev. Replace with the Elastic IP
           # once attached (an auto-assigned IP changes on stop/start).
           ansible_host: 18.193.145.21
-          public_ip: 18.193.145.21
-          private_ip: 172.31.43.78
           # api hostname fronted by kamal-proxy (Kamal deploys api here later).
           api_domain: api.dev.runsheet.events

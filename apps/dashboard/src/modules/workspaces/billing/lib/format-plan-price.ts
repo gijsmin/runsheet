@@ -1,7 +1,6 @@
 type Options = {
   /** Append the spec's ", excl. VAT" suffix used in billing-success copy. */
   withExclVat?: boolean;
-  locale?: string;
 };
 
 /**
@@ -13,10 +12,9 @@ export const formatPlanPrice = (
   currency: string,
   options: Options = {},
 ): string => {
-  const locale = options.locale ?? "en-US";
   const major = amountCents / 100;
   const hasFractionalCents = amountCents % 100 !== 0;
-  const formatted = new Intl.NumberFormat(locale, {
+  const formatted = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
     minimumFractionDigits: hasFractionalCents ? 2 : 0,

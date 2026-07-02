@@ -18,6 +18,8 @@ export const postJson = async <TResponse, TBody = unknown>(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       credentials: "omit",
+      // Conditional spread (not `signal,`): RequestInit.signal is AbortSignal|null,
+      // and exactOptionalPropertyTypes rejects assigning `undefined` to it.
       ...(signal ? { signal } : {}),
     });
   } catch {

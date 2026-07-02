@@ -9,22 +9,16 @@ export const useDisconnectGoogleIdentity = () => {
   const [result, executeMutation] = useMutation(
     DisconnectGoogleIdentityMutation,
   );
-  const disconnectGoogleIdentity = useCallback(
-    () =>
-      executeMutation({}).then((response) => {
-        const user = unwrapMutationPayload(
-          response,
-          (data) => data?.disconnectGoogleIdentity,
-        );
-        refetch({ requestPolicy: "network-only" });
-        return user;
-      }),
-    [executeMutation, refetch],
-  );
+  const disconnectGoogleIdentity = useCallback(async () => {
+    const user = await executeMutation({}).then(
+      unwrapMutationPayload((data) => data?.disconnectGoogleIdentity),
+    );
+    refetch({ requestPolicy: "network-only" });
+    return user;
+  }, [executeMutation, refetch]);
   return {
     disconnectGoogleIdentity,
     fetching: result.fetching,
     error: result.error,
-    data: result.data?.disconnectGoogleIdentity,
   };
 };

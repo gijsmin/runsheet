@@ -1,7 +1,7 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import type { AttendeeRelationType } from "@runsheet/validation";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useMemo } from "react";
+import { useGuardedAction } from "@/lib/use-guarded-action";
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
 import {
   type AddRelatedAttendeeInput,
@@ -29,8 +29,7 @@ export const useAttendeeRelatedActions = ({
   const t = useTranslation();
   const { event } = useActiveEvent();
   const mutations = useRelatedAttendeeMutations();
-  const busyRef = useRef(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const { busyKey: busyId, run: runGuarded } = useGuardedAction({ refetch });
 
   const listQuery = useAttendeesList({
     eventId: event.id,
@@ -48,29 +47,14 @@ export const useAttendeeRelatedActions = ({
   );
 
   const run = useCallback(
-    async (
+    (
       busyKey: string,
       operation: () => Promise<void>,
       successKey: TranslationKey,
       errorKey: TranslationKey,
-    ): Promise<boolean> => {
-      if (busyRef.current) return false;
-      busyRef.current = true;
-      setBusyId(busyKey);
-      try {
-        await operation();
-        toast.success(t(successKey));
-        return true;
-      } catch {
-        toast.error(t(errorKey));
-        return false;
-      } finally {
-        busyRef.current = false;
-        setBusyId(null);
-        refetch();
-      }
-    },
-    [refetch, t],
+    ): Promise<boolean> =>
+      runGuarded(busyKey, operation, t(successKey), () => t(errorKey)),
+    [runGuarded, t],
   );
 
   /** Bound add mutation for the self-toasting `AddRelatedDialog`. */
