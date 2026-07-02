@@ -9,10 +9,9 @@ import { briefingQueryOptions } from "@/lib/queries/briefing";
 import { briefingErrorVariant } from "./briefing-states";
 
 export const BriefingPage = ({ accessKey }: { accessKey: string }) => {
-  const query = useQuery(briefingQueryOptions(accessKey));
-  const outcome = query.data;
+  const { data: outcome } = useQuery(briefingQueryOptions(accessKey));
 
-  if (query.isPending || !outcome) {
+  if (!outcome) {
     return (
       <ExternalStateScreen
         media={<Spinner className="size-6 text-muted-foreground" />}

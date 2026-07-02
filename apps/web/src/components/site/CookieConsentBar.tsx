@@ -8,7 +8,7 @@ import {
   writeCookieConsent,
 } from "@/lib/cookie-consent";
 import { loadGoogleTagManager, pushMarketingEvent } from "@/lib/gtm";
-import type { Locale } from "@/lib/i18n";
+import { type Locale, privacyHref } from "@/lib/i18n";
 
 type ConsentState = CookieConsent | null | "loading";
 
@@ -17,9 +17,6 @@ type CookieConsentBarProps = {
   gtmId: string | null;
   locale: Locale;
 };
-
-const privacyHref = (locale: Locale): string =>
-  locale === "nl" ? "/nl/privacy" : "/privacy";
 
 export function CookieConsentBar({
   cookieConsentEnabled,

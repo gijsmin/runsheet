@@ -9,11 +9,13 @@ export type ExternalStateVariant =
   | "rate_limited"
   | "not_found";
 
+type StateIcon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+
 type ExternalStateCopy = {
   status: string;
   title: string;
   description: string;
-  Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  Icon: StateIcon;
 };
 
 export const EXTERNAL_STATE_COPY: Record<
@@ -49,11 +51,7 @@ export const EXTERNAL_STATE_COPY: Record<
   },
 };
 
-export const ExternalStateIconTile = ({
-  Icon,
-}: {
-  Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-}) => (
+export const ExternalStateIconTile = ({ Icon }: { Icon: StateIcon }) => (
   <div
     aria-hidden
     className="flex size-[72px] items-center justify-center rounded-2xl border border-primary/20 bg-accent"

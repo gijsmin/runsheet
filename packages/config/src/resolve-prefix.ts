@@ -16,7 +16,7 @@ export function resolveWithPrefix(
   const resolved: Record<string, string | undefined> = {};
   for (const key of keys) {
     const prefixed = prefix ? source[prefix + key] : undefined;
-    resolved[key] = prefixed ? prefixed : source[key];
+    resolved[key] = prefixed || source[key];
   }
   return resolved;
 }

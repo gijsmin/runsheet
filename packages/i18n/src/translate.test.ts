@@ -11,6 +11,24 @@ describe("translate", () => {
     expect(translate("missing.path" as TranslationKey)).toBe("missing.path");
   });
 
+  it("leaves a placeholder uninterpolated when its value is missing", () => {
+    expect(translate("user.loadFailed", {})).toBe(
+      "Failed to load user: {message}",
+    );
+  });
+
+  it("returns the key when a nested segment is missing", () => {
+    expect(translate("user.nonexistent" as TranslationKey)).toBe(
+      "user.nonexistent",
+    );
+  });
+
+  it("stringifies numeric placeholder values", () => {
+    expect(translate("user.loadFailed", { message: 500 })).toBe(
+      "Failed to load user: 500",
+    );
+  });
+
   it("interpolates placeholders", () => {
     expect(translate("user.loadFailed", { message: "boom" })).toBe(
       "Failed to load user: boom",

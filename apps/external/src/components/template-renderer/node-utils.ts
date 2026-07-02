@@ -54,7 +54,7 @@ const BUTTON_DEFAULT_ACCENT = "var(--tpl-accent)";
 const BUTTON_SOFT_BACKGROUND = "#eff1f6";
 const BUTTON_SOLID_TEXT = "#FFFFFF";
 
-export type ButtonPresentation = {
+type ButtonPresentation = {
   alignment: ButtonAlignment;
   full: boolean;
   fill: CSSProperties;

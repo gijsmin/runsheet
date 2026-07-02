@@ -13,16 +13,11 @@ import {
 import { formatDateTime } from "../../format";
 import { BaseLayout } from "../../layout/base-layout";
 import type { TemplateInput } from "../../schemas";
-
-type TranslateKey = Parameters<typeof translate>[0];
-type TranslateValues = Parameters<typeof translate>[1];
+import { createTranslator } from "../../translate";
 
 export type BillingInterval = "monthly" | "yearly";
 
-export const billingT =
-  (locale: TemplateInput<"system.billing.payment_failed.v1">["locale"]) =>
-  (key: TranslateKey, values?: TranslateValues) =>
-    translate(key, values, locale);
+export const billingT = createTranslator;
 
 export const formatBillingInterval = (
   interval: BillingInterval,

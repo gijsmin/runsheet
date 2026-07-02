@@ -1,12 +1,14 @@
 import type { z } from "zod";
 import type { ItemAppliesToMode, ItemQuantityLimitMode } from "./enums";
 
-export const duplicateIndexes = (values: readonly string[]): number[] => {
-  const seen = new Set<string>();
+export const duplicateIndexes = <T extends string | number>(
+  values: readonly T[],
+): number[] => {
+  const seen = new Set<T>();
   const duplicates: number[] = [];
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
-    if (!value) continue;
+    if (value === undefined) continue;
     if (seen.has(value)) duplicates.push(index);
     seen.add(value);
   }

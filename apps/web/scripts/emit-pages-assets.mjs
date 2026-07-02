@@ -21,13 +21,11 @@ const headerLines = [
   "  X-Content-Type-Options: nosniff",
   "  Referrer-Policy: strict-origin-when-cross-origin",
   "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
-];
-headerLines.push(
   "",
   "/assets/*",
   "  Cache-Control: public, max-age=31536000, immutable",
   "",
-);
+];
 
 // Canonical-language redirects. English lives at the apex, so /en is an alias for /;
 // normalize the Dutch trailing slash to the canonical /nl. Server-side, not client.

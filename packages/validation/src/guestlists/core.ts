@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { expandHexColor } from "../hex-color";
 
 export const guestlistStatusValues = ["active", "archived"] as const;
 export type GuestlistStatus = (typeof guestlistStatusValues)[number];
@@ -115,14 +116,8 @@ export const normalizeGuestlistCodePrefix = (value: string): string =>
   value.trim().toUpperCase();
 
 /** Normalizes short or full hex guestlist colors to uppercase `#RRGGBB`. */
-export const normalizeGuestlistColor = (value: string): string => {
-  const trimmed = value.trim().toUpperCase();
-  const short = /^#([A-F0-9])([A-F0-9])([A-F0-9])$/.exec(trimmed);
-  if (short) {
-    return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
-  }
-  return trimmed;
-};
+export const normalizeGuestlistColor = (value: string): string =>
+  expandHexColor(value.trim());
 
 export const toAsciiKeyBase = (
   value: string,

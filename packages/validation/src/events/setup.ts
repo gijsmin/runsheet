@@ -16,6 +16,7 @@ import {
   itemQuantityLimitSchema,
   validateItemQuantityLimit,
 } from "../items";
+import { duplicateIndexes } from "../items/validation";
 import {
   eventDateBoundarySchema,
   eventDateNameSchema,
@@ -27,18 +28,6 @@ import {
 } from "./primitives";
 
 const indexArraySchema = z.array(z.number().int().min(0)).max(250);
-
-const duplicateIndexes = (values: readonly number[]): number[] => {
-  const seen = new Set<number>();
-  const duplicates: number[] = [];
-  for (let index = 0; index < values.length; index++) {
-    const value = values[index];
-    if (value === undefined) continue;
-    if (seen.has(value)) duplicates.push(index);
-    seen.add(value);
-  }
-  return duplicates;
-};
 
 export const createEventSetupDateInputSchema = z
   .object({

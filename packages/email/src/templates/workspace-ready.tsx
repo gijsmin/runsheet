@@ -1,4 +1,3 @@
-import { translate } from "@runsheet/i18n";
 import * as React from "react";
 import {
   Caption,
@@ -11,6 +10,7 @@ import {
 import { BaseLayout } from "../layout/base-layout";
 import { previewData } from "../preview/preview-data";
 import type { TemplateInput } from "../schemas";
+import { createTranslator } from "../translate";
 
 type Props = TemplateInput<"system.workspace_ready.v1">;
 
@@ -20,10 +20,7 @@ const WorkspaceReadyEmail = ({
   dashboardUrl,
   locale,
 }: Props): React.ReactElement => {
-  const t = (
-    key: Parameters<typeof translate>[0],
-    values?: Parameters<typeof translate>[1],
-  ) => translate(key, values, locale);
+  const t = createTranslator(locale);
   return (
     <BaseLayout locale={locale} previewText={t("email.workspaceReady.preview")}>
       <Eyebrow>{t("email.workspaceReady.eyebrow")}</Eyebrow>

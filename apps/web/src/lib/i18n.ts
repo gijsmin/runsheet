@@ -4,20 +4,22 @@
  *
  * Message functions resolve their locale ambiently (URL on the client, AsyncLocalStorage
  * on the server — see `src/server.ts`), so components call `m.x()` without a locale arg.
- * `getLocale()` is re-exported for the few spots that need the locale *value* (form
- * payload, etc.).
  */
 
 import type { Locale } from "@runsheet/i18n2/runtime";
-import { baseLocale, getLocale, locales } from "@runsheet/i18n2/runtime";
+import { baseLocale, locales } from "@runsheet/i18n2/runtime";
 
 export type { Locale };
-export { baseLocale, getLocale, locales };
-export const defaultLocale: Locale = baseLocale;
+export { locales };
 
 /** Root-relative path for a locale's home (`en` -> `/`, `nl` -> `/nl`). */
 export function localeHref(locale: Locale): string {
   return locale === baseLocale ? "/" : `/${locale}`;
+}
+
+/** Root-relative path for a locale's privacy page. */
+export function privacyHref(locale: Locale): string {
+  return locale === "nl" ? "/nl/privacy" : "/privacy";
 }
 
 /** Active locale for a pathname — `/nl` or `/nl/...` is Dutch, everything else English. */

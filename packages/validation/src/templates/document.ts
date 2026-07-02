@@ -472,6 +472,7 @@ export const emptyTemplateDocument = (): TemplateDocument => ({
   content: [{ type: "paragraph" }],
 });
 
+// The two sets below must stay in sync with the kinds in block-registry.ts.
 /**
  * Block kinds removed from the schema. A persisted document that still contains
  * one would otherwise fail the strict parse wholesale (and collapse to the empty

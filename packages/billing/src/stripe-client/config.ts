@@ -1,4 +1,4 @@
-import { isPaidPlanKey, PLANS } from "../constants";
+import { isPaidPlanKey } from "../constants";
 import type { BillingInterval, PlanKey } from "../plan-catalog";
 import type {
   BillingStripeConfig,
@@ -50,13 +50,7 @@ export const resolveStripePriceId = (
   const priceId = config.priceIds[planKey][interval];
   if (!priceId) {
     throw new BillingStripeConfigurationError(
-      planKey === PLANS.PRO
-        ? interval === "monthly"
-          ? "STRIPE_PRICE_PRO_MONTHLY"
-          : "STRIPE_PRICE_PRO_YEARLY"
-        : interval === "monthly"
-          ? "STRIPE_PRICE_SCALE_MONTHLY"
-          : "STRIPE_PRICE_SCALE_YEARLY",
+      `STRIPE_PRICE_${planKey.toUpperCase()}_${interval.toUpperCase()}`,
     );
   }
   return priceId;

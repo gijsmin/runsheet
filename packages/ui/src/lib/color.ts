@@ -85,5 +85,6 @@ export const hsvToHex = (h: number, s: number, v: number): string =>
 /** Perceived-luminance test, to pick a contrasting foreground on a swatch. */
 export const isLightColor = (hex: string): boolean => {
   const [r, g, b] = hexToRgb(hex);
+  // Rec. 601 luma weights; 140 ≈ 55% of 255 — above that counts as light.
   return 0.299 * r + 0.587 * g + 0.114 * b > 140;
 };

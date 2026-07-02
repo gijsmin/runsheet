@@ -1,4 +1,3 @@
-import { translate } from "@runsheet/i18n";
 import * as React from "react";
 import {
   ButtonGroup,
@@ -13,6 +12,7 @@ import { formatDateTime } from "../format";
 import { BaseLayout } from "../layout/base-layout";
 import { previewData } from "../preview/preview-data";
 import type { TemplateInput } from "../schemas";
+import { createTranslator } from "../translate";
 
 type Props = TemplateInput<"system.google_identity_linked.v1">;
 
@@ -23,10 +23,7 @@ const GoogleIdentityLinkedEmail = ({
   accountGoogleUrl,
   locale,
 }: Props): React.ReactElement => {
-  const t = (
-    key: Parameters<typeof translate>[0],
-    values?: Parameters<typeof translate>[1],
-  ) => translate(key, values, locale);
+  const t = createTranslator(locale);
 
   return (
     <BaseLayout

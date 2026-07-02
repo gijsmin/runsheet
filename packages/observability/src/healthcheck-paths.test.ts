@@ -12,6 +12,11 @@ describe("isHealthcheckPath", () => {
     expect(isHealthcheckPath("/health?probe=k8s")).toBe(true);
   });
 
+  it("ignores the fragment", () => {
+    expect(isHealthcheckPath("/health#debug")).toBe(true);
+    expect(isHealthcheckPath("/health?probe=k8s#debug")).toBe(true);
+  });
+
   it("does not match other paths or missing urls", () => {
     expect(isHealthcheckPath("/healthz")).toBe(false);
     expect(isHealthcheckPath("/graphql")).toBe(false);

@@ -1,4 +1,3 @@
-import { translate } from "@runsheet/i18n";
 import * as React from "react";
 import {
   CtaButton,
@@ -13,6 +12,7 @@ import { formatRelativeFromNow, formatShortDate } from "../format";
 import { BaseLayout } from "../layout/base-layout";
 import { previewData } from "../preview/preview-data";
 import type { TemplateInput } from "../schemas";
+import { createTranslator } from "../translate";
 
 type Props = TemplateInput<"system.workspace_invitation.v1">;
 
@@ -26,10 +26,7 @@ const WorkspaceInvitationEmail = ({
   expiresAt,
   locale,
 }: Props): React.ReactElement => {
-  const t = (
-    key: Parameters<typeof translate>[0],
-    values?: Parameters<typeof translate>[1],
-  ) => translate(key, values, locale);
+  const t = createTranslator(locale);
 
   const expiresIn = formatRelativeFromNow(expiresAt, locale);
   const expiresDate = formatShortDate(expiresAt, locale);

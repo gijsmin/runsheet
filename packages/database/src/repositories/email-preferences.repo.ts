@@ -83,7 +83,7 @@ export const createEmailPreferencesRepository = (db: DbClient) => ({
     // dedup here keeps the repo idempotent regardless of caller validation.
     const deduped = new Map<string, UpsertEmailPreferenceInput>();
     for (const input of inputs) {
-      deduped.set(JSON.stringify([input.userId, input.emailType]), input);
+      deduped.set(`${input.userId}:${input.emailType}`, input);
     }
     const values = [...deduped.values()].map(
       (input): NewEmailPreference => ({
