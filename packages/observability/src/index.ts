@@ -1,9 +1,4 @@
-export {
-  OBSERVABILITY_ATTRIBUTES,
-  type ObservabilityAttributeKey,
-  type ObservabilityAttributes,
-  standardAttributes,
-} from "./attributes";
+export { OBSERVABILITY_ATTRIBUTES } from "./attributes";
 export {
   type ObservabilityEnv,
   type ResolvedObservabilityOptions,

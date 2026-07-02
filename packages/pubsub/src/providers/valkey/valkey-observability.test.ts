@@ -36,7 +36,6 @@ vi.mock("@runsheet/observability", () => ({
   },
   counter: mocks.counter,
   histogram: mocks.histogram,
-  standardAttributes: (attributes: Record<string, unknown>) => attributes,
   withJobSpan: mocks.withJobSpan,
 }));
 

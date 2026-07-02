@@ -32,7 +32,6 @@ vi.mock("@runsheet/observability", () => ({
   histogram: () => ({ record: vi.fn() }),
   logger: { warn: vi.fn() },
   observableGauge: mocks.observableGauge,
-  standardAttributes: (attributes: Record<string, unknown>) => attributes,
   withJobSpan: <T>(
     _name: string,
     _attributes: Record<string, unknown>,

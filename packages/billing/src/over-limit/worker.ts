@@ -5,7 +5,6 @@ import {
   logger as defaultLogger,
   type Logger,
   OBSERVABILITY_ATTRIBUTES,
-  standardAttributes,
   withJobSpan,
 } from "@runsheet/observability";
 import { recomputeOverLimit } from "./recompute";
@@ -45,9 +44,9 @@ export const runOverLimitReconciliationOnce = async (
 ): Promise<OverLimitReconciliationRunResult> => {
   return withJobSpan(
     "worker.over_limit_reconciliation.tick",
-    standardAttributes({
+    {
       [OBSERVABILITY_ATTRIBUTES.topic]: "billing.over_limit_reconciliation",
-    }),
+    },
     async () => runOverLimitReconciliationOnceInner(ctx, options),
   );
 };

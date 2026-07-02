@@ -2,7 +2,6 @@ import type { DbProvider, EmailOutbox, Repositories } from "@runsheet/database";
 import {
   type Logger,
   OBSERVABILITY_ATTRIBUTES,
-  standardAttributes,
   withJobSpan,
 } from "@runsheet/observability";
 import { decryptOutboxBody } from "../outbox/body-encryption";
@@ -45,9 +44,9 @@ const RETENTION_INTERVAL_TICKS = 60;
 export const tickOnce = async (deps: TickDeps): Promise<TickResult> => {
   return withJobSpan(
     "worker.email_outbox.tick",
-    standardAttributes({
+    {
       [OBSERVABILITY_ATTRIBUTES.outboxType]: "email",
-    }),
+    },
     async () => runTickOnce(deps),
   );
 };

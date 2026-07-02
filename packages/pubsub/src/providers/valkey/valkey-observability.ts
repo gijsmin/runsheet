@@ -2,7 +2,6 @@ import {
   counter,
   histogram,
   OBSERVABILITY_ATTRIBUTES,
-  standardAttributes,
   withJobSpan,
 } from "@runsheet/observability";
 import type { PubSubTopicKey } from "../../registry";
@@ -44,7 +43,7 @@ export const observeStreamMessage = async <T extends "handled" | "no_handler">(
   try {
     const outcome = await withJobSpan(
       "worker.stream.message",
-      standardAttributes({
+      {
         [OBSERVABILITY_ATTRIBUTES.stream]: args.streamKey,
         [OBSERVABILITY_ATTRIBUTES.topic]: args.message.topic,
         [OBSERVABILITY_ATTRIBUTES.jobId]: args.message.id,
@@ -65,7 +64,7 @@ export const observeStreamMessage = async <T extends "handled" | "no_handler">(
               [OBSERVABILITY_ATTRIBUTES.outboxType]: labels["outbox.type"],
             }
           : {}),
-      }),
+      },
       fn,
     );
     jobDuration.record(Date.now() - start, labels);

@@ -14,7 +14,6 @@ import { formatUserName } from "@/lib/format-user-name";
 import { routes } from "@/lib/routes";
 import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { AuthLayout } from "@/modules/auth/components/auth-layout";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 import { useRestorableWorkspace } from "@/modules/workspaces/settings/api/use-restorable-workspace";
 import { useRestoreWorkspace } from "@/modules/workspaces/settings/api/use-restore-workspace";
 import { getWorkspaceClosedRouteDecision } from "@/modules/workspaces/settings/lib/workspace-closed-route";

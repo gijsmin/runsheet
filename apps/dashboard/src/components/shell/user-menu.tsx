@@ -22,7 +22,6 @@ import type { ShellUser } from "@/components/shell/types";
 import { formatUserName } from "@/lib/format-user-name";
 import { openAccountDialog } from "@/modules/account/lib/account-dialog-router";
 import { useLogout } from "@/modules/auth/api/use-logout";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 
 type UserMenuProps = {
   user: ShellUser;

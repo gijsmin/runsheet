@@ -3,7 +3,6 @@ import { hostname } from "node:os";
 import {
   logger as defaultLogger,
   OBSERVABILITY_ATTRIBUTES,
-  standardAttributes,
   withJobSpan,
 } from "@runsheet/observability";
 import { processOutboxRow } from "./process-row";
@@ -33,9 +32,9 @@ export const runOutboxOnce = async (
 ): Promise<BillingActionOutboxRunResult> => {
   return withJobSpan(
     "worker.billing_outbox.tick",
-    standardAttributes({
+    {
       [OBSERVABILITY_ATTRIBUTES.outboxType]: "billing",
-    }),
+    },
     async () => runOutboxOnceInner(ctx, options),
   );
 };
