@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { RestoreWorkspaceMutation } from "@/graphql/mutations/restore-workspace";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import { extractAppError } from "@/lib/app-error";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
@@ -11,9 +11,7 @@ export const useRestoreWorkspace = () => {
   const [result, executeMutation] = useMutation(RestoreWorkspaceMutation);
 
   const refreshBootstrap = useCallback(async () => {
-    const bootstrap = await client
-      .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-      .toPromise();
+    const bootstrap = await refetchAppBootstrap(client);
     const appError = extractAppError(bootstrap.error);
     if (appError) throw appError;
   }, [client]);

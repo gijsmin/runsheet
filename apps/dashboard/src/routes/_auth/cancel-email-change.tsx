@@ -15,10 +15,10 @@ import { useCancelEmailChangeByToken } from "@/modules/auth/api/use-cancel-email
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { StatusFeedbackCard } from "@/modules/auth/components/status-feedback-card";
 import {
-  type CancelEmailChangeResultState,
-  getCancelEmailChangeInitialState,
-  getCancelEmailChangeResultState,
-} from "@/modules/auth/lib/cancel-email-change-landing-state";
+  getVerifyEmailInitialState,
+  getVerifyEmailResultState,
+  type VerifyEmailResultState,
+} from "@/modules/auth/lib/verify-email-landing-state";
 
 type CancelEmailChangeSearch = { token?: string };
 
@@ -40,8 +40,8 @@ function CancelEmailChangeRoute() {
   const search = Route.useSearch();
   const { cancelEmailChangeByToken } = useCancelEmailChangeByToken();
   const submittedTokenRef = useRef<string | null>(null);
-  const [state, setState] = useState<CancelEmailChangeResultState>(() => {
-    const initial = getCancelEmailChangeInitialState(search.token);
+  const [state, setState] = useState<VerifyEmailResultState>(() => {
+    const initial = getVerifyEmailInitialState(search.token);
     return initial.shouldSubmit ? { kind: "loading" } : { kind: "invalid" };
   });
 
@@ -50,18 +50,16 @@ function CancelEmailChangeRoute() {
       setState({ kind: "loading" });
       try {
         const payload = await cancelEmailChangeByToken(raw);
-        setState(getCancelEmailChangeResultState({ payload }));
+        setState(getVerifyEmailResultState({ payload }));
       } catch (err) {
-        setState(
-          getCancelEmailChangeResultState({ error: coerceAppError(err) }),
-        );
+        setState(getVerifyEmailResultState({ error: coerceAppError(err) }));
       }
     },
     [cancelEmailChangeByToken],
   );
 
   useEffect(() => {
-    const initial = getCancelEmailChangeInitialState(search.token);
+    const initial = getVerifyEmailInitialState(search.token);
     if (!initial.shouldSubmit) {
       submittedTokenRef.current = null;
       setState({ kind: "invalid" });
@@ -99,7 +97,7 @@ function CancelEmailChangeRoute() {
       ? {
           label: t(ctaLabel),
           onClick: () => {
-            const initial = getCancelEmailChangeInitialState(search.token);
+            const initial = getVerifyEmailInitialState(search.token);
             if (initial.shouldSubmit) void submit(initial.token);
           },
         }
@@ -120,7 +118,7 @@ function CancelEmailChangeRoute() {
   );
 }
 
-const getStateIcon = (state: CancelEmailChangeResultState) => {
+const getStateIcon = (state: VerifyEmailResultState) => {
   switch (state.kind) {
     case "success":
       return <CheckCircleIcon className="size-6" />;
@@ -134,16 +132,14 @@ const getStateIcon = (state: CancelEmailChangeResultState) => {
 };
 
 const getStateTone = (
-  state: CancelEmailChangeResultState,
+  state: VerifyEmailResultState,
 ): "success" | "info" | "danger" => {
   if (state.kind === "success") return "success";
   if (state.kind === "rateLimited") return "info";
   return "danger";
 };
 
-const getStateTitleKey = (
-  state: CancelEmailChangeResultState,
-): TranslationKey => {
+const getStateTitleKey = (state: VerifyEmailResultState): TranslationKey => {
   if (state.kind === "success")
     return "auth.emailChange.cancelLanding.success.title";
   if (state.kind === "rateLimited")
@@ -153,9 +149,7 @@ const getStateTitleKey = (
   return "auth.emailChange.cancelLanding.invalid.title";
 };
 
-const getStateBodyKey = (
-  state: CancelEmailChangeResultState,
-): TranslationKey => {
+const getStateBodyKey = (state: VerifyEmailResultState): TranslationKey => {
   if (state.kind === "success")
     return "auth.emailChange.cancelLanding.success.body";
   if (state.kind === "rateLimited")

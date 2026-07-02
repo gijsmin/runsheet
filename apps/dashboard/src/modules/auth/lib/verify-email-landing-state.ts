@@ -1,7 +1,6 @@
 import type { AppError } from "@/lib/app-error";
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{24}$/;
-const EMAIL_CHANGE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{24}$/;
 
 export type VerifyEmailIntent = "verify" | "email_change";
 
@@ -23,20 +22,17 @@ export type VerifyEmailCta =
   | { type: "button"; action: "retry" };
 
 /**
- * Decides whether the route should submit the search token for the chosen
- * intent. Outward user-action links use 24 base64url characters.
+ * Decides whether the route should submit the search token. Outward
+ * user-action links use 24 base64url characters.
  */
 export const getVerifyEmailInitialState = (
   token: string | undefined,
-  intent: VerifyEmailIntent = "verify",
 ): VerifyEmailInitialState => {
   if (!token) {
     return { kind: "invalid", shouldSubmit: false };
   }
-  const pattern =
-    intent === "email_change" ? EMAIL_CHANGE_TOKEN_PATTERN : TOKEN_PATTERN;
   return {
-    kind: pattern.test(token) ? "ready" : "invalid",
+    kind: TOKEN_PATTERN.test(token) ? "ready" : "invalid",
     shouldSubmit: true,
     token,
   };

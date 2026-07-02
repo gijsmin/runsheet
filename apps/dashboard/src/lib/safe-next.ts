@@ -39,7 +39,8 @@ export const readSafeNextParam = (
 ): string | undefined =>
   safeNextPath(readStringParam(search.next)) ?? undefined;
 
-const AUTH_ROUTE_PATHS: ReadonlySet<string> = new Set([
+/** Auth form paths; also used by auth-route-guards to detect auth forms. */
+export const AUTH_ROUTE_PATHS: ReadonlySet<string> = new Set([
   "/login",
   "/register",
   "/forgot-password",

@@ -7,9 +7,9 @@
 // the operation surfaces UNAUTHENTICATED to the caller.
 //
 // Logging rules (do not violate):
-// - Never log the full operation response. GraphQL payloads may include signed
-//   `File.url` values (once spec 0004 ships) that must never reach console,
-//   network panels we filter ourselves, analytics, or `localStorage`.
+// - Never log the full operation response. GraphQL payloads include signed
+//   `File.url` values that must never reach console, network panels we filter
+//   ourselves, analytics, or `localStorage`.
 //
 import { authExchange } from "@urql/exchange-auth";
 import { cacheExchange } from "@urql/exchange-graphcache";

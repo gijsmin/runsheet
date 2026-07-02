@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useClient } from "urql";
 import { WorkspaceActivityQuery } from "@/graphql/queries/workspace-activity";
 import type { ResultOf } from "@/lib/graphql";
 import { appendActivityPageRows } from "@/modules/activity/lib/activity-feed";
 import {
   buildWorkspaceActivityVariables,
-  serializeWorkspaceActivitySearch,
   type WorkspaceActivityFilters,
 } from "@/modules/activity/lib/activity-search";
 
@@ -25,23 +24,15 @@ const EMPTY_PAGE_INFO: ActivityPageInfo = {
   hasNextPage: false,
 };
 
-type ActivityRequestPolicy = "network-only";
+const PAGE_SIZE = 25;
 
 /** Loads the cursor-backed workspace activity connection. */
 export const useWorkspaceActivity = (args: {
   workspaceId: string | null;
   filters: WorkspaceActivityFilters;
   enabled?: boolean | undefined;
-  initialRequestPolicy?: ActivityRequestPolicy | undefined;
-  pageSize?: number | undefined;
 }) => {
-  const {
-    workspaceId,
-    filters,
-    enabled = true,
-    initialRequestPolicy,
-    pageSize = 25,
-  } = args;
+  const { workspaceId, filters, enabled = true } = args;
   const client = useClient();
   const [rows, setRows] = useState<WorkspaceActivityNode[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
@@ -60,20 +51,11 @@ export const useWorkspaceActivity = (args: {
   loadingMoreRef.current = loadingMore;
 
   const canRun = Boolean(enabled && workspaceId);
-  const requestKey = useMemo(
-    () =>
-      JSON.stringify({
-        workspaceId,
-        pageSize,
-        search: serializeWorkspaceActivitySearch(filters),
-      }),
-    [filters, pageSize, workspaceId],
-  );
 
   const run = useCallback(
     async (
       mode: "initial" | "more",
-      requestPolicy?: ActivityRequestPolicy | undefined,
+      requestPolicy?: "network-only" | undefined,
     ) => {
       if (!canRun || !workspaceId) return;
       if (
@@ -106,7 +88,7 @@ export const useWorkspaceActivity = (args: {
             buildWorkspaceActivityVariables({
               workspaceId,
               filters,
-              first: pageSize,
+              first: PAGE_SIZE,
               after: mode === "more" ? pageInfoRef.current.endCursor : null,
             }),
             {
@@ -149,7 +131,7 @@ export const useWorkspaceActivity = (args: {
         }
       }
     },
-    [canRun, client, filters, pageSize, workspaceId],
+    [canRun, client, filters, workspaceId],
   );
 
   useEffect(() => {
@@ -164,8 +146,8 @@ export const useWorkspaceActivity = (args: {
       setLoadingMore(false);
       return;
     }
-    void run("initial", initialRequestPolicy);
-  }, [canRun, initialRequestPolicy, requestKey, run]);
+    void run("initial");
+  }, [canRun, run]);
 
   return {
     rows,

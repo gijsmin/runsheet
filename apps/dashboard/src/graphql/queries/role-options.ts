@@ -1,8 +1,8 @@
 import { graphql } from "@/lib/graphql";
 
-export const EventRoleOptionsQuery = graphql(`
-  query EventRoleOptions($workspaceId: ID!) {
-    roles(workspaceId: $workspaceId, scope: EVENT) {
+export const RoleOptionsQuery = graphql(`
+  query RoleOptions($workspaceId: ID!, $scope: RoleScope!) {
+    roles(workspaceId: $workspaceId, scope: $scope) {
       id
       name
       description

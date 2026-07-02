@@ -1,6 +1,6 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
-import { useCallback, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback } from "react";
+import { useGuardedAction } from "@/lib/use-guarded-action";
 import { useAttendeeRemarkMutations } from "@/modules/attendees/api/use-attendee-remark-mutations";
 
 /**
@@ -19,34 +19,18 @@ export const useAttendeeRemarkAction = ({
 }) => {
   const t = useTranslation();
   const mutations = useAttendeeRemarkMutations();
-  const busyRef = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const { busyKey, run: runGuarded } = useGuardedAction({ refetch });
 
   // Always refetch even though the mutation returns the updated attendee, so the
   // detail and activity queries refresh together.
   const run = useCallback(
-    async (
+    (
       action: () => Promise<unknown>,
       successKey: TranslationKey,
       errorKey: TranslationKey,
-    ): Promise<boolean> => {
-      if (busyRef.current) return false;
-      busyRef.current = true;
-      setBusy(true);
-      try {
-        await action();
-        toast.success(t(successKey));
-        return true;
-      } catch {
-        toast.error(t(errorKey));
-        return false;
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
-        refetch();
-      }
-    },
-    [refetch, t],
+    ): Promise<boolean> =>
+      runGuarded("remark", action, t(successKey), () => t(errorKey)),
+    [runGuarded, t],
   );
 
   const createRemark = useCallback(
@@ -79,5 +63,5 @@ export const useAttendeeRemarkAction = ({
     [mutations, run],
   );
 
-  return { busy, createRemark, updateRemark, deleteRemark };
+  return { busy: busyKey !== null, createRemark, updateRemark, deleteRemark };
 };

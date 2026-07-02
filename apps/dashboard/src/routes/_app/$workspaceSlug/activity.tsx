@@ -1,6 +1,6 @@
 import { translate, useTranslation } from "@runsheet/i18n";
 import { createFileRoute } from "@tanstack/react-router";
-import { startTransition, useEffect } from "react";
+import { startTransition, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { WorkspaceActivityPage } from "@/modules/activity/components/workspace-activity-page";
 import {
@@ -32,7 +32,9 @@ function WorkspaceActivityRoute() {
   const workspace = useActiveWorkspace();
   const { workspaceSlug } = Route.useParams();
   const search = Route.useSearch();
-  const filters = parseWorkspaceActivitySearch(search);
+  // Stable filters identity so useWorkspaceActivity's run/effect only refire
+  // when the search params actually change.
+  const filters = useMemo(() => parseWorkspaceActivitySearch(search), [search]);
   const navigate = Route.useNavigate();
   const canViewActivity = workspace.permissions.includes("activity.view");
 

@@ -26,9 +26,10 @@ export const createAppRouter = (
   });
 
 /**
- * Singleton router consumed by `<RouterProvider>` in `App`, and referenced via
- * the `declare module` augmentation below for type registration.
- * @public
+ * Type-registration anchor: `App` builds its own instance via
+ * `createAppRouter`, but TanStack's `Register` augmentation needs a concrete
+ * `const` to infer route types from (an inline `ReturnType<...>` breaks Link
+ * param/search inference).
  */
 export const router = createAppRouter();
 

@@ -19,13 +19,11 @@ import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { seedToColors } from "@runsheet/ui/lib/seed";
 import { useEffect, useMemo, useState } from "react";
 import { coerceAppError } from "@/lib/app-error";
+import { formatUserName } from "@/lib/format-user-name";
 import type { EventRoleOption } from "@/modules/events/api/use-event-membership-options";
 import type { EventMembershipRecord } from "@/modules/events/api/use-event-memberships-query";
 import { RoleSelectField } from "@/modules/events/components/event-membership-role-select-field";
-import {
-  EventRolePill,
-  formatUserName,
-} from "@/modules/events/components/event-membership-row";
+import { EventRolePill } from "@/modules/events/components/event-membership-row";
 import { mapEventMembershipSettingsError } from "@/modules/events/lib/event-membership-error-map";
 import type { EventRoleChangeRetryPlan } from "@/modules/workspaces/members/lib/event-role-change-plan";
 

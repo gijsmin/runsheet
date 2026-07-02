@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { TransferWorkspaceOwnershipMutation } from "@/graphql/mutations/transfer-workspace-ownership";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import { extractAppError } from "@/lib/app-error";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
@@ -23,9 +23,7 @@ export const useTransferWorkspaceOwnership = () => {
         unwrapMutationPayload((data) => data?.transferWorkspaceOwnership),
       );
       if (payload) {
-        const bootstrap = await client
-          .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-          .toPromise();
+        const bootstrap = await refetchAppBootstrap(client);
         const appError = extractAppError(bootstrap.error);
         if (appError) throw appError;
       }

@@ -31,7 +31,6 @@ import {
   mapRemoveMemberError,
   mapRoleChangeError,
 } from "@/modules/workspaces/members/lib/member-error-map";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 import { getWorkspaceRoleDescription } from "@/modules/workspaces/roles/lib/role-display";
 
 /** Details tab inside the member drawer: workspace role + event access + remove action. */

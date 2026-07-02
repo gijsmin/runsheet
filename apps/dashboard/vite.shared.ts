@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
-import tailwindcss from "@tailwindcss/vite";
-import type { PluginOption, UserConfig } from "vite";
+import type { UserConfig } from "vite";
 
 export const dashboardViteResolve = {
   resolve: {
@@ -10,5 +9,3 @@ export const dashboardViteResolve = {
     dedupe: ["react", "react-dom"],
   },
 } satisfies Pick<UserConfig, "resolve">;
-
-export const createDashboardTailwindPlugin = (): PluginOption => tailwindcss();

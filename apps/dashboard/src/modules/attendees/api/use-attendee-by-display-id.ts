@@ -2,11 +2,6 @@ import { parseAttendeeDisplayId } from "@runsheet/validation";
 import { useMemo } from "react";
 import { useQuery } from "urql";
 import { AttendeeByDisplayNumberQuery } from "@/graphql/queries/attendee-by-display-number";
-import type { VariablesOf } from "@/lib/graphql";
-
-type AttendeeByDisplayNumberVariables = VariablesOf<
-  typeof AttendeeByDisplayNumberQuery
->;
 
 /**
  * Resolves an attendee from a rendered display ID (`CRW-42`) by parsing it with
@@ -31,11 +26,11 @@ export const useAttendeeByDisplayId = ({
 
   const [result, reexecuteQuery] = useQuery({
     query: AttendeeByDisplayNumberQuery,
-    variables: buildAttendeeByDisplayNumberVariables({
+    variables: {
       eventId: eventId ?? "",
       displayNumber: parsed.ok ? parsed.displayNumber : 0,
       includeAssignedItems,
-    }),
+    },
     pause: !enabled,
   });
 
@@ -47,17 +42,3 @@ export const useAttendeeByDisplayId = ({
     refetch: () => reexecuteQuery({ requestPolicy: "network-only" }),
   };
 };
-
-export const buildAttendeeByDisplayNumberVariables = ({
-  eventId,
-  displayNumber,
-  includeAssignedItems,
-}: {
-  eventId: string;
-  displayNumber: number;
-  includeAssignedItems: boolean;
-}): AttendeeByDisplayNumberVariables => ({
-  eventId,
-  displayNumber,
-  includeAssignedItems,
-});

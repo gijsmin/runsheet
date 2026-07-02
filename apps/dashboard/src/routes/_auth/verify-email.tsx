@@ -65,7 +65,7 @@ function VerifyEmailLanding({ token }: { token: string | undefined }) {
   const { verifyEmail } = useVerifyEmailLanding();
   const submittedTokenRef = useRef<string | null>(null);
   const [state, setState] = useState<VerifyEmailResultState>(() => {
-    const initial = getVerifyEmailInitialState(token, "verify");
+    const initial = getVerifyEmailInitialState(token);
     return initial.shouldSubmit ? { kind: "loading" } : { kind: "invalid" };
   });
 
@@ -83,7 +83,7 @@ function VerifyEmailLanding({ token }: { token: string | undefined }) {
   );
 
   useEffect(() => {
-    const initial = getVerifyEmailInitialState(token, "verify");
+    const initial = getVerifyEmailInitialState(token);
     if (!initial.shouldSubmit) {
       submittedTokenRef.current = null;
       setState({ kind: "invalid" });
@@ -115,7 +115,7 @@ function VerifyEmailLanding({ token }: { token: string | undefined }) {
       ? {
           label: t("auth.verify.error.retryCta"),
           onClick: () => {
-            const initial = getVerifyEmailInitialState(token, "verify");
+            const initial = getVerifyEmailInitialState(token);
             if (initial.shouldSubmit) void submit(initial.token);
           },
         }
@@ -155,7 +155,7 @@ function ConfirmEmailChangeLanding({ token }: { token: string | undefined }) {
   const { confirmEmailChange } = useConfirmEmailChange();
   const submittedTokenRef = useRef<string | null>(null);
   const [state, setState] = useState<VerifyEmailResultState>(() => {
-    const initial = getVerifyEmailInitialState(token, "email_change");
+    const initial = getVerifyEmailInitialState(token);
     return initial.shouldSubmit ? { kind: "loading" } : { kind: "invalid" };
   });
 
@@ -175,7 +175,7 @@ function ConfirmEmailChangeLanding({ token }: { token: string | undefined }) {
   );
 
   useEffect(() => {
-    const initial = getVerifyEmailInitialState(token, "email_change");
+    const initial = getVerifyEmailInitialState(token);
     if (!initial.shouldSubmit) {
       submittedTokenRef.current = null;
       setState({ kind: "invalid" });
@@ -207,7 +207,7 @@ function ConfirmEmailChangeLanding({ token }: { token: string | undefined }) {
       ? {
           label: t("auth.emailChange.landing.error.retryCta"),
           onClick: () => {
-            const initial = getVerifyEmailInitialState(token, "email_change");
+            const initial = getVerifyEmailInitialState(token);
             if (initial.shouldSubmit) void submit(initial.token);
           },
         }

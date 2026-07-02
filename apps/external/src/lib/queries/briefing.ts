@@ -3,7 +3,7 @@ import type { TemplateRenderModel } from "@/components/template-renderer";
 import { postJson } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 
-export type BriefingResolveResponse =
+type BriefingResolveResponse =
   | { state: "ok"; model: TemplateRenderModel }
   | { state: "no_template" }
   | { state: "unavailable" };

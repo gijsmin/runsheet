@@ -13,7 +13,6 @@ import type {
 import { MemberActivityTab } from "@/modules/workspaces/members/components/member-activity-tab";
 import { MemberDetailsTab } from "@/modules/workspaces/members/components/member-details-tab";
 import { DEFAULT_MEMBER_LIST_FILTERS } from "@/modules/workspaces/members/lib/member-list-filtering";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 
 export const MemberDrawerFrame = ({
   workspace,

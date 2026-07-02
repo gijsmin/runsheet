@@ -1,5 +1,5 @@
+import { formatUserName } from "@/lib/format-user-name";
 import type { EventMemberOption } from "@/modules/events/api/use-event-membership-options";
-import { formatUserName } from "@/modules/events/components/event-membership-row";
 
 /**
  * Combobox label for an event-member option: full name plus email when they
