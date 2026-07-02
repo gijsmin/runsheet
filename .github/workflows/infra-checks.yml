@@ -8,6 +8,7 @@ on:
       - ".github/workflows/infra-checks.yml"
       - ".github/workflows/deploy-dev.yml"
       - ".github/workflows/deploy-prd.yml"
+      - ".github/workflows/deploy-tools.yml"
       - ".github/workflows/deploy-pages.yml"
       - ".github/workflows/migrations.yml"
       - ".github/actions/kamal-deploy/**"

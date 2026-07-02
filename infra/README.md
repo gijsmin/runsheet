@@ -26,7 +26,7 @@ task infra:bootstrap ENV=dev
 task infra:provision ENV=dev
 task infra:deploy APP=api ENV=dev VERSION=<git-sha>
 task infra:deploy APP=api ENV=dev              # config/secret-only redeploy using current immutable image
-task infra:deploy-tools ENV=dev MODE=--check
+task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev MODE=--config-only
 task infra:secrets:edit ENV=dev APP=api
 task infra:backup ENV=dev
 ```
@@ -37,7 +37,7 @@ task infra:backup ENV=dev
 
 - Do not run live applies, imports, production deploys, or secret decryption as part of structural refactors.
 - Preserve the current R2/S3 backend keys unless a state migration is explicitly approved.
-- Production deploys, production Ansible runs, production OpenTofu applies, and internal tool rollout are manual workflows.
+- Production deploys, production Ansible runs, production OpenTofu applies, and infra tool deploys are manual workflows.
 - Do not deploy `latest`; VM apps use immutable Git SHA or explicit release tags.
 
 More detail:

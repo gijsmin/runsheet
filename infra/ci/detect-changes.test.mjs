@@ -73,7 +73,7 @@ test("infra, ansible, and tools changes are classified separately", () => {
   const result = detectChangedServices([
     "infra/tofu/envs/dev/cloudflare/dns/main.tf",
     "infra/ansible/playbooks/site.yml",
-    "infra/kamal/tools/dozzle/config/deploy.yml",
+    "infra/kamal/tools/docker-socket-proxy/config/deploy.yml",
   ]);
 
   assert.equal(result.infra.tofuPlan, true);

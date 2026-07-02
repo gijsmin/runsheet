@@ -22,7 +22,7 @@ Production is manual and GitHub Environment approval-gated:
 
 - `.github/workflows/deploy-prd.yml` promotes an immutable image SHA/tag to selected services (`api`/`worker`). It never runs migrations.
 - `.github/workflows/migrations.yml` is the only database-migration path (manual; `prd` requires approval), explicit and separate from app promotion.
-- `.github/workflows/infra-apply.yml` runs OpenTofu plan/apply and Ansible bootstrap/provision (production requires approval); `.github/workflows/deploy-tools.yml` rolls out the internal tools stack.
+- `.github/workflows/infra-apply.yml` runs OpenTofu plan/apply and Ansible bootstrap/provision (production requires approval); `.github/workflows/deploy-tools.yml` deploys individual infra tools.
 
 Pages apps (`web`/`dashboard`/`external`) deploy through the single `.github/workflows/deploy-pages.yml` workflow (Cloudflare Pages, direct Wrangler upload; affected-app matrix on push, `environment`/`app` inputs on manual runs). Changesets keep changelog/versioning duties, but deployment identity is an immutable image SHA or explicit release tag.
 

@@ -12,7 +12,7 @@ It configures:
 - backup timers,
 - log rotation,
 - unattended upgrades,
-- directories for apps/tools/backups.
+- directories for apps/backups.
 
 It does not deploy application containers. Kamal owns containers.
 

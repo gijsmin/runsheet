@@ -41,18 +41,13 @@ tasks:
     cmds:
       - ./infra/scripts/rollback-app {{.APP}} {{.ENV | default "dev"}}
 
-  deploy-tools:
-    desc: Manually roll out internal tools. Use MODE=--check for preflight only.
-    cmds:
-      - ./infra/scripts/rollout-tools {{.ENV | default "dev"}} {{.MODE | default "run"}}
-
   deploy-tool:
-    desc: Deploy one internal tool manually. Requires TOOL=docker-socket-proxy|dozzle|beszel|uptime-kuma.
+    desc: Deploy one infra tool manually. Requires TOOL=<directory under infra/kamal/tools>.
     cmds:
       - ./infra/scripts/deploy-tool {{.TOOL}} {{.ENV | default "dev"}} {{.MODE | default ""}}
 
   secrets:edit:
-    desc: Edit a SOPS-encrypted env file. Requires APP=api|worker|postgres|valkey|pgbackrest|tools-shared|tools-beszel.
+    desc: Edit a SOPS-encrypted env file. Requires APP=api|worker|postgres|valkey|pgbackrest|monitoring-origin.
     cmds:
       - ./infra/scripts/edit-secret {{.ENV | default "dev"}} {{.APP}}
 

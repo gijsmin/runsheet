@@ -9,10 +9,10 @@
 3. PR3: backend observability hardening in `packages/observability`.
 4. PR4: Terraform/OpenTofu monitoring VM and Cloudflare; document future
    disabled `prd2` shape.
-5. PR5: SigNoz deployment and collectors.
-6. PR6: backend env wiring, custom metrics, and worker job spans.
-7. PR7: remove Dozzle, Beszel, and Uptime Kuma planned/configured repo assets
-   before rollout.
+5. Cleanup before PR5: remove Dozzle, Beszel, and Uptime Kuma
+   planned/configured repo assets before rollout.
+6. PR5: SigNoz deployment and collectors.
+7. PR6: backend env wiring, custom metrics, and worker job spans.
 8. PR8: dashboards as code.
 9. PR9: frontend OTel.
 10. PR10: alerts.

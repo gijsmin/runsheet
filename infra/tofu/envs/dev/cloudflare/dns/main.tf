@@ -2,13 +2,6 @@ locals {
   web_pages_subdomain       = "${var.web_pages_project_name}.pages.dev"
   dashboard_pages_subdomain = "${var.dashboard_pages_project_name}.pages.dev"
   external_pages_subdomain  = "${var.external_pages_project_name}.pages.dev"
-
-  tool_records = var.vm_ip == "" ? {} : {
-    tools_logs    = { name = "logs-dev.runsheet.events", type = "A", content = var.vm_ip, proxied = true }
-    tools_monitor = { name = "monitor-dev.runsheet.events", type = "A", content = var.vm_ip, proxied = true }
-    tools_uptime  = { name = "uptime-dev.runsheet.events", type = "A", content = var.vm_ip, proxied = true }
-    tools_status  = { name = "status-dev.runsheet.events", type = "A", content = var.vm_ip, proxied = true }
-  }
 }
 
 module "dns" {
@@ -18,7 +11,7 @@ module "dns" {
   domain              = var.domain
   enable_www_redirect = false
 
-  records = merge({
+  records = {
     apex = {
       name    = var.domain
       content = local.web_pages_subdomain
@@ -39,5 +32,5 @@ module "dns" {
       content = local.web_pages_subdomain
       proxied = true
     }
-  }, local.tool_records)
+  }
 }

@@ -1,7 +1,6 @@
-# Cloudflare Access (Zero Trust) for the internal tooling stack. Gates the PRIVATE tool
-# hostnames (logs / monitor / uptime) at Cloudflare's edge; the public status page is
-# intentionally not an Access app. Provider v5 schema: policies are a separate
-# account-scoped resource, referenced from the application via `policies = [{ id, precedence }]`.
+# Cloudflare Access (Zero Trust) for self-hosted admin hostnames. Provider v5 schema:
+# policies are a separate account-scoped resource, referenced from the application via
+# `policies = [{ id, precedence }]`.
 #
 # NOTE: orange-cloud + Access does NOT, by itself, stop a direct hit on the origin IP with a
 # tool Host header (the api shares the public 80/443 as a grey-cloud host). Each tool keeps its
@@ -37,7 +36,5 @@ resource "cloudflare_zero_trust_access_application" "this" {
   }]
 }
 
-# NOTE: no Total TLS / Advanced Certificate Manager here. All tool hostnames are SINGLE-LEVEL
-# (logs/monitor/uptime/status[-dev].runsheet.events), so free Universal SSL (apex + *.runsheet.events)
-# already provides the edge certificate. The Cloudflare↔origin leg uses an Origin CA cert on
-# kamal-proxy (see infra/secrets/<env>/tools-shared.env.enc + docs/internal-tools/domains.md).
+# NOTE: no Total TLS / Advanced Certificate Manager here. The selected monitoring hostname is
+# single-level, so free Universal SSL (apex + *.runsheet.events) already provides the edge cert.

@@ -105,6 +105,4 @@ in `infra/adr/*`; these pages are the high-level map.
 
 ## Internal Tooling
 
-Historical internal-tool docs remain until the observability cleanup PR. Dozzle, Beszel, and Uptime Kuma were planned/configured in the repo but never deployed, and are pending removal before rollout.
-
-- [internal-tools/overview.md](internal-tools/overview.md) — Historical planned-tool docs retained until the cleanup PR.
+- [internal-tools/overview.md](internal-tools/overview.md) — Historical note for removed planned tooling.

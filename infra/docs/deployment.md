@@ -37,13 +37,13 @@ Database migrations are the only DB-changing path and are separate from app prom
 
 OpenTofu may manage Pages projects/custom domains after import, but Pages assets are never deployed by Kamal.
 
-## Internal tools
+## Infra tools
 
-Manual rollout:
+Manual tool deploy:
 
 ```bash
-task infra:deploy-tools ENV=dev MODE=--check
-task infra:deploy-tools ENV=dev
+task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev MODE=--config-only
+task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev
 ```
 
-Dozzle remains last in the rollout. Cloudflare Access plus each tool's fallback authentication remain in place.
+Dozzle, Beszel, and Uptime Kuma were planned/configured but never deployed and are removed before rollout. The OTel Collector tool is added in a later PR.

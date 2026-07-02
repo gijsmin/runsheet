@@ -36,16 +36,16 @@ sources of truth only after references and validation are updated.
 | `infra/ansible/roles/pgbackrest` | keep | Existing backup role retained in phase 1. |
 | `infra/ansible/roles/postgres` | keep | Native Postgres host config. |
 | `infra/ansible/roles/security` | keep | SSH hardening/fail2ban/unattended upgrades. |
-| `infra/ansible/roles/tools` | keep | Tool data directories and backup timer only. |
+| `infra/ansible/roles/tools` | removed | Historical tool data directories and backup timer were removed with the unused tools. |
 | `infra/ansible/roles/users` | keep | Existing deploy-user role retained in phase 1. |
 | `infra/ansible/roles/valkey` | keep | Valkey host service. |
 | `infra/bin/_lib.sh` | move | Moved to `infra/scripts/lib/env.sh`; `infra/bin` removed. |
-| `infra/bin/_rollout-tools.sh` | move | Moved to `infra/scripts/lib/rollout-tools.sh`; `infra/bin` removed. |
+| `infra/bin/_rollout-tools.sh` | removed | Historical internal-tool rollout was removed before SigNoz rollout. |
 | `infra/bin/backup-now` | move | Moved to `infra/scripts/backup-now`; public command is `task infra:backup`. |
-| `infra/bin/bootstrap-beszel-agent` | move | Moved to `infra/scripts/bootstrap-beszel-agent`; called by tool rollout. |
-| `infra/bin/bootstrap-dozzle-users` | move | Moved to `infra/scripts/bootstrap-dozzle-users`; called by tool bootstrap docs. |
+| `infra/bin/bootstrap-beszel-agent` | removed | Historical Beszel pairing helper was removed before rollout. |
+| `infra/bin/bootstrap-dozzle-users` | removed | Historical Dozzle fallback-auth helper was removed before rollout. |
 | `infra/bin/bootstrap-server` | move | Moved to `infra/scripts/bootstrap-server`; public command is `task infra:bootstrap`. |
-| `infra/bin/bootstrap-tools-secrets` | move | Moved to `infra/scripts/bootstrap-tools-secrets`; used by tools secret bootstrap. |
+| `infra/bin/bootstrap-tools-secrets` | removed | Historical tool-secret bootstrap was removed before SigNoz rollout. |
 | `infra/bin/decrypt-secret` | move | Moved to `infra/scripts/decrypt-secret`; public command is `task infra:secrets:decrypt`. |
 | `infra/bin/deploy-api` | rewrite | Replaced by `task infra:deploy APP=api ...` and `infra/scripts/deploy-app`. |
 | `infra/bin/deploy-worker` | rewrite | Replaced by `task infra:deploy APP=worker ...` and `infra/scripts/deploy-app`. |
@@ -56,9 +56,9 @@ sources of truth only after references and validation are updated.
 | `infra/bin/restore-check` | move | Moved to `infra/scripts/restore-check`; documented as a recovery helper. |
 | `infra/bin/rollback-api` | rewrite | Replaced by `task infra:rollback APP=api ...` and `infra/scripts/rollback-app`. |
 | `infra/bin/rollback-worker` | rewrite | Replaced by `task infra:rollback APP=worker ...` and `infra/scripts/rollback-app`. |
-| `infra/bin/rollout-tools-dev` | rewrite | Replaced by `task infra:deploy-tools ENV=dev`. |
-| `infra/bin/rollout-tools-prd` | rewrite | Replaced by `task infra:deploy-tools ENV=prd`. |
-| `infra/bin/tools-backup-now` | move | Moved to `infra/scripts/tools-backup-now`; called by tool rollout. |
+| `infra/bin/rollout-tools-dev` | removed | Historical internal-tool rollout was removed before SigNoz rollout. |
+| `infra/bin/rollout-tools-prd` | removed | Historical internal-tool rollout was removed before SigNoz rollout. |
+| `infra/bin/tools-backup-now` | removed | Historical internal-tool backup helper was removed with the unused tools role. |
 | `infra/bin/verify` | move | Moved to `infra/scripts/verify`; public checks are Taskfile-first. |
 | `infra/docker/migrate.Dockerfile` | keep | Migrator image remains separate from app deploys. |
 | `infra/docs/ci-cd.md` | rewrite | Document affected-service CI and manual production promotion. |

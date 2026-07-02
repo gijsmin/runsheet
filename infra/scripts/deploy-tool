@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the thin GHCR wrapper for an internal tool and deploy it to <env> via Kamal.
-# Tools: docker-socket-proxy | dozzle | beszel | uptime-kuma.
+# Build the thin GHCR wrapper for an infra tool and deploy it to <env> via Kamal.
+# Tools are directories under infra/kamal/tools.
 # The upstream version pin is the FROM tag in the tool's Dockerfile (single source of truth);
 # the GHCR wrapper is tagged + deployed with that same tag.
 #
@@ -10,7 +10,6 @@
 #
 # First-ever deploy of a NEW tool app on the host: if kamal-proxy doesn't yet know the app,
 # run `kamal setup -d <env>` from infra/kamal/tools/<tool> once instead of this script.
-# Deploy order matters: docker-socket-proxy first (dozzle + the beszel agent depend on it).
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
 
@@ -22,15 +21,12 @@ need kamal
 need docker
 : "${KAMAL_REGISTRY_PASSWORD:?set KAMAL_REGISTRY_PASSWORD (a GHCR token: write:packages to build, read:packages to pull)}"
 
-case "$tool" in
-  docker-socket-proxy | dozzle | beszel | uptime-kuma) ;;
-  *)
-    echo "error: unknown tool '$tool' (docker-socket-proxy|dozzle|beszel|uptime-kuma)" >&2
-    exit 2
-    ;;
-esac
-
 proj="$ROOT/infra/kamal/tools/$tool"
+[ -d "$proj" ] || {
+  echo "error: unknown tool '$tool' (expected directory under infra/kamal/tools)" >&2
+  exit 2
+}
+
 # Pin = the upstream tag on the wrapper Dockerfile's FROM line (single source of truth).
 tag="$(awk -F: '/^FROM/ {print $NF; exit}' "$proj/Dockerfile")"
 [ -n "$tag" ] || {
@@ -41,11 +37,9 @@ tag="$(awk -F: '/^FROM/ {print $NF; exit}' "$proj/Dockerfile")"
 secrets="$proj/.kamal/secrets.$env"
 mkdir -p "$proj/.kamal"
 trap 'rm -f "$secrets"' EXIT
-# Shared tools secrets (Cloudflare Origin cert PEMs) + this tool's own secrets (if any) +
-# the GHCR token. Written with umask 077; removed on exit.
+# Tool-specific secrets (if any) + the GHCR token. Written with umask 077; removed on exit.
 (
   umask 077
-  decrypt_env "$env" tools-shared
   if [ -f "$ROOT/infra/secrets/$env/tools-$tool.env.enc" ]; then decrypt_env "$env" "tools-$tool"; fi
   echo "KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD"
 ) >"$secrets"
@@ -60,15 +54,3 @@ fi
 
 # Build+push the wrapper to GHCR and deploy that exact tag.
 kamal deploy -d "$env" --version "$tag"
-
-# Beszel also runs the host agent as an accessory. It needs the pairing KEY/TOKEN, which only
-# exist AFTER the hub first-run — so only boot it once tools-beszel.env.enc is present (two-phase).
-if [ "$tool" = "beszel" ]; then
-  if [ -f "$ROOT/infra/secrets/$env/tools-beszel.env.enc" ]; then
-    kamal accessory boot agent -d "$env"
-  else
-    echo "note: Beszel hub deployed; agent NOT booted yet (no infra/secrets/$env/tools-beszel.env.enc)." >&2
-    echo "      Pair it: open the hub, create admin + 'Add System' -> KEY/TOKEN, then:" >&2
-    echo "        infra/scripts/encrypt-secret $env tools-beszel && infra/scripts/bootstrap-beszel-agent $env" >&2
-  fi
-fi

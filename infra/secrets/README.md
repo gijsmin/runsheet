@@ -7,8 +7,7 @@ Edit through Taskfile:
 ```bash
 task infra:secrets:edit ENV=dev APP=api
 task infra:secrets:edit ENV=dev APP=worker
-task infra:secrets:edit ENV=dev APP=tools-shared
-task infra:secrets:edit ENV=dev APP=tools-beszel
+task infra:secrets:edit ENV=dev APP=monitoring-origin
 ```
 
 Do not commit decrypted `.env` files, age private keys, SSH private keys, or generated Kamal secrets.
