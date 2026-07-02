@@ -30,6 +30,7 @@ not deploy SigNoz, change infrastructure, add secrets, or create cloud resources
 - [15 Collector Pipelines](15-collector-pipelines.md)
 - [16 Smoke Tests](16-smoke-tests.md)
 - [17 Dashboards](17-dashboards.md)
+- [18 Alert Rules](18-alert-rules.md)
 
 ## ADRs
 

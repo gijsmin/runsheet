@@ -16,10 +16,11 @@
    metrics, Postgres monitor-user decision, and worker job spans.
 8. PR7: observability smoke-test tooling, runbook updates, and manual dashboard
    setup docs.
-9. PR8: dashboard automation or dashboard-as-code only after the deployed
-   SigNoz schema is verified.
+9. PR8: manual SigNoz alerting strategy, thresholds, and runbook updates; no
+   alert-as-code.
 10. PR9: frontend OTel.
-11. PR10: alerts.
+11. Later: dashboard automation, dashboard-as-code, or alert-as-code only after
+    live SigNoz schema/version and state ownership are verified.
 
 ## PR1 Stop Point
 

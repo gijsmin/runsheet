@@ -30,6 +30,50 @@ collector, local collectors, DNS, and app env wiring are deployed.
 9. In SigNoz, filter by `service.namespace=runsheet`,
    `deployment.environment=dev|prd`, and `service.name=api|worker`.
 
+## Alert Triage
+
+1. Run `infra/scripts/observability-smoke-test dev` or
+   `infra/scripts/observability-smoke-test prd`.
+2. Check the alert's `deployment.environment`, `service.name`, and severity.
+3. Check whether the alert is warning or critical before waking people.
+4. Confirm the signal exists in SigNoz and is not a no-data/query issue.
+5. Tune thresholds only after the first checks show the alert is noisy.
+
+No-data alerts may be noisy until normal traffic and worker telemetry baselines
+exist. Review alert thresholds after 1-2 weeks of real telemetry.
+
+## API Alert First Checks
+
+1. Run the smoke test.
+2. Check API `/health` separately from SigNoz.
+3. Inspect API error logs grouped by `trace_id`.
+4. Check recent deploys.
+5. Check database and Valkey reachability.
+
+## Worker Alert First Checks
+
+1. Run the smoke test.
+2. Check the worker container and logs.
+3. Check `runsheet.worker.heartbeat`.
+4. Check failed/dropped job metrics by `topic`, `stream`, and `outbox.type`.
+5. Check email, billing, Stripe, and Valkey dependency errors.
+
+## Valkey Alert First Checks
+
+1. Run the smoke test.
+2. Check Valkey container health on the app VM.
+3. Check stream length, pending count, and oldest pending age together.
+4. Check worker reconnects and handler failures.
+5. Check API publish failure logs.
+
+## Infrastructure Alert First Checks
+
+1. Run the smoke test.
+2. Check app VM or monitoring VM disk usage.
+3. Check Docker log/image growth.
+4. Check SigNoz/ClickHouse retention before deleting data.
+5. Snapshot the monitoring data disk before destructive maintenance.
+
 ## SigNoz UI Unreachable
 
 1. Check `monitoring.runsheet.events` through Cloudflare.
