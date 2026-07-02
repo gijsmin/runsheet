@@ -1,0 +1,49 @@
+# Local OpenTelemetry Collector for app VMs.
+#
+# It is not public and does not use kamal-proxy. It binds OTLP/HTTP to:
+#   - 127.0.0.1:4318 for host-local checks
+#   - 172.17.0.1:4318 for app containers via host.docker.internal
+#
+# PR6 wires api/worker env to http://host.docker.internal:4318.
+service: runsheet-otel-collector
+image: gijsmin/runsheet-otel-collector
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: gijsmin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+primary_role: collector
+
+servers:
+  collector:
+    proxy: false
+    options:
+      network: host
+      memory: 384m
+      cpus: "0.50"
+    # hosts: set per-environment in deploy.<env>.yml
+
+volumes:
+  - /var/lib/docker/containers:/var/lib/docker/containers:ro
+
+env:
+  clear:
+    OTEL_COLLECTOR_BRIDGE_BIND: 172.17.0.1
+    OTEL_EXPORTER_OTLP_ENDPOINT: https://otel.runsheet.events
+    RUNSHEET_SERVICE_NAMESPACE: runsheet
+    RUNSHEET_VM_ROLE: app
+    RUNSHEET_CLOUD_PROVIDER: aws
+    RUNSHEET_CLOUD_REGION: eu-central-1
+    DOCKER_STATS_ENDPOINT: http://127.0.0.1:2375
+    VALKEY_ENDPOINT: 127.0.0.1:6379
+  secret:
+    - RUNSHEET_OTEL_SERVER_TOKEN
+    - VALKEY_MONITOR_PASSWORD

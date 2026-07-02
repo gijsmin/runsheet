@@ -1,3 +1,4 @@
+export { OBSERVABILITY_ATTRIBUTES } from "./attributes";
 export {
   type ObservabilityEnv,
   type ResolvedObservabilityOptions,
@@ -8,6 +9,7 @@ export {
   initObservability,
   type ObservabilityHandle,
 } from "./init-observability";
+export { withJobSpan } from "./job-span";
 export {
   type CreateLoggerOptions,
   createLogger,
@@ -21,11 +23,16 @@ export {
   setRootLogger,
   withLoggerContext,
 } from "./logger";
+export { counter, histogram, observableGauge } from "./metrics";
 export type {
   OpenTelemetryObservabilityOptions,
   OtelExporterProtocol,
+  OtelTracesSampler,
 } from "./opentelemetry";
 export { REDACT_PATHS } from "./redaction";
 export { sanitizeLoggedRequest } from "./request-serializer";
-export type { SentryObservabilityOptions } from "./sentry";
 export { sanitizeForTelemetry } from "./telemetry-sanitizer";
+export {
+  getTraceLogCorrelation,
+  type TraceLogCorrelation,
+} from "./trace-log-correlation";

@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import type { DbProvider, Repositories } from "@runsheet/database";
-import { logger as defaultLogger, type Logger } from "@runsheet/observability";
+import {
+  logger as defaultLogger,
+  type Logger,
+  OBSERVABILITY_ATTRIBUTES,
+  withJobSpan,
+} from "@runsheet/observability";
 import { recomputeOverLimit } from "./recompute";
 
 export type OverLimitReconciliationWorkerContext = {
@@ -36,6 +41,19 @@ export const DEFAULT_OVER_LIMIT_RECONCILIATION_POLL_INTERVAL_MS = 3_600_000;
 export const runOverLimitReconciliationOnce = async (
   ctx: OverLimitReconciliationWorkerContext,
   options: OverLimitReconciliationWorkerOptions = {},
+): Promise<OverLimitReconciliationRunResult> => {
+  return withJobSpan(
+    "worker.over_limit_reconciliation.tick",
+    {
+      [OBSERVABILITY_ATTRIBUTES.topic]: "billing.over_limit_reconciliation",
+    },
+    async () => runOverLimitReconciliationOnceInner(ctx, options),
+  );
+};
+
+const runOverLimitReconciliationOnceInner = async (
+  ctx: OverLimitReconciliationWorkerContext,
+  options: OverLimitReconciliationWorkerOptions,
 ): Promise<OverLimitReconciliationRunResult> => {
   const start = Date.now();
   const workerId = options.workerId ?? buildWorkerId();

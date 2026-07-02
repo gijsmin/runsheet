@@ -16,7 +16,6 @@
     "format:fix": "biome check --write ."
   },
   "dependencies": {
-    "@sentry/esbuild-plugin": "^5.3.0",
     "esbuild": "^0.28.1"
   },
   "devDependencies": {

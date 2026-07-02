@@ -1,10 +1,10 @@
 import { createRequire } from "node:module";
 import type { LoggerOptions, Logger as PinoLogger } from "pino";
-import { destination, multistream, pino } from "pino";
+import { destination, pino } from "pino";
 import { context } from "./context";
 import { REDACT_PATHS } from "./redaction";
 import { sanitizeLoggedRequest } from "./request-serializer";
-import { createSentryLogStream } from "./sentry-log-stream";
+import { getTraceLogCorrelation } from "./trace-log-correlation";
 
 export type Logger = PinoLogger;
 
@@ -28,7 +28,6 @@ export type CreateLoggerOptions = {
   level: LogLevel;
   pretty: boolean;
   environment: "development" | "production" | "test";
-  sentry?: boolean | undefined;
 };
 
 const STORE_KEY = "logger";
@@ -48,6 +47,7 @@ const buildOptions = (opts: CreateLoggerOptions): LoggerOptions => {
     formatters: {
       bindings: () => ({}),
     },
+    mixin: getTraceLogCorrelation,
     redact: {
       paths: [...REDACT_PATHS],
     },
@@ -72,26 +72,15 @@ const buildOutputStream = (opts: CreateLoggerOptions) => {
   return destination(1);
 };
 
-const buildStream = (opts: CreateLoggerOptions): PinoStream => {
-  const outputStream = buildOutputStream(opts);
-  if (!opts.sentry || opts.level === "silent") return outputStream;
-
-  return multistream([
-    { stream: outputStream, level: opts.level },
-    {
-      stream: createSentryLogStream({ serviceName: opts.name }),
-      level: "error",
-    },
-  ]);
-};
-
 /**
  * Create a fresh root logger from explicit options. App bootstrap calls this
  * once and registers the result via {@link setRootLogger} so the {@link logger}
  * Proxy and ALS helpers resolve to it.
  */
-export const createLogger = (opts: CreateLoggerOptions): Logger =>
-  pino(buildOptions(opts), buildStream(opts));
+export const createLogger = (
+  opts: CreateLoggerOptions,
+  stream?: NonNullable<Parameters<typeof pino>[1]>,
+): Logger => pino(buildOptions(opts), stream ?? buildOutputStream(opts));
 
 const SILENT_FALLBACK: Logger = pino({ level: "silent" });
 

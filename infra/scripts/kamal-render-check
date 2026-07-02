@@ -29,10 +29,8 @@ write_tool_secrets() {
   mkdir -p "$dir/.kamal"
   {
     echo "KAMAL_REGISTRY_PASSWORD=x"
-    echo "TOOLS_ORIGIN_CERT_PEM=x"
-    echo "TOOLS_ORIGIN_KEY_PEM=x"
-    echo "KEY=x"
-    echo "TOKEN=x"
+    echo "RUNSHEET_OTEL_SERVER_TOKEN=x"
+    echo "VALKEY_MONITOR_PASSWORD=x"
   } >"$dir/.kamal/secrets.$env"
 }
 
@@ -49,7 +47,7 @@ run_kamal() {
   elif command -v docker >/dev/null 2>&1; then
     docker run --rm \
       -v "$ROOT:/repo" \
-      -w "/repo/${dir#$ROOT/}" \
+      -w "/repo/${dir#"$ROOT"/}" \
       --entrypoint /bin/sh \
       ghcr.io/basecamp/kamal:v2.12.0 \
       -c "git config --global --add safe.directory '*' && kamal config -d '$env' >/dev/null"
@@ -68,8 +66,9 @@ for app in api worker; do
   done
 done
 
-for tool in docker-socket-proxy dozzle beszel uptime-kuma; do
-  dir="$ROOT/infra/kamal/tools/$tool"
+for dir in "$ROOT"/infra/kamal/tools/*; do
+  [ -d "$dir" ] || continue
+  tool="$(basename "$dir")"
   for env in dev prd; do
     write_tool_secrets "$dir" "$env"
     run_kamal "$dir" "$env"

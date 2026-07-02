@@ -1,0 +1,22 @@
+---
+# Monitoring VM inventory (EXAMPLE).
+#
+# Copy to monitoring.yml and set the GCP static IP from:
+#   tofu -chdir=infra/tofu/envs/monitoring output monitoring_static_ip
+#
+# monitoring.yml is gitignored. Do not commit real operator-only host details.
+all:
+  vars:
+    ansible_user: deploy
+    ansible_python_interpreter: /usr/bin/python3
+    bootstrap_user: ubuntu
+    runsheet_env: monitoring
+
+  children:
+    monitoring_servers:
+      hosts:
+        runsheet-monitoring:
+          ansible_host: CHANGE_ME
+          public_ip: CHANGE_ME
+          monitoring_domain: monitoring.runsheet.events
+          otel_domain: otel.runsheet.events

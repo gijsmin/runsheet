@@ -1,29 +1,12 @@
-# Internal Tools Overview
+# Internal Tools
 
-Runsheet internal tools are in scope:
+Dozzle, Beszel, and Uptime Kuma were planned/configured in the repo but never
+deployed. They were removed before the SigNoz rollout, so there is no live
+migration or operational shutdown.
 
-- Uptime Kuma: private dashboard plus public status page.
-- Docker socket proxy: read-only Docker API on host loopback.
-- Beszel: private monitoring hub plus host agent.
-- Dozzle: private live log viewer, deployed last.
+Current target technical observability lives in
+[`../observability/README.md`](../observability/README.md).
 
-Hostnames:
-
-- Production: `logs.runsheet.events`, `monitor.runsheet.events`, `uptime.runsheet.events`, `status.runsheet.events`
-- Development: `logs-dev.runsheet.events`, `monitor-dev.runsheet.events`, `uptime-dev.runsheet.events`, `status-dev.runsheet.events`
-
-Ownership:
-
-- OpenTofu: Cloudflare DNS and Access under `infra/tofu/envs/<env>/cloudflare`.
-- Ansible: tool directories and backup timer.
-- Kamal: tool containers under `infra/kamal/tools`.
-- SOPS/age: tool secrets under `infra/secrets/<env>`.
-- Taskfile: operator interface.
-
-Useful commands:
-
-```bash
-task infra:deploy-tools ENV=dev MODE=--check
-task infra:deploy-tools ENV=dev
-task infra:deploy-tool TOOL=dozzle ENV=dev
-```
+`docker-socket-proxy` remains as an infra tool because the future local OTel
+Collector can use its read-only Docker API on loopback. It is not an
+observability UI.

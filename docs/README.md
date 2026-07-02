@@ -96,6 +96,7 @@ in `infra/adr/*`; these pages are the high-level map.
 - [architecture/domains.md](architecture/domains.md) — Per-environment domain map (prd `runsheet.events`, dev `dev.runsheet.events`).
 - [architecture/frontend-apps.md](architecture/frontend-apps.md) — `apps/web` (marketing), `apps/dashboard` (app), `apps/external` (public runtime), and why they're separate.
 - [architecture/seo-marketing.md](architecture/seo-marketing.md) — SEO-first marketing site; environment-gated indexability.
+- [observability/README.md](observability/README.md) — Phased SigNoz technical observability docs and ADRs.
 
 ## Infrastructure & Deployment
 
@@ -104,6 +105,4 @@ in `infra/adr/*`; these pages are the high-level map.
 
 ## Internal Tooling
 
-Self-hosted admin tools deployed with Kamal onto the application VM (reusing kamal-proxy, GHCR, SOPS, and Cloudflare).
-
-- [internal-tools/overview.md](internal-tools/overview.md) — Dozzle, Beszel, Uptime Kuma: what runs where, version pins, and an index of the deployment/domains/security/backups docs.
+- [internal-tools/overview.md](internal-tools/overview.md) — Historical note for removed planned tooling.

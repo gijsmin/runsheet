@@ -7,4 +7,4 @@
 - Validate: `task infra:check`.
 - Plan cloud changes: `task infra:plan ENV=dev STACK=dns`.
 - Deploy apps: `task infra:deploy APP=api ENV=dev VERSION=<git-sha>`.
-- Deploy tools: `task infra:deploy-tools ENV=dev MODE=--check`, then `task infra:deploy-tools ENV=dev`.
+- Deploy infra tools when needed: `task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev MODE=--config-only` and `task infra:deploy-tool TOOL=otel-collector ENV=dev MODE=--config-only`.

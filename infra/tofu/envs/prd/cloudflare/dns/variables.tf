@@ -17,7 +17,3 @@ variable "dashboard_pages_project_name" {
 variable "external_pages_project_name" {
   type = string
 }
-
-variable "vm_ip" {
-  type = string
-}

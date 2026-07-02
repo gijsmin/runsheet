@@ -7,14 +7,10 @@ describe("resolveObservabilityOptions", () => {
       resolveObservabilityOptions({
         serviceName: "api",
         env: {
-          SENTRY_DSN: "https://public@example.invalid/1",
           OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.invalid",
         },
       }),
     ).toMatchObject({
-      sentry: {
-        dsn: "https://public@example.invalid/1",
-      },
       openTelemetry: {
         endpoint: "https://otel.example.invalid",
         protocol: "http/protobuf",
@@ -23,27 +19,41 @@ describe("resolveObservabilityOptions", () => {
     });
   });
 
-  it("sets the Sentry release from SENTRY_RELEASE", () => {
+  it("maps the OpenTelemetry protocol override", () => {
     expect(
       resolveObservabilityOptions({
         serviceName: "api",
         env: {
-          SENTRY_DSN: "https://public@example.invalid/1",
-          SENTRY_RELEASE: "a1b2c3d",
+          OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.invalid",
+          OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
         },
-      }).sentry,
-    ).toMatchObject({ release: "a1b2c3d" });
+      }).openTelemetry,
+    ).toMatchObject({ protocol: "grpc" });
   });
 
-  it("omits the Sentry release when SENTRY_RELEASE is unset", () => {
+  it("maps resource attributes, sampler, and service version", () => {
     expect(
       resolveObservabilityOptions({
-        serviceName: "api",
+        serviceName: "worker",
+        serviceVersion: "2026.07.02",
         env: {
-          SENTRY_DSN: "https://public@example.invalid/1",
+          OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.invalid",
+          OTEL_RESOURCE_ATTRIBUTES:
+            "service.namespace=runsheet,deployment.environment=prd,service.name=ignored-worker",
+          OTEL_TRACES_SAMPLER: "parentbased_traceidratio",
+          OTEL_TRACES_SAMPLER_ARG: "0.1",
         },
-      }).sentry,
-    ).not.toHaveProperty("release");
+      }).openTelemetry,
+    ).toMatchObject({
+      serviceName: "worker",
+      serviceNamespace: "runsheet",
+      serviceVersion: "2026.07.02",
+      resourceAttributes: {
+        "deployment.environment": "prd",
+      },
+      tracesSampler: "parentbased_traceidratio",
+      tracesSamplerArg: 0.1,
+    });
   });
 
   it("returns no options when nothing is configured", () => {

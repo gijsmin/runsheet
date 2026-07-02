@@ -4,3 +4,8 @@ servers:
   worker:
     hosts:
       - CHANGE_PRD_VM_IP
+
+env:
+  clear:
+    OTEL_RESOURCE_ATTRIBUTES: service.namespace=runsheet,deployment.environment=prd
+    OTEL_TRACES_SAMPLER_ARG: "0.1"

@@ -24,9 +24,14 @@ describe("resolveSiteConfig", () => {
   });
 
   it("does not expose the deployment environment as an indexing switch", () => {
-    const config = resolveSiteConfig({});
-    expect(config).not.toHaveProperty("indexable");
-    expect(config).not.toHaveProperty("env");
+    for (const env of [
+      {},
+      { PUBLIC_SITE_ENV: "dev" },
+      { PUBLIC_SITE_ENV: "prd" },
+    ]) {
+      expect(resolveSiteConfig(env)).not.toHaveProperty("indexable");
+      expect(resolveSiteConfig(env)).not.toHaveProperty("env");
+    }
   });
 
   it("resolves a valid public GTM container id", () => {

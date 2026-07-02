@@ -188,11 +188,41 @@ describe("transport hardening (production config)", () => {
     }
   }, 20_000);
 
-  it("maps optional Sentry and OpenTelemetry config", async () => {
+  it("requires MAIL_FROM_ADDRESS when NODE_ENV=production", async () => {
+    const previous = snapshotEnv();
+    setCompleteProductionEnv();
+    delete process.env.MAIL_FROM_ADDRESS;
+
+    vi.resetModules();
+    try {
+      await expect(import("@/app/config")).rejects.toThrow(
+        "MAIL_FROM_ADDRESS must be set in production",
+      );
+    } finally {
+      restoreEnv(previous);
+      vi.resetModules();
+    }
+  });
+
+  it("requires MAIL_OUTBOX_BODY_ENCRYPTION_KEY when NODE_ENV=production", async () => {
+    const previous = snapshotEnv();
+    setCompleteProductionEnv();
+    delete process.env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY;
+
+    vi.resetModules();
+    try {
+      await expect(import("@/app/config")).rejects.toThrow(
+        "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be set in production",
+      );
+    } finally {
+      restoreEnv(previous);
+      vi.resetModules();
+    }
+  });
+
+  it("maps optional OpenTelemetry config", async () => {
     const previous = snapshotEnv();
     process.env.NODE_ENV = "development";
-    process.env.SENTRY_DSN = "https://public@example.invalid/1";
-    process.env.SENTRY_RELEASE = "a1b2c3d";
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
     process.env.OTEL_EXPORTER_OTLP_PROTOCOL = "grpc";
 
@@ -201,10 +231,6 @@ describe("transport hardening (production config)", () => {
       const { env } = await import("@/app/config");
 
       expect(env.observability).toMatchObject({
-        sentry: {
-          dsn: "https://public@example.invalid/1",
-          release: "a1b2c3d",
-        },
         openTelemetry: {
           endpoint: "https://otel.example.invalid",
           protocol: "grpc",

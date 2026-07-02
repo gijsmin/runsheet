@@ -33,13 +33,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # workspace packages export TS source and have no build step, so building the app
 # alone is sufficient.
 COPY --from=pruner /repo/out/full/ ./
-# Sentry source map upload runs inside `build` (via @sentry/esbuild-plugin) only
-# when SENTRY_AUTH_TOKEN is set; org/project/release come from the env. No-op
-# for local/tokenless builds. SENTRY_RELEASE must match the runtime ENV below.
-ARG SENTRY_AUTH_TOKEN
-ARG SENTRY_ORG
-ARG SENTRY_PROJECT
-ARG SENTRY_RELEASE
 RUN pnpm --filter @runsheet/api build
 
 # Production node_modules for the bundle's EXTERNAL deps.
@@ -54,10 +47,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-# Sentry release the running service reports; must equal the SENTRY_RELEASE used
-# at build time so uploaded source maps resolve.
-ARG SENTRY_RELEASE
-ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 # Public build version surfaced by `GET /` (CalVer injected by CI). Unset for
 # local builds, so the endpoint omits `version`.
 ARG APP_VERSION

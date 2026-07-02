@@ -30,8 +30,6 @@
         "@opentelemetry/sdk-node",
         "@opentelemetry/sdk-trace-base",
         "@opentelemetry/semantic-conventions",
-        "@sentry/node",
-        "@sentry/opentelemetry",
         "pino",
         "react-email",
         "zod"
@@ -54,8 +52,6 @@
         "@opentelemetry/sdk-node",
         "@opentelemetry/sdk-trace-base",
         "@opentelemetry/semantic-conventions",
-        "@sentry/node",
-        "@sentry/opentelemetry",
         "drizzle-orm",
         "pino",
         "postgres",

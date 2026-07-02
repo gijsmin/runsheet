@@ -9,12 +9,6 @@ import {
   type OpenTelemetryHandle,
   type OpenTelemetryObservabilityOptions,
 } from "./opentelemetry";
-import {
-  type ConfiguredSentryClient,
-  closeSentry,
-  configureSentry,
-  type SentryObservabilityOptions,
-} from "./sentry";
 
 export interface InitObservabilityOptions {
   service: string;
@@ -22,7 +16,6 @@ export interface InitObservabilityOptions {
   logLevel: LogLevel;
   pretty: boolean;
   serviceType?: string;
-  sentry?: SentryObservabilityOptions | undefined;
   openTelemetry?: OpenTelemetryObservabilityOptions | undefined;
 }
 
@@ -36,8 +29,8 @@ export interface ObservabilityHandle {
  * it as the package-level root (so the contextual `logger` Proxy resolves to it),
  * and returns the handle. Call once during app bootstrap.
  *
- * Telemetry init is best-effort: a Sentry or OpenTelemetry failure is logged and
- * swallowed so a misconfigured exporter can never prevent the app from starting.
+ * Telemetry init is best-effort: OpenTelemetry failures are logged and swallowed
+ * so a misconfigured exporter can never prevent the app from starting.
  */
 export const initObservability = (
   opts: InitObservabilityOptions,
@@ -47,28 +40,10 @@ export const initObservability = (
     level: opts.logLevel,
     pretty: opts.pretty,
     environment: opts.environment,
-    sentry: Boolean(opts.sentry),
   });
   setRootLogger(root);
 
   const serviceType = opts.serviceType ?? "node";
-
-  let sentryClient: ConfiguredSentryClient | undefined;
-  if (opts.sentry) {
-    try {
-      sentryClient = configureSentry({
-        ...opts.sentry,
-        defaultEnvironment: opts.environment,
-        serviceName: opts.service,
-        serviceType,
-      });
-    } catch (err) {
-      root.error({
-        err,
-        msg: "Sentry initialization failed; continuing without it",
-      });
-    }
-  }
 
   let openTelemetry: OpenTelemetryHandle | undefined;
   if (opts.openTelemetry) {
@@ -79,8 +54,6 @@ export const initObservability = (
         serviceName: opts.openTelemetry.serviceName ?? opts.service,
         serviceNamespace: opts.openTelemetry.serviceNamespace ?? "runsheet",
         serviceType,
-        ...(sentryClient ? { sentryClient } : {}),
-        sentryTracingEnabled: (opts.sentry?.tracesSampleRate ?? 0) > 0,
       });
     } catch (err) {
       root.error({
@@ -93,13 +66,9 @@ export const initObservability = (
   return {
     logger: root,
     shutdown: async () => {
-      // Flush both sinks independently so one failing (or timing out) never
-      // drops the other's events. Never rejects — failures are logged here, so
-      // callers can await it bare without their own try/catch.
-      const results = await Promise.allSettled([
-        openTelemetry?.shutdown(),
-        sentryClient ? closeSentry() : undefined,
-      ]);
+      // Never rejects — failures are logged here, so callers can await it bare
+      // without their own try/catch.
+      const results = await Promise.allSettled([openTelemetry?.shutdown()]);
       for (const result of results) {
         if (result.status === "rejected") {
           root.error({
