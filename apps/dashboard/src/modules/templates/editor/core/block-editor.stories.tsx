@@ -106,6 +106,7 @@ const StatefulBlockEditor = ({
           MOCK_CONDITION_DATA,
           t,
         )}
+        attendeeDetailsCustomFields={MOCK_CONDITION_DATA.customFields}
         styleConfiguration={style}
         readOnly={readOnly}
         saveBarVisible={(chrome?.unsavedCount ?? 0) > 0}
@@ -325,7 +326,7 @@ const BRIEFING_WITH_SECTION: TemplateDocument = {
     { type: "event_header", attrs: { showVenue: true } },
     {
       type: "attendee_details",
-      attrs: { showCustomFields: true, heading: "General information" },
+      attrs: { heading: "General information" },
     },
     {
       type: "section",
@@ -347,7 +348,7 @@ const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
     { type: "event_header", attrs: { showVenue: true } },
     {
       type: "attendee_details",
-      attrs: { showCustomFields: true, heading: "General information" },
+      attrs: { heading: "General information" },
     },
     {
       type: "section",
@@ -376,7 +377,7 @@ const BRIEFING_WITH_LIST_VARIABLE: TemplateDocument = {
     { type: "event_header", attrs: { showVenue: true } },
     {
       type: "attendee_details",
-      attrs: { showCustomFields: true, heading: "General information" },
+      attrs: { heading: "General information" },
     },
     {
       type: "section",
@@ -449,7 +450,7 @@ const BRIEFING_WITH_SECTION_LINK: TemplateDocument = {
     { type: "event_header", attrs: { showVenue: true } },
     {
       type: "attendee_details",
-      attrs: { showCustomFields: true, heading: "General information" },
+      attrs: { heading: "General information" },
     },
     {
       type: "section",
@@ -570,10 +571,85 @@ export const DesktopRequiredSelected: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText("General information"));
-    // The REQUIRED inspector: eyebrow, what-it-shows table, can't-remove note.
+    // The REQUIRED inspector keeps row editing inside the block, not sidebar.
     await expect(await canvas.findByText("Required")).toBeInTheDocument();
-    await expect(canvas.getByText("What it shows")).toBeInTheDocument();
+    await expect(canvas.queryByText("What it shows")).not.toBeInTheDocument();
     await expect(canvas.getByText("You can change")).toBeInTheDocument();
+  },
+};
+
+export const DesktopAttendeeDetailsInlineEditing: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_SECTION,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText("General information"));
+
+    await expect(
+      canvas.queryByText("Edit rows directly in the block."),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByText("Choose which rows appear, their labels and order."),
+    ).not.toBeInTheDocument();
+    await expect(canvas.queryByText("What it shows")).not.toBeInTheDocument();
+    expect(
+      canvas.getAllByText("Hide rows without a value").length,
+    ).toBeGreaterThan(0);
+    await expect(
+      canvas.getByRole("switch", { name: "Hide rows without a value" }),
+    ).toBeInTheDocument();
+
+    const rowLabels = await canvas.findAllByRole("textbox", {
+      name: "Row label",
+    });
+    const firstLabel = rowLabels[0];
+    if (!firstLabel) throw new Error("First row label missing");
+    await expect(firstLabel).toHaveValue("Attendee");
+    const firstSource = canvas.getAllByRole("combobox", {
+      name: "Row value",
+    })[0];
+    if (!firstSource) throw new Error("First source dropdown missing");
+    await expect(firstSource).toBeVisible();
+
+    await userEvent.click(firstSource);
+    await expect(await screen.findByText("Attendee")).toBeVisible();
+    await expect(await screen.findByText("Guestlist")).toBeVisible();
+    expect(
+      (await screen.findAllByText("Assigned items")).length,
+    ).toBeGreaterThan(1);
+    await expect(await screen.findByText("Assigned item count")).toBeVisible();
+    await expect(await screen.findByText("Custom fields")).toBeVisible();
+    await expect(await screen.findByText("Meal preference")).toBeVisible();
+    await userEvent.click(screen.getByText("Meal preference"));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Add row" }));
+    await expect(
+      (await canvas.findAllByRole("textbox", { name: "Row label" })).at(-1),
+    ).toHaveValue("New row");
+
+    const removeButton = canvas
+      .getAllByRole("button", { name: /^Remove row/ })
+      .at(-1);
+    if (!removeButton) throw new Error("Remove row button missing");
+    await userEvent.click(removeButton);
+    await waitFor(() =>
+      expect(
+        canvas.getAllByRole("textbox", { name: "Row label" }),
+      ).toHaveLength(rowLabels.length),
+    );
+
+    const handle = canvas.getByRole("button", { name: "Reorder Attendee row" });
+    handle.focus();
+    await userEvent.keyboard("[Space][ArrowDown][Space]");
+    await waitFor(() => {
+      const reordered = canvas.getAllByRole("textbox", {
+        name: "Row label",
+      })[0];
+      if (!reordered) throw new Error("Reordered row label missing");
+      expect(reordered).toHaveValue("Partner");
+    });
   },
 };
 
@@ -584,7 +660,7 @@ const BRIEFING_VISIBLE_SECTION: TemplateDocument = {
     { type: "event_header", attrs: { showVenue: true } },
     {
       type: "attendee_details",
-      attrs: { showCustomFields: true, heading: "General information" },
+      attrs: { heading: "General information" },
     },
     {
       type: "section",
@@ -864,7 +940,7 @@ const BRIEFING_WITH_IMAGE: TemplateDocument = {
     { type: "event_header", attrs: { showVenue: true } },
     {
       type: "attendee_details",
-      attrs: { showCustomFields: true, heading: "General information" },
+      attrs: { heading: "General information" },
     },
     {
       type: "section",

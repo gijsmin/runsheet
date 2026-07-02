@@ -79,17 +79,16 @@ const AttendeeDetailsPreview = () => {
   return (
     <div className="divide-y divide-border-1 rounded-md border border-border-1 bg-surface-2 px-3">
       <Row label={t("templates.editor.preview.attendee")}>
-        <Chip>{t("templates.editor.preview.firstName")}</Chip>
-        <Chip>{t("templates.editor.preview.lastName")}</Chip>
+        <Chip>{t("templates.editor.preview.fullName")}</Chip>
       </Row>
       <Row label={t("templates.editor.preview.partner")}>
         <Chip>{t("templates.editor.preview.partnerName")}</Chip>
       </Row>
-      <Row label={t("templates.editor.preview.arrivalDate")}>
-        <Chip>{t("templates.editor.preview.arrivalDate")}</Chip>
+      <Row label={t("templates.editor.preview.email")}>
+        <Chip>{t("templates.editor.preview.email")}</Chip>
       </Row>
-      <Row label={t("templates.editor.preview.assignedItems")}>
-        <Chip>{t("templates.editor.preview.items")}</Chip>
+      <Row label={t("templates.editor.preview.customFields")}>
+        <Chip>{t("templates.editor.managed.fields.allCustomFields")}</Chip>
       </Row>
     </div>
   );

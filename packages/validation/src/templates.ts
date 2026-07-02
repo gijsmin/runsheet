@@ -24,7 +24,6 @@ export {
   dynamicBlockKinds,
   eventHeaderConfigSchema,
   getDefaultAttendeeDetailsFields,
-  normalizeAttendeeDetailsBlockConfig,
   orderDeadlineConfigSchema,
   orderItemsTableConfigSchema,
   orderSummaryConfigSchema,

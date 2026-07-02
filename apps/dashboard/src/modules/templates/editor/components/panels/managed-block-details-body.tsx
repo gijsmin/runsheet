@@ -3,19 +3,17 @@ import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-contro
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Label } from "@runsheet/ui/components/ui/label";
+import { Switch } from "@runsheet/ui/components/ui/switch";
 import {
   type AttendeeDetailsConfig,
   type AttendeeDetailsDensity,
-  type AttendeeDetailsField,
   attendeeDetailsConfigSchema,
   attendeeDetailsDensityValues,
   type BlockNode,
-  normalizeAttendeeDetailsBlockConfig,
 } from "@runsheet/validation";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { managedDescriptionKey } from "../cards/managed-placeholder";
 import { SystemBlockPreview } from "../cards/system-block-preview";
-import { AttendeeDetailsFieldsEditor } from "./attendee-details-fields-editor";
 
 /**
  * The required-block inspector body: WHAT IT SHOWS (the render preview + a short
@@ -43,15 +41,17 @@ export const ManagedBlockDetailsBody = ({
   const t = useTranslation();
   return (
     <>
-      <section className="space-y-2.5 px-4 py-3">
-        <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
-          {t("templates.editor.managed.whatItShows")}
-        </p>
-        <p className="text-sm text-text-2 leading-relaxed">
-          {t(managedDescriptionKey(node.type))}
-        </p>
-        <SystemBlockPreview kind={node.type} />
-      </section>
+      {node.type === "attendee_details" ? null : (
+        <section className="space-y-2.5 px-4 py-3">
+          <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+            {t("templates.editor.managed.whatItShows")}
+          </p>
+          <p className="text-sm text-text-2 leading-relaxed">
+            {t(managedDescriptionKey(node.type))}
+          </p>
+          <SystemBlockPreview kind={node.type} />
+        </section>
+      )}
 
       {node.type === "attendee_details" ? (
         <AttendeeDetailsControls
@@ -129,48 +129,53 @@ const AttendeeDetailsControls = ({
         : t("templates.editor.managed.densityComfortable"),
   }));
 
-  // Old blocks (no persisted `fields`) show the normalized default rows; editing
-  // any of them persists the full array (see block-configs helpers).
-  const fields: AttendeeDetailsField[] =
-    normalizeAttendeeDetailsBlockConfig(config).fields;
-
   return (
-    <>
-      <section className="space-y-3 px-4 py-3">
-        <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
-          {t("templates.editor.managed.youCanChange")}
-        </p>
-        <div className="space-y-1.5">
-          <Label htmlFor="managed-heading">
-            {t("templates.editor.managed.heading")}
-          </Label>
-          <Input
-            id="managed-heading"
-            value={config.heading ?? ""}
-            placeholder={label}
-            disabled={readOnly}
-            onChange={(event) =>
-              update({ heading: event.target.value || undefined })
-            }
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label>{t("templates.editor.managed.density")}</Label>
-          <SegmentedControl
-            ariaLabel={t("templates.editor.managed.density")}
-            options={densityOptions}
-            value={config.density}
-            onValueChange={(density: AttendeeDetailsDensity) =>
-              update({ density })
-            }
-          />
-        </div>
-      </section>
-      <AttendeeDetailsFieldsEditor
-        fields={fields}
-        readOnly={readOnly}
-        onChange={(next) => update({ fields: next })}
-      />
-    </>
+    <section className="space-y-3 px-4 py-3">
+      <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+        {t("templates.editor.managed.youCanChange")}
+      </p>
+      <div className="space-y-1.5">
+        <Label htmlFor="managed-heading">
+          {t("templates.editor.managed.heading")}
+        </Label>
+        <Input
+          id="managed-heading"
+          value={config.heading ?? ""}
+          placeholder={label}
+          disabled={readOnly}
+          onChange={(event) =>
+            update({ heading: event.target.value || undefined })
+          }
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label>{t("templates.editor.managed.density")}</Label>
+        <SegmentedControl
+          ariaLabel={t("templates.editor.managed.density")}
+          options={densityOptions}
+          value={config.density}
+          onValueChange={(density: AttendeeDetailsDensity) =>
+            update({ density })
+          }
+        />
+      </div>
+      <div className="flex items-center justify-between gap-3 rounded-md border border-border-1 bg-surface-2 px-3 py-2">
+        <Label
+          htmlFor="managed-show-empty"
+          className="min-w-0 text-sm leading-snug"
+        >
+          {t("templates.editor.managed.hideEmptyRows")}
+        </Label>
+        <Switch
+          id="managed-show-empty"
+          aria-label={t("templates.editor.managed.hideEmptyRows")}
+          checked={!(config.showWhenEmpty ?? false)}
+          disabled={readOnly}
+          onCheckedChange={(hideEmptyRows) =>
+            update({ showWhenEmpty: hideEmptyRows ? undefined : true })
+          }
+        />
+      </div>
+    </section>
   );
 };

@@ -140,6 +140,7 @@ export const createMockGuestlist = (
   customFields: [
     {
       id: "field_company",
+      key: "company",
       label: "Company",
       type: "TEXT",
       required: true,

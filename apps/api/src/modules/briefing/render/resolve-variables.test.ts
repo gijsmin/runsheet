@@ -65,30 +65,41 @@ describe("resolveBriefingVariable", () => {
     expect(v("missing")).toBe("");
   });
 
+  const assignedItems = (): BriefingAssignedItem[] => [
+    {
+      itemId: "i1",
+      itemName: "Token",
+      note: null,
+      category: "credential",
+      status: "approved",
+      eventDateId: null,
+    },
+    {
+      itemId: "i2",
+      itemName: "Pass",
+      note: null,
+      category: null,
+      status: "approved",
+      eventDateId: null,
+    },
+  ];
+
   it("resolves assignedItems.count", () => {
     const d = data({
-      assignedItems: [
-        {
-          itemId: "i1",
-          itemName: "Token",
-          note: null,
-          category: "credential",
-          status: "approved",
-          eventDateId: null,
-        },
-        {
-          itemId: "i2",
-          itemName: "Pass",
-          note: null,
-          category: null,
-          status: "approved",
-          eventDateId: null,
-        },
-      ],
+      assignedItems: assignedItems(),
     });
     expect(
       resolveBriefingVariable({ scope: "assignedItems", key: "count" }, d),
     ).toBe("2");
+  });
+
+  it("resolves assignedItems.list from assigned item names", () => {
+    expect(
+      resolveBriefingVariable(
+        { scope: "assignedItems", key: "list" },
+        data({ assignedItems: assignedItems() }),
+      ),
+    ).toBe("Token, Pass");
   });
 
   it("returns empty string for off-catalog variables", () => {

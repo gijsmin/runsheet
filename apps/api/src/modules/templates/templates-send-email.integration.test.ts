@@ -183,9 +183,7 @@ describeWithTestApp("sendAttendeeTemplateEmail", (getTestApp) => {
         content: parseTemplateDocument({
           type: "doc",
           version: 1,
-          content: [
-            { type: "attendee_details", attrs: { showCustomFields: true } },
-          ],
+          content: [{ type: "attendee_details", attrs: {} }],
         }),
       })
       .returning();

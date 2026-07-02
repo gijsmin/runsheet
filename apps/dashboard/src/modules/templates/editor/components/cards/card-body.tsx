@@ -4,7 +4,10 @@ import {
   getBlockCategory,
 } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
-import type { TemplateUploadHandler } from "../../core/editor-state";
+import type {
+  AttendeeDetailsCustomFieldOption,
+  TemplateUploadHandler,
+} from "../../core/editor-state";
 import {
   buttonVariantStyle,
   resolveButtonAccent,
@@ -12,6 +15,7 @@ import {
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
+import { AttendeeDetailsInlineEditor } from "./attendee-details-inline-editor";
 import { SystemBlockPreview } from "./system-block-preview";
 
 const ImageBody = ({
@@ -96,6 +100,7 @@ export type CardBodyContext = {
    *  non-editable variable pills even when the editor as a whole is editable. */
   contentEditable: boolean;
   variableCatalog: VariableScopeGroup[];
+  attendeeDetailsCustomFields: AttendeeDetailsCustomFieldOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
@@ -141,6 +146,16 @@ export const CardBody = ({
     case "email_button":
     case "order_button":
       return <ButtonCardBody node={node} accentDefault={ctx.accentDefault} />;
+    case "attendee_details":
+      return (
+        <AttendeeDetailsInlineEditor
+          node={node}
+          selected={ctx.selected}
+          readOnly={ctx.readOnly}
+          customFields={ctx.attendeeDetailsCustomFields}
+          onChange={(next) => ctx.onContentChange(block.id, next)}
+        />
+      );
     default: {
       const category = getBlockCategory(node.type);
       if (category === "system" || category === "hybrid") {

@@ -38,7 +38,7 @@ const eventHeader = {
 };
 const attendeeDetails = {
   type: "attendee_details",
-  attrs: { showCustomFields: true },
+  attrs: {},
 };
 const briefingDoc = {
   type: "doc",

@@ -71,7 +71,7 @@ const eventHeader = {
 
 const attendeeDetails = {
   type: "attendee_details",
-  attrs: { showCustomFields: true },
+  attrs: {},
 };
 
 // A briefing document that satisfies the enforced required blocks

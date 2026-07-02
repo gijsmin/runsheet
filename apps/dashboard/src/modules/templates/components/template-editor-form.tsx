@@ -505,6 +505,7 @@ export const TemplateEditorForm = ({
           content={initialContent}
           variableCatalog={variableCatalog}
           conditionCatalog={conditionCatalog}
+          attendeeDetailsCustomFields={conditionData.customFields}
           styleConfiguration={style}
           readOnly={readOnly}
           saveBarVisible={

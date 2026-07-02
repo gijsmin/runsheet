@@ -27,6 +27,7 @@ export const MOCK_CONDITION_DATA: ConditionCatalogData = {
   customFields: [
     {
       id: "cf-meal",
+      key: "meal_preference",
       label: "Meal preference",
       type: "SELECT",
       options: [
@@ -34,9 +35,16 @@ export const MOCK_CONDITION_DATA: ConditionCatalogData = {
         { value: "meat", label: "Meat" },
       ],
     },
-    { id: "cf-vip", label: "VIP guest", type: "CHECKBOX", options: [] },
+    {
+      id: "cf-vip",
+      key: "vip_guest",
+      label: "VIP guest",
+      type: "CHECKBOX",
+      options: [],
+    },
     {
       id: "cf-shirt",
+      key: "t_shirt_size",
       label: "T-shirt size",
       type: "MULTI_SELECT",
       options: [
@@ -44,6 +52,12 @@ export const MOCK_CONDITION_DATA: ConditionCatalogData = {
         { value: "l", label: "Large" },
       ],
     },
-    { id: "cf-notes", label: "Dietary notes", type: "TEXT", options: [] },
+    {
+      id: "cf-notes",
+      key: "dietary_notes",
+      label: "Dietary notes",
+      type: "TEXT",
+      options: [],
+    },
   ],
 };

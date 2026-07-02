@@ -1,5 +1,5 @@
 import type {
-  AttendeeDetailsDensity,
+  AttendeeDetailsConfig,
   AttendeeDetailsField,
 } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
@@ -48,27 +48,12 @@ export const resolveAttendeeDetailsFieldValue = (
 };
 
 /**
- * Resolves the personalized single-attendee description list (spec 0037, task
- * 05). Two paths:
- *  - Legacy (no `config.fields`): the fixed Attendee/Partner/Email rows plus all
- *    custom-field values when `showCustomFields` — byte-identical to before.
- *  - Configured (`config.fields` present): authoritative; rows render in order,
- *    hidden rows are skipped, custom fields come only from explicit rows (the
- *    `customFields`/"all" group and/or specific `customField` rows), and
- *    `showCustomFields` no longer auto-appends.
- *
- * Empty values are skipped unless a field opts in via `showWhenEmpty`. If nothing
- * resolves the block is omitted entirely (returns null). Fixed labels are English
- * — the briefing is single-language (a spec non-goal); custom-field labels come
- * from the workspace's definitions.
+ * Resolves the personalized single-attendee description list. Configured rows
+ * render in order; hidden rows are skipped; `customFields`/"all" expands to the
+ * attendee's current custom-field values.
  */
 export const resolveAttendeeDetailsBlock = (
-  config: {
-    showCustomFields: boolean;
-    heading?: string | undefined;
-    density?: AttendeeDetailsDensity | undefined;
-    fields?: AttendeeDetailsField[] | undefined;
-  },
+  config: AttendeeDetailsConfig,
   data: BriefingData,
 ): ResolvedAttendeeDetails | null => {
   const rows: AttendeeDetailRow[] = [];
@@ -77,33 +62,20 @@ export const resolveAttendeeDetailsBlock = (
     rows.push({ label, value });
   };
 
-  if (!config.fields) {
-    push("Attendee", data.attendee.name ?? "", false);
-    // The design's "Partner" row maps to the attendee's guestlist (task 05
-    // acceptance: "guestlist→Partner mapping"); the value is the guestlist name.
-    push("Partner", data.guestlist.name ?? "", false);
-    push("Email", data.attendee.email ?? "", false);
-    if (config.showCustomFields) {
-      for (const field of data.customFields) {
-        push(field.label, valueToText(field.value), false);
+  const showWhenEmpty = config.showWhenEmpty ?? false;
+  for (const field of config.fields) {
+    if (!field.visible) continue;
+    if (field.source.type === "customFields") {
+      for (const cf of data.customFields) {
+        push(cf.label, valueToText(cf.value), showWhenEmpty);
       }
+      continue;
     }
-  } else {
-    for (const field of config.fields) {
-      if (!field.visible) continue;
-      const showWhenEmpty = field.showWhenEmpty ?? false;
-      if (field.source.type === "customFields") {
-        for (const cf of data.customFields) {
-          push(cf.label, valueToText(cf.value), showWhenEmpty);
-        }
-        continue;
-      }
-      push(
-        field.label,
-        resolveAttendeeDetailsFieldValue(field, data),
-        showWhenEmpty,
-      );
-    }
+    push(
+      field.label,
+      resolveAttendeeDetailsFieldValue(field, data),
+      showWhenEmpty,
+    );
   }
 
   if (rows.length === 0) return null;

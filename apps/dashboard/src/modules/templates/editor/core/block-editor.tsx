@@ -326,6 +326,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
                       readOnly={canvasReadOnly}
                       selectedId={doc.selectedId}
                       variableCatalog={props.variableCatalog}
+                      attendeeDetailsCustomFields={
+                        props.attendeeDetailsCustomFields
+                      }
                       guestlistOptions={getGuestlistOptions(
                         props.conditionCatalog,
                       )}

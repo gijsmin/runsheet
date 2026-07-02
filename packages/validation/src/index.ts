@@ -305,7 +305,6 @@ export {
   type MapLinkNode,
   type Mark,
   mergeTemplateStyleConfiguration,
-  normalizeAttendeeDetailsBlockConfig,
   normalizeTemplateDocument,
   type OrderedListNode,
   orderDeadlineConfigSchema,

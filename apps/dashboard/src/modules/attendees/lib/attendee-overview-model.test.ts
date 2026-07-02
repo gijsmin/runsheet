@@ -58,6 +58,7 @@ describe("buildAttendeeOverviewModel", () => {
 
 const customField = (id: string): CustomFieldRecord => ({
   id,
+  key: id,
   label: id,
   type: "TEXT",
   required: false,

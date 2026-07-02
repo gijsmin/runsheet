@@ -47,7 +47,7 @@ const deps = (): BuildModelDeps => ({
 
 const attendeeDetails = {
   type: "attendee_details",
-  attrs: { showCustomFields: true },
+  attrs: {},
 };
 const eventHeader = { type: "event_header", attrs: { showVenue: true } };
 const para = (text: string) => ({
