@@ -17,12 +17,13 @@ export const decodeNumericCursor = <TField extends string>(
 ): NumericCursorPayload<TField> | null => {
   try {
     const json = Buffer.from(cursor, "base64url").toString("utf8");
-    const parsed = JSON.parse(json) as Partial<NumericCursorPayload<TField>>;
+    const parsed: unknown = JSON.parse(json);
     if (
+      !isRecord(parsed) ||
       typeof parsed.i !== "string" ||
       typeof parsed.v !== "number" ||
-      typeof parsed.f !== "string" ||
-      !allowedFields.includes(parsed.f as TField)
+      !Number.isFinite(parsed.v) ||
+      !isAllowedField(parsed.f, allowedFields)
     ) {
       return null;
     }
@@ -32,3 +33,13 @@ export const decodeNumericCursor = <TField extends string>(
     return null;
   }
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isAllowedField = <TField extends string>(
+  value: unknown,
+  allowedFields: readonly TField[],
+): value is TField =>
+  typeof value === "string" &&
+  allowedFields.includes(value as TField);

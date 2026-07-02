@@ -37,23 +37,30 @@ export const verifyUnsubscribeToken = (
   }
 
   try {
-    const decoded = JSON.parse(
+    const decoded: unknown = JSON.parse(
       Buffer.from(payloadPart, "base64url").toString("utf8"),
-    ) as Partial<UnsubscribeTokenPayload>;
-    if (
-      decoded.v !== 1 ||
-      typeof decoded.uid !== "string" ||
-      typeof decoded.type !== "string" ||
-      decoded.uid.length === 0 ||
-      decoded.type.length === 0
-    ) {
-      return null;
-    }
+    );
+    if (!isUnsubscribeTokenPayload(decoded)) return null;
     return { v: 1, uid: decoded.uid, type: decoded.type };
   } catch {
     return null;
   }
 };
+
+const isUnsubscribeTokenPayload = (
+  value: unknown,
+): value is UnsubscribeTokenPayload =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  "v" in value &&
+  value.v === 1 &&
+  "uid" in value &&
+  typeof value.uid === "string" &&
+  value.uid.length > 0 &&
+  "type" in value &&
+  typeof value.type === "string" &&
+  value.type.length > 0;
 
 const signPayloadPart = (payloadPart: string, secret: string): string =>
   createHmac("sha256", secret).update(payloadPart).digest("base64url");

@@ -1,4 +1,5 @@
 import type { QueryResolvers } from "@generated/resolvers";
+import type { Workspace } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
 import { toGraphQLWorkspace } from "../workspace/mapper";
@@ -9,8 +10,9 @@ export const workspaceResolver: NonNullable<
 > = async (_parent, args, ctx) => {
   requireAuth(ctx);
 
-  const hasId = args.id !== undefined && args.id !== null;
-  const hasSlug = args.slug !== undefined && args.slug !== null;
+  const { id, slug } = args;
+  const hasId = id !== undefined && id !== null;
+  const hasSlug = slug !== undefined && slug !== null;
   if (!hasId && !hasSlug) {
     throw new ApiError("INVALID_INPUT", "Provide id or slug");
   }
@@ -18,9 +20,15 @@ export const workspaceResolver: NonNullable<
     throw new ApiError("INVALID_INPUT", "Provide only one of id or slug");
   }
 
-  const row = hasId
-    ? await ctx.repos.workspaces.findById(args.id as string)
-    : await ctx.repos.workspaces.findBySlug(args.slug as string);
+  let row: Workspace | null;
+  if (id !== undefined && id !== null) {
+    row = await ctx.repos.workspaces.findById(id);
+  } else {
+    if (slug === undefined || slug === null) {
+      throw new ApiError("INVALID_INPUT", "Provide id or slug");
+    }
+    row = await ctx.repos.workspaces.findBySlug(slug);
+  }
   if (!row) return null;
   // Defense-in-depth for spec 0015 D8: do not depend on the permission loader's
   // deactivation filter to hide closed workspaces from non-restore surfaces.

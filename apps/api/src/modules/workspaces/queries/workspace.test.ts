@@ -32,13 +32,6 @@ describe("workspaceResolver", () => {
           findById: vi.fn().mockResolvedValue(workspaceRow),
           findBySlug: vi.fn().mockResolvedValue(workspaceRow),
         },
-        workspaceMemberships: {
-          findActiveByUserAndWorkspace: vi.fn().mockResolvedValue({
-            id: "membership-1",
-            workspaceId: workspaceRow.id,
-            userId: "user-1",
-          }),
-        },
       },
       loaders: {
         workspacePermissions: {

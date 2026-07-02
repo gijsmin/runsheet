@@ -8,6 +8,10 @@ export type RegisterUnsubscribeRouteOptions = {
   appContext: AppContext;
 };
 
+type UnsubscribeTokenCarrier = {
+  token?: unknown;
+};
+
 /** Registers the public email unsubscribe confirmation and submit endpoints. */
 export const registerUnsubscribeRoute: FastifyPluginAsync<
   RegisterUnsubscribeRouteOptions
@@ -17,21 +21,27 @@ export const registerUnsubscribeRoute: FastifyPluginAsync<
     timeWindow: 60 * 60_000,
   });
 
-  app.get("/email/unsubscribe", async (request, reply) => {
-    const result = await rateLimit(request);
-    if (!result.isAllowed && result.isExceeded) {
-      return reply.code(429).type("text/html").send(renderPage("failure"));
-    }
+  app.get<{ Querystring: UnsubscribeTokenCarrier }>(
+    "/email/unsubscribe",
+    async (request, reply) => {
+      const result = await rateLimit(request);
+      if (!result.isAllowed && result.isExceeded) {
+        return reply.code(429).type("text/html").send(renderPage("failure"));
+      }
 
-    const token = readToken(request.query);
-    if (!token) {
-      return reply.type("text/html").send(renderPage("failure"));
-    }
+      const token = readToken(request.query);
+      if (!token) {
+        return reply.type("text/html").send(renderPage("failure"));
+      }
 
-    return reply.type("text/html").send(renderPage("confirm", token));
-  });
+      return reply.type("text/html").send(renderPage("confirm", token));
+    },
+  );
 
-  app.post("/email/unsubscribe", async (request, reply) => {
+  app.post<{
+    Body: UnsubscribeTokenCarrier;
+    Querystring: UnsubscribeTokenCarrier;
+  }>("/email/unsubscribe", async (request, reply) => {
     const result = await rateLimit(request);
     if (!result.isAllowed && result.isExceeded) {
       return reply.code(429).type("text/html").send(renderPage("failure"));
@@ -53,10 +63,13 @@ export const registerUnsubscribeRoute: FastifyPluginAsync<
 };
 
 const readToken = (value: unknown): string | null => {
-  if (typeof value !== "object" || value === null) return null;
-  const token = (value as { token?: unknown }).token;
+  if (!isTokenCarrier(value)) return null;
+  const token = value.token;
   return typeof token === "string" && token.trim().length > 0 ? token : null;
 };
+
+const isTokenCarrier = (value: unknown): value is UnsubscribeTokenCarrier =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const renderPage = (
   status: "confirm" | "success" | "failure",
