@@ -14,6 +14,8 @@
  * hardcodes a field's rules.
  */
 
+import type { TranslationKey } from "@runsheet/i18n";
+
 /** Read vs active-edit mode for one inline field. */
 type InlineEditMode = "read" | "edit";
 
@@ -23,7 +25,7 @@ export type InlineEditState<T> = {
   /** The working value while editing; only meaningful in `edit` mode. */
   draft: T;
   /** i18n key for the inline validation error, or `null` when valid. */
-  errorKey: string | null;
+  errorKey: TranslationKey | null;
 };
 
 /** Transitions for the inline-edit reducer. */
@@ -31,7 +33,7 @@ export type InlineEditAction<T> =
   | { type: "start"; value: T }
   | { type: "change"; value: T }
   | { type: "cancel"; value: T }
-  | { type: "setError"; errorKey: string }
+  | { type: "setError"; errorKey: TranslationKey }
   | { type: "clearError" };
 
 /** The initial (read) state for an inline field seeded with the stored value. */
@@ -77,7 +79,7 @@ export const inlineEditReducer = <T>(
  */
 export type InlineCommit<TValue> =
   | { kind: "noop" }
-  | { kind: "invalid"; errorKey: string }
+  | { kind: "invalid"; errorKey: TranslationKey }
   | { kind: "save"; value: TValue };
 
 /** Configurable policy for what an inline editor does when the edit control blurs. */
@@ -98,7 +100,7 @@ export const getInlineCommit = <TDraft, TValue>(args: {
   stored: TValue;
   validate: (
     draft: TDraft,
-  ) => { ok: true; value: TValue } | { ok: false; errorKey: string };
+  ) => { ok: true; value: TValue } | { ok: false; errorKey: TranslationKey };
   equals: (next: TValue, stored: TValue) => boolean;
 }): InlineCommit<TValue> => {
   const result = args.validate(args.draft);
@@ -128,11 +130,6 @@ export const getInlineEditKeyAction = ({
   if (!multiline || ctrlKey || metaKey) return "save";
   return "none";
 };
-
-/** Normalizes a configured blur policy into the generic edit action shape. */
-export const getInlineEditBlurAction = (
-  behavior: InlineEditBlurBehavior,
-): InlineEditExitAction => behavior;
 
 /**
  * No-op equality for a clearable string inline field (name/email/domain). `null`

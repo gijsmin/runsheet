@@ -27,10 +27,10 @@ const applySecurityHeaders = (reply: FastifyReply): void => {
 };
 
 /**
- * Public, unauthenticated resolve endpoint (spec 0037, task 03). The access key
- * arrives only in the JSON body `{ key }` — never a path/query param. Every
- * failure (bad/missing key, gated attendee, misconfigured template, internal
- * error) collapses to a single generic `{ state: "unavailable" }` — no oracle.
+ * Public, unauthenticated resolve endpoint. The access key arrives only in the
+ * JSON body `{ key }` — never a path/query param. Every failure (bad/missing
+ * key, gated attendee, misconfigured template, internal error) collapses to a
+ * single generic `{ state: "unavailable" }` — no oracle.
  * Buckets: per-IP (all requests), per-attendee (post-resolve, keyed on the
  * non-secret attendee id), and invalid-key/IP/hour (enumeration brake).
  */

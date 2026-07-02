@@ -4,9 +4,9 @@ import { toGqlWorkspaceMemberStatus } from "../helpers/graphql-enums";
 
 /**
  * Parent shape passed from `myWorkspaces` and `acceptWorkspaceInvitation` to
- * the `WorkspaceMembership` field resolvers. The spec name `WorkspaceMembership`
- * is intentionally separate from the admin-facing `WorkspaceMember` parent so
- * the dashboard surface stays additive over 0001.
+ * the `WorkspaceMembership` field resolvers. `WorkspaceMembership` is separate
+ * from the admin-facing `WorkspaceMember` parent so the dashboard surface stays
+ * additive.
  */
 export type WorkspaceMembershipParent = {
   id: string;

@@ -6,9 +6,8 @@ import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-
 
 /**
  * An outbox row created inside the Stripe-webhook transaction whose Pub/Sub
- * trigger must be published AFTER the transaction commits (there is no poller
- * fallback). Collected during dispatch and flushed only on a committed
- * `processed` outcome.
+ * trigger must be published AFTER the transaction commits. Collected during
+ * dispatch and flushed only on a committed `processed` outcome.
  */
 export type DeferredOutboxPublish =
   | { kind: "email"; workspaceId: string; outboxId: string }
@@ -40,9 +39,9 @@ export const collectEmailTrigger = (
 /**
  * Publishes the collected outbox triggers after the webhook transaction commits.
  * Best-effort per row — the producer helpers catch + log their own publish
- * failures (there is no poller fallback, so a failure here means the committed
- * row needs manual recovery; see docs/pubsub-migration.md). Never throws back
- * into the webhook response. Call only once the webhook tx is `processed`.
+ * failures, and committed rows remain recoverable by the worker backstop. Never
+ * throws back into the webhook response. Call only once the webhook tx is
+ * `processed`.
  */
 export const publishDeferredOutboxTriggers = async (
   pubsub: PubSubPublisher,

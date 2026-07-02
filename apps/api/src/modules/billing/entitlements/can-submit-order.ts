@@ -2,8 +2,8 @@ import type { Repositories } from "@runsheet/database";
 import type { LimitCheckResult } from "./can-create-active-event";
 
 /**
- * Placeholder for future partner-order enforcement; partner orders are not
- * implemented in 0022. Retained ahead of the feature that will consume it.
+ * Partner-order enforcement placeholder. Kept for the planned order mutation
+ * call site so the entitlement surface remains stable.
  * @public
  */
 export const canSubmitOrder = async (

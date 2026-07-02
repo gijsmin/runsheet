@@ -24,10 +24,9 @@ export type ResolveBriefingContextResult =
 type ContextRepos = Pick<Repositories, "attendees" | "events" | "workspaces">;
 
 /**
- * Resolves a raw access key to a bounded attendee context (spec 0037 §Access
- * Model). Direct indexed lookup — no hashing, no `TOKEN_SECRET`. The resolved
- * scope never satisfies `requireAuth`. Side-effect free (the counter touch +
- * activity live in the orchestrator/task 09).
+ * Resolves a raw access key to a bounded attendee context. Direct indexed
+ * lookup — no hashing, no `TOKEN_SECRET`. The resolved scope never satisfies
+ * `requireAuth`. Side-effect free; the route orchestrator owns counters.
  */
 export const resolveBriefingContext = async (
   repos: ContextRepos,

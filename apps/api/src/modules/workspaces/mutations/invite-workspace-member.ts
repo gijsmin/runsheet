@@ -185,8 +185,7 @@ export const inviteWorkspaceMemberResolver: NonNullable<
     ...(ctx.session ? { actorId: ctx.session.userId } : {}),
   });
 
-  // Best-effort post-commit trigger over the durable invitation email outbox
-  // row. There is no poller fallback.
+  // Best-effort post-commit trigger over the durable invitation email outbox row.
   if (emailOutboxId) {
     await publishEmailSendRequested(ctx.pubsub, {
       outboxId: emailOutboxId,

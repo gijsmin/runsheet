@@ -52,13 +52,11 @@ export const registerUnsubscribeRoute: FastifyPluginAsync<
   });
 };
 
-const readToken = (value: unknown): string | null =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as { token?: unknown }).token === "string" &&
-  (value as { token: string }).token.trim().length > 0
-    ? (value as { token: string }).token
-    : null;
+const readToken = (value: unknown): string | null => {
+  if (typeof value !== "object" || value === null) return null;
+  const token = (value as { token?: unknown }).token;
+  return typeof token === "string" && token.trim().length > 0 ? token : null;
+};
 
 const renderPage = (
   status: "confirm" | "success" | "failure",

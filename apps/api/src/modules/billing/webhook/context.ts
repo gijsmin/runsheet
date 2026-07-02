@@ -9,6 +9,6 @@ export type StripeWebhookDispatchContext = {
   event: Stripe.Event;
   eventIdHash: string;
   // Outbox rows enqueued during dispatch whose Pub/Sub trigger is published
-  // after the webhook tx commits (no poller fallback).
+  // after the webhook tx commits.
   deferredPublishes: DeferredOutboxPublish[];
 };

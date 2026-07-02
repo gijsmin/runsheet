@@ -4,8 +4,8 @@ import { resolveTemplate } from "@/modules/templates/resolve/resolve-template";
 
 /**
  * Outcome of briefing-template selection. `no_template` drives "not published
- * yet"; `unavailable_logged` drives a generic unavailable **plus** a task-09
- * admin-alert carrying only non-secret ids.
+ * yet"; `unavailable_logged` drives a generic unavailable response and logs only
+ * non-secret ids.
  */
 export type ResolveTemplateResult =
   | { kind: "ok"; template: Template }
@@ -15,13 +15,12 @@ export type ResolveTemplateResult =
 type TemplateRepos = Pick<Repositories, "templates" | "templateAssignments">;
 
 /**
- * SINGLE SEAM for briefing template selection (spec 0037 §Template Resolution,
- * upgraded by 0038A). Delegates to the generic `resolveTemplate` over
- * `template_assignments` — the guestlist slot only; event-default is excluded
- * for briefing (`includeEventDefault: false`). The public signature +
- * `ResolveTemplateResult` shape are unchanged. `template_assignments` is the
- * only source; there is no legacy fallback and the removed guestlist briefing
- * column is never read. Backend statuses are `active|archived` only (no `draft`).
+ * Single path for briefing template selection. Delegates to the generic
+ * `resolveTemplate` over `template_assignments` — the guestlist slot only;
+ * event-default is excluded for briefing (`includeEventDefault: false`).
+ * `template_assignments` is the only source; there is no legacy fallback and the
+ * removed guestlist briefing column is never read. Backend statuses are
+ * `active|archived` only (no `draft`).
  */
 export const resolveBriefingTemplateForAttendee = async (
   repos: TemplateRepos,

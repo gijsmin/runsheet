@@ -48,8 +48,7 @@ const resolveAttendeeDetailsFieldValue = (
 };
 
 /**
- * Resolves the personalized single-attendee description list (spec 0037, task
- * 05). Two paths:
+ * Resolves the personalized single-attendee description list. Two paths:
  *  - Legacy (no `config.fields`): the fixed Attendee/Partner/Email rows plus all
  *    custom-field values when `showCustomFields` — byte-identical to before.
  *  - Configured (`config.fields` present): authoritative; rows render in order,
@@ -79,8 +78,7 @@ export const resolveAttendeeDetailsBlock = (
 
   if (!config.fields) {
     push("Attendee", data.attendee.name ?? "", false);
-    // The design's "Partner" row maps to the attendee's guestlist (task 05
-    // acceptance: "guestlist→Partner mapping"); the value is the guestlist name.
+    // The design's "Partner" row maps to the attendee's guestlist name.
     push("Partner", data.guestlist.name ?? "", false);
     push("Email", data.attendee.email ?? "", false);
     if (config.showCustomFields) {

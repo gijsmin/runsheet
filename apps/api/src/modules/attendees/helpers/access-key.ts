@@ -2,13 +2,11 @@ import { generateAccessKey } from "@runsheet/auth/access-key";
 import type { Attendee, Repositories } from "@runsheet/database";
 import { isUniqueViolation, uniqueViolationConstraint } from "@/core/db/errors";
 
-// External access-key collision handling (spec 0037). Every attendee is born
-// with an access key, allocated by the schema CSPRNG default at insert. These
-// service-layer helpers cover the two collision paths — create and rotate —
-// retrying with a fresh key on the (astronomically unlikely ~2^-143) unique
-// conflict. Generation itself stays in the schema default / `@runsheet/auth`;
-// the raw key is returned where needed so a caller can surface it once, never
-// logged.
+// Every attendee is born with an external access key, allocated by the schema
+// CSPRNG default at insert. These helpers cover the two collision paths — create
+// and rotate — retrying with a fresh key on the astronomically unlikely unique
+// conflict. The raw key is returned where needed so a caller can surface it once,
+// never logged.
 
 const MAX_ACCESS_KEY_ATTEMPTS = 5;
 

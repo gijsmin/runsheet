@@ -26,5 +26,5 @@ export const groupActivityByPeriod = <TRow extends ActivityRowForDisplay>(
   }));
 };
 
-const startOfDay = (date: Date): Date =>
+export const startOfDay = (date: Date): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());

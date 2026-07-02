@@ -46,7 +46,6 @@ export const buildApp = async (
 
   await app.register(helmet, { contentSecurityPolicy: false });
 
-  // CORS
   await app.register(cors, {
     delegator: (req, cb) => {
       if (req.url.startsWith(BRIEFING_RESOLVE_PATH)) {
@@ -62,13 +61,11 @@ export const buildApp = async (
     },
   });
 
-  // Cookies
   await app.register(cookie, {
     secret: env.TOKEN_SECRET,
     hook: "onRequest",
   });
 
-  // Rate limiting
   await app.register(rateLimit, { global: false });
 
   app.addHook("onRequest", async (request, reply) => {
@@ -90,7 +87,7 @@ export const buildApp = async (
     // The public briefing resolve endpoint is non-credentialed (cookieless; the
     // bearer access key travels in the body) so it has no CSRF surface and is
     // reachable from the apps/external origin. It is exempt from the dashboard
-    // origin check; dashboard CORS is never broadened (spec 0037, task 03).
+    // origin check; dashboard CORS is never broadened.
     if (request.url.startsWith("/external/briefing/resolve")) {
       return;
     }

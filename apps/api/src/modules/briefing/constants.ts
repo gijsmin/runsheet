@@ -1,6 +1,4 @@
-// Transport + rate-limit constants for the public briefing resolve endpoint
-// (spec 0037, task 03). Constants (not env vars) match the repo convention
-// (see `@/modules/auth/constants`).
+// Constants (not env vars) match the repo convention in `@/modules/auth/constants`.
 
 export const BRIEFING_RESOLVE_PATH = "/external/briefing/resolve";
 
@@ -16,6 +14,5 @@ export const BRIEFING_ATTENDEE_RATE_LIMIT_PER_MINUTE = 30;
 /** Per-IP per-hour cap on invalid/unknown-key attempts — the enumeration brake. */
 export const BRIEFING_INVALID_KEY_ATTEMPTS_PER_IP_PER_HOUR = 60;
 
-// CORS for this endpoint is configured per-path in `build-app` from the
-// `EXTERNAL_ORIGIN` env var (the `apps/external` origin) — never from the
-// dashboard origin. See `app/config/external.ts`.
+// CORS for this endpoint is configured per-path in `build-app` from
+// `EXTERNAL_ORIGIN`, never from the dashboard origin.

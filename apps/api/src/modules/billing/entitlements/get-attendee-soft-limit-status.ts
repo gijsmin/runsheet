@@ -12,8 +12,8 @@ export type AttendeeSoftLimitStatus =
     };
 
 /**
- * Placeholder for future attendee soft-limit checks; attendees are not
- * implemented in 0022. Retained ahead of the feature that will consume it.
+ * Attendee soft-limit placeholder. Aggregate attendee usage is counted in the
+ * workspace billing read model; no direct soft-limit caller consumes this yet.
  * @public
  */
 export const getAttendeeSoftLimitStatus = async (

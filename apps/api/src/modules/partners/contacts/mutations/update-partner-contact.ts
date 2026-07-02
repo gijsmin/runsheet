@@ -28,7 +28,6 @@ const FREE_TEXT_FIELDS = [
 
 type BoundedDelta<T> = { from: T; to: T };
 
-/** `updatePartnerContact(contactId, input)`: patch-style update with single-primary handling, rejected on archived partners. */
 export const updatePartnerContactResolver: NonNullable<
   MutationResolvers["updatePartnerContact"]
 > = async (_parent, { contactId, input }, ctx) => {

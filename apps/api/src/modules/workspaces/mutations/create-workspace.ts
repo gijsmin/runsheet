@@ -84,7 +84,7 @@ export const createWorkspaceResolver: NonNullable<
   );
 
   // Best-effort post-commit trigger over the durable welcome-email outbox row;
-  // a missed publish is reconciled by the WP-01 backstop poller.
+  // the worker backstop reconciles a missed publish.
   if (welcomeEmailOutboxId) {
     await publishEmailSendRequested(ctx.pubsub, {
       outboxId: welcomeEmailOutboxId,

@@ -3,9 +3,8 @@ import { z } from "@runsheet/validation";
 import { isLoopbackHostname, parseOrigin } from "./url";
 
 export const DEFAULT_DASHBOARD_ORIGIN = "http://localhost:3300";
-// CORS-allowed origins for the public, non-credentialed external surfaces
-// (`apps/external`: briefings now, partner portals / forms later). Kept separate
-// from `DASHBOARD_ORIGIN` so dashboard CORS is never broadened by the external app.
+// Kept separate from `DASHBOARD_ORIGIN` so dashboard CORS is never broadened
+// by the public, non-credentialed external app.
 const DEFAULT_EXTERNAL_ORIGIN = "http://localhost:3401";
 
 const originListField = z

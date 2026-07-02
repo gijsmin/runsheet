@@ -7,8 +7,7 @@ type EditablePartner = Partner & {
 
 /**
  * Throws `INVALID_INPUT "Partner is archived"` when the partner is archived,
- * mirroring `assertEventEditable`. Gates every write except `restorePartner`,
- * enforcing the archived-parent read-only rule (task 01 decision).
+ * mirroring `assertEventEditable`. Gates every write except `restorePartner`.
  */
 export function assertPartnerEditable(
   partner: Partner,

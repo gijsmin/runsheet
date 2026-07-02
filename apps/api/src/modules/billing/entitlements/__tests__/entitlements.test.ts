@@ -218,7 +218,7 @@ describe("billing entitlements", () => {
     ).resolves.toBe(false);
   });
 
-  it("keeps canPublishEvent as an unwired MVP scaffold with no violations", async () => {
+  it("keeps canPublishEvent pass-through until a publish mutation exists", async () => {
     const result = await canPublishEvent(fakeRepos(), eventId);
 
     expect(result).toEqual({ ok: true, violations: [] });

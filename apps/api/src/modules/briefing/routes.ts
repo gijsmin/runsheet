@@ -4,7 +4,7 @@ import { registerBriefingResolveRoute } from "./routes/resolve";
 
 export type RegisterBriefingRoutesOptions = { appContext: AppContext };
 
-/** Public briefing surface routes (spec 0037). Mounted by `registerHttpRoutes`. */
+/** Public briefing surface routes mounted by `registerHttpRoutes`. */
 export const briefingRoutes: FastifyPluginAsync<
   RegisterBriefingRoutesOptions
 > = async (app, { appContext }) => {

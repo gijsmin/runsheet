@@ -121,7 +121,7 @@ export const cancelWorkspaceSubscriptionResolver: NonNullable<
       return updated;
     });
 
-    // No poller fallback: trigger the canceled-email outbox row after commit.
+    // Trigger the canceled-email outbox row after commit.
     if (canceledEmailOutboxId) {
       await publishEmailSendRequested(ctx.pubsub, {
         outboxId: canceledEmailOutboxId,

@@ -36,11 +36,10 @@ export type RenderBriefingDeps = {
 };
 
 /**
- * Template + render stage for an already-resolved live attendee (spec 0037,
- * task 04). The caller (the route) has run the access gates + rate buckets.
- * Bumps `accessed_at`/`access_count` on the open, selects the template through
- * the single seam, re-validates content, loads the bounded bag, and builds the
- * typed model. Fails closed to `unavailable` — never throws to the transport.
+ * Template + render stage for an already-resolved live attendee. The caller has
+ * run the access gates + rate buckets. Bumps `accessed_at`/`access_count` on the
+ * open, selects the template, re-validates content, loads the bounded bag, and
+ * builds the typed model. Fails closed to `unavailable`.
  */
 export const renderResolvedBriefing = async (
   deps: RenderBriefingDeps,
@@ -48,8 +47,7 @@ export const renderResolvedBriefing = async (
 ): Promise<RenderedBriefing> => {
   const { repos, storage } = deps;
   try {
-    // A real open: bump counters regardless of the template outcome (the
-    // debounced activity event is task 09).
+    // A real open bumps counters regardless of the template outcome.
     await repos.attendees.touchExternalAccess(attendee.id);
 
     const guestlist = await repos.guestlists.findById(attendee.guestlistId);
@@ -63,7 +61,7 @@ export const renderResolvedBriefing = async (
     });
     if (resolved.kind === "no_template") return { state: "no_template" };
     if (resolved.kind === "unavailable_logged") {
-      // Misconfiguration → generic unavailable + admin-alert seam (task 09).
+      // Misconfiguration returns a generic unavailable response.
       logger.warn({
         msg: "briefing.template_unavailable",
         reason: resolved.reason,
@@ -74,8 +72,8 @@ export const renderResolvedBriefing = async (
       return { state: "unavailable" };
     }
 
-    // Re-validate stored content at render; invalid/misconfigured →
-    // unavailable + admin-alert. This includes required system blocks.
+    // Re-validate stored content at render; invalid/misconfigured content logs
+    // and returns unavailable. This includes required system blocks.
     const validation = validateAgainstTemplateDefinition(
       resolved.template.content,
       "briefing_page",

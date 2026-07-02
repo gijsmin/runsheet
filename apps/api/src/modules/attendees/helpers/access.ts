@@ -53,8 +53,7 @@ export const assertAttendeeEventOwnership = (
  * caller is then rejected with `FORBIDDEN` (not `INVALID_INPUT`) by that check.
  *
  * `includeDeleted` keeps a soft-deleted attendee visible for the restore path; the
- * owning event must still be live. Tasks 07 and 08 share this loader so every
- * attendee/sub-record mutation enforces the same chain.
+ * owning event must still be live.
  */
 export const requireAttendeeForMutation = async (
   ctx: GraphQLContext,
