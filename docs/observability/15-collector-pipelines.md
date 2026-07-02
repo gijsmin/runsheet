@@ -49,7 +49,8 @@ local collectors and future browser-safe telemetry, then forwards to SigNoz.
 Target gateway responsibilities:
 
 - Token validation for server collectors.
-- CORS policy for browser-safe ingestion when enabled in PR9.
+- CORS policy for browser-safe ingestion when enabled in a future frontend
+  telemetry PR.
 - WAF and rate-limit compatibility through Cloudflare.
 - PII scrubbing and sampling for browser telemetry.
 - Bounded queue and retry behavior.

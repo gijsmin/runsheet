@@ -33,6 +33,8 @@ section "OpenTofu validate"
 if command -v tofu >/dev/null 2>&1; then
   run_check ./infra/scripts/tofu-run validate dev all
   run_check ./infra/scripts/tofu-run validate prd all
+  run_check tofu -chdir="$ROOT/infra/tofu/envs/monitoring" init -backend=false -input=false
+  run_check tofu -chdir="$ROOT/infra/tofu/envs/monitoring" validate
 else
   echo "skip: tofu not installed"
 fi

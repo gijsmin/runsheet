@@ -31,6 +31,7 @@ not deploy SigNoz, change infrastructure, add secrets, or create cloud resources
 - [16 Smoke Tests](16-smoke-tests.md)
 - [17 Dashboards](17-dashboards.md)
 - [18 Alert Rules](18-alert-rules.md)
+- [19 Deployment Readiness](19-deployment-readiness.md)
 
 ## ADRs
 

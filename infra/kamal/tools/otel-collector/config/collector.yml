@@ -61,8 +61,8 @@ receivers:
     password: ${env:VALKEY_MONITOR_PASSWORD}
     collection_interval: 30s
 
-# Postgres metrics stay disabled in PR5. Enable in PR6 only after creating a
-# monitor role safely and passing a non-app password through SOPS.
+# Postgres metrics stay disabled. Enable only after creating a monitor role
+# safely and passing a non-app password through SOPS.
 #  postgresql:
 #    endpoint: 127.0.0.1:5432
 #    transport: tcp

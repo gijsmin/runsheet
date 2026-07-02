@@ -6,7 +6,8 @@ production rollout.
 ## Boundary
 
 Use a browser-safe `@runsheet/observability/browser` entrypoint or the
-repo-correct equivalent selected in PR9.
+repo-correct equivalent selected in a future frontend telemetry PR after
+backend observability is deployed and smoke-tested.
 
 Rules:
 

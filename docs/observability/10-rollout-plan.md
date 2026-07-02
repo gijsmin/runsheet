@@ -18,8 +18,11 @@
    setup docs.
 9. PR8: manual SigNoz alerting strategy, thresholds, and runbook updates; no
    alert-as-code.
-10. PR9: frontend OTel.
-11. Later: dashboard automation, dashboard-as-code, or alert-as-code only after
+10. PR9: deployment readiness review, final rollout checklist, and small
+    consistency fixes; no deploy.
+11. Later: frontend OTel after backend observability is deployed and
+    smoke-tested.
+12. Later: dashboard automation, dashboard-as-code, or alert-as-code only after
     live SigNoz schema/version and state ownership are verified.
 
 ## PR1 Stop Point
