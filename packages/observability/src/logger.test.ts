@@ -1,6 +1,19 @@
+import {
+  type Context,
+  type ContextManager,
+  context as otelContext,
+  ROOT_CONTEXT,
+  TraceFlags,
+  trace,
+} from "@opentelemetry/api";
 import { pino } from "pino";
-import { describe, expect, it } from "vitest";
-import { logger, pushLoggerContext, withLoggerContext } from "./logger";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  createLogger,
+  logger,
+  pushLoggerContext,
+  withLoggerContext,
+} from "./logger";
 import { REDACT_PATHS } from "./redaction";
 
 const createMemoryLogger = () => {
@@ -23,6 +36,16 @@ const createMemoryLogger = () => {
 
 const parseLogs = (lines: readonly string[]): Record<string, unknown>[] =>
   lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+
+const createMemoryStream = () => {
+  const lines: string[] = [];
+  const stream = {
+    write: (line: string) => {
+      lines.push(line);
+    },
+  };
+  return { lines, stream };
+};
 
 describe("logger context", () => {
   it("isolates nested withLoggerContext scopes", () => {
@@ -59,6 +82,96 @@ describe("logger context", () => {
     });
   });
 });
+
+describe("trace log correlation", () => {
+  afterEach(() => {
+    otelContext.disable();
+  });
+
+  it("adds trace and span ids when a span is active", () => {
+    otelContext.setGlobalContextManager(new TestContextManager());
+    const traceId = "1234567890abcdef1234567890abcdef";
+    const spanId = "1234567890abcdef";
+    const span = trace.wrapSpanContext({
+      traceId,
+      spanId,
+      traceFlags: TraceFlags.SAMPLED,
+    });
+    const { lines, stream } = createMemoryStream();
+    const root = createLogger(
+      {
+        name: "api",
+        level: "info",
+        pretty: false,
+        environment: "test",
+      },
+      stream,
+    );
+
+    otelContext.with(trace.setSpan(otelContext.active(), span), () =>
+      root.info({ msg: "inside span" }),
+    );
+
+    expect(parseLogs(lines)[0]).toMatchObject({
+      trace_id: traceId,
+      span_id: spanId,
+    });
+  });
+
+  it("does not add fake trace fields when no span is active", () => {
+    const { lines, stream } = createMemoryStream();
+    const root = createLogger(
+      {
+        name: "api",
+        level: "info",
+        pretty: false,
+        environment: "test",
+      },
+      stream,
+    );
+
+    root.info({ msg: "outside span" });
+
+    expect(parseLogs(lines)[0]).not.toHaveProperty("trace_id");
+    expect(parseLogs(lines)[0]).not.toHaveProperty("span_id");
+  });
+});
+
+class TestContextManager implements ContextManager {
+  #activeContext: Context = ROOT_CONTEXT;
+
+  active(): Context {
+    return this.#activeContext;
+  }
+
+  with<A extends unknown[], F extends (...args: A) => ReturnType<F>>(
+    context: Context,
+    fn: F,
+    thisArg?: ThisParameterType<F>,
+    ...args: A
+  ): ReturnType<F> {
+    const previous = this.#activeContext;
+    this.#activeContext = context;
+    try {
+      return fn.call(thisArg, ...args);
+    } finally {
+      this.#activeContext = previous;
+    }
+  }
+
+  bind<T>(_context: Context, target: T): T {
+    return target;
+  }
+
+  enable(): this {
+    return this;
+  }
+
+  disable(): this {
+    this.#activeContext = ROOT_CONTEXT;
+    return this;
+  }
+}
 
 describe("redaction paths", () => {
   it("redacts request secrets and common token fields", () => {

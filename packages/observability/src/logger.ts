@@ -4,6 +4,7 @@ import { destination, pino } from "pino";
 import { context } from "./context";
 import { REDACT_PATHS } from "./redaction";
 import { sanitizeLoggedRequest } from "./request-serializer";
+import { getTraceLogCorrelation } from "./trace-log-correlation";
 
 export type Logger = PinoLogger;
 
@@ -46,6 +47,7 @@ const buildOptions = (opts: CreateLoggerOptions): LoggerOptions => {
     formatters: {
       bindings: () => ({}),
     },
+    mixin: getTraceLogCorrelation,
     redact: {
       paths: [...REDACT_PATHS],
     },
@@ -75,8 +77,10 @@ const buildOutputStream = (opts: CreateLoggerOptions) => {
  * once and registers the result via {@link setRootLogger} so the {@link logger}
  * Proxy and ALS helpers resolve to it.
  */
-export const createLogger = (opts: CreateLoggerOptions): Logger =>
-  pino(buildOptions(opts), buildOutputStream(opts));
+export const createLogger = (
+  opts: CreateLoggerOptions,
+  stream?: NonNullable<Parameters<typeof pino>[1]>,
+): Logger => pino(buildOptions(opts), stream ?? buildOutputStream(opts));
 
 const SILENT_FALLBACK: Logger = pino({ level: "silent" });
 
