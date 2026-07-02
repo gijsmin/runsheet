@@ -130,14 +130,68 @@ export const attendeeDetailsConfigSchema = z
   .strict();
 export type AttendeeDetailsConfig = z.infer<typeof attendeeDetailsConfigSchema>;
 
-// Briefing event header (system block) — event identity shown at the top of every
-// briefing. Render-time data (event name/date/venue); the editor shows a placeholder.
-// `showVenue` is the only display toggle.
-export const eventHeaderConfigSchema = z
+const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/,
+    "color must be a #RGB or #RRGGBB hex color",
+  )
+  .transform((value) => {
+    const hex = value.slice(1);
+    const full =
+      hex.length === 3
+        ? hex
+            .split("")
+            .map((part) => `${part}${part}`)
+            .join("")
+        : hex;
+    return `#${full.toUpperCase()}`;
+  });
+
+export const eventHeaderModeValues = ["default", "banner", "styled"] as const;
+export type EventHeaderMode = (typeof eventHeaderModeValues)[number];
+
+export const eventHeaderObjectFitValues = ["cover", "contain"] as const;
+export type EventHeaderObjectFit = (typeof eventHeaderObjectFitValues)[number];
+
+export const eventHeaderImagePositionValues = [
+  "center",
+  "top",
+  "bottom",
+] as const;
+export type EventHeaderImagePosition =
+  (typeof eventHeaderImagePositionValues)[number];
+
+export const EVENT_HEADER_DEFAULT_BACKGROUND = "#F7F7F8";
+export const EVENT_HEADER_DEFAULT_TEXT = "#1C1C1D";
+
+export const eventHeaderBannerImageSchema = z
   .object({
-    showVenue: z.boolean().default(true),
+    fileId: z.uuid(),
+    alt: z.string().trim().max(500).optional(),
+    objectFit: z.enum(eventHeaderObjectFitValues).default("cover"),
+    position: z.enum(eventHeaderImagePositionValues).default("center"),
   })
   .strict();
+export type EventHeaderBannerImage = z.infer<
+  typeof eventHeaderBannerImageSchema
+>;
+
+// Briefing event header (system block) — event identity shown at the top of every
+// briefing. Render-time data (event name/date/venue); media references store
+// `fileId` only, matching the template media model.
+export const eventHeaderConfigSchema = z
+  .object({
+    heading: z.string().trim().max(120).optional(),
+    showVenue: z.boolean().default(true),
+    mode: z.enum(eventHeaderModeValues).optional(),
+    bannerImage: eventHeaderBannerImageSchema.nullable().optional(),
+    backgroundColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_BACKGROUND),
+    textColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_TEXT),
+  })
+  .strict();
+export type EventHeaderConfig = z.infer<typeof eventHeaderConfigSchema>;
 
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [

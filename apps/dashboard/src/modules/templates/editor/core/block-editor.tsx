@@ -51,8 +51,6 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   referencedCount?: number;
   /** ISO timestamp of the last server save — shown as "Last saved". */
   lastSavedAt?: string | null;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
@@ -150,6 +148,8 @@ const RightPanel = ({
             removable={capabilities.removable}
             movable={capabilities.movable}
             readOnly={props.readOnly}
+            resolveImageUrl={props.resolveImageUrl}
+            uploadHandler={props.uploadHandler}
             onChange={(next: BlockNode) => doc.replace(selected.id, next)}
             onMove={(direction) => doc.move(selected.id, direction)}
           />
@@ -336,7 +336,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
                       resolveImageUrl={props.resolveImageUrl}
                       uploadHandler={props.uploadHandler}
                       accentDefault={props.styleConfiguration.accentColor}
-                      eventInitials={props.eventInitials}
                       onContentChange={doc.replace}
                       blocks={doc.blocks}
                       addControl={
@@ -420,6 +419,8 @@ export const BlockEditor = (props: BlockEditorProps) => {
               guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
               supportsVisibility={definition.supportsVisibilityRules}
               readOnly={props.readOnly}
+              resolveImageUrl={props.resolveImageUrl}
+              uploadHandler={props.uploadHandler}
               onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
             />
           ) : null}

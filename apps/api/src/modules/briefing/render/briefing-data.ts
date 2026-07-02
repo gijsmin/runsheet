@@ -24,8 +24,13 @@ export type BriefingAssignedItem = {
   eventDateId: string | null;
 };
 
-/** An event date with a renderer-ready label (event `name`, else a formatted date). */
-export type BriefingEventDate = { id: string; label: string };
+/** Event date data used for public briefing labels. `name` stays internal. */
+export type BriefingEventDate = {
+  id: string;
+  startsAt: Date;
+  endsAt: Date;
+  isShowDay: boolean;
+};
 
 /**
  * The bounded data bag for briefing rendering (spec 0037). Loaded from
@@ -53,26 +58,6 @@ type BriefingDataRepos = Pick<
   | "items"
   | "eventDates"
 >;
-
-const formatEventDateLabel = (
-  date: { name: string | null; startsAt: Date },
-  timeZone: string,
-): string => {
-  if (date.name) return date.name;
-  const options: Intl.DateTimeFormatOptions = {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  };
-  try {
-    return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(
-      date.startsAt,
-    );
-  } catch {
-    // An invalid/unknown timezone must not break the render.
-    return new Intl.DateTimeFormat("en-GB", options).format(date.startsAt);
-  }
-};
 
 export const loadBriefingData = async (
   repos: BriefingDataRepos,
@@ -120,7 +105,9 @@ export const loadBriefingData = async (
 
   const eventDates: BriefingEventDate[] = eventDateRows.map((date) => ({
     id: date.id,
-    label: formatEventDateLabel(date, event.timezone),
+    startsAt: date.startsAt,
+    endsAt: date.endsAt,
+    isShowDay: date.isShowDay,
   }));
 
   return {

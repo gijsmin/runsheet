@@ -46,7 +46,6 @@ const StatefulBlockEditor = ({
   initialContent,
   initialSubject,
   initialStyle,
-  eventInitials = "RV",
   chrome,
   desktopChrome,
 }: {
@@ -56,8 +55,6 @@ const StatefulBlockEditor = ({
   initialSubject?: string;
   /** Seed a non-default template style (custom-theme story). */
   initialStyle?: TemplateStyleConfiguration;
-  /** Event monogram for the header tile (the v3 "Riverside" fixture → "RV"). */
-  eventInitials?: string;
   /** When set, renders the demo mobile chrome (header / action bar / save bar). */
   chrome?: { title: string; unsavedCount: number };
   /** When set, renders the full desktop chrome (header / action-row right /
@@ -117,7 +114,6 @@ const StatefulBlockEditor = ({
         onTypeChange={() => undefined}
         onDocChange={() => undefined}
         onStyleChange={setStyle}
-        eventInitials={eventInitials}
         subject={subject}
         onSubjectChange={setSubject}
         mobileActionBar={chrome ? true : undefined}
@@ -316,6 +312,10 @@ export const SelectingABlockOpensSettings: Story = {
         "Required for briefing pages. You can move it, but it cannot be removed.",
       ),
     ).toBeInTheDocument();
+    await expect(canvas.getByText("Header style")).toBeInTheDocument();
+    await expect(canvas.getByText("Banner image")).toBeInTheDocument();
+    await expect(canvas.getByText("Background")).toBeInTheDocument();
+    await expect(canvas.getByText("Text")).toBeInTheDocument();
   },
 };
 

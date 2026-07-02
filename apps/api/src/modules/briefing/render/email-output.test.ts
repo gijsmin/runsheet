@@ -71,6 +71,19 @@ const attendeeDetails = (
   ...over,
 });
 
+const eventHeader = (
+  over: Partial<Extract<ResolvedBlockNode, { type: "event_header" }>> = {},
+): ResolvedBlockNode => ({
+  type: "event_header",
+  title: "Launch Night",
+  date: "Friday 12 June",
+  venue: "Warehouse 8",
+  bannerImage: null,
+  backgroundColor: "#F7F7F8",
+  textColor: "#1C1C1D",
+  ...over,
+});
+
 describe("renderEmailHtml", () => {
   it("renders a full document with heading, paragraph and an <a> action button", () => {
     const html = renderEmailHtml(
@@ -170,6 +183,32 @@ describe("renderEmailHtml", () => {
     expect(html).toContain("width:320px;");
     expect(html).toContain("max-width:100%;");
   });
+
+  it("renders a styled event header and banner image", () => {
+    const styled = renderEmailHtml(model([eventHeader()]));
+    expect(styled).toContain("Launch Night");
+    expect(styled).toContain("Friday 12 June");
+    expect(styled).toContain("Warehouse 8");
+    expect(styled).toContain("background:#F7F7F8");
+    expect(styled).toContain("color:#1C1C1D");
+    expect(styled).toContain("margin:-28px -28px 18px");
+    expect(styled).not.toContain("border-radius:8px");
+
+    const banner = renderEmailHtml(
+      model([
+        eventHeader({
+          bannerImage: {
+            url: "https://files.example.test/header.jpg",
+            alt: "Crowd at the entrance",
+            objectFit: "cover",
+            position: "center",
+          },
+        }),
+      ]),
+    );
+    expect(banner).toContain('src="https://files.example.test/header.jpg"');
+    expect(banner).toContain('alt="Crowd at the entrance"');
+  });
 });
 
 describe("renderEmailText", () => {
@@ -193,5 +232,11 @@ describe("renderEmailText", () => {
     );
     expect(text).toContain("General information");
     expect(text).toContain("Attendee: Ada Lovelace");
+  });
+
+  it("includes event header text in the text fallback", () => {
+    expect(renderEmailText(model([eventHeader()]))).toBe(
+      "Launch Night\nFriday 12 June\nWarehouse 8",
+    );
   });
 });

@@ -17,6 +17,7 @@ import type {
   ResolvedFileDownload,
   ResolvedHeading,
   ResolvedImage,
+  ResolvedEventHeader,
   ResolvedLinkBlock,
   ResolvedListItem,
   ResolvedParagraph,
@@ -213,6 +214,54 @@ const ImageBlock = ({
   );
 };
 
+const EventHeader = ({
+  node,
+  isFirst,
+}: {
+  node: ResolvedEventHeader;
+  isFirst: boolean;
+}) => {
+  const meta = [node.date, node.venue].filter(Boolean).join(" · ");
+  const text = (
+    <div className="min-w-0">
+      <h2 className="font-semibold text-[24px] leading-[1.15] tracking-[-0.018em] sm:text-[28px]">
+        {node.title}
+      </h2>
+      {meta ? <p className="mt-1 text-[14px] opacity-75">{meta}</p> : null}
+    </div>
+  );
+  if (node.bannerImage) {
+    return (
+      <div
+        className={cn("-mx-6 space-y-4 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8")}
+        style={{ color: node.textColor }}
+      >
+        <img
+          src={node.bannerImage.url}
+          alt={node.bannerImage.alt ?? ""}
+          className={cn(
+            "block aspect-[3/1] w-full",
+            isFirst ? "" : "rounded-[10px]",
+          )}
+          style={{
+            objectFit: node.bannerImage.objectFit,
+            objectPosition: node.bannerImage.position,
+          }}
+        />
+        <div className="px-6 sm:px-8">{text}</div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={cn("-mx-6 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8")}
+      style={{ backgroundColor: node.backgroundColor, color: node.textColor }}
+    >
+      <div className="px-6 py-5 sm:px-8">{text}</div>
+    </div>
+  );
+};
+
 const FileDownload = ({ node }: { node: ResolvedFileDownload }) => (
   <a
     href={fileDownloadHref(node)}
@@ -290,6 +339,8 @@ const BlockNode = ({
       return <hr className="border-0 border-t" style={borderStyle} />;
     case "image":
       return <ImageBlock node={node} isFirst={isFirst} />;
+    case "event_header":
+      return <EventHeader node={node} isFirst={isFirst} />;
     case "file_download":
       return <FileDownload node={node} />;
     case "link_block":

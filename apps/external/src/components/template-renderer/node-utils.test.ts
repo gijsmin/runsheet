@@ -55,6 +55,7 @@ describe("isSupportedNode", () => {
         "file_download",
         "link_block",
         "map_link",
+        "event_header",
         "attendee_details",
       ]),
     );

@@ -87,19 +87,6 @@ const TYPE_TO_GQL: Record<TemplateType, GqlTemplateType> = {
  *  the save bar ("2 unsaved changes"). */
 type DirtyArea = "content" | "style" | "subject" | "metadata";
 
-/** Up-to-two-letter monogram for the event-header logo tile: first letters of
- *  the first two words, or the first two letters of a single-word name. */
-const initialsFromName = (name: string): string | undefined => {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return undefined;
-  const [first, second] = words;
-  const letters =
-    words.length === 1
-      ? (first ?? "").slice(0, 2)
-      : `${first?.[0] ?? ""}${second?.[0] ?? ""}`;
-  return letters.toUpperCase() || undefined;
-};
-
 /** Display label for an item-category enum value (e.g. `ACCESS` → "Access"). */
 const humanizeCategory = (value: string): string =>
   value
@@ -303,10 +290,6 @@ export const TemplateEditorForm = ({
     () => buildConditionCatalog(lowerType, conditionData, t),
     [lowerType, conditionData, t],
   );
-  // The event-header logo tile shows the event monogram (derived from its name),
-  // falling back to a generic glyph when the name isn't loaded yet.
-  const eventInitials = initialsFromName(itemsData?.eventBySlug?.name ?? "");
-
   // High-level dirty areas, so the save bar can report a real count ("2 unsaved
   // changes") rather than a boolean. Cleared on a successful save.
   const [dirtyAreas, setDirtyAreas] = useState<ReadonlySet<DirtyArea>>(
@@ -518,7 +501,6 @@ export const TemplateEditorForm = ({
           typeLocked={typeLocked}
           referencedCount={referenced}
           lastSavedAt={template?.updatedAt ?? null}
-          eventInitials={eventInitials}
           onTypeChange={(next) => {
             setType(TYPE_TO_GQL[next]);
             markDirty("metadata");

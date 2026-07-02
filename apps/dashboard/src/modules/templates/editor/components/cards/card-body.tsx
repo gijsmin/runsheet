@@ -106,8 +106,6 @@ export type CardBodyContext = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button fallback when it has no own accent. */
   accentDefault: string;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -163,8 +161,8 @@ export const CardBody = ({
         // the render preview (event-header identity / general-information table).
         return (
           <SystemBlockPreview
-            kind={node.type}
-            eventInitials={ctx.eventInitials}
+            node={node}
+            resolveImageUrl={ctx.resolveImageUrl}
           />
         );
       }

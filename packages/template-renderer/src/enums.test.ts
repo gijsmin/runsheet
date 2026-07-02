@@ -6,6 +6,8 @@ import {
   buttonWidthValues as vButtonWidthValues,
   calloutToneValues as vCalloutToneValues,
   dynamicBlockKinds as vDynamicBlockKinds,
+  eventHeaderImagePositionValues as vEventHeaderImagePositionValues,
+  eventHeaderObjectFitValues as vEventHeaderObjectFitValues,
   headingLevelValues as vHeadingLevelValues,
   imageAlignmentValues as vImageAlignmentValues,
   imageWidthModeValues as vImageWidthModeValues,
@@ -19,6 +21,8 @@ import {
   buttonWidthValues,
   calloutToneValues,
   dynamicBlockKinds,
+  eventHeaderImagePositionValues,
+  eventHeaderObjectFitValues,
   headingLevelValues,
   imageAlignmentValues,
   imageWidthModeValues,
@@ -60,6 +64,16 @@ describe("render-model enums stay in parity with @runsheet/validation", () => {
   it("image alignments", () => {
     expect(members(imageAlignmentValues)).toEqual(
       members(vImageAlignmentValues),
+    );
+  });
+  it("event header object fits", () => {
+    expect(members(eventHeaderObjectFitValues)).toEqual(
+      members(vEventHeaderObjectFitValues),
+    );
+  });
+  it("event header image positions", () => {
+    expect(members(eventHeaderImagePositionValues)).toEqual(
+      members(vEventHeaderImagePositionValues),
     );
   });
   it("attendee-details densities", () => {

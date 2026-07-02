@@ -6,6 +6,8 @@ import type {
   ButtonWidth,
   CalloutTone,
   DynamicBlockKind,
+  EventHeaderImagePosition,
+  EventHeaderObjectFit,
   HeadingLevel,
   ImageAlignment,
   ImageWidthMode,
@@ -98,6 +100,23 @@ export type ResolvedImage = {
   alignment: ImageAlignment | null;
 };
 
+export type ResolvedEventHeaderBannerImage = {
+  url: string;
+  alt: string | null;
+  objectFit: EventHeaderObjectFit;
+  position: EventHeaderImagePosition;
+};
+
+export type ResolvedEventHeader = {
+  type: "event_header";
+  title: string;
+  date: string | null;
+  venue: string | null;
+  bannerImage: ResolvedEventHeaderBannerImage | null;
+  backgroundColor: string;
+  textColor: string;
+};
+
 export type ResolvedFileDownload = {
   type: "file_download";
   url: string;
@@ -145,6 +164,7 @@ export type ResolvedBlockNode =
   | ResolvedButton
   | ResolvedDivider
   | ResolvedImage
+  | ResolvedEventHeader
   | ResolvedFileDownload
   | ResolvedLinkBlock
   | ResolvedAttendeeDetails

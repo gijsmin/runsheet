@@ -58,8 +58,6 @@ type CardHandlers = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button preview fallback (mirrors the renderer). */
   accentDefault: string;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -156,7 +154,6 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     resolveImageUrl: handlers.resolveImageUrl,
     uploadHandler: handlers.uploadHandler,
     accentDefault: handlers.accentDefault,
-    eventInitials: handlers.eventInitials,
     onContentChange: handlers.onContentChange,
   };
   return {

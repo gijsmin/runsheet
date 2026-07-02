@@ -41,6 +41,17 @@ export type ImageWidthMode = (typeof imageWidthModeValues)[number];
 export const imageAlignmentValues = ["left", "center", "right"] as const;
 export type ImageAlignment = (typeof imageAlignmentValues)[number];
 
+export const eventHeaderObjectFitValues = ["cover", "contain"] as const;
+export type EventHeaderObjectFit = (typeof eventHeaderObjectFitValues)[number];
+
+export const eventHeaderImagePositionValues = [
+  "center",
+  "top",
+  "bottom",
+] as const;
+export type EventHeaderImagePosition =
+  (typeof eventHeaderImagePositionValues)[number];
+
 export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
 export type AttendeeDetailsDensity =
   (typeof attendeeDetailsDensityValues)[number];

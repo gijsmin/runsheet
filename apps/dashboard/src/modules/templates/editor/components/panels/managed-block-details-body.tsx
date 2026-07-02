@@ -10,8 +10,21 @@ import {
   attendeeDetailsConfigSchema,
   attendeeDetailsDensityValues,
   type BlockNode,
+  EVENT_HEADER_DEFAULT_BACKGROUND,
+  EVENT_HEADER_DEFAULT_TEXT,
+  type EventHeaderConfig,
+  eventHeaderConfigSchema,
 } from "@runsheet/validation";
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ImageIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
+import { type ChangeEvent, useRef, useState } from "react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import { managedDescriptionKey } from "../cards/managed-placeholder";
 import { SystemBlockPreview } from "../cards/system-block-preview";
 
@@ -27,6 +40,8 @@ export const ManagedBlockDetailsBody = ({
   removable,
   movable = false,
   readOnly,
+  resolveImageUrl,
+  uploadHandler,
   onChange,
   onMove,
 }: {
@@ -35,6 +50,8 @@ export const ManagedBlockDetailsBody = ({
   removable: boolean;
   movable?: boolean;
   readOnly: boolean;
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (node: BlockNode) => void;
   onMove?: ((direction: "up" | "down") => void) | undefined;
 }) => {
@@ -49,9 +66,18 @@ export const ManagedBlockDetailsBody = ({
           <p className="text-sm text-text-2 leading-relaxed">
             {t(managedDescriptionKey(node.type))}
           </p>
-          <SystemBlockPreview kind={node.type} />
+          <SystemBlockPreview node={node} resolveImageUrl={resolveImageUrl} />
         </section>
       )}
+
+      {node.type === "event_header" ? (
+        <EventHeaderControls
+          attrs={node.attrs}
+          readOnly={readOnly}
+          uploadHandler={uploadHandler}
+          onChange={(attrs) => onChange({ ...node, attrs })}
+        />
+      ) : null}
 
       {node.type === "attendee_details" ? (
         <AttendeeDetailsControls
@@ -98,6 +124,196 @@ export const ManagedBlockDetailsBody = ({
         </div>
       )}
     </>
+  );
+};
+
+const ColorField = ({
+  id,
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) => (
+  <div className="space-y-1.5">
+    <Label htmlFor={id}>{label}</Label>
+    <div className="flex items-center gap-2">
+      <input
+        id={id}
+        type="color"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="size-8 rounded-md border border-border-2 bg-transparent p-0.5 disabled:opacity-50"
+      />
+      <span className="font-mono text-[11px] text-text-3">{value}</span>
+    </div>
+  </div>
+);
+
+const EventHeaderControls = ({
+  attrs,
+  readOnly,
+  uploadHandler,
+  onChange,
+}: {
+  attrs: Record<string, unknown>;
+  readOnly: boolean;
+  uploadHandler?: TemplateUploadHandler | undefined;
+  onChange: (attrs: Record<string, unknown>) => void;
+}) => {
+  const t = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const parsed = eventHeaderConfigSchema.safeParse(attrs);
+  const config = parsed.success
+    ? parsed.data
+    : eventHeaderConfigSchema.parse({});
+  const update = (patch: Partial<EventHeaderConfig>) =>
+    onChange(eventHeaderConfigSchema.parse({ ...config, ...patch }));
+  const onImageFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !uploadHandler) return;
+    setUploading(true);
+    void uploadHandler(file)
+      .then((uploaded) => {
+        if (!uploaded) return;
+        update({
+          mode: "banner",
+          bannerImage: {
+            fileId: uploaded.id,
+            alt: file.name,
+            objectFit: "cover",
+            position: "center",
+          },
+        });
+      })
+      .finally(() => setUploading(false));
+  };
+
+  return (
+    <section className="space-y-3 px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
+          {t("templates.editor.managed.headerStyle")}
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={readOnly}
+          onClick={() =>
+            update({
+              mode: "default",
+              bannerImage: null,
+              backgroundColor: EVENT_HEADER_DEFAULT_BACKGROUND,
+              textColor: EVENT_HEADER_DEFAULT_TEXT,
+            })
+          }
+        >
+          <RotateCcwIcon className="size-4" data-icon="inline-start" />
+          {t("templates.editor.managed.reset")}
+        </Button>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>{t("templates.editor.managed.bannerImage")}</Label>
+        <div className="flex items-center gap-2 rounded-md border border-border-1 bg-surface-2 px-3 py-2">
+          <div className="grid size-9 shrink-0 place-items-center rounded-md bg-background text-text-3">
+            <ImageIcon className="size-4" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-text-2">
+              {config.bannerImage
+                ? t("templates.editor.managed.bannerSelected")
+                : t("templates.editor.managed.noBanner")}
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={readOnly || uploading || !uploadHandler}
+            onClick={() => inputRef.current?.click()}
+          >
+            <UploadIcon className="size-4" data-icon="inline-start" />
+            {uploading
+              ? t("templates.editor.media.uploading")
+              : t("templates.editor.managed.chooseImage")}
+          </Button>
+          {config.bannerImage ? (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("templates.editor.managed.removeBanner")}
+              disabled={readOnly}
+              onClick={() => update({ mode: "styled", bannerImage: null })}
+            >
+              <Trash2Icon className="size-4" />
+            </Button>
+          ) : null}
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            disabled={readOnly || !uploadHandler}
+            onChange={onImageFile}
+          />
+        </div>
+      </div>
+
+      {config.bannerImage ? (
+        <div className="space-y-1.5">
+          <Label htmlFor="event-header-alt">
+            {t("templates.editor.media.altLabel")}
+          </Label>
+          <Input
+            id="event-header-alt"
+            value={config.bannerImage.alt ?? ""}
+            disabled={readOnly}
+            onChange={(event) => {
+              if (!config.bannerImage) return;
+              update({
+                bannerImage: {
+                  fileId: config.bannerImage.fileId,
+                  objectFit: config.bannerImage.objectFit ?? "cover",
+                  position: config.bannerImage.position ?? "center",
+                  alt: event.target.value || undefined,
+                },
+              });
+            }}
+          />
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3">
+        <ColorField
+          id="event-header-background"
+          label={t("templates.editor.managed.backgroundColor")}
+          value={config.backgroundColor}
+          disabled={readOnly}
+          onChange={(backgroundColor) =>
+            update({ mode: "styled", backgroundColor })
+          }
+        />
+        <ColorField
+          id="event-header-text"
+          label={t("templates.editor.managed.textColor")}
+          value={config.textColor}
+          disabled={readOnly}
+          onChange={(textColor) => update({ mode: "styled", textColor })}
+        />
+      </div>
+
+    </section>
   );
 };
 

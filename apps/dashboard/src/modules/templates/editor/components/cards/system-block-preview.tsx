@@ -1,7 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
-import type { BlockNode } from "@runsheet/validation";
-import { ImageIcon } from "lucide-react";
+import { eventHeaderConfigSchema, type BlockNode } from "@runsheet/validation";
 import type { ReactNode } from "react";
 import {
   VARIABLE_PILL_CLASS,
@@ -30,46 +29,59 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 const EventHeaderPreview = ({
-  initials,
+  attrs,
+  resolveImageUrl,
 }: {
-  initials?: string | undefined;
+  attrs: Record<string, unknown>;
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
 }) => {
   const t = useTranslation();
-  return (
-    <div className="flex items-center gap-3 rounded-md border border-border-1 bg-surface-2 px-3 py-2.5">
-      <div
-        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md text-white"
-        style={{ backgroundColor: "var(--tpl-accent)" }}
-      >
-        {/* The diagonal hatch mirrors the v3 logo-tile texture; the event
-            monogram (when known) marks it as the page's title/logo slot, else a
-            generic image glyph. */}
-        <span
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg, rgba(255,255,255,0.18) 0 4px, transparent 4px 8px)",
-          }}
-          aria-hidden="true"
-        />
-        {initials ? (
-          <span className="relative font-semibold text-sm tracking-wide">
-            {initials}
-          </span>
-        ) : (
-          <ImageIcon className="relative size-5" aria-hidden="true" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Chip>{t("templates.editor.preview.eventName")}</Chip>
-          <Chip>{t("templates.editor.preview.eventDate")}</Chip>
+  const parsed = eventHeaderConfigSchema.safeParse(attrs);
+  const config = parsed.success
+    ? parsed.data
+    : eventHeaderConfigSchema.parse({});
+  const imageUrl = config.bannerImage
+    ? resolveImageUrl?.(config.bannerImage.fileId)
+    : undefined;
+  const meta = (
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Chip>{t("templates.editor.preview.eventName")}</Chip>
+        <Chip>{t("templates.editor.preview.eventDate")}</Chip>
+        {config.showVenue ? (
           <Chip>{t("templates.editor.preview.venue")}</Chip>
-        </div>
-        <p className="mt-1.5 text-[11px] text-text-4">
-          {t("templates.editor.preview.pageTitleLogo")}
-        </p>
+        ) : null}
       </div>
+      <p className="mt-1.5 text-[11px] opacity-70">
+        {t("templates.editor.preview.pageTitle")}
+      </p>
+    </div>
+  );
+  if (imageUrl) {
+    return (
+      <div className="space-y-2">
+        <img
+          src={imageUrl}
+          alt={config.bannerImage?.alt ?? ""}
+          className="block aspect-[3/1] w-full rounded-md"
+          style={{
+            objectFit: config.bannerImage?.objectFit ?? "cover",
+            objectPosition: config.bannerImage?.position ?? "center",
+          }}
+        />
+        <div style={{ color: config.textColor }}>{meta}</div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="-mx-3 -mb-2.5 px-3 py-3"
+      style={{
+        backgroundColor: config.backgroundColor,
+        color: config.textColor,
+      }}
+    >
+      {meta}
     </div>
   );
 };
@@ -96,20 +108,24 @@ const AttendeeDetailsPreview = () => {
 
 /**
  * The rich preview of what a managed system block renders at page time: the
- * event-header identity block (logo + event variables) and the general-
+ * event-header identity block and the general-
  * information block (the attendee/partner/arrival/items variable table). Other
  * system kinds have no preview and fall back to the description note alone.
  */
 export const SystemBlockPreview = ({
-  kind,
-  eventInitials,
+  node,
+  resolveImageUrl,
 }: {
-  kind: BlockNode["type"];
-  /** Event monogram for the header logo tile; falls back to a generic glyph. */
-  eventInitials?: string | undefined;
+  node: BlockNode;
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
 }): ReactNode => {
-  if (kind === "event_header")
-    return <EventHeaderPreview initials={eventInitials} />;
-  if (kind === "attendee_details") return <AttendeeDetailsPreview />;
+  if (node.type === "event_header")
+    return (
+      <EventHeaderPreview
+        attrs={"attrs" in node ? node.attrs : {}}
+        resolveImageUrl={resolveImageUrl}
+      />
+    );
+  if (node.type === "attendee_details") return <AttendeeDetailsPreview />;
   return null;
 };
