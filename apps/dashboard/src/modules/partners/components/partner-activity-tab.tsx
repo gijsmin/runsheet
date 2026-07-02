@@ -12,6 +12,8 @@ import { usePartnerActivity } from "@/modules/partners/api/use-partner-activity"
 import { buildPartnerActivityActorOptions } from "@/modules/partners/lib/partner-drawer-display";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
+const formatContext: ActivityFormatContext = {};
+
 export const PartnerActivityTab = ({
   workspace,
   partnerId,
@@ -25,10 +27,6 @@ export const PartnerActivityTab = ({
   const actorOptionsById = useMemo(
     () => buildPartnerActivityActorOptions(activity.rows),
     [activity.rows],
-  );
-  const formatContext = useMemo<ActivityFormatContext>(
-    () => ({ actors: Array.from(actorOptionsById.values()) }),
-    [actorOptionsById],
   );
 
   if (activity.error) {

@@ -2,21 +2,12 @@ import { WorkspacePaneBody } from "@runsheet/ui/components/layout/workspace";
 import type { UseFormReturn } from "react-hook-form";
 import { ItemDetailsForm } from "@/modules/items/components/item-details-form";
 import { ItemRulesTab } from "@/modules/items/components/item-rules-tab";
-import type { ItemDraft, ItemTab } from "@/modules/items/components/types";
-
-type EventDateOption = {
-  id: string;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  name?: string | null;
-};
-
-type GuestlistOption = {
-  id: string;
-  name: string;
-  color?: string | null;
-  activeCount?: number | null;
-};
+import type {
+  EventDateOption,
+  GuestlistOption,
+  ItemDraft,
+  ItemTab,
+} from "@/modules/items/components/types";
 
 export const ItemEditorBody = ({
   disabled,

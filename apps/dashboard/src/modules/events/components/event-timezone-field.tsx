@@ -37,7 +37,7 @@ export const EventTimezoneSelect = ({
 
   return (
     <Combobox
-      items={options as readonly string[]}
+      items={options}
       value={value || null}
       disabled={disabled}
       onValueChange={(next) => {

@@ -5,8 +5,10 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { matchesTextSearch } from "@/lib/text-search";
-import { DATE_CHIP_MAX } from "@/modules/attendees/lib/assigned-items-constants";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+
+/** Date control switches from chips to a searchable dropdown above this count. */
+const DATE_CHIP_MAX = 5;
 
 type DateSelectorProps = {
   dates: readonly EventDateOption[];

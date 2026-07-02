@@ -23,6 +23,11 @@ export type EventRoleChangeRetryPlan = Extract<
   { kind: "replace" }
 >["grantInput"];
 
+/** Outcome of a role-change submit: fully changed, or revoked-but-grant-failed. */
+export type EventRoleChangeSubmitResult =
+  | { kind: "changed" }
+  | { kind: "partial-failure"; retryInput: EventRoleChangeRetryPlan };
+
 /** Plans the revoke-then-grant orchestration required for event role changes. */
 export const createEventRoleChangePlan = (
   input: EventRoleChangeInput,

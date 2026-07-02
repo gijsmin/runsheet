@@ -31,6 +31,20 @@ export type ItemGuestlistScope = "all" | "selected";
 
 export type PerDateLimitEntry = { eventDateId: string; limit: number };
 
+export type EventDateOption = {
+  id: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  name?: string | null;
+};
+
+export type GuestlistOption = {
+  id: string;
+  name: string;
+  color?: string | null;
+  activeCount?: number | null;
+};
+
 export type ItemDraft = {
   name: string;
   description: string;

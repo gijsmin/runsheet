@@ -1,13 +1,15 @@
-import type { EventRoleOption } from "@/modules/events/api/use-event-membership-options";
+import type {
+  EventRoleOption,
+  useEventMembershipOptions,
+} from "@/modules/events/api/use-event-membership-options";
 import type { EventMembershipRecord } from "@/modules/events/api/use-event-memberships-query";
 import type { mapEventMembershipSettingsError } from "@/modules/events/lib/event-membership-error-map";
-import type { EventRoleChangeRetryPlan } from "@/modules/workspaces/members/lib/event-role-change-plan";
+import type {
+  EventRoleChangeRetryPlan,
+  EventRoleChangeSubmitResult,
+} from "@/modules/workspaces/members/lib/event-role-change-plan";
 
 export type EventMembersReadOnlyReason = "archived" | "permission";
-
-type RoleChangeSubmitResult =
-  | { kind: "changed" }
-  | { kind: "partial-failure"; retryInput: EventRoleChangeRetryPlan };
 
 export type EventMembersViewProps = {
   eventName: string;
@@ -17,9 +19,7 @@ export type EventMembersViewProps = {
   canMutate: boolean;
   readOnlyReason: EventMembersReadOnlyReason | null;
   busy: boolean;
-  candidateMembers: ReturnType<
-    typeof import("@/modules/events/api/use-event-membership-options").useEventMembershipOptions
-  >["members"];
+  candidateMembers: ReturnType<typeof useEventMembershipOptions>["members"];
   loadingOptions: boolean;
   optionsError: unknown;
   rolesForMember: (memberId: string) => EventRoleOption[];
@@ -38,7 +38,7 @@ export type EventMembersViewProps = {
   onChangeRole: (
     membership: EventMembershipRecord,
     nextRoleId: string,
-  ) => Promise<RoleChangeSubmitResult>;
+  ) => Promise<EventRoleChangeSubmitResult>;
   onCloseRevoke: () => void;
   onSelectForRevoke: (membership: EventMembershipRecord) => void;
   onRevoke: (membership: EventMembershipRecord) => Promise<void>;

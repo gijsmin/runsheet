@@ -1,5 +1,6 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { CopyIcon, TicketIcon } from "lucide-react";
+import { makeRowId } from "@/lib/make-row-id";
 import { ChipButton } from "@/modules/events/components/chip-button";
 import { QuickAddTray } from "@/modules/events/components/quick-add-tray";
 import type {
@@ -59,8 +60,7 @@ const PRESETS: ReadonlyArray<ItemPreset> = [
   },
 ];
 
-const makeId = (): string =>
-  `item-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+const makeId = (): string => makeRowId("item");
 
 export const EventCreateItemsSection = ({
   dates,

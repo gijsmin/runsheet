@@ -5,6 +5,7 @@ import { DrawerTabLink } from "@/components/drawer/drawer-tab-link";
 import { MemberDrawerHeader } from "@/components/drawer/member-drawer-header";
 import { ActiveStatusBadge } from "@/components/drawer/member-drawer-status";
 import { formatAbsoluteDate } from "@/lib/format-date";
+import { formatUserName } from "@/lib/format-user-name";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import type {
   WorkspaceInvitationRow,

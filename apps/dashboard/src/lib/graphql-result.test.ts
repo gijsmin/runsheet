@@ -25,14 +25,16 @@ const operationResult = ({
     hasNext: false,
   }) as OperationResult<MutationData, MutationVariables>;
 
+const selectCreateWorkspace = (data: MutationData | undefined) =>
+  data?.createWorkspace;
+
 describe("unwrapMutationPayload", () => {
   it("returns the selected mutation payload", () => {
     const payload = { id: "wrk_1", slug: "main" };
 
     expect(
-      unwrapMutationPayload(
+      unwrapMutationPayload(selectCreateWorkspace)(
         operationResult({ data: { createWorkspace: payload } }),
-        (data) => data?.createWorkspace,
       ),
     ).toEqual(payload);
   });
@@ -49,9 +51,8 @@ describe("unwrapMutationPayload", () => {
 
   it("returns undefined when the selected payload is missing", () => {
     expect(
-      unwrapMutationPayload(
+      unwrapMutationPayload(selectCreateWorkspace)(
         operationResult({ data: { createWorkspace: null } }),
-        (data) => data?.createWorkspace,
       ),
     ).toBeUndefined();
   });
@@ -67,10 +68,7 @@ describe("unwrapMutationPayload", () => {
     });
 
     expect(() =>
-      unwrapMutationPayload(
-        operationResult({ error }),
-        (data) => data?.createWorkspace,
-      ),
+      unwrapMutationPayload(selectCreateWorkspace)(operationResult({ error })),
     ).toThrow(AppError);
   });
 
@@ -88,10 +86,7 @@ describe("unwrapMutationPayload", () => {
     });
 
     try {
-      unwrapMutationPayload(
-        operationResult({ error }),
-        (data) => data?.createWorkspace,
-      );
+      unwrapMutationPayload(selectCreateWorkspace)(operationResult({ error }));
     } catch (err) {
       expect(isAppError(err)).toBe(true);
       if (!isAppError(err)) throw err;

@@ -25,11 +25,10 @@ import type { EventMembershipRecord } from "@/modules/events/api/use-event-membe
 import { RoleSelectField } from "@/modules/events/components/event-membership-role-select-field";
 import { EventRolePill } from "@/modules/events/components/event-membership-row";
 import { mapEventMembershipSettingsError } from "@/modules/events/lib/event-membership-error-map";
-import type { EventRoleChangeRetryPlan } from "@/modules/workspaces/members/lib/event-role-change-plan";
-
-type RoleChangeResult =
-  | { kind: "changed" }
-  | { kind: "partial-failure"; retryInput: EventRoleChangeRetryPlan };
+import type {
+  EventRoleChangeRetryPlan,
+  EventRoleChangeSubmitResult,
+} from "@/modules/workspaces/members/lib/event-role-change-plan";
 
 type ChangeEventRoleDialogProps = {
   open: boolean;
@@ -41,7 +40,7 @@ type ChangeEventRoleDialogProps = {
   onSubmit: (
     membership: EventMembershipRecord,
     roleId: string,
-  ) => Promise<RoleChangeResult>;
+  ) => Promise<EventRoleChangeSubmitResult>;
   onRetryGrant: (input: EventRoleChangeRetryPlan) => Promise<void>;
 };
 

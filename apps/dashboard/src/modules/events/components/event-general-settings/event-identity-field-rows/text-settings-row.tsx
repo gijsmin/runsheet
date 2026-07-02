@@ -11,14 +11,11 @@ import {
 import { Controller } from "react-hook-form";
 import {
   EventIdentityRowText,
+  handleInputKeyDown,
   renderSaveStatus,
   statusFor,
 } from "./row-chrome";
-import {
-  type EventIdentityFormState,
-  type EventIdentityTextField,
-  handleInputKeyDown,
-} from "./types";
+import type { EventIdentityFormState, EventIdentityTextField } from "./types";
 
 export const EventTextSettingsRow = ({
   controlClassName,

@@ -3,7 +3,10 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { CalendarIcon, SearchIcon } from "lucide-react";
 import type * as React from "react";
 import { ButtonLink } from "@/components/routing/button-link";
-import type { EventListSearch } from "@/modules/events/lib/event-list-search";
+import {
+  DEFAULT_EVENT_LIST_SEARCH,
+  type EventListSearch,
+} from "@/modules/events/lib/event-list-search";
 
 type EventsEmptyStateOptions = {
   workspaceSlug: string;
@@ -22,13 +25,10 @@ export const useEventsEmptyState = ({
   workspaceSlug,
   search,
   onSearchChange,
-}: EventsEmptyStateOptions): Pick<
-  {
-    empty: EventsEmptyStateContent;
-    filtered: EventsEmptyStateContent;
-  },
-  "empty" | "filtered"
-> => {
+}: EventsEmptyStateOptions): {
+  empty: EventsEmptyStateContent;
+  filtered: EventsEmptyStateContent;
+} => {
   const t = useTranslation();
 
   return {
@@ -64,10 +64,8 @@ export const useEventsEmptyState = ({
             size="sm"
             onClick={() =>
               onSearchChange({
-                view: "all",
+                ...DEFAULT_EVENT_LIST_SEARCH,
                 ...(search.search ? { search: search.search } : {}),
-                sort: "date",
-                dir: "desc",
               })
             }
           >
