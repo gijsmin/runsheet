@@ -1,0 +1,30 @@
+# Rollout Plan
+
+[Rec] Work stays in small, reviewable phases.
+
+## PR Sequence
+
+1. PR1: docs and ADRs.
+2. PR2: remove Sentry.
+3. PR3: backend observability hardening in `packages/observability`.
+4. PR4: Terraform/OpenTofu monitoring VM, Cloudflare, and disabled `prd2`.
+5. PR5: SigNoz deployment and collectors.
+6. PR6: backend env wiring, custom metrics, and worker job spans.
+7. PR7: remove Dozzle, Beszel, and Uptime Kuma planned/configured repo assets
+   before rollout.
+8. PR8: dashboards as code.
+9. PR9: frontend OTel.
+10. PR10: alerts.
+
+## PR1 Stop Point
+
+[Rec] Stop after PR1 for review. Do not start PR2 without explicit instruction.
+
+## Later Safety Rules
+
+- No `tofu apply` unless explicitly approved.
+- No deploy in code-review implementation work.
+- No real secrets in repo.
+- No destructive Terraform/OpenTofu state path rename.
+- `prd2` remains disabled until a future failover plan enables it.
+- Runsheet runtime must not depend on SigNoz availability.

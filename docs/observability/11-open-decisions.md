@@ -1,0 +1,27 @@
+# Open Decisions
+
+[Open] Final SigNoz retention periods for traces, logs, and metrics.
+
+[Open] Initial persistent data disk size and resize threshold.
+
+[Open] Gateway collector ingest token shape and rotation procedure.
+
+[Open] WAF and rate-limit rules for `otel.runsheet.events`.
+
+[Open] Browser telemetry sampling defaults after dev/pre-prd validation.
+
+[Open] Whether frontend web-vitals tracing belongs in the first browser phase or
+a later phase.
+
+[Open] Off-box uptime provider. SigNoz should not monitor itself as the only
+availability signal.
+
+[Open] Exact dashboard JSON import/sync API after SigNoz deployment is proven.
+
+[Open] Exact alert sync API after metric names are stable.
+
+[Open] Manual future `prd2` enablement steps, including Postgres replication
+validation and failover procedure.
+
+[Rec] Do not resolve these by guessing in implementation PRs. Record assumptions
+or add follow-up docs instead.
