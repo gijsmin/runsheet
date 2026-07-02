@@ -11,23 +11,17 @@ export const workspaceResolver: NonNullable<
   requireAuth(ctx);
 
   const { id, slug } = args;
-  const hasId = id !== undefined && id !== null;
-  const hasSlug = slug !== undefined && slug !== null;
-  if (!hasId && !hasSlug) {
-    throw new ApiError("INVALID_INPUT", "Provide id or slug");
-  }
-  if (hasId && hasSlug) {
+  if (id != null && slug != null) {
     throw new ApiError("INVALID_INPUT", "Provide only one of id or slug");
   }
 
   let row: Workspace | null;
-  if (id !== undefined && id !== null) {
+  if (id != null) {
     row = await ctx.repos.workspaces.findById(id);
-  } else {
-    if (slug === undefined || slug === null) {
-      throw new ApiError("INVALID_INPUT", "Provide id or slug");
-    }
+  } else if (slug != null) {
     row = await ctx.repos.workspaces.findBySlug(slug);
+  } else {
+    throw new ApiError("INVALID_INPUT", "Provide id or slug");
   }
   if (!row) return null;
   // Defense-in-depth for spec 0015 D8: do not depend on the permission loader's

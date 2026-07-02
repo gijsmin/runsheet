@@ -16,11 +16,12 @@ export const setWorkspaceLogoResolver: NonNullable<
   );
   const current = await ctx.repos.workspaces.findById(workspaceId);
   assertFound(current, "Workspace not found");
+  const previousFileId = current.logoFileId;
 
-  if (fileId === current.logoFileId) return toGraphQLWorkspace(current);
+  if (fileId === previousFileId) return toGraphQLWorkspace(current);
 
   if (!fileId) {
-    if (!current.logoFileId) return toGraphQLWorkspace(current);
+    if (!previousFileId) return toGraphQLWorkspace(current);
     const updated = await ctx.db.transaction(async ({ repos }) => {
       const row = await repos.workspaces.setLogoFileId({
         id: workspaceId,
@@ -30,7 +31,7 @@ export const setWorkspaceLogoResolver: NonNullable<
       await recordFileUnlinked(repos, {
         workspaceId,
         actorUserId: access.membership.userId,
-        previousFileId: current.logoFileId as string,
+        previousFileId,
         targetType: "workspace",
         targetId: workspaceId,
       });
@@ -43,7 +44,7 @@ export const setWorkspaceLogoResolver: NonNullable<
     fileId,
     kind: "workspace_logo",
     workspaceId,
-    currentFileId: current.logoFileId,
+    currentFileId: previousFileId,
   });
 
   const updated = await ctx.db.transaction(async ({ repos }) => {
@@ -59,11 +60,12 @@ export const setWorkspaceLogoResolver: NonNullable<
       throw new ApiError("FILE_ALREADY_DELETED", "File is already deleted");
     }
     await recordFileLinked(repos, {
-      file: file as typeof file & { workspaceId: string },
+      file,
+      workspaceId,
       actorUserId: access.membership.userId,
       targetType: "workspace",
       targetId: workspaceId,
-      previousFileId: current.logoFileId,
+      previousFileId,
     });
     return row;
   });

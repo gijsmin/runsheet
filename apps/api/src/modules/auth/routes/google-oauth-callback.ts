@@ -7,6 +7,7 @@ import {
   AUTH_PROVIDER_GOOGLE,
   AUTH_RATE_LIMIT_PER_MINUTE,
 } from "../constants";
+import { authenticateRequest } from "../helpers/authenticate-request";
 import {
   setAccessCookie,
   setCsrfCookie,
@@ -26,14 +27,17 @@ import {
   buildDashboardRedirect,
   buildOAuthFailureRedirect,
 } from "../oauth/redirects";
-import { loadAuthenticatedRequest } from "../oauth/request-auth";
 import {
   hashOAuthNonce,
   hashOAuthState,
   hashProviderAccountIdForLog,
   timingSafeStringEqual,
 } from "../oauth/state";
-import type { OAuthFailureReason, OAuthIntent } from "../oauth/types";
+import {
+  isOAuthIntent,
+  type OAuthFailureReason,
+  type OAuthIntent,
+} from "../oauth/types";
 
 export type GoogleOAuthCallbackRouteOptions = {
   appContext: AppContext;
@@ -98,7 +102,9 @@ export const googleOAuthCallbackRoute: FastifyPluginAsync<
         return failOAuth(request, reply, { reason: "state_not_found" });
       }
 
-      const intent = consumedState.intent as OAuthIntent;
+      const intent = isOAuthIntent(consumedState.intent)
+        ? consumedState.intent
+        : undefined;
       if (
         !timingSafeStringEqual(
           consumedState.nonceHash,
@@ -137,7 +143,10 @@ export const googleOAuthCallbackRoute: FastifyPluginAsync<
       }
 
       try {
-        const currentAuth = await loadAuthenticatedRequest(appContext, request);
+        const currentAuth = await authenticateRequest(
+          appContext.repos,
+          request,
+        );
         const result = await runGoogleOAuthFlow({
           appContext,
           request,
@@ -188,9 +197,7 @@ const failOAuth = (
   reply: FastifyReply,
   args: {
     reason: OAuthFailureReason;
-    redirectReason?: "unavailable" | "failed";
     intent?: OAuthIntent | undefined;
-    userId?: string | undefined;
     providerAccountId?: string | undefined;
     reasonCode?: string | undefined;
     redirectPath?: string | null | undefined;
@@ -199,7 +206,6 @@ const failOAuth = (
   clearOAuthCookie(reply);
   request.log.warn({
     event: "auth.oauth_callback_rejected",
-    user_id: args.userId,
     provider: AUTH_PROVIDER_GOOGLE,
     intent: args.intent,
     reason_code: args.reasonCode ?? args.reason,
@@ -209,10 +215,5 @@ const failOAuth = (
       : undefined,
     msg: "auth.oauth_callback_rejected",
   });
-  return reply.redirect(
-    buildOAuthFailureRedirect(
-      args.redirectReason ?? "failed",
-      args.redirectPath,
-    ),
-  );
+  return reply.redirect(buildOAuthFailureRedirect(args.redirectPath));
 };

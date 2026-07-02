@@ -11,7 +11,6 @@ import {
   canCreateActiveEvent,
   canCreateGuestlist,
   canInviteWorkspaceUser,
-  canPublishEvent,
   getWorkspaceLimitUsage,
   hasFeature,
   planDowngradeOverrun,
@@ -216,12 +215,6 @@ describe("billing entitlements", () => {
     await expect(
       hasFeature(fakeRepos({ planKey: "free" }), workspaceId, "sso"),
     ).resolves.toBe(false);
-  });
-
-  it("keeps canPublishEvent pass-through until a publish mutation exists", async () => {
-    const result = await canPublishEvent(fakeRepos(), eventId);
-
-    expect(result).toEqual({ ok: true, violations: [] });
   });
 
   it("computes downgrade overruns against the target plan limits", async () => {

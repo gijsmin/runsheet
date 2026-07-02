@@ -41,5 +41,4 @@ const isAllowedField = <TField extends string>(
   value: unknown,
   allowedFields: readonly TField[],
 ): value is TField =>
-  typeof value === "string" &&
-  allowedFields.includes(value as TField);
+  typeof value === "string" && allowedFields.includes(value as TField);

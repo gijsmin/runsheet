@@ -39,7 +39,6 @@ describe("eligibleCopyIdsForAction", () => {
             ...copy("issued", "APPROVED"),
             issue: {
               issuedAt: "2026-06-01T10:00:00.000Z",
-              issuedByName: "Jules R.",
             },
           },
           copy("unissued", "APPROVED"),

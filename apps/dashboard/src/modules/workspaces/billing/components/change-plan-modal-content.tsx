@@ -20,11 +20,6 @@ import type {
 import { resolveEnterpriseContactHref } from "@/modules/workspaces/billing/lib/enterprise-contact";
 import type { BillingInterval } from "./change-plan-modal.types";
 
-export {
-  flowNoteKey,
-  intervalLabel,
-} from "@/modules/workspaces/billing/lib/change-plan-modal-display";
-
 export const HeaderDescription = ({
   currentPlan,
   currentInterval,

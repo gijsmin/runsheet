@@ -30,19 +30,12 @@ const SORT_DIRECTION_VALUES: readonly MemberListSortDirection[] = [
 export const parseMembersListSearch = (
   search: Record<string, unknown>,
 ): MembersListSearch => ({
-  search:
-    readStringParam(search.search) ??
-    readStringParam(search.q) ??
-    DEFAULT_MEMBER_LIST_FILTERS.search,
-  roleId:
-    readStringParam(search.roleId) ??
-    readStringParam(search.role) ??
-    DEFAULT_MEMBER_LIST_FILTERS.roleId,
+  search: readStringParam(search.q) ?? DEFAULT_MEMBER_LIST_FILTERS.search,
+  roleId: readStringParam(search.role) ?? DEFAULT_MEMBER_LIST_FILTERS.roleId,
   status:
     readEnumParam(search.status, STATUS_VALUES) ??
     DEFAULT_MEMBER_LIST_FILTERS.status,
   eventAccess:
-    readEnumParam(search.eventAccess, EVENT_ACCESS_VALUES) ??
     readEnumParam(search.access, EVENT_ACCESS_VALUES) ??
     DEFAULT_MEMBER_LIST_FILTERS.eventAccess,
   sort:

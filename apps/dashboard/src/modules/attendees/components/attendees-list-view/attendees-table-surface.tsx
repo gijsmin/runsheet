@@ -19,7 +19,6 @@ import {
   useAttendeeStatusLabel,
   useAttendeesTableColumns,
 } from "@/modules/attendees/components/attendees-list-table";
-import { AttendeeDraftRow } from "@/modules/attendees/components/attendees-list-view/attendee-draft-row";
 import { AttendeeStatusGroupHeader } from "@/modules/attendees/components/attendees-list-view/attendee-status-group-header";
 import { AttendeesToolbar } from "@/modules/attendees/components/attendees-toolbar";
 import type { AttendeeListSearch } from "@/modules/attendees/lib/attendee-list-search";
@@ -38,7 +37,6 @@ type GuestlistOption = { id: string; name: string; slug: string };
 export const AttendeesTableSurface = ({
   canCreate,
   columnsCompact,
-  draft,
   error,
   groupCounts,
   guestlistSlug,
@@ -62,8 +60,6 @@ export const AttendeesTableSurface = ({
 }: {
   canCreate: boolean;
   columnsCompact: boolean;
-  /** Temporary draft row pinned at the top of the list while creating. */
-  draft?: { name: string; guestlistName: string } | null | undefined;
   error: unknown;
   groupCounts: readonly AttendeeGroupCount[];
   guestlistSlug: string;
@@ -186,12 +182,6 @@ export const AttendeesTableSurface = ({
         ref={scrollContainerRef}
         className="min-h-0 min-w-0 flex-1 overflow-y-auto"
       >
-        {draft ? (
-          <AttendeeDraftRow
-            name={draft.name}
-            guestlistName={draft.guestlistName}
-          />
-        ) : null}
         <DataTable.Body>
           <DataTable.ErrorState
             title={t("attendees.list.errorTitle")}

@@ -10,9 +10,9 @@
  * - `multi`  → two or more dates; attendees pick ≥1 attending date and the
  *              matrix shows the `EVENT` (no-date) column plus the selected dates.
  *
- * No React / GraphQL — unit-tested directly. `EventDateOption` is the dashboard
- * view-model (no timestamp), so the timezone-aware check-in default takes its
- * own {@link CheckInDateOption} input (which carries `startsAt`).
+ * `EventDateOption` is the dashboard view-model (no timestamp), so the
+ * timezone-aware check-in default takes its own {@link CheckInDateOption} input
+ * (which carries `startsAt`).
  */
 
 import { calendarDayKey } from "@/lib/format-date";

@@ -367,7 +367,6 @@ export const CheckInPage = ({
             id: date.id,
             name: date.name,
             startsAt: date.startsAt,
-            isShowDay: date.isShowDay,
           }))}
           activeDateId={activeDateId}
           activeDateLabel={activeDateLabel}

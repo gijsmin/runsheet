@@ -563,18 +563,9 @@ describeWithTestApp("invitation event-grants integration", (getTestApp) => {
       ],
     });
 
-    // Pre-create a workspace_memberships row for the invitee so that
-    // accept-time materialization tries to insert the duplicate
-    // (workspace_membership_id, event_id, role_id) row against a pre-existing
-    // event_memberships row. We trigger the unique-violation via the partial
-    // pre-existing membership path: insert the membership now, then accept.
-    // Acceptance will collide on workspace_memberships, which is the wrong
-    // collision — we want event_memberships. Instead: drive accept first
-    // (creating the membership + activity row #1), then re-run a sibling
-    // materialization via a fresh invitation (same token => not possible).
-    // Use a separate invitation with the same target tuple to drive the
-    // dedupe through the event-memberships unique constraint.
-
+    // Accept once (creates the membership + activity row), then re-run the
+    // materializer for the same membership below to hit the event_memberships
+    // unique constraint.
     const acceptBody = await postGraphQL<{
       acceptWorkspaceInvitation: { id: string };
     }>({
@@ -589,10 +580,9 @@ describeWithTestApp("invitation event-grants integration", (getTestApp) => {
     const granted1 = await countEventMembershipGrantedActivity(db, wsId);
     expect(granted1).toBe(1);
 
-    // Now drive the materializer a second time for the same membership using a
-    // fresh invitation row that we mark accepted out-of-band. The unique index
-    // on (workspace_membership_id, event_id, role_id) fires; the materializer
-    // must swallow and skip the activity write.
+    // Second materialization: the unique index on (workspace_membership_id,
+    // event_id, role_id) fires; the materializer must swallow the violation
+    // and skip the activity write.
     const { materializeInvitationEventGrants } = await import(
       "@/modules/workspaces/invitations/event-grants"
     );

@@ -58,7 +58,7 @@ export const requestEmailVerificationResolver: NonNullable<
     }
 
     const verification = await createEmailVerificationAndEnqueueEmail(repos, {
-      user: ctx.user,
+      userId: ctx.user.id,
       emailConfig: env.email,
       dashboardOrigin,
       expiresAt: getEmailVerificationExpiresAt(now),

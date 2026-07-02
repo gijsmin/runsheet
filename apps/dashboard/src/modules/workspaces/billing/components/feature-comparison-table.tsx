@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { BILLING_COMPARISON_SECTIONS } from "@/modules/workspaces/billing/lib/billing-pricing-config";
 
-const PLAN_COLUMNS = [
+export const PLAN_COLUMNS = [
   { key: "free", labelKey: "billing.plans.free.name", valueKey: "freeKey" },
   { key: "pro", labelKey: "billing.plans.pro.name", valueKey: "proKey" },
   {

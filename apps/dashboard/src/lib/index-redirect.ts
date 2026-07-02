@@ -23,7 +23,7 @@ export type GetIndexRedirectInput = {
 
 /**
  * Computes the destination for the `/` index route based on auth state and
- * workspace memberships. Implements the spec §Routing decision tree.
+ * workspace memberships.
  */
 export const getIndexRedirectTarget = (
   input: GetIndexRedirectInput,

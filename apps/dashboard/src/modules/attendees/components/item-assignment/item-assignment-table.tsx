@@ -97,16 +97,11 @@ type DetailModeProps = SharedProps & {
     row: ItemAssignmentRow;
     columnLabel: string;
   }) => string;
-  /**
-   * The cell-details body for an open cell — shared by the desktop popover
-   * (`variant: "popover"`) and the mobile bottom sheet (`variant: "sheet"`).
-   */
+  /** The cell-details body for an open cell — the desktop popover + mobile sheet. */
   renderCellPopover: (args: {
     cell: AllocationCell;
     row: ItemAssignmentRow;
     column: ItemAssignmentColumn;
-    columnLabel: string;
-    variant: "popover" | "sheet";
     /** Whether this cell's approved-quantity save is in flight. */
     saving: boolean;
   }) => ReactNode;
@@ -368,8 +363,6 @@ export const AssignedItemsAllocationTable = (
                     cell: allocationCell,
                     row,
                     column,
-                    columnLabel,
-                    variant: "popover",
                     saving,
                   })}
                 </PopoverContent>
@@ -406,7 +399,6 @@ export const AssignedItemsAllocationTable = (
     openCell && openRow
       ? getColumnForCell(table, openRow, openCell)
       : undefined;
-  const openColumnLabel = getColumnLabel(openColumn, labels);
 
   const matrix = (
     // Min width = sticky item column (13rem) + one fixed 5.5rem column each, so
@@ -482,8 +474,6 @@ export const AssignedItemsAllocationTable = (
               cell: openCell,
               row: openRow,
               column: openColumn,
-              columnLabel: openColumnLabel,
-              variant: "sheet",
               saving: savingKey !== null && savingKey === openKey,
             })
           : null}

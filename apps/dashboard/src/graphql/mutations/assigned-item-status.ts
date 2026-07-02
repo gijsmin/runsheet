@@ -1,10 +1,7 @@
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
-/**
- * Batch assigned-item status transitions (gated by `item.approve`). Each takes
- * the assigned-item ids of one grouped row and returns the refreshed attendee.
- */
+/** Batch assigned-item status transitions, all gated by `item.approve`. */
 export const ApproveAssignedItemsMutation = graphql(
   `
     mutation ApproveAssignedItems($assignedItemIds: [ID!]!) {

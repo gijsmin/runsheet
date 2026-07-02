@@ -21,7 +21,8 @@ import {
 } from "@/lib/csrf";
 import { csrfRetryExchange } from "@/lib/csrf-retry-exchange";
 import { graphqlUrl, refreshUrl } from "@/lib/env";
-import { GRAPHQL_CACHE_KEYS, GRAPHQL_CACHE_UPDATES } from "@/lib/graphql-cache";
+import { GRAPHQL_CACHE_KEYS } from "@/lib/graphql-cache/keys";
+import { GRAPHQL_CACHE_UPDATES } from "@/lib/graphql-cache/updates";
 
 type AuthLostHandler = () => void;
 

@@ -67,7 +67,7 @@ export const InvoiceList = ({
           ? ["s1", "s2", "s3"].map((skeletonKey) => (
               <li
                 key={skeletonKey}
-                className="flex px-5 py-4 items-center justify-between gap-3 border-b border-border-1 py-3 last:border-b-0"
+                className="flex items-center justify-between gap-3 border-b border-border-1 px-5 py-4 last:border-b-0"
               >
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-4 w-16" />

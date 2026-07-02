@@ -44,7 +44,7 @@ const resolveKind = (
     return {
       kind: "currentPlan",
       targetPlan: null,
-      showCurrentPlanBadge: card !== "ENTERPRISE" || current === "ENTERPRISE",
+      showCurrentPlanBadge: true,
       ctaLabelKey: null,
     };
   }

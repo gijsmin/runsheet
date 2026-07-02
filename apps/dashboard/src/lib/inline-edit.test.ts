@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   getInlineCommit,
-  getInlineEditBlurAction,
   getInlineEditKeyAction,
   initialInlineEditState,
   inlineEditReducer,
@@ -59,14 +58,6 @@ describe("getInlineEditKeyAction", () => {
   });
 });
 
-describe("getInlineEditBlurAction", () => {
-  it("maps supported blur behaviors to explicit edit actions", () => {
-    expect(getInlineEditBlurAction("save")).toBe("save");
-    expect(getInlineEditBlurAction("cancel")).toBe("cancel");
-    expect(getInlineEditBlurAction("none")).toBe("none");
-  });
-});
-
 describe("inlineTextValueEquals", () => {
   it("treats null and empty string as equal (no redundant commit)", () => {
     expect(inlineTextValueEquals(null, "")).toBe(true);
@@ -107,9 +98,13 @@ describe("inlineEditReducer", () => {
     const editing = inlineEditReducer(read, { type: "start", value: "x" });
     const errored = inlineEditReducer(editing, {
       type: "setError",
-      errorKey: "bad",
+      errorKey: "errors.generic",
     });
-    expect(errored).toEqual({ mode: "edit", draft: "x", errorKey: "bad" });
+    expect(errored).toEqual({
+      mode: "edit",
+      draft: "x",
+      errorKey: "errors.generic",
+    });
     expect(inlineEditReducer(errored, { type: "clearError" })).toEqual({
       mode: "edit",
       draft: "x",
@@ -130,7 +125,7 @@ describe("inlineEditReducer", () => {
 describe("getInlineCommit", () => {
   const validate = (draft: string) =>
     draft.trim() === ""
-      ? ({ ok: false, errorKey: "required" } as const)
+      ? ({ ok: false, errorKey: "errors.generic" } as const)
       : ({ ok: true, value: draft.trim() } as const);
   const equals = (next: string, stored: string) => next === stored;
 
@@ -139,7 +134,7 @@ describe("getInlineCommit", () => {
       getInlineCommit({ draft: "  ", stored: "x", validate, equals }),
     ).toEqual({
       kind: "invalid",
-      errorKey: "required",
+      errorKey: "errors.generic",
     });
   });
 

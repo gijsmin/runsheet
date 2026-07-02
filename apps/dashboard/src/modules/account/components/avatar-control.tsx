@@ -28,11 +28,10 @@ type AvatarControlProps = {
 };
 
 /**
- * Avatar attach / replace / remove. Reuses the 0004 file flow:
+ * Avatar attach / replace / remove. Reuses the file upload flow:
  * `createFileUpload` → presigned PUT → `completeFileUpload` →
- * `setUserAvatar(fileId | null)`. Enforces the 4 MB / image-MIME
- * ceiling client-side so the helper copy is true; backend defends in
- * depth at 5 MB + magic-byte detection.
+ * `setUserAvatar(fileId | null)`. Enforces the image-MIME + size ceiling
+ * client-side; backend defends in depth via magic-byte detection.
  */
 export const AvatarControl = ({ viewer }: AvatarControlProps) => {
   const t = useTranslation();

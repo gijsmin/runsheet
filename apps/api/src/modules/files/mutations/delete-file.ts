@@ -40,7 +40,8 @@ export const deleteFileResolver: NonNullable<
     }
     if (row.workspaceId !== null) {
       await recordFileDeleted(repos, {
-        file: row as File & { workspaceId: string },
+        file: row,
+        workspaceId: row.workspaceId,
         actorUserId: ctx.user.id,
       });
     }

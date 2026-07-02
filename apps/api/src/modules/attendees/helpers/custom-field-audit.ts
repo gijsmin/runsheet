@@ -13,16 +13,10 @@ import { isEmptyStoredValue, storedValuesEqual } from "./custom-field-values";
 const CUSTOM_FIELD_AUDIT_ACTIVITY_TYPE = "attendee.custom_field_value_updated";
 
 /**
- * Kind of change recorded for a custom-field value. The recorder emits `added`
- * (empty → value), `cleared` (value → empty), and `changed` (value → value);
- * `removed` is reserved for forward compatibility and treated as a synonym of
- * `cleared` by the frontend.
+ * Kind of change recorded for a custom-field value: `added` (empty → value),
+ * `cleared` (value → empty), or `changed` (value → value).
  */
-export type CustomFieldAuditChangeKind =
-  | "added"
-  | "removed"
-  | "changed"
-  | "cleared";
+export type CustomFieldAuditChangeKind = "added" | "changed" | "cleared";
 
 /**
  * Structured audit payload stored under `metadata.audit` for

@@ -6,13 +6,13 @@ import type { FastifyPluginAsync } from "fastify";
 import type { AppContext } from "@/app/app-context";
 import { env } from "@/app/config";
 import { AUTH_PROVIDER_GOOGLE, AUTH_RATE_LIMIT_PER_MINUTE } from "../constants";
+import { authenticateRequest } from "../helpers/authenticate-request";
 import { setOAuthCookie } from "../oauth/cookie";
 import { createGoogleAuthorizationUrl } from "../oauth/google-client";
 import {
   buildOAuthFailureRedirect,
   sanitizeRedirectPath,
 } from "../oauth/redirects";
-import { loadAuthenticatedRequest } from "../oauth/request-auth";
 import {
   generateOAuthSecrets,
   hashOAuthNonce,
@@ -56,7 +56,7 @@ export const googleOAuthStartRoute: FastifyPluginAsync<
         return reply.redirect(buildOAuthFailureRedirect());
       }
 
-      const currentAuth = await loadAuthenticatedRequest(appContext, request);
+      const currentAuth = await authenticateRequest(appContext.repos, request);
       if (intent === "link" && !currentAuth) {
         return reply.redirect(buildOAuthFailureRedirect());
       }

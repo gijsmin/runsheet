@@ -4,21 +4,7 @@ import type {
 } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
 import type { AttendeeDetailRow, ResolvedAttendeeDetails } from "./model";
-import { resolveBriefingVariable } from "./resolve-variables";
-
-// `[object Object]`-safe: null/undefined → "", primitive → String, array →
-// joined display values, any other object → "" (never "[object Object]").
-const valueToText = (value: unknown): string => {
-  if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) {
-    return value
-      .map(valueToText)
-      .filter((part) => part !== "")
-      .join(", ");
-  }
-  if (typeof value === "object") return "";
-  return String(value);
-};
+import { resolveBriefingVariable, valueToText } from "./resolve-variables";
 
 /**
  * Resolves one configured field to a display string. A `variable` source goes

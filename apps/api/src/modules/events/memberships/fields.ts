@@ -1,5 +1,4 @@
 import type { EventMembershipResolvers } from "@generated/resolvers";
-import { ApiError } from "@/core/errors/api-error";
 import { loadRequired } from "@/core/graphql/loaders/required";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { toUser } from "@/modules/users/mapper";
@@ -19,18 +18,13 @@ export const eventMembershipFieldResolvers: EventMembershipResolvers = {
       "Workspace could not be resolved",
     ).then(toGraphQLWorkspace),
   event: (parent, _args, ctx) => loadEventParent(ctx, parent.eventId),
-  workspaceMember: async (parent, _args, ctx) => {
-    const row = await ctx.loaders.workspaceMembershipByIdActive.load(
-      parent.workspaceMembershipId,
-    );
-    if (!row) {
-      throw new ApiError(
-        "INTERNAL_SERVER_ERROR",
-        "Workspace member could not be resolved",
-      );
-    }
-    return toWorkspaceMemberParent(row);
-  },
+  workspaceMember: (parent, _args, ctx) =>
+    loadRequired(
+      ctx.loaders.workspaceMembershipByIdActive.load(
+        parent.workspaceMembershipId,
+      ),
+      "Workspace member could not be resolved",
+    ).then(toWorkspaceMemberParent),
   role: (parent, _args, ctx) =>
     loadRequired(
       ctx.loaders.roleById.load(parent.roleId),

@@ -142,7 +142,7 @@ export const createGraphQLEventDate = async (
   return { id };
 };
 
-/** Activates an event via GraphQL. Throws on error. */
+/** Activates an event via GraphQL and returns the operation body for assertions. */
 export const postActivateGraphQLEvent = (
   app: TestApp["app"],
   auth: AuthHeaders,

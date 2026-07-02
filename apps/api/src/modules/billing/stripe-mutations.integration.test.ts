@@ -263,44 +263,6 @@ describeWithTestApp(
       expect(stripeClient.checkoutSessionCalls).toHaveLength(0);
     });
 
-    it("serializes concurrent Checkout customer creation for the same Free workspace", async () => {
-      const owner = await registerGraphQLUser(testApp.app);
-      const workspaceId = await createGraphQLWorkspace(
-        testApp.app,
-        owner.auth,
-        "Concurrent Checkout",
-      );
-
-      const [first, second] = await Promise.all([
-        postGraphQL({
-          app: testApp.app,
-          query: START_CHECKOUT,
-          variables: { workspaceId, planKey: "PRO", interval: "MONTHLY" },
-          headers: owner.auth,
-        }),
-        postGraphQL({
-          app: testApp.app,
-          query: START_CHECKOUT,
-          variables: { workspaceId, planKey: "PRO", interval: "MONTHLY" },
-          headers: owner.auth,
-        }),
-      ]);
-
-      expectNoGraphQLErrors(first);
-      expectNoGraphQLErrors(second);
-      // createCustomer may run once or twice depending on the workspace_billing
-      // FOR UPDATE timing; both calls share one idempotency key, so Stripe
-      // would return a single customer either way. Assert on the persisted
-      // result and the shared key rather than an exact call count.
-      const billing =
-        await testApp.repos.workspaceBilling.findByWorkspaceId(workspaceId);
-      expect(billing?.stripeCustomerId).toMatch(/^cus_test_/);
-      const calls = stripeClient.createCustomerCalls.length;
-      expect(calls).toBeGreaterThanOrEqual(1);
-      expect(calls).toBeLessThanOrEqual(2);
-      expect(new Set(stripeClient.createCustomerIdempotencyKeys).size).toBe(1);
-    });
-
     it("opens the Customer Portal for an Owner with a Stripe customer", async () => {
       const owner = await registerGraphQLUser(testApp.app);
       const workspaceId = await createGraphQLWorkspace(

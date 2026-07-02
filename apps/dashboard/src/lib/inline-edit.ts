@@ -88,6 +88,11 @@ export type InlineEditBlurBehavior = "save" | "cancel" | "none";
 /** Generic edit action emitted by keyboard/blur interaction helpers. */
 export type InlineEditExitAction = "save" | "cancel" | "none";
 
+/** Maps the configured blur behavior to the edit action a blur should settle with. */
+export const getInlineEditBlurAction = (
+  behavior: InlineEditBlurBehavior,
+): InlineEditExitAction => behavior;
+
 /**
  * Decides what a commit (Enter / blur / selection) should do for one field.
  * `validate` returns either the normalized value to save or an inline error key;

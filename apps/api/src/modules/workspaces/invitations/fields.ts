@@ -12,43 +12,47 @@ import { toGraphQLRole } from "../roles/mapper";
 import { toGraphQLWorkspace } from "../workspace/mapper";
 import { toWorkspaceInvitationEventGrantParent } from "./mapper";
 
-/**
- * Counts the invitation's event grants that are NOT stale — i.e. would actually
- * materialize on accept. Applies the staleness-relevant subset of the
- * `materializeInvitationEventGrants` skip rules (hard-deleted event or role,
- * soft-deleted or archived event, soft-deleted role), matching the frontend
- * staleness classification, so the members-list badge reflects effective access
- * rather than the raw stored grant count. Reuses the per-request DataLoaders (the
- * `eventGrants` resolver loads the same ids, so this adds no extra round-trips).
- */
-const countNonStaleEventGrants = async (
-  parent: { eventGrants: readonly { eventId: string; roleId: string }[] },
-  ctx: GraphQLContext,
-): Promise<number> => {
-  const grants = parent.eventGrants;
-  if (grants.length === 0) return 0;
+type GrantRef = { eventId: string; roleId: string };
 
+/** Batch-loads grant events and roles through the per-request DataLoaders. */
+const loadGrantEventsAndRoles = async (
+  grants: readonly GrantRef[],
+  ctx: GraphQLContext,
+) => {
   const eventIds = Array.from(new Set(grants.map((grant) => grant.eventId)));
   const roleIds = Array.from(new Set(grants.map((grant) => grant.roleId)));
   const [events, roles] = await Promise.all([
     Promise.all(eventIds.map((id) => ctx.loaders.eventById.load(id))),
     Promise.all(roleIds.map((id) => ctx.loaders.roleById.load(id))),
   ]);
-  const eventsById = new Map(
-    events
-      .filter((row): row is NonNullable<typeof row> => row !== null)
-      .map((row) => [row.id, row]),
-  );
-  const rolesById = new Map(
-    roles
-      .filter((row): row is NonNullable<typeof row> => row !== null)
-      .map((row) => [row.id, row]),
-  );
+  return {
+    eventsById: new Map(
+      events.flatMap((row) => (row ? [[row.id, row] as const] : [])),
+    ),
+    rolesById: new Map(
+      roles.flatMap((row) => (row ? [[row.id, row] as const] : [])),
+    ),
+  };
+};
+
+/**
+ * Counts the grants that would actually materialize on accept, applying the
+ * staleness subset of the `materializeInvitationEventGrants` skip rules
+ * (missing/soft-deleted/archived event, missing/soft-deleted role) so the
+ * members-list badge reflects effective access, not the raw stored count.
+ */
+const countNonStaleEventGrants = async (
+  parent: { eventGrants: readonly GrantRef[] },
+  ctx: GraphQLContext,
+): Promise<number> => {
+  const grants = parent.eventGrants;
+  if (grants.length === 0) return 0;
+  const { eventsById, rolesById } = await loadGrantEventsAndRoles(grants, ctx);
 
   return grants.filter((grant) => {
     const event = eventsById.get(grant.eventId);
     const role = rolesById.get(grant.roleId);
-    if (!event || !role) return false; // hard-deleted event or role
+    if (!event || !role) return false;
     if (event.deletedAt !== null) return false;
     if (event.status === "archived") return false;
     if (role.deletedAt !== null) return false;
@@ -96,35 +100,16 @@ export const workspaceInvitationFieldResolvers: WorkspaceInvitationResolvers = {
   },
   eventGrants: async (parent, _args, ctx) => {
     if (parent.eventGrants.length === 0) return [];
-    // Defensive filter against hard-deleted records (not part of product flows
-    // for events/roles, but system-owned data is theoretically reachable):
-    // batch-load through the existing DataLoaders so the per-field resolvers
-    // can re-use the cached entries without a second roundtrip, then omit
-    // any grant whose underlying event or role returns null.
-    const eventIds = Array.from(
-      new Set(parent.eventGrants.map((grant) => grant.eventId)),
-    );
-    const roleIds = Array.from(
-      new Set(parent.eventGrants.map((grant) => grant.roleId)),
-    );
-    const [events, roles] = await Promise.all([
-      Promise.all(eventIds.map((id) => ctx.loaders.eventById.load(id))),
-      Promise.all(roleIds.map((id) => ctx.loaders.roleById.load(id))),
-    ]);
-    const knownEventIds = new Set(
-      events
-        .filter((row): row is NonNullable<typeof row> => row !== null)
-        .map((row) => row.id),
-    );
-    const knownRoleIds = new Set(
-      roles
-        .filter((row): row is NonNullable<typeof row> => row !== null)
-        .map((row) => row.id),
+    // Omit grants whose event or role was hard-deleted (not a product flow,
+    // but system-owned data is theoretically reachable); the loads also warm
+    // the DataLoader cache for the per-grant field resolvers.
+    const { eventsById, rolesById } = await loadGrantEventsAndRoles(
+      parent.eventGrants,
+      ctx,
     );
     return parent.eventGrants
       .filter(
-        (grant) =>
-          knownEventIds.has(grant.eventId) && knownRoleIds.has(grant.roleId),
+        (grant) => eventsById.has(grant.eventId) && rolesById.has(grant.roleId),
       )
       .map(toWorkspaceInvitationEventGrantParent);
   },

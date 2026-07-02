@@ -81,15 +81,7 @@ function WorkspaceMembersRoute() {
               drawerDetailSegment: undefined,
               drawerTabSegment: undefined,
             },
-            search: (current) => ({
-              search: current.search ?? DEFAULT_MEMBER_LIST_FILTERS.search,
-              roleId: current.roleId ?? DEFAULT_MEMBER_LIST_FILTERS.roleId,
-              status: current.status ?? DEFAULT_MEMBER_LIST_FILTERS.status,
-              eventAccess:
-                current.eventAccess ?? DEFAULT_MEMBER_LIST_FILTERS.eventAccess,
-              sort: current.sort ?? DEFAULT_MEMBER_LIST_FILTERS.sort,
-              dir: current.dir ?? DEFAULT_MEMBER_LIST_FILTERS.dir,
-            }),
+            search: pickListSearch,
             replace: true,
           });
         },
@@ -102,15 +94,7 @@ function WorkspaceMembersRoute() {
               drawerDetailSegment: nextInvitationId,
               drawerTabSegment: tab === "activity" ? "activity" : undefined,
             },
-            search: (current) => ({
-              search: current.search ?? DEFAULT_MEMBER_LIST_FILTERS.search,
-              roleId: current.roleId ?? DEFAULT_MEMBER_LIST_FILTERS.roleId,
-              status: current.status ?? DEFAULT_MEMBER_LIST_FILTERS.status,
-              eventAccess:
-                current.eventAccess ?? DEFAULT_MEMBER_LIST_FILTERS.eventAccess,
-              sort: current.sort ?? DEFAULT_MEMBER_LIST_FILTERS.sort,
-              dir: current.dir ?? DEFAULT_MEMBER_LIST_FILTERS.dir,
-            }),
+            search: pickListSearch,
             replace: true,
           });
         },
@@ -118,6 +102,23 @@ function WorkspaceMembersRoute() {
     />
   );
 }
+
+// Drawer navigations keep only the list filters (drops the parent `account` key).
+const pickListSearch = ({
+  search,
+  roleId,
+  status,
+  eventAccess,
+  sort,
+  dir,
+}: MembersListSearch): MembersListSearch => ({
+  search,
+  roleId,
+  status,
+  eventAccess,
+  sort,
+  dir,
+});
 
 const getSelectedRowId = (drawerRoute: MembersDrawerRoute): string | null => {
   if (drawerRoute.kind === "member") {

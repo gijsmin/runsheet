@@ -141,16 +141,6 @@ export const MemberEventAccessCell = ({
       </div>
     );
   }
-  if (eventAccess === "unavailable") {
-    return (
-      <div className="min-w-0">
-        <div className="truncate text-xs text-text-3">
-          {t("members.table.noEventAccess")}
-        </div>
-        <div className="text-text-3">{t("members.table.grantInInspector")}</div>
-      </div>
-    );
-  }
   return (
     <div className="min-w-0">
       <div className="truncate text-xs text-text-3">

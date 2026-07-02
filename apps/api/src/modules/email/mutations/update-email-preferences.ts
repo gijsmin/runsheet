@@ -5,8 +5,8 @@ import type {
 import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
 import {
+  EMAIL_PREFERENCE_CATALOG,
   getEmailPreferenceByType,
-  listEmailPreferenceCatalog,
 } from "../preferences/catalog";
 import { toEmailPreferenceViews } from "../preferences/mapper";
 
@@ -25,9 +25,8 @@ export const updateEmailPreferencesResolver: NonNullable<
       enabled: preference.enabled,
     })),
   );
-  const catalog = listEmailPreferenceCatalog();
   const rows = await ctx.repos.emailPreferences.listForUser(ctx.user.id);
-  return toEmailPreferenceViews(catalog, rows);
+  return toEmailPreferenceViews(EMAIL_PREFERENCE_CATALOG, rows);
 };
 
 const validateUpdates = (

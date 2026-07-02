@@ -38,169 +38,120 @@ const CURRENT_CONFIG_ENV_KEYS = [
   ...EMAIL_CONFIG_ENV_KEYS,
 ];
 
+const PRODUCTION_CONFIG_ERROR_CASES: Array<{
+  name: string;
+  mutateEnv: () => void;
+  message: string;
+}> = [
+  {
+    name: "requires S3 storage env when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.S3_BUCKET;
+      delete process.env.S3_ACCESS_KEY_ID;
+      delete process.env.S3_SECRET_ACCESS_KEY;
+    },
+    message: "S3_BUCKET must be set to a non-empty value in production",
+  },
+  {
+    name: "requires S3_PUBLIC_BASE_URL when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.S3_PUBLIC_BASE_URL;
+    },
+    message:
+      "S3_PUBLIC_BASE_URL must be set to a non-empty value in production",
+  },
+  {
+    name: "requires TOKEN_SECRET when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.TOKEN_SECRET;
+    },
+    message: "TOKEN_SECRET must be set to a non-empty value in production",
+  },
+  {
+    name: "requires TOKEN_SECRET to be long enough when NODE_ENV=production",
+    mutateEnv: () => {
+      process.env.TOKEN_SECRET = "too-short";
+    },
+    message: "TOKEN_SECRET must be at least 32 characters in production",
+  },
+  {
+    name: "requires a public DASHBOARD_ORIGIN when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.DASHBOARD_ORIGIN;
+    },
+    message:
+      "DASHBOARD_ORIGIN must be set to at least one public http(s) origin in production",
+  },
+  {
+    name: "requires Google OAuth credentials when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.GOOGLE_CLIENT_ID;
+    },
+    message: "GOOGLE_CLIENT_ID must be set in production",
+  },
+  {
+    name: "requires Stripe Checkout env when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.STRIPE_PRICE_PRO_MONTHLY;
+    },
+    message:
+      "STRIPE_PRICE_PRO_MONTHLY must be set to enable Stripe Billing in production",
+  },
+  {
+    name: "requires Stripe webhook secret when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    },
+    message:
+      "STRIPE_WEBHOOK_SECRET must be set to enable Stripe Billing in production",
+  },
+  {
+    name: "rejects malformed Stripe secret keys when configured",
+    mutateEnv: () => {
+      process.env.STRIPE_SECRET_KEY = "not-a-secret-key";
+    },
+    message: "STRIPE_SECRET_KEY must start with sk_test_ or sk_live_",
+  },
+  {
+    name: "rejects localhost Google OAuth redirect URIs in production",
+    mutateEnv: () => {
+      process.env.GOOGLE_OAUTH_REDIRECT_URI =
+        "http://localhost:3000/auth/oauth/google/callback";
+    },
+    message: "GOOGLE_OAUTH_REDIRECT_URI must use https in production",
+  },
+  {
+    name: "requires MAIL_FROM_ADDRESS when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.MAIL_FROM_ADDRESS;
+    },
+    message: "MAIL_FROM_ADDRESS must be set in production",
+  },
+  {
+    name: "requires MAIL_OUTBOX_BODY_ENCRYPTION_KEY when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY;
+    },
+    message: "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be set in production",
+  },
+];
+
 describe("transport hardening (production config)", () => {
-  it("requires S3 storage env when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.S3_BUCKET;
-    delete process.env.S3_ACCESS_KEY_ID;
-    delete process.env.S3_SECRET_ACCESS_KEY;
+  for (const { name, mutateEnv, message } of PRODUCTION_CONFIG_ERROR_CASES) {
+    it(name, async () => {
+      const previous = snapshotEnv();
+      setCompleteProductionEnv();
+      mutateEnv();
 
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "S3_BUCKET must be set to a non-empty value in production",
-      );
-    } finally {
-      restoreEnv(previous);
       vi.resetModules();
-    }
-  });
-
-  it("requires S3_PUBLIC_BASE_URL when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.S3_PUBLIC_BASE_URL;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "S3_PUBLIC_BASE_URL must be set to a non-empty value in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires TOKEN_SECRET when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.TOKEN_SECRET;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "TOKEN_SECRET must be set to a non-empty value in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires TOKEN_SECRET to be long enough when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    process.env.TOKEN_SECRET = "too-short";
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "TOKEN_SECRET must be at least 32 characters in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires a public DASHBOARD_ORIGIN when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.DASHBOARD_ORIGIN;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "DASHBOARD_ORIGIN must be set to at least one public http(s) origin in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires Google OAuth credentials when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.GOOGLE_CLIENT_ID;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "GOOGLE_CLIENT_ID must be set in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires Stripe Checkout env when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.STRIPE_PRICE_PRO_MONTHLY;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "STRIPE_PRICE_PRO_MONTHLY must be set to enable Stripe Billing in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires Stripe webhook secret when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.STRIPE_WEBHOOK_SECRET;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "STRIPE_WEBHOOK_SECRET must be set to enable Stripe Billing in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("rejects malformed Stripe secret keys when configured", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    process.env.STRIPE_SECRET_KEY = "not-a-secret-key";
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "STRIPE_SECRET_KEY must start with sk_test_ or sk_live_",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("rejects localhost Google OAuth redirect URIs in production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    process.env.GOOGLE_OAUTH_REDIRECT_URI =
-      "http://localhost:3000/auth/oauth/google/callback";
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "GOOGLE_OAUTH_REDIRECT_URI must use https in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
+      try {
+        await expect(import("@/app/config")).rejects.toThrow(message);
+      } finally {
+        restoreEnv(previous);
+        vi.resetModules();
+      }
+    });
+  }
 
   it("disables introspection when NODE_ENV=production", async () => {
     const previous = snapshotEnv();
@@ -236,38 +187,6 @@ describe("transport hardening (production config)", () => {
       vi.resetModules();
     }
   }, 20_000);
-
-  it("requires MAIL_FROM_ADDRESS when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.MAIL_FROM_ADDRESS;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "MAIL_FROM_ADDRESS must be set in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
-
-  it("requires MAIL_OUTBOX_BODY_ENCRYPTION_KEY when NODE_ENV=production", async () => {
-    const previous = snapshotEnv();
-    setCompleteProductionEnv();
-    delete process.env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY;
-
-    vi.resetModules();
-    try {
-      await expect(import("@/app/config")).rejects.toThrow(
-        "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be set in production",
-      );
-    } finally {
-      restoreEnv(previous);
-      vi.resetModules();
-    }
-  });
 
   it("maps optional Sentry and OpenTelemetry config", async () => {
     const previous = snapshotEnv();

@@ -15,14 +15,6 @@ export const toGraphQLError = (err: ApiError, isDev: boolean): GraphQLError => {
   return new GraphQLError(message, { extensions });
 };
 
-/**
- * Yoga `maskError` callback. Rules:
- *   1. ApiError (or GraphQLError wrapping ApiError) → expose with extensions.code.
- *   2. Bare GraphQLError (no `originalError`) → pass through (Yoga's parse/validation
- *      messages are intended for clients).
- *   3. Anything else → log server-side and return a masked GraphQLError with
- *      `extensions.code = "INTERNAL_SERVER_ERROR"`.
- */
 const isGraphQLErrorLike = (
   err: unknown,
 ): err is GraphQLError & { originalError?: Error | null } =>
@@ -31,6 +23,14 @@ const isGraphQLErrorLike = (
   (err instanceof GraphQLError ||
     (err as Error).constructor?.name === "GraphQLError");
 
+/**
+ * Yoga `maskError` callback. Rules:
+ *   1. ApiError (or GraphQLError wrapping ApiError) → expose with extensions.code.
+ *   2. Bare GraphQLError (no `originalError`) → pass through (Yoga's parse/validation
+ *      messages are intended for clients).
+ *   3. Anything else → log server-side and return a masked GraphQLError with
+ *      `extensions.code = "INTERNAL_SERVER_ERROR"`.
+ */
 export const maskGraphQLError = (
   error: unknown,
   message: string,

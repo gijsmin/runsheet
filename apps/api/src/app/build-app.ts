@@ -88,7 +88,7 @@ export const buildApp = async (
     // bearer access key travels in the body) so it has no CSRF surface and is
     // reachable from the apps/external origin. It is exempt from the dashboard
     // origin check; dashboard CORS is never broadened.
-    if (request.url.startsWith("/external/briefing/resolve")) {
+    if (request.url.startsWith(BRIEFING_RESOLVE_PATH)) {
       return;
     }
 

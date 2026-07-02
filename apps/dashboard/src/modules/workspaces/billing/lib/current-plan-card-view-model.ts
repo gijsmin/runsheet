@@ -11,18 +11,12 @@ import {
 } from "@/modules/workspaces/billing/lib/current-plan-fields";
 import { formatBillingDate } from "@/modules/workspaces/billing/lib/format-billing-date";
 import { formatPlanPrice } from "@/modules/workspaces/billing/lib/format-plan-price";
+import type { SubscriptionStatus } from "@/modules/workspaces/billing/lib/format-status-label";
 
 type CurrentPlanBilling = {
   planKey: PlanKey;
   billingInterval: "MONTHLY" | "YEARLY" | null;
-  subscriptionStatus:
-    | "FREE"
-    | "TRIALING"
-    | "ACTIVE"
-    | "PAST_DUE"
-    | "CANCELED"
-    | "UNPAID"
-    | "INCOMPLETE";
+  subscriptionStatus: SubscriptionStatus;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
   nextPaymentAttemptAt: string | null;
@@ -118,7 +112,6 @@ export const buildCurrentPlanCardViewModel = ({
     paymentRetryLabel,
     pendingEffectiveLabel,
     isFree,
-    billingEmailDisplay,
     paymentMethodDisplay,
     showPaymentRetry,
     ctas,

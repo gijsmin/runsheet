@@ -1,5 +1,7 @@
-import { toWorkspaceSlugBase } from "@runsheet/validation";
-import { isReservedWorkspaceSlug } from "../helpers/reserved-slugs";
+import {
+  isReservedWorkspaceSlug,
+  toWorkspaceSlugBase,
+} from "@runsheet/validation";
 
 const MAX_SLUG_LENGTH = 60;
 

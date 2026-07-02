@@ -18,7 +18,7 @@
  *
  * The per-cell value (and optional status adornment) comes from a `source`
  * callback, so the staged-quantity create surface and the live-allocation detail
- * surface feed the SAME builder. Pure (no React/GraphQL) — unit-testable directly.
+ * surface feed the SAME builder.
  */
 
 import type {

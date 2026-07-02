@@ -3,6 +3,10 @@ import { Link } from "@tanstack/react-router";
 import type { PlanCatalogEntry } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import type { WorkspaceBillingRecord } from "@/modules/workspaces/billing/api/use-workspace-billing";
 import type { InvoiceRecord } from "@/modules/workspaces/billing/api/use-workspace-billing-invoices";
+import {
+  intervalLabel,
+  planMonthlyPriceLabel,
+} from "@/modules/workspaces/billing/components/billing-success-labels";
 import { BillingSuccessSurface } from "@/modules/workspaces/billing/components/billing-success-surface";
 import { getPlanNameKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
 import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
@@ -109,29 +113,4 @@ export const BillingSuccessConfirmed = ({
       tone="success"
     />
   );
-};
-
-const intervalLabel = (
-  interval: "MONTHLY" | "YEARLY" | null,
-  t: ReturnType<typeof useTranslation>,
-): string => {
-  if (interval === "MONTHLY") return t("billing.card.interval.monthly");
-  if (interval === "YEARLY") return t("billing.card.interval.yearly");
-  return t("common.notAvailable");
-};
-
-const planMonthlyPriceLabel = (
-  plan: PlanCatalogEntry | null,
-  interval: "MONTHLY" | "YEARLY" | null,
-  t: ReturnType<typeof useTranslation>,
-): string | null => {
-  if (!plan || plan.key === "ENTERPRISE") return null;
-  const amount =
-    interval === "YEARLY"
-      ? plan.yearlyMonthlyPriceCents
-      : plan.monthlyPriceCents;
-
-  return `${formatPlanPrice(amount, plan.currency)}${t(
-    "billing.interval.perMonthCompact",
-  )}`;
 };

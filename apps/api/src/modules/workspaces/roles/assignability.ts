@@ -13,6 +13,28 @@ const OWNER_ONLY_ASSIGNMENT_PERMISSIONS: ReadonlySet<PermissionKey> = new Set([
   "workspace.restore",
 ]);
 
+/** Asserts the role exists, is an active workspace-scope role, and belongs to (or is shared with) the given workspace. */
+export function assertAssignableWorkspaceRole(
+  role: Role | null,
+  workspaceId: string,
+): asserts role is Role {
+  if (!role) {
+    throw new ApiError("INVALID_INPUT", "Role not found");
+  }
+  if (role.scope !== "workspace") {
+    throw new ApiError("INVALID_INPUT", "Role must be workspace-scoped");
+  }
+  if (role.deletedAt !== null) {
+    throw new ApiError("INVALID_INPUT", "Role is deleted");
+  }
+  if (role.workspaceId !== null && role.workspaceId !== workspaceId) {
+    throw new ApiError(
+      "INVALID_INPUT",
+      "Role belongs to a different workspace",
+    );
+  }
+}
+
 /** Asserts that a caller may assign a workspace role to a member or invitation. */
 export const assertCallerCanAssignWorkspaceRole = (args: {
   caller: MembershipAccess;

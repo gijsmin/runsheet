@@ -39,16 +39,6 @@ describe("unwrapMutationPayload", () => {
     ).toEqual(payload);
   });
 
-  it("returns an operation-result unwrapping callback for promise chains", async () => {
-    const payload = { id: "wrk_1", slug: "main" };
-
-    await expect(
-      Promise.resolve(
-        operationResult({ data: { createWorkspace: payload } }),
-      ).then(unwrapMutationPayload((data) => data?.createWorkspace)),
-    ).resolves.toEqual(payload);
-  });
-
   it("returns undefined when the selected payload is missing", () => {
     expect(
       unwrapMutationPayload(selectCreateWorkspace)(
@@ -93,14 +83,5 @@ describe("unwrapMutationPayload", () => {
       expect(err.code).toBe("SLUG_TAKEN");
       expect(err.path).toEqual(["slug"]);
     }
-  });
-});
-
-describe("isAppError", () => {
-  it("identifies typed application errors", () => {
-    expect(
-      isAppError(new AppError({ code: "UNKNOWN", message: "Something broke" })),
-    ).toBe(true);
-    expect(isAppError(new Error("Plain error"))).toBe(false);
   });
 });

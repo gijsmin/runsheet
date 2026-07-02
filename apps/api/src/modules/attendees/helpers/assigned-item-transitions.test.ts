@@ -1,28 +1,31 @@
+import type { AssignedItemStatus } from "@runsheet/database";
 import { describe, expect, it } from "vitest";
 import { isAllowedAssignedItemTransition } from "./assigned-item-transitions";
 
+const STATUSES: readonly AssignedItemStatus[] = [
+  "pending",
+  "approved",
+  "declined",
+  "revoked",
+];
+
+/** The complete legal set (spec 0032 CQ-1 / WP-10); every other pair is illegal. */
+const LEGAL: ReadonlySet<string> = new Set([
+  "pending->approved",
+  "pending->declined",
+  "approved->revoked",
+  "revoked->pending",
+]);
+
 describe("isAllowedAssignedItemTransition", () => {
-  it("allows the four legal transitions", () => {
-    expect(isAllowedAssignedItemTransition("pending", "approved")).toBe(true);
-    expect(isAllowedAssignedItemTransition("pending", "declined")).toBe(true);
-    expect(isAllowedAssignedItemTransition("approved", "revoked")).toBe(true);
-    expect(isAllowedAssignedItemTransition("revoked", "pending")).toBe(true);
-  });
-
-  it("rejects illegal transitions", () => {
-    expect(isAllowedAssignedItemTransition("declined", "approved")).toBe(false);
-    expect(isAllowedAssignedItemTransition("revoked", "approved")).toBe(false);
-    expect(isAllowedAssignedItemTransition("approved", "declined")).toBe(false);
-    expect(isAllowedAssignedItemTransition("approved", "pending")).toBe(false);
-    expect(isAllowedAssignedItemTransition("pending", "revoked")).toBe(false);
-    expect(isAllowedAssignedItemTransition("declined", "pending")).toBe(false);
-    expect(isAllowedAssignedItemTransition("declined", "revoked")).toBe(false);
-  });
-
-  it("treats same-status as not a transition (no-ops are handled separately)", () => {
-    expect(isAllowedAssignedItemTransition("pending", "pending")).toBe(false);
-    expect(isAllowedAssignedItemTransition("approved", "approved")).toBe(false);
-    expect(isAllowedAssignedItemTransition("declined", "declined")).toBe(false);
-    expect(isAllowedAssignedItemTransition("revoked", "revoked")).toBe(false);
+  it("allows exactly the four legal transitions across the full matrix (same-status is not a transition)", () => {
+    for (const from of STATUSES) {
+      for (const to of STATUSES) {
+        expect(
+          isAllowedAssignedItemTransition(from, to),
+          `${from} -> ${to}`,
+        ).toBe(LEGAL.has(`${from}->${to}`));
+      }
+    }
   });
 });

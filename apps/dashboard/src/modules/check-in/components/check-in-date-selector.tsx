@@ -6,7 +6,6 @@ export type CheckInDateOption = {
   id: string;
   name: string | null;
   startsAt: string;
-  isShowDay: boolean;
 };
 
 type Props = {

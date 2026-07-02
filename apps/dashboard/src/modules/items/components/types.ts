@@ -62,10 +62,6 @@ export type ItemDraft = {
   guestlistScope: ItemGuestlistScope;
   selectedGuestlistIds: string[];
   perDateLimits: PerDateLimitEntry[];
-  /** @deprecated retained for API payload mapping; use dateScope + selectedDateIds */
-  eventDateIds: string[];
-  /** @deprecated retained for API payload mapping; use guestlistScope + selectedGuestlistIds */
-  guestlistIds: string[];
 };
 
 export type ItemDetailMode =

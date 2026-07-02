@@ -28,16 +28,23 @@ const confirmedBilling = createMockWorkspaceBilling({
   currentPeriodEnd: "2026-06-25T10:00:00.000Z",
 });
 
+const scaleYearlyBilling = createMockWorkspaceBilling({
+  planKey: "SCALE",
+  billingInterval: "YEARLY",
+  currentPeriodEnd: "2027-04-01T10:00:00.000Z",
+});
+
 const pendingBilling = createMockWorkspaceBilling({
   planKey: "FREE",
   pendingPlanKey: "SCALE",
+  pendingInterval: "MONTHLY",
   subscriptionStatus: "FREE",
 });
 
 const latestInvoice: InvoiceRecord = {
   id: "inv_demo",
   status: "PAID",
-  amountDueCents: 1_900,
+  amountDueCents: 9_900,
   currency: "eur",
   createdAt: "2026-04-01T10:00:00.000Z",
   hostedInvoiceUrl: "https://example.invalid/inv_demo",
@@ -80,11 +87,46 @@ type Story = StoryObj<typeof meta>;
 
 export const Confirmed: Story = {};
 
+export const ConfirmedScaleYearly: Story = {
+  args: {
+    billing: scaleYearlyBilling,
+    currentPlan: scalePlan,
+    latestInvoice: { ...latestInvoice, amountDueCents: 24_900 * 12 },
+  },
+};
+
+export const ConfirmedWithoutInvoice: Story = {
+  args: {
+    latestInvoice: null,
+  },
+};
+
+export const ConfirmedWithoutBillingEmail: Story = {
+  args: {
+    billing: createMockWorkspaceBilling({
+      planKey: "PRO",
+      billingInterval: "MONTHLY",
+      currentPeriodEnd: "2026-06-25T10:00:00.000Z",
+      billingEmail: null,
+    }),
+  },
+};
+
 export const Pending: Story = {
   args: {
     billing: pendingBilling,
     currentPlan: null,
     pendingDisplayPlan: scalePlan,
+    latestInvoice: null,
+    status: "pending",
+  },
+};
+
+export const PendingWithoutDisplayPlan: Story = {
+  args: {
+    billing: pendingBilling,
+    currentPlan: null,
+    pendingDisplayPlan: null,
     latestInvoice: null,
     status: "pending",
   },

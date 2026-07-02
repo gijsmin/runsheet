@@ -6,37 +6,11 @@ import {
   parseFieldOptions,
   toCustomFieldType,
 } from "@/modules/attendees/lib/attendee-form-model";
+import {
+  coerceForValidation,
+  errorKeyForCode,
+} from "@/modules/attendees/lib/attendee-form-model/field-values";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
-
-/** Maps the validation error code to the editor's per-field i18n key. */
-const errorKeyForCode = (
-  code: "REQUIRED" | "INVALID_TYPE" | "INVALID_OPTION",
-): AttendeeFieldErrorKey => {
-  switch (code) {
-    case "REQUIRED":
-      return "attendees.fields.errors.required";
-    case "INVALID_OPTION":
-      return "attendees.fields.errors.invalidOption";
-    default:
-      return "attendees.fields.errors.invalidType";
-  }
-};
-
-/**
- * The editor holds number inputs as raw strings so typing stays natural; coerce a
- * non-empty numeric string to a number before per-type validation. A blank or
- * non-numeric string is left untouched so the validator reports it correctly.
- */
-const coerceForValidation = (
-  type: CustomFieldRecord["type"],
-  value: FieldValue,
-): FieldValue => {
-  if (type !== "NUMBER" || typeof value !== "string") return value;
-  const trimmed = value.trim();
-  if (trimmed.length === 0) return null;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : value;
-};
 
 /** Validates a single custom-field draft, returning the normalized value or an error key. */
 export const validateCustomFieldValue = (

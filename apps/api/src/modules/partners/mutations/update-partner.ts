@@ -1,5 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import type { Partner, PartnerType, Repositories } from "@runsheet/database";
+import type { Partner, Repositories } from "@runsheet/database";
 import { updatePartnerInputSchema } from "@runsheet/validation";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { parseInput } from "@/core/errors/validation";
@@ -44,10 +44,7 @@ export const updatePartnerResolver: NonNullable<
 
   const typeChange =
     parsed.type !== undefined && parsed.type !== partner.type
-      ? ({ from: partner.type, to: parsed.type } satisfies {
-          from: PartnerType;
-          to: PartnerType;
-        })
+      ? { from: partner.type, to: parsed.type }
       : undefined;
   const changedFields = FREE_TEXT_FIELDS.filter(
     (field) => parsed[field] !== undefined && parsed[field] !== partner[field],

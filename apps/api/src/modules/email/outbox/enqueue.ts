@@ -2,7 +2,6 @@ import type { Repositories } from "@runsheet/database";
 import { encryptOutboxBody } from "@runsheet/email/outbox/body-encryption";
 import { buildRecipientHash } from "@runsheet/email/redaction";
 import { registry } from "@runsheet/email/registry";
-import type { TemplateKey } from "@runsheet/email/types";
 import type { EmailConfig } from "../config";
 import {
   type EmailPreferenceCatalogEntry,
@@ -51,9 +50,9 @@ export const enqueueEmail = async (
   });
   const rendered = await renderEmail(args.input, { footerLinks });
   const recipientHash = buildRecipientHash(args.to, config.recipientHashSecret);
-  const entry = registry[args.input.templateKey as TemplateKey];
+  const entry = registry[args.input.templateKey];
   const containsTokenUrl =
-    entry?.containsTokenUrl === true || Boolean(footerLinks.unsubscribeUrl);
+    entry.containsTokenUrl === true || Boolean(footerLinks.unsubscribeUrl);
   const html = containsTokenUrl
     ? encryptOutboxBody(rendered.html, config.outboxBodyEncryptionKey)
     : rendered.html;

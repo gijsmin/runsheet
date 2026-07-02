@@ -57,16 +57,16 @@ export const resolveBillingOverviewAction = ({
     };
   }
 
+  if (action === "over_limit_upgrade" && currentPlanKey === "SCALE") {
+    return { kind: "contactSales" };
+  }
+
   const targetPlan =
     action === "free_limits_upgrade"
       ? "PRO"
       : action === "over_limit_upgrade"
         ? overLimitTargetByCurrentPlan[currentPlanKey]
         : primaryTargetByCurrentPlan[currentPlanKey];
-
-  if (action === "over_limit_upgrade" && currentPlanKey === "SCALE") {
-    return { kind: "contactSales" };
-  }
 
   return targetPlan ? { kind: "openChangePlan", targetPlan } : { kind: "none" };
 };

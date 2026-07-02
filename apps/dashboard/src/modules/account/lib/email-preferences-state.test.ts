@@ -4,7 +4,6 @@ import {
   buildEmailPreferenceMutationEntries,
   type EmailPreferenceRow,
   groupEmailPreferences,
-  reconcileEmailPreferences,
   rollbackEmailPreference,
 } from "./email-preferences-state";
 
@@ -55,12 +54,6 @@ describe("email preference state helpers", () => {
     expect(
       rollbackEmailPreference(changed, rows[1] as EmailPreferenceRow),
     ).toEqual(rows);
-  });
-
-  it("reconciles from the returned full catalog", () => {
-    const returned = [{ ...(rows[1] as EmailPreferenceRow), enabled: false }];
-
-    expect(reconcileEmailPreferences(rows, returned)).toEqual(returned);
   });
 
   it("excludes mandatory rows from mutation payloads", () => {

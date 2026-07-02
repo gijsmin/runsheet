@@ -90,6 +90,7 @@ export const cancelWorkspaceSubscriptionResolver: NonNullable<
       }
       if (fresh.cancelAtPeriodEnd) return fresh;
 
+      const interval = requireBillingInterval(intent.billing.billingInterval);
       const updated =
         await repos.workspaceBilling.setCancelAtPeriodEndFromStripe({
           workspaceId,
@@ -99,7 +100,7 @@ export const cancelWorkspaceSubscriptionResolver: NonNullable<
       await recordBillingSubscriptionCanceled(repos, {
         workspaceId,
         planKey: intent.paidPlanKey,
-        interval: requireBillingInterval(intent.billing.billingInterval),
+        interval,
         cancelAtPeriodEnd: true,
         effectiveAt: cancellationEffectiveAt,
       });
@@ -109,9 +110,7 @@ export const cancelWorkspaceSubscriptionResolver: NonNullable<
         {
           workspaceId,
           planKey: intent.paidPlanKey,
-          billingInterval: requireBillingInterval(
-            intent.billing.billingInterval,
-          ),
+          billingInterval: interval,
           cancellationEffectiveAt,
         },
       );

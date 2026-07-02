@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ClipboardListIcon, FileTextIcon, type LucideIcon } from "lucide-react";
+import { ClipboardListIcon, FileTextIcon } from "lucide-react";
 import { UnfinishedRouteState } from "@/components/routing/unfinished-route-state";
 
 const meta = {
@@ -41,7 +41,7 @@ export const CustomSection: Story = {
     title: "Reports and exports",
     description:
       "Reporting will collect attendance, item issuing, and list progress once the reporting slice ships.",
-    icon: FileTextIcon as LucideIcon,
+    icon: FileTextIcon,
     backLabel: "Return to event list",
   },
 };

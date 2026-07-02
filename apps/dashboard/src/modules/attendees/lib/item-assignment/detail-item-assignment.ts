@@ -3,8 +3,7 @@
  *
  * Merges the eligible item catalog with the attendee's already-assigned items so
  * the allocation matrix shows a row for every relevant item — including ones a
- * read-only viewer's paused item query would otherwise drop. Pure (no React /
- * GraphQL) — unit-tested directly.
+ * read-only viewer's paused item query would otherwise drop.
  */
 
 import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";

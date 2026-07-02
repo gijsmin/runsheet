@@ -4,15 +4,6 @@ import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DetailField } from "./attendee-detail-view-model";
 
-/**
- * Presentational atoms for the static attendee-detail design page. Colors use
- * existing design-system tokens (the soft/fg lifecycle classes match the
- * mapping in @runsheet/ui StatusBadge); dimensions use the Tailwind v4 numeric
- * spacing scale. Rest-state only — no hover/focus/edit affordances.
- */
-
-/* ------------------------------------------------------------- Block + Surface */
-
 export const BlockHeader = ({
   title,
   count,
@@ -77,8 +68,6 @@ export const SecLink = ({
     <ChevronRightIcon className="size-3 text-text-4" aria-hidden="true" />
   </Button>
 );
-
-/* ------------------------------------------------------------- Property rows */
 
 export const PropRow = ({ field }: { field: DetailField }) => (
   <div className="grid min-h-9 grid-cols-[140px_1fr_20px] items-center gap-2.5 px-3.5 py-0.5 [&+&]:border-border-1 [&+&]:border-t max-lg:grid-cols-[108px_1fr_20px] max-lg:gap-2">

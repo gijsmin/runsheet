@@ -5,10 +5,6 @@ import { defineConfig, loadEnv } from "vite";
 import { normalizeDashboardApiUrl } from "./src/lib/api-url";
 import { dashboardViteResolve } from "./vite.shared";
 
-const assertBuildApiUrl = (value: string | undefined, mode: string): void => {
-  normalizeDashboardApiUrl(value, { mode });
-};
-
 const dashboardManualChunks = (id: string): string | undefined => {
   if (!id.includes("/node_modules/")) return undefined;
   if (
@@ -53,7 +49,7 @@ const dashboardManualChunks = (id: string): string | undefined => {
 export default defineConfig(({ command, mode }) => {
   if (command === "build") {
     const env = loadEnv(mode, process.cwd(), "");
-    assertBuildApiUrl(env.VITE_API_URL, mode);
+    normalizeDashboardApiUrl(env.VITE_API_URL, { mode });
   }
 
   return {

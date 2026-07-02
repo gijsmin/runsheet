@@ -13,7 +13,11 @@ import type {
 } from "@/modules/workspaces/members/api/use-workspace-members";
 import { MemberActivityTab } from "@/modules/workspaces/members/components/member-activity-tab";
 import { MemberDetailsTab } from "@/modules/workspaces/members/components/member-details-tab";
-import { DEFAULT_MEMBER_LIST_FILTERS } from "@/modules/workspaces/members/lib/member-list-filtering";
+import {
+  DEFAULT_MEMBER_LIST_FILTERS,
+  readMemberListSortDirection,
+  readMemberListSortKey,
+} from "@/modules/workspaces/members/lib/member-list-filtering";
 
 export const MemberDrawerFrame = ({
   workspace,
@@ -135,11 +139,3 @@ export const MemberDrawerFrame = ({
     </>
   );
 };
-
-const readMemberListSortKey = (value: unknown) =>
-  value === "member" || value === "role"
-    ? value
-    : DEFAULT_MEMBER_LIST_FILTERS.sort;
-
-const readMemberListSortDirection = (value: unknown) =>
-  value === "asc" || value === "desc" ? value : DEFAULT_MEMBER_LIST_FILTERS.dir;

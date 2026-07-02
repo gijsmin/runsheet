@@ -5,9 +5,8 @@
 // are derived from it. Picking a mode at build/dev time selects which file
 // Vite loads:
 //
-//   pnpm dev                          → .env (local fallback to localhost:3000)
-//   pnpm --filter @runsheet/dashboard build           → .env.production
-//   pnpm --filter @runsheet/dashboard build:staging   → .env.staging
+//   pnpm dev                                → .env (local fallback to localhost:3000)
+//   pnpm --filter @runsheet/dashboard build → .env.production
 //
 // Any committed `VITE_API_URL` becomes a public asset of the built bundle.
 // Never put secrets behind a `VITE_` prefix — Vite inlines them at build.

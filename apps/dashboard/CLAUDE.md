@@ -12,7 +12,6 @@ Vite mode selects the env file when it exists:
 
 - `pnpm dev` → `.env` if present, otherwise the in-code default `http://localhost:3000`.
 - `pnpm --filter @runsheet/dashboard build` → `.env.production` if present.
-- `pnpm --filter @runsheet/dashboard build:staging` → `.env.staging` if present.
 
 Only `.env.example` is committed. `.env`, `.env.local`, and `.env.<mode>.local` are gitignored for personal overrides. Anything behind a `VITE_` prefix is inlined into the browser bundle — never put secrets there.
 

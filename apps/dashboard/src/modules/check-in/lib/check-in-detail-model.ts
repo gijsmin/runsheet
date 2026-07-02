@@ -67,7 +67,6 @@ type EventDate = {
   id: string;
   name: string | null;
   startsAt: string;
-  isShowDay: boolean;
 };
 
 type BuildCheckInDetailDataInput = {

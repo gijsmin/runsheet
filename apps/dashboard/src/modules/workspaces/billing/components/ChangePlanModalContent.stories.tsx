@@ -39,11 +39,11 @@ const enterprisePlan = createMockPlan({
   monthlyPriceCents: 0,
   yearlyMonthlyPriceCents: 0,
   limits: {
-    activeEvents: null as unknown as number,
-    attendeesPerEvent: null as unknown as number,
-    guestlistsPerEvent: null as unknown as number,
-    partnerOrdersPerEvent: null as unknown as number,
-    workspaceUsers: null as unknown as number,
+    activeEvents: null,
+    attendeesPerEvent: null,
+    guestlistsPerEvent: null,
+    partnerOrdersPerEvent: null,
+    workspaceUsers: null,
   },
 });
 

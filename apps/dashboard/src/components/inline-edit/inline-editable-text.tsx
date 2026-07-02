@@ -1,13 +1,10 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { Textarea } from "@runsheet/ui/components/ui/textarea";
-import { cn } from "@runsheet/ui/lib/utils";
 import type { HTMLAttributes, KeyboardEvent } from "react";
 import { useId, useRef } from "react";
 import {
-  getInlineEditBlurAction,
   getInlineEditKeyAction,
-  type InlineEditBlurBehavior,
   inlineTextValueEquals,
 } from "@/lib/inline-edit";
 import type { InlineValidator } from "./inline-edit-types";
@@ -19,26 +16,10 @@ import {
 } from "./inline-editable-shell";
 import { useInlineEdit } from "./use-inline-edit";
 
-/**
- * The committed value a text-like inline field persists. Defaults to a clearable
- * string (`null` clears); typed rows widen it to e.g. a number (coercion lives in
- * their validator). The on-screen control always edits a string `draft`
- * regardless of `TValue`; the normalized baseline used for the no-op comparison
- * is supplied separately via `storedValue` + `equals`.
- */
-type InlineEditableTextProps<TValue = string | null> = {
+type InlineEditableTextProps = {
   label: string;
   /** The raw string the input seeds with / reads as (`null`/empty ⇒ placeholder). */
   value: string | null;
-  /**
-   * Normalized stored value for the no-op comparison. Defaults to `value` (the
-   * string), which is correct for the string/null case; typed rows pass the typed
-   * stored value (e.g. a `number`) so an unchanged commit is a no-op even though
-   * the input edits a string.
-   */
-  storedValue?: TValue | undefined;
-  /** Compares the committed `TValue` to `storedValue`; defaults to strict equality. */
-  equals?: ((next: TValue, stored: TValue) => boolean) | undefined;
   /** Display string for the read state (defaults to the raw value). */
   display?: string | undefined;
   placeholder: string;
@@ -48,17 +29,12 @@ type InlineEditableTextProps<TValue = string | null> = {
   /** HTML input type (text/tel/number/date/email/url). */
   type?: string | undefined;
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
-  maxLength?: number | undefined;
   multiline?: boolean | undefined;
   className?: string | undefined;
-  previewClassName?: string | undefined;
-  inputClassName?: string | undefined;
-  blurBehavior?: InlineEditBlurBehavior | undefined;
   /** Normalize a raw input string into the value to persist, or return an error key. */
-  validate: InlineValidator<string, TValue>;
-  /** Persists the committed value. */
-  commit: (value: TValue) => Promise<unknown>;
-  onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
+  validate: InlineValidator<string, string | null>;
+  /** Persists the committed value (`null` clears an optional field). */
+  commit: (value: string | null) => Promise<unknown>;
 };
 
 /**
@@ -67,11 +43,9 @@ type InlineEditableTextProps<TValue = string | null> = {
  * commits when changed + valid, Escape cancels. Unchanged commits skip the
  * mutation (`getInlineCommit` no-op).
  */
-export const InlineEditableText = <TValue = string | null>({
+export const InlineEditableText = ({
   label,
   value,
-  storedValue,
-  equals,
   display,
   placeholder,
   required,
@@ -79,24 +53,15 @@ export const InlineEditableText = <TValue = string | null>({
   disabled,
   type = "text",
   inputMode,
-  maxLength,
   multiline,
   className,
-  previewClassName,
-  inputClassName,
-  blurBehavior = "save",
   validate,
   commit,
-  onCommitError,
-}: InlineEditableTextProps<TValue>) => {
+}: InlineEditableTextProps) => {
   const t = useTranslation();
   const controlId = useId();
   const errorId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const stored = value ?? "";
-  // Baseline for no-op detection: the typed stored value when given, else the raw
-  // string (the string/null case where draft and stored share a type).
-  const baseline = (storedValue ?? value ?? "") as TValue;
   const {
     state,
     beginEdit,
@@ -105,24 +70,18 @@ export const InlineEditableText = <TValue = string | null>({
     commitNow,
     pending,
     requestRefocus,
-  } = useInlineEdit<string, TValue>({
-    value: baseline,
+  } = useInlineEdit<string, string | null>({
+    value,
     triggerRef,
-    // Re-seed the input from the latest raw string, not the typed baseline.
     toDraft: () => value ?? "",
     validate,
-    // Default (string|null) treats null and "" as equal so a cleared optional
-    // value that was already empty is a no-op; typed rows pass an explicit
-    // `equals`.
-    equals:
-      equals ??
-      ((next, base) =>
-        inlineTextValueEquals(next as string | null, base as string | null)),
+    // null and "" are equal so a cleared optional value that was already empty
+    // is a no-op.
+    equals: inlineTextValueEquals,
     commit,
-    onCommitError,
   });
 
-  const readDisplay = display ?? stored;
+  const readDisplay = display ?? value ?? "";
   const editLabel = t("common.inlineEdit.editField", { field: label });
   // In a multiline field Enter inserts a newline; only blur/Escape settle it.
   const settle = (action: "save" | "cancel" | "none") => {
@@ -150,7 +109,7 @@ export const InlineEditableText = <TValue = string | null>({
     }
   };
 
-  const onBlur = () => settle(getInlineEditBlurAction(blurBehavior));
+  const onBlur = () => settle("save");
 
   return (
     <InlineEditableField
@@ -177,14 +136,13 @@ export const InlineEditableText = <TValue = string | null>({
           disabled={disabled}
           onActivate={beginEdit}
           buttonRef={triggerRef}
-          className={previewClassName}
         />
       ) : multiline ? (
         <Textarea
           id={controlId}
           rows={3}
           autoFocus
-          className={cn("-mx-2 w-full px-2 text-left text-xs", inputClassName)}
+          className="-mx-2 w-full px-2 text-left text-xs"
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
@@ -201,8 +159,7 @@ export const InlineEditableText = <TValue = string | null>({
           autoFocus
           type={type}
           inputMode={inputMode}
-          maxLength={maxLength}
-          className={cn("-mx-2 w-full px-2 text-left", inputClassName)}
+          className="-mx-2 w-full px-2 text-left"
           aria-label={label}
           aria-invalid={state.errorKey !== null}
           aria-describedby={state.errorKey !== null ? errorId : undefined}
@@ -214,10 +171,7 @@ export const InlineEditableText = <TValue = string | null>({
         />
       )}
       {state.errorKey ? (
-        <InlineError
-          id={errorId}
-          message={t(state.errorKey as TranslationKey)}
-        />
+        <InlineError id={errorId} message={t(state.errorKey)} />
       ) : null}
     </InlineEditableField>
   );

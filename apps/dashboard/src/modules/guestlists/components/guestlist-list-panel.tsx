@@ -188,7 +188,7 @@ export const GuestlistListPanel = ({
               <p className="font-medium text-xs">
                 {t("guestlists.plan.limitTitle")}
               </p>
-              <p className="">{t("guestlists.plan.limitShortDescription")}</p>
+              <p>{t("guestlists.plan.limitShortDescription")}</p>
             </div>
           </div>
         </div>

@@ -30,10 +30,8 @@ export const useRestoreWorkspace = () => {
   );
 
   return {
-    error: result.error,
     fetching: result.fetching,
     refreshBootstrap,
     restoreWorkspace,
-    workspace: result.data?.restoreWorkspace?.workspace,
   };
 };

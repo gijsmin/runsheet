@@ -125,33 +125,28 @@ export const eventsResolver: NonNullable<QueryResolvers["events"]> = async (
   };
 };
 
+type EventsRepoFilter = {
+  status?: "draft" | "active" | "archived";
+  scheduleState?: "UPCOMING" | "CURRENT" | "PAST";
+  search?: string;
+};
+
+const DB_STATUS = {
+  DRAFT: "draft",
+  ACTIVE: "active",
+  ARCHIVED: "archived",
+} as const;
+
 /** Normalizes a validated events filter from GraphQL enums to repository values. */
 const parseEventsFilter = (filter: {
   status: GraphQLEventsFilter["status"] | undefined;
   scheduleState: GraphQLEventsFilter["scheduleState"] | undefined;
   search: string | undefined;
-}): {
-  status?: "draft" | "active" | "archived";
-  scheduleState?: "UPCOMING" | "CURRENT" | "PAST";
-  search?: string;
-} => {
-  const out: {
-    status?: "draft" | "active" | "archived";
-    scheduleState?: "UPCOMING" | "CURRENT" | "PAST";
-    search?: string;
-  } = {};
-  if (filter.status) {
-    out.status =
-      filter.status === "DRAFT"
-        ? "draft"
-        : filter.status === "ACTIVE"
-          ? "active"
-          : "archived";
-  }
+}): EventsRepoFilter => {
+  const out: EventsRepoFilter = {};
+  if (filter.status) out.status = DB_STATUS[filter.status];
   if (filter.scheduleState) out.scheduleState = filter.scheduleState;
-  if (filter.search) {
-    const trimmed = filter.search.trim();
-    if (trimmed.length > 0) out.search = trimmed;
-  }
+  const search = filter.search?.trim();
+  if (search) out.search = search;
   return out;
 };

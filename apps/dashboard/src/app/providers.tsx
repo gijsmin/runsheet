@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { type Client, Provider as UrqlProvider } from "urql";
 
 // i18n is synchronous (no React Context); theme is Tailwind-class-driven.
-// Future providers (e.g. router-aware analytics) compose inside this tree.
 
 /** Composes app-wide React context providers. */
 export const Providers = ({

@@ -10,14 +10,6 @@ export function assertFound<T>(
   }
 }
 
-/** Throws NOT_FOUND when a required entity lookup returns no value. */
-export function assertExists<T>(
-  value: T | null | undefined,
-  entity: string,
-): asserts value is NonNullable<T> {
-  assertFound(value, `${entity} not found`);
-}
-
 /** Throws NOT_FOUND when a required row is missing or soft-deleted. */
 export function assertNonDeleted<T extends { deletedAt: Date | null }>(
   value: T | null | undefined,
