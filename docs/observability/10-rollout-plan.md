@@ -14,9 +14,12 @@
 6. PR5: SigNoz deployment and collectors config; no deploy.
 7. PR6: backend env wiring to `http://host.docker.internal:4318`, custom
    metrics, Postgres monitor-user decision, and worker job spans.
-8. PR8: dashboards as code.
-9. PR9: frontend OTel.
-10. PR10: alerts.
+8. PR7: observability smoke-test tooling, runbook updates, and manual dashboard
+   setup docs.
+9. PR8: dashboard automation or dashboard-as-code only after the deployed
+   SigNoz schema is verified.
+10. PR9: frontend OTel.
+11. PR10: alerts.
 
 ## PR1 Stop Point
 

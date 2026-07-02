@@ -20,7 +20,7 @@ task infra:deploy-tool TOOL=otel-collector ENV=dev
 ```
 
 `otel-collector` runs in host networking and exposes OTLP/HTTP only on
-`127.0.0.1:4318` and `172.17.0.1:4318`. PR6 should point app containers at
+`127.0.0.1:4318` and `172.17.0.1:4318`. App containers point at
 `http://host.docker.internal:4318`.
 
 Dozzle, Beszel, and Uptime Kuma were planned/configured but never deployed.

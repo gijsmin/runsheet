@@ -28,6 +28,8 @@ not deploy SigNoz, change infrastructure, add secrets, or create cloud resources
 - [13 Cost and Retention](13-cost-and-retention.md)
 - [14 Frontend Telemetry](14-frontend-telemetry.md)
 - [15 Collector Pipelines](15-collector-pipelines.md)
+- [16 Smoke Tests](16-smoke-tests.md)
+- [17 Dashboards](17-dashboards.md)
 
 ## ADRs
 

@@ -28,6 +28,7 @@ task infra:deploy APP=api ENV=dev VERSION=<git-sha>
 task infra:deploy APP=api ENV=dev              # config/secret-only redeploy using current immutable image
 task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev MODE=--config-only
 task infra:deploy-tool TOOL=otel-collector ENV=dev MODE=--config-only
+infra/scripts/observability-smoke-test dev
 task infra:secrets:edit ENV=dev APP=api
 task infra:backup ENV=dev
 ```
@@ -42,6 +43,9 @@ task infra:backup ENV=dev
 - Do not deploy `latest`; VM apps use immutable Git SHA or explicit release tags.
 - PR5 adds monitoring deployment config only. Do not run the monitoring playbook
   until the monitoring VM, inventory, and SOPS secrets are intentionally ready.
+- After an approved observability deploy, use
+  `infra/scripts/observability-smoke-test <dev|prd>` to verify the app VM ->
+  collector -> gateway path.
 
 More detail:
 

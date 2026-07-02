@@ -14,10 +14,11 @@ SigNoz should own in-repo technical alerts for:
 - Collector dropped data or export failures.
 - SigNoz/ClickHouse disk and retention pressure.
 
-## Not PR1
+## Not PR1 Or PR7
 
 PR1 does not create alerts, notification channels, dashboards, or SigNoz API
-sync scripts.
+sync scripts. PR7 adds smoke-test tooling, runbook updates, and manual
+dashboard setup docs only. Alerting rules remain PR10 work.
 
 ## External Uptime
 
@@ -28,4 +29,4 @@ monitor.
 ## Tool Cleanup
 
 [Rec] Uptime Kuma was planned/configured in the repo but never deployed. It is
-not the target alerting system and is removed before rollout in a later PR.
+not the target alerting system and was removed before rollout.
