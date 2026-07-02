@@ -20,24 +20,20 @@ export const publishEmailSendRequested = async (
   pubsub: PubSubPublisher,
   args: PublishEmailSendRequestedArgs,
 ): Promise<void> => {
+  const workspaceScope =
+    args.workspaceId !== undefined ? { workspaceId: args.workspaceId } : {};
+  const publishMeta = {
+    ...workspaceScope,
+    ...(args.correlationId !== undefined
+      ? { correlationId: args.correlationId }
+      : {}),
+    ...(args.actorId !== undefined ? { actorId: args.actorId } : {}),
+  };
   try {
     await pubsub.publish(
       "emailSendRequested",
-      {
-        outboxId: args.outboxId,
-        ...(args.workspaceId !== undefined
-          ? { workspaceId: args.workspaceId }
-          : {}),
-      },
-      {
-        ...(args.workspaceId !== undefined
-          ? { workspaceId: args.workspaceId }
-          : {}),
-        ...(args.correlationId !== undefined
-          ? { correlationId: args.correlationId }
-          : {}),
-        ...(args.actorId !== undefined ? { actorId: args.actorId } : {}),
-      },
+      { outboxId: args.outboxId, ...workspaceScope },
+      publishMeta,
     );
   } catch (error) {
     // No poller fallback: the durable outbox row is committed but will NOT be
@@ -48,13 +44,7 @@ export const publishEmailSendRequested = async (
       event: "pubsub.publish_failed",
       topic: "email.send.requested.v1",
       outboxId: args.outboxId,
-      ...(args.workspaceId !== undefined
-        ? { workspaceId: args.workspaceId }
-        : {}),
-      ...(args.correlationId !== undefined
-        ? { correlationId: args.correlationId }
-        : {}),
-      ...(args.actorId !== undefined ? { actorId: args.actorId } : {}),
+      ...publishMeta,
       manualRecoveryRequired: true,
       msg: "pubsub.publish_failed",
     });

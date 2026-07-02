@@ -8,7 +8,6 @@ import type { TemplateRenderModel } from "./model";
 import { resolveTemplateRenderStyle } from "./resolve-style";
 import { resolveBriefingTemplateForAttendee } from "./resolve-template";
 
-export type { TemplateRenderModel } from "./model";
 export { resolveBriefingContext } from "./resolve-context";
 
 export type RenderedBriefing =

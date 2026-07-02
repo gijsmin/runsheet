@@ -28,7 +28,7 @@ const valueToText = (value: unknown): string => {
  * ("all") group is expanded by the caller into one row per field, so it never
  * reaches here — the defensive "" keeps an unexpected source from crashing.
  */
-export const resolveAttendeeDetailsFieldValue = (
+const resolveAttendeeDetailsFieldValue = (
   field: AttendeeDetailsField,
   data: BriefingData,
 ): string => {

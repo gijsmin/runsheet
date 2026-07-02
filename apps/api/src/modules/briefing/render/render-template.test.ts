@@ -1,27 +1,9 @@
 import type { Repositories } from "@runsheet/database";
+import { briefingData as data } from "@test/helpers/briefing";
 import { describe, expect, it, vi } from "vitest";
 import type { StorageProvider } from "@/core/storage/storage.types";
-import type { BriefingData } from "./briefing-data";
 import type { BuildModelDeps } from "./build-model";
 import { type HybridActionUrls, renderTemplate } from "./render-template";
-
-const data = (): BriefingData => ({
-  attendee: {
-    name: "Ada Lovelace",
-    email: "ada@example.com",
-    status: "approved",
-    source: "internal",
-  } as unknown as BriefingData["attendee"],
-  guestlist: {
-    id: "gl-1",
-    name: "Crew",
-  } as unknown as BriefingData["guestlist"],
-  event: { name: "Launch Night" } as unknown as BriefingData["event"],
-  customFieldValues: new Map(),
-  customFields: [],
-  assignedItems: [],
-  eventDates: [],
-});
 
 const deps = (): BuildModelDeps => ({
   repos: {

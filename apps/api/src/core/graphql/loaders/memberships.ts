@@ -8,7 +8,7 @@ import type {
   CreateDataLoadersDeps,
   WorkspaceMembershipByUserAndWorkspaceKey,
 } from "./types";
-import { createNullableByIdLoader, groupBy } from "./utils";
+import { createGroupedLoader, createNullableByIdLoader } from "./utils";
 
 /** Batches active workspace-membership lookups by membership id. */
 export const createWorkspaceMembershipByIdActiveLoader = (
@@ -68,13 +68,10 @@ export const createEventAccessSummaryByMembershipIdLoader = (
 export const createEventMembershipsByMembershipIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, EventMembership[]> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.eventMemberships.listByWorkspaceMembershipIds(
-      {
-        workspaceMembershipIds: keys,
-      },
-    );
-    const byMembershipId = groupBy(rows, (row) => row.workspaceMembershipId);
-    return keys.map((id) => byMembershipId.get(id) ?? []);
-  });
+  createGroupedLoader(
+    (workspaceMembershipIds) =>
+      deps.repos.eventMemberships.listByWorkspaceMembershipIds({
+        workspaceMembershipIds,
+      }),
+    (row) => row.workspaceMembershipId,
+  );

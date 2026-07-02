@@ -1,5 +1,5 @@
+import { describeWorkspaceFeedWhereClauses } from "@runsheet/database";
 import { describe, expect, it } from "vitest";
-import { describeWorkspaceFeedWhereClauses } from "./workspace-feed-query";
 
 describe("workspace feed query builder", () => {
   it("builds workspace-only visibility when no event ids are accessible", () => {

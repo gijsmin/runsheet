@@ -1,17 +1,15 @@
 import type { Item } from "@runsheet/database";
-import DataLoader from "dataloader";
+import type DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { createNullableByIdLoader, groupBy } from "./utils";
+import { createGroupedLoader, createNullableByIdLoader } from "./utils";
 
 export const createItemsByEventIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, Item[]> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.items.listByEventIds({ eventIds: keys });
-    const grouped = groupBy(rows, (row) => row.eventId);
-    return keys.map((id) => grouped.get(id) ?? []);
-  });
+  createGroupedLoader(
+    (eventIds) => deps.repos.items.listByEventIds({ eventIds }),
+    (row) => row.eventId,
+  );
 
 /** Batches item lookups by id; missing keys resolve to null. */
 export const createItemByIdLoader = (

@@ -25,7 +25,7 @@ export type BriefingAssignedItem = {
 };
 
 /** An event date with a renderer-ready label (event `name`, else a formatted date). */
-export type BriefingEventDate = { id: string; label: string };
+type BriefingEventDate = { id: string; label: string };
 
 /**
  * The bounded data bag for briefing rendering (spec 0037). Loaded from

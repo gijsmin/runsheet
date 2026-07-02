@@ -5,7 +5,6 @@ import {
   buildCsrfPreHandler,
   CSRF_HEADER_NAME,
   EXEMPT_EXACT_PATHS,
-  EXEMPT_PREFIX_PATHS,
   isCsrfExempt,
   validateCsrfToken,
 } from "./csrf";
@@ -19,7 +18,6 @@ describe("csrf helpers", () => {
       "/email/unsubscribe",
       "/external/briefing/resolve",
     ]);
-    expect(EXEMPT_PREFIX_PATHS).toEqual([]);
 
     expect(isCsrfExempt("POST", "/auth/refresh?next=1")).toBe(true);
     expect(isCsrfExempt("POST", "/auth/logout")).toBe(true);

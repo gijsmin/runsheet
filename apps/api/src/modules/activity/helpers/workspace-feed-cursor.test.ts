@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
 import {
   decodeWorkspaceActivityCursor,
   encodeWorkspaceActivityCursor,
-} from "./workspace-feed-cursor";
+} from "@runsheet/database";
+import { describe, expect, it } from "vitest";
 
 describe("workspace activity cursor helpers", () => {
   it("round-trips a microsecond-precision createdAt/id keyset cursor", () => {

@@ -1,5 +1,6 @@
 import { activityLog, customFields } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
+import { metadataStringValues as stringValues } from "@test/helpers/activity";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
   type AttendeeFixture,
@@ -73,20 +74,6 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
         ),
       )
       .orderBy(asc(activityLog.createdAt));
-
-  // Collects only the string VALUES anywhere in metadata. Marker KEYS like
-  // `name`/`email` (e.g. `{ name: { changed: true } }`) are allowed; the
-  // free-text/secret CONTENT a user typed must never appear.
-  const stringValues = (value: unknown): string[] => {
-    if (typeof value === "string") return [value.toLowerCase()];
-    if (Array.isArray(value)) return value.flatMap(stringValues);
-    if (value && typeof value === "object") {
-      return Object.values(value as Record<string, unknown>).flatMap(
-        stringValues,
-      );
-    }
-    return [];
-  };
 
   it("records canonical activity types across the lifecycle with safe metadata only", async () => {
     const create = await post<{ createAttendee: { id: string } }>(CREATE, {

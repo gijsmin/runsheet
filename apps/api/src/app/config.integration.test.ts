@@ -1,10 +1,10 @@
 import { coreFields, observabilityFields } from "@runsheet/config";
 import { describe, expect, it, vi } from "vitest";
 import { authFields } from "./config/auth";
-import { dashboardFields } from "./config/dashboard";
 import { databaseFields } from "./config/database";
 import { eventsFields } from "./config/events";
 import { googleOAuthFields } from "./config/google-oauth";
+import { dashboardFields, externalFields } from "./config/origins";
 import { serverFields } from "./config/server";
 import { storageFields } from "./config/storage";
 import { stripeFields } from "./config/stripe";
@@ -14,6 +14,7 @@ const APP_CONFIG_FIELD_KEYS = Object.keys({
   ...serverFields,
   ...databaseFields,
   ...dashboardFields,
+  ...externalFields,
   ...authFields,
   ...googleOAuthFields,
   ...storageFields,

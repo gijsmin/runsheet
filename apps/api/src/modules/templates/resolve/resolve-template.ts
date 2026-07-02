@@ -5,7 +5,7 @@ import type { Repositories, Template, TemplateType } from "@runsheet/database";
  * Logged for observability; never includes secrets. There is deliberately no
  * legacy fallback source — `template_assignments` is the only source of truth.
  */
-export type TemplateResolutionSource =
+type TemplateResolutionSource =
   | "segment"
   | "guestlist"
   | "event_default"

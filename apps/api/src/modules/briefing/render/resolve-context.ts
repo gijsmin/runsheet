@@ -1,7 +1,7 @@
 import { isAccessKeyFormat } from "@runsheet/auth/access-key";
 import type { Attendee, Repositories } from "@runsheet/database";
 
-export type BriefingContext = {
+type BriefingContext = {
   attendeeId: string;
   eventId: string;
   workspaceId: string;

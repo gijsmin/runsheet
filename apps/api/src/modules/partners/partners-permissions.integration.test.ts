@@ -1,5 +1,6 @@
 import { activityLog } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
+import { metadataStringValues as stringValues } from "@test/helpers/activity";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -513,19 +514,6 @@ const partnerActivityRows = (testApp: TestApp, partnerId: string) =>
       ),
     )
     .orderBy(asc(activityLog.createdAt));
-
-// Collects every string VALUE in metadata (lowercased) so a test can assert raw
-// free-text/PII never appears. Marker KEYS like `name`/`email` are allowed.
-const stringValues = (value: unknown): string[] => {
-  if (typeof value === "string") return [value.toLowerCase()];
-  if (Array.isArray(value)) return value.flatMap(stringValues);
-  if (value && typeof value === "object") {
-    return Object.values(value as Record<string, unknown>).flatMap(
-      stringValues,
-    );
-  }
-  return [];
-};
 
 const isStatusDelta = (
   metadata: unknown,

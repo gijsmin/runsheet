@@ -1,4 +1,4 @@
-import { createRealtimeClient, type RealtimeClient } from "@runsheet/pubsub";
+import { createRealtimeClient } from "@runsheet/pubsub";
 import { env } from "@/app/config";
 
 /**
@@ -6,14 +6,8 @@ import { env } from "@/app/config";
  * in-process client otherwise (dev/test, or the transitional GCP config which has
  * no realtime transport), so realtime publishing is a safe no-op locally.
  */
-export const realtime = createRealtimeClientFromEnv();
-
-function createRealtimeClientFromEnv(): RealtimeClient {
-  if (env.events.provider === "valkey") {
-    return createRealtimeClient({
-      provider: "valkey",
-      valkey: { url: env.events.valkey.url },
-    });
-  }
-  return createRealtimeClient({ provider: "in-memory" });
-}
+export const realtime = createRealtimeClient(
+  env.events.provider === "valkey"
+    ? { provider: "valkey", valkey: { url: env.events.valkey.url } }
+    : { provider: "in-memory" },
+);

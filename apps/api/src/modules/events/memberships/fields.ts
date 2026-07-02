@@ -6,8 +6,7 @@ import { toUser } from "@/modules/users/mapper";
 import { toWorkspaceMemberParent } from "@/modules/workspaces/members/mapper";
 import { toGraphQLRole } from "@/modules/workspaces/roles/mapper";
 import { toGraphQLWorkspace } from "@/modules/workspaces/workspace/mapper";
-import { deriveScheduleState } from "../helpers/schedule-state";
-import { toEventParent } from "../mapper";
+import { loadEventParent } from "../helpers/event-parent";
 
 /**
  * Field resolvers for `EventMembership`. Relations hydrate from parent ids
@@ -19,17 +18,7 @@ export const eventMembershipFieldResolvers: EventMembershipResolvers = {
       ctx.loaders.workspaceById.load(parent.workspaceId),
       "Workspace could not be resolved",
     ).then(toGraphQLWorkspace),
-  event: async (parent, _args, ctx) => {
-    const row = await loadRequired(
-      ctx.loaders.eventById.load(parent.eventId),
-      "Event could not be resolved",
-    );
-    const dates = await ctx.loaders.eventDatesByEventId.load(row.id);
-    return toEventParent(
-      row,
-      deriveScheduleState({ status: row.status, dates }),
-    );
-  },
+  event: (parent, _args, ctx) => loadEventParent(ctx, parent.eventId),
   workspaceMember: async (parent, _args, ctx) => {
     const row = await ctx.loaders.workspaceMembershipByIdActive.load(
       parent.workspaceMembershipId,

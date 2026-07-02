@@ -40,7 +40,7 @@ export type RenderTemplateResult =
   | { status: "missing_subject"; message: string };
 
 /** Hybrid action block kinds whose target is server-owned (`actionEditable: false`). */
-export type HybridActionBlockKind = "email_button";
+type HybridActionBlockKind = "email_button";
 
 /**
  * Server-managed targets for hybrid action blocks, keyed by block kind.

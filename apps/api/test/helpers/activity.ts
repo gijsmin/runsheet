@@ -30,6 +30,23 @@ export const listActivityForWorkspace = async (
     .orderBy(asc(activityLog.createdAt));
 
 /**
+ * Collects every string VALUE anywhere in activity metadata (lowercased) so a
+ * test can assert raw free-text/PII never appears. Marker KEYS like
+ * `name`/`email` (e.g. `{ name: { changed: true } }`) are allowed; the content
+ * a user typed must never be present.
+ */
+export const metadataStringValues = (value: unknown): string[] => {
+  if (typeof value === "string") return [value.toLowerCase()];
+  if (Array.isArray(value)) return value.flatMap(metadataStringValues);
+  if (value && typeof value === "object") {
+    return Object.values(value as Record<string, unknown>).flatMap(
+      metadataStringValues,
+    );
+  }
+  return [];
+};
+
+/**
  * Asserts that no activity row's metadata contains a key matching the
  * sensitive-key denylist (recurses into nested objects and arrays). Also
  * rejects the exact key `url` since safe references should use a specific

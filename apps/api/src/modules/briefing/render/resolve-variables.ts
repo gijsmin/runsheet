@@ -3,7 +3,8 @@ import type { BriefingData } from "./briefing-data";
 
 const TEMPLATE_TYPE = "briefing_page" as const;
 
-const valueToText = (value: unknown): string => {
+/** Display projection for variable/condition values: null/undefined → "", arrays joined. */
+export const valueToText = (value: unknown): string => {
   if (value === null || value === undefined) return "";
   if (Array.isArray(value)) return value.join(", ");
   return String(value);

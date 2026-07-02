@@ -29,9 +29,7 @@ export const loadPartner = async (
   partnerId: string,
   options?: { includeDeleted?: boolean },
 ): Promise<LoadedPartner | null> => {
-  const partner = ctx.loaders
-    ? await ctx.loaders.partnerById.load(partnerId)
-    : await ctx.repos.partners.findById(partnerId);
+  const partner = await ctx.loaders.partnerById.load(partnerId);
   if (!partner) return null;
   if (!options?.includeDeleted && partner.deletedAt !== null) return null;
   return { partner, workspaceId: partner.workspaceId };

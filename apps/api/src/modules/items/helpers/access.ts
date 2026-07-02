@@ -18,9 +18,7 @@ export const loadVisibleItem = async (
   const item = await ctx.repos.items.findById(itemId);
   if (!item || item.deletedAt !== null) return null;
 
-  const event = ctx.loaders
-    ? await ctx.loaders.eventById.load(item.eventId)
-    : await ctx.repos.events.findById(item.eventId);
+  const event = await ctx.loaders.eventById.load(item.eventId);
   if (!event || event.deletedAt !== null) return null;
 
   assertItemEventOwnership(item, event);

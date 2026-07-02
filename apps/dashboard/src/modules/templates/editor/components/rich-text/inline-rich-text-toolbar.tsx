@@ -29,9 +29,9 @@ import { type ChangeEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import {
+  getRichTextBlockType,
   INLINE_RICH_TEXT_CONTROLS,
   type InlineRichTextControlId,
-  getRichTextBlockType,
   imageInsertContent,
   variableInsertContent,
 } from "../../lib/inline-rich-text-toolbar";

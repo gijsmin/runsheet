@@ -170,6 +170,7 @@ const seedLiveAttendee = async (
   } = await import("@runsheet/database");
   const { seedSystemData } = await import("@runsheet/database/seed/system");
   const { generateAccessKey } = await import("@runsheet/auth/access-key");
+  const { createDefaultDocument } = await import("@runsheet/validation");
   const { truncateAll } = await import("@test/helpers/db");
 
   const db = ctx.db.getDb();
@@ -213,13 +214,9 @@ const seedLiveAttendee = async (
         eventId: event.id,
         type: "briefing_page",
         name: "Briefing",
-        content: {
-          type: "doc",
-          version: 1,
-          content: [
-            { type: "paragraph", content: [{ type: "text", text: "Hi" }] },
-          ],
-        },
+        // The type's default document, so render-time validation (which now
+        // enforces the required event_header/attendee_details blocks) passes.
+        content: createDefaultDocument("briefing_page"),
         status: "active",
       })
       .returning(),

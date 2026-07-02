@@ -55,6 +55,7 @@ describe("deactivateWorkspaceResolver", () => {
         user: createUser("owner-1", "owner@example.com"),
         session: { id: "session-1" },
         repos,
+        loaders: createLoaders(repos),
         db: {
           transaction: async (
             callback: (args: { repos: typeof repos }) => Promise<unknown>,
@@ -121,6 +122,7 @@ describe("deactivateWorkspaceResolver", () => {
           user: createUser("owner-1", "owner@example.com"),
           session: { id: "session-1" },
           repos,
+          loaders: createLoaders(repos),
           db: {
             transaction: async (
               callback: (args: { repos: typeof repos }) => Promise<unknown>,
@@ -172,6 +174,7 @@ describe("deactivateWorkspaceResolver", () => {
         user: createUser("owner-1", "owner@example.com"),
         session: { id: "session-1" },
         repos,
+        loaders: createLoaders(repos),
         billingStripe,
         db: {
           transaction: async (
@@ -193,6 +196,16 @@ describe("deactivateWorkspaceResolver", () => {
       stripeSubscriptionId: "sub_unit_123",
     });
   });
+});
+
+// Loader stubs mirroring the production DataLoaders the access path reads,
+// backed by the same repo mocks.
+const createLoaders = (repos: ReturnType<typeof createRepos>) => ({
+  workspaceMembershipByUserAndWorkspace: {
+    load: () => repos.workspaceMemberships.findActiveByUserAndWorkspace(),
+  },
+  workspaceById: { load: () => repos.workspaces.findById() },
+  roleById: { load: () => repos.roles.findById() },
 });
 
 const createRepos = (args: {

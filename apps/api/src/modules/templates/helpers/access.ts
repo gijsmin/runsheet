@@ -14,14 +14,10 @@ export const loadVisibleTemplate = async (
   ctx: GraphQLContext,
   templateId: string,
 ): Promise<LoadedTemplate | null> => {
-  const template = ctx.loaders
-    ? await ctx.loaders.templateById.load(templateId)
-    : await ctx.repos.templates.findById(templateId);
+  const template = await ctx.loaders.templateById.load(templateId);
   if (!template || template.deletedAt !== null) return null;
 
-  const event = ctx.loaders
-    ? await ctx.loaders.eventById.load(template.eventId)
-    : await ctx.repos.events.findById(template.eventId);
+  const event = await ctx.loaders.eventById.load(template.eventId);
   if (
     !event ||
     event.deletedAt !== null ||

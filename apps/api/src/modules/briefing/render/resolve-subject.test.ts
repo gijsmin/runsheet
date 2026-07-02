@@ -1,24 +1,6 @@
+import { briefingData as data } from "@test/helpers/briefing";
 import { describe, expect, it } from "vitest";
-import type { BriefingData } from "./briefing-data";
 import { resolveSubject } from "./resolve-subject";
-
-const data = (): BriefingData => ({
-  attendee: {
-    name: "Ada Lovelace",
-    email: "ada@example.com",
-    status: "approved",
-    source: "internal",
-  } as unknown as BriefingData["attendee"],
-  guestlist: {
-    id: "gl-1",
-    name: "Crew",
-  } as unknown as BriefingData["guestlist"],
-  event: { name: "Launch Night" } as unknown as BriefingData["event"],
-  customFieldValues: new Map(),
-  customFields: [],
-  assignedItems: [],
-  eventDates: [],
-});
 
 describe("resolveSubject", () => {
   it("resolves a single allowed variable placeholder", () => {

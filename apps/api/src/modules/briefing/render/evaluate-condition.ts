@@ -4,12 +4,7 @@ import type {
   ConditionValue,
 } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
-
-const valueToText = (value: unknown): string => {
-  if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) return value.join(", ");
-  return String(value);
-};
+import { valueToText } from "./resolve-variables";
 
 const scalar = (value: ConditionValue): string => {
   if (value.kind === "text") return value.text;
