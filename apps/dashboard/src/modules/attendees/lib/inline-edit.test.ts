@@ -84,7 +84,7 @@ describe("inlineEditReducer", () => {
 describe("getInlineCommit", () => {
   const validate = (draft: string) =>
     draft.trim().length === 0
-      ? ({ ok: false, errorKey: "required" } as const)
+      ? ({ ok: false, errorKey: "attendees.formErrors.nameRequired" } as const)
       : ({ ok: true, value: draft.trim() } as const);
   const equals = (a: string, b: string) => a === b;
 
@@ -97,7 +97,10 @@ describe("getInlineCommit", () => {
   it("returns invalid with the error key and does not save", () => {
     expect(
       getInlineCommit({ draft: "   ", stored: "Ada", validate, equals }),
-    ).toEqual({ kind: "invalid", errorKey: "required" });
+    ).toEqual({
+      kind: "invalid",
+      errorKey: "attendees.formErrors.nameRequired",
+    });
   });
 
   it("saves the normalized value when changed and valid", () => {

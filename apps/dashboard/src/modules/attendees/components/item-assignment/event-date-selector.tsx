@@ -4,8 +4,11 @@ import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { DATE_CHIP_MAX } from "@/modules/attendees/lib/assigned-items-constants";
+import { matchesTextSearch } from "@/lib/text-search";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
+
+/** Date control switches from chips to a searchable dropdown above this count. */
+const DATE_CHIP_MAX = 5;
 
 type DateSelectorProps = {
   dates: readonly EventDateOption[];
@@ -120,10 +123,8 @@ const DateGrid = ({
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return dates;
-    return dates.filter(
-      (date) =>
-        (date.dayLabel ?? date.label).toLowerCase().includes(query) ||
-        (date.weekday ?? "").toLowerCase().includes(query),
+    return dates.filter((date) =>
+      matchesTextSearch([date.dayLabel ?? date.label, date.weekday], query),
     );
   }, [dates, search]);
 

@@ -20,6 +20,5 @@ export const useChangePassword = () => {
     changePassword,
     fetching: result.fetching,
     error: result.error,
-    data: result.data?.changePassword,
   };
 };

@@ -47,6 +47,12 @@ const ME_QUERY = /* GraphQL */ `
   }
 `;
 
+const normalizeSetCookie = (value: string | string[] | undefined): string[] => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") return [value];
+  return [];
+};
+
 const postGraphQL = async <T>(
   app: TestApp["app"],
   query: string,
@@ -56,7 +62,6 @@ const postGraphQL = async <T>(
   status: number;
   body: GraphQLBody<T>;
   setCookie: string[];
-  rawSetCookie: string[];
 }> => {
   const res = await app.inject({
     method: "POST",
@@ -65,17 +70,10 @@ const postGraphQL = async <T>(
     payload: JSON.stringify({ query, variables }),
     remoteAddress: nextSyntheticIp(),
   });
-  const setCookieRaw = res.headers["set-cookie"];
-  const setCookie = Array.isArray(setCookieRaw)
-    ? setCookieRaw
-    : typeof setCookieRaw === "string"
-      ? [setCookieRaw]
-      : [];
   return {
     status: res.statusCode,
     body: res.json() as GraphQLBody<T>,
-    setCookie,
-    rawSetCookie: setCookie,
+    setCookie: normalizeSetCookie(res.headers["set-cookie"]),
   };
 };
 
@@ -145,13 +143,12 @@ describeWithTestApp("auth integration", (getTestApp) => {
     });
 
     expect(res.statusCode).toBe(204);
-    const setCookie = res.headers["set-cookie"];
-    const setCookieList = Array.isArray(setCookie)
-      ? setCookie
-      : typeof setCookie === "string"
-        ? [setCookie]
-        : [];
-    expectCsrfCookie(rawCookieLine(setCookieList, CSRF_COOKIE_NAME));
+    expectCsrfCookie(
+      rawCookieLine(
+        normalizeSetCookie(res.headers["set-cookie"]),
+        CSRF_COOKIE_NAME,
+      ),
+    );
   });
 
   it("GET /auth/csrf does not rotate an existing csrf cookie", async () => {
@@ -371,12 +368,7 @@ describeWithTestApp("auth integration", (getTestApp) => {
     const body = res.json() as { success: boolean };
     expect(body.success).toBe(true);
 
-    const setCookie = res.headers["set-cookie"];
-    const setCookieList = Array.isArray(setCookie)
-      ? setCookie
-      : typeof setCookie === "string"
-        ? [setCookie]
-        : [];
+    const setCookieList = normalizeSetCookie(res.headers["set-cookie"]);
     expect(extractCookie(setCookieList, "rs_access")).not.toBeNull();
     expect(extractCookie(setCookieList, CSRF_COOKIE_NAME)).not.toBeNull();
     expect(extractCookie(setCookieList, "rs_refresh")).not.toBeNull();
@@ -444,12 +436,7 @@ describeWithTestApp("auth integration", (getTestApp) => {
       url: "/auth/refresh",
     });
     expect(res.statusCode).toBe(401);
-    const setCookie = res.headers["set-cookie"];
-    const setCookieList = Array.isArray(setCookie)
-      ? setCookie
-      : typeof setCookie === "string"
-        ? [setCookie]
-        : [];
+    const setCookieList = normalizeSetCookie(res.headers["set-cookie"]);
     const accessLine = rawCookieLine(setCookieList, "rs_access");
     const csrfLine = rawCookieLine(setCookieList, CSRF_COOKIE_NAME);
     const refreshLine = rawCookieLine(setCookieList, "rs_refresh");
@@ -556,12 +543,7 @@ describeWithTestApp("auth integration", (getTestApp) => {
     expect(res.statusCode).toBe(200);
     expect((res.json() as { success: boolean }).success).toBe(true);
 
-    const setCookie = res.headers["set-cookie"];
-    const setCookieList = Array.isArray(setCookie)
-      ? setCookie
-      : typeof setCookie === "string"
-        ? [setCookie]
-        : [];
+    const setCookieList = normalizeSetCookie(res.headers["set-cookie"]);
     const accessLine = rawCookieLine(setCookieList, "rs_access");
     const csrfLine = rawCookieLine(setCookieList, CSRF_COOKIE_NAME);
     const refreshLine = rawCookieLine(setCookieList, "rs_refresh");
@@ -619,9 +601,3 @@ describeWithTestApp("auth integration", (getTestApp) => {
     expect(refresh.statusCode).toBe(401);
   });
 });
-
-const normalizeSetCookie = (value: string | string[] | undefined): string[] => {
-  if (Array.isArray(value)) return value;
-  if (typeof value === "string") return [value];
-  return [];
-};

@@ -78,8 +78,8 @@ export const deactivateWorkspaceResolver: NonNullable<
       };
     });
 
-  // Best-effort, post-commit triggers over the durable outbox rows. There is no
-  // poller fallback, so publish failures are logged for manual recovery.
+  // Best-effort post-commit triggers over durable outbox rows; the worker
+  // backstop reconciles missed publishes.
   if (billingOutboxId) {
     await publishBillingActionRequested(ctx.pubsub, {
       workspaceId,

@@ -21,8 +21,6 @@ const EMPTY_PAGE_INFO: ActivityPageInfo = {
   hasNextPage: false,
 };
 
-type ActivityRequestPolicy = "network-only";
-
 /** Loads the cursor-backed activity connection for a selected active workspace member. */
 export const useWorkspaceMemberActivity = (args: {
   workspaceId: string | null;
@@ -57,10 +55,7 @@ export const useWorkspaceMemberActivity = (args: {
   );
 
   const run = useCallback(
-    async (
-      mode: "initial" | "more",
-      requestPolicy?: ActivityRequestPolicy | undefined,
-    ) => {
+    async (mode: "initial" | "more", requestPolicy?: "network-only") => {
       if (!enabled || !workspaceId || !workspaceMembershipId) return;
       const requestId = requestIdRef.current + 1;
       requestIdRef.current = requestId;

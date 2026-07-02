@@ -7,10 +7,7 @@ import {
 } from "@runsheet/ui/components/layout/workspace";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import {
-  canCreateWorkspaceRoles,
-  canViewWorkspaceRoles,
-} from "@/lib/permissions";
+import { matchesTextSearch } from "@/lib/text-search";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { usePermissionCatalog } from "@/modules/workspaces/roles/api/use-permission-catalog";
 import {
@@ -42,8 +39,8 @@ export const RolesSettingsPage = ({
   const [sort, setSort] = useState<RoleSortKey>("name");
   const rolesQuery = useRoles(workspace.id);
   const catalogQuery = usePermissionCatalog(workspace.id);
-  const canView = canViewWorkspaceRoles(workspace.permissions);
-  const canCreate = canCreateWorkspaceRoles(workspace.permissions);
+  const canView = workspace.permissions.includes("workspace.roles.view");
+  const canCreate = workspace.permissions.includes("workspace.roles.create");
 
   const activeScopeRoles = useMemo(
     () =>
@@ -145,12 +142,7 @@ export const RolesSettingsPage = ({
 };
 
 const matchesSearch = (role: WorkspaceRoleRow, search: string): boolean => {
-  const query = search.trim().toLowerCase();
-  if (!query) return true;
-  return (
-    role.name.toLowerCase().includes(query) ||
-    (role.description?.toLowerCase().includes(query) ?? false)
-  );
+  return matchesTextSearch([role.name, role.description], search);
 };
 
 const compareRoles = (

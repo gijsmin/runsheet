@@ -100,6 +100,8 @@ export const getWorkspaceLimitUsage = async (
     workspaceUsers,
     largestEventAttendees: largestAttendees.count,
     largestEventGuestlists: largestGuestlists.count,
+    // Partner orders (spec 0039) are not built yet; usage stays 0 until the
+    // table exists, so this limit can never trip.
     largestEventPartnerOrders: 0,
   };
 

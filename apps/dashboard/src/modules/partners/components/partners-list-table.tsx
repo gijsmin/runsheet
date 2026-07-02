@@ -2,7 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import type { DataTableColumnDef } from "@runsheet/ui/data-table";
 import { useMemo } from "react";
 
-import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { getAppErrorDescriptionKey } from "@/lib/app-error";
 import {
   PartnerIdentityCell,
   PartnerStatusBadge,
@@ -23,7 +23,7 @@ import {
 
 export type { PartnerRowActions } from "@/modules/partners/components/partners-list-table/row-menu";
 
-import { describeLastUpdated } from "@/modules/partners/lib/format-last-updated";
+import { formatPartnerLastUpdated } from "@/modules/partners/lib/partner-drawer-display";
 import type { PartnerListRow } from "@/modules/partners/lib/partner-row-model";
 
 type Translate = ReturnType<typeof useTranslation>;
@@ -90,7 +90,7 @@ export const usePartnersTableColumns = (
         skeleton: "text",
         cell: ({ row }) => (
           <span className="truncate text-text-3 text-xs">
-            {formatLastUpdated(row.updatedAt, t)}
+            {formatPartnerLastUpdated(row.updatedAt, t)}
           </span>
         ),
       },
@@ -107,26 +107,5 @@ export const usePartnersTableColumns = (
 };
 
 export const getErrorDescription = (error: unknown, t: Translate): string => {
-  const appError = coerceAppError(error);
-  return appError
-    ? t(getSafeAppErrorMessageKey(appError))
-    : t("partners.list.errorDescription");
-};
-
-const formatLastUpdated = (value: string, t: Translate): string => {
-  const display = describeLastUpdated(value);
-  switch (display.kind) {
-    case "now":
-      return t("partners.table.lastUpdatedNow");
-    case "hours":
-      return display.count === 1
-        ? t("partners.table.lastUpdatedHoursOne")
-        : t("partners.table.lastUpdatedHours", { count: display.count });
-    case "yesterday":
-      return t("partners.table.lastUpdatedYesterday");
-    case "days":
-      return t("partners.table.lastUpdatedDays", { count: display.count });
-    case "absolute":
-      return display.label;
-  }
+  return t(getAppErrorDescriptionKey(error, "partners.list.errorDescription"));
 };

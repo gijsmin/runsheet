@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { expandHexColor } from "../hex-color";
 
 const EVENT_DATE_IDS_MAX_LENGTH = 250;
 const GUESTLIST_IDS_MAX_LENGTH = 250;
@@ -22,15 +23,9 @@ export const itemDescriptionSchema = trimmedNullableString(500);
  * clears the color.
  */
 export const normalizeItemColor = (value: string): string | null => {
-  const trimmed = value.trim().toUpperCase();
+  const trimmed = value.trim();
   if (trimmed.length === 0) return null;
-
-  const short = /^#([A-F0-9])([A-F0-9])([A-F0-9])$/.exec(trimmed);
-  if (short) {
-    return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
-  }
-
-  return trimmed;
+  return expandHexColor(trimmed);
 };
 
 export const itemColorSchema = z

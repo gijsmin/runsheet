@@ -1,6 +1,6 @@
 /**
  * Shared, pure event-date behavior for the attendee surfaces (create, detail,
- * assigned-items matrix) and the future check-in date context.
+ * assigned-items matrix) and the check-in date default.
  *
  * The whole feature keys off the event's date count, modelled as a three-state
  * {@link EventDateMode} so callers never special-case a nullable single id:
@@ -10,11 +10,12 @@
  * - `multi`  → two or more dates; attendees pick ≥1 attending date and the
  *              matrix shows the `EVENT` (no-date) column plus the selected dates.
  *
- * No React / GraphQL — unit-tested directly. `EventDateOption` is the dashboard
- * view-model (no timestamp), so the timezone-aware check-in default takes its
- * own {@link CheckInDateOption} input (which carries `startsAt`).
+ * `EventDateOption` is the dashboard view-model (no timestamp), so the
+ * timezone-aware check-in default takes its own {@link CheckInDateOption} input
+ * (which carries `startsAt`).
  */
 
+import { calendarDayKey } from "@/lib/format-date";
 import type { EventDateOption } from "@/modules/attendees/lib/assigned-items-types";
 
 export type EventDateMode =
@@ -38,10 +39,6 @@ export const getEventDateMode = (
 
 /** The attendee attending-dates selector is shown only for multi-date events. */
 export const shouldShowAttendeeDateSelector = (mode: EventDateMode): boolean =>
-  mode.type === "multi";
-
-/** Selecting ≥1 attending date is required only for multi-date events. */
-export const isAttendeeDateSelectionRequired = (mode: EventDateMode): boolean =>
   mode.type === "multi";
 
 /**
@@ -88,15 +85,6 @@ export type CheckInDateOption = {
   isShowDay?: boolean;
 };
 
-/** `YYYY-MM-DD` calendar day of `date` in `timeZone` (UTC when none given). */
-const calendarDay = (date: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-
 /**
  * The active date a multi-date check-in should default to (single-select; this
  * is the *operational* date, distinct from the attendee's attending dates).
@@ -125,10 +113,10 @@ export const getDefaultCheckInDateId = (args: {
   const ordered = [...eventDates].sort(
     (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
   );
-  const today = calendarDay(now, timeZone);
+  const today = calendarDayKey(now, timeZone);
   const withDay = ordered.map((date) => ({
     date,
-    day: calendarDay(new Date(date.startsAt), timeZone),
+    day: calendarDayKey(new Date(date.startsAt), timeZone),
   }));
 
   // (1) Today — prefer a show day among same-day matches.

@@ -9,20 +9,9 @@ import {
 } from "@runsheet/ui/components/ui/field";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { type FormEvent, useState } from "react";
-import { EVENTS, getUtmParams, type UtmParams } from "@/lib/analytics";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { EVENTS } from "@/lib/analytics";
 
 type FormStatus = "idle" | "error" | "success";
-
-/**
- * Shape of the future submission. The form is frontend-only for now — nothing is sent
- * or stored — so the success copy must not claim the address was saved.
- */
-type EarlyAccessPayload = {
-  email: string;
-  locale: Locale;
-  utm: UtmParams;
-};
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,19 +21,12 @@ export function EarlyAccessForm() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = email.trim();
-    if (!EMAIL_PATTERN.test(value)) {
+    if (!EMAIL_PATTERN.test(email.trim())) {
       setStatus("error");
       return;
     }
-    const payload: EarlyAccessPayload = {
-      email: value,
-      locale: getLocale(),
-      utm: getUtmParams(),
-    };
-    // No endpoint exists yet; nothing is persisted, and the success copy stays
-    // honest about that.
-    void payload;
+    // Frontend-only: no endpoint exists yet, nothing is sent or stored, so the
+    // success copy must not claim the address was saved.
     setStatus("success");
   }
 

@@ -10,10 +10,9 @@ export type PublishBillingActionRequestedArgs = {
 
 /**
  * Best-effort, post-commit trigger for a durable billing action outbox row. The
- * outbox row is the source of truth, but there is no poller fallback, so a
- * failed publish is logged with manual-recovery context and swallowed — it never
- * fails the already-committed request. Call this only AFTER the transaction that
- * wrote the outbox row has committed.
+ * outbox row is the source of truth; the worker backstop can recover missed
+ * publishes, while this push path gives low-latency delivery. Call only AFTER
+ * the transaction that wrote the outbox row has committed.
  */
 export const publishBillingActionRequested = async (
   pubsub: PubSubPublisher,
@@ -32,10 +31,8 @@ export const publishBillingActionRequested = async (
       },
     );
   } catch (error) {
-    // No poller fallback: the durable billing action outbox row is committed but
-    // will NOT be processed automatically when this publish fails — it needs
-    // manual recovery (see docs/pubsub-migration.md). Log enough context to find
-    // + replay the row.
+    // The committed outbox row remains recoverable by the worker backstop; keep
+    // enough context for operators when the backstop is disabled or delayed.
     logger.warn({
       err: error,
       event: "pubsub.publish_failed",

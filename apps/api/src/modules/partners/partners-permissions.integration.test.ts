@@ -1,5 +1,6 @@
 import { activityLog } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
+import { metadataStringValues as stringValues } from "@test/helpers/activity";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import { truncateAll } from "@test/helpers/db";
 import {
@@ -22,9 +23,9 @@ import { beforeEach, expect, it } from "vitest";
 import { assertSafeActivityMetadata } from "@/core/activity/metadata";
 
 /**
- * Partner permission + workspace-isolation + activity coverage (spec 0030
- * §Test Plan; Tasks 06/07/08). Proves: every partner/contact mutation + read
- * is rejected without its workspace-scoped key (FORBIDDEN); `Partner.contacts`
+ * Partner permission + workspace-isolation + activity coverage. Proves every
+ * partner/contact mutation + read is rejected without its workspace-scoped key
+ * (FORBIDDEN); `Partner.contacts`
  * needs `partner.contacts.view` and `partnerActivity` needs `partner.view` +
  * `partner.activity.view`; the ownership chain (contact → partner → workspace)
  * rejects non-members with NOT_FOUND and blocks cross-workspace contact writes
@@ -513,19 +514,6 @@ const partnerActivityRows = (testApp: TestApp, partnerId: string) =>
       ),
     )
     .orderBy(asc(activityLog.createdAt));
-
-// Collects every string VALUE in metadata (lowercased) so a test can assert raw
-// free-text/PII never appears. Marker KEYS like `name`/`email` are allowed.
-const stringValues = (value: unknown): string[] => {
-  if (typeof value === "string") return [value.toLowerCase()];
-  if (Array.isArray(value)) return value.flatMap(stringValues);
-  if (value && typeof value === "object") {
-    return Object.values(value as Record<string, unknown>).flatMap(
-      stringValues,
-    );
-  }
-  return [];
-};
 
 const isStatusDelta = (
   metadata: unknown,

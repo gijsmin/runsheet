@@ -8,8 +8,8 @@ import { BRIEFING_RESOLVE_PATH } from "./constants";
 // cap mocked down to 1, booting a fresh Fastify instance (so the in-memory
 // counters start empty), and injecting twice: the first request passes, the
 // second trips the bucket. This mirrors `@/app/rate-limit.test.ts` and verifies
-// the three buckets the resolve route wires (spec 0037, task 03) actually
-// enforce — coverage the resolve integration suite otherwise lacks.
+// the three buckets the resolve route wires — coverage the resolve integration
+// suite otherwise lacks.
 
 const RATE_LIMIT_TEST_TIMEOUT_MS = 30_000;
 
@@ -170,6 +170,7 @@ const seedLiveAttendee = async (
   } = await import("@runsheet/database");
   const { seedSystemData } = await import("@runsheet/database/seed/system");
   const { generateAccessKey } = await import("@runsheet/auth/access-key");
+  const { createDefaultDocument } = await import("@runsheet/validation");
   const { truncateAll } = await import("@test/helpers/db");
 
   const db = ctx.db.getDb();
@@ -213,13 +214,9 @@ const seedLiveAttendee = async (
         eventId: event.id,
         type: "briefing_page",
         name: "Briefing",
-        content: {
-          type: "doc",
-          version: 1,
-          content: [
-            { type: "paragraph", content: [{ type: "text", text: "Hi" }] },
-          ],
-        },
+        // The type's default document, so render-time validation (which now
+        // enforces the required event_header/attendee_details blocks) passes.
+        content: createDefaultDocument("briefing_page"),
         status: "active",
       })
       .returning(),

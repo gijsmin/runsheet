@@ -4,21 +4,7 @@ import type {
 } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
 import type { AttendeeDetailRow, ResolvedAttendeeDetails } from "./model";
-import { resolveBriefingVariable } from "./resolve-variables";
-
-// `[object Object]`-safe: null/undefined → "", primitive → String, array →
-// joined display values, any other object → "" (never "[object Object]").
-const valueToText = (value: unknown): string => {
-  if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) {
-    return value
-      .map(valueToText)
-      .filter((part) => part !== "")
-      .join(", ");
-  }
-  if (typeof value === "object") return "";
-  return String(value);
-};
+import { resolveBriefingVariable, valueToText } from "./resolve-variables";
 
 /**
  * Resolves one configured field to a display string. A `variable` source goes
@@ -28,7 +14,7 @@ const valueToText = (value: unknown): string => {
  * ("all") group is expanded by the caller into one row per field, so it never
  * reaches here — the defensive "" keeps an unexpected source from crashing.
  */
-export const resolveAttendeeDetailsFieldValue = (
+const resolveAttendeeDetailsFieldValue = (
   field: AttendeeDetailsField,
   data: BriefingData,
 ): string => {
@@ -48,8 +34,7 @@ export const resolveAttendeeDetailsFieldValue = (
 };
 
 /**
- * Resolves the personalized single-attendee description list (spec 0037, task
- * 05). Two paths:
+ * Resolves the personalized single-attendee description list. Two paths:
  *  - Legacy (no `config.fields`): the fixed Attendee/Partner/Email rows plus all
  *    custom-field values when `showCustomFields` — byte-identical to before.
  *  - Configured (`config.fields` present): authoritative; rows render in order,
@@ -79,8 +64,7 @@ export const resolveAttendeeDetailsBlock = (
 
   if (!config.fields) {
     push("Attendee", data.attendee.name ?? "", false);
-    // The design's "Partner" row maps to the attendee's guestlist (task 05
-    // acceptance: "guestlist→Partner mapping"); the value is the guestlist name.
+    // The design's "Partner" row maps to the attendee's guestlist name.
     push("Partner", data.guestlist.name ?? "", false);
     push("Email", data.attendee.email ?? "", false);
     if (config.showCustomFields) {

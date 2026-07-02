@@ -8,6 +8,10 @@ export type BillingActionOutboxWorkerContext = {
   repos: Repositories;
 };
 
+export type BillingOutboxHandlerResult = {
+  noOpReason?: string;
+};
+
 export type BillingActionOutboxWorkerOptions = {
   workerId?: string;
   batchSize?: number;

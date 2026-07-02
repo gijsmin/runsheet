@@ -1,3 +1,4 @@
+import { readEnumParam, readStringParam } from "@/lib/search-param-readers";
 import type { PartnerType } from "@/modules/partners/lib/partner-types";
 import { PARTNER_TYPE_VALUES } from "@/modules/partners/lib/partner-types";
 
@@ -37,14 +38,14 @@ export const parsePartnersListSearch = (
   search: Record<string, unknown>,
 ): PartnersListSearch => ({
   search:
-    readString(search.search) ??
-    readString(search.q) ??
+    readStringParam(search.search) ??
+    readStringParam(search.q) ??
     DEFAULT_PARTNERS_LIST_SEARCH.search,
   status:
-    readEnum(search.status, STATUS_TAB_VALUES) ??
+    readEnumParam(search.status, STATUS_TAB_VALUES) ??
     DEFAULT_PARTNERS_LIST_SEARCH.status,
   type:
-    readEnum(search.type, TYPE_FILTER_VALUES) ??
+    readEnumParam(search.type, TYPE_FILTER_VALUES) ??
     DEFAULT_PARTNERS_LIST_SEARCH.type,
 });
 
@@ -127,14 +128,3 @@ export const parsePartnersDrawerRoute = (args: {
   }
   return { kind: "list" };
 };
-
-const readString = (value: unknown): string | undefined =>
-  typeof value === "string" && value.length > 0 ? value : undefined;
-
-const readEnum = <TValue extends string>(
-  value: unknown,
-  allowed: readonly TValue[],
-): TValue | undefined =>
-  typeof value === "string" && allowed.includes(value as TValue)
-    ? (value as TValue)
-    : undefined;

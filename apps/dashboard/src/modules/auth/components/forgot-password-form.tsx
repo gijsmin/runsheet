@@ -35,7 +35,6 @@ export const ForgotPasswordForm = () => {
     shouldFocusError: true,
   });
 
-  const resendState = canResendForgotPassword(sentAt);
   const onSubmit = async (values: ForgotPasswordFormValues) => {
     const resend = canResendForgotPassword(sentAt);
     if (!resend.allowed) {
@@ -50,7 +49,7 @@ export const ForgotPasswordForm = () => {
 
     const validated = validateForgotPasswordDraft(values);
     if (!validated.success) {
-      form.setError(validated.field as "email", {
+      form.setError(validated.field, {
         type: "manual",
         message: t(validated.messageKey),
       });
@@ -89,24 +88,16 @@ export const ForgotPasswordForm = () => {
             to: "/login",
           }}
           helper={
-            resendState.allowed ? (
-              <button
-                type="button"
-                className="font-medium text-auth-link hover:text-auth-link-hover"
-                onClick={() => {
-                  setSentEmail(null);
-                  form.setValue("email", sentEmail);
-                }}
-              >
-                {t("auth.forgotPassword.sent.tryDifferentEmail")}
-              </button>
-            ) : (
-              <span>
-                {t("auth.forgotPassword.sent.resendCooldown", {
-                  seconds: resendState.remainingSeconds,
-                })}
-              </span>
-            )
+            <button
+              type="button"
+              className="font-medium text-auth-link hover:text-auth-link-hover"
+              onClick={() => {
+                setSentEmail(null);
+                form.setValue("email", sentEmail);
+              }}
+            >
+              {t("auth.forgotPassword.sent.tryDifferentEmail")}
+            </button>
           }
         />
       </AuthCard>

@@ -38,9 +38,6 @@ resolve_current_version() {
     ghcr.io/gijsmin/runsheet-"$app":*)
       version="${remote_image##*:}"
       ;;
-    gijsmin/runsheet-"$app":*)
-      version="${remote_image##*:}"
-      ;;
     *)
       echo "error: could not resolve a valid running image for $app on $env (got '${remote_image:-<empty>}')" >&2
       exit 1

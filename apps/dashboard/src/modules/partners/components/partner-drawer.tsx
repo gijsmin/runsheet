@@ -1,14 +1,3 @@
-import {
-  canArchivePartnerContacts,
-  canArchivePartners,
-  canCreatePartnerContacts,
-  canRestorePartnerContacts,
-  canRestorePartners,
-  canUpdatePartnerContacts,
-  canUpdatePartners,
-  canViewPartnerActivity,
-  canViewPartnerContacts,
-} from "@/lib/permissions";
 import type { PartnerDetailRecord } from "@/modules/partners/api/use-partner-detail";
 import type { PartnersDrawerRoute } from "@/modules/partners/lib/parse-partner-route";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
@@ -115,8 +104,8 @@ export const PartnerDrawerFrame = ({
     );
   }
 
-  const canViewContacts = canViewPartnerContacts(permissionKeys);
-  const canViewActivity = canViewPartnerActivity(permissionKeys);
+  const canViewContacts = permissionKeys.includes("partner.contacts.view");
+  const canViewActivity = permissionKeys.includes("partner.activity.view");
   return (
     <>
       <PartnerHeader
@@ -134,19 +123,19 @@ export const PartnerDrawerFrame = ({
           <PartnerContactsTab
             partner={partner}
             canCreate={
-              canCreatePartnerContacts(permissionKeys) &&
+              permissionKeys.includes("partner.contacts.create") &&
               partner.status === "ACTIVE"
             }
             canUpdate={
-              canUpdatePartnerContacts(permissionKeys) &&
+              permissionKeys.includes("partner.contacts.update") &&
               partner.status === "ACTIVE"
             }
             canArchive={
-              canArchivePartnerContacts(permissionKeys) &&
+              permissionKeys.includes("partner.contacts.archive") &&
               partner.status === "ACTIVE"
             }
             canRestore={
-              canRestorePartnerContacts(permissionKeys) &&
+              permissionKeys.includes("partner.contacts.restore") &&
               partner.status === "ACTIVE"
             }
             onAdd={() => callbacks.onOpenCreateContact(partner.id)}
@@ -159,13 +148,15 @@ export const PartnerDrawerFrame = ({
           <PartnerDetailsTab
             partner={partner}
             canEdit={
-              canUpdatePartners(permissionKeys) && partner.status === "ACTIVE"
+              permissionKeys.includes("partner.update") &&
+              partner.status === "ACTIVE"
             }
             canArchive={
-              canArchivePartners(permissionKeys) && partner.status === "ACTIVE"
+              permissionKeys.includes("partner.archive") &&
+              partner.status === "ACTIVE"
             }
             canRestore={
-              canRestorePartners(permissionKeys) &&
+              permissionKeys.includes("partner.restore") &&
               partner.status === "ARCHIVED"
             }
             onChanged={callbacks.onChanged}

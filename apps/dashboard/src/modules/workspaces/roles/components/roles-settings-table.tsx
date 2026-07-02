@@ -4,11 +4,11 @@ import { Badge } from "@runsheet/ui/components/ui/badge";
 import { cn } from "@runsheet/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, ShieldIcon, UsersIcon } from "lucide-react";
+import { SELECTED_ROW_ACCENT_CLASS_NAME } from "@/components/tables/selected-row-accent";
 import type { WorkspaceRoleRow } from "@/modules/workspaces/roles/api/use-roles";
 import { getPermissionCountDenominator } from "@/modules/workspaces/roles/lib/role-permission-count";
+import { categoryLabel } from "./permission-draft-editor/category-label";
 import { RoleTypeBadge } from "./role-badges";
-
-type Translate = ReturnType<typeof useTranslation>;
 
 export type RoleRow = WorkspaceRoleRow & { group: "system" | "custom" };
 
@@ -32,7 +32,7 @@ export const RoleTable = ({
       className="overflow-x-auto border-border-1 border-t"
     >
       <div className="md:min-w-max">
-        <div className="hidden grid-cols-[minmax(18rem,2fr)_9rem_9rem_minmax(14rem,1fr)_9rem] items-center gap-4 border-border-1 border-b bg-surface-2 px-5 py-3 text-or font-semibold tracking-[0.08em] text-text-1 uppercase md:grid">
+        <div className="hidden grid-cols-[minmax(18rem,2fr)_9rem_9rem_minmax(14rem,1fr)_9rem] items-center gap-4 border-border-1 border-b bg-surface-2 px-5 py-3 font-semibold tracking-[0.08em] text-text-1 uppercase md:grid">
           <div>{t("roles.table.role")}</div>
           <div>{t("roles.table.type")}</div>
           <div>{t("roles.table.assignedUsers")}</div>
@@ -109,11 +109,9 @@ const RoleSectionHeader = ({
   title: string;
   count: number;
 }) => (
-  <div className="flex items-center gap-2 border-border-1 border-b bg-surface-2 px-5 py-2.5 text-or font-semibold tracking-[0.08em] text-text-3 uppercase">
+  <div className="flex items-center gap-2 border-border-1 border-b bg-surface-2 px-5 py-2.5 font-semibold tracking-[0.08em] text-text-3 uppercase">
     <span>{title}</span>
-    <span className="text-or tracking-normal text-text-4 tabular-nums">
-      {count}
-    </span>
+    <span className="tracking-normal text-text-4 tabular-nums">{count}</span>
   </div>
 );
 
@@ -142,8 +140,7 @@ const RoleTableRow = ({
       search={(current) => current}
       className={cn(
         "relative grid min-h-[64px] border-border-1 border-b px-5 py-3 text-xs transition-colors last:border-b-0 hover:bg-hover md:grid-cols-[minmax(18rem,2fr)_9rem_9rem_minmax(14rem,1fr)_9rem] md:items-center md:gap-4",
-        selected &&
-          "bg-surface-2 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-brand before:content-['']",
+        selected && `bg-surface-2 ${SELECTED_ROW_ACCENT_CLASS_NAME}`,
       )}
     >
       <div className="min-w-0">
@@ -172,7 +169,7 @@ const RoleTableRow = ({
       </div>
       <div className="mt-2 text-xxs text-text-2 md:mt-0">
         {role.isSystem ? (
-          <Badge variant="secondary" className="h-5 rounded px-2 text-or">
+          <Badge variant="secondary" className="h-5 rounded px-2">
             {t("roles.drawer.builtIn")}
           </Badge>
         ) : (
@@ -216,21 +213,6 @@ const RolePermissionSummary = ({
       </span>
     </div>
   );
-};
-
-const categoryLabel = (category: string, t: Translate): string => {
-  if (category === "workspace")
-    return t("roles.permissions.category.workspace");
-  if (category === "members") return t("roles.permissions.category.members");
-  if (category === "roles") return t("roles.permissions.category.roles");
-  if (category === "events") return t("roles.permissions.category.events");
-  if (category === "guestlists")
-    return t("roles.permissions.category.guestlists");
-  if (category === "items") return t("roles.permissions.category.items");
-  if (category === "attendees")
-    return t("roles.permissions.category.attendees");
-  if (category === "activity") return t("roles.permissions.category.activity");
-  return category;
 };
 
 const formatShortDate = (value: string | Date): string =>

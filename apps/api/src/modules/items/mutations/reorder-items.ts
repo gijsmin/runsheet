@@ -2,16 +2,13 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { reorderItemsInputSchema } from "@runsheet/validation";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { assertExactReorderSet, orderedIdsUnchanged } from "@/core/reorder";
 import {
   assertEventEditable,
   assertEventExists,
 } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordItemsReordered } from "../activity";
-import {
-  assertExactItemReorderSet,
-  orderedItemIdsUnchanged,
-} from "../helpers/reorder";
 import { toItemParent } from "../mapper";
 
 export const reorderItemsResolver: NonNullable<
@@ -32,8 +29,8 @@ export const reorderItemsResolver: NonNullable<
     await repos.items.lockEventItems(eventId);
     const current = await repos.items.listActiveSiblingsForReorder(eventId);
     const currentIds = current.map((row) => row.id);
-    assertExactItemReorderSet(parsed.itemIds, currentIds);
-    if (orderedItemIdsUnchanged(parsed.itemIds, currentIds)) return current;
+    assertExactReorderSet(parsed.itemIds, currentIds, "itemIds");
+    if (orderedIdsUnchanged(parsed.itemIds, currentIds)) return current;
     const reordered = await repos.items.reorder({
       eventId,
       orderedIds: parsed.itemIds,

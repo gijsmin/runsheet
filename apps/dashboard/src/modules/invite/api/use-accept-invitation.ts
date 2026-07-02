@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { AcceptWorkspaceInvitationMutation } from "@/graphql/mutations/accept-workspace-invitation";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
 /** Accepts a workspace invitation and refreshes bootstrap state on success. */
@@ -17,9 +17,7 @@ export const useAcceptInvitation = () => {
         unwrapMutationPayload((data) => data?.acceptWorkspaceInvitation),
       );
       if (payload) {
-        await client
-          .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-          .toPromise();
+        await refetchAppBootstrap(client);
       }
       return payload;
     },

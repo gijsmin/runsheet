@@ -4,24 +4,12 @@ import type {
   UpdateItemInput,
 } from "@/modules/items/api/use-item-mutations";
 import type {
+  EventDateOption,
+  GuestlistOption,
   ItemDetailMode,
   ItemFilter,
   ItemTab,
 } from "@/modules/items/components/types";
-
-type EventDateOption = {
-  id: string;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  name?: string | null;
-};
-
-type GuestlistOption = {
-  id: string;
-  name: string;
-  color?: string | null;
-  activeCount?: number | null;
-};
 
 export type ItemsViewProps = {
   canView: boolean;

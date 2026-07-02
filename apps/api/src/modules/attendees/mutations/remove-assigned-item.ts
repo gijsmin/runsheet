@@ -12,10 +12,7 @@ import { toAttendeeParent } from "../mapper";
  * Removes an assigned item (`item.assign`; soft-delete, sets `deleted_at`). The
  * assigned item is resolved by id first, then its owning attendee runs the shared
  * ownership/permission/editable chain. An already-removed (soft-deleted) row is
- * treated as missing (`NOT_FOUND`) by the resolver helper.
- *
- * Foundation slice: there is no issuing path, so no issued-state guard exists yet
- * — removal is the only lifecycle action besides creation. The soft-delete and
+ * treated as missing (`NOT_FOUND`) by the resolver helper. The soft-delete and
  * `assigned_item.removed` activity commit in one transaction.
  */
 export const removeAssignedItemResolver: NonNullable<

@@ -34,7 +34,7 @@ export const DrawerSection = ({
     {title || action ? (
       <div className="mb-2 flex min-h-6 items-center justify-between gap-3">
         {title ? (
-          <h2 className="text-or font-semibold tracking-[0.08em] text-text-3 uppercase">
+          <h2 className="font-semibold tracking-[0.08em] text-text-3 uppercase">
             {title}
           </h2>
         ) : (
@@ -189,13 +189,13 @@ export const DestructiveConfirmationDialogContent = ({
             seed={entity.seed}
             imageUrl={entity.imageUrl}
             size="sm"
-            className="size-7 text-or"
+            className="size-7"
           />
           <span className="min-w-0">
             <span className="block truncate text-xs leading-[1.2] font-medium text-foreground">
               {entity.name}
             </span>
-            <span className="block truncate text-or leading-4 text-text-3">
+            <span className="block truncate leading-4 text-text-3">
               {entity.email}
             </span>
           </span>

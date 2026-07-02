@@ -1,10 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  canInviteWorkspaceMembers,
-  canManageEventMembers,
-} from "@/lib/permissions";
+import { composeDescribedBy } from "@/lib/aria";
 import { useEventsIndexQuery } from "@/modules/events/api/use-events-index-query";
 import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
 import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-role-options";
@@ -51,7 +48,7 @@ export const useInviteMemberDialogController = ({
     workspaceSlug: workspace.slug,
     search: DEFAULT_EVENT_LIST_SEARCH,
     pageSize: 100,
-    enabled: open && canInviteWorkspaceMembers(workspace.permissions),
+    enabled: open && workspace.permissions.includes("workspace.members.invite"),
   });
 
   const visibleRoles = useMemo(
@@ -64,8 +61,8 @@ export const useInviteMemberDialogController = ({
     ? roleCollapsesToAllEvents(selectedRole)
     : false;
 
-  const workspaceWideEventManager = canManageEventMembers(
-    workspace.permissions,
+  const workspaceWideEventManager = workspace.permissions.includes(
+    "event.members.manage",
   );
   const eventsById = useMemo(
     () => new Map(events.rows.map((event) => [event.id, event])),
@@ -73,19 +70,20 @@ export const useInviteMemberDialogController = ({
   );
   const canManageEvent = (eventId: string): boolean =>
     workspaceWideEventManager ||
-    canManageEventMembers(eventsById.get(eventId)?.permissions ?? []);
+    (eventsById.get(eventId)?.permissions ?? []).includes(
+      "event.members.manage",
+    );
 
   const manageableEvents = events.rows.filter(
     (event) => event.status !== "ARCHIVED" && canManageEvent(event.id),
   );
   const showEventAccessSection =
-    canInviteWorkspaceMembers(workspace.permissions) &&
+    workspace.permissions.includes("workspace.members.invite") &&
     (workspaceWideEventManager || manageableEvents.length > 0);
 
   const formErrorId = formError ? "invite-member-form-error" : undefined;
   const rowErrorId = rowError ? "invite-member-grants-error" : undefined;
-  const errorDescriptionIds =
-    [formErrorId, rowErrorId].filter(Boolean).join(" ") || undefined;
+  const errorDescriptionIds = composeDescribedBy([formErrorId, rowErrorId]);
 
   const eventOptions = manageableEvents.map((event) => ({
     id: event.id,
@@ -135,7 +133,9 @@ export const useInviteMemberDialogController = ({
   return {
     allEvents,
     canManageEvent,
-    canManageInvitations: canInviteWorkspaceMembers(workspace.permissions),
+    canManageInvitations: workspace.permissions.includes(
+      "workspace.members.invite",
+    ),
     email,
     errorDescriptionIds,
     eventOptions,

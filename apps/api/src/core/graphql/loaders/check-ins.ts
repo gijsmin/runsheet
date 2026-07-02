@@ -1,6 +1,7 @@
 import type { CheckIn } from "@runsheet/database";
-import DataLoader from "dataloader";
+import type DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
+import { createGroupedLoader } from "./utils";
 
 /**
  * Batches each attendee's active (not-undone) check-ins — 0..n per attendee (one
@@ -12,16 +13,8 @@ import type { CreateDataLoadersDeps } from "./types";
 export const createActiveCheckInsByAttendeeIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, CheckIn[]> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.checkIns.listActiveByAttendeeIds({
-      attendeeIds: keys,
-    });
-    const byAttendeeId = new Map<string, CheckIn[]>();
-    for (const row of rows) {
-      const list = byAttendeeId.get(row.attendeeId);
-      if (list) list.push(row);
-      else byAttendeeId.set(row.attendeeId, [row]);
-    }
-    return keys.map((id) => byAttendeeId.get(id) ?? []);
-  });
+  createGroupedLoader(
+    (attendeeIds) =>
+      deps.repos.checkIns.listActiveByAttendeeIds({ attendeeIds }),
+    (row) => row.attendeeId,
+  );

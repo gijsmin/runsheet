@@ -6,6 +6,7 @@ import {
   enqueueBillingPaymentSucceededEmail,
   formatStripeInvoiceAmount,
 } from "../../helpers/billing-emails";
+import { billingIntervalOrNull } from "../../helpers/coerce";
 import {
   logWebhookHandlerCompleted,
   logWebhookHandlerStarted,
@@ -14,10 +15,7 @@ import {
   trySummaryWebhookStage,
   withWebhookStage,
 } from "../../helpers/webhook-stages";
-import {
-  coerceBillingInterval,
-  coerceEmailPlanKey,
-} from "../billing-normalizers";
+import { coerceEmailPlanKey } from "../billing-normalizers";
 import { resolveBillingForInvoice } from "../billing-resolution";
 import type { StripeWebhookDispatchContext } from "../context";
 import { collectEmailTrigger } from "../deferred-publishes";
@@ -58,7 +56,7 @@ export const handleInvoicePaymentSucceeded = async (
 
   if (billing && !isFreePlan(billing.planKey)) {
     const planKey = coerceEmailPlanKey(billing.planKey);
-    const interval = coerceBillingInterval(billing.billingInterval);
+    const interval = billingIntervalOrNull(billing.billingInterval);
     if (planKey && interval) {
       const succeededEmail = await withWebhookStage(
         "invoice_payment_succeeded.enqueue_email",

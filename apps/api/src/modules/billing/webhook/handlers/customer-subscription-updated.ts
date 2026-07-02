@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { recordBillingPlanChanged } from "../../activity";
 import { recomputeOverLimit } from "../../entitlements";
+import { billingIntervalOrNull } from "../../helpers/coerce";
 import { enqueueSyncBillingSummary } from "../../helpers/enqueue-sync-billing-summary";
 import {
   logWebhookHandlerCompleted,
@@ -10,10 +11,7 @@ import {
   trySummaryWebhookStage,
   withWebhookStage,
 } from "../../helpers/webhook-stages";
-import {
-  coerceActivityPlanKey,
-  coerceBillingInterval,
-} from "../billing-normalizers";
+import { coerceActivityPlanKey } from "../billing-normalizers";
 import {
   assertCustomerLinkage,
   resolveBillingForSubscription,
@@ -79,7 +77,7 @@ export const handleCustomerSubscriptionUpdated = async (
         workspaceId: billing.workspaceId,
         fromPlanKey: coerceActivityPlanKey(billing.planKey),
         toPlanKey: normalized.planKey,
-        fromInterval: coerceBillingInterval(billing.billingInterval),
+        fromInterval: billingIntervalOrNull(billing.billingInterval),
         toInterval: normalized.billingInterval,
         effectiveAt: new Date(),
       }),

@@ -73,7 +73,7 @@ const StatefulText = ({
 };
 
 const meta = {
-  title: "Components/InlineEdit/InlineEditableValue",
+  title: "Dashboard/Inline Edit/InlineEditableValue",
   component: InlineEditableValue,
   args: {
     value: "Ada Lovelace",

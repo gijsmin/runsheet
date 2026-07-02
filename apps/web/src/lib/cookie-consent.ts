@@ -63,11 +63,3 @@ export function readEffectiveCookieConsent(
   if (!options.cookieConsentEnabled) return "accepted";
   return readCookieConsent(storage);
 }
-
-/** Returns whether analytics may run for the current consent mode. */
-export function hasAnalyticsConsent(
-  storage: Pick<Storage, "getItem"> | undefined = getBrowserStorage(),
-  options: CookieConsentOptions = { cookieConsentEnabled: true },
-): boolean {
-  return readEffectiveCookieConsent(options, storage) === "accepted";
-}

@@ -243,9 +243,7 @@ extend type Event {
   attendees(filter: AttendeesFilter, first: Int, after: String): AttendeeConnection!
 }
 
-# ───────── Check-in roster (0035 live check-in surface) ─────────
-# A server-filtered, cursor-paginated attendee roster for the live check-in page.
-# Distinct from Event.attendees: it adds check-in-state and active-date-attendance
+# Check-in roster, distinct from Event.attendees: it adds check-in-state and active-date-attendance
 # filters plus check-in-specific facet counts, and its edges carry server-derived
 # per-row counts (remarks + active-date item issue progress) instead of full
 # assigned-item rows, so the query stays light at event scale (~10k attendees).

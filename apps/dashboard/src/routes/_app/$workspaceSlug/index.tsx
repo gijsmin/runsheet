@@ -10,9 +10,4 @@ export const Route = createFileRoute("/_app/$workspaceSlug/")({
       replace: true,
     });
   },
-  component: WorkspaceIndexRoute,
 });
-
-function WorkspaceIndexRoute() {
-  return null;
-}

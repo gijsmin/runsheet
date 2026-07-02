@@ -9,7 +9,7 @@ import {
   getIndexRedirectTarget,
   type IndexRedirectTarget,
 } from "@/lib/index-redirect";
-import { safeNextPath } from "@/lib/safe-next";
+import { readSafeNextParam } from "@/lib/safe-next";
 import { readLastWorkspaceSlug, writeLastWorkspaceSlug } from "@/lib/storage";
 import { useAppBootstrap } from "@/modules/auth/api/use-app-bootstrap";
 
@@ -17,8 +17,7 @@ type IndexSearch = { next?: string };
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): IndexSearch => {
-    const raw = typeof search.next === "string" ? search.next : undefined;
-    const next = safeNextPath(raw) ?? undefined;
+    const next = readSafeNextParam(search);
     return next === undefined ? {} : { next };
   },
   pendingComponent: () => <PendingState fullScreen />,
@@ -42,7 +41,7 @@ function IndexRoute() {
       isAuthenticated,
       memberships,
       lastWorkspaceSlug: readLastWorkspaceSlug(),
-      next: safeNextPath(search.next ?? null),
+      next: search.next ?? null,
     });
     navigateToTarget(router, target);
   }, [state, router, search.next]);

@@ -73,8 +73,6 @@ const StaticValue = ({ display }: { display: string }) => (
   </span>
 );
 
-/* ------------------------------------------------------- text / number / date */
-
 const TextValueCell = ({
   field,
   value,
@@ -117,8 +115,6 @@ const TextValueCell = ({
     />
   );
 };
-
-/* --------------------------------------------------------------------- select */
 
 const SelectValueCell = ({
   field,
@@ -179,8 +175,6 @@ const SelectValueCell = ({
   );
 };
 
-/* ------------------------------------------------------------------- checkbox */
-
 const CheckboxValueCell = ({
   field,
   value,
@@ -221,8 +215,6 @@ const CheckboxValueCell = ({
     </label>
   );
 };
-
-/* ----------------------------------------------------------------------- row */
 
 /**
  * One attendee-detail row whose value is inline-editable per its custom-field

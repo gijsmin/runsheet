@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "nl"];
-const DOMAINS = ["common", "seo", "web", "not-found"];
+const DOMAINS = ["common", "seo", "web", "not-found", "privacy"];
 
 /** @type {string[]} */
 const errors = [];

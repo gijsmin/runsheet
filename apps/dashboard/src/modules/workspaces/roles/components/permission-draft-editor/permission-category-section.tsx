@@ -52,7 +52,7 @@ export const PermissionCategorySection = ({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
               <span className="font-medium">{label}</span>
-              <span className="rounded-full bg-surface-3 px-2 py-0.5 text-or text-text-3">
+              <span className="rounded-full bg-surface-3 px-2 py-0.5 text-text-3">
                 {t("roles.permissions.categoryCount", {
                   enabled: enabledCount,
                   total: permissions.length,

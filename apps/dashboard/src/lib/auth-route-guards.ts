@@ -1,6 +1,10 @@
 import { redirect } from "@tanstack/react-router";
 import { routes } from "@/lib/routes";
-import { pickPostAuthDestination, safeNextPath } from "@/lib/safe-next";
+import {
+  AUTH_ROUTE_PATHS,
+  pickPostAuthDestination,
+  safeNextPath,
+} from "@/lib/safe-next";
 import type { AppBootstrapState } from "@/modules/auth/lib/app-bootstrap-state";
 
 type RouteGuardContext = {
@@ -22,19 +26,12 @@ export type AuthenticatedRouteContext = {
   authenticatedApp: AuthenticatedAppBootstrapState;
 };
 
-const AUTH_FORM_PATHS = new Set([
-  "/forgot-password",
-  "/login",
-  "/register",
-  "/reset-password",
-]);
-
 const isInvitePath = (pathname: string): boolean =>
   pathname === "/invite" || pathname.startsWith("/invite/");
 
 /** Returns whether the current path is an auth form, excluding public invite routes. */
 export const isAuthFormPath = (pathname: string): boolean =>
-  AUTH_FORM_PATHS.has(pathname);
+  AUTH_ROUTE_PATHS.has(pathname);
 
 const isProtectedAppPath = (pathname: string): boolean =>
   pathname !== "/" && !isAuthFormPath(pathname) && !isInvitePath(pathname);

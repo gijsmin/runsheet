@@ -7,7 +7,6 @@ import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-to
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
-import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
 import { useTemplateMutations } from "../api/use-template-mutations";
@@ -49,11 +48,13 @@ export const TemplateListPage = () => {
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [archiveImpactId, setArchiveImpactId] = useState<string | null>(null);
 
-  const canView = canViewTemplates(permissions);
+  const canView = permissions.includes("event.view");
   // event.templates.manage, independent of archived state: gates the Assignments
   // nav entry (its page query requires manage) on its own, and the mutating
   // template controls together with `!isArchived`.
-  const canManageTemplatesPermission = canManageTemplates(permissions);
+  const canManageTemplatesPermission = permissions.includes(
+    "event.templates.manage",
+  );
   const canManage = canManageTemplatesPermission && !isArchived;
 
   const [{ data, error, fetching }] = useEventTemplatesQuery({

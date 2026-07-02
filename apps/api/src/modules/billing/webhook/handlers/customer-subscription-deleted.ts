@@ -4,6 +4,7 @@ import { env } from "@/app/config";
 import { recordBillingSubscriptionCanceled } from "../../activity";
 import { recomputeOverLimit } from "../../entitlements";
 import { enqueueBillingSubscriptionCanceledEmail } from "../../helpers/billing-emails";
+import { billingIntervalOrNull } from "../../helpers/coerce";
 import {
   logWebhookHandlerCompleted,
   logWebhookHandlerStarted,
@@ -11,7 +12,6 @@ import {
 import { withWebhookStage } from "../../helpers/webhook-stages";
 import {
   coerceActivityPlanKey,
-  coerceBillingInterval,
   coerceEmailPlanKey,
 } from "../billing-normalizers";
 import {
@@ -61,11 +61,11 @@ export const handleCustomerSubscriptionDeleted = async (
       recordBillingSubscriptionCanceled(ctx.repos, {
         workspaceId: billing.workspaceId,
         planKey: coerceActivityPlanKey(billing.planKey),
-        interval: coerceBillingInterval(billing.billingInterval),
+        interval: billingIntervalOrNull(billing.billingInterval),
       }),
     );
     const planKey = coerceEmailPlanKey(billing.planKey);
-    const interval = coerceBillingInterval(billing.billingInterval);
+    const interval = billingIntervalOrNull(billing.billingInterval);
     if (planKey && interval) {
       const canceledEmail = await withWebhookStage(
         "subscription_deleted.enqueue_canceled_email",

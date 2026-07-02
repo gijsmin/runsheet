@@ -37,7 +37,7 @@ export const ItemIconPicker = ({
       size="sm"
       variant="outline"
       disabled
-      className="h-7 rounded-md border-dashed px-2.5 text-or text-text-3"
+      className="h-7 rounded-md border-dashed px-2.5 text-text-3"
     >
       More...
     </Button>

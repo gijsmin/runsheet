@@ -7,17 +7,18 @@ import {
   parseEnv,
 } from "@runsheet/config";
 import { authFields, buildAuth } from "./auth";
-import {
-  buildDashboard,
-  DEFAULT_DASHBOARD_ORIGIN,
-  dashboardFields,
-} from "./dashboard";
 import { buildDatabase, databaseFields } from "./database";
 import { buildEmail } from "./email";
 import { buildEvents, eventsFields } from "./events";
-import { buildExternal, externalFields } from "./external";
 import { buildGoogleOAuth, googleOAuthFields } from "./google-oauth";
 import { buildObservability } from "./observability";
+import {
+  buildDashboard,
+  buildExternal,
+  DEFAULT_DASHBOARD_ORIGIN,
+  dashboardFields,
+  externalFields,
+} from "./origins";
 import { buildServer, serverFields } from "./server";
 import { buildStorage, storageFields } from "./storage";
 import { buildStripe, stripeFields } from "./stripe";

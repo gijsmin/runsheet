@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { DetailItemSource } from "@/modules/attendees/lib/attendee-detail-items";
 import {
   buildCheckInItems,
-  canIssueRow,
   getCheckInItemIssue,
   getCheckInItemLockReason,
 } from "./check-in-items";
@@ -185,25 +184,6 @@ const ISSUER = { canIssue: true, canApprove: false };
 const APPROVER = { canIssue: true, canApprove: true };
 const VIEWER = { canIssue: false, canApprove: false };
 
-describe("canIssueRow", () => {
-  it("is true with the issue permission and approved-unissued copies", () => {
-    expect(canIssueRow(row({ issuable: 2 }), ISSUER)).toBe(true);
-  });
-
-  it("is false without the issue permission, even when items are approved", () => {
-    expect(canIssueRow(row({ issuable: 2 }), VIEWER)).toBe(false);
-  });
-
-  it("treats a pending-only row as issuable only when the operator can approve", () => {
-    expect(canIssueRow(row({ pending: 1 }), APPROVER)).toBe(true);
-    expect(canIssueRow(row({ pending: 1 }), ISSUER)).toBe(false);
-  });
-
-  it("is false when nothing is issuable", () => {
-    expect(canIssueRow(row({ issued: 1 }), APPROVER)).toBe(false);
-  });
-});
-
 describe("getCheckInItemLockReason", () => {
   it("reports no lock for an issuable row", () => {
     expect(getCheckInItemLockReason(row({ issuable: 2 }), ISSUER)).toBeNull();
@@ -258,7 +238,6 @@ describe("getCheckInItemIssue", () => {
     expect(getCheckInItemIssue(row({ issuable: 2 }), ISSUER)).toEqual({
       issueIds: ["a0", "a1"],
       approveIds: [],
-      approveAndIssue: false,
     });
   });
 
@@ -266,7 +245,6 @@ describe("getCheckInItemIssue", () => {
     expect(getCheckInItemIssue(row({ pending: 2 }), APPROVER)).toEqual({
       issueIds: ["p0", "p1"],
       approveIds: ["p0", "p1"],
-      approveAndIssue: true,
     });
   });
 
@@ -276,7 +254,6 @@ describe("getCheckInItemIssue", () => {
     ).toEqual({
       issueIds: ["a0", "p0"],
       approveIds: ["p0"],
-      approveAndIssue: true,
     });
   });
 
@@ -286,7 +263,6 @@ describe("getCheckInItemIssue", () => {
     ).toEqual({
       issueIds: ["a0"],
       approveIds: [],
-      approveAndIssue: false,
     });
   });
 

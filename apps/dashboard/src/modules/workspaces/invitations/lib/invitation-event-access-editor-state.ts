@@ -14,18 +14,16 @@ type EventAccessPickerRole = {
 
 export const getInvitationEventAccessPickerState = <
   TEvent extends EventAccessPickerEvent,
-  TRole extends EventAccessPickerRole,
 >(args: {
   modeKind: "dialog" | "drawer";
   rows: readonly EventAccessPickerRow[];
   availableEvents: readonly TEvent[];
-  eventRoles: readonly TRole[];
+  eventRoles: readonly EventAccessPickerRole[];
   canManageInvitations: boolean;
   drawerPickerOpen: boolean;
   pickerRoleId: string;
 }): {
   pickerEvents: TEvent[];
-  canShowPicker: boolean;
   pickerVisible: boolean;
   selectedRoleId: string;
   selectedRoleLabel: string;
@@ -49,7 +47,6 @@ export const getInvitationEventAccessPickerState = <
 
   return {
     pickerEvents,
-    canShowPicker,
     pickerVisible,
     selectedRoleId,
     selectedRoleLabel,

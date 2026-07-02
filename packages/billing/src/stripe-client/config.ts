@@ -1,4 +1,4 @@
-import { isPaidPlanKey, PLANS } from "../constants";
+import { isPaidPlanKey } from "../constants";
 import type { BillingInterval, PlanKey } from "../plan-catalog";
 import type {
   BillingStripeConfig,
@@ -6,7 +6,7 @@ import type {
   BillingStripeRetrieveOptions,
 } from "./types";
 
-export const STRIPE_API_VERSION = "2026-05-27.dahlia";
+export const STRIPE_API_VERSION = "2026-06-24.dahlia";
 
 // Bound a stalled Stripe call far below the billing outbox lease
 // (DEFAULT_LEASE_SECONDS = 600s) so a hung request returns the row to the
@@ -50,13 +50,7 @@ export const resolveStripePriceId = (
   const priceId = config.priceIds[planKey][interval];
   if (!priceId) {
     throw new BillingStripeConfigurationError(
-      planKey === PLANS.PRO
-        ? interval === "monthly"
-          ? "STRIPE_PRICE_PRO_MONTHLY"
-          : "STRIPE_PRICE_PRO_YEARLY"
-        : interval === "monthly"
-          ? "STRIPE_PRICE_SCALE_MONTHLY"
-          : "STRIPE_PRICE_SCALE_YEARLY",
+      `STRIPE_PRICE_${planKey.toUpperCase()}_${interval.toUpperCase()}`,
     );
   }
   return priceId;

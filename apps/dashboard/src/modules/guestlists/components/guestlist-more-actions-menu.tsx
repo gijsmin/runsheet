@@ -3,9 +3,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import { ArchiveIcon, MoreHorizontalIcon, RotateCcwIcon } from "lucide-react";
+import { ArchiveIcon, RotateCcwIcon } from "lucide-react";
+import { OverflowMenuTrigger } from "@/components/menus/overflow-menu-trigger";
 import type { GuestlistRecord } from "@/modules/guestlists/api/use-guestlists";
 
 type GuestlistMoreActionsMenuProps = {
@@ -31,20 +31,10 @@ export const GuestlistMoreActionsMenu = ({
   const isActive = status === "ACTIVE";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            data-component="GuestlistMoreActionsMenu"
-            className="grid size-7 shrink-0 place-items-center rounded text-text-3 hover:bg-muted hover:text-foreground"
-            aria-label={t("guestlists.list.actionsAria", {
-              name: guestlistName,
-            })}
-          />
-        }
-      >
-        <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
-      </DropdownMenuTrigger>
+      <OverflowMenuTrigger
+        componentName="GuestlistMoreActionsMenu"
+        ariaLabel={t("guestlists.list.actionsAria", { name: guestlistName })}
+      />
       <DropdownMenuContent align="end" className="w-44">
         {isActive ? (
           <DropdownMenuItem

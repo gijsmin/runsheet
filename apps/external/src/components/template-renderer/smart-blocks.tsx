@@ -2,16 +2,13 @@ import { cn } from "@/lib/cn";
 import type { ResolvedAttendeeDetails } from "./model";
 import { attendeeDetailsRowPadding, borderStyle } from "./node-utils";
 
-// --- smart blocks (normal text color only; hierarchy from weight + border) --
-
 export const AttendeeDetails = ({
   node,
 }: {
   node: ResolvedAttendeeDetails;
 }) => {
   if (node.rows.length === 0) return null;
-  // Density sets the row spacing; the optional author heading sits above the list.
-  // Both match the email + dashboard-preview renderers.
+
   const rowPadding = attendeeDetailsRowPadding(node.density);
   return (
     <div style={{ color: "var(--tpl-text)" }}>

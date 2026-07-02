@@ -16,8 +16,8 @@ import {
   quantityLimitModeForCreate,
 } from "../helpers/item-mutation-normalization";
 import {
-  loadValidItemEventDates,
-  loadValidItemGuestlists,
+  assertValidItemEventDates,
+  assertValidItemGuestlists,
   loadValidItemPerDateLimits,
 } from "../helpers/references";
 import { assertItemNameAvailable } from "../helpers/uniqueness";
@@ -39,8 +39,8 @@ export const createItemResolver: NonNullable<
   const parsed = parseInput(createItemInputSchema, input);
   const eventDateIds = eventDateIdsForCreate(parsed);
   const guestlistIds = guestlistIdsForCreate(parsed);
-  await loadValidItemEventDates(ctx.repos, { event, eventDateIds });
-  await loadValidItemGuestlists(ctx.repos, { event, guestlistIds });
+  await assertValidItemEventDates(ctx.repos, { event, eventDateIds });
+  await assertValidItemGuestlists(ctx.repos, { event, guestlistIds });
 
   const perDateLimits = parsed.perDateLimits ?? [];
   const sanitizedPerDateLimits =

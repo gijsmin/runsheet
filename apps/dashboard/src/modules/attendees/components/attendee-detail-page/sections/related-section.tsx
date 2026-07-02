@@ -63,7 +63,7 @@ export const RelatedSection = ({
                 <div className="truncate font-medium text-foreground">
                   {related.name}
                 </div>
-                <div className="mt-0.5 truncate text-or text-text-3">
+                <div className="mt-0.5 truncate text-text-3">
                   <span className="text-text-2">{related.relation}</span> ·{" "}
                   {related.meta.join(" · ")}
                 </div>

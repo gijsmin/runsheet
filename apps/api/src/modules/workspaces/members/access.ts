@@ -125,9 +125,12 @@ export const requireWorkspacePermission = async (
 ): Promise<MembershipAccess> => {
   requireAuth(ctx);
 
-  const access = ctx.loaders
-    ? await resolveGraphQLMembershipAccess(ctx, ctx.user.id, workspaceId, opts)
-    : await resolveMembershipAccess(ctx.repos, ctx.user.id, workspaceId, opts);
+  const access = await resolveGraphQLMembershipAccess(
+    ctx,
+    ctx.user.id,
+    workspaceId,
+    opts,
+  );
   if (!access) {
     throw new ApiError("NOT_FOUND", "Workspace not found");
   }

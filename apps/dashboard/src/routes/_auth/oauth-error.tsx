@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { TriangleAlertIcon } from "lucide-react";
-import { safeNextPath } from "@/lib/safe-next";
+import { readSafeNextParam } from "@/lib/safe-next";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { StatusFeedbackCard } from "@/modules/auth/components/status-feedback-card";
 
@@ -9,8 +9,7 @@ type OAuthErrorSearch = { next?: string };
 
 export const Route = createFileRoute("/_auth/oauth-error")({
   validateSearch: (search: Record<string, unknown>): OAuthErrorSearch => {
-    const raw = typeof search.next === "string" ? search.next : undefined;
-    const next = safeNextPath(raw) ?? undefined;
+    const next = readSafeNextParam(search);
     return next === undefined ? {} : { next };
   },
   component: OAuthErrorRoute,

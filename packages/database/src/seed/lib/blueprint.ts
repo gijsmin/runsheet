@@ -6,7 +6,7 @@ import type {
 } from "../../index";
 
 /** One event date (a build-up window, a show day, a build-off window, …). */
-export type DateBlueprint = {
+type DateBlueprint = {
   ref: string;
   name: string;
   isShowDay: boolean;
@@ -14,7 +14,7 @@ export type DateBlueprint = {
   endsAt: Date;
 };
 
-export type ItemLimit =
+type ItemLimit =
   | { mode: "unlimited" }
   | { mode: "total"; total: number }
   | { mode: "per_date"; perDate: number };

@@ -1,16 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
-import {
-  canArchiveGuestlists,
-  canCreateGuestlists,
-  canManageGuestlistCustomFields,
-  canReorderGuestlists,
-  canRestoreGuestlists,
-  canUpdateGuestlists,
-  canViewGuestlistCustomFields,
-  canViewGuestlists,
-} from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
@@ -57,14 +47,16 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
   });
   const [detailsDirty, setDetailsDirty] = useState(false);
 
-  const canView = canViewGuestlists(permissions);
-  const canCreatePermission = canCreateGuestlists(permissions);
-  const canUpdatePermission = canUpdateGuestlists(permissions);
-  const canArchivePermission = canArchiveGuestlists(permissions);
-  const canRestorePermission = canRestoreGuestlists(permissions);
-  const canReorderPermission = canReorderGuestlists(permissions);
-  const canReadFields = canViewGuestlistCustomFields(permissions);
-  const canManageFieldsPermission = canManageGuestlistCustomFields(permissions);
+  const canView = permissions.includes("guestlist.view");
+  const canCreatePermission = permissions.includes("guestlist.create");
+  const canUpdatePermission = permissions.includes("guestlist.update");
+  const canArchivePermission = permissions.includes("guestlist.archive");
+  const canRestorePermission = permissions.includes("guestlist.restore");
+  const canReorderPermission = permissions.includes("guestlist.reorder");
+  const canReadFields = permissions.includes("guestlist.custom_fields.view");
+  const canManageFieldsPermission = permissions.includes(
+    "guestlist.custom_fields.manage",
+  );
 
   const query = useGuestlists(
     event.id,

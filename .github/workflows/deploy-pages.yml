@@ -97,7 +97,6 @@ jobs:
             web)
               if [ "$ENV" = "prd" ]; then
                 {
-                  echo "PUBLIC_SITE_ENV=prd"
                   echo "PUBLIC_SITE_URL=https://runsheet.events"
                   echo "PUBLIC_APP_URL=https://app.runsheet.events"
                   echo "PUBLIC_API_URL=https://api.runsheet.events"
@@ -107,7 +106,6 @@ jobs:
                 } >> "$GITHUB_ENV"
               else
                 {
-                  echo "PUBLIC_SITE_ENV=dev"
                   echo "PUBLIC_SITE_URL=https://dev.runsheet.events"
                   echo "PUBLIC_APP_URL=https://app.dev.runsheet.events"
                   echo "PUBLIC_API_URL=https://api.dev.runsheet.events"

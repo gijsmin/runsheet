@@ -186,18 +186,6 @@ const isValidForActiveDate = (
 export type CheckInItemPerms = { canIssue: boolean; canApprove: boolean };
 
 /**
- * Whether the operator can act on this row's unissued copies right now:
- * `item.issue` plus either an approved-unissued copy (direct Issue) or a pending
- * copy they can "Approve & issue" (`item.approve`). Deliberately independent of
- * attendee approval — issuing follows each item's own status (0035).
- */
-export const canIssueRow = (
-  row: Pick<CheckInItemRowView, "issuable" | "pending">,
-  perms: CheckInItemPerms,
-): boolean =>
-  perms.canIssue && (row.issuable > 0 || (perms.canApprove && row.pending > 0));
-
-/**
  * The row's lock reason for the active operator, or `null` when the row is
  * actionable (issue, approve & issue, or undo). Precedence: issued copies are
  * always actionable (undo); approved-unissued copies need `item.issue` (else
@@ -224,7 +212,7 @@ export const getCheckInItemLockReason = (
  * when there is nothing to issue (locked / fully issued). `issueIds` are the
  * unissued copies the action will issue — approved first, then (when the operator
  * can approve) pending; `approveIds` is the pending subset that must be approved
- * first; `approveAndIssue` drives the "Approve & issue" vs "Issue" label.
+ * first.
  */
 export const getCheckInItemIssue = (
   row: Pick<CheckInItemRowView, "issuableRecordIds" | "pendingRecordIds">,
@@ -232,11 +220,10 @@ export const getCheckInItemIssue = (
 ): {
   issueIds: string[];
   approveIds: string[];
-  approveAndIssue: boolean;
 } | null => {
   if (!perms.canIssue) return null;
   const approveIds = perms.canApprove ? row.pendingRecordIds : [];
   const issueIds = [...row.issuableRecordIds, ...approveIds];
   if (issueIds.length === 0) return null;
-  return { issueIds, approveIds, approveAndIssue: approveIds.length > 0 };
+  return { issueIds, approveIds };
 };

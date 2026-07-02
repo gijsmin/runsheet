@@ -1,7 +1,6 @@
 import { translate } from "@runsheet/i18n";
 import { getPlanNameKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
 import { resolveCurrentPlanCardCtas } from "@/modules/workspaces/billing/lib/billing-settings-cta-layout";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import {
   buildCurrentPlanBillingFields,
   formatBillingInterval,
@@ -11,18 +10,13 @@ import {
 } from "@/modules/workspaces/billing/lib/current-plan-fields";
 import { formatBillingDate } from "@/modules/workspaces/billing/lib/format-billing-date";
 import { formatPlanPrice } from "@/modules/workspaces/billing/lib/format-plan-price";
+import type { SubscriptionStatus } from "@/modules/workspaces/billing/lib/format-status-label";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 type CurrentPlanBilling = {
   planKey: PlanKey;
   billingInterval: "MONTHLY" | "YEARLY" | null;
-  subscriptionStatus:
-    | "FREE"
-    | "TRIALING"
-    | "ACTIVE"
-    | "PAST_DUE"
-    | "CANCELED"
-    | "UNPAID"
-    | "INCOMPLETE";
+  subscriptionStatus: SubscriptionStatus;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
   nextPaymentAttemptAt: string | null;
@@ -118,7 +112,6 @@ export const buildCurrentPlanCardViewModel = ({
     paymentRetryLabel,
     pendingEffectiveLabel,
     isFree,
-    billingEmailDisplay,
     paymentMethodDisplay,
     showPaymentRetry,
     ctas,

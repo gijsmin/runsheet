@@ -31,8 +31,8 @@ export type RemarkCardEditing = {
 
 /**
  * One internal remark card: colored author avatar + name + workspace role, a
- * right-aligned timestamp with an optional "Edited" pill, and the body with a
- * 3-line "Show more" clamp. Managers reveal an edit affordance on hover/focus;
+ * right-aligned timestamp with an optional"Edited" pill, and the body with a
+ * 3-line"Show more" clamp. Managers reveal an edit affordance on hover/focus;
  * editing swaps in a textarea with an inline Delete (confirmed) + Cancel + Save
  * footer. Presentational — all data is the `Remark` view model, all actions are
  * injected.
@@ -130,7 +130,7 @@ export const AttendeeRemarkCard = ({
         <SeededAvatar
           name={authorName}
           seed={remark.seed ?? remark.id}
-          className="size-7 shrink-0 text-or"
+          className="size-7 shrink-0"
         />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-foreground text-sm leading-tight">
@@ -148,7 +148,7 @@ export const AttendeeRemarkCard = ({
               {t("attendees.remarks.edited")}
             </span>
           ) : null}
-          <span className="text-or text-text-3">{remark.when}</span>
+          <span className="text-text-3">{remark.when}</span>
           {editing?.canManage ? (
             <Button
               type="button"
@@ -171,7 +171,7 @@ export const AttendeeRemarkCard = ({
   );
 };
 
-/** Remark body with a 3-line clamp and a "Show more" / "Show less" toggle. */
+/** Remark body with a 3-line clamp and a"Show more" /"Show less" toggle. */
 const RemarkBody = ({ body }: { body: string }) => {
   const t = useTranslation();
   const [expanded, setExpanded] = useState(false);
@@ -179,7 +179,7 @@ const RemarkBody = ({ body }: { body: string }) => {
   const ref = useRef<HTMLParagraphElement>(null);
 
   // Measure overflow only while clamped; once detected we keep the toggle so
-  // expanding to "Show less" doesn't recompute it away.
+  // expanding to"Show less" doesn't recompute it away.
   useLayoutEffect(() => {
     if (expanded) return;
     const el = ref.current;

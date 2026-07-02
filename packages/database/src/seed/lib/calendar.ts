@@ -1,5 +1,5 @@
 /** Midnight (local) of the first Saturday at least `minDaysAway` days from `from`. */
-export const firstSaturdayAtLeast = (from: Date, minDaysAway: number): Date => {
+const firstSaturdayAtLeast = (from: Date, minDaysAway: number): Date => {
   const day = new Date(from);
   day.setHours(0, 0, 0, 0);
   day.setDate(day.getDate() + minDaysAway);

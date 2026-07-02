@@ -93,7 +93,7 @@ export const registerResolver: NonNullable<
     }
     await ctx.db.transaction(async ({ repos }) => {
       const verification = await createEmailVerificationAndEnqueueEmail(repos, {
-        user,
+        userId: user.id,
         emailConfig: env.email,
         dashboardOrigin,
         expiresAt: getEmailVerificationExpiresAt(verificationNow),

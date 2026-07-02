@@ -10,7 +10,7 @@
 export type UsedByDescriptor =
   | { kind: "none" }
   | { kind: "count"; count: number }
-  | { kind: "named"; label: string; href?: string };
+  | { kind: "named"; label: string };
 
 /** Derives the used-by descriptor from the only signal available today. */
 export const deriveTemplateUsedBy = (

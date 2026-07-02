@@ -12,7 +12,6 @@ import {
 } from "@/components/drawer/drawer-section";
 import { DrawerRoleCard } from "@/components/drawer/member-drawer-role-card";
 import { isAppError } from "@/lib/app-error";
-import { canInviteWorkspaceMembers } from "@/lib/permissions";
 import { useEventRoleOptions } from "@/modules/workspaces/access/api/use-event-role-options";
 import { useWorkspaceRoleOptions } from "@/modules/workspaces/access/api/use-workspace-role-options";
 import { getAssignableWorkspaceRoles } from "@/modules/workspaces/access/lib/role-visibility";
@@ -60,7 +59,9 @@ export const InvitationDetailsTab = ({
     useRevokeWorkspaceInvitation();
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canManageInvitations = canInviteWorkspaceMembers(workspace.permissions);
+  const canManageInvitations = workspace.permissions.includes(
+    "workspace.members.invite",
+  );
   const roleOptions = getAssignableWorkspaceRoles(
     workspaceRoles.roles,
     workspace.role?.key,

@@ -4,7 +4,6 @@ import { type Locale, localeHref, ogLocale } from "@/lib/i18n";
 
 type MetaTag =
   | { title: string }
-  | { charSet: string }
   | { name: string; content: string }
   | { property: string; content: string };
 
@@ -21,17 +20,12 @@ export type SeoInput = {
   title?: string;
   /** Description override; defaults to the localized `seo_web_description`. */
   description?: string;
-  /** Open Graph image path or absolute URL; defaults to `SITE.ogImage`. */
-  image?: string;
-  /** Open Graph image alt; defaults to the localized `seo_og_image_alt`. */
-  imageAlt?: string;
   /** robots override, e.g. "noindex, follow" for the 404 page. */
   robots?: string;
   /** Emit hreflang alternates (off for the 404 page). */
   alternates?: boolean;
   /** Localized alternate paths for non-home pages. Defaults to the localized homes. */
   alternatePaths?: Partial<Record<Locale, string>>;
-  type?: "website" | "article";
 };
 
 /**
@@ -52,15 +46,15 @@ export function buildSeo(input: SeoInput): {
   const title = input.title ?? m.seo_web_title({}, { locale });
   const description =
     input.description ?? m.seo_web_description({}, { locale });
-  const image = absolute(input.image ?? SITE.ogImage);
-  const imageAlt = input.imageAlt ?? m.seo_og_image_alt({}, { locale });
+  const image = absolute(SITE.ogImage);
+  const imageAlt = m.seo_og_image_alt({}, { locale });
   const robots = input.robots ?? "index, follow";
 
   const meta: MetaTag[] = [
     { title },
     { name: "description", content: description },
     { name: "robots", content: robots },
-    { property: "og:type", content: input.type ?? "website" },
+    { property: "og:type", content: "website" },
     { property: "og:site_name", content: SITE.name },
     { property: "og:title", content: title },
     { property: "og:description", content: description },

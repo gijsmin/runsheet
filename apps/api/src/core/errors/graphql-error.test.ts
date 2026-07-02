@@ -1,16 +1,16 @@
 import { GraphQLError } from "graphql";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/core/errors/api-error";
-import { maskGraphQLError, toGraphQLError } from "@/core/errors/graphql-error";
+import { maskGraphQLError } from "@/core/errors/graphql-error";
 
-describe("toGraphQLError", () => {
+describe("maskGraphQLError", () => {
   it("strips details but keeps path when isDev=false", () => {
     const err = new ApiError("FORBIDDEN", "no", {
       details: { permission: "x" },
       path: ["input", "x"],
     });
-    const out = toGraphQLError(err, false);
-    expect(out.extensions).toEqual({
+    const out = maskGraphQLError(err, "Unexpected error", false);
+    expect((out as GraphQLError).extensions).toEqual({
       code: "FORBIDDEN",
       path: ["input", "x"],
     });
@@ -21,16 +21,14 @@ describe("toGraphQLError", () => {
       details: { permission: "x" },
       path: ["input", "x"],
     });
-    const out = toGraphQLError(err, true);
-    expect(out.extensions).toEqual({
+    const out = maskGraphQLError(err, "Unexpected error", true);
+    expect((out as GraphQLError).extensions).toEqual({
       code: "FORBIDDEN",
       details: { permission: "x" },
       path: ["input", "x"],
     });
   });
-});
 
-describe("maskGraphQLError", () => {
   it("converts ApiError-wrapping GraphQLError to extensions.code", () => {
     const wrapped = new GraphQLError("wrapper", {
       originalError: new ApiError("FORBIDDEN", "no entry"),

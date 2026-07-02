@@ -1,5 +1,5 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 export type SelfServicePlanKey = Extract<PlanKey, "FREE" | "PRO" | "SCALE">;
 
@@ -16,17 +16,10 @@ export type BillingComparisonSection = {
   rows: BillingComparisonRow[];
 };
 
+// Enterprise is contact-only and intentionally absent: it never appears as a
+// selectable plan card or change-plan modal row. Enterprise is exposed via a
+// separate contact affordance instead.
 export const SELF_SERVICE_PLAN_KEYS = ["FREE", "PRO", "SCALE"] as const;
-
-// Enterprise is contact-only — it is intentionally absent here so it never
-// appears as a selectable row in the change-plan modal. The modal carries a
-// separate footer "Need custom limits?" link to expose the Enterprise
-// contact affordance.
-export const CHANGE_PLAN_OPTION_KEYS = [
-  "FREE",
-  "PRO",
-  "SCALE",
-] as const satisfies readonly SelfServicePlanKey[];
 
 export const PLAN_NAME_KEYS = {
   FREE: "billing.plans.free.name",

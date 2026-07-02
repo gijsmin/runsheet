@@ -6,6 +6,7 @@ import {
   enqueueBillingPaymentFailedEmail,
   formatStripeInvoiceAmount,
 } from "../../helpers/billing-emails";
+import { billingIntervalOrNull } from "../../helpers/coerce";
 import {
   logWebhookHandlerCompleted,
   logWebhookHandlerStarted,
@@ -15,7 +16,6 @@ import {
   withWebhookStage,
 } from "../../helpers/webhook-stages";
 import {
-  coerceBillingInterval,
   coerceEmailPlanKey,
   getInvoiceCustomerEmail,
   getInvoiceNextPaymentAttemptAt,
@@ -70,7 +70,7 @@ export const handleInvoicePaymentFailed = async (
 
   if (billing && !isFreePlan(billing.planKey)) {
     const planKey = coerceEmailPlanKey(billing.planKey);
-    const interval = coerceBillingInterval(billing.billingInterval);
+    const interval = billingIntervalOrNull(billing.billingInterval);
     if (planKey && interval) {
       const failedEmail = await withWebhookStage(
         "invoice_payment_failed.enqueue_email",

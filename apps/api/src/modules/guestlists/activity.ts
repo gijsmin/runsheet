@@ -8,20 +8,34 @@ type ActivityBase = {
   actorUserId: string;
 };
 
+type GuestlistActivityArgs = ActivityBase & {
+  guestlistId: string;
+  guestlistName: string;
+  type:
+    | "guestlist.created"
+    | "guestlist.updated"
+    | "guestlist.archived"
+    | "guestlist.restored";
+  metadata?: Record<string, unknown>;
+};
+
+type CustomFieldActivityArgs = ActivityBase & {
+  guestlistId: string;
+  customFieldId: string;
+  customFieldLabel: string;
+  type:
+    | "custom_field.created"
+    | "custom_field.updated"
+    | "custom_field.archived"
+    | "custom_field.restored";
+  metadata?: Record<string, unknown>;
+};
+
 export const recordGuestlistCreated = (
   repos: Repositories,
   args: ActivityBase & { guestlistId: string; guestlistName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "guestlist.created",
-    summary: args.guestlistName,
-    targetType: "guestlist",
-    targetId: args.guestlistId,
-  });
+  recordGuestlistActivity(repos, { ...args, type: "guestlist.created" });
 
 export const recordGuestlistUpdated = (
   repos: Repositories,
@@ -31,15 +45,9 @@ export const recordGuestlistUpdated = (
     changes: ChangedFields;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordGuestlistActivity(repos, {
+    ...args,
     type: "guestlist.updated",
-    summary: args.guestlistName,
-    targetType: "guestlist",
-    targetId: args.guestlistId,
     metadata: { ...args.changes },
   });
 
@@ -47,31 +55,13 @@ export const recordGuestlistArchived = (
   repos: Repositories,
   args: ActivityBase & { guestlistId: string; guestlistName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "guestlist.archived",
-    summary: args.guestlistName,
-    targetType: "guestlist",
-    targetId: args.guestlistId,
-  });
+  recordGuestlistActivity(repos, { ...args, type: "guestlist.archived" });
 
 export const recordGuestlistRestored = (
   repos: Repositories,
   args: ActivityBase & { guestlistId: string; guestlistName: string },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "guestlist.restored",
-    summary: args.guestlistName,
-    targetType: "guestlist",
-    targetId: args.guestlistId,
-  });
+  recordGuestlistActivity(repos, { ...args, type: "guestlist.restored" });
 
 export const recordGuestlistsReordered = (
   repos: Repositories,
@@ -97,17 +87,7 @@ export const recordCustomFieldCreated = (
     customFieldLabel: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "custom_field.created",
-    summary: args.customFieldLabel,
-    targetType: "custom_field",
-    targetId: args.customFieldId,
-    metadata: { guestlist_id: args.guestlistId },
-  });
+  recordCustomFieldActivity(repos, { ...args, type: "custom_field.created" });
 
 export const recordCustomFieldUpdated = (
   repos: Repositories,
@@ -118,16 +98,10 @@ export const recordCustomFieldUpdated = (
     changes: ChangedFields;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
+  recordCustomFieldActivity(repos, {
+    ...args,
     type: "custom_field.updated",
-    summary: args.customFieldLabel,
-    targetType: "custom_field",
-    targetId: args.customFieldId,
-    metadata: { guestlist_id: args.guestlistId, ...args.changes },
+    metadata: { ...args.changes },
   });
 
 export const recordCustomFieldArchived = (
@@ -138,17 +112,7 @@ export const recordCustomFieldArchived = (
     customFieldLabel: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "custom_field.archived",
-    summary: args.customFieldLabel,
-    targetType: "custom_field",
-    targetId: args.customFieldId,
-    metadata: { guestlist_id: args.guestlistId },
-  });
+  recordCustomFieldActivity(repos, { ...args, type: "custom_field.archived" });
 
 export const recordCustomFieldRestored = (
   repos: Repositories,
@@ -158,17 +122,7 @@ export const recordCustomFieldRestored = (
     customFieldLabel: string;
   },
 ): Promise<void> =>
-  recordActivity(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorType: "user",
-    actorUserId: args.actorUserId,
-    type: "custom_field.restored",
-    summary: args.customFieldLabel,
-    targetType: "custom_field",
-    targetId: args.customFieldId,
-    metadata: { guestlist_id: args.guestlistId },
-  });
+  recordCustomFieldActivity(repos, { ...args, type: "custom_field.restored" });
 
 export const recordCustomFieldsReordered = (
   repos: Repositories,
@@ -184,4 +138,36 @@ export const recordCustomFieldsReordered = (
     targetType: "guestlist",
     targetId: args.guestlistId,
     metadata: { ordered_ids: [...args.orderedIds] },
+  });
+
+const recordGuestlistActivity = (
+  repos: Repositories,
+  args: GuestlistActivityArgs,
+): Promise<void> =>
+  recordActivity(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorType: "user",
+    actorUserId: args.actorUserId,
+    type: args.type,
+    summary: args.guestlistName,
+    targetType: "guestlist",
+    targetId: args.guestlistId,
+    ...(args.metadata ? { metadata: args.metadata } : {}),
+  });
+
+const recordCustomFieldActivity = (
+  repos: Repositories,
+  args: CustomFieldActivityArgs,
+): Promise<void> =>
+  recordActivity(repos, {
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    actorType: "user",
+    actorUserId: args.actorUserId,
+    type: args.type,
+    summary: args.customFieldLabel,
+    targetType: "custom_field",
+    targetId: args.customFieldId,
+    metadata: { guestlist_id: args.guestlistId, ...args.metadata },
   });

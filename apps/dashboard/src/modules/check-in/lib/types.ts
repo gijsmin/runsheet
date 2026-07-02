@@ -61,6 +61,6 @@ export type CheckInDetailState = {
   blocker: CheckInBlocker | null;
   warnings: CheckInWarning[];
   action: CheckInAction;
-  /** Whether item issuing is permitted in the UI (approved attendee + permission). */
+  /** Whether item issuing is offered in the UI — status gates live in deriveCheckInState. */
   canIssueItems: boolean;
 };

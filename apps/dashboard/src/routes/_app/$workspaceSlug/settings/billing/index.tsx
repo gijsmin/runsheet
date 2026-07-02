@@ -4,14 +4,13 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { readWorkspaceShellData } from "@/components/shell/route-shell/resolver";
 import type { RouteShellResolverContext } from "@/components/shell/route-shell/types";
-import { canViewBilling } from "@/lib/permissions";
 import { BillingSettingsPage } from "@/modules/workspaces/billing/components/billing-settings-page";
 import { BillingSuccessPage } from "@/modules/workspaces/billing/components/billing-success-page";
 import { parseCheckoutRedirectParams } from "@/modules/workspaces/billing/lib/parse-checkout-redirect-params";
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { getSettingsBreadcrumbs } from "@/modules/workspaces/settings/lib/settings-route-shell";
 
-type BillingSearch = { checkout?: "success" | "cancelled" | string };
+type BillingSearch = { checkout?: string };
 
 export const Route = createFileRoute("/_app/$workspaceSlug/settings/billing/")({
   staticData: {
@@ -49,7 +48,7 @@ function BillingSettingsRoute() {
     }
   }, [action, router, workspace.slug, t]);
 
-  if (!canViewBilling(workspace.permissions)) {
+  if (!workspace.permissions.includes("workspace.billing.view")) {
     return (
       <Navigate
         to="/$workspaceSlug/settings"

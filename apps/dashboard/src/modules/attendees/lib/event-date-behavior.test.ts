@@ -5,7 +5,6 @@ import {
   getDefaultAttendeeEventDateIds,
   getDefaultCheckInDateId,
   getEventDateMode,
-  isAttendeeDateSelectionRequired,
   shouldShowAttendeeDateSelector,
   validateAttendeeEventDateSelection,
 } from "./event-date-behavior";
@@ -36,8 +35,8 @@ describe("getEventDateMode", () => {
   });
 });
 
-describe("shouldShowAttendeeDateSelector / isAttendeeDateSelectionRequired", () => {
-  it("are true only for multi", () => {
+describe("shouldShowAttendeeDateSelector", () => {
+  it("is true only for multi", () => {
     const none = getEventDateMode([]);
     const single = getEventDateMode([opt("d1")]);
     const multi = getEventDateMode([opt("d1"), opt("d2")]);
@@ -47,7 +46,6 @@ describe("shouldShowAttendeeDateSelector / isAttendeeDateSelectionRequired", () 
       [multi, true],
     ] as const) {
       expect(shouldShowAttendeeDateSelector(mode)).toBe(expected);
-      expect(isAttendeeDateSelectionRequired(mode)).toBe(expected);
     }
   });
 });

@@ -5,13 +5,10 @@ import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { loadVisibleTemplate } from "../helpers/access";
 
 /**
- * Internal "preview as attendee" for an attendee-context template
- * (`briefing_page` or `attendee_email`) (spec 0031 /
- * docs/domains/template-rendering.md §Preview). Renders the selected template for
- * the selected attendee through the production `renderTemplate` path, returning a
- * typed status, the resolved render model (the external renderer's contract), the
- * resolved email subject (email types), and a member-friendly message. Never
- * throws on bad input — every failure maps to a status the dashboard can present.
+ * Internal "preview as attendee" for an attendee-context template. Renders the
+ * selected template for the selected attendee through the production
+ * `renderTemplate` path, returning a typed status, resolved model, optional email
+ * subject, and member-friendly message. Bad input maps to dashboard statuses.
  */
 export const templatePreviewResolver: NonNullable<
   QueryResolvers["templatePreview"]
@@ -33,8 +30,7 @@ export const templatePreviewResolver: NonNullable<
     requiredKey: "event.view",
   });
 
-  // Only attendee-context types are renderable today. Order surfaces stay
-  // unsupported until their render path exists.
+  // Only attendee-context types are renderable.
   const { type } = loaded.template;
   if (type !== "briefing_page" && type !== "attendee_email") {
     return {

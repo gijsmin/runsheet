@@ -106,9 +106,7 @@ const PerDateLimitRow = ({
   <div className="grid grid-cols-[1fr_120px] items-center border-border-1 border-t px-3 py-2">
     <span className="flex items-center gap-2 text-foreground text-sm">
       {row.weekday ? (
-        <span className="font-mono text-or text-text-3 uppercase">
-          {row.weekday}
-        </span>
+        <span className="font-mono text-text-3 uppercase">{row.weekday}</span>
       ) : null}
       {row.date}
     </span>

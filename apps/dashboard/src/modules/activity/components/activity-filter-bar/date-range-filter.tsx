@@ -94,7 +94,7 @@ export const DateRangeFilter = ({
         </div>
         <div className="grid grid-cols-2 gap-2 border-border-1 border-t pt-2">
           <div className="grid gap-1">
-            <span className="font-semibold text-or text-text-3 uppercase tracking-wider">
+            <span className="font-semibold text-text-3 uppercase tracking-wider">
               {t("workspaceActivity.filters.dateRange.since")}
             </span>
             <DateInput
@@ -104,7 +104,7 @@ export const DateRangeFilter = ({
             />
           </div>
           <div className="grid gap-1">
-            <span className="font-semibold text-or text-text-3 uppercase tracking-wider">
+            <span className="font-semibold text-text-3 uppercase tracking-wider">
               {t("workspaceActivity.filters.dateRange.until")}
             </span>
             <DateInput

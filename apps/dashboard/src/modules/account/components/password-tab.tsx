@@ -13,6 +13,7 @@ import { Controller, useForm, useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 import { Form } from "@/components/form/form";
 import { coerceAppError } from "@/lib/app-error";
+import { composeDescribedBy } from "@/lib/aria";
 import { useChangePassword } from "@/modules/account/api/use-change-password";
 import {
   buildChangePasswordInput,
@@ -132,7 +133,7 @@ const PasswordField = ({
       render={({ field, fieldState }) => {
         const descriptionId = description ? `${id}-description` : undefined;
         const errorId = fieldState.invalid ? `${id}-error` : undefined;
-        const describedBy = [descriptionId, errorId].filter(Boolean).join(" ");
+        const describedBy = composeDescribedBy([descriptionId, errorId]);
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel
@@ -147,7 +148,7 @@ const PasswordField = ({
               type="password"
               autoComplete={autoComplete}
               aria-invalid={fieldState.invalid}
-              aria-describedby={describedBy || undefined}
+              aria-describedby={describedBy}
             />
             {description ? (
               <FieldDescription id={descriptionId}>

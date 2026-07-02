@@ -196,7 +196,7 @@ export type CreateGraphQLWorkspaceInput = {
   slug?: string;
 };
 
-/** Creates a workspace via GraphQL and returns the workspace fields most integration tests assert against. */
+/** Posts createWorkspace and returns the raw GraphQL body (for error-path assertions). */
 export const postCreateGraphQLWorkspace = (
   app: TestApp["app"],
   auth: AuthHeaders,

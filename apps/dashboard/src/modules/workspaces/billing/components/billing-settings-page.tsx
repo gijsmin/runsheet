@@ -4,7 +4,6 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 import { coerceAppError } from "@/lib/app-error";
-import { canViewInvoices } from "@/lib/permissions";
 import { useOpenWorkspaceBillingPortal } from "@/modules/workspaces/billing/api/use-open-workspace-billing-portal";
 import { usePlanCatalog } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import { useReactivateWorkspaceSubscription } from "@/modules/workspaces/billing/api/use-reactivate-workspace-subscription";
@@ -20,10 +19,10 @@ import {
   isReadOnlyBillingViewer,
 } from "@/modules/workspaces/billing/lib/billing-permissions";
 import { getPlanNameKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import { resolveEnterpriseContactHref } from "@/modules/workspaces/billing/lib/enterprise-contact";
 import { formatBillingDate } from "@/modules/workspaces/billing/lib/format-billing-date";
 import { pickStatusBanners } from "@/modules/workspaces/billing/lib/format-status-banner";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import { navigateToPortal } from "@/modules/workspaces/billing/lib/safe-external-navigate";
 import { buildUsageLimitRows } from "@/modules/workspaces/billing/lib/usage-limit-rows";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
@@ -43,7 +42,9 @@ export const BillingSettingsPage = ({ workspace }: Props) => {
   const billingQuery = useWorkspaceBilling(workspace.id);
   const usageQuery = useWorkspaceBillingUsage(workspace.id);
   const planCatalogQuery = usePlanCatalog();
-  const canSeeInvoices = canViewInvoices(workspace.permissions);
+  const canSeeInvoices = workspace.permissions.includes(
+    "workspace.billing.view_invoices",
+  );
   const invoicesQuery = useWorkspaceBillingInvoices(workspace.id, {
     paused: !canSeeInvoices,
   });

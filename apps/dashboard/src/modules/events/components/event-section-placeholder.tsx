@@ -9,7 +9,7 @@ type EventSectionPlaceholderProps = {
   icon: LucideIcon;
 };
 
-/** Event-section placeholder standard: stable props `{ title, description, icon }`; later specs swap this one component per section. */
+/** Placeholder shown for event sections that aren't built yet. */
 export const EventSectionPlaceholder = ({
   title,
   description,

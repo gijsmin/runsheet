@@ -7,7 +7,6 @@ import {
 import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-topbar";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
-import { canManageTemplates, canViewTemplates } from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useFileUpload } from "@/modules/files/api/use-file-upload";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
@@ -62,8 +61,9 @@ export const TemplateEditorPage = ({
   const permissions = shellEvent.permissions;
   const navigate = useNavigate();
 
-  const canView = canViewTemplates(permissions);
-  const canManage = canManageTemplates(permissions) && !isArchived;
+  const canView = permissions.includes("event.view");
+  const canManage =
+    permissions.includes("event.templates.manage") && !isArchived;
   const isNew = templateId === undefined;
 
   const [{ data, fetching }] = useEventTemplatesQuery({

@@ -4,10 +4,12 @@ import {
   type BillingSummarySyncReason,
   syncWorkspaceBillingSummaryFromStripe,
 } from "../../sync-billing-summary";
-import type { BillingActionOutboxWorkerContext } from "../shared";
-import type { BillingOutboxHandlerResult } from "./cancel-subscription-at-period-end";
+import type {
+  BillingActionOutboxWorkerContext,
+  BillingOutboxHandlerResult,
+} from "../shared";
 
-export type SyncBillingSummaryHandlerContext = Pick<
+export type BillingOutboxHandlerContext = Pick<
   BillingActionOutboxWorkerContext,
   "billingStripe" | "repos"
 >;
@@ -27,7 +29,7 @@ const allowedReasons = new Set<BillingSummarySyncReason>([
 
 /** Processes a billing outbox action that refreshes the safe Stripe summary snapshot. */
 export const handleSyncBillingSummary = async (
-  ctx: SyncBillingSummaryHandlerContext,
+  ctx: BillingOutboxHandlerContext,
   row: BillingActionOutbox,
   logger: Logger,
 ): Promise<BillingOutboxHandlerResult> => {

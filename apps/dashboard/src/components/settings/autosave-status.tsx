@@ -3,9 +3,7 @@ import {
   type SettingsInlineStatusValue,
 } from "@runsheet/ui/components/layout/settings-panel";
 
-export type AutosaveField = string;
-
-export const getAutosaveStatus = <Field extends AutosaveField>({
+export const getAutosaveStatus = <Field extends string>({
   field,
   savedField,
   savingField,

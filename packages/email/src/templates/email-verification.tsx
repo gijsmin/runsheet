@@ -1,4 +1,3 @@
-import { translate } from "@runsheet/i18n";
 import React from "react";
 import {
   Callout,
@@ -13,6 +12,7 @@ import { formatRelativeDuration } from "../format";
 import { BaseLayout } from "../layout/base-layout";
 import { previewData } from "../preview/preview-data";
 import type { TemplateInput } from "../schemas";
+import { createTranslator } from "../translate";
 
 type Props = TemplateInput<"system.email_verification.v1">;
 
@@ -22,10 +22,7 @@ const EmailVerificationEmail = ({
   expiresAt,
   locale,
 }: Props): React.ReactElement => {
-  const t = (
-    key: Parameters<typeof translate>[0],
-    values?: Parameters<typeof translate>[1],
-  ) => translate(key, values, locale);
+  const t = createTranslator(locale);
   const expiresIn = formatRelativeDuration(expiresAt, locale);
   return (
     <BaseLayout

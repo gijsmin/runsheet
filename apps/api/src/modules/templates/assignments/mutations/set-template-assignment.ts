@@ -27,7 +27,7 @@ export const setTemplateAssignmentResolver: NonNullable<
 
   const parsed = parseInput(setTemplateAssignmentInputSchema, input);
 
-  // 0038A supports guestlist-level briefing_page slots only.
+  // Current assignments support guestlist-level briefing_page slots only.
   if (parsed.templateType !== "briefing_page") {
     throw new ApiError(
       "INVALID_INPUT",

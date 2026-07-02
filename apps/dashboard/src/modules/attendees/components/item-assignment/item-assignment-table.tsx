@@ -21,6 +21,11 @@ import {
   type ItemAssignmentRow,
   type ItemAssignmentTable,
 } from "@/modules/attendees/lib/item-assignment/item-assignment-table";
+import {
+  getColumnForCell,
+  getColumnLabel,
+  getItemAssignmentRowMeta,
+} from "@/modules/attendees/lib/item-assignment/table-view";
 import { AllocationCellSheet } from "./allocation-cell-sheet";
 import { AssignedItemGlyph } from "./assigned-item-glyph";
 import {
@@ -92,16 +97,11 @@ type DetailModeProps = SharedProps & {
     row: ItemAssignmentRow;
     columnLabel: string;
   }) => string;
-  /**
-   * The cell-details body for an open cell — shared by the desktop popover
-   * (`variant: "popover"`) and the mobile bottom sheet (`variant: "sheet"`).
-   */
+  /** The cell-details body for an open cell — the desktop popover + mobile sheet. */
   renderCellPopover: (args: {
     cell: AllocationCell;
     row: ItemAssignmentRow;
     column: ItemAssignmentColumn;
-    columnLabel: string;
-    variant: "popover" | "sheet";
     /** Whether this cell's approved-quantity save is in flight. */
     saving: boolean;
   }) => ReactNode;
@@ -126,22 +126,6 @@ type CellRenderer = (args: {
   saving: boolean;
 }) => ReactNode;
 
-/**
- * The column a cell renders under, resolved by the cell's index within its row
- * rather than by key. In single/zero-date "Quantity" mode the visible column key
- * (`QUANTITY_COLUMN_KEY`) differs from the cell's semantic `columnKey`, so a
- * key-equality lookup would miss; index alignment holds in every mode (cells are
- * built 1:1 with columns).
- */
-const getColumnForCell = (
-  table: ItemAssignmentTable,
-  row: ItemAssignmentRow,
-  cell: { columnKey: string },
-): ItemAssignmentColumn | undefined => {
-  const index = row.cells.findIndex((c) => c.columnKey === cell.columnKey);
-  return index >= 0 ? table.columns[index] : undefined;
-};
-
 // Memoized like ItemRow: headers depend only on their (stable) column + labels,
 // so opening/saving a cell — which re-renders the table shell — never rebuilds
 // the header band.
@@ -158,10 +142,10 @@ const ColumnHeader = memo(
       // size/weight/font as the date weekdays, only neutral in color.
       return (
         <span className="flex flex-col items-center leading-tight">
-          <span className="font-mono font-semibold text-or uppercase tracking-wide">
+          <span className="font-mono font-semibold uppercase tracking-wide">
             {labels.eventColumn}
           </span>
-          <span className="font-normal text-or text-text-4">
+          <span className="font-normal text-text-4">
             {labels.eventColumnSub}
           </span>
         </span>
@@ -172,7 +156,7 @@ const ColumnHeader = memo(
       // date / no-date distinction (operationally everything is the one date).
       return (
         <span className="flex flex-col items-center leading-tight">
-          <span className="font-mono font-semibold text-or uppercase tracking-wide">
+          <span className="font-mono font-semibold uppercase tracking-wide">
             {labels.quantityColumn}
           </span>
         </span>
@@ -188,7 +172,7 @@ const ColumnHeader = memo(
       >
         <span
           className={cn(
-            "flex items-center gap-1 font-mono text-or uppercase tracking-wide font-semibold",
+            "flex items-center gap-1 font-mono uppercase tracking-wide font-semibold",
             isShowDay && "text-brand",
           )}
         >
@@ -200,9 +184,7 @@ const ColumnHeader = memo(
           )}
           {column.date?.weekday}
         </span>
-        <span className="font-normal text-or text-text-4">
-          {column.date?.dayLabel}
-        </span>
+        <span className="font-normal text-text-4">{column.date?.dayLabel}</span>
       </span>
     );
   },
@@ -233,18 +215,7 @@ const ItemRow = memo(
     renderCell: CellRenderer;
     renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
   }) => {
-    // Muted secondary line: category + whether the item is date-specific or sits
-    // on the EVENT (no-date) column. Explains why some cells are editable and
-    // others dashed. In single/zero-date "Quantity" mode there is no date /
-    // no-date distinction, so the scope suffix is dropped (category only).
-    const singleQuantity =
-      columns.length === 1 && columns[0]?.kind === "quantity";
-    const scope = singleQuantity
-      ? null
-      : row.supportsDates
-        ? labels.itemDateSpecific
-        : labels.eventColumn;
-    const meta = [row.category, scope].filter(Boolean).join(" · ");
+    const meta = getItemAssignmentRowMeta(row, columns, labels);
     const accessory = renderRowAccessory?.(row);
     return (
       <TableRow className="border-border-1 hover:bg-transparent">
@@ -255,7 +226,7 @@ const ItemRow = memo(
               <div className="truncate font-medium text-foreground text-sm">
                 {row.name}
               </div>
-              <div className="truncate text-or text-text-3">{meta}</div>
+              <div className="truncate text-text-3">{meta}</div>
             </div>
             {accessory ? <div className="shrink-0">{accessory}</div> : null}
           </div>
@@ -273,12 +244,7 @@ const ItemRow = memo(
               </TableCell>
             );
           }
-          const columnLabel =
-            column?.kind === "date"
-              ? (column.date?.label ?? "")
-              : column?.kind === "quantity"
-                ? labels.quantityColumn
-                : labels.eventColumn;
+          const columnLabel = getColumnLabel(column, labels);
           return (
             <TableCell key={cell.columnKey} className={cellClass}>
               {column
@@ -397,8 +363,6 @@ export const AssignedItemsAllocationTable = (
                     cell: allocationCell,
                     row,
                     column,
-                    columnLabel,
-                    variant: "popover",
                     saving,
                   })}
                 </PopoverContent>
@@ -435,12 +399,6 @@ export const AssignedItemsAllocationTable = (
     openCell && openRow
       ? getColumnForCell(table, openRow, openCell)
       : undefined;
-  const openColumnLabel =
-    openColumn?.kind === "date"
-      ? (openColumn.date?.label ?? "")
-      : openColumn?.kind === "quantity"
-        ? labels.quantityColumn
-        : labels.eventColumn;
 
   const matrix = (
     // Min width = sticky item column (13rem) + one fixed 5.5rem column each, so
@@ -449,12 +407,12 @@ export const AssignedItemsAllocationTable = (
     <Table
       style={{ minWidth: `calc(13rem + ${table.columns.length} * 5.5rem)` }}
     >
-      <TableHeader className="bg-[#f3f4f6] text-[#262626] dark:bg-surface-2 dark:text-text-2">
+      <TableHeader className="bg-surface-3 text-foreground dark:bg-surface-2 dark:text-text-2">
         <TableRow className="border-border-1 hover:bg-transparent">
           <TableHead
             className={cn(
               ITEM_COLUMN,
-              "bg-[#f3f4f6] align-middle text-or uppercase tracking-wide dark:bg-surface-2",
+              "bg-surface-3 align-middle uppercase tracking-wide dark:bg-surface-2",
             )}
           >
             {labels.itemColumn}
@@ -516,8 +474,6 @@ export const AssignedItemsAllocationTable = (
               cell: openCell,
               row: openRow,
               column: openColumn,
-              columnLabel: openColumnLabel,
-              variant: "sheet",
               saving: savingKey !== null && savingKey === openKey,
             })
           : null}

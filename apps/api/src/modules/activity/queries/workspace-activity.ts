@@ -2,6 +2,7 @@ import type {
   QueryResolvers,
   WorkspaceActivityFilterInput,
 } from "@generated/resolvers";
+import type { WorkspaceActivityFeedFilter } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 import {
   type ActivityConnectionResult,
@@ -11,7 +12,6 @@ import {
 } from "@/modules/activity/helpers/connection";
 import { redactCustomFieldAuditForViewer } from "@/modules/activity/helpers/custom-field-audit-redaction";
 import { resolveWorkspaceActivityEventScope } from "@/modules/activity/helpers/workspace-feed-access";
-import type { WorkspaceActivityFeedFilter } from "@/modules/activity/helpers/workspace-feed-query";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 
 const MAX_ACTOR_FILTER_VALUES = 50;

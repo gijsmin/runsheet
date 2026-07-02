@@ -6,8 +6,6 @@
   "include": [
     "build.ts",
     "codegen.ts",
-    "drizzle.config.ts",
-    "seed.ts",
     "vitest.config.ts",
     "vitest.integration.config.ts"
   ]

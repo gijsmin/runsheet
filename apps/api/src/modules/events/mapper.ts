@@ -5,9 +5,9 @@ import { toGqlEventStatus } from "./helpers/graphql-enums";
 /**
  * Parent shape passed from event query/mutation resolvers to the `Event` field
  * resolvers. Scalars are already in GraphQL form; the `workspace` relation is
- * hydrated from `workspaceId` by the field resolver. Internal persistence
- * markers (the delete timestamp) are intentionally absent so they cannot
- * leak into GraphQL responses.
+ * hydrated from `workspaceId` by the field resolver. `deletedAt` is exposed
+ * deliberately (see the SDL) so consumers can render stale references to
+ * soft-deleted events.
  */
 export type EventParent = {
   id: string;

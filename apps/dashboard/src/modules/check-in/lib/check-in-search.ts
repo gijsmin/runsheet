@@ -1,3 +1,5 @@
+import { readStringParam } from "@/lib/search-param-readers";
+
 /**
  * URL-backed state for the check-in surface. The route owns the stable list
  * state (active operational date + search); the selected attendee is carried by
@@ -20,9 +22,6 @@ export const DEFAULT_CHECK_IN_SEARCH: CheckInSearch = {
 export const parseCheckInSearch = (
   search: Record<string, unknown>,
 ): CheckInSearch => ({
-  date: readString(search.date) ?? DEFAULT_CHECK_IN_SEARCH.date,
-  q: readString(search.q) ?? DEFAULT_CHECK_IN_SEARCH.q,
+  date: readStringParam(search.date) ?? DEFAULT_CHECK_IN_SEARCH.date,
+  q: readStringParam(search.q) ?? DEFAULT_CHECK_IN_SEARCH.q,
 });
-
-const readString = (value: unknown): string | null =>
-  typeof value === "string" && value.length > 0 ? value : null;

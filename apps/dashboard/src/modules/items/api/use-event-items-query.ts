@@ -2,9 +2,7 @@ import { useQuery } from "urql";
 import { EventItemsQuery } from "@/graphql/queries/event-items";
 import type { VariablesOf } from "@/lib/graphql";
 
-export type EventItemsFilter = VariablesOf<
-  typeof EventItemsQuery
->["itemsFilter"];
+type EventItemsFilter = VariablesOf<typeof EventItemsQuery>["itemsFilter"];
 
 export const useEventItemsQuery = ({
   workspaceSlug,

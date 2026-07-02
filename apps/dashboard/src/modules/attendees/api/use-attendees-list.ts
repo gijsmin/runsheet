@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useClient } from "urql";
 import { EventAttendeesQuery } from "@/graphql/queries/event-attendees";
 import type { ResultOf, VariablesOf } from "@/lib/graphql";
@@ -14,8 +14,6 @@ export type AttendeeGroupCount = NonNullable<
 export type AttendeesListFilter = VariablesOf<
   typeof EventAttendeesQuery
 >["filter"];
-
-type EventAttendeesVariables = VariablesOf<typeof EventAttendeesQuery>;
 
 type ListPageInfo = {
   endCursor: string | null;
@@ -66,10 +64,6 @@ export const useAttendeesList = (args: UseAttendeesListArgs) => {
   pageInfoRef.current = pageInfo;
 
   const enabled = Boolean(eventId) && !paused;
-  const requestKey = useMemo(
-    () => JSON.stringify({ eventId, pageSize, filter, includeAssignedItems }),
-    [eventId, filter, includeAssignedItems, pageSize],
-  );
 
   const run = useCallback(
     async (mode: "initial" | "more") => {
@@ -88,13 +82,13 @@ export const useAttendeesList = (args: UseAttendeesListArgs) => {
         const result = await client
           .query(
             EventAttendeesQuery,
-            buildEventAttendeesVariables({
+            {
               eventId,
               filter,
               first: pageSize,
               after: mode === "more" ? pageInfoRef.current.endCursor : null,
               includeAssignedItems,
-            }),
+            },
             { requestPolicy: "network-only" },
           )
           .toPromise();
@@ -131,8 +125,7 @@ export const useAttendeesList = (args: UseAttendeesListArgs) => {
       return;
     }
     void run("initial");
-    // requestKey captures eventId/filter/pageSize; run is stable for those.
-  }, [enabled, requestKey, run]);
+  }, [enabled, run]);
 
   return {
     rows,
@@ -146,26 +139,6 @@ export const useAttendeesList = (args: UseAttendeesListArgs) => {
     loadMore: () => run("more"),
   };
 };
-
-export const buildEventAttendeesVariables = ({
-  eventId,
-  filter,
-  first,
-  after,
-  includeAssignedItems,
-}: {
-  eventId: string;
-  filter: AttendeesListFilter | null | undefined;
-  first: number;
-  after: string | null;
-  includeAssignedItems: boolean;
-}): EventAttendeesVariables => ({
-  eventId,
-  filter: filter ?? null,
-  first,
-  after,
-  includeAssignedItems,
-});
 
 const appendRows = (
   current: AttendeeListRow[],

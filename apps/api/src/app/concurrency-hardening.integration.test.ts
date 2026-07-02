@@ -1,8 +1,6 @@
 import { hashInvitationToken } from "@runsheet/auth/hashing";
-import type { Db } from "@runsheet/database";
 import {
   eventMemberships,
-  users,
   workspaceInvitations,
   workspaceMemberships,
   workspaces,
@@ -17,6 +15,7 @@ import {
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
+import { getUserEmail } from "@test/helpers/invitations";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
@@ -97,7 +96,7 @@ describeWithTestApp("concurrency hardening", (getTestApp) => {
     const viewerRole = await getSystemRole(db, "workspace", "viewer");
 
     const invitee = await registerGraphQLUser(testApp.app);
-    const inviteeEmail = await fetchUserEmail(db, invitee.id);
+    const inviteeEmail = await getUserEmail(db, invitee.id);
 
     const inviteBody = await postGraphQL<{
       inviteWorkspaceMember: { invitation: { id: string } };
@@ -212,10 +211,3 @@ describeWithTestApp("concurrency hardening", (getTestApp) => {
     expect(rows).toHaveLength(1);
   });
 });
-
-const fetchUserEmail = async (db: Db, userId: string): Promise<string> => {
-  const rows = await db.select().from(users).where(eq(users.id, userId));
-  const email = rows[0]?.email;
-  if (!email) throw new Error(`fetchUserEmail: missing user ${userId}`);
-  return email;
-};

@@ -1,11 +1,9 @@
 import { useMemo } from "react";
-import { canManageEventMembers } from "@/lib/permissions";
 import { useEventsIndexQuery } from "@/modules/events/api/use-events-index-query";
 import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { InvitationEventAccessEditor } from "@/modules/workspaces/invitations/components/invitation-event-access-editor";
 import type { GrantReplacementChange } from "@/modules/workspaces/invitations/lib/build-grant-replacement-payload";
-import { classifyInvitationEventGrant } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
 import type { WorkspaceInvitationRow } from "@/modules/workspaces/members/api/use-workspace-members";
 
 export const DrawerInvitationEventAccess = ({
@@ -28,8 +26,8 @@ export const DrawerInvitationEventAccess = ({
     search: DEFAULT_EVENT_LIST_SEARCH,
     pageSize: 100,
   });
-  const workspaceWideEventManager = canManageEventMembers(
-    workspace.permissions,
+  const workspaceWideEventManager = workspace.permissions.includes(
+    "event.members.manage",
   );
   const eventRowsById = useMemo(
     () => new Map(events.rows.map((event) => [event.id, event])),
@@ -37,7 +35,9 @@ export const DrawerInvitationEventAccess = ({
   );
   const canManageEvent = (targetEventId: string): boolean =>
     workspaceWideEventManager ||
-    canManageEventMembers(eventRowsById.get(targetEventId)?.permissions ?? []);
+    (eventRowsById.get(targetEventId)?.permissions ?? []).includes(
+      "event.members.manage",
+    );
 
   const availableEvents = events.rows
     .filter(
@@ -93,7 +93,6 @@ export const DrawerInvitationEventAccess = ({
         onLoadMore: () => void events.loadMore(),
       }}
       allEventsBranch={invitation.eventAccessSummary.allEvents}
-      classifyRow={(row) => classifyInvitationEventGrant(row)}
     />
   );
 };

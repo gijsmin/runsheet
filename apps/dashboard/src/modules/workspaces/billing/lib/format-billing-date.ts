@@ -1,6 +1,5 @@
 type Options = {
   compact?: boolean;
-  locale?: string;
 };
 
 /**
@@ -15,8 +14,7 @@ export const formatBillingDate = (
   if (!isoDate) return null;
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return null;
-  const locale = options.locale ?? "en-GB";
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: options.compact ? "short" : "long",
     year: "numeric",

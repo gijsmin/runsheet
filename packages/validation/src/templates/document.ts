@@ -472,6 +472,7 @@ export const emptyTemplateDocument = (): TemplateDocument => ({
   content: [{ type: "paragraph" }],
 });
 
+// The two sets below must stay in sync with the kinds in block-registry.ts.
 /**
  * Block kinds removed from the schema. A persisted document that still contains
  * one would otherwise fail the strict parse wholesale (and collapse to the empty
@@ -484,8 +485,27 @@ const REMOVED_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "confirmation_details",
 ]);
 
+const SERVER_MANAGED_ACTION_BLOCK_KINDS: ReadonlySet<string> = new Set([
+  "email_button",
+  "order_button",
+]);
+
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const stripLegacyActionTarget = (
+  node: Record<string, unknown>,
+): Record<string, unknown> => {
+  if (
+    typeof node.type !== "string" ||
+    !SERVER_MANAGED_ACTION_BLOCK_KINDS.has(node.type) ||
+    !isPlainRecord(node.attrs)
+  ) {
+    return node;
+  }
+  const { href: _href, variableHref: _variableHref, ...attrs } = node.attrs;
+  return { ...node, attrs };
+};
 
 const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
   nodes
@@ -498,21 +518,19 @@ const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
         ),
     )
     .map((node) => {
-      if (
-        isPlainRecord(node) &&
-        (node.type === "section" || node.type === "conditional_content") &&
-        Array.isArray(node.content)
-      ) {
-        return { ...node, content: stripRemovedFromNodes(node.content) };
-      }
-      return node;
+      if (!isPlainRecord(node)) return node;
+      const stripped = stripLegacyActionTarget(node);
+      return Array.isArray(stripped.content)
+        ? { ...stripped, content: stripRemovedFromNodes(stripped.content) }
+        : stripped;
     });
 
 /**
- * Drops removed block kinds from a raw (unparsed) template document, recursing
- * into `section` / `conditional_content` bodies. Returns the value unchanged
- * when it is not a document shape. Pure — used by {@link parseTemplateDocument}
- * so older persisted documents migrate gracefully on load.
+ * Drops removed block kinds and legacy hybrid action targets from a raw
+ * (unparsed) template document, recursing into block containers. Returns the
+ * value unchanged when it is not a document shape. Pure — used by
+ * {@link parseTemplateDocument} so older persisted documents migrate gracefully
+ * on load.
  */
 export const stripRemovedBlockKinds = (value: unknown): unknown => {
   if (!isPlainRecord(value) || !Array.isArray(value.content)) return value;

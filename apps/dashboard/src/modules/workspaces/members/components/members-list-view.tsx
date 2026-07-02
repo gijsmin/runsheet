@@ -7,6 +7,8 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
+import { DataTableCountFooter } from "@/components/tables/data-table-count-footer";
+import { SELECTED_ROW_ACCENT_CLASS_NAME } from "@/components/tables/selected-row-accent";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { InviteMemberDialog } from "@/modules/workspaces/invitations/components/invite-member-dialog";
 import {
@@ -97,7 +99,7 @@ export const MembersListView = ({
         className: cn(
           "relative",
           selected &&
-            "bg-hover dark:bg-hover before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-brand before:content-['']",
+            `bg-hover dark:bg-hover ${SELECTED_ROW_ACCENT_CLASS_NAME}`,
         ),
       };
 
@@ -126,21 +128,24 @@ export const MembersListView = ({
           };
     },
     mobileRow: ({ row }) => <MemberMobileRow row={row} />,
-    headerClassName:
-      "bg-surface-2 px-5 py-3 text-or font-semibold tracking-[0.08em]",
+    headerClassName: "bg-surface-2 px-5 py-3 font-semibold tracking-[0.08em]",
     rowClassName: "min-h-[64px] px-5 py-3 text-xs",
     mobileRowClassName: "px-5 py-4",
   });
 
-  const emptyActions = (
-    <Button
-      type="button"
-      variant="outline"
-      onClick={() => onSearchChange(DEFAULT_MEMBER_LIST_FILTERS)}
-    >
-      {t("members.list.resetFilters")}
-    </Button>
-  );
+  const emptyStateConfig = {
+    title: t("members.list.noResultsTitle"),
+    description: t("members.list.noResultsDescription"),
+    actions: (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onSearchChange(DEFAULT_MEMBER_LIST_FILTERS)}
+      >
+        {t("members.list.resetFilters")}
+      </Button>
+    ),
+  };
 
   const mainPane = (
     <>
@@ -173,25 +178,18 @@ export const MembersListView = ({
             />
             <DataTable.EmptyState
               isFiltered={isFiltered}
-              empty={{
-                title: t("members.list.noResultsTitle"),
-                description: t("members.list.noResultsDescription"),
-                actions: emptyActions,
-              }}
-              filtered={{
-                title: t("members.list.noResultsTitle"),
-                description: t("members.list.noResultsDescription"),
-                actions: emptyActions,
-              }}
+              empty={emptyStateConfig}
+              filtered={emptyStateConfig}
             />
             <DataTable.Table />
           </DataTable.Body>
-          <DataTable.Footer className="hidden px-5 py-3 text-xxs text-text-3 md:flex">
-            {t("members.list.showingCount", {
+          <DataTableCountFooter
+            className="hidden px-5 py-3 text-xxs text-text-3 md:flex"
+            summary={t("members.list.showingCount", {
               shown: rows.length,
               total: totalRowCount,
             })}
-          </DataTable.Footer>
+          />
         </DataTable.Root>
       </WorkspacePaneBody>
     </>

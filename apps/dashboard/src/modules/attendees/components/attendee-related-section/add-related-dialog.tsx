@@ -168,7 +168,7 @@ export const AddRelatedDialog = ({
                           {candidate.name}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono text-or text-text-3">
+                      <span className="shrink-0 font-mono text-text-3">
                         {candidate.displayId}
                       </span>
                     </ComboboxItem>

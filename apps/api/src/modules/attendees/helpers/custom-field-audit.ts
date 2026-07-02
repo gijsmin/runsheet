@@ -4,6 +4,7 @@ import type {
   CustomFieldActivityAuditVisibility,
   CustomFieldType,
 } from "@runsheet/database";
+import { isEmptyStoredValue, storedValuesEqual } from "./custom-field-values";
 
 /**
  * The activity row `type` whose metadata carries a custom-field `audit` object.
@@ -12,16 +13,10 @@ import type {
 const CUSTOM_FIELD_AUDIT_ACTIVITY_TYPE = "attendee.custom_field_value_updated";
 
 /**
- * Kind of change recorded for a custom-field value. The recorder emits `added`
- * (empty → value), `cleared` (value → empty), and `changed` (value → value);
- * `removed` is reserved for forward compatibility and treated as a synonym of
- * `cleared` by the frontend.
+ * Kind of change recorded for a custom-field value: `added` (empty → value),
+ * `cleared` (value → empty), or `changed` (value → value).
  */
-export type CustomFieldAuditChangeKind =
-  | "added"
-  | "removed"
-  | "changed"
-  | "cleared";
+export type CustomFieldAuditChangeKind = "added" | "changed" | "cleared";
 
 /**
  * Structured audit payload stored under `metadata.audit` for
@@ -46,32 +41,6 @@ export const getCustomFieldAuditVisibility = (
 ): CustomFieldActivityAuditVisibility =>
   field.activityAuditVisibility ?? "field_and_values";
 
-/** True for the "empty" stored values (null/undefined, blank string, empty array). */
-const isEmptyValue = (
-  value: AttendeeCustomFieldValueData | undefined,
-): boolean => {
-  if (value === null || value === undefined) return true;
-  if (typeof value === "string") return value.trim().length === 0;
-  if (Array.isArray(value)) return value.length === 0;
-  return false;
-};
-
-/** Order-insensitive equality between two stored custom-field values. */
-const valuesEqual = (
-  a: AttendeeCustomFieldValueData | undefined,
-  b: AttendeeCustomFieldValueData | undefined,
-): boolean => {
-  const left = a ?? null;
-  const right = b ?? null;
-  if (Array.isArray(left) && Array.isArray(right)) {
-    if (left.length !== right.length) return false;
-    const sortedA = [...left].sort();
-    const sortedB = [...right].sort();
-    return sortedA.every((value, index) => value === sortedB[index]);
-  }
-  return left === right;
-};
-
 /**
  * Resolves a stored value to a display-safe string, never leaking internal ids:
  * select/multi_select map option values → labels (joined for multi), checkbox →
@@ -82,7 +51,7 @@ export const resolveCustomFieldDisplayValue = (
   field: Pick<CustomField, "type" | "options">,
   value: AttendeeCustomFieldValueData | undefined,
 ): string | null => {
-  if (isEmptyValue(value)) return null;
+  if (isEmptyStoredValue(value)) return null;
 
   const labelFor = (optionValue: string): string =>
     field.options?.find((option) => option.value === optionValue)?.label ??
@@ -117,12 +86,12 @@ export const classifyCustomFieldChange = (
   oldValue: AttendeeCustomFieldValueData | undefined,
   newValue: AttendeeCustomFieldValueData | undefined,
 ): CustomFieldAuditChangeKind | null => {
-  const oldEmpty = isEmptyValue(oldValue);
-  const newEmpty = isEmptyValue(newValue);
+  const oldEmpty = isEmptyStoredValue(oldValue);
+  const newEmpty = isEmptyStoredValue(newValue);
   if (oldEmpty && newEmpty) return null;
   if (oldEmpty) return "added";
   if (newEmpty) return "cleared";
-  return valuesEqual(oldValue, newValue) ? null : "changed";
+  return storedValuesEqual(oldValue, newValue) ? null : "changed";
 };
 
 /**

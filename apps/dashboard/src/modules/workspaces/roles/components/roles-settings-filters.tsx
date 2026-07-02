@@ -83,7 +83,7 @@ export const RolesFilterBar = ({
           className="h-9 w-full rounded-lg border border-border-2 bg-surface pr-9 pl-9 text-xs outline-none transition-colors placeholder:text-text-4 hover:border-border-3 focus:border-brand focus:ring-3 focus:ring-brand-soft"
           onChange={(event) => onSearchChange(event.currentTarget.value)}
         />
-        <span className="-translate-y-1/2 absolute top-1/2 right-2 inline-grid h-5 min-w-5 place-items-center rounded border border-border-2 bg-surface-3 px-1 font-mono text-or text-text-3">
+        <span className="-translate-y-1/2 absolute top-1/2 right-2 inline-grid h-5 min-w-5 place-items-center rounded border border-border-2 bg-surface-3 px-1 font-mono text-text-3">
           /
         </span>
       </div>
@@ -105,7 +105,7 @@ export const RolesFilterBar = ({
             onClick={() => onTypeFilterChange(value)}
           >
             {typeFilterLabel(value, t)}
-            <span className="text-or text-text-3 tabular-nums">
+            <span className="text-text-3 tabular-nums">
               {typeCounts[value]}
             </span>
           </button>
@@ -161,7 +161,7 @@ const ScopeTab = ({
       {icon}
     </span>
     {label}
-    <Badge variant="secondary" className="h-5 rounded-full px-2 text-or">
+    <Badge variant="secondary" className="h-5 rounded-full px-2">
       {count}
     </Badge>
   </button>

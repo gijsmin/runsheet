@@ -18,15 +18,17 @@ import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { ChevronLeftIcon } from "lucide-react";
 import { getPlanNameKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import {
+  flowNoteKey,
+  intervalLabel,
+} from "@/modules/workspaces/billing/lib/change-plan-modal-display";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { ChangePlanModalProps } from "./change-plan-modal.types";
 import {
   ChangePlanModalBody,
   EnterpriseContactLink,
   FlowNote,
-  flowNoteKey,
   HeaderDescription,
-  intervalLabel,
 } from "./change-plan-modal-content";
 import { useChangePlanModalState } from "./use-change-plan-modal-state";
 

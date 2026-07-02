@@ -1,7 +1,7 @@
 /**
  * Create Attendee adapter for the shared item-assignment table: a `CellSource`
  * backed by the page's staged per-cell quantity map, plus the `assignItem`
- * follow-up input derivation. Pure (no React/GraphQL) — unit-testable directly.
+ * follow-up input derivation.
  */
 
 import type { AssignItemInput } from "@/modules/attendees/api/use-assigned-item-mutations";

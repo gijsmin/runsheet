@@ -45,7 +45,6 @@ import {
 import { isRenderedStatus } from "@/modules/attendees/lib/status-groups";
 import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists";
 
-/* ----------------------------------------------------------- View-model types */
 /**
  * Presentational view model for `AttendeeDetailPage`. The shape is the contract
  * between the page component, the Storybook fixture (`ATTENDEE_DETAIL_SAMPLE`),
@@ -242,8 +241,6 @@ export type AttendeeDetailItemEditing = {
   ) => Promise<boolean>;
 };
 
-/* ------------------------------------------------------------- Adapter inputs */
-
 type ViewerLike = {
   firstName?: string | null;
   lastName?: string | null;
@@ -277,10 +274,6 @@ export type AttendeeDetailViewModelInput = {
    */
   latestActivityAt?: string | null;
 };
-
-/* ----------------------------------------------------------------- Formatters */
-// `shortDate` / `shortDateTime` live in `lib/attendee-detail-format` (shared with
-// the activity → history mapper). English-only, fixed en-US locale, event timezone.
 
 const personName = (person: ViewerLike): string => {
   if (!person) return "";
@@ -323,8 +316,6 @@ const statusLabel = (status: string): string => {
   }
   return status;
 };
-
-/* --------------------------------------------------------------- Sub-mappers */
 
 const CUSTOM_FIELD_DISPLAY_LABELS = {
   checkboxYes: translate("attendees.fields.checkboxYes"),
@@ -473,8 +464,6 @@ const mapSummary = (
     value: String(remarksCount),
   },
 ];
-
-/* ------------------------------------------------------------- Top-level map */
 
 /**
  * Maps a real `AttendeeDetailRecord` to the page view model. Pure — no hooks —

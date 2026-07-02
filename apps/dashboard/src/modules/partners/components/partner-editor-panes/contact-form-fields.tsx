@@ -1,11 +1,9 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Checkbox } from "@runsheet/ui/components/ui/checkbox";
-import { Input } from "@runsheet/ui/components/ui/input";
 import { Label } from "@runsheet/ui/components/ui/label";
-import { Textarea } from "@runsheet/ui/components/ui/textarea";
 import { optionalPartnerFieldLabel } from "@/modules/partners/lib/partner-drawer-display";
 import type { PartnerContactDraft } from "@/modules/partners/lib/partner-form";
-import { EditorField } from "./editor-shell";
+import { DraftInputField, DraftTextareaField } from "./draft-fields";
 
 export const ContactFormFields = ({
   draft,
@@ -19,49 +17,42 @@ export const ContactFormFields = ({
     onChange({ ...draft, ...patch });
   return (
     <div className="grid gap-4">
-      <EditorField label={t("partners.fields.firstName")} required>
-        <Input
-          value={draft.firstName}
-          placeholder={t("partners.placeholders.firstName")}
-          onChange={(event) => set({ firstName: event.currentTarget.value })}
-        />
-      </EditorField>
-      <EditorField
+      <DraftInputField
+        draft={draft}
+        field="firstName"
+        label={t("partners.fields.firstName")}
+        placeholder={t("partners.placeholders.firstName")}
+        required
+        onChange={onChange}
+      />
+      <DraftInputField
+        draft={draft}
+        field="lastName"
         label={optionalPartnerFieldLabel(t("partners.fields.lastName"), t)}
-      >
-        <Input
-          value={draft.lastName}
-          placeholder={t("partners.placeholders.lastName")}
-          onChange={(event) => set({ lastName: event.currentTarget.value })}
-        />
-      </EditorField>
-      <EditorField
+        placeholder={t("partners.placeholders.lastName")}
+        onChange={onChange}
+      />
+      <DraftInputField
+        draft={draft}
+        field="email"
         label={optionalPartnerFieldLabel(t("partners.fields.email"), t)}
-      >
-        <Input
-          value={draft.email}
-          placeholder={t("partners.placeholders.email")}
-          onChange={(event) => set({ email: event.currentTarget.value })}
-        />
-      </EditorField>
-      <EditorField
+        placeholder={t("partners.placeholders.email")}
+        onChange={onChange}
+      />
+      <DraftInputField
+        draft={draft}
+        field="phone"
         label={optionalPartnerFieldLabel(t("partners.fields.phone"), t)}
-      >
-        <Input
-          value={draft.phone}
-          placeholder={t("partners.placeholders.phone")}
-          onChange={(event) => set({ phone: event.currentTarget.value })}
-        />
-      </EditorField>
-      <EditorField
+        placeholder={t("partners.placeholders.phone")}
+        onChange={onChange}
+      />
+      <DraftInputField
+        draft={draft}
+        field="role"
         label={optionalPartnerFieldLabel(t("partners.fields.role"), t)}
-      >
-        <Input
-          value={draft.role}
-          placeholder={t("partners.placeholders.role")}
-          onChange={(event) => set({ role: event.currentTarget.value })}
-        />
-      </EditorField>
+        placeholder={t("partners.placeholders.role")}
+        onChange={onChange}
+      />
       <Label className="items-start rounded-lg border border-border-1 bg-surface px-3 py-3">
         <Checkbox
           checked={draft.isPrimary}
@@ -74,16 +65,13 @@ export const ContactFormFields = ({
           </span>
         </span>
       </Label>
-      <EditorField
+      <DraftTextareaField
+        draft={draft}
+        field="notes"
         label={optionalPartnerFieldLabel(t("partners.fields.notes"), t)}
-      >
-        <Textarea
-          value={draft.notes}
-          placeholder={t("partners.placeholders.contactNotes")}
-          className="min-h-24"
-          onChange={(event) => set({ notes: event.currentTarget.value })}
-        />
-      </EditorField>
+        placeholder={t("partners.placeholders.contactNotes")}
+        onChange={onChange}
+      />
     </div>
   );
 };

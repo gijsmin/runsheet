@@ -140,7 +140,7 @@ const DateChip = ({
         onCheckedChange={(next) => onChange(next === true)}
         disabled={disabled}
       />
-      <span className="font-mono text-or text-text-3 uppercase">{weekday}</span>
+      <span className="font-mono text-text-3 uppercase">{weekday}</span>
       <span>{dayLabel}</span>
     </label>
   );

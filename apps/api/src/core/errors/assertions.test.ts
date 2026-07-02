@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api-error";
-import { assertExists, assertFound, assertNonDeleted } from "./assertions";
+import { assertFound, assertNonDeleted } from "./assertions";
 
 describe("assertFound", () => {
   it("keeps non-null values available to callers", () => {
@@ -16,29 +16,6 @@ describe("assertFound", () => {
 
     try {
       assertFound(undefined, "Workspace not found");
-    } catch (err) {
-      expect(err).toMatchObject({
-        code: "NOT_FOUND",
-        message: "Workspace not found",
-      });
-    }
-  });
-});
-
-describe("assertExists", () => {
-  it("keeps non-null values available to callers", () => {
-    const value: { id: string } | null = { id: "workspace_1" };
-
-    assertExists(value, "Workspace");
-
-    expect(value.id).toBe("workspace_1");
-  });
-
-  it("throws NOT_FOUND with the entity name when value is absent", () => {
-    expect(() => assertExists(null, "Workspace")).toThrow(ApiError);
-
-    try {
-      assertExists(undefined, "Workspace");
     } catch (err) {
       expect(err).toMatchObject({
         code: "NOT_FOUND",

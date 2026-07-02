@@ -17,14 +17,16 @@ describe("resolveSiteConfig", () => {
     expect(resolveSiteConfig({}).url).toBe("https://runsheet.events");
   });
 
+  it("strips trailing slashes so canonicals never double up", () => {
+    expect(
+      resolveSiteConfig({ PUBLIC_SITE_URL: "https://runsheet.events///" }).url,
+    ).toBe("https://runsheet.events");
+  });
+
   it("does not expose the deployment environment as an indexing switch", () => {
-    expect(resolveSiteConfig({})).not.toHaveProperty("indexable");
-    expect(resolveSiteConfig({ PUBLIC_SITE_ENV: "dev" })).not.toHaveProperty(
-      "indexable",
-    );
-    expect(resolveSiteConfig({ PUBLIC_SITE_ENV: "prd" })).not.toHaveProperty(
-      "indexable",
-    );
+    const config = resolveSiteConfig({});
+    expect(config).not.toHaveProperty("indexable");
+    expect(config).not.toHaveProperty("env");
   });
 
   it("resolves a valid public GTM container id", () => {
@@ -60,7 +62,6 @@ describe("emit-pages-assets", () => {
       await execFileAsync("node", [emitPagesAssetsScript], {
         env: {
           ...process.env,
-          PUBLIC_SITE_ENV: "dev",
           WEB_OUTPUT_DIR: outDir,
         },
       });

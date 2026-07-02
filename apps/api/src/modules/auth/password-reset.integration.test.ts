@@ -429,57 +429,6 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     ).toBe(true);
   });
 
-  it("changePassword rejects the removed signOutOtherSessions field", async () => {
-    const { input, cookie } = await registerUser(testApp);
-    await loginUser(testApp.app, input);
-    const body = await postGraphQL<{ changePassword: { success: boolean } }>({
-      app: testApp.app,
-      query: CHANGE_PASSWORD_MUTATION,
-      variables: {
-        input: {
-          currentPassword: input.password,
-          newPassword: "ChangedPassword123",
-          signOutOtherSessions: false,
-        },
-      },
-      headers: { cookie },
-    });
-
-    // The toggle was removed from the schema; sending it is a GraphQL validation
-    // error, proving the field no longer exists on ChangePasswordInput.
-    expect(body.errors?.length ?? 0).toBeGreaterThan(0);
-  });
-
-  it("changePassword always revokes other sessions while keeping the current one", async () => {
-    const { input, cookie } = await registerUser(testApp);
-    await loginUser(testApp.app, input);
-    const body = await postGraphQL<{ changePassword: { success: boolean } }>({
-      app: testApp.app,
-      query: CHANGE_PASSWORD_MUTATION,
-      variables: {
-        input: {
-          currentPassword: input.password,
-          newPassword: "ChangedPassword123",
-        },
-      },
-      headers: { cookie },
-    });
-
-    expectNoGraphQLErrors(body);
-    const identity =
-      await testApp.repos.authIdentities.findPasswordIdentityByEmail(
-        input.email.toLowerCase(),
-      );
-    const sessions = await testApp
-      .getDb()
-      .select()
-      .from(authSessions)
-      .where(eq(authSessions.userId, identity!.user.id));
-    expect(
-      sessions.filter((session) => session.revokedAt === null),
-    ).toHaveLength(1);
-  });
-
   it("changePassword rejects an incorrect current password", async () => {
     const { cookie } = await registerUser(testApp);
 

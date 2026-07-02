@@ -229,7 +229,7 @@ const extractSafeCardSummary = (input: {
   };
 };
 
-const normalizeEmail = (email: string | null | undefined): string | null => {
-  const trimmed = email?.trim();
-  return trimmed ? trimmed : null;
-};
+// Deliberately preserves case (unlike @runsheet/auth's normalizeEmail): the
+// value mirrors Stripe's customer email for display/sync, never for lookups.
+const normalizeEmail = (email: string | null | undefined): string | null =>
+  email?.trim() || null;

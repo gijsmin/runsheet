@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useMemo } from "react";
+import { useGuardedAction } from "@/lib/use-guarded-action";
 import { useAssignedItemMutations } from "@/modules/attendees/api/use-assigned-item-mutations";
 import { toAssignableItemOption } from "@/modules/attendees/lib/assigned-items-display";
 import { mapAssignedItemMutationErrorKey } from "@/modules/attendees/lib/assigned-items-errors";
@@ -42,8 +42,7 @@ export const useAttendeeAssignItemAction = ({
   const t = useTranslation();
   const { event, workspaceSlug } = useActiveEvent();
   const mutations = useAssignedItemMutations();
-  const busyRef = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const { busyKey, run } = useGuardedAction({ refetch });
 
   const [itemsResult] = useEventItemsQuery({
     workspaceSlug,
@@ -78,32 +77,26 @@ export const useAttendeeAssignItemAction = ({
   ]);
 
   const assign = useCallback(
-    async (specs: AssignSpec[]): Promise<boolean> => {
-      if (busyRef.current || specs.length === 0) return false;
-      busyRef.current = true;
-      setBusy(true);
-      try {
-        for (const spec of specs) {
-          await mutations.assignItem(attendeeId, {
-            itemId: spec.itemId,
-            quantity: spec.quantity,
-            approvalIntent: approvalIntentForStatus(spec.status),
-            ...(spec.eventDateId ? { eventDateId: spec.eventDateId } : {}),
-          });
-        }
-        toast.success(t("attendees.items.assignManySuccess"));
-        return true;
-      } catch (error) {
-        toast.error(t(mapAssignedItemMutationErrorKey(error)));
-        return false;
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
-        refetch();
-      }
+    (specs: AssignSpec[]): Promise<boolean> => {
+      if (specs.length === 0) return Promise.resolve(false);
+      return run(
+        "assign",
+        async () => {
+          for (const spec of specs) {
+            await mutations.assignItem(attendeeId, {
+              itemId: spec.itemId,
+              quantity: spec.quantity,
+              approvalIntent: approvalIntentForStatus(spec.status),
+              ...(spec.eventDateId ? { eventDateId: spec.eventDateId } : {}),
+            });
+          }
+        },
+        t("attendees.items.assignManySuccess"),
+        (error) => t(mapAssignedItemMutationErrorKey(error)),
+      );
     },
-    [attendeeId, mutations, refetch, t],
+    [attendeeId, mutations, run, t],
   );
 
-  return { eligibleItems, busy, assign };
+  return { eligibleItems, busy: busyKey !== null, assign };
 };

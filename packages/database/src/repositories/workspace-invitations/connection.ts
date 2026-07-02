@@ -1,4 +1,9 @@
 import { and, asc, count, eq, gt, isNull } from "drizzle-orm";
+import {
+  decodeOffsetCursor,
+  encodeOffsetCursor,
+  normalizeConnectionFirst,
+} from "../../cursor";
 import { workspaceInvitations } from "../../schema/workspace-invitations";
 import type { DbClient } from "../../types";
 import type { WorkspaceInvitationConnectionPage } from "./types";
@@ -54,25 +59,3 @@ export const createWorkspaceInvitationConnectionRepository = (
     };
   },
 });
-
-const normalizeConnectionFirst = (first: number): number =>
-  Math.min(Math.max(first, 1), 100);
-
-const encodeOffsetCursor = (offset: number): string =>
-  Buffer.from(JSON.stringify({ o: offset }), "utf8").toString("base64url");
-
-const decodeOffsetCursor = (cursor: string | null): number => {
-  if (!cursor) return 0;
-  try {
-    const decoded = JSON.parse(
-      Buffer.from(cursor, "base64url").toString("utf8"),
-    ) as { o?: unknown };
-    return typeof decoded.o === "number" &&
-      Number.isFinite(decoded.o) &&
-      decoded.o >= 0
-      ? Math.floor(decoded.o)
-      : 0;
-  } catch {
-    return 0;
-  }
-};

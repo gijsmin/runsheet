@@ -18,9 +18,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 
 /**
- * Partner CRUD + lifecycle coverage (spec 0030 §Test Plan; Tasks 06/07).
+ * Partner CRUD + lifecycle coverage.
  * Exercises create/update/archive/restore through GraphQL and proves the
- * spec invariants that are best shown end-to-end: case-folded name uniqueness
+ * Invariants best shown end-to-end: case-folded name uniqueness
  * *per workspace* (collisions rejected, same name allowed in a different
  * workspace), workspace isolation of reads/writes, archived-parent read-only
  * enforcement, archive/restore idempotency, default lists hiding

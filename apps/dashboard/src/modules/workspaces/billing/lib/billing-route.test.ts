@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildBillingPath,
   buildBillingPlansPath,
-  buildBillingUpgradePath,
 } from "@/modules/workspaces/billing/lib/billing-route";
 
 describe("billing route helpers", () => {
@@ -12,12 +11,6 @@ describe("billing route helpers", () => {
 
   it("buildBillingPlansPath returns the plans & pricing path for a slug", () => {
     expect(buildBillingPlansPath("acme")).toBe("/acme/settings/billing/plans");
-  });
-
-  it("keeps buildBillingUpgradePath as a backwards-compatible alias", () => {
-    expect(buildBillingUpgradePath("acme")).toBe(
-      "/acme/settings/billing/plans",
-    );
   });
 
   it("encodes special characters in the slug", () => {

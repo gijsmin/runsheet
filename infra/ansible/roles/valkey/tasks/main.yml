@@ -21,8 +21,6 @@
   loop:
     - "{{ valkey_base_dir }}"
     - "{{ valkey_data_dir }}"
-    - "{{ valkey_config_dir }}"
-    - "{{ valkey_logs_dir }}"
 
 - name: Install Valkey systemd unit
   ansible.builtin.template:

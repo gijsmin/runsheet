@@ -1,23 +1,11 @@
 import type { GuestlistResolvers } from "@generated/resolvers";
-import { loadRequired } from "@/core/graphql/loaders/required";
+import { loadEventParent } from "@/modules/events/helpers/event-parent";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import { deriveScheduleState } from "@/modules/events/helpers/schedule-state";
-import { toEventParent } from "@/modules/events/mapper";
 import { toCustomFieldParent } from "./custom-fields/mapper";
 import { toCustomFieldRepoFilter } from "./helpers/filters";
 
 export const guestlistFieldResolvers: GuestlistResolvers = {
-  event: async (parent, _args, ctx) => {
-    const event = await loadRequired(
-      ctx.loaders.eventById.load(parent.eventId),
-      "Event could not be resolved",
-    );
-    const dates = await ctx.loaders.eventDatesByEventId.load(event.id);
-    return toEventParent(
-      event,
-      deriveScheduleState({ status: event.status, dates }),
-    );
-  },
+  event: (parent, _args, ctx) => loadEventParent(ctx, parent.eventId),
   customFields: async (parent, args, ctx) => {
     await requireEventPermission(ctx, {
       workspaceId: parent.workspaceId,

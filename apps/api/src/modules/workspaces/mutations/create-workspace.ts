@@ -2,7 +2,10 @@ import type { MutationResolvers } from "@generated/resolvers";
 import type { Repositories, Workspace } from "@runsheet/database";
 import { buildDashboardUrl } from "@runsheet/email/build-url";
 import { logger } from "@runsheet/observability";
-import { createWorkspaceInputSchema } from "@runsheet/validation";
+import {
+  createWorkspaceInputSchema,
+  isReservedWorkspaceSlug,
+} from "@runsheet/validation";
 import { env } from "@/app/config";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { ApiError, throwApiError } from "@/core/errors/api-error";
@@ -12,7 +15,6 @@ import type { AuthUser } from "@/modules/auth/types";
 import { enqueueEmail } from "@/modules/email/outbox/enqueue";
 import { publishEmailSendRequested } from "@/modules/email/outbox/publish-email-send-requested";
 import { assertInvariant } from "../helpers/assertions";
-import { isReservedWorkspaceSlug } from "../helpers/reserved-slugs";
 import { recordWorkspaceCreated } from "../workspace/activity";
 import { toGraphQLWorkspace } from "../workspace/mapper";
 import { workspaceSlugCandidates } from "../workspace/slug";
@@ -84,7 +86,7 @@ export const createWorkspaceResolver: NonNullable<
   );
 
   // Best-effort post-commit trigger over the durable welcome-email outbox row;
-  // a missed publish is reconciled by the WP-01 backstop poller.
+  // the worker backstop reconciles a missed publish.
   if (welcomeEmailOutboxId) {
     await publishEmailSendRequested(ctx.pubsub, {
       outboxId: welcomeEmailOutboxId,

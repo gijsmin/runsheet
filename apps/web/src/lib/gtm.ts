@@ -1,4 +1,7 @@
-import { COOKIE_CONSENT_STORAGE_KEY } from "@/lib/cookie-consent";
+import {
+  COOKIE_CONSENT_STORAGE_KEY,
+  type CookieConsentOptions,
+} from "@/lib/cookie-consent";
 
 const GTM_SCRIPT_ID = "runsheet-gtm-script";
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
@@ -17,10 +20,6 @@ export type GoogleTagManagerRuntime = {
       appendChild: (script: GtmScriptElement) => unknown;
     };
   };
-};
-
-export type GoogleTagManagerConsentOptions = {
-  cookieConsentEnabled: boolean;
 };
 
 const getRuntime = (): GoogleTagManagerRuntime | null => {
@@ -76,7 +75,7 @@ export function pushMarketingEvent(
 
 export function createGoogleTagManagerBootstrapScript(
   gtmId: string | null,
-  options: GoogleTagManagerConsentOptions = { cookieConsentEnabled: true },
+  options: CookieConsentOptions = { cookieConsentEnabled: true },
 ): string | null {
   const src = buildGoogleTagManagerSrc(gtmId);
   if (!src) return null;

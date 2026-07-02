@@ -5,7 +5,7 @@ import { readCsrfCookie } from "@/modules/auth/helpers/cookies";
 export const CSRF_HEADER_NAME = "x-csrf-token";
 export const CSRF_MODE: "report-only" | "enforce" = "report-only";
 export const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-export const EXEMPT_EXACT_PATHS = [
+export const EXEMPT_EXACT_PATHS: readonly string[] = [
   "/auth/refresh",
   "/auth/logout",
   "/webhooks/stripe",
@@ -15,8 +15,7 @@ export const EXEMPT_EXACT_PATHS = [
   // Public briefing resolve: non-credentialed/cookieless, authenticated by a
   // bearer access key in the body — no ambient-auth CSRF surface (spec 0037).
   "/external/briefing/resolve",
-] as const;
-export const EXEMPT_PREFIX_PATHS: string[] = [];
+];
 
 const CSRF_FAILURE_CODE = "CSRF_VALIDATION_FAILED";
 const CSRF_FAILURE_MESSAGE = "CSRF validation failed";
@@ -25,15 +24,7 @@ const readPathname = (url: string): string => url.split("?", 1)[0] ?? url;
 
 export const isCsrfExempt = (method: string, url: string): boolean => {
   if (!UNSAFE_METHODS.has(method)) return true;
-
-  const pathname = readPathname(url);
-  if (
-    EXEMPT_EXACT_PATHS.includes(pathname as (typeof EXEMPT_EXACT_PATHS)[number])
-  ) {
-    return true;
-  }
-
-  return EXEMPT_PREFIX_PATHS.some((prefix) => pathname.startsWith(prefix));
+  return EXEMPT_EXACT_PATHS.includes(readPathname(url));
 };
 
 export const validateCsrfToken = (

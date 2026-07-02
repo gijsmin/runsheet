@@ -6,11 +6,10 @@ import { loadVisibleTemplate } from "../helpers/access";
 import { renderAndEnqueueAttendeeEmail } from "../send-attendee-email";
 
 /**
- * Internal "send to attendee" for an `attendee_email` template (spec 0031 /
- * docs/domains/template-rendering.md). Renders the template for the selected
- * attendee through the production path and queues it via the existing email
- * outbox. Server-managed action URL only; never relies on an author href. Returns
- * a typed status the dashboard can present — only permission denial throws.
+ * Internal "send to attendee" for an `attendee_email` template. Renders the
+ * template for the selected attendee through the production path and queues it
+ * via the existing email outbox. Server-managed action URL only; never relies on
+ * an author href. Only permission denial throws.
  */
 export const sendAttendeeTemplateEmailResolver: NonNullable<
   MutationResolvers["sendAttendeeTemplateEmail"]

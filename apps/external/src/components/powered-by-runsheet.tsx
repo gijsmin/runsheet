@@ -1,8 +1,3 @@
-/**
- * The Runsheet glyph mark — a small dark rounded tile. The paths are copied from
- * `apps/web/public/logo/icon-canvas-black.svg` (apps/external must not import
- * across apps), rendered at 18px to match the design's footer wordmark.
- */
 const RunsheetMark = () => (
   <svg viewBox="0 0 28 28" aria-hidden="true" className="size-[18px] shrink-0">
     <rect width="28" height="28" rx="7" ry="7" fill="#141418" />
@@ -25,14 +20,6 @@ const RunsheetMark = () => (
   </svg>
 );
 
-/**
- * The "Powered by Runsheet" wordmark, shared by every external surface: the
- * dark glyph mark followed by the text, with "Runsheet" weighted. Each caller
- * owns the wrapping element's color/spacing — the template renderer themes the
- * text via `--tpl-muted` and clamps it to the content width; the external state
- * pages render it muted on the page background. The accessible string stays
- * exactly "Powered by Runsheet".
- */
 export const PoweredByRunsheet = () => (
   <span className="inline-flex items-center gap-2">
     <RunsheetMark />

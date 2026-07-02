@@ -82,7 +82,7 @@ export const AttendeeDetailDatesSection = ({
       <BlockHeader
         title={t("attendees.detail.dates.title")}
         action={
-          <span className="text-or text-text-3">
+          <span className="text-text-3">
             {saving
               ? t("attendees.detail.dates.saving")
               : t("attendees.detail.dates.help")}

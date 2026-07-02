@@ -1,6 +1,6 @@
 import { cn } from "@runsheet/ui/lib/utils";
 
-/** "OR"-style divider used between alternate auth form actions. */
+/**"OR"-style divider used between alternate auth form actions. */
 export const FormDivider = ({
   label,
   className,
@@ -11,7 +11,7 @@ export const FormDivider = ({
   <div
     aria-hidden="true"
     className={cn(
-      "my-3.5 flex items-center gap-2.5 text-or uppercase tracking-wider text-text-4",
+      "my-3.5 flex items-center gap-2.5 uppercase tracking-wider text-text-4",
       className,
     )}
   >

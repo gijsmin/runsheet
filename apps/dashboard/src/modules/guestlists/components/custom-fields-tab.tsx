@@ -1,25 +1,14 @@
+import { closestCenter, DndContext, DragOverlay } from "@dnd-kit/core";
 import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  DragOverlay,
-  type DragStartEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Switch } from "@runsheet/ui/components/ui/switch";
 import { PlusIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
+import { useSortableListReorder } from "@/lib/sortable-list-reorder";
 import type {
   CustomFieldRecord,
   GuestlistRecord,
@@ -63,13 +52,6 @@ export const CustomFieldsTab = ({
 }: CustomFieldsTabProps) => {
   const t = useTranslation();
   const showArchivedId = useId();
-  const [activeDragId, setActiveDragId] = useState<string | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
   const fields = useMemo(
     () =>
       [...guestlist.customFields]
@@ -87,37 +69,21 @@ export const CustomFieldsTab = ({
   const archivedCount = guestlist.customFields.filter(
     (field) => field.status === "ARCHIVED",
   ).length;
-  const activeDragField =
-    activeDragId === null
-      ? null
-      : (guestlist.customFields.find((field) => field.id === activeDragId) ??
-        null);
+  const {
+    sensors,
+    activeDragItem: activeDragField,
+    onDragStart,
+    onDragCancel,
+    onDragEnd,
+    move,
+  } = useSortableListReorder({
+    allItems: guestlist.customFields,
+    reorderableItems: activeFields,
+    getId: byId,
+    onReorder: onReorderFields,
+  });
   const sortingEnabled =
     canManage && customFieldsEnabled && guestlist.status === "ACTIVE";
-
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveDragId(String(event.active.id));
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    setActiveDragId(null);
-    const activeId = String(event.active.id);
-    const overId = event.over ? String(event.over.id) : null;
-    if (!overId || activeId === overId) return;
-    const activeIndex = activeFields.findIndex(
-      (field) => field.id === activeId,
-    );
-    const overIndex = activeFields.findIndex((field) => field.id === overId);
-    if (activeIndex < 0 || overIndex < 0) return;
-    onReorderFields(arrayMove(activeFields, activeIndex, overIndex).map(byId));
-  };
-
-  const handleMove = (fieldId: string, direction: -1 | 1) => {
-    const index = activeFields.findIndex((field) => field.id === fieldId);
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= activeFields.length) return;
-    onReorderFields(arrayMove(activeFields, index, target).map(byId));
-  };
 
   if (!canRead) {
     return (
@@ -179,9 +145,9 @@ export const CustomFieldsTab = ({
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
-          onDragStart={handleDragStart}
-          onDragCancel={() => setActiveDragId(null)}
-          onDragEnd={handleDragEnd}
+          onDragStart={onDragStart}
+          onDragCancel={onDragCancel}
+          onDragEnd={onDragEnd}
         >
           <SortableContext
             items={fields.map(byId)}
@@ -198,8 +164,8 @@ export const CustomFieldsTab = ({
                   onEdit={() => onEditField(field)}
                   onArchive={() => onArchiveField(field.id)}
                   onRestore={() => onRestoreField(field.id)}
-                  onMoveUp={() => handleMove(field.id, -1)}
-                  onMoveDown={() => handleMove(field.id, 1)}
+                  onMoveUp={() => move(field.id, -1)}
+                  onMoveDown={() => move(field.id, 1)}
                 />
               ))}
             </div>

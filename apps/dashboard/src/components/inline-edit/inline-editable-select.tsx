@@ -1,4 +1,4 @@
-import { type TranslationKey, useTranslation } from "@runsheet/i18n";
+import { useTranslation } from "@runsheet/i18n";
 import {
   Select,
   SelectContent,
@@ -29,7 +29,6 @@ type InlineEditableSelectProps = {
   className?: string | undefined;
   validate: InlineValidator<string | null, string | null>;
   commit: (value: string | null) => Promise<unknown>;
-  onCommitError?: ((error: unknown, errorKey: string) => void) | undefined;
 };
 
 const SELECT_CLEAR = "__inline_clear__";
@@ -51,7 +50,6 @@ export const InlineEditableSelect = ({
   className,
   validate,
   commit,
-  onCommitError,
 }: InlineEditableSelectProps) => {
   const t = useTranslation();
   const controlId = useId();
@@ -65,7 +63,6 @@ export const InlineEditableSelect = ({
       validate,
       equals: (next, base) => next === base,
       commit,
-      onCommitError,
     });
 
   const selectedLabel =
@@ -139,10 +136,7 @@ export const InlineEditableSelect = ({
         </Select>
       )}
       {state.errorKey ? (
-        <InlineError
-          id={errorId}
-          message={t(state.errorKey as TranslationKey)}
-        />
+        <InlineError id={errorId} message={t(state.errorKey)} />
       ) : null}
     </InlineEditableField>
   );

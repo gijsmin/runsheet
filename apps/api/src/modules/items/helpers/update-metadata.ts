@@ -13,8 +13,8 @@ export type ItemScalarPatch = Partial<{
   description: string | null;
   category: ItemCategory;
   appliesToMode: ItemAppliesToMode;
-  assignmentScope: ItemAssignmentScope | null;
-  quantityLimitMode: ItemQuantityLimitMode | null;
+  assignmentScope: ItemAssignmentScope;
+  quantityLimitMode: ItemQuantityLimitMode;
   quantityLimit: number | null;
   color: string | null;
   icon: string | null;

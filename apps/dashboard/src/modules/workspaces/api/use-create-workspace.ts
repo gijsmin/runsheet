@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { CreateWorkspaceMutation } from "@/graphql/mutations/create-workspace";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
@@ -20,9 +20,7 @@ export const useCreateWorkspace = () => {
         unwrapMutationPayload((data) => data?.createWorkspace),
       );
       if (payload) {
-        await client
-          .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-          .toPromise();
+        await refetchAppBootstrap(client);
       }
       return payload;
     },

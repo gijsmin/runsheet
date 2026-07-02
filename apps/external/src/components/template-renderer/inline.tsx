@@ -2,7 +2,6 @@ import { Fragment, type ReactNode } from "react";
 import type { ResolvedInlineNode, ResolvedMark } from "./model";
 import { isAccentedInlineName } from "./node-utils";
 
-/** Wraps a text run in its marks (bold/italic/underline/link), innermost last. */
 const withMarks = (
   text: ReactNode,
   marks: ResolvedMark[] | undefined,
@@ -35,11 +34,6 @@ const withMarks = (
   }, text);
 };
 
-/**
- * Renders resolved inline content (text runs only — variables are already
- * substituted upstream). Inside a heading, variable-resolved runs (e.g. the
- * attendee's name) render in the accent color; elsewhere they are normal text.
- */
 export const InlineContent = ({
   content,
   inHeading = false,

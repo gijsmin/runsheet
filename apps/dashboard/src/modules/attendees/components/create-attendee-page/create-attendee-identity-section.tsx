@@ -8,8 +8,7 @@ import {
   Surface,
 } from "@/modules/attendees/components/attendee-detail-page/attendee-detail-page-blocks";
 
-const LABEL_CLASS =
-  "text-or font-medium uppercase tracking-[0.06em] text-text-3";
+const LABEL_CLASS = "font-medium uppercase tracking-[0.06em] text-text-3";
 
 /** Required Name + optional Email, side by side. Enter requests submit. */
 export const CreateAttendeeIdentitySection = ({

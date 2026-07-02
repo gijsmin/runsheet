@@ -23,7 +23,7 @@ const config: BillingStripeConfig = {
 
 describe("Billing Stripe client", () => {
   it("pins the Stripe API version selected with the installed SDK", () => {
-    expect(STRIPE_API_VERSION).toBe("2026-05-27.dahlia");
+    expect(STRIPE_API_VERSION).toBe("2026-06-24.dahlia");
   });
 
   it("resolves Pro and Scale price ids for monthly and yearly intervals", () => {

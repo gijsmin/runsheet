@@ -1,6 +1,5 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import { canChangePlan } from "@/lib/permissions";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 /**
  * Decides what each plan card on the Plans & Pricing page renders for the
@@ -45,7 +44,7 @@ const resolveKind = (
     return {
       kind: "currentPlan",
       targetPlan: null,
-      showCurrentPlanBadge: card !== "ENTERPRISE" || current === "ENTERPRISE",
+      showCurrentPlanBadge: true,
       ctaLabelKey: null,
     };
   }
@@ -124,7 +123,7 @@ export const planCardCtaState = ({
   if (base.kind === "currentPlan") {
     return { ...base, disabled: true };
   }
-  if (!canChangePlan(permissions)) {
+  if (!permissions.includes("workspace.billing.change_plan")) {
     return {
       ...base,
       disabled: true,

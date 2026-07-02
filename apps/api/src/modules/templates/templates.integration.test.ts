@@ -362,6 +362,42 @@ describeWithTestApp("template resolvers", (getTestApp) => {
     expect(ok?.id).toBeTruthy();
   });
 
+  it("rejects author-supplied action URLs on hybrid email buttons", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: CREATE_TEMPLATE,
+      variables: {
+        eventId,
+        input: {
+          name: "Email with author URL",
+          type: "ATTENDEE_EMAIL",
+          subject: "Welcome",
+          content: {
+            type: "doc",
+            version: 1,
+            content: [
+              { type: "paragraph" },
+              {
+                type: "email_button",
+                attrs: {
+                  label: "Confirm attendance",
+                  style: "primary",
+                  href: "https://example.test/confirm",
+                },
+              },
+            ],
+          },
+        },
+      },
+      headers: me.auth,
+    });
+    expectGraphQLErrorCode(body, "INVALID_INPUT");
+  });
+
   it("validates provided content on update but not omitted content (legacy-safe)", async () => {
     const me = await registerGraphQLUser(testApp.app);
     const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
@@ -504,6 +540,7 @@ describeWithTestApp("template resolvers", (getTestApp) => {
             type: "doc",
             version: 1,
             content: [
+              eventHeader,
               attendeeDetails,
               { type: "image", attrs: { fileId: randomUUID() } },
             ],

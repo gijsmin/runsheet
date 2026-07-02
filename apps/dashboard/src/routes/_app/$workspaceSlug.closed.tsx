@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { WorkspaceAvatar } from "@/components/data-display/workspace-avatar";
 import { RouteNotFoundState } from "@/components/routing/route-not-found-state";
 import { coerceAppError } from "@/lib/app-error";
+import { formatUserName } from "@/lib/format-user-name";
 import { routes } from "@/lib/routes";
 import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { AuthLayout } from "@/modules/auth/components/auth-layout";
@@ -176,12 +177,3 @@ const formatDate = (value: string): string =>
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
-
-const formatUserName = (user: {
-  firstName?: string | null | undefined;
-  lastName?: string | null | undefined;
-  email: string;
-}): string => {
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-  return fullName || user.email;
-};

@@ -5,7 +5,7 @@ import { DrawerTabLink } from "@/components/drawer/drawer-tab-link";
 import { MemberDrawerHeader } from "@/components/drawer/member-drawer-header";
 import { ActiveStatusBadge } from "@/components/drawer/member-drawer-status";
 import { formatAbsoluteDate } from "@/lib/format-date";
-import { canViewWorkspaceActivity } from "@/lib/permissions";
+import { formatUserName } from "@/lib/format-user-name";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import type {
   WorkspaceInvitationRow,
@@ -13,8 +13,11 @@ import type {
 } from "@/modules/workspaces/members/api/use-workspace-members";
 import { MemberActivityTab } from "@/modules/workspaces/members/components/member-activity-tab";
 import { MemberDetailsTab } from "@/modules/workspaces/members/components/member-details-tab";
-import { DEFAULT_MEMBER_LIST_FILTERS } from "@/modules/workspaces/members/lib/member-list-filtering";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
+import {
+  DEFAULT_MEMBER_LIST_FILTERS,
+  readMemberListSortDirection,
+  readMemberListSortKey,
+} from "@/modules/workspaces/members/lib/member-list-filtering";
 
 export const MemberDrawerFrame = ({
   workspace,
@@ -85,7 +88,7 @@ export const MemberDrawerFrame = ({
         >
           {t("members.drawer.details")}
         </DrawerTabLink>
-        {canViewWorkspaceActivity(workspace.permissions) ? (
+        {workspace.permissions.includes("activity.view") ? (
           <DrawerTabLink
             active={activeTab === "activity"}
             to="/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}"
@@ -136,11 +139,3 @@ export const MemberDrawerFrame = ({
     </>
   );
 };
-
-const readMemberListSortKey = (value: unknown) =>
-  value === "member" || value === "role"
-    ? value
-    : DEFAULT_MEMBER_LIST_FILTERS.sort;
-
-const readMemberListSortDirection = (value: unknown) =>
-  value === "asc" || value === "desc" ? value : DEFAULT_MEMBER_LIST_FILTERS.dir;

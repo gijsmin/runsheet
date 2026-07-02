@@ -2,10 +2,8 @@ import {
   WORKSPACE_ACTIVITY_DATE_PRESETS,
   type WorkspaceActivityDatePresetId,
 } from "@/modules/activity/lib/activity-filter-options";
-import type {
-  WorkspaceActivityFilterChip,
-  WorkspaceActivityViewState,
-} from "@/modules/activity/lib/activity-model";
+import { startOfDay } from "@/modules/activity/lib/activity-grouping";
+import type { WorkspaceActivityFilterChip } from "@/modules/activity/lib/activity-model";
 import {
   DEFAULT_WORKSPACE_ACTIVITY_SEARCH,
   type WorkspaceActivityFilters,
@@ -25,7 +23,6 @@ export type {
   ActivityPeriodLabel,
   ActivityRowForDisplay,
   WorkspaceActivityFilterChip,
-  WorkspaceActivityViewState,
 } from "@/modules/activity/lib/activity-model";
 export type { WorkspaceActivityFilters } from "@/modules/activity/lib/activity-search";
 export { buildWorkspaceActivityVariables } from "@/modules/activity/lib/activity-search";
@@ -55,50 +52,38 @@ export const getWorkspaceActivityActiveFilterChips = (
     (options.actors ?? []).map((actor) => [actor.id, actor.label]),
   );
   return [
-    ...filters.types.map((type) => ({
-      id: `type:${type}`,
-      kind: "type" as const,
-      value: type,
-      label: `Type: ${activityTypeLabel(type)}`,
-    })),
-    ...filters.actorUserIds.map((id) => ({
-      id: `actor:${id}`,
-      kind: "actor" as const,
-      value: id,
-      label: `Actor: ${actorLabels.get(id) ?? id}`,
-    })),
+    ...filters.types.map((type) =>
+      chip(`type:${type}`, "type", type, "Type", activityTypeLabel(type)),
+    ),
+    ...filters.actorUserIds.map((id) =>
+      chip(`actor:${id}`, "actor", id, "Actor", actorLabels.get(id) ?? id),
+    ),
     ...(filters.sinceDate
-      ? [
-          {
-            id: "since",
-            kind: "since" as const,
-            value: filters.sinceDate,
-            label: `Since: ${filters.sinceDate}`,
-          },
-        ]
+      ? [chip("since", "since", filters.sinceDate, "Since", filters.sinceDate)]
       : []),
     ...(filters.untilDate
-      ? [
-          {
-            id: "until",
-            kind: "until" as const,
-            value: filters.untilDate,
-            label: `Until: ${filters.untilDate}`,
-          },
-        ]
+      ? [chip("until", "until", filters.untilDate, "Until", filters.untilDate)]
       : []),
     ...(filters.includeEventScoped
-      ? [
-          {
-            id: "events",
-            kind: "events" as const,
-            value: "1",
-            label: "Events: Included",
-          },
-        ]
+      ? [chip("events", "events", "1", "Events", "Included")]
       : []),
   ];
 };
+
+const chip = (
+  id: string,
+  kind: WorkspaceActivityFilterChip["kind"],
+  value: string,
+  prefix: string,
+  valueLabel: string,
+): WorkspaceActivityFilterChip => ({
+  id,
+  kind,
+  value,
+  prefix,
+  valueLabel,
+  label: `${prefix}: ${valueLabel}`,
+});
 
 export const removeWorkspaceActivityFilterChip = (
   filters: WorkspaceActivityFilters,
@@ -147,33 +132,6 @@ export const applyWorkspaceActivityDatePreset = (
 ): Pick<WorkspaceActivityFilters, "sinceDate" | "untilDate"> =>
   getDatePresetRange(presetId, now);
 
-export const getWorkspaceActivityViewState = (args: {
-  filters: WorkspaceActivityFilters;
-  rows?: readonly unknown[];
-  fetching?: boolean;
-  error?: unknown;
-  mobileFiltersOpen?: boolean;
-}): {
-  state: WorkspaceActivityViewState;
-  activeChipsVisible: boolean;
-} => {
-  const hasFilters = hasActiveWorkspaceActivityFilters(args.filters);
-  const rowCount = args.rows?.length ?? 0;
-  const state: WorkspaceActivityViewState = args.error
-    ? "error"
-    : args.fetching && rowCount === 0
-      ? "loading"
-      : rowCount === 0 && hasFilters
-        ? "empty-filtered"
-        : rowCount === 0
-          ? "empty"
-          : "loaded";
-  return {
-    state,
-    activeChipsVisible: hasFilters,
-  };
-};
-
 export const hasActiveWorkspaceActivityFilters = (
   filters: WorkspaceActivityFilters,
 ): boolean =>
@@ -221,6 +179,3 @@ const toDateInputValue = (date: Date): string => {
   const day = `${date.getDate()}`.padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
-
-const startOfDay = (date: Date): Date =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate());

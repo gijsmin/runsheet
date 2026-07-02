@@ -18,16 +18,10 @@ export const CheckInEmptyState = () => {
           {t("events.checkIn.empty.body")}
         </p>
       </div>
-      <div className="flex items-center gap-4 text-xs text-text-3">
-        <span className="flex items-center gap-1.5">
-          <Kbd>/</Kbd>
-          {t("events.checkIn.empty.searchHint")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd>↵</Kbd>
-          {t("events.checkIn.empty.openHint")}
-        </span>
-      </div>
+      <span className="flex items-center gap-1.5 text-xs text-text-3">
+        <Kbd>/</Kbd>
+        {t("events.checkIn.empty.searchHint")}
+      </span>
     </div>
   );
 };

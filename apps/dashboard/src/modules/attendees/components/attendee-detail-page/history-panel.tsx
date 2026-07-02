@@ -1,5 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
+import { ActivityLoadMoreButton } from "@/modules/activity/components/activity-load-more-button";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import { groupActivityByPeriod } from "@/modules/activity/lib/activity-grouping";
 import type { AttendeeDetailHistoryPaging } from "./attendee-detail-actions";
@@ -46,17 +46,13 @@ export const AttendeeDetailHistoryPanel = ({
           />
           {historyPaging?.hasNextPage ? (
             <div className="mt-3">
-              <Button
-                type="button"
-                variant="outline"
+              <ActivityLoadMoreButton
+                loading={historyPaging.loadingMore}
+                label={t("attendees.activity.loadMore")}
+                loadingLabel={t("attendees.detail.page.loadingMore")}
                 size="sm"
-                disabled={historyPaging.loadingMore}
-                onClick={historyPaging.onLoadMore}
-              >
-                {historyPaging.loadingMore
-                  ? t("attendees.detail.page.loadingMore")
-                  : t("attendees.activity.loadMore")}
-              </Button>
+                onLoadMore={historyPaging.onLoadMore}
+              />
             </div>
           ) : null}
         </section>

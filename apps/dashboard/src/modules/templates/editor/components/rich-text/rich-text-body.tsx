@@ -204,6 +204,7 @@ const ActiveBody = ({
       <>
         {editorContent}
         <motion.div
+          data-rich-text-toolbar=""
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
@@ -236,6 +237,7 @@ const ActiveBody = ({
         placement="top-start"
       >
         <motion.div
+          data-rich-text-toolbar=""
           initial={reduceMotion ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}

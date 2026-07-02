@@ -1,14 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
-import {
-  canArchiveItems,
-  canCreateItems,
-  canReorderItems,
-  canRestoreItems,
-  canUpdateItems,
-  canViewItems,
-} from "@/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import { ItemsView } from "@/modules/items/components/items-view";
@@ -52,12 +44,12 @@ export const ItemListPage = () => {
   const [search, setSearch] = useState("");
   const [detailsDirty, setDetailsDirty] = useState(false);
 
-  const canView = canViewItems(permissions);
-  const canCreatePermission = canCreateItems(permissions);
-  const canUpdatePermission = canUpdateItems(permissions);
-  const canArchivePermission = canArchiveItems(permissions);
-  const canRestorePermission = canRestoreItems(permissions);
-  const canReorderPermission = canReorderItems(permissions);
+  const canView = permissions.includes("item.view");
+  const canCreatePermission = permissions.includes("item.create");
+  const canUpdatePermission = permissions.includes("item.update");
+  const canArchivePermission = permissions.includes("item.archive");
+  const canRestorePermission = permissions.includes("item.restore");
+  const canReorderPermission = permissions.includes("item.reorder");
   const canCreate = canCreatePermission && !isArchived;
   const canUpdate = canUpdatePermission && !isArchived;
   const canArchive = canArchivePermission && !isArchived;

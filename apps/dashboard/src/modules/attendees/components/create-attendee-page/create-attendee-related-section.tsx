@@ -118,13 +118,13 @@ export const CreateAttendeeRelatedSection = ({
                 name={relation.name}
                 seed={relation.relatedAttendeeId}
                 size="sm"
-                className="size-7 shrink-0 text-or"
+                className="size-7 shrink-0"
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-foreground">
                   {relation.name}
                 </span>
-                <span className="block truncate font-mono text-or text-text-3">
+                <span className="block truncate font-mono text-text-3">
                   {relation.displayId}
                 </span>
               </span>
@@ -324,7 +324,7 @@ const AddRelationDialog = ({
                           {candidate.name}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono text-or text-text-3">
+                      <span className="shrink-0 font-mono text-text-3">
                         {candidate.displayId}
                       </span>
                     </ComboboxItem>

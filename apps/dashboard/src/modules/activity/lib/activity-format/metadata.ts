@@ -33,9 +33,6 @@ const FIELD_LABELS: Record<string, string> = {
 export const buildLookupMaps = (
   context: ActivityFormatContext,
 ): ActivityLookupMaps => ({
-  actors: new Map(
-    (context.actors ?? []).map((actor) => [actor.id, actor.label]),
-  ),
   invitations: new Map(
     (context.invitations ?? []).map((invitation) => [
       invitation.id,

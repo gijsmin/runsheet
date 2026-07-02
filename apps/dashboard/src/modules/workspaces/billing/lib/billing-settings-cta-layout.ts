@@ -1,6 +1,5 @@
 import type { SubscriptionStatus } from "@/modules/workspaces/billing/lib/format-status-label";
-
-type PlanKey = "FREE" | "PRO" | "SCALE" | "ENTERPRISE";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 type CurrentPlanCardCtasInput = {
   planKey: PlanKey;
@@ -25,7 +24,3 @@ export const resolveCurrentPlanCardCtas = ({
     showIntervalBadge: !isFree && !canceling,
   };
 };
-
-export const resolveUsageSummaryHeaderCtas = () => ({
-  showCompareAllPlans: true,
-});

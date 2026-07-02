@@ -57,7 +57,6 @@ describe("planAllocationQuantityChange", () => {
         canApprove: true,
       },
     );
-    expect(delta.kind).toBe("add");
     expect(delta.toRemove).toEqual([]);
     expect(delta.toAssign[0]).toMatchObject({
       itemId: "item-1",
@@ -94,7 +93,6 @@ describe("planAllocationQuantityChange", () => {
     const delta = planAllocationQuantityChange("item-1", target, 1, {
       canApprove: true,
     });
-    expect(delta.kind).toBe("remove");
     expect(delta.toRemove).toHaveLength(2);
     const targetIds = new Set(target.records.map((r) => r.id));
     for (const removal of delta.toRemove) {
@@ -121,7 +119,6 @@ describe("planAllocationQuantityChange", () => {
     const delta = planAllocationQuantityChange("item-1", alloc([a("a1")]), 1, {
       canApprove: true,
     });
-    expect(delta.kind).toBe("none");
     expect(delta.toAssign).toEqual([]);
     expect(delta.toRemove).toEqual([]);
   });

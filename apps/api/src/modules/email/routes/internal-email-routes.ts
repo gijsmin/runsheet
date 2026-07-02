@@ -14,7 +14,7 @@ const safeCompare = (a: string, b: string): boolean => {
 
 const extractBearer = (request: FastifyRequest): string | null => {
   const header = request.headers.authorization;
-  if (!header || typeof header !== "string") return null;
+  if (!header) return null;
   const [scheme, token] = header.split(" ", 2);
   if (scheme?.toLowerCase() !== "bearer" || !token) return null;
   return token;

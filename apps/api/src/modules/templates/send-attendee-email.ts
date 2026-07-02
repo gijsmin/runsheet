@@ -6,7 +6,7 @@ import type { EmailConfig } from "@/modules/email/config";
 import { enqueuePrerenderedEmail } from "@/modules/email/outbox/enqueue-prerendered";
 
 /** Audit/lookup key stamped on the outbox row for attendee template emails. */
-export const ATTENDEE_EMAIL_TEMPLATE_KEY = "attendee_email.v1";
+const ATTENDEE_EMAIL_TEMPLATE_KEY = "attendee_email.v1";
 
 export type SendAttendeeEmailResult =
   | { status: "queued"; emailId: string; deduped: boolean }

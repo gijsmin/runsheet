@@ -56,10 +56,7 @@ export const ResetPasswordForm = () => {
   const onSubmit = async (values: ResetPasswordFormValues) => {
     const validated = validateResetPasswordDraft({ token, ...values });
     if (!validated.success) {
-      const field =
-        validated.field === "token"
-          ? "root"
-          : (validated.field as keyof ResetPasswordFormValues);
+      const field = validated.field === "token" ? "root" : validated.field;
       form.setError(field, {
         type: "manual",
         message: t(validated.messageKey),

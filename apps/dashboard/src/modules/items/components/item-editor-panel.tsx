@@ -16,7 +16,12 @@ import {
   EventArchivedItemWarning,
 } from "@/modules/items/components/item-editor-panel/warnings";
 import { ItemEditorTabs } from "@/modules/items/components/item-editor-tabs";
-import type { ItemDetailMode, ItemTab } from "@/modules/items/components/types";
+import type {
+  EventDateOption,
+  GuestlistOption,
+  ItemDetailMode,
+  ItemTab,
+} from "@/modules/items/components/types";
 import {
   assignmentScopeLabel,
   availabilityLabel,
@@ -24,20 +29,6 @@ import {
 } from "@/modules/items/lib/item-labels";
 import { getItemDisplayMetadata } from "@/modules/items/lib/item-settings-model";
 import { useItemEditorForm } from "@/modules/items/lib/use-item-editor-form";
-
-type EventDateOption = {
-  id: string;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  name?: string | null;
-};
-
-type GuestlistOption = {
-  id: string;
-  name: string;
-  color?: string | null;
-  activeCount?: number | null;
-};
 
 type ItemEditorPanelProps = {
   mode: ItemDetailMode;

@@ -79,10 +79,12 @@ export const createAuthGraphqlRateLimitPreHandler = (
       }
     }
 
-    const authOperation = readAuthOperation(request.body);
-    if (!authOperation) {
-      return;
-    }
+    const authOperation = readOperation(
+      request.body,
+      AUTH_MUTATION_OPERATION_NAMES,
+      AUTH_MUTATION_FIELD_NAMES,
+    );
+    if (!authOperation) return;
 
     const result = await rateLimit(request);
     if (result.isAllowed || !result.isExceeded) return;
@@ -114,14 +116,6 @@ export const createAuthRefreshRateLimitPreHandler = (
     });
     sendRestRateLimited(reply);
   };
-};
-
-const readAuthOperation = (body: unknown): string | null => {
-  return readOperation(
-    body,
-    AUTH_MUTATION_OPERATION_NAMES,
-    AUTH_MUTATION_FIELD_NAMES,
-  );
 };
 
 const readOperation = (

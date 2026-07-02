@@ -53,12 +53,8 @@ export const EventsMobileRow = ({ event }: EventsMobileRowProps) => {
 
       <div className="min-w-0 text-xs leading-5 text-text-3">
         <span>{schedule}</span>
-        {location ? (
-          <>
-            <span aria-hidden="true">{" \u00b7 "}</span>
-            <span>{location}</span>
-          </>
-        ) : null}
+        <span aria-hidden="true">{" \u00b7 "}</span>
+        <span>{location}</span>
       </div>
 
       <div className="flex min-w-0 items-end justify-between gap-3 text-xs leading-5 text-text-3">

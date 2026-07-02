@@ -38,3 +38,28 @@ export const decodeNumericCursor = <TField extends string>(
     return null;
   }
 };
+
+/** Clamps a connection `first` argument to the supported page size (1–100). */
+export const normalizeConnectionFirst = (first: number): number =>
+  Math.min(Math.max(first, 1), 100);
+
+/** Encodes an offset-based connection cursor as an opaque URL-safe string. */
+export const encodeOffsetCursor = (offset: number): string =>
+  Buffer.from(JSON.stringify({ o: offset }), "utf8").toString("base64url");
+
+/** Decodes an offset cursor; missing or invalid cursors fall back to 0. */
+export const decodeOffsetCursor = (cursor: string | null): number => {
+  if (!cursor) return 0;
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(cursor, "base64url").toString("utf8"),
+    ) as { o?: unknown };
+    return typeof decoded.o === "number" &&
+      Number.isFinite(decoded.o) &&
+      decoded.o >= 0
+      ? Math.floor(decoded.o)
+      : 0;
+  } catch {
+    return 0;
+  }
+};

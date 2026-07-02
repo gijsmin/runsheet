@@ -18,6 +18,8 @@ const briefingContent: TemplateDocument = {
   type: "doc",
   version: 1,
   content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    { type: "attendee_details", attrs: { showCustomFields: true } },
     {
       type: "paragraph",
       content: [
@@ -194,7 +196,10 @@ describeWithTestApp("briefing resolve endpoint", (getTestApp) => {
     const smartContent: TemplateDocument = {
       type: "doc",
       version: 1,
-      content: [{ type: "attendee_details", attrs: {} }],
+      content: [
+        { type: "event_header", attrs: { showVenue: true } },
+        { type: "attendee_details", attrs: {} },
+      ],
     };
     const seeded = await seed({ withTemplate: true, content: smartContent });
 

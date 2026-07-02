@@ -25,17 +25,11 @@ import {
   borderStyle,
   buttonPresentation,
   calloutPalette,
-  fileDownloadHref,
   isSupportedNode,
 } from "./node-utils";
 import { AttendeeDetails } from "./smart-blocks";
 
-// --- leaf blocks -----------------------------------------------------------
-
 const Heading = ({ node }: { node: ResolvedHeading }) => {
-  // Negative bottom margin tightens the gap to the block a heading introduces
-  // (it composes with the flow's flex `gap`), grouping the heading with its
-  // content while the section lead above it keeps the between-section rhythm.
   const className = cn(
     "-mb-2",
     node.level === 2
@@ -118,8 +112,6 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
 };
 
 const Button = ({ node }: { node: ResolvedButton }) => {
-  // The `link` style stays a text link — an external-only affordance the email and
-  // preview renderers lack; keep it as-is.
   if (node.style === "link") {
     const linkClass = "underline underline-offset-2";
     return node.href ? (
@@ -138,9 +130,7 @@ const Button = ({ node }: { node: ResolvedButton }) => {
       </span>
     );
   }
-  // Otherwise a real action button: variant (fill), accentColor, alignment, and
-  // width come from the resolved presentation — matching the email + dashboard
-  // preview renderers so the public page no longer drops the author's styling.
+
   const { alignment, full, fill, fillClassName } = buttonPresentation(node);
   const className = cn(
     "inline-flex h-11 items-center justify-center gap-2 rounded-[9px] px-[18px] text-sm font-medium transition-colors",
@@ -183,9 +173,6 @@ const ImageBlock = ({
   const alt = node.alt ?? "";
   const presentation = imagePresentation(node);
   if (presentation.bleed) {
-    // Escape the content padding so the image spans the card; if it leads the
-    // page it also escapes the top padding and clips to the card's rounded top
-    // (the content box sets `overflow-hidden`).
     return (
       <div className={cn("-mx-6 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8 mb-4")}>
         <img src={node.url} alt={alt} className="block w-full" />
@@ -215,7 +202,7 @@ const ImageBlock = ({
 
 const FileDownload = ({ node }: { node: ResolvedFileDownload }) => (
   <a
-    href={fileDownloadHref(node)}
+    href={node.url}
     download
     target="_blank"
     rel="noreferrer noopener"
@@ -260,8 +247,6 @@ const LinkRow = ({ node }: { node: ResolvedLinkBlock }) => {
   );
 };
 
-// --- dispatch --------------------------------------------------------------
-
 const BlockNode = ({
   node,
   isFirst,
@@ -279,7 +264,6 @@ const BlockNode = ({
     case "orderedList":
       return <List ordered items={node.content} />;
     case "listItem":
-      // A bare listItem (lists render their own items) → flatten its blocks.
       return <Blocks content={node.content} />;
     case "callout":
       return <Callout node={node} />;
@@ -298,17 +282,10 @@ const BlockNode = ({
     case "attendee_details":
       return <AttendeeDetails node={node} />;
     default:
-      // dynamic_block placeholders and any future/unknown kind → skipped.
       return null;
   }
 };
 
-/**
- * Renders a list of resolved blocks. Unsupported kinds are filtered out
- * defensively (never raw HTML). Vertical rhythm comes from the wrapper: the
- * document flow uses the design's block gap, while nested contexts (e.g. a
- * callout body) pass a tighter `className`.
- */
 export const Blocks = ({
   content,
   className = "flex flex-col gap-5 sm:gap-[22px]",
@@ -320,7 +297,6 @@ export const Blocks = ({
   return (
     <div className={className}>
       {nodes.map((node, index) => (
-        // Index key is safe: resolved content is immutable per render (no reorder).
         <BlockNode key={index} node={node} isFirst={index === 0} />
       ))}
     </div>

@@ -1,11 +1,5 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import {
-  canManageEventSettings,
-  canViewCheckIn,
-  canViewEventActivity,
-  canViewGuestlists,
-  canViewItems,
-} from "@/lib/permissions";
+import { canManageEventSettings } from "@/lib/permissions";
 
 /** Typed `to` targets for event-scoped sidebar links (all share `{ workspaceSlug, eventSlug }` params). */
 export type EventNavTo =
@@ -63,7 +57,7 @@ export const buildEventNavGroups = (
   permissionKeys: readonly string[],
 ): EventNavGroup[] => {
   const operations: EventNavEntry[] = [];
-  if (canViewCheckIn(permissionKeys)) {
+  if (permissionKeys.includes("checkin.view")) {
     operations.push(
       item(
         "check-in",
@@ -72,7 +66,7 @@ export const buildEventNavGroups = (
       ),
     );
   }
-  if (canViewEventActivity(permissionKeys)) {
+  if (permissionKeys.includes("event.activity.view")) {
     operations.push(
       item(
         "activity",
@@ -99,14 +93,14 @@ export const buildEventNavGroups = (
       to: "/$workspaceSlug/events/$eventSlug/settings",
     });
   }
-  if (canViewGuestlists(permissionKeys)) {
+  if (permissionKeys.includes("guestlist.view")) {
     settingsChildren.push({
       key: "settings-guestlists",
       labelKey: "events.shell.nav.guestlists",
       to: "/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}",
     });
   }
-  if (canViewItems(permissionKeys)) {
+  if (permissionKeys.includes("item.view")) {
     settingsChildren.push({
       key: "settings-items",
       labelKey: "events.shell.nav.items",

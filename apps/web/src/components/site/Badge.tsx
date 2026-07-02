@@ -13,7 +13,6 @@ type BadgeProps = {
   size?: BadgeSize;
   /** Show a pulsing accent dot. */
   pulse?: boolean;
-  className?: string;
 };
 
 const TONES: Record<BadgeTone, string> = {
@@ -32,7 +31,6 @@ export function Badge({
   tone = "accent",
   size = "md",
   pulse = false,
-  className,
 }: BadgeProps) {
   return (
     <UiBadge
@@ -41,7 +39,6 @@ export function Badge({
         "label inline-flex items-center rounded-full border font-medium",
         TONES[tone],
         SIZES[size],
-        className,
       )}
     >
       {pulse ? (

@@ -134,14 +134,14 @@ export const formatEventDate = (
   if (!date.startsAt) {
     return {
       weekday: "",
-      dayLabel: (date.name?.trim() || date.id) ?? date.id,
+      dayLabel: date.name?.trim() || date.id,
     };
   }
   const parsed = new Date(date.startsAt);
   if (Number.isNaN(parsed.getTime())) {
     return {
       weekday: "",
-      dayLabel: (date.name?.trim() || date.id) ?? date.id,
+      dayLabel: date.name?.trim() || date.id,
     };
   }
   return {

@@ -1,4 +1,4 @@
-import { WorkspaceActivityRowFragment } from "@/graphql/fragments/workspace-activity-row";
+import { ActivityConnectionFieldsFragment } from "@/graphql/fragments/activity-connection";
 import { graphql } from "@/lib/graphql";
 
 /**
@@ -10,19 +10,9 @@ export const PartnerActivityQuery = graphql(
   `
     query PartnerActivity($partnerId: ID!, $first: Int, $after: String) {
       partnerActivity(partnerId: $partnerId, first: $first, after: $after) {
-        totalCount
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-        edges {
-          cursor
-          node {
-            ...WorkspaceActivityRow
-          }
-        }
+        ...ActivityConnectionFields
       }
     }
   `,
-  [WorkspaceActivityRowFragment],
+  [ActivityConnectionFieldsFragment],
 );

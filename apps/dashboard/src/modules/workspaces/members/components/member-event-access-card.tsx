@@ -9,7 +9,6 @@ import {
   EventAccessAllEventsBox,
 } from "@/components/drawer/member-drawer-role-card";
 import { coerceAppError } from "@/lib/app-error";
-import { canManageEventMembers } from "@/lib/permissions";
 import { useEventsIndexQuery } from "@/modules/events/api/use-events-index-query";
 import { DEFAULT_EVENT_LIST_SEARCH } from "@/modules/events/lib/event-list-search";
 import { getGrantableRolesForEvent } from "@/modules/workspaces/access/lib/event-access-options";
@@ -59,8 +58,8 @@ export const MemberEventAccessCard = ({
   const { revokeEventMembership, fetching: revoking } =
     useRevokeEventMembership();
   const busy = granting || revoking;
-  const workspaceWideEventManager = canManageEventMembers(
-    workspace.permissions,
+  const workspaceWideEventManager = workspace.permissions.includes(
+    "event.members.manage",
   );
   const eventRowsById = useMemo(
     () => new Map(events.rows.map((event) => [event.id, event])),
@@ -68,7 +67,9 @@ export const MemberEventAccessCard = ({
   );
   const canManageEvent = (targetEventId: string): boolean =>
     workspaceWideEventManager ||
-    canManageEventMembers(eventRowsById.get(targetEventId)?.permissions ?? []);
+    (eventRowsById.get(targetEventId)?.permissions ?? []).includes(
+      "event.members.manage",
+    );
   const availableEvents = events.rows.filter(
     (event) =>
       canManageEvent(event.id) &&

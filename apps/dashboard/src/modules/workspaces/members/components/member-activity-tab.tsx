@@ -1,7 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
-import { canViewWorkspaceRoles } from "@/lib/permissions";
+import { ActivityLoadMoreButton } from "@/modules/activity/components/activity-load-more-button";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import {
   buildActivityActorOptions,
@@ -60,7 +59,9 @@ export const MemberActivityTab = ({
     filter: activityFilter,
   });
   const rolesQuery = useRoles(
-    canViewWorkspaceRoles(workspace.permissions) ? workspace.id : null,
+    workspace.permissions.includes("workspace.roles.view")
+      ? workspace.id
+      : null,
     { includeDeleted: true },
   );
   const groups = groupMemberActivityRows(activity.rows, new Date());
@@ -138,17 +139,11 @@ export const MemberActivityTab = ({
 
       {activity.hasNextPage ? (
         <div className="flex justify-center px-5 py-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={activity.loadingMore}
-            onClick={activity.loadMore}
-          >
-            {activity.loadingMore
-              ? t("common.loading")
-              : t("members.activity.loadMore")}
-          </Button>
+          <ActivityLoadMoreButton
+            loading={activity.loadingMore}
+            label={t("members.activity.loadMore")}
+            onLoadMore={activity.loadMore}
+          />
         </div>
       ) : null}
     </div>

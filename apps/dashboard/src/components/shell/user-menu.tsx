@@ -19,6 +19,7 @@ import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { useRouter } from "@tanstack/react-router";
 import { BadgeCheckIcon, LogOutIcon, MoreHorizontalIcon } from "lucide-react";
 import type { ShellUser } from "@/components/shell/types";
+import { formatUserName } from "@/lib/format-user-name";
 import { openAccountDialog } from "@/modules/account/lib/account-dialog-router";
 import { useLogout } from "@/modules/auth/api/use-logout";
 
@@ -32,7 +33,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
   const { isMobile } = useSidebar();
   const { logout, fetching } = useLogout();
   const router = useRouter();
-  const displayName = getUserDisplayName(user);
+  const displayName = formatUserName(user);
 
   return (
     <SidebarMenu>
@@ -123,9 +124,4 @@ export const UserMenu = ({ user }: UserMenuProps) => {
       </SidebarMenuItem>
     </SidebarMenu>
   );
-};
-
-const getUserDisplayName = (user: ShellUser): string => {
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-  return fullName || user.email;
 };

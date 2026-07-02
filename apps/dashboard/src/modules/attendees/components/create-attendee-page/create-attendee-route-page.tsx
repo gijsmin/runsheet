@@ -28,12 +28,11 @@ import {
   getDefaultAttendeeEventDateIds,
   getEventDateMode,
 } from "@/modules/attendees/lib/event-date-behavior";
+import { guestlistRouteTitle } from "@/modules/attendees/lib/guestlist-route-title";
 import { getAttendeePermissions } from "@/modules/attendees/lib/permissions";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
-
-const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 
 export type CreateAttendeeRoutePageProps = {
   workspaceSlug: string;
@@ -172,7 +171,9 @@ export const CreateAttendeeRoutePage = ({
   const backLabel =
     guestlistSlug === ALL_GUESTLISTS_SLUG
       ? t("attendees.detail.page.backToAttendees")
-      : t("attendees.detail.page.backToList", { name: toTitle(guestlistSlug) });
+      : t("attendees.detail.page.backToList", {
+          name: guestlistRouteTitle(guestlistSlug),
+        });
 
   const goToList = () => {
     void navigate({

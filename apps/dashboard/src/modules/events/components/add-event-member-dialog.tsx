@@ -29,12 +29,12 @@ import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { seedToColors } from "@runsheet/ui/lib/seed";
 import { useEffect, useState } from "react";
 import { coerceAppError } from "@/lib/app-error";
+import { formatUserName } from "@/lib/format-user-name";
 import type {
   EventMemberOption,
   EventRoleOption,
 } from "@/modules/events/api/use-event-membership-options";
 import { RoleSelectField } from "@/modules/events/components/event-membership-role-select-field";
-import { formatUserName } from "@/modules/events/components/event-membership-row";
 import { formatMemberOption } from "@/modules/events/lib/event-membership-display";
 import { mapEventMembershipSettingsError } from "@/modules/events/lib/event-membership-error-map";
 

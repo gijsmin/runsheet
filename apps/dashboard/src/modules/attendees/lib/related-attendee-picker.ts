@@ -1,3 +1,5 @@
+import { matchesTextSearch } from "@/lib/text-search";
+
 type PickerAttendee = {
   id: string;
   name: string;
@@ -21,14 +23,9 @@ export const filterRelatedCandidates = ({
   relatedIds: ReadonlySet<string>;
   search: string;
 }): PickerAttendee[] => {
-  const query = search.trim().toLowerCase();
   return candidates.filter((candidate) => {
     if (candidate.id === selfId) return false;
     if (relatedIds.has(candidate.id)) return false;
-    if (query.length === 0) return true;
-    return (
-      candidate.name.toLowerCase().includes(query) ||
-      candidate.displayId.toLowerCase().includes(query)
-    );
+    return matchesTextSearch([candidate.name, candidate.displayId], search);
   });
 };

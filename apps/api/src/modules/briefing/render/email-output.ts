@@ -14,9 +14,6 @@ import type {
  * evaluated, media resolved, and the action button target injected
  * (`renderTemplate`). Styling is inline and taken from the template's own resolved
  * style; user-resolved text is HTML-escaped. No sending happens here.
- *
- * (System transactional emails use `packages/email` / React Email with a different
- * input; consolidating onto a shared layout is a future option.)
  */
 
 const FONT_FAMILY =
@@ -58,8 +55,7 @@ const buttonHtml = (
   // orchestrator fails the render before this for a required action button.
   if (!block.href)
     return `<p style="margin:0 0 14px;font-weight:600;">${label}</p>`;
-  // Presentation: optional per-button overrides, else solid / left / auto /
-  // template accent (matching the historical button output).
+  // Presentation falls back to the template accent when the block has no override.
   const accent = block.accentColor ?? style.accentColor;
   const variant = block.variant ?? "solid";
   const align = block.alignment ?? "left";

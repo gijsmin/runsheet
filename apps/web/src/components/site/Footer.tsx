@@ -4,11 +4,10 @@ import { Separator } from "@runsheet/ui/components/ui/separator";
 import { CookieSettingsButton } from "@/components/site/CookieSettingsButton";
 import { Logo } from "@/components/site/Logo";
 import { SITE } from "@/config/site";
-import { type Locale, localeHref } from "@/lib/i18n";
+import { type Locale, localeHref, privacyHref } from "@/lib/i18n";
 
 type FooterProps = {
   locale: Locale;
-  cookieConsentEnabled?: boolean;
   /** `full` for the landing page, `compact` for the 404 page. */
   variant?: "full" | "compact";
 };
@@ -25,16 +24,7 @@ function StatusLine({ label }: { label: string }) {
   );
 }
 
-const privacyHref = (locale: Locale): string =>
-  locale === "nl" ? "/nl/privacy" : "/privacy";
-
-function FooterLinks({
-  cookieConsentEnabled,
-  locale,
-}: {
-  cookieConsentEnabled: boolean;
-  locale: Locale;
-}) {
+function FooterLinks({ locale }: { locale: Locale }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <StatusLine label={m.common_footer_status()} />
@@ -49,18 +39,14 @@ function FooterLinks({
       >
         {m.common_footer_privacy()}
       </a>
-      {cookieConsentEnabled ? (
+      {SITE.cookieConsentEnabled ? (
         <CookieSettingsButton label={m.common_cookie_settings()} />
       ) : null}
     </div>
   );
 }
 
-export function Footer({
-  cookieConsentEnabled = SITE.cookieConsentEnabled,
-  locale,
-  variant = "full",
-}: FooterProps) {
+export function Footer({ locale, variant = "full" }: FooterProps) {
   const copyright = m.common_footer_copyright();
 
   if (variant === "compact") {
@@ -69,10 +55,7 @@ export function Footer({
         <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[12.5px] tracking-[0.02em] text-text-2">
             <span>{copyright}</span>
-            <FooterLinks
-              cookieConsentEnabled={cookieConsentEnabled}
-              locale={locale}
-            />
+            <FooterLinks locale={locale} />
           </div>
         </div>
       </footer>
@@ -91,10 +74,7 @@ export function Footer({
         <Separator className="mt-8 bg-border-1" />
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 font-mono text-[12.5px] tracking-[0.02em] text-text-2">
           <span>{copyright}</span>
-          <FooterLinks
-            cookieConsentEnabled={cookieConsentEnabled}
-            locale={locale}
-          />
+          <FooterLinks locale={locale} />
         </div>
       </div>
     </footer>
