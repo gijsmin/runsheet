@@ -80,91 +80,118 @@ export const attendeeDetailsFieldSchema = z
     label: z.string().trim().max(120),
     source: attendeeDetailsFieldSourceSchema,
     visible: z.boolean().default(true),
-    // Default false: a visible row whose value resolves empty is skipped unless
-    // this is true (keeps configured-but-missing custom fields from leaving ugly
-    // blank rows by default).
-    showWhenEmpty: z.boolean().optional(),
   })
   .strict();
 export type AttendeeDetailsField = z.infer<typeof attendeeDetailsFieldSchema>;
 
-// Single-attendee description list (spec 0037). Legacy blocks carry no `fields`
-// and render a fixed set (attendee/guestlist/custom-field values) gated by
-// `showCustomFields`. When `fields` is present it is authoritative: rows render
-// in order and `showCustomFields` no longer auto-appends. The author may set an
-// optional `heading` rendered above the list and pick the row `density`.
+/** Default rows for a new attendee-details block. */
+export const getDefaultAttendeeDetailsFields = (): AttendeeDetailsField[] => [
+  {
+    id: "attendee",
+    label: "Attendee",
+    source: { type: "variable", scope: "attendee", key: "fullName" },
+    visible: true,
+  },
+  {
+    id: "partner",
+    label: "Partner",
+    source: { type: "variable", scope: "guestlist", key: "name" },
+    visible: true,
+  },
+  {
+    id: "email",
+    label: "Email",
+    source: { type: "variable", scope: "attendee", key: "email" },
+    visible: true,
+  },
+  {
+    id: "custom-fields",
+    label: "Custom fields",
+    source: { type: "customFields", mode: "all" },
+    visible: true,
+  },
+];
+
+// Single-attendee description list. Rows render in configured order and pull
+// from built-in variables or portable custom-field keys.
 export const attendeeDetailsConfigSchema = z
   .object({
-    // Legacy data toggle — only drives the no-`fields` render path.
-    showCustomFields: z.boolean().default(true),
     // Optional author heading rendered above the list; empty ⇒ no heading (the
     // editor shows the block label as a placeholder).
     heading: z.string().trim().max(120).optional(),
     density: z.enum(attendeeDetailsDensityValues).default("comfortable"),
-    // Author-configured rows. Absent ⇒ legacy default render.
-    fields: z.array(attendeeDetailsFieldSchema).max(50).optional(),
+    // Block-level empty-value display.
+    showWhenEmpty: z.boolean().optional(),
+    fields: z
+      .array(attendeeDetailsFieldSchema)
+      .max(50)
+      .default(() => getDefaultAttendeeDetailsFields()),
   })
   .strict();
 export type AttendeeDetailsConfig = z.infer<typeof attendeeDetailsConfigSchema>;
 
-/**
- * The editor's display seed for a block with no configured `fields`: the three
- * built-in rows, plus the whole-custom-field group when the legacy
- * `showCustomFields` toggle is on. Display-only — NOT persisted until the author
- * actually edits field configuration; the resolver keeps its own legacy path so
- * an unedited block renders exactly as before.
- */
-export const getDefaultAttendeeDetailsFields = (
-  showCustomFields = true,
-): AttendeeDetailsField[] => {
-  const fields: AttendeeDetailsField[] = [
-    {
-      id: "attendee",
-      label: "Attendee",
-      source: { type: "variable", scope: "attendee", key: "fullName" },
-      visible: true,
-    },
-    {
-      id: "partner",
-      label: "Partner",
-      source: { type: "variable", scope: "guestlist", key: "name" },
-      visible: true,
-    },
-    {
-      id: "email",
-      label: "Email",
-      source: { type: "variable", scope: "attendee", key: "email" },
-      visible: true,
-    },
-  ];
-  if (showCustomFields) {
-    fields.push({
-      id: "custom-fields",
-      label: "Custom fields",
-      source: { type: "customFields", mode: "all" },
-      visible: true,
-    });
-  }
-  return fields;
-};
+const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/,
+    "color must be a #RGB or #RRGGBB hex color",
+  )
+  .transform((value) => {
+    const hex = value.slice(1);
+    const full =
+      hex.length === 3
+        ? hex
+            .split("")
+            .map((part) => `${part}${part}`)
+            .join("")
+        : hex;
+    return `#${full.toUpperCase()}`;
+  });
 
-/** Returns `config` with a display `fields` list (seeded when unset). */
-export const normalizeAttendeeDetailsBlockConfig = (
-  config: AttendeeDetailsConfig,
-): AttendeeDetailsConfig & { fields: AttendeeDetailsField[] } => ({
-  ...config,
-  fields:
-    config.fields ?? getDefaultAttendeeDetailsFields(config.showCustomFields),
-});
+export const eventHeaderModeValues = ["default", "banner", "styled"] as const;
+export type EventHeaderMode = (typeof eventHeaderModeValues)[number];
 
-// Briefing event header (system block) — event identity shown at the top of every
-// briefing. Render-time data (event name/date/venue); the editor shows a placeholder.
-// `showVenue` is the only display toggle.
-export const eventHeaderConfigSchema = z
+export const eventHeaderObjectFitValues = ["cover", "contain"] as const;
+export type EventHeaderObjectFit = (typeof eventHeaderObjectFitValues)[number];
+
+export const eventHeaderImagePositionValues = [
+  "center",
+  "top",
+  "bottom",
+] as const;
+export type EventHeaderImagePosition =
+  (typeof eventHeaderImagePositionValues)[number];
+
+export const EVENT_HEADER_DEFAULT_BACKGROUND = "#F7F7F8";
+export const EVENT_HEADER_DEFAULT_TEXT = "#1C1C1D";
+
+export const eventHeaderBannerImageSchema = z
   .object({
-    showVenue: z.boolean().default(true),
+    fileId: z.uuid(),
+    alt: z.string().trim().max(500).optional(),
+    objectFit: z.enum(eventHeaderObjectFitValues).default("cover"),
+    position: z.enum(eventHeaderImagePositionValues).default("center"),
   })
   .strict();
+export type EventHeaderBannerImage = z.infer<
+  typeof eventHeaderBannerImageSchema
+>;
+
+// Briefing event header (system block) — event identity shown at the top of every
+// briefing. Render-time data (event name/date/venue); media references store
+// `fileId` only, matching the template media model.
+export const eventHeaderConfigSchema = z
+  .object({
+    heading: z.string().trim().max(120).optional(),
+    showVenue: z.boolean().default(true),
+    mode: z.enum(eventHeaderModeValues).optional(),
+    bannerImage: eventHeaderBannerImageSchema.nullable().optional(),
+    backgroundColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_BACKGROUND),
+    textColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_TEXT),
+  })
+  .strict();
+export type EventHeaderConfig = z.infer<typeof eventHeaderConfigSchema>;
 
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [

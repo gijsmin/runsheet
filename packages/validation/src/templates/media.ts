@@ -26,6 +26,15 @@ const walk = (value: unknown, depth: number, out: Set<string>): void => {
   const type = value.type;
   const attrs = value.attrs;
   if (
+    type === "event_header" &&
+    isRecord(attrs) &&
+    isRecord(attrs.bannerImage) &&
+    typeof attrs.bannerImage.fileId === "string" &&
+    attrs.bannerImage.fileId.length > 0
+  ) {
+    out.add(attrs.bannerImage.fileId);
+  }
+  if (
     typeof type === "string" &&
     MEDIA_NODE_TYPES.has(type) &&
     isRecord(attrs) &&

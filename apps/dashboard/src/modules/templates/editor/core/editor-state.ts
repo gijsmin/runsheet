@@ -6,6 +6,12 @@ import type {
 import type { ConditionSourceGroup } from "../registries/template-condition-catalog";
 import type { VariableScopeGroup } from "../registries/template-variable-catalog";
 
+/** Portable custom-field choice for attendee-details rows. */
+export type AttendeeDetailsCustomFieldOption = {
+  key: string;
+  label: string;
+};
+
 /** Uploaded template media returned to the editor. `url` is preview-only. */
 type TemplateUploadResult = {
   id: string;
@@ -32,6 +38,7 @@ export type TemplateEditorCoreProps = {
    * fetches; conditions reference items/guestlists/custom fields, never rows.
    */
   conditionCatalog: ConditionSourceGroup[];
+  attendeeDetailsCustomFields: AttendeeDetailsCustomFieldOption[];
   styleConfiguration: TemplateStyleConfiguration;
   readOnly: boolean;
   uploadHandler: TemplateUploadHandler;

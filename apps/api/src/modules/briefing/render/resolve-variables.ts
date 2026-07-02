@@ -62,6 +62,11 @@ export const resolveBriefingVariable = (
       return splitName(data.attendee.name).rest;
     case "assignedItems.count":
       return String(data.assignedItems.length);
+    case "assignedItems.list":
+      return data.assignedItems
+        .map((item) => item.itemName.trim())
+        .filter((name) => name !== "")
+        .join(", ");
     default:
       return "";
   }

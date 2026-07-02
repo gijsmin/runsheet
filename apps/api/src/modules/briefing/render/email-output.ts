@@ -87,6 +87,24 @@ const imageHtml = (
   return `<table role="presentation" align="${presentation.alignment}" cellpadding="0" cellspacing="0" style="margin:0 0 14px;${tableWidth}"><tr><td><img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.alt ?? "")}" style="display:block;max-width:100%;${widthStyle}border-radius:6px;" /></td></tr></table>`;
 };
 
+const eventHeaderHtmlText = (
+  block: Extract<ResolvedBlockNode, { type: "event_header" }>,
+): string =>
+  [block.title, block.date, block.venue]
+    .filter((value): value is string => Boolean(value))
+    .map(escapeHtml)
+    .join("<br />");
+
+const eventHeaderHtml = (
+  block: Extract<ResolvedBlockNode, { type: "event_header" }>,
+): string => {
+  const body = eventHeaderHtmlText(block);
+  if (block.bannerImage) {
+    return `<div style="margin:-28px -28px 18px;"><img src="${escapeAttr(block.bannerImage.url)}" alt="${escapeAttr(block.bannerImage.alt ?? "")}" style="display:block;width:100%;max-width:100%;height:auto;border-radius:0;object-fit:${block.bannerImage.objectFit};object-position:${block.bannerImage.position};" /><div style="padding:12px 28px 0;color:${block.textColor};font-weight:600;">${body}</div></div>`;
+  }
+  return `<div style="margin:-28px -28px 18px;background:${block.backgroundColor};color:${block.textColor};font-weight:600;"><div style="padding:18px 28px;">${body}</div></div>`;
+};
+
 const blockHtml = (
   block: ResolvedBlockNode,
   style: TemplateRenderStyle,
@@ -123,6 +141,8 @@ const blockHtml = (
       return `<hr style="border:none;border-top:1px solid ${style.borderColor};margin:18px 0;" />`;
     case "image":
       return imageHtml(block);
+    case "event_header":
+      return eventHeaderHtml(block);
     case "file_download":
       return `<p style="margin:0 0 14px;"><a href="${escapeAttr(block.url)}" style="color:${style.accentColor};">${escapeHtml(block.label ?? block.url)}</a></p>`;
     case "link_block":
@@ -186,6 +206,10 @@ const blockText = (block: ResolvedBlockNode): string => {
       return "----";
     case "image":
       return block.alt ?? "";
+    case "event_header":
+      return [block.title, block.date, block.venue]
+        .filter((value): value is string => Boolean(value))
+        .join("\n");
     case "file_download":
       return block.label ? `${block.label}: ${block.url}` : block.url;
     case "link_block":

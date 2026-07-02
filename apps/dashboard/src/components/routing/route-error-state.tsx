@@ -22,8 +22,8 @@ export const RouteErrorState = ({
       tone="danger"
       fullScreen={fullScreen}
       icon={<RefreshCwIcon aria-hidden="true" />}
-      title={t("errors.sessionUnavailableTitle")}
-      description={message ?? t("errors.sessionUnavailableBody")}
+      title={t("errors.somethingWentWrongTitle")}
+      description={message ?? t("errors.somethingWentWrongBody")}
       actions={
         onRetry ? (
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>

@@ -1,7 +1,15 @@
 import type { AttendeeCustomFieldValueData } from "@runsheet/database";
-import type { AttendeeDetailsField } from "@runsheet/validation";
+import {
+  type AttendeeDetailsConfig,
+  type AttendeeDetailsField,
+  getDefaultAttendeeDetailsFields,
+} from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
-import type { BriefingCustomField, BriefingData } from "./briefing-data";
+import type {
+  BriefingAssignedItem,
+  BriefingCustomField,
+  BriefingData,
+} from "./briefing-data";
 import { resolveAttendeeDetailsBlock } from "./resolve-attendee-details";
 
 const data = (
@@ -10,6 +18,7 @@ const data = (
     email?: string | null;
     guestlistName?: string;
     customFields?: BriefingCustomField[];
+    assignedItems?: BriefingAssignedItem[];
   } = {},
 ): BriefingData => ({
   attendee: {
@@ -23,7 +32,7 @@ const data = (
   event: {} as unknown as BriefingData["event"],
   customFieldValues: new Map(),
   customFields: over.customFields ?? [],
-  assignedItems: [],
+  assignedItems: over.assignedItems ?? [],
   eventDates: [],
 });
 
@@ -33,12 +42,17 @@ const cf = (
   key: string = label,
 ): BriefingCustomField => ({ id: label, key, label, value });
 
+const config = (
+  over: Partial<AttendeeDetailsConfig> = {},
+): AttendeeDetailsConfig => ({
+  density: "comfortable",
+  fields: getDefaultAttendeeDetailsFields(),
+  ...over,
+});
+
 describe("resolveAttendeeDetailsBlock", () => {
-  it("resolves the standard rows (Attendee, Partner, Email)", () => {
-    const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
-      data(),
-    );
+  it("resolves the default rows", () => {
+    const block = resolveAttendeeDetailsBlock(config(), data());
     expect(block?.rows).toEqual([
       { label: "Attendee", value: "Ada Lovelace" },
       { label: "Partner", value: "Crew" },
@@ -48,7 +62,7 @@ describe("resolveAttendeeDetailsBlock", () => {
 
   it("includes custom fields with values, omitting empty/null ones", () => {
     const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
+      config(),
       data({
         customFields: [
           cf("Company", "Acme"),
@@ -67,49 +81,50 @@ describe("resolveAttendeeDetailsBlock", () => {
     ]);
   });
 
-  it("omits custom fields when showCustomFields is false", () => {
-    const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: false },
-      data({ customFields: [cf("Company", "Acme")] }),
-    );
-    expect(block?.rows.some((row) => row.label === "Company")).toBe(false);
-  });
-
   it("omits missing standard fields (no empty rows)", () => {
-    const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
-      data({ email: null }),
-    );
+    const block = resolveAttendeeDetailsBlock(config(), data({ email: null }));
     expect(block?.rows.map((row) => row.label)).toEqual([
       "Attendee",
       "Partner",
     ]);
   });
 
+  it("keeps empty rows when the block opts in", () => {
+    const block = resolveAttendeeDetailsBlock(
+      config({ showWhenEmpty: true }),
+      data({
+        email: null,
+        customFields: [cf("Diet", null, "diet")],
+      }),
+    );
+    expect(block?.rows).toEqual([
+      { label: "Attendee", value: "Ada Lovelace" },
+      { label: "Partner", value: "Crew" },
+      { label: "Email", value: "" },
+      { label: "Diet", value: "" },
+    ]);
+  });
+
   it("returns null (omit block) when nothing resolves", () => {
     const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
+      config(),
       data({ name: "", email: null, guestlistName: "" }),
     );
     expect(block).toBeNull();
   });
 
   it("defaults heading to null and density to comfortable", () => {
-    const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
-      data(),
-    );
+    const block = resolveAttendeeDetailsBlock(config(), data());
     expect(block?.heading).toBeNull();
     expect(block?.density).toBe("comfortable");
   });
 
   it("passes through a trimmed heading and the chosen density", () => {
     const block = resolveAttendeeDetailsBlock(
-      {
-        showCustomFields: true,
+      config({
         heading: "  General information  ",
         density: "compact",
-      },
+      }),
       data(),
     );
     expect(block?.heading).toBe("General information");
@@ -119,18 +134,15 @@ describe("resolveAttendeeDetailsBlock", () => {
   it("preserves long values (no truncation)", () => {
     const long = "x".repeat(500);
     const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
+      config(),
       data({ customFields: [cf("Bio", long)] }),
     );
     expect(block?.rows.find((row) => row.label === "Bio")?.value).toBe(long);
   });
 
-  // --- Configured `fields` path (authoritative) ---------------------------
-
   it("renders configured fields in order and skips hidden ones", () => {
     const block = resolveAttendeeDetailsBlock(
-      {
-        showCustomFields: true, // ignored in the configured path
+      config({
         fields: [
           {
             id: "1",
@@ -151,10 +163,9 @@ describe("resolveAttendeeDetailsBlock", () => {
             visible: false,
           },
         ],
-      },
+      }),
       data({ customFields: [cf("Company", "Acme", "company")] }),
     );
-    // In order, hidden skipped, and showCustomFields does NOT auto-append.
     expect(block?.rows).toEqual([
       { label: "Email", value: "ada@example.com" },
       { label: "Name", value: "Ada Lovelace" },
@@ -163,8 +174,7 @@ describe("resolveAttendeeDetailsBlock", () => {
 
   it("expands a customFields/all row into one row per custom field", () => {
     const block = resolveAttendeeDetailsBlock(
-      {
-        showCustomFields: false,
+      config({
         fields: [
           {
             id: "cf",
@@ -173,7 +183,7 @@ describe("resolveAttendeeDetailsBlock", () => {
             visible: true,
           },
         ],
-      },
+      }),
       data({
         customFields: [
           cf("Company", "Acme", "company"),
@@ -187,8 +197,7 @@ describe("resolveAttendeeDetailsBlock", () => {
 
   it("resolves a specific custom field by its stable key", () => {
     const block = resolveAttendeeDetailsBlock(
-      {
-        showCustomFields: false,
+      config({
         fields: [
           {
             id: "1",
@@ -197,21 +206,58 @@ describe("resolveAttendeeDetailsBlock", () => {
             visible: true,
           },
         ],
-      },
+      }),
       // The definition label differs; resolution is by key, not label.
       data({ customFields: [cf("Company Name", "Acme", "company")] }),
     );
     expect(block?.rows).toEqual([{ label: "Company", value: "Acme" }]);
   });
 
-  it("skips a missing custom field by default, keeps it with showWhenEmpty", () => {
-    const fields = (showWhenEmpty?: boolean): AttendeeDetailsField[] => [
+  it("resolves an assigned item list row", () => {
+    const block = resolveAttendeeDetailsBlock(
+      config({
+        fields: [
+          {
+            id: "items",
+            label: "Assigned items",
+            source: { type: "variable", scope: "assignedItems", key: "list" },
+            visible: true,
+          },
+        ],
+      }),
+      data({
+        assignedItems: [
+          {
+            itemId: "i1",
+            itemName: "Token",
+            note: null,
+            category: "credential",
+            status: "approved",
+            eventDateId: null,
+          },
+          {
+            itemId: "i2",
+            itemName: "Pass",
+            note: null,
+            category: null,
+            status: "approved",
+            eventDateId: null,
+          },
+        ],
+      }),
+    );
+    expect(block?.rows).toEqual([
+      { label: "Assigned items", value: "Token, Pass" },
+    ]);
+  });
+
+  it("skips a missing custom field by default", () => {
+    const fields: AttendeeDetailsField[] = [
       {
         id: "1",
         label: "Company",
         source: { type: "customField", key: "absent" },
         visible: true,
-        ...(showWhenEmpty ? { showWhenEmpty } : {}),
       },
       {
         id: "2",
@@ -220,36 +266,41 @@ describe("resolveAttendeeDetailsBlock", () => {
         visible: true,
       },
     ];
-    const skipped = resolveAttendeeDetailsBlock(
-      { showCustomFields: false, fields: fields() },
-      data(),
-    );
-    expect(skipped?.rows).toEqual([{ label: "Name", value: "Ada Lovelace" }]);
+    const block = resolveAttendeeDetailsBlock(config({ fields }), data());
+    expect(block?.rows).toEqual([{ label: "Name", value: "Ada Lovelace" }]);
+  });
 
-    const kept = resolveAttendeeDetailsBlock(
-      { showCustomFields: false, fields: fields(true) },
+  it("keeps configured empty rows when the block opts in", () => {
+    const block = resolveAttendeeDetailsBlock(
+      config({
+        showWhenEmpty: true,
+        fields: [
+          {
+            id: "1",
+            label: "Company",
+            source: { type: "customField", key: "absent" },
+            visible: true,
+          },
+        ],
+      }),
       data(),
     );
-    expect(kept?.rows).toEqual([
-      { label: "Company", value: "" },
-      { label: "Name", value: "Ada Lovelace" },
-    ]);
+    expect(block?.rows).toEqual([{ label: "Company", value: "" }]);
   });
 
   it("resolves an off-catalog variable to empty without crashing", () => {
     const block = resolveAttendeeDetailsBlock(
-      {
-        showCustomFields: false,
+      config({
+        showWhenEmpty: true,
         fields: [
           {
             id: "1",
             label: "Phone",
             source: { type: "variable", scope: "attendee", key: "phone" },
             visible: true,
-            showWhenEmpty: true,
           },
         ],
-      },
+      }),
       data(),
     );
     expect(block?.rows).toEqual([{ label: "Phone", value: "" }]);
@@ -257,7 +308,7 @@ describe("resolveAttendeeDetailsBlock", () => {
 
   it("never emits [object Object] for an object custom-field value", () => {
     const block = resolveAttendeeDetailsBlock(
-      { showCustomFields: true },
+      config(),
       data({
         customFields: [
           cf("Meta", { x: 1 } as unknown as AttendeeCustomFieldValueData),
@@ -267,7 +318,7 @@ describe("resolveAttendeeDetailsBlock", () => {
     expect(
       block?.rows.some((row) => row.value.includes("[object Object]")),
     ).toBe(false);
-    // Object → "" → skipped (no empty row in the legacy path).
+    // Object → "" → skipped.
     expect(block?.rows.some((row) => row.label === "Meta")).toBe(false);
   });
 });

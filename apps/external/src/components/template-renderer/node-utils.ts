@@ -22,6 +22,7 @@ export const SUPPORTED_NODE_TYPES = [
   "file_download",
   "link_block",
   "map_link",
+  "event_header",
   "attendee_details",
 ] as const;
 

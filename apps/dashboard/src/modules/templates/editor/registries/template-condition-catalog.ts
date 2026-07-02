@@ -49,6 +49,7 @@ export type ConditionSourceGroup = {
 /** A guestlist custom field, already option-parsed by the caller. */
 export type ConditionCustomField = {
   id: string;
+  key: string;
   label: string;
   /** GraphQL `CustomFieldType` (e.g. `TEXT`, `SELECT`, `MULTI_SELECT`, `CHECKBOX`). */
   type: string;

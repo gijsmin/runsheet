@@ -7,7 +7,7 @@ export const errors = {
   notFoundBody: "The page may have moved, or you may not have access.",
   notFoundCta: "Go home",
   rateLimited: "Too many attempts. Wait a moment and try again.",
-  sessionUnavailableTitle: "We couldn't load your session.",
-  sessionUnavailableBody: "Refresh and try again.",
+  somethingWentWrongTitle: "Something went wrong.",
+  somethingWentWrongBody: "Refresh and try again.",
   unauthenticated: "Your session has expired. Sign in again.",
 } as const;

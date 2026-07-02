@@ -23,7 +23,10 @@ import {
 } from "@runsheet/validation";
 import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { TemplateUploadHandler } from "../core/editor-state";
+import type {
+  AttendeeDetailsCustomFieldOption,
+  TemplateUploadHandler,
+} from "../core/editor-state";
 import { reorderBlockIdsForDrag } from "../lib/block-drag";
 import {
   type Audience,
@@ -47,6 +50,7 @@ type CardHandlers = {
   readOnly: boolean;
   selectedId: string | null;
   variableCatalog: VariableScopeGroup[];
+  attendeeDetailsCustomFields: AttendeeDetailsCustomFieldOption[];
   /** Guestlist id → name options, for the section visibility chip. */
   guestlistOptions: ConditionValueOption[];
   placeholder?: string | undefined;
@@ -148,6 +152,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     readOnly: handlers.readOnly,
     contentEditable: capabilities.contentEditable,
     variableCatalog: handlers.variableCatalog,
+    attendeeDetailsCustomFields: handlers.attendeeDetailsCustomFields,
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
     uploadHandler: handlers.uploadHandler,

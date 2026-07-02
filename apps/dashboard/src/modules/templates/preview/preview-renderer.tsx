@@ -41,7 +41,13 @@ const Inline = ({ nodes }: { nodes: ResolvedTextNode[] }) => (
   <>{nodes.map((node, index) => renderText(node, index))}</>
 );
 
-const PreviewBlock = ({ block }: { block: ResolvedBlockNode }): ReactNode => {
+const PreviewBlock = ({
+  block,
+  isFirst,
+}: {
+  block: ResolvedBlockNode;
+  isFirst: boolean;
+}): ReactNode => {
   switch (block.type) {
     case "heading":
       return block.level === 2 ? (
@@ -155,6 +161,48 @@ const PreviewBlock = ({ block }: { block: ResolvedBlockNode }): ReactNode => {
         />
       );
     }
+    case "event_header": {
+      const meta = [block.date, block.venue].filter(Boolean).join(" · ");
+      const text = (
+        <div className="min-w-0">
+          <div className="font-semibold text-xl">{block.title}</div>
+          {meta ? <div className="mt-1 text-sm opacity-75">{meta}</div> : null}
+        </div>
+      );
+      if (block.bannerImage) {
+        return (
+          <div
+            className={cn("-mx-6 space-y-4", isFirst ? "-mt-6" : "")}
+            style={{ color: block.textColor }}
+          >
+            <img
+              src={block.bannerImage.url}
+              alt={block.bannerImage.alt ?? ""}
+              className={cn(
+                "block aspect-[3/1] w-full",
+                isFirst ? "" : "rounded-md",
+              )}
+              style={{
+                objectFit: block.bannerImage.objectFit,
+                objectPosition: block.bannerImage.position,
+              }}
+            />
+            <div className="px-6">{text}</div>
+          </div>
+        );
+      }
+      return (
+        <div
+          className={cn("-mx-6", isFirst ? "-mt-6" : "")}
+          style={{
+            backgroundColor: block.backgroundColor,
+            color: block.textColor,
+          }}
+        >
+          <div className="px-6 py-4">{text}</div>
+        </div>
+      );
+    }
     case "file_download":
       return (
         <a
@@ -221,7 +269,7 @@ const PreviewBlock = ({ block }: { block: ResolvedBlockNode }): ReactNode => {
 const PreviewBlocks = ({ blocks }: { blocks: ResolvedBlockNode[] }) => (
   <div className="flex flex-col gap-3">
     {blocks.map((block, index) => (
-      <PreviewBlock key={index} block={block} />
+      <PreviewBlock key={index} block={block} isFirst={index === 0} />
     ))}
   </div>
 );
@@ -243,7 +291,7 @@ export const PreviewModelRenderer = ({
   return (
     <div className="flex justify-center overflow-auto p-6" style={pageStyle(s)}>
       <div
-        className="w-full border p-6"
+        className="w-full overflow-hidden border p-6"
         style={{
           maxWidth: s.contentWidth,
           backgroundColor: s.contentBackground,

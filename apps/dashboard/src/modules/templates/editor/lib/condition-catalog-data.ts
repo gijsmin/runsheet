@@ -7,6 +7,7 @@ import type {
  *  is the GraphQL `CustomFieldType` enum; `options` is the raw JSON scalar. */
 type CustomFieldInput = {
   id: string;
+  key?: string | undefined;
   label: string;
   type: string;
   options: unknown;
@@ -48,6 +49,7 @@ export const toConditionCustomFields = (
       if (byId.has(field.id)) continue;
       byId.set(field.id, {
         id: field.id,
+        key: field.key ?? field.id,
         label: field.label,
         type: field.type,
         options: parseConditionOptions(field.options),

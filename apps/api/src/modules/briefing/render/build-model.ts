@@ -39,6 +39,52 @@ export type BuildModelDeps = {
 const isDynamicBlockKind = (type: string): type is DynamicBlockKind =>
   (dynamicBlockKinds as readonly string[]).includes(type);
 
+const formatDatePart = (
+  date: Date,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions,
+): string => {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(
+      date,
+    );
+  } catch {
+    return new Intl.DateTimeFormat("en-GB", options).format(date);
+  }
+};
+
+const eventDateLabel = (data: BriefingData): string | null => {
+  const showDays = data.eventDates.filter((date) => date.isShowDay);
+  const dates = (showDays.length ? showDays : data.eventDates)
+    .slice()
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const first = dates[0];
+  if (!first) return null;
+
+  const last = dates[dates.length - 1] ?? first;
+  const timeZone = data.event.timezone;
+  const dateOnly = (date: Date) =>
+    formatDatePart(date, timeZone, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  const dateKey = (date: Date) =>
+    formatDatePart(date, timeZone, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  const time = (date: Date) =>
+    formatDatePart(date, timeZone, { hour: "2-digit", minute: "2-digit" });
+
+  if (dates.length > 1 || dateKey(first.startsAt) !== dateKey(first.endsAt)) {
+    return `${dateOnly(first.startsAt)} - ${dateOnly(last.startsAt)}`;
+  }
+
+  return `${time(first.startsAt)} - ${time(first.endsAt)}`;
+};
+
 const resolveMarks = (
   marks: Mark[] | undefined,
 ): ResolvedMark[] | undefined => {
@@ -217,24 +263,36 @@ const resolveBlock = async (
       // Event header (system) → event identity at the top of the briefing.
       if (node.type === "event_header") {
         const config = eventHeaderConfigSchema.safeParse(attrs);
-        const showVenue = config.success ? config.data.showVenue : true;
-        const out: ResolvedBlockNode[] = [];
-        const name = data.event.name.trim();
-        if (name) {
-          out.push({
-            type: "heading",
-            level: 2,
-            content: [{ type: "text", text: name }],
-          });
-        }
-        const location = data.event.location?.trim();
-        if (showVenue && location) {
-          out.push({
-            type: "paragraph",
-            content: [{ type: "text", text: location }],
-          });
-        }
-        return out;
+        const parsed = config.success
+          ? config.data
+          : eventHeaderConfigSchema.parse({});
+        const banner = parsed.bannerImage
+          ? await resolveTemplateMedia(deps.repos, deps.storage, {
+              fileId: parsed.bannerImage.fileId,
+              eventId: deps.eventId,
+            })
+          : null;
+        return [
+          {
+            type: "event_header",
+            title: parsed.heading?.trim() || data.event.name.trim(),
+            date: eventDateLabel(data),
+            venue: parsed.showVenue
+              ? (data.event.location?.trim() ?? null)
+              : null,
+            bannerImage:
+              banner && parsed.bannerImage
+                ? {
+                    url: banner.url,
+                    alt: parsed.bannerImage.alt ?? null,
+                    objectFit: parsed.bannerImage.objectFit,
+                    position: parsed.bannerImage.position,
+                  }
+                : null,
+            backgroundColor: parsed.backgroundColor,
+            textColor: parsed.textColor,
+          },
+        ];
       }
 
       // Smart blocks with resolved data models; empty → omitted.

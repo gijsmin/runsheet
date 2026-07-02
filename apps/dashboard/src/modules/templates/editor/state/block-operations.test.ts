@@ -20,7 +20,7 @@ const section = (id: string): EditorBlock =>
 const eventHeader = (id: string): EditorBlock =>
   block(id, { type: "event_header", attrs: { showVenue: true } });
 const attendeeDetails = (id: string): EditorBlock =>
-  block(id, { type: "attendee_details", attrs: { showCustomFields: true } });
+  block(id, { type: "attendee_details", attrs: {} });
 
 const briefing = "briefing_page" as const;
 

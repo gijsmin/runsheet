@@ -12,6 +12,7 @@ import type { CustomFieldRecord } from "@/modules/guestlists/api/use-guestlists"
 const field = (
   over: Partial<CustomFieldRecord> & Pick<CustomFieldRecord, "id" | "label">,
 ): CustomFieldRecord => ({
+  key: over.id,
   type: "TEXT",
   required: false,
   sticky: false,

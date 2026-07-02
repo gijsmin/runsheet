@@ -46,7 +46,7 @@ describe("normalizeTemplateDocument", () => {
     const result = normalizeTemplateDocument(
       docOf([
         { type: "event_header", attrs: { showVenue: true } },
-        { type: "attendee_details", attrs: { showCustomFields: true } },
+        { type: "attendee_details", attrs: {} },
         paragraph("Welcome"),
       ]),
       "briefing_page",
@@ -141,7 +141,7 @@ describe("normalizeTemplateDocument", () => {
   it("produces a definition-valid briefing document from a flat legacy document", () => {
     const result = normalizeTemplateDocument(
       docOf([
-        { type: "attendee_details", attrs: { showCustomFields: true } },
+        { type: "attendee_details", attrs: {} },
         heading("Guest list"),
         paragraph("Bring ID"),
       ]),

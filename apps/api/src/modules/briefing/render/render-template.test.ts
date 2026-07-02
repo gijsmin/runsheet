@@ -29,7 +29,7 @@ const deps = (): BuildModelDeps => ({
 
 const attendeeDetails = {
   type: "attendee_details",
-  attrs: { showCustomFields: true },
+  attrs: {},
 };
 const eventHeader = { type: "event_header", attrs: { showVenue: true } };
 const para = (text: string) => ({
@@ -141,16 +141,18 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
     }
   });
 
-  it("renders an event_header to the event name", async () => {
+  it("renders an event_header to the event identity block", async () => {
     const result = await render(doc([eventHeader, attendeeDetails]));
     expect(result.status).toBe("ok");
     if (result.status === "ok") {
-      // The test event is named "Launch Night" (see deps()); the header renders
-      // the event name as a heading.
-      const heading = result.model.content.find(
-        (block) => block.type === "heading",
+      const header = result.model.content.find(
+        (block) => block.type === "event_header",
       );
-      expect(heading).toBeDefined();
+      expect(header).toMatchObject({
+        title: "Launch Night",
+        date: "18:00 - 23:30",
+        venue: "Warehouse 8",
+      });
     }
   });
 

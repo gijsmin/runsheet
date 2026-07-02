@@ -150,6 +150,8 @@ const RightPanel = ({
             removable={capabilities.removable}
             movable={capabilities.movable}
             readOnly={props.readOnly}
+            resolveImageUrl={props.resolveImageUrl}
+            uploadHandler={props.uploadHandler}
             onChange={(next: BlockNode) => doc.replace(selected.id, next)}
             onMove={(direction) => doc.move(selected.id, direction)}
           />
@@ -326,6 +328,9 @@ export const BlockEditor = (props: BlockEditorProps) => {
                       readOnly={canvasReadOnly}
                       selectedId={doc.selectedId}
                       variableCatalog={props.variableCatalog}
+                      attendeeDetailsCustomFields={
+                        props.attendeeDetailsCustomFields
+                      }
                       guestlistOptions={getGuestlistOptions(
                         props.conditionCatalog,
                       )}
@@ -417,6 +422,8 @@ export const BlockEditor = (props: BlockEditorProps) => {
               guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
               supportsVisibility={definition.supportsVisibilityRules}
               readOnly={props.readOnly}
+              resolveImageUrl={props.resolveImageUrl}
+              uploadHandler={props.uploadHandler}
               onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
             />
           ) : null}

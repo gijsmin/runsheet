@@ -589,10 +589,6 @@ export const events = {
         title: "Not attending {date}",
         body: "This attendee is not assigned to the active check-in date. You can still check them in for this date.",
       },
-      requiredItems: {
-        title: "Items not yet issued",
-        body: "{count} assigned can still be issued — now or at the door. Check-in is not blocked.",
-      },
     },
     items: {
       title: "Items to issue",

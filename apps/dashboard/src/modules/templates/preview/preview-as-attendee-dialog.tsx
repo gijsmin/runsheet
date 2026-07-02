@@ -68,7 +68,7 @@ export const PreviewAsAttendeeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[85vh] max-w-3xl flex-col gap-4 p-5">
+      <DialogContent className="flex max-h-[85vh] flex-col gap-4 p-5 sm:max-w-5xl">
         <DialogHeader className="gap-1.5">
           <DialogTitle>{t("templates.preview.title")}</DialogTitle>
           <DialogDescription>

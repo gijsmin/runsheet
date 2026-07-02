@@ -6,6 +6,7 @@ import { toConditionCustomFields } from "./condition-catalog-data";
 const guestlist = (
   customFields: {
     id: string;
+    key?: string | undefined;
     label: string;
     type: string;
     options: unknown;
@@ -23,6 +24,7 @@ describe("toConditionCustomFields", () => {
       guestlist([
         {
           id: "cf-diet",
+          key: "dietary",
           label: "Dietary",
           type: "SELECT",
           options: [
@@ -36,6 +38,7 @@ describe("toConditionCustomFields", () => {
     expect(result).toEqual([
       {
         id: "cf-diet",
+        key: "dietary",
         label: "Dietary",
         type: "SELECT",
         options: [
@@ -54,7 +57,13 @@ describe("toConditionCustomFields", () => {
     ]);
 
     expect(result).toEqual([
-      { id: "cf-note", label: "Note", type: "TEXT", options: [] },
+      {
+        id: "cf-note",
+        key: "cf-note",
+        label: "Note",
+        type: "TEXT",
+        options: [],
+      },
     ]);
   });
 

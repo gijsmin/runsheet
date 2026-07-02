@@ -55,15 +55,6 @@ export const CheckInAlerts = ({
         }),
         body: t("events.checkIn.alerts.offDate.body"),
       });
-    } else {
-      cards.push({
-        key: "required-items",
-        tone: "info",
-        title: t("events.checkIn.alerts.requiredItems.title"),
-        body: t("events.checkIn.alerts.requiredItems.body", {
-          count: warning.count,
-        }),
-      });
     }
   }
 

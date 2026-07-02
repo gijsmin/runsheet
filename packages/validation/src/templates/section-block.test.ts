@@ -18,7 +18,7 @@ const doc = (content: unknown[]): unknown => ({
 const eventHeader = { type: "event_header", attrs: { showVenue: true } };
 const attendeeDetails = {
   type: "attendee_details",
-  attrs: { showCustomFields: true },
+  attrs: {},
 };
 const emailButton = {
   type: "email_button",

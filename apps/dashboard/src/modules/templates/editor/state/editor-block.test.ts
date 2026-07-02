@@ -16,7 +16,7 @@ const flatBriefing: TemplateDocument = {
       attrs: { level: 2 },
       content: [{ type: "text", text: "Travel" }],
     },
-    { type: "attendee_details", attrs: { showCustomFields: true } },
+    { type: "attendee_details", attrs: {} },
     { type: "paragraph", content: [{ type: "text", text: "Body" }] },
   ],
 };

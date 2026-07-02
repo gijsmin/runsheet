@@ -8,6 +8,7 @@ import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
 // Public-safe template media keys are opaque (`{uuid}.{ext}`) and are served
 // directly as the public URL path — there is no separate server-only key.
 const STORAGE_KEY = "file-1.png";
+const FILE_ID = "11111111-1111-4111-8111-111111111111";
 
 type FakeFile = {
   kind: string;
@@ -132,7 +133,7 @@ describe("buildTemplateRenderModel", () => {
 
   it("resolves valid media to a stable public URL with no expiry", async () => {
     const deps = makeDeps({
-      "file-1": {
+      [FILE_ID]: {
         kind: "template_media",
         status: "uploaded",
         eventId: "ev-1",
@@ -141,7 +142,7 @@ describe("buildTemplateRenderModel", () => {
       },
     });
     const model = await buildTemplateRenderModel(
-      doc([{ type: "image", attrs: { fileId: "file-1", alt: "banner" } }]),
+      doc([{ type: "image", attrs: { fileId: FILE_ID, alt: "banner" } }]),
       deps,
     );
     expect(model.content[0]).toMatchObject({
@@ -149,6 +150,109 @@ describe("buildTemplateRenderModel", () => {
       url: `https://files.test/${STORAGE_KEY}`,
     });
     expect(model.content[0]).not.toHaveProperty("expiresAt");
+  });
+
+  it("resolves an event header banner through template media", async () => {
+    const deps = makeDeps({
+      [FILE_ID]: {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: STORAGE_KEY,
+      },
+    });
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "event_header",
+          attrs: {
+            bannerImage: {
+              fileId: FILE_ID,
+              alt: "Main entrance",
+              objectFit: "contain",
+              position: "bottom",
+            },
+      backgroundColor: "#101010",
+      textColor: "#fff",
+          },
+        },
+      ]),
+      deps,
+    );
+
+    expect(model.content[0]).toMatchObject({
+      type: "event_header",
+      title: "Launch Night",
+      date: "18:00 - 23:30",
+      venue: "Warehouse 8",
+      backgroundColor: "#101010",
+      textColor: "#FFFFFF",
+      bannerImage: {
+        url: "https://files.test/file-1.png",
+        alt: "Main entrance",
+        objectFit: "contain",
+        position: "bottom",
+      },
+    });
+  });
+
+  it("uses show-day date ranges and ignores internal date names", async () => {
+    const deps = makeDeps({});
+    deps.data.eventDates = [
+      {
+        id: "build",
+        startsAt: new Date("2026-05-10T08:00:00.000Z"),
+        endsAt: new Date("2026-05-10T16:00:00.000Z"),
+        isShowDay: false,
+      },
+      {
+        id: "show-1",
+        startsAt: new Date("2026-05-16T16:00:00.000Z"),
+        endsAt: new Date("2026-05-16T21:30:00.000Z"),
+        isShowDay: true,
+      },
+      {
+        id: "show-2",
+        startsAt: new Date("2026-05-17T16:00:00.000Z"),
+        endsAt: new Date("2026-05-17T21:30:00.000Z"),
+        isShowDay: true,
+      },
+    ];
+
+    const model = await buildTemplateRenderModel(
+      doc([{ type: "event_header", attrs: {} }]),
+      deps,
+    );
+
+    expect(model.content[0]).toMatchObject({
+      type: "event_header",
+      date: "16 May 2026 - 17 May 2026",
+    });
+  });
+
+  it("falls back to the styled header when banner media cannot resolve", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "event_header",
+          attrs: {
+            bannerImage: { fileId: "missing-file" },
+            backgroundColor: "#f7f7f8",
+            textColor: "#1c1c1d",
+          },
+        },
+      ]),
+      makeDeps({}),
+    );
+
+    expect(model.content[0]).toMatchObject({
+      type: "event_header",
+      title: "Launch Night",
+      bannerImage: null,
+      backgroundColor: "#F7F7F8",
+      textColor: "#1C1C1D",
+    });
   });
 
   it("flattens a section body and resolves an embedded inline image", async () => {

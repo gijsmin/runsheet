@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   attendeeDetailsConfigSchema,
   getDefaultAttendeeDetailsFields,
-  normalizeAttendeeDetailsBlockConfig,
 } from "./block-configs";
 import { isBlockAllowedForType } from "./block-registry";
 import { validateTemplateContent } from "./content-validation";
@@ -45,12 +44,9 @@ describe("attendee_details block (spec 0037, task 05)", () => {
 
   it("has a strict, typed config schema (defaults applied, unknown keys rejected)", () => {
     expect(attendeeDetailsConfigSchema.parse({})).toEqual({
-      showCustomFields: true,
       density: "comfortable",
+      fields: getDefaultAttendeeDetailsFields(),
     });
-    expect(
-      attendeeDetailsConfigSchema.parse({ showCustomFields: false }),
-    ).toEqual({ showCustomFields: false, density: "comfortable" });
     expect(attendeeDetailsConfigSchema.safeParse({ unknown: 1 }).success).toBe(
       false,
     );
@@ -77,8 +73,14 @@ describe("attendee_details block (spec 0037, task 05)", () => {
     ).toBe(false);
   });
 
-  it("accepts an optional configured fields array (and stays backward-compatible)", () => {
-    expect(attendeeDetailsConfigSchema.parse({}).fields).toBeUndefined();
+  it("accepts the block-level empty-row toggle", () => {
+    expect(attendeeDetailsConfigSchema.parse({}).showWhenEmpty).toBeUndefined();
+    expect(
+      attendeeDetailsConfigSchema.parse({ showWhenEmpty: true }).showWhenEmpty,
+    ).toBe(true);
+  });
+
+  it("accepts configured fields", () => {
     const parsed = attendeeDetailsConfigSchema.parse({
       fields: [
         {
@@ -107,45 +109,14 @@ describe("attendee_details block (spec 0037, task 05)", () => {
 });
 
 describe("attendee_details field helpers", () => {
-  it("seeds four default rows when showCustomFields is on, three when off", () => {
-    const on = getDefaultAttendeeDetailsFields(true);
-    expect(on.map((f) => f.label)).toEqual([
+  it("seeds the default rows", () => {
+    const rows = getDefaultAttendeeDetailsFields();
+    expect(rows.map((f) => f.label)).toEqual([
       "Attendee",
       "Partner",
       "Email",
       "Custom fields",
     ]);
-    expect(on.at(-1)?.source).toEqual({ type: "customFields", mode: "all" });
-    expect(getDefaultAttendeeDetailsFields(false).map((f) => f.label)).toEqual([
-      "Attendee",
-      "Partner",
-      "Email",
-    ]);
-  });
-
-  it("normalizes an old block (no fields) into a display list without mutating configured blocks", () => {
-    const legacy = attendeeDetailsConfigSchema.parse({});
-    expect(normalizeAttendeeDetailsBlockConfig(legacy).fields).toHaveLength(4);
-
-    const legacyNoCustom = attendeeDetailsConfigSchema.parse({
-      showCustomFields: false,
-    });
-    expect(
-      normalizeAttendeeDetailsBlockConfig(legacyNoCustom).fields,
-    ).toHaveLength(3);
-
-    const configured = attendeeDetailsConfigSchema.parse({
-      fields: [
-        {
-          id: "1",
-          label: "Name",
-          source: { type: "variable", scope: "attendee", key: "fullName" },
-        },
-      ],
-    });
-    // Already configured → returned as-is.
-    expect(normalizeAttendeeDetailsBlockConfig(configured).fields).toBe(
-      configured.fields,
-    );
+    expect(rows.at(-1)?.source).toEqual({ type: "customFields", mode: "all" });
   });
 });

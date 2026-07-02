@@ -196,10 +196,7 @@ export const TemplateEditorForm = ({
     () => buildConditionCatalog(lowerType, conditionData, t),
     [lowerType, conditionData, t],
   );
-  // The event-header logo tile shows the event monogram (derived from its name),
-  // falling back to a generic glyph when the name isn't loaded yet.
   const eventInitials = initialsFromName(itemsData?.eventBySlug?.name ?? "");
-
   // High-level dirty areas, so the save bar can report a real count ("2 unsaved
   // changes") rather than a boolean. Cleared on a successful save.
   const [dirtyAreas, setDirtyAreas] = useState<ReadonlySet<DirtyArea>>(
@@ -333,6 +330,7 @@ export const TemplateEditorForm = ({
           content={initialContent}
           variableCatalog={variableCatalog}
           conditionCatalog={conditionCatalog}
+          attendeeDetailsCustomFields={conditionData.customFields}
           styleConfiguration={style}
           readOnly={readOnly}
           saveBarVisible={

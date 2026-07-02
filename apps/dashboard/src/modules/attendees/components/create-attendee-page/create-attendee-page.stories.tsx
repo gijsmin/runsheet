@@ -32,6 +32,7 @@ const field = (
   overrides: Partial<CustomFieldRecord> &
     Pick<CustomFieldRecord, "id" | "label">,
 ): CustomFieldRecord => ({
+  key: overrides.id,
   type: "TEXT",
   required: false,
   sticky: false,

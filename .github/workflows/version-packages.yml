@@ -1,18 +1,19 @@
 name: Version packages
 
-# Maintains the "Version Packages" PR from accumulated changesets. When changesets exist on main,
-# this opens/updates a PR that runs `changeset version` (bumps versions + writes CHANGELOGs). Apps
+# Maintains the "Version Packages" PR from accumulated changesets. Manual-only for now.
+# This opens/updates a PR that runs `changeset version` (bumps versions + writes CHANGELOGs). Apps
 # are PRIVATE (no npm publish) — this is release METADATA only; the deploy source of truth stays the
 # git SHA + immutable image tag. Merging the PR is the prd release signal (promote the
 # tested digest with release-production.yml).
 
 on:
-  push:
-    branches: [main]
-    # Only when changesets change — no need to spin up on every main push.
-    paths:
-      - ".changeset/**"
-      - ".github/workflows/version-packages.yml"
+  # Restore this when Actions are green again:
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - ".changeset/**"
+  #     - ".github/workflows/version-packages.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write

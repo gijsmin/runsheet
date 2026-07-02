@@ -1,5 +1,6 @@
 import type { BlockNode } from "@runsheet/validation";
 import { LockIcon } from "lucide-react";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import { ManagedBlockDetailsBody } from "../panels/managed-block-details-body";
 import { EditorBottomSheet } from "./editor-bottom-sheet";
 
@@ -11,6 +12,8 @@ export const MobileManagedDetailsSheet = ({
   label,
   removable,
   readOnly,
+  resolveImageUrl,
+  uploadHandler,
   onChange,
 }: {
   open: boolean;
@@ -19,6 +22,8 @@ export const MobileManagedDetailsSheet = ({
   label: string;
   removable: boolean;
   readOnly: boolean;
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (node: BlockNode) => void;
 }) => (
   <EditorBottomSheet
@@ -33,6 +38,8 @@ export const MobileManagedDetailsSheet = ({
         label={label}
         removable={removable}
         readOnly={readOnly}
+        resolveImageUrl={resolveImageUrl}
+        uploadHandler={uploadHandler}
         onChange={onChange}
       />
     </div>

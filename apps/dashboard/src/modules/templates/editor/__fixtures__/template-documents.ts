@@ -46,7 +46,6 @@ export const sampleBriefingDocument: TemplateDocument = parseTemplateDocument({
     {
       type: "attendee_details",
       attrs: {
-        showCustomFields: true,
         density: "comfortable",
       },
     },

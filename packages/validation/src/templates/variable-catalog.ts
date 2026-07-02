@@ -125,6 +125,12 @@ export const TEMPLATE_VARIABLE_CATALOG: readonly VariableCatalogEntry[] = [
     allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
     availability: "real",
   },
+  {
+    scope: "assignedItems",
+    key: "list",
+    allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
+    availability: "real",
+  },
 
   // Partner — order surfaces (partners are shipped).
   {
