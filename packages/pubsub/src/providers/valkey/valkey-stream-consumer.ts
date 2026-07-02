@@ -3,6 +3,10 @@ import { dispatchMessage, interpretEnvelope } from "../../consumer";
 import type { PubSubHandlers } from "../../types";
 import type { ValkeyLogger } from "./types";
 import {
+  observeStreamDrop,
+  observeStreamMessage,
+} from "./valkey-observability";
+import {
   ensureConsumerGroup,
   type RawStreamEntry,
   readGroup,
@@ -105,6 +109,14 @@ export const startStreamConsumer = (
     const result = interpretEnvelope(entry.envelope);
     if (result.status !== "ok") {
       // Poison / uninteresting: ack to drop.
+      observeStreamDrop({
+        streamKey,
+        reason: result.status,
+        ...(result.status === "unknown_topic" ||
+        result.status === "invalid_payload"
+          ? { topic: result.topic }
+          : {}),
+      });
       logger?.warn({
         msg: "valkey.stream.dropped",
         reason: result.status,
@@ -124,8 +136,20 @@ export const startStreamConsumer = (
     try {
       // "handled" or "no_handler" both return normally; only a throwing handler
       // skips the ack so the entry is retried.
-      await dispatchMessage(handlers, message);
+      const outcome = await observeStreamMessage(
+        { streamKey, message },
+        async () => dispatchMessage(handlers, message),
+      );
       dispatched = true;
+      if (outcome === "no_handler") {
+        logger?.warn({
+          msg: "valkey.stream.dropped",
+          reason: "no_handler",
+          streamKey,
+          id: entry.id,
+          topic: message.topic,
+        });
+      }
     } catch (error) {
       logger?.error({
         err: error,

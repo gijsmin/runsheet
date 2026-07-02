@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { normalizeHttpSignalUrl } from "./opentelemetry";
+import {
+  buildResourceAttributes,
+  normalizeHttpSignalUrl,
+} from "./opentelemetry";
 
 describe("normalizeHttpSignalUrl", () => {
   it("appends the signal path to a base endpoint", () => {
@@ -27,5 +30,29 @@ describe("normalizeHttpSignalUrl", () => {
     expect(
       normalizeHttpSignalUrl("https://otel.example.invalid/v1/logs", "traces"),
     ).toBe("https://otel.example.invalid/v1/traces");
+  });
+});
+
+describe("buildResourceAttributes", () => {
+  it("keeps service name package-owned while merging safe resource attrs", () => {
+    expect(
+      buildResourceAttributes({
+        environment: "production",
+        serviceName: "api",
+        serviceNamespace: "runsheet",
+        serviceType: "backend",
+        serviceVersion: "2026.07.02",
+        resourceAttributes: {
+          "deployment.environment": "prd",
+          "service.name": "ignored-api",
+        },
+      }),
+    ).toMatchObject({
+      "deployment.environment": "prd",
+      "service.name": "api",
+      "service.namespace": "runsheet",
+      "service.type": "backend",
+      "service.version": "2026.07.02",
+    });
   });
 });

@@ -1,5 +1,10 @@
 import type { DbProvider, EmailOutbox, Repositories } from "@runsheet/database";
-import type { Logger } from "@runsheet/observability";
+import {
+  type Logger,
+  OBSERVABILITY_ATTRIBUTES,
+  standardAttributes,
+  withJobSpan,
+} from "@runsheet/observability";
 import { decryptOutboxBody } from "../outbox/body-encryption";
 import { markFailed, markSent, scheduleRetry } from "../outbox/settle";
 import type { MailProvider } from "../provider";
@@ -38,6 +43,16 @@ const RETENTION_INTERVAL_TICKS = 60;
  * double-claim.
  */
 export const tickOnce = async (deps: TickDeps): Promise<TickResult> => {
+  return withJobSpan(
+    "worker.email_outbox.tick",
+    standardAttributes({
+      [OBSERVABILITY_ATTRIBUTES.outboxType]: "email",
+    }),
+    async () => runTickOnce(deps),
+  );
+};
+
+const runTickOnce = async (deps: TickDeps): Promise<TickResult> => {
   const start = Date.now();
   const now = new Date(start);
   const leaseCutoff = new Date(

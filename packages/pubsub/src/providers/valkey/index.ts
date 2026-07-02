@@ -18,6 +18,8 @@ export {
   ensureConsumerGroup,
   type RawStreamEntry,
   readGroup,
+  readStreamStats,
+  type ValkeyStreamStats,
   xack,
   xaddEnvelope,
   xautoclaim,

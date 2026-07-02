@@ -1,21 +1,22 @@
 # Collector Pipelines
 
-[Found] PR5 adds collector configuration but does not deploy it or wire app
-environment variables.
+[Found] PR5 adds collector configuration but does not deploy it. PR6 wires API
+and worker env to the local collector endpoint.
 
 ## Topology
 
 ```text
-apps -> localhost local collector -> otel.runsheet.events -> gateway collector -> SigNoz
+apps -> app VM local collector -> otel.runsheet.events -> gateway collector -> SigNoz
 ```
 
 ## Local Collector
 
-[Rec] Each app VM runs a local collector. Apps export to localhost so Runsheet
-does not depend directly on the monitoring VM or public network.
+[Rec] Each app VM runs a local collector. Apps export to the app VM-local
+collector so Runsheet does not depend directly on the monitoring VM or public
+network.
 
 [Found] From inside Kamal app containers, host `localhost` is the container, not
-the app VM. PR6 should use:
+the app VM. PR6 uses:
 
 ```text
 http://host.docker.internal:4318
@@ -32,8 +33,9 @@ Target local collector inputs:
 - Host metrics.
 - Container metrics through `docker-socket-proxy`.
 - Valkey metrics.
-- Postgres metrics are configured only as a disabled/commented future block
-  until a safe monitor user exists.
+- Postgres metrics stay configured only as a disabled/commented future block in
+  PR6. Enabling them needs a dedicated monitor user with `pg_monitor`, secret
+  placeholders, and an operator provisioning step before collector deployment.
 
 Target local collector outputs:
 

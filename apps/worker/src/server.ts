@@ -16,6 +16,10 @@ import {
 import { createPubSubHandlers } from "./handlers";
 import { type HealthServer, startHealthServer } from "./health";
 import {
+  startWorkerMetrics,
+  type WorkerMetricsHandle,
+} from "./observability/worker-metrics";
+import {
   type StreamConsumers,
   startStreamConsumers,
 } from "./pubsub/stream-consumers";
@@ -58,6 +62,7 @@ export const start = async (
   let billingOutboxBackstopWorker: BillingActionOutboxWorker | null = null;
   let healthServer: HealthServer | null = null;
   let streamConsumers: StreamConsumers | null = null;
+  let workerMetrics: WorkerMetricsHandle | null = null;
 
   // Install handlers before starting anything so a SIGTERM mid-startup tears
   // down whatever is already running. Hooks read the mutable refs lazily.
@@ -67,6 +72,7 @@ export const start = async (
     stopBillingOutboxBackstopWorker: () => billingOutboxBackstopWorker?.stop(),
     stopOverLimitReconciliationWorker: () =>
       overLimitReconciliationWorker?.stop(),
+    stopWorkerMetrics: () => workerMetrics?.stop(),
     stopHealth: () => healthServer?.stop(),
     closeDb: db.closeDb,
     ...(options.shutdownObservability
@@ -99,6 +105,11 @@ export const start = async (
         },
       });
     }
+
+    workerMetrics = await startWorkerMetrics({
+      repos,
+      valkeyUrl: env.events.provider === "valkey" ? env.events.valkeyUrl : null,
+    });
 
     if (env.overLimitReconciliation.enabled && !controller.isShuttingDown) {
       // Not an outbox/message poller: a scheduled entitlement reconciliation with
@@ -181,6 +192,7 @@ export const start = async (
       if (billingOutboxBackstopWorker) await billingOutboxBackstopWorker.stop();
       if (overLimitReconciliationWorker)
         await overLimitReconciliationWorker.stop();
+      if (workerMetrics) await workerMetrics.stop();
       if (healthServer) await healthServer.stop();
       await db.closeDb();
     } catch (cleanupErr) {

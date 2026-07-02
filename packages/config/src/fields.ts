@@ -45,6 +45,16 @@ export const databaseUrlField = {
 export const observabilityFields = {
   OTEL_EXPORTER_OTLP_ENDPOINT: optionalNonEmptyString,
   OTEL_EXPORTER_OTLP_PROTOCOL: z.enum(["http/protobuf", "grpc"]).optional(),
+  OTEL_RESOURCE_ATTRIBUTES: optionalNonEmptyString,
+  OTEL_TRACES_SAMPLER: z
+    .enum([
+      "always_on",
+      "always_off",
+      "traceidratio",
+      "parentbased_traceidratio",
+    ])
+    .optional(),
+  OTEL_TRACES_SAMPLER_ARG: optionalNonEmptyString,
 };
 
 /** Stripe secret key; format is checked via `validateStripeSecretKeyFormat`. */

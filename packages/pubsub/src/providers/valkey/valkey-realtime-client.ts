@@ -7,6 +7,7 @@ import type {
 } from "../../realtime/types";
 import type { ValkeyLogger } from "./types";
 import { createValkeyConnection } from "./valkey-connection";
+import { recordSubscriberReconnect } from "./valkey-observability";
 
 /**
  * Valkey Pub/Sub realtime client. Uses two connections: one for `PUBLISH` and a
@@ -60,6 +61,9 @@ export class ValkeyRealtimeClient implements RealtimeClient {
   private ensureSubscriber(): Redis {
     if (this.subscriber) return this.subscriber;
     const subscriber = createValkeyConnection(this.url);
+    subscriber.on("reconnecting", () => {
+      recordSubscriberReconnect();
+    });
     subscriber.on("message", (channel: string, message: string) => {
       const set = this.handlers.get(channel);
       if (!set || set.size === 0) return;

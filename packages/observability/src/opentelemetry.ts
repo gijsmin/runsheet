@@ -1,4 +1,4 @@
-import type { TextMapPropagator } from "@opentelemetry/api";
+import type { AttributeValue, TextMapPropagator } from "@opentelemetry/api";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import {
   CompositePropagator,
@@ -13,27 +13,42 @@ import { resourceFromAttributes } from "@opentelemetry/resources";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK, type NodeSDKConfiguration } from "@opentelemetry/sdk-node";
 import {
+  AlwaysOffSampler,
+  AlwaysOnSampler,
   BatchSpanProcessor,
+  ParentBasedSampler,
+  type Sampler,
   type SpanExporter,
   type SpanProcessor,
+  TraceIdRatioBasedSampler,
 } from "@opentelemetry/sdk-trace-base";
 import {
   ATTR_DEPLOYMENT_ENVIRONMENT_NAME,
   ATTR_SERVICE_NAME,
   ATTR_SERVICE_NAMESPACE,
+  ATTR_SERVICE_VERSION,
 } from "@opentelemetry/semantic-conventions";
 import { isHealthcheckPath } from "./healthcheck-paths";
 
 export type OtelExporterProtocol = "http/protobuf" | "grpc";
+export type OtelTracesSampler =
+  | "always_on"
+  | "always_off"
+  | "traceidratio"
+  | "parentbased_traceidratio";
 
 export type OpenTelemetryObservabilityOptions = {
   endpoint: string;
   protocol?: OtelExporterProtocol;
+  resourceAttributes?: Record<string, AttributeValue>;
   serviceName?: string;
   serviceNamespace?: string;
+  serviceVersion?: string;
   metricsEnabled?: boolean;
   timeoutMillis?: number;
   metricExportIntervalMillis?: number;
+  tracesSampler?: OtelTracesSampler;
+  tracesSamplerArg?: number;
 };
 
 export type OpenTelemetryHandle = {
@@ -59,6 +74,7 @@ export const configureOpenTelemetry = (
   const spanProcessors: SpanProcessor[] = [
     new BatchSpanProcessor(createTraceExporter(options)),
   ];
+  const sampler = createSampler(options);
 
   const sdkConfig: Partial<NodeSDKConfiguration> = {
     autoDetectResources: true,
@@ -84,12 +100,8 @@ export const configureOpenTelemetry = (
                   }),
             }),
           ],
-    resource: resourceFromAttributes({
-      [ATTR_DEPLOYMENT_ENVIRONMENT_NAME]: options.environment,
-      [ATTR_SERVICE_NAME]: options.serviceName,
-      [ATTR_SERVICE_NAMESPACE]: options.serviceNamespace,
-      "service.type": options.serviceType,
-    }),
+    resource: resourceFromAttributes(buildResourceAttributes(options)),
+    ...(sampler ? { sampler } : {}),
     spanProcessors,
     textMapPropagator: createPropagator(),
   };
@@ -100,6 +112,53 @@ export const configureOpenTelemetry = (
   return {
     shutdown: () => sdk.shutdown(),
   };
+};
+
+type BuildResourceAttributesOptions = Pick<
+  ConfigureOpenTelemetryOptions,
+  | "environment"
+  | "resourceAttributes"
+  | "serviceName"
+  | "serviceNamespace"
+  | "serviceType"
+  | "serviceVersion"
+>;
+
+export const buildResourceAttributes = (
+  options: BuildResourceAttributesOptions,
+): Record<string, AttributeValue> => {
+  const attributes: Record<string, AttributeValue> = {
+    ...options.resourceAttributes,
+    [ATTR_DEPLOYMENT_ENVIRONMENT_NAME]:
+      options.resourceAttributes?.[ATTR_DEPLOYMENT_ENVIRONMENT_NAME] ??
+      options.environment,
+    [ATTR_SERVICE_NAME]: options.serviceName,
+    [ATTR_SERVICE_NAMESPACE]: options.serviceNamespace,
+    "service.type": options.serviceType,
+  };
+  if (options.serviceVersion) {
+    attributes[ATTR_SERVICE_VERSION] = options.serviceVersion;
+  }
+  return attributes;
+};
+
+const createSampler = (
+  options: ConfigureOpenTelemetryOptions,
+): Sampler | undefined => {
+  switch (options.tracesSampler) {
+    case "always_on":
+      return new AlwaysOnSampler();
+    case "always_off":
+      return new AlwaysOffSampler();
+    case "traceidratio":
+      return new TraceIdRatioBasedSampler(options.tracesSamplerArg ?? 1);
+    case "parentbased_traceidratio":
+      return new ParentBasedSampler({
+        root: new TraceIdRatioBasedSampler(options.tracesSamplerArg ?? 1),
+      });
+    default:
+      return undefined;
+  }
 };
 
 const createTraceExporter = (

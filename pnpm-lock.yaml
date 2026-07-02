@@ -891,6 +891,9 @@ importers:
 
   packages/pubsub:
     dependencies:
+      '@runsheet/observability':
+        specifier: workspace:*
+        version: link:../observability
       ioredis:
         specifier: ^5.4.2
         version: 5.11.1

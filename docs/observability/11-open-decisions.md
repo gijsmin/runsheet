@@ -25,6 +25,10 @@ availability signal.
 
 [Open] Exact alert sync API after metric names are stable.
 
+[Open] Postgres collector receiver enablement. PR6 keeps it disabled; a later
+PR should add a dedicated `pg_monitor` user, secret placeholders, provisioning
+order, and collector validation before enabling the receiver.
+
 [Open] Future `prd2` stack shape and manual enablement steps, including the
 default-disabled flag, Postgres replication validation, and failover procedure.
 

@@ -32,6 +32,7 @@ export { counter, histogram, observableGauge } from "./metrics";
 export type {
   OpenTelemetryObservabilityOptions,
   OtelExporterProtocol,
+  OtelTracesSampler,
 } from "./opentelemetry";
 export { REDACT_PATHS } from "./redaction";
 export { sanitizeLoggedRequest } from "./request-serializer";

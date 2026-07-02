@@ -11,6 +11,12 @@ export type RawStreamEntry = {
   envelope: string;
 };
 
+export type ValkeyStreamStats = {
+  length: number;
+  pending: number;
+  oldestPendingAgeMs: number | null;
+};
+
 /**
  * Appends an envelope to a stream, trimming to roughly `maxLen` entries. The `~`
  * (approximate) form lets Valkey trim on macro-node boundaries, which is far cheaper
@@ -113,6 +119,47 @@ export const xack = async (
   await conn.xack(streamKey, group, id);
 };
 
+type XPendingSummaryReply =
+  | [
+      count: number | string,
+      minId: string | null,
+      maxId: string | null,
+      consumers: unknown[],
+    ]
+  | null;
+
+export const readStreamStats = async (
+  conn: Redis,
+  streamKey: string,
+  group: string,
+  options: { now?: () => number } = {},
+): Promise<ValkeyStreamStats> => {
+  const length = Number(await conn.xlen(streamKey));
+  try {
+    const pending = (await conn.xpending(
+      streamKey,
+      group,
+    )) as XPendingSummaryReply;
+    const pendingCount = Number(pending?.[0] ?? 0);
+    return {
+      length,
+      pending: pendingCount,
+      oldestPendingAgeMs:
+        pendingCount > 0 && pending?.[1]
+          ? Math.max(
+              0,
+              (options.now?.() ?? Date.now()) - streamIdMillis(pending[1]),
+            )
+          : null,
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("NOGROUP")) {
+      return { length, pending: 0, oldestPendingAgeMs: null };
+    }
+    throw error;
+  }
+};
+
 type XAutoClaimReply =
   | [cursor: string, entries: Array<[id: string, fields: string[]]>]
   | [
@@ -170,3 +217,5 @@ const readField = (fields: string[], name: string): string | undefined => {
   }
   return undefined;
 };
+
+const streamIdMillis = (id: string): number => Number(id.split("-")[0] ?? 0);

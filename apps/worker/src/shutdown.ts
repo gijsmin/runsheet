@@ -5,6 +5,7 @@ export type ShutdownHooks = {
   stopEmailOutboxBackstopWorker?: () => Promise<void> | void;
   stopBillingOutboxBackstopWorker?: () => Promise<void> | void;
   stopOverLimitReconciliationWorker?: () => Promise<void> | void;
+  stopWorkerMetrics?: () => Promise<void> | void;
   stopHealth?: () => Promise<void> | void;
   closeDb: () => Promise<void>;
   shutdownObservability?: () => Promise<void>;
@@ -31,6 +32,7 @@ export const installSignalHandlers = (
       await hooks.stopEmailOutboxBackstopWorker?.();
       await hooks.stopBillingOutboxBackstopWorker?.();
       await hooks.stopOverLimitReconciliationWorker?.();
+      await hooks.stopWorkerMetrics?.();
       await hooks.stopHealth?.();
       await hooks.closeDb();
       logger.info({ msg: "Worker shutdown complete" });

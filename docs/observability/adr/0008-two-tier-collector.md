@@ -15,7 +15,7 @@ let collectors handle retry, queueing, parsing, and forwarding.
 Use a two-tier collector target architecture:
 
 ```text
-apps -> localhost local collector -> otel.runsheet.events -> gateway collector -> SigNoz
+apps -> app VM local collector -> otel.runsheet.events -> gateway collector -> SigNoz
 ```
 
 Run a local collector on each app VM. Run a gateway collector on the monitoring
