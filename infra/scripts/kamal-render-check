@@ -29,6 +29,8 @@ write_tool_secrets() {
   mkdir -p "$dir/.kamal"
   {
     echo "KAMAL_REGISTRY_PASSWORD=x"
+    echo "RUNSHEET_OTEL_SERVER_TOKEN=x"
+    echo "VALKEY_MONITOR_PASSWORD=x"
   } >"$dir/.kamal/secrets.$env"
 }
 

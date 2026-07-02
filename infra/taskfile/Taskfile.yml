@@ -47,7 +47,7 @@ tasks:
       - ./infra/scripts/deploy-tool {{.TOOL}} {{.ENV | default "dev"}} {{.MODE | default ""}}
 
   secrets:edit:
-    desc: Edit a SOPS-encrypted env file. Requires APP=api|worker|postgres|valkey|pgbackrest|monitoring-origin.
+    desc: Edit a SOPS-encrypted env file. Requires APP=api|worker|postgres|valkey|pgbackrest|otel-collector.
     cmds:
       - ./infra/scripts/edit-secret {{.ENV | default "dev"}} {{.APP}}
 

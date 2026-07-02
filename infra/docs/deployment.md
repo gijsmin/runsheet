@@ -44,6 +44,9 @@ Manual tool deploy:
 ```bash
 task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev MODE=--config-only
 task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev
+task infra:deploy-tool TOOL=otel-collector ENV=dev MODE=--config-only
 ```
 
-Dozzle, Beszel, and Uptime Kuma were planned/configured but never deployed and are removed before rollout. The OTel Collector tool is added in a later PR.
+Dozzle, Beszel, and Uptime Kuma were planned/configured but never deployed and
+are removed before rollout. `otel-collector` is the local collector tool for
+app VMs.

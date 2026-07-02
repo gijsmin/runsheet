@@ -6,7 +6,8 @@ Examples:
 
 - `infra/secrets/dev/api.env.enc`
 - `infra/secrets/dev/worker.env.enc`
-- `infra/secrets/dev/monitoring-origin.env.enc`
+- `infra/secrets/dev/otel-collector.env.enc`
+- `infra/secrets/monitoring/signoz.env.enc`
 - `infra/secrets/prd/api.env.enc`
 
 Edit through Taskfile:

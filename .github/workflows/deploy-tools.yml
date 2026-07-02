@@ -13,8 +13,8 @@ on:
         description: Tool to deploy
         required: true
         type: choice
-        options: [docker-socket-proxy]
-        default: docker-socket-proxy
+        options: [docker-socket-proxy, otel-collector]
+        default: otel-collector
       check_only:
         description: Preflight only.
         required: true

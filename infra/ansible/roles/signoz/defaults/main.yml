@@ -1,0 +1,43 @@
+---
+# Dedicated monitoring VM paths.
+signoz_install_dir: /srv/runsheet/signoz
+signoz_data_root: /srv/runsheet/signoz-data
+signoz_data_disk_device: /dev/disk/by-id/google-runsheet-monitoring-data
+signoz_data_disk_fstype: ext4
+signoz_manage_data_disk: true
+
+# Foundry is the supported SigNoz compose generator. Pin it so provisioning is
+# repeatable; do not commit generated compose output.
+signoz_foundry_version: v0.2.11
+signoz_foundry_install_url: https://signoz.io/foundry.sh
+signoz_foundry_installer_path: /tmp/runsheet-foundry.sh
+signoz_foundry_bin: /usr/local/bin/foundryctl
+signoz_casting_path: "{{ signoz_install_dir }}/casting.yaml"
+signoz_foundry_compose_path: "{{ signoz_install_dir }}/pours/deployment/compose.yaml"
+
+# SigNoz image pins. Foundry defaults some generated images to latest; keep the
+# Runsheet-owned SigNoz images explicit in casting.yaml.
+signoz_image: signoz/signoz:v0.131.1
+signoz_ingester_image: signoz/signoz-otel-collector:v0.131.1
+
+signoz_ui_hostname: monitoring.runsheet.events
+signoz_ingestion_hostname: otel.runsheet.events
+
+signoz_origin_cert_dir: /etc/runsheet/signoz
+signoz_origin_cert_path: "{{ signoz_origin_cert_dir }}/origin.pem"
+signoz_origin_key_path: "{{ signoz_origin_cert_dir }}/origin.key"
+signoz_origin_cert_pem: "{{ lookup('env', 'SIGNOZ_ORIGIN_CERT_PEM') | default('CHANGE_ME', true) }}"
+signoz_origin_key_pem: "{{ lookup('env', 'SIGNOZ_ORIGIN_KEY_PEM') | default('CHANGE_ME', true) }}"
+
+# Server collectors send this as Authorization: Bearer <token>. Browser
+# telemetry remains disabled in PR5 and does not use this token.
+runsheet_otel_server_token: "{{ lookup('env', 'RUNSHEET_OTEL_SERVER_TOKEN') | default('CHANGE_ME', true) }}"
+
+signoz_gateway_image: otel/opentelemetry-collector-contrib:0.155.0
+signoz_gateway_container_name: runsheet-otel-gateway
+signoz_gateway_config_path: "{{ signoz_install_dir }}/gateway-collector.yaml"
+signoz_gateway_bind: 127.0.0.1:4319
+signoz_gateway_export_endpoint: http://127.0.0.1:4318
+signoz_gateway_memory_limit_mib: 256
+
+signoz_nginx_site_name: runsheet-signoz

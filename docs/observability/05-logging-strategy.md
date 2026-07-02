@@ -5,7 +5,7 @@ import `logger` from `@runsheet/observability`, not call `pino()` directly.
 
 ## Target Flow
 
-Target flow:
+Target flow after PR5 config and later deployment:
 
 ```text
 Pino JSON stdout -> Docker logs -> local collector -> otel.runsheet.events -> gateway collector/SigNoz
@@ -16,6 +16,8 @@ Pino JSON stdout -> Docker logs -> local collector -> otel.runsheet.events -> ga
 - Pino JSON stdout is log content.
 - Docker logs are the first transport.
 - The local OTel Collector reads Docker JSON logs.
+- Docker keeps the `json-file` driver with bounded `max-size` and `max-file`
+  rotation. Rotated logs age out locally after the configured file count.
 - The gateway collector forwards to SigNoz.
 - No direct Pino-to-OTLP logging initially.
 - Trace/log correlation belongs in `packages/observability`.

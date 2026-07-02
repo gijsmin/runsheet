@@ -1,7 +1,7 @@
 # Collector Pipelines
 
-[Assumption] This page describes target architecture. It is not implemented in
-PR1.
+[Found] PR5 adds collector configuration but does not deploy it or wire app
+environment variables.
 
 ## Topology
 
@@ -14,14 +14,26 @@ apps -> localhost local collector -> otel.runsheet.events -> gateway collector -
 [Rec] Each app VM runs a local collector. Apps export to localhost so Runsheet
 does not depend directly on the monitoring VM or public network.
 
+[Found] From inside Kamal app containers, host `localhost` is the container, not
+the app VM. PR6 should use:
+
+```text
+http://host.docker.internal:4318
+```
+
+This reaches the local collector on the Docker bridge gateway
+`172.17.0.1:4318`. The collector also binds `127.0.0.1:4318` for host-local
+checks.
+
 Target local collector inputs:
 
 - OTLP HTTP on localhost.
 - Docker JSON logs.
 - Host metrics.
 - Container metrics through `docker-socket-proxy`.
-- Postgres metrics.
 - Valkey metrics.
+- Postgres metrics are configured only as a disabled/commented future block
+  until a safe monitor user exists.
 
 Target local collector outputs:
 
@@ -35,10 +47,13 @@ local collectors and future browser-safe telemetry, then forwards to SigNoz.
 Target gateway responsibilities:
 
 - Token validation for server collectors.
-- CORS policy for browser-safe ingestion when enabled.
+- CORS policy for browser-safe ingestion when enabled in PR9.
 - WAF and rate-limit compatibility through Cloudflare.
 - PII scrubbing and sampling for browser telemetry.
 - Bounded queue and retry behavior.
+
+[Found] PR5 enables only the server collector path. Browser telemetry remains a
+future documented structure and is not accepted in PR5.
 
 ## Ports
 

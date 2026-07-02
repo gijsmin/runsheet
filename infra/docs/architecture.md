@@ -6,7 +6,9 @@ Runsheet uses a small VM-based deployment model:
 - `worker`: Docker container on the AWS VM, no public route.
 - `web`, `dashboard`, `external`: Cloudflare Pages direct-upload projects, deployed by Wrangler CI.
 - Postgres and Valkey: host-level services configured by Ansible.
-- Infra tools: `docker-socket-proxy` stays as a read-only Docker API proxy for future collectors.
+- Infra tools: `docker-socket-proxy` stays as a read-only Docker API proxy for
+  the local OTel Collector; `otel-collector` ships host/container/service
+  telemetry to `otel.runsheet.events`.
 
 OpenTofu owns cloud resources:
 

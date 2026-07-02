@@ -8,6 +8,11 @@
 
 [Open] WAF and rate-limit rules for `otel.runsheet.events`.
 
+[Open] Cloudflare-only origin firewalling for `monitoring.runsheet.events` and
+`otel.runsheet.events`. Cloudflare Access protects only the UI hostname; direct
+origin access is blocked only after HTTPS ingress is narrowed to Cloudflare IP
+ranges.
+
 [Open] Browser telemetry sampling defaults after dev/pre-prd validation.
 
 [Open] Whether frontend web-vitals tracing belongs in the first browser phase or

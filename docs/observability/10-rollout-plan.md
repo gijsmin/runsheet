@@ -11,8 +11,9 @@
    disabled `prd2` shape.
 5. Cleanup before PR5: remove Dozzle, Beszel, and Uptime Kuma
    planned/configured repo assets before rollout.
-6. PR5: SigNoz deployment and collectors.
-7. PR6: backend env wiring, custom metrics, and worker job spans.
+6. PR5: SigNoz deployment and collectors config; no deploy.
+7. PR6: backend env wiring to `http://host.docker.internal:4318`, custom
+   metrics, Postgres monitor-user decision, and worker job spans.
 8. PR8: dashboards as code.
 9. PR9: frontend OTel.
 10. PR10: alerts.

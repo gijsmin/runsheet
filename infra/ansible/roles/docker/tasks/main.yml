@@ -34,6 +34,24 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Create Docker data root when overridden
+  ansible.builtin.file:
+    path: "{{ docker_data_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0711"
+  when: docker_data_root != ""
+
+- name: Configure Docker daemon
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart docker
+
 - name: Enable and start docker
   ansible.builtin.systemd_service:
     name: docker

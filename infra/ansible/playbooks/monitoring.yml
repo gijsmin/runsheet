@@ -1,0 +1,49 @@
+---
+# Provision the dedicated monitoring VM.
+# Does not run during app host provisioning.
+#
+# Required extra vars:
+#   signoz_origin_cert_pem
+#   signoz_origin_key_pem
+#   runsheet_otel_server_token
+#
+# Optional:
+#   signoz_manage_data_disk=false when the disk is already mounted manually.
+- name: Provision monitoring VM
+  hosts: monitoring_servers
+  gather_facts: true
+  become: true
+  vars:
+    docker_data_root: "{{ signoz_data_root }}/docker"
+    firewall_allowed_tcp_ports:
+      - 22
+      - 443
+  tasks:
+    - name: Provision common host baseline
+      ansible.builtin.import_role:
+        name: common
+
+    - name: Provision users
+      ansible.builtin.import_role:
+        name: users
+
+    - name: Provision host security
+      ansible.builtin.import_role:
+        name: security
+
+    - name: Mount SigNoz data disk before Docker starts
+      ansible.builtin.import_role:
+        name: signoz
+        tasks_from: disk
+
+    - name: Provision Docker with persistent data root
+      ansible.builtin.import_role:
+        name: docker
+
+    - name: Provision firewall
+      ansible.builtin.import_role:
+        name: firewall
+
+    - name: Provision SigNoz and gateway collector
+      ansible.builtin.import_role:
+        name: signoz

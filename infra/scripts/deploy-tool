@@ -40,7 +40,7 @@ trap 'rm -f "$secrets"' EXIT
 # Tool-specific secrets (if any) + the GHCR token. Written with umask 077; removed on exit.
 (
   umask 077
-  if [ -f "$ROOT/infra/secrets/$env/tools-$tool.env.enc" ]; then decrypt_env "$env" "tools-$tool"; fi
+  if [ -f "$ROOT/infra/secrets/$env/$tool.env.enc" ]; then decrypt_env "$env" "$tool"; fi
   echo "KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD"
 ) >"$secrets"
 
