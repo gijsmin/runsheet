@@ -7,7 +7,3 @@ servers:
   web:
     hosts:
       - REPLACE_WITH_PRD_VM_IP
-
-env:
-  clear:
-    APP_URL: https://monitor.runsheet.events

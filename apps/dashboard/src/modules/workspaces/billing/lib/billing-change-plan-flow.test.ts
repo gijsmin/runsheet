@@ -3,7 +3,7 @@ import {
   buildChangePlanOptionStates,
   resolveBillingOverviewAction,
 } from "@/modules/workspaces/billing/lib/billing-change-plan-flow";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 describe("billing change-plan flow", () => {
   it("opens the change-plan dialog from the current plan primary CTA", () => {

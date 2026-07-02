@@ -11,7 +11,7 @@ import { BillingPageSkeleton } from "@/modules/workspaces/billing/components/bil
 import { PlansPricingView } from "@/modules/workspaces/billing/components/plans-pricing-view";
 import { SELF_SERVICE_PLAN_KEYS } from "@/modules/workspaces/billing/lib/billing-pricing-config";
 import { calculateSavingsPercentage } from "@/modules/workspaces/billing/lib/calculate-savings-percentage";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
 type Props = {

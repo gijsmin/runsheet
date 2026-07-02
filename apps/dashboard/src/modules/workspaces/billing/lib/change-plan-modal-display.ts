@@ -2,12 +2,10 @@ import type { TranslationKey, useTranslation } from "@runsheet/i18n";
 import type { PlanCatalogEntry } from "@/modules/workspaces/billing/api/use-plan-catalog";
 import type { BillingInterval } from "@/modules/workspaces/billing/components/change-plan-modal.types";
 import { SELF_SERVICE_PLAN_KEYS } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-import type {
-  ChangePlanModalTarget,
-  PlanKey,
-} from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { ChangePlanModalTarget } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import { formatLimit } from "@/modules/workspaces/billing/lib/format-limit";
 import { formatPlanPrice } from "@/modules/workspaces/billing/lib/format-plan-price";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 type Translate = ReturnType<typeof useTranslation>;
 

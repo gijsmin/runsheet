@@ -8,7 +8,7 @@ Creates one Cloudflare Pages project (**direct-upload** mode) and attaches a cus
   equal** the wrangler `--project-name`.
 - **Custom domain.** `cloudflare_pages_domain` attaches the hostname but does **not** create
   DNS. The proxied CNAME (apex / `app`) is created by the [`cloudflare-dns`](../cloudflare-dns)
-  stack, pointing at this project's `*.pages.dev` `subdomain` output.
+  stack, pointing at this project's `<name>.pages.dev` hostname.
 
 One project per environment (`runsheet-web-dev` / `runsheet-web-prd`, etc.).
 

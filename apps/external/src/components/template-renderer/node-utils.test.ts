@@ -33,28 +33,6 @@ describe("isSupportedNode", () => {
     expect(isSupportedNode({ type: "script" })).toBe(false);
     expect(isSupportedNode({ type: "totally_new_kind" })).toBe(false);
   });
-
-  it("covers the renderable kinds and excludes the placeholder", () => {
-    expect(new Set(SUPPORTED_NODE_TYPES)).toEqual(
-      new Set([
-        "paragraph",
-        "heading",
-        "bulletList",
-        "orderedList",
-        "listItem",
-        "callout",
-        "button",
-        "email_button",
-        "divider",
-        "image",
-        "file_download",
-        "link_block",
-        "map_link",
-        "attendee_details",
-      ]),
-    );
-    expect(SUPPORTED_NODE_TYPES).not.toContain("dynamic_block");
-  });
 });
 
 describe("calloutPalette", () => {

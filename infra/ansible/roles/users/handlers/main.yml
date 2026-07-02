@@ -1,3 +1,0 @@
----
-# No handlers required for the users role; account/key/sudoers state is applied
-# directly. Kept for role-structure consistency.

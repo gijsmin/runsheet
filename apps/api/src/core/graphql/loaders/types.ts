@@ -23,7 +23,11 @@ import type {
   WorkspaceMembership,
 } from "@runsheet/database";
 import type DataLoader from "dataloader";
-import type { EventAccessSummary } from "@/modules/workspaces/members/constants";
+
+export type EventAccessSummary = {
+  allEvents: boolean;
+  specificEventCount: number;
+};
 
 export type WorkspaceMembershipByUserAndWorkspaceKey = {
   userId: string;

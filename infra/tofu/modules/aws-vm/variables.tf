@@ -42,6 +42,11 @@ variable "subnet_id" {
 variable "admin_cidrs" {
   type        = list(string)
   description = "CIDR blocks allowed to SSH to the host."
+
+  validation {
+    condition     = length(var.admin_cidrs) > 0 && !contains(var.admin_cidrs, "0.0.0.0/0") && !contains(var.admin_cidrs, "::/0")
+    error_message = "admin_cidrs must list explicit admin CIDRs and must not open SSH to the world (0.0.0.0/0 or ::/0)."
+  }
 }
 
 variable "root_volume_size" {

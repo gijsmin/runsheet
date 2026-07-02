@@ -1,5 +1,5 @@
 import type { TranslationKey } from "@runsheet/i18n";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 export type SelfServicePlanKey = Extract<PlanKey, "FREE" | "PRO" | "SCALE">;
 

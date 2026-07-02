@@ -2,12 +2,12 @@ import type {
   WorkspaceInvitationEventGrantResolvers,
   WorkspaceInvitationResolvers,
 } from "@generated/resolvers";
+import { roleGrantsAllEvents } from "@runsheet/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { loadRequired } from "@/core/graphql/loaders/required";
 import { toAuthUser } from "@/modules/auth/mapper";
 import { toEventParent } from "@/modules/events/mapper";
 import { toUser } from "@/modules/users/mapper";
-import { workspaceRoleGrantsAllEvents } from "../members/constants";
 import { toGraphQLRole } from "../roles/mapper";
 import { toGraphQLWorkspace } from "../workspace/mapper";
 import { toWorkspaceInvitationEventGrantParent } from "./mapper";
@@ -94,7 +94,7 @@ export const workspaceInvitationFieldResolvers: WorkspaceInvitationResolvers = {
       "Invitation role could not be resolved",
     );
     return {
-      allEvents: workspaceRoleGrantsAllEvents(role.permissions),
+      allEvents: roleGrantsAllEvents(role.permissions),
       specificEventCount: await countNonStaleEventGrants(parent, ctx),
     };
   },

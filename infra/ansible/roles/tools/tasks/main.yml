@@ -27,6 +27,18 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Require complete R2 credentials when an off-box tools backup bucket is set
+  ansible.builtin.assert:
+    that:
+      - tools_backup_s3_endpoint | length > 0
+      - tools_backup_s3_access_key_id | length > 0
+      - tools_backup_s3_secret_access_key | length > 0
+    fail_msg: >-
+      tools_backup_s3_bucket is set but endpoint/access_key_id/secret_access_key are
+      incomplete; the off-box tools backup would be misconfigured. Provide all three
+      from decrypted SOPS, or clear the bucket to keep backups local-only.
+  when: tools_backup_s3_bucket | length > 0
+
 - name: Install awscli (only when an off-box R2 backup repo is configured)
   ansible.builtin.apt:
     name: awscli

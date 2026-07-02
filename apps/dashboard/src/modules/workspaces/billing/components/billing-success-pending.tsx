@@ -8,7 +8,7 @@ import {
 } from "@/modules/workspaces/billing/components/billing-success-labels";
 import { BillingSuccessSurface } from "@/modules/workspaces/billing/components/billing-success-surface";
 import { getPlanNameKey } from "@/modules/workspaces/billing/lib/billing-pricing-config";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 type Props = {
   workspaceSlug: string;

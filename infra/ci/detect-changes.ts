@@ -111,14 +111,6 @@ function detectChangedServices(paths) {
       continue;
     }
 
-    if (path.startsWith("infra/kamal/shared/")) {
-      markApps(result, [...KAMAL_APPS], {
-        deploy: true,
-        reason: "infra/kamal/shared/**",
-      });
-      continue;
-    }
-
     const appSecretMatch = path.match(
       /^infra\/secrets\/(dev|prd)\/(api|worker)\.env\.enc$/,
     );

@@ -22,7 +22,7 @@ import {
   flowNoteKey,
   intervalLabel,
 } from "@/modules/workspaces/billing/lib/change-plan-modal-display";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { ChangePlanModalProps } from "./change-plan-modal.types";
 import {
   ChangePlanModalBody,

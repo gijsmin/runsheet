@@ -1,5 +1,5 @@
 import { buildBillingPlansPath } from "@/modules/workspaces/billing/lib/billing-route";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 
 type BillingOverviewActionSource =
   | "current_plan_primary"
