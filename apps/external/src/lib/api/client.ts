@@ -2,22 +2,10 @@ import { apiBaseUrl } from "@/lib/env";
 import { ApiError } from "./types";
 
 type PostJsonOptions = {
-  /** Injectable fetch (for tests); defaults to the global `fetch`. */
   fetchImpl?: typeof fetch;
-  /** Abort signal, wired from the query lifecycle. */
   signal?: AbortSignal;
 };
 
-/**
- * POSTs `body` as JSON to `${VITE_API_URL}${path}` and parses the JSON response.
- * Non-credentialed (`credentials: "omit"` — no cookies), `Content-Type:
- * application/json`. Surface-agnostic: it does not know about briefings.
- *
- * Failures throw a typed {@link ApiError}: HTTP 429 → `rate_limited` (handled
- * distinctly), other non-2xx → `http` (+status), a thrown fetch (offline / DNS /
- * CORS) → `network`, and an unparseable body → `parse`. Callers own how each
- * kind maps to a local app state.
- */
 export const postJson = async <TResponse, TBody = unknown>(
   path: string,
   body: TBody,
@@ -30,6 +18,8 @@ export const postJson = async <TResponse, TBody = unknown>(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       credentials: "omit",
+      // Conditional spread (not `signal,`): RequestInit.signal is AbortSignal|null,
+      // and exactOptionalPropertyTypes rejects assigning `undefined` to it.
       ...(signal ? { signal } : {}),
     });
   } catch {

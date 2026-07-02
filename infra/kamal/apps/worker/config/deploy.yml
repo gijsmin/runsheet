@@ -38,6 +38,9 @@ env:
   clear:
     NODE_ENV: production
     RUNSHEET_EVENTS_PROVIDER: valkey
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://host.docker.internal:4318
+    OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    OTEL_TRACES_SAMPLER: parentbased_traceidratio
     WORKER_HEALTH_ENABLED: "true"
     MAIL_PROVIDER: resend
   # Decrypted from infra/secrets/<env>/worker.env.enc (SOPS+age) at deploy time.

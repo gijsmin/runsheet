@@ -70,14 +70,14 @@ export const ActivityRow = ({
               <ActivityTitle title={formatted.title} density={density} />
             </div>
             <time
-              className="shrink-0 font-mono text-or text-text-3 tabular-nums"
+              className="shrink-0 font-mono text-text-3 tabular-nums"
               dateTime={row.createdAt}
             >
               {time}
             </time>
           </div>
           {formatted.actorLabel ? (
-            <p className="mt-0.5 min-w-0 truncate text-or text-text-3">
+            <p className="mt-0.5 min-w-0 truncate text-text-3">
               {formatted.actorLabel}
             </p>
           ) : null}
@@ -123,7 +123,7 @@ export const ActivityRow = ({
             />
           ) : null}
           <time
-            className="font-mono text-or tabular-nums md:hidden"
+            className="font-mono tabular-nums md:hidden"
             dateTime={row.createdAt}
           >
             {time}
@@ -131,7 +131,7 @@ export const ActivityRow = ({
         </div>
       </div>
       <time
-        className="hidden whitespace-nowrap font-mono text-or text-text-3 tabular-nums md:block"
+        className="hidden whitespace-nowrap font-mono text-text-3 tabular-nums md:block"
         dateTime={row.createdAt}
       >
         {time}

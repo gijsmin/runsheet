@@ -3,12 +3,8 @@ import { briefingQueryOptions, resolveBriefing } from "./briefing";
 
 const KEY = "k".repeat(24);
 
-const fakeResponse = (body: unknown, status = 200): Response =>
-  ({
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  }) as unknown as Response;
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status });
 
 const capturingFetch = (body: unknown, status = 200) => {
   const captured: { url: string; init?: RequestInit | undefined } = {
@@ -18,7 +14,7 @@ const capturingFetch = (body: unknown, status = 200) => {
     async (input: RequestInfo | URL, init?: RequestInit) => {
       captured.url = String(input);
       captured.init = init;
-      return fakeResponse(body, status);
+      return jsonResponse(body, status);
     },
   ) as unknown as typeof fetch;
   return { fetchImpl, captured };
@@ -80,14 +76,7 @@ describe("resolveBriefing", () => {
     });
 
     const badJson = vi.fn(
-      async () =>
-        ({
-          ok: true,
-          status: 200,
-          json: async () => {
-            throw new Error("bad json");
-          },
-        }) as unknown as Response,
+      async () => new Response("not json"),
     ) as unknown as typeof fetch;
     expect(await resolveBriefing(KEY, { fetchImpl: badJson })).toEqual({
       state: "unavailable",

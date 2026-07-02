@@ -25,7 +25,7 @@ interface SegmentedControlProps<T extends string> {
  * Exclusive-choice segmented button bar for filters and view switches
  * (status filter, billing interval). Controlled and presentational. Distinct
  * from `Tabs` — this selects an option, it does not switch tab panels. The
- * active segment reads via a raised surface fill (no shadow, per v2.5 §12).
+ * active segment reads via a raised surface fill with a subtle shadow.
  */
 export const SegmentedControl = <T extends string>({
   options,

@@ -20,9 +20,7 @@ export const loadVisibleGuestlist = async (
   ctx: GraphQLContext,
   guestlistId: string,
 ): Promise<LoadedGuestlist | null> => {
-  const guestlist = ctx.loaders
-    ? await ctx.loaders.guestlistById.load(guestlistId)
-    : await ctx.repos.guestlists.findById(guestlistId);
+  const guestlist = await ctx.loaders.guestlistById.load(guestlistId);
   if (!guestlist || guestlist.deletedAt !== null) return null;
 
   const event = await loadVisibleEvent(ctx, guestlist.eventId);
@@ -72,9 +70,7 @@ const loadVisibleEvent = async (
   ctx: GraphQLContext,
   eventId: string,
 ): Promise<Event | null> => {
-  const event = ctx.loaders
-    ? await ctx.loaders.eventById.load(eventId)
-    : await ctx.repos.events.findById(eventId);
+  const event = await ctx.loaders.eventById.load(eventId);
   if (!event || event.deletedAt !== null) return null;
   return event;
 };
@@ -83,9 +79,7 @@ const loadVisibleCustomField = async (
   ctx: GraphQLContext,
   customFieldId: string,
 ): Promise<LoadedCustomField | null> => {
-  const customField = ctx.loaders
-    ? await ctx.loaders.customFieldById.load(customFieldId)
-    : await ctx.repos.customFields.findById(customFieldId);
+  const customField = await ctx.loaders.customFieldById.load(customFieldId);
   if (!customField || customField.deletedAt !== null) return null;
 
   const loaded = await loadVisibleGuestlist(ctx, customField.guestlistId);

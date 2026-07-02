@@ -11,9 +11,9 @@ import { mapBillingErrorCode } from "@/modules/workspaces/billing/lib/billing-er
 import { calculateSavingsPercentage } from "@/modules/workspaces/billing/lib/calculate-savings-percentage";
 import {
   type ChangePlanModalTarget,
-  type PlanKey,
   resolveChangePlanModalTarget,
 } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import { navigateToCheckout } from "@/modules/workspaces/billing/lib/safe-external-navigate";
 import type {
   BillingInterval,

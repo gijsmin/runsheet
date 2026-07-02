@@ -1,31 +1,7 @@
-import {
-  canApproveAttendee,
-  canApproveItems,
-  canAssignItems,
-  canChangeAttendeeGuestlist,
-  canCreateAttendee,
-  canDeclineAttendee,
-  canDeleteAttendee,
-  canIssueItems,
-  canManageAttendeeRemarks,
-  canManageRelated,
-  canRestoreAttendee,
-  canUpdateAttendee,
-  canViewAttendeeActivity,
-  canViewAttendeeRemarks,
-  canViewAttendees,
-  canViewCheckIn,
-  canViewEventActivity,
-  canViewItems,
-  canViewRelated,
-} from "@/lib/permissions";
-
 /**
  * Attendee surface affordances derived once from the viewer's event permission
- * keys. Composes the central helpers in `@/lib/permissions` so attendee
- * components never hardcode permission strings. Backend authorization (spec
- * 0029 §Permissions) remains the source of truth; these gate UI convenience
- * only.
+ * keys. Backend authorization (spec 0029 §Permissions) remains the source of
+ * truth; these gate UI convenience only.
  */
 export type AttendeePermissions = {
   canView: boolean;
@@ -57,26 +33,27 @@ export type AttendeePermissions = {
 export const getAttendeePermissions = (
   permissionKeys: readonly string[],
 ): AttendeePermissions => ({
-  canView: canViewAttendees(permissionKeys),
-  canCreate: canCreateAttendee(permissionKeys),
-  canUpdate: canUpdateAttendee(permissionKeys),
-  canDelete: canDeleteAttendee(permissionKeys),
-  canRestore: canRestoreAttendee(permissionKeys),
-  canApprove: canApproveAttendee(permissionKeys),
-  canDecline: canDeclineAttendee(permissionKeys),
-  canChangeGuestlist: canChangeAttendeeGuestlist(permissionKeys),
-  canViewAttendeeRemarks: canViewAttendeeRemarks(permissionKeys),
-  canManageAttendeeRemarks: canManageAttendeeRemarks(permissionKeys),
-  canViewRelated: canViewRelated(permissionKeys),
-  canManageRelated: canManageRelated(permissionKeys),
+  canView: permissionKeys.includes("attendee.view"),
+  canCreate: permissionKeys.includes("attendee.create"),
+  canUpdate: permissionKeys.includes("attendee.update"),
+  canDelete: permissionKeys.includes("attendee.delete"),
+  canRestore: permissionKeys.includes("attendee.restore"),
+  canApprove: permissionKeys.includes("attendee.approve"),
+  canDecline: permissionKeys.includes("attendee.decline"),
+  canChangeGuestlist: permissionKeys.includes("attendee.change_guestlist"),
+  canViewAttendeeRemarks: permissionKeys.includes("attendee.remarks.view"),
+  canManageAttendeeRemarks: permissionKeys.includes("attendee.remarks.manage"),
+  canViewRelated: permissionKeys.includes("attendee.related.view"),
+  canManageRelated: permissionKeys.includes("attendee.related.manage"),
   canViewActivity:
-    canViewAttendees(permissionKeys) &&
-    canViewEventActivity(permissionKeys) &&
-    canViewAttendeeActivity(permissionKeys),
+    permissionKeys.includes("attendee.view") &&
+    permissionKeys.includes("event.activity.view") &&
+    permissionKeys.includes("attendee.activity.view"),
   canViewAssignedItems:
-    canViewItems(permissionKeys) || canAssignItems(permissionKeys),
-  canAssignItems: canAssignItems(permissionKeys),
-  canApproveItems: canApproveItems(permissionKeys),
-  canIssueItems: canIssueItems(permissionKeys),
-  canViewCheckIn: canViewCheckIn(permissionKeys),
+    permissionKeys.includes("item.view") ||
+    permissionKeys.includes("item.assign"),
+  canAssignItems: permissionKeys.includes("item.assign"),
+  canApproveItems: permissionKeys.includes("item.approve"),
+  canIssueItems: permissionKeys.includes("item.issue"),
+  canViewCheckIn: permissionKeys.includes("checkin.view"),
 });

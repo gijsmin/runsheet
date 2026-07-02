@@ -3,3 +3,8 @@ servers:
   worker:
     hosts:
       - 18.193.145.21 # run-dev public IPv4 — replace with the Elastic IP once attached
+
+env:
+  clear:
+    OTEL_RESOURCE_ATTRIBUTES: service.namespace=runsheet,deployment.environment=dev
+    OTEL_TRACES_SAMPLER_ARG: "1"

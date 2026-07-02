@@ -15,14 +15,6 @@ export const toGraphQLError = (err: ApiError, isDev: boolean): GraphQLError => {
   return new GraphQLError(message, { extensions });
 };
 
-/**
- * Yoga `maskError` callback. Rules:
- *   1. ApiError (or GraphQLError wrapping ApiError) → expose with extensions.code.
- *   2. Bare GraphQLError (no `originalError`) → pass through (Yoga's parse/validation
- *      messages are intended for clients).
- *   3. Anything else → log server-side and return a masked GraphQLError with
- *      `extensions.code = "INTERNAL_SERVER_ERROR"`.
- */
 const isGraphQLErrorLike = (
   err: unknown,
 ): err is GraphQLError & { originalError?: Error | null } =>
@@ -31,6 +23,14 @@ const isGraphQLErrorLike = (
   (err instanceof GraphQLError ||
     (err as Error).constructor?.name === "GraphQLError");
 
+/**
+ * Yoga `maskError` callback. Rules:
+ *   1. ApiError (or GraphQLError wrapping ApiError) → expose with extensions.code.
+ *   2. Bare GraphQLError (no `originalError`) → pass through (Yoga's parse/validation
+ *      messages are intended for clients).
+ *   3. Anything else → log server-side and return a masked GraphQLError with
+ *      `extensions.code = "INTERNAL_SERVER_ERROR"`.
+ */
 export const maskGraphQLError = (
   error: unknown,
   message: string,
@@ -41,17 +41,16 @@ export const maskGraphQLError = (
     ? ((error as { originalError?: Error | null }).originalError ?? null)
     : null;
 
-  if (isApiError(original)) {
-    if (original.code === "INTERNAL_SERVER_ERROR") {
-      logger.error({ err: original, msg: "graphql.internal_api_error" });
+  const apiError = isApiError(original)
+    ? original
+    : isApiError(error)
+      ? error
+      : null;
+  if (apiError) {
+    if (apiError.code === "INTERNAL_SERVER_ERROR") {
+      logger.error({ err: apiError, msg: "graphql.internal_api_error" });
     }
-    return toGraphQLError(original, dev);
-  }
-  if (isApiError(error)) {
-    if (error.code === "INTERNAL_SERVER_ERROR") {
-      logger.error({ err: error, msg: "graphql.internal_api_error" });
-    }
-    return toGraphQLError(error, dev);
+    return toGraphQLError(apiError, dev);
   }
 
   if (isGraphQLErrorLike(error) && original === null) return error;

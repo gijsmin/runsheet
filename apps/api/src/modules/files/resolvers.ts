@@ -34,9 +34,6 @@ type ResolvableFile = {
   storageKey: string;
 };
 
-const isServableFile = (file: { status: string; deletedAt: Date | null }) =>
-  file.status === "UPLOADED" && file.deletedAt === null;
-
 /**
  * Resolves a file to its stable, non-expiring public URL. Only uploaded,
  * non-deleted, public-safe files get a URL; anything else (including non-public
@@ -48,7 +45,7 @@ const resolveFileDisplayUrl = (
   file: ResolvableFile,
   storage: StorageProvider,
 ): string | null => {
-  if (!isServableFile(file)) return null;
+  if (file.status !== "UPLOADED" || file.deletedAt !== null) return null;
   if (!isPublicFileKind(toDbFileKind(file.kind))) return null;
   return storage.getPublicUrl(file.storageKey);
 };

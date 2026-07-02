@@ -1,3 +1,4 @@
+import { matchesTextSearch } from "@/lib/text-search";
 import type { TemplateRecord } from "../api/use-template-mutations";
 import type {
   TemplateEditorMode,
@@ -15,18 +16,13 @@ export const filterTemplates = (
   typeFilter: TemplateTypeFilter,
   search: string,
 ): TemplateRecord[] => {
-  const query = search.trim().toLowerCase();
   return templates.filter((template) => {
     if (statusFilter === "active" && template.status !== "ACTIVE") return false;
     if (statusFilter === "archived" && template.status !== "ARCHIVED") {
       return false;
     }
     if (typeFilter !== "all" && template.type !== typeFilter) return false;
-    if (!query) return true;
-    return (
-      template.name.toLowerCase().includes(query) ||
-      (template.description?.toLowerCase().includes(query) ?? false)
-    );
+    return matchesTextSearch([template.name, template.description], search);
   });
 };
 

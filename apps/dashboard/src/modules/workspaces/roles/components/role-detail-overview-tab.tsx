@@ -9,10 +9,6 @@ import type { KeyboardEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { isAppError } from "@/lib/app-error";
-import {
-  canRestoreWorkspaceRoles,
-  canUpdateWorkspaceRoles,
-} from "@/lib/permissions";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useRestoreRole } from "@/modules/workspaces/roles/api/use-restore-role";
 import type { useRoleDetail } from "@/modules/workspaces/roles/api/use-role-detail";
@@ -44,9 +40,9 @@ export const RoleDetailOverviewTab = ({
   const canEdit =
     !role.isSystem &&
     !role.isDeleted &&
-    canUpdateWorkspaceRoles(workspace.permissions);
+    workspace.permissions.includes("workspace.roles.update");
   const canRestore =
-    role.isDeleted && canRestoreWorkspaceRoles(workspace.permissions);
+    role.isDeleted && workspace.permissions.includes("workspace.roles.restore");
   const readOnlyReason = canEdit
     ? null
     : role.isSystem

@@ -13,7 +13,6 @@ export type ActivityFormatterResult = {
 } | null;
 
 export type ActivityLookupMaps = {
-  actors: Map<string, string>;
   invitations: Map<
     string,
     NonNullable<ActivityFormatContext["invitations"]>[number]
@@ -26,7 +25,6 @@ export type ActivityFormatParts = {
   row: ActivityRowForDisplay;
   metadata: Record<string, unknown>;
   details: ActivityDetailItem[];
-  lookups: ActivityLookupMaps;
   roleName: (id: unknown) => string | null;
   memberName: (id: unknown) => string | null;
   invitation: NonNullable<ActivityFormatContext["invitations"]>[number] | null;

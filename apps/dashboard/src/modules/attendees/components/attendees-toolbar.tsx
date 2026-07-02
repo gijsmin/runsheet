@@ -11,6 +11,7 @@ import {
   PlusIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { scheduleDebouncedSearchChange } from "@/lib/debounced-search";
 import { FilterChipsRow } from "@/modules/attendees/components/attendees-toolbar/filter-chips-row";
 import { FilterControl } from "@/modules/attendees/components/attendees-toolbar/filter-control";
 import { SearchField } from "@/modules/attendees/components/attendees-toolbar/search-field";
@@ -46,14 +47,15 @@ export const AttendeesToolbar = ({
     setSearchValue(search.search);
   }, [search.search]);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      if (searchValue !== search.search) {
-        onSearchChange({ ...search, search: searchValue });
-      }
-    }, 180);
-    return () => window.clearTimeout(timeout);
-  }, [onSearchChange, search, searchValue]);
+  useEffect(
+    () =>
+      scheduleDebouncedSearchChange({
+        search,
+        value: searchValue,
+        onSearchChange,
+      }),
+    [onSearchChange, search, searchValue],
+  );
 
   const statusLabel = (value: AttendeeStatusFilter): string => {
     switch (value) {

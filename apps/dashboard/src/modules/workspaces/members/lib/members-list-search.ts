@@ -1,3 +1,4 @@
+import { readEnumParam, readStringParam } from "@/lib/search-param-readers";
 import {
   DEFAULT_MEMBER_LIST_FILTERS,
   type MemberListEventAccessFilter,
@@ -30,23 +31,24 @@ export const parseMembersListSearch = (
   search: Record<string, unknown>,
 ): MembersListSearch => ({
   search:
-    readString(search.search) ??
-    readString(search.q) ??
+    readStringParam(search.search) ??
+    readStringParam(search.q) ??
     DEFAULT_MEMBER_LIST_FILTERS.search,
   roleId:
-    readString(search.roleId) ??
-    readString(search.role) ??
+    readStringParam(search.roleId) ??
+    readStringParam(search.role) ??
     DEFAULT_MEMBER_LIST_FILTERS.roleId,
   status:
-    readEnum(search.status, STATUS_VALUES) ??
+    readEnumParam(search.status, STATUS_VALUES) ??
     DEFAULT_MEMBER_LIST_FILTERS.status,
   eventAccess:
-    readEnum(search.eventAccess, EVENT_ACCESS_VALUES) ??
-    readEnum(search.access, EVENT_ACCESS_VALUES) ??
+    readEnumParam(search.eventAccess, EVENT_ACCESS_VALUES) ??
+    readEnumParam(search.access, EVENT_ACCESS_VALUES) ??
     DEFAULT_MEMBER_LIST_FILTERS.eventAccess,
-  sort: readEnum(search.sort, SORT_VALUES) ?? DEFAULT_MEMBER_LIST_FILTERS.sort,
+  sort:
+    readEnumParam(search.sort, SORT_VALUES) ?? DEFAULT_MEMBER_LIST_FILTERS.sort,
   dir:
-    readEnum(search.dir, SORT_DIRECTION_VALUES) ??
+    readEnumParam(search.dir, SORT_DIRECTION_VALUES) ??
     DEFAULT_MEMBER_LIST_FILTERS.dir,
 });
 
@@ -61,14 +63,3 @@ export const toMembersListSearchParams = (
     search.sort === DEFAULT_MEMBER_LIST_FILTERS.sort ? undefined : search.sort,
   dir: search.dir === DEFAULT_MEMBER_LIST_FILTERS.dir ? undefined : search.dir,
 });
-
-const readString = (value: unknown): string | undefined =>
-  typeof value === "string" && value.length > 0 ? value : undefined;
-
-const readEnum = <TValue extends string>(
-  value: unknown,
-  allowed: readonly TValue[],
-): TValue | undefined =>
-  typeof value === "string" && allowed.includes(value as TValue)
-    ? (value as TValue)
-    : undefined;

@@ -63,10 +63,11 @@ export const completeFileUploadResolver: NonNullable<
       mimeType: validation.mimeType,
       sizeBytes: validation.sizeBytes,
     });
-    if (!row) return resolveUploadRace(repos.files.findById(file.id));
+    if (!row) return resolveUploadRace(await repos.files.findById(file.id));
     if (row.workspaceId !== null) {
       await recordFileUploaded(repos, {
-        file: row as File & { workspaceId: string },
+        file: row,
+        workspaceId: row.workspaceId,
         actorUserId: ctx.user.id,
       });
     }
@@ -129,10 +130,7 @@ const validateUploadedObject = async (
   return { mimeType: detectedMimeType, sizeBytes: contentLength };
 };
 
-const resolveUploadRace = async (
-  rowPromise: Promise<File | null>,
-): Promise<File> => {
-  const row = await rowPromise;
+const resolveUploadRace = (row: File | null): File => {
   assertFileExists(row);
   assertFileNotDeleted(row);
   if (row.status === "uploaded") return row;

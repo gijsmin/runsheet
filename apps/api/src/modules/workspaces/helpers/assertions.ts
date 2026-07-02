@@ -1,17 +1,10 @@
 import type { Workspace } from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
+import { assertFound } from "@/core/errors/assertions";
+
+export { assertFound };
 
 export type ActiveWorkspace = Workspace & { deactivatedAt: null };
-
-/** Throws NOT_FOUND when a client-requested resource is missing. */
-export function assertFound<T>(
-  value: T | null | undefined,
-  message: string,
-): asserts value is NonNullable<T> {
-  if (value === null || value === undefined) {
-    throw new ApiError("NOT_FOUND", message);
-  }
-}
 
 /** Throws INTERNAL_SERVER_ERROR when seeded/system data is unexpectedly absent. */
 export function assertInvariant<T>(

@@ -11,8 +11,6 @@ import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
  * toggle state.
  */
 
-export type { PlanKey };
-
 type ChangePlanPath =
   | "FREE_TO_PRO"
   | "FREE_TO_SCALE"

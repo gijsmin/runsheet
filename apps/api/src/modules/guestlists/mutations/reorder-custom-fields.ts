@@ -2,13 +2,13 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { reorderCustomFieldsInputSchema } from "@runsheet/validation";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { assertExactReorderSet, orderedIdsUnchanged } from "@/core/reorder";
 import { recordCustomFieldsReordered } from "../activity";
 import { toCustomFieldParent } from "../custom-fields/mapper";
 import {
   assertCustomFieldsFeature,
   requireEditableGuestlistAccess,
 } from "../helpers/access";
-import { assertExactReorderSet, orderedIdsUnchanged } from "../helpers/reorder";
 
 export const reorderCustomFieldsResolver: NonNullable<
   MutationResolvers["reorderCustomFields"]
@@ -27,7 +27,7 @@ export const reorderCustomFieldsResolver: NonNullable<
     const current =
       await repos.customFields.listActiveSiblingsForReorder(guestlistId);
     const currentIds = current.map((row) => row.id);
-    assertExactReorderSet(parsed.customFieldIds, currentIds);
+    assertExactReorderSet(parsed.customFieldIds, currentIds, "customFieldIds");
     if (orderedIdsUnchanged(parsed.customFieldIds, currentIds)) {
       return current;
     }

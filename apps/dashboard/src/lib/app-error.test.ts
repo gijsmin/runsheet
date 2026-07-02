@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AppError,
   coerceAppError,
+  getAppErrorDescriptionKey,
   getAppErrorDetailCode,
   getSafeAppErrorMessageKey,
   hasUnauthenticatedGraphQLError,
@@ -55,6 +56,20 @@ describe("getSafeAppErrorMessageKey", () => {
     );
 
     expect(getSafeAppErrorMessageKey(error)).toBe("errors.forbidden");
+  });
+});
+
+describe("getAppErrorDescriptionKey", () => {
+  it("uses safe app-error copy or the caller fallback", () => {
+    expect(
+      getAppErrorDescriptionKey(
+        new AppError({ code: "FORBIDDEN", message: "workspace leak" }),
+        "errors.generic",
+      ),
+    ).toBe("errors.forbidden");
+    expect(getAppErrorDescriptionKey(new Error("boom"), "errors.generic")).toBe(
+      "errors.generic",
+    );
   });
 });
 

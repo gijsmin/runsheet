@@ -12,6 +12,8 @@ env:
   clear:
     DASHBOARD_ORIGIN: https://app.runsheet.events
     EXTERNAL_ORIGIN: https://external.runsheet.events
+    OTEL_RESOURCE_ATTRIBUTES: service.namespace=runsheet,deployment.environment=prd
+    OTEL_TRACES_SAMPLER_ARG: "0.1"
     MAIL_PUBLIC_API_ORIGIN: https://api.runsheet.events
     MAIL_FROM_ADDRESS: info@runsheet.events
     GOOGLE_OAUTH_REDIRECT_URI: https://api.runsheet.events/auth/oauth/google/callback

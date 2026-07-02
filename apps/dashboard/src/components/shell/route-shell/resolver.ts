@@ -74,7 +74,8 @@ export const resolveSidebar = (
  */
 export const resolveSurface = (
   matches: readonly RouteShellMatch[],
-): SurfaceVariant => resolveShellProperty(matches, "surface") ?? "default";
+): SurfaceVariant =>
+  resolveShellResolution(matches, "surface")?.value ?? "default";
 
 /** Reads the event boundary entity from a shell route's loader data, if present and non-null. */
 const readEventSidebarEntity = (
@@ -95,8 +96,7 @@ export const resolveRouteShell = (
   const breadcrumbs = normalizeRouteShellBreadcrumbs(
     breadcrumbResolution?.value ?? [],
   );
-  const resolvedBreadcrumbs =
-    breadcrumbs && breadcrumbs.length > 0 ? breadcrumbs : undefined;
+  const resolvedBreadcrumbs = breadcrumbs.length > 0 ? breadcrumbs : undefined;
   const title =
     titleResolution?.value ??
     resolvedBreadcrumbs?.[resolvedBreadcrumbs.length - 1]?.label ??
@@ -156,13 +156,6 @@ export const readEventShellData = (
 ): { name: string } => {
   const event = findLoaderEntity<NamedRouteEntity>(context.matches, "event");
   return { name: event?.name ?? EVENT_FALLBACK_TITLE };
-};
-
-const resolveShellProperty = <TKey extends keyof RouteShellConfig>(
-  matches: readonly RouteShellMatch[],
-  key: TKey,
-): ResolveShellProperty<RouteShellConfig[TKey]> | undefined => {
-  return resolveShellResolution(matches, key)?.value;
 };
 
 const resolveShellResolution = <TKey extends keyof RouteShellConfig>(

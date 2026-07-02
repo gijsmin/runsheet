@@ -4,8 +4,8 @@ import { ChevronLeftIcon, MoreHorizontalIcon } from "lucide-react";
 
 /**
  * Mobile editor header — back, title, "{type} · {saved/unsaved}", and a "…" more
- * menu. Presentational chrome: the real back/more/save wiring is owned by
- * `TemplateEditorForm` and lands when it flips to `BlockEditor` (Phase J).
+ * menu. Presentational chrome: back/more/save wiring is owned by
+ * `TemplateEditorForm`.
  */
 export const MobileEditorHeader = ({
   title,

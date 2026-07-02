@@ -19,6 +19,7 @@ import { useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Form } from "@/components/form/form";
 import { AppError } from "@/lib/app-error";
+import { composeDescribedBy } from "@/lib/aria";
 import { routes } from "@/lib/routes";
 import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { zodResolver } from "@/lib/zod-resolver";
@@ -125,9 +126,7 @@ export const CreateWorkspaceForm = ({ hasWorkspaces }: Props) => {
               const errorId = fieldState.invalid
                 ? "workspace-slug-error"
                 : undefined;
-              const describedBy = [descriptionId, errorId]
-                .filter(Boolean)
-                .join(" ");
+              const describedBy = composeDescribedBy([descriptionId, errorId]);
 
               return (
                 <Field data-invalid={fieldState.invalid}>

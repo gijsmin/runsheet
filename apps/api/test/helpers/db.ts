@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Db } from "@runsheet/database";
 import * as schema from "@runsheet/database";
@@ -15,15 +14,9 @@ const MIGRATIONS_FOLDER = path.resolve(
   "../../../../packages/database/migrations",
 );
 
-/**
- * Applies Drizzle migrations to the database at `url`. If the migrations folder
- * is absent (i.e. the project uses `db:push` for schema sync rather than
- * file-based migrations) this is a no-op. Used by global setup to prepare each
- * per-worker database, and by `runTestMigrations`.
- */
+/** Applies Drizzle migrations to the database at `url`. Used by global setup to
+ * prepare each per-worker database, and by `runTestMigrations`. */
 export const applyMigrations = async (url: string): Promise<void> => {
-  if (!existsSync(path.join(MIGRATIONS_FOLDER, "meta", "_journal.json")))
-    return;
   const client = postgres(url, { max: 1 });
   try {
     await migrate(drizzle(client, { schema }), {

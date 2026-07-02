@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  resolveCurrentPlanCardCtas,
-  resolveUsageSummaryHeaderCtas,
-} from "@/modules/workspaces/billing/lib/billing-settings-cta-layout";
+import { resolveCurrentPlanCardCtas } from "@/modules/workspaces/billing/lib/billing-settings-cta-layout";
 
 describe("resolveCurrentPlanCardCtas", () => {
   it("keeps free workspaces on a single primary card action", () => {
@@ -44,14 +41,6 @@ describe("resolveCurrentPlanCardCtas", () => {
       showChangePlan: true,
       showManageBilling: true,
       showIntervalBadge: false,
-    });
-  });
-});
-
-describe("resolveUsageSummaryHeaderCtas", () => {
-  it("always exposes compare all plans from the usage header", () => {
-    expect(resolveUsageSummaryHeaderCtas()).toEqual({
-      showCompareAllPlans: true,
     });
   });
 });

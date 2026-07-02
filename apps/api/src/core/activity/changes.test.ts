@@ -45,4 +45,26 @@ describe("diffFields", () => {
       ),
     ).toEqual({});
   });
+
+  it("compares Date values by timestamp", () => {
+    const at = new Date("2026-01-01T12:00:00.000Z");
+
+    expect(
+      diffFields(
+        { updatedAt: at },
+        { updatedAt: new Date("2026-01-01T12:00:00.000Z") },
+      ),
+    ).toEqual({});
+    expect(
+      diffFields(
+        { updatedAt: at },
+        { updatedAt: new Date("2026-01-01T12:00:01.000Z") },
+      ),
+    ).toEqual({
+      updatedAt: {
+        from: at,
+        to: new Date("2026-01-01T12:00:01.000Z"),
+      },
+    });
+  });
 });

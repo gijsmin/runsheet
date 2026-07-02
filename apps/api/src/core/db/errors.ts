@@ -2,11 +2,27 @@ import type { ErrorCode } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
 
 const POSTGRES_UNIQUE_VIOLATION = "23505";
-const POSTGRES_FOREIGN_KEY_VIOLATION = "23503";
-const POSTGRES_NOT_NULL_VIOLATION = "23502";
-const POSTGRES_CHECK_VIOLATION = "23514";
-const POSTGRES_SERIALIZATION_FAILURE = "40001";
 const MAX_CAUSE_DEPTH = 8;
+
+/** Stable API error per supported Postgres SQLSTATE. */
+const PG_ERROR_MAPPINGS: Record<string, { code: ErrorCode; message: string }> =
+  {
+    [POSTGRES_UNIQUE_VIOLATION]: {
+      code: "CONFLICT",
+      message: "Database constraint conflict",
+    },
+    // foreign-key violation
+    "23503": { code: "INVALID_INPUT", message: "Invalid database reference" },
+    // not-null violation
+    "23502": {
+      code: "INVALID_INPUT",
+      message: "Missing required database value",
+    },
+    // check-constraint violation
+    "23514": { code: "INVALID_INPUT", message: "Invalid database value" },
+    // serialization failure
+    "40001": { code: "CONFLICT", message: "Transaction conflict" },
+  };
 
 type PostgresError = {
   code: string;
@@ -21,7 +37,7 @@ type UniqueViolationMapping = {
 
 /** True for Postgres unique-violation errors (SQLSTATE 23505). */
 export const isUniqueViolation = (err: unknown): boolean =>
-  hasPostgresCode(err, POSTGRES_UNIQUE_VIOLATION);
+  findPostgresError(err)?.code === POSTGRES_UNIQUE_VIOLATION;
 
 /**
  * The constraint name of a unique violation (23505), or null if `err` is not a
@@ -40,60 +56,17 @@ export const uniqueViolationConstraint = (err: unknown): string | null => {
   );
 };
 
-/** True for Postgres foreign-key violation errors (SQLSTATE 23503). */
-export const isForeignKeyViolation = (err: unknown): boolean =>
-  hasPostgresCode(err, POSTGRES_FOREIGN_KEY_VIOLATION);
-
-/** True for Postgres not-null violation errors (SQLSTATE 23502). */
-export const isNotNullViolation = (err: unknown): boolean =>
-  hasPostgresCode(err, POSTGRES_NOT_NULL_VIOLATION);
-
-/** True for Postgres check-constraint violation errors (SQLSTATE 23514). */
-export const isCheckViolation = (err: unknown): boolean =>
-  hasPostgresCode(err, POSTGRES_CHECK_VIOLATION);
-
-/** True for Postgres serialization failure errors (SQLSTATE 40001). */
-export const isSerializationFailure = (err: unknown): boolean =>
-  hasPostgresCode(err, POSTGRES_SERIALIZATION_FAILURE);
-
 /** Maps supported Postgres errors to stable API errors, preserving the original cause. */
 export const mapPostgresError = (err: unknown): ApiError | null => {
   const postgresError = findPostgresError(err);
   if (!postgresError) return null;
 
-  const details = toPostgresDetails(postgresError);
-  if (postgresError.code === POSTGRES_UNIQUE_VIOLATION) {
-    return new ApiError("CONFLICT", "Database constraint conflict", {
-      cause: err,
-      details,
-    });
-  }
-  if (postgresError.code === POSTGRES_FOREIGN_KEY_VIOLATION) {
-    return new ApiError("INVALID_INPUT", "Invalid database reference", {
-      cause: err,
-      details,
-    });
-  }
-  if (postgresError.code === POSTGRES_NOT_NULL_VIOLATION) {
-    return new ApiError("INVALID_INPUT", "Missing required database value", {
-      cause: err,
-      details,
-    });
-  }
-  if (postgresError.code === POSTGRES_CHECK_VIOLATION) {
-    return new ApiError("INVALID_INPUT", "Invalid database value", {
-      cause: err,
-      details,
-    });
-  }
-  if (postgresError.code === POSTGRES_SERIALIZATION_FAILURE) {
-    return new ApiError("CONFLICT", "Transaction conflict", {
-      cause: err,
-      details,
-    });
-  }
-
-  return null;
+  const mapping = PG_ERROR_MAPPINGS[postgresError.code];
+  if (!mapping) return null;
+  return new ApiError(mapping.code, mapping.message, {
+    cause: err,
+    details: toPostgresDetails(postgresError),
+  });
 };
 
 /** Maps a unique violation to a domain-specific API error, or falls back to the generic Postgres mapper. */
@@ -113,19 +86,10 @@ export const mapUniqueViolation = (
   return mapPostgresError(err);
 };
 
-const hasPostgresCode = (err: unknown, code: string): boolean =>
-  findPostgresError(err)?.code === code;
-
 const findPostgresError = (err: unknown, depth = 0): PostgresError | null => {
   if (!isObject(err) || depth > MAX_CAUSE_DEPTH) return null;
   const code = getStringField(err, "code");
-  if (
-    code === POSTGRES_UNIQUE_VIOLATION ||
-    code === POSTGRES_FOREIGN_KEY_VIOLATION ||
-    code === POSTGRES_NOT_NULL_VIOLATION ||
-    code === POSTGRES_CHECK_VIOLATION ||
-    code === POSTGRES_SERIALIZATION_FAILURE
-  ) {
+  if (code !== undefined && code in PG_ERROR_MAPPINGS) {
     return { code, source: err };
   }
 

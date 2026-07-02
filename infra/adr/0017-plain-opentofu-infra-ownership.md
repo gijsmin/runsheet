@@ -52,7 +52,7 @@ orchestrator, replacing working deploys, or moving state recklessly.
 
 Do not introduce Kubernetes, Docker Swarm, Helm, Pulumi, GCP, Cloudflare Tunnel,
 ACM/Total TLS, per-app reverse proxies, Twenty CRM, FreeScout, Zammad, PostHog,
-or self-hosted Sentry as part of this refactor.
+or self-hosted error tracking as part of this refactor.
 
 ## Consequences
 

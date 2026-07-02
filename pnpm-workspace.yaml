@@ -9,7 +9,6 @@ overrides:
   # directive coercion crashing under graphql 17).
   graphql: 16.14.2
 allowBuilds:
-  '@sentry/cli': true
   argon2: true
   caporal: false
   esbuild: true

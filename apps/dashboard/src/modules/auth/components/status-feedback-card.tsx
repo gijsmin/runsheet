@@ -17,6 +17,7 @@ type LinkCta = {
 type ButtonCta = {
   label: ReactNode;
   onClick: () => void;
+  disabled?: boolean;
   to?: never;
 };
 
@@ -68,6 +69,7 @@ export const StatusFeedbackCard = ({
       <Button
         type="button"
         onClick={primaryCta.onClick}
+        disabled={primaryCta.disabled}
         variant={ctaVariant === "primary" ? "default" : "outline"}
         size="lg"
         className="w-full"

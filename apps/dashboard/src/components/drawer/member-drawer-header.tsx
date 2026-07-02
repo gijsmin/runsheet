@@ -63,7 +63,7 @@ export const MemberDrawerHeader = ({
               <div className="mt-0.5 truncate text-xs text-text-3">{email}</div>
             ) : null}
             {meta.length > 0 ? (
-              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-or text-text-3">
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-text-3">
                 {meta.map((item, index) => (
                   <span
                     key={`${item}:${index}`}

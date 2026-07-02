@@ -11,8 +11,6 @@
  * `requested` is part of the model now but has no live backend source, so it is
  * 0 for live data; `requestedByCell` injects non-zero values in stories/tests
  * (including cells with no live allocation, e.g. a request awaiting approval).
- *
- * No React / GraphQL — unit-tested directly.
  */
 
 import type {

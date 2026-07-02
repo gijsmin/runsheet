@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import { sentryEsbuildPlugin } from "@sentry/esbuild-plugin";
 import esbuild, { type Plugin } from "esbuild";
 import { createPackageExternalPlugin } from "./package-external";
 import { findRelativeWorkspaceRoot } from "./workspace-root";
@@ -37,14 +36,6 @@ export const buildNodeBundle = async (
       internalImportPrefixes: ["@/", "@generated/", "@test/"],
     }),
   ];
-
-  // Upload source maps to Sentry as part of the build when credentials are
-  // present (CI/Docker with SENTRY_AUTH_TOKEN); a no-op locally. Reads
-  // SENTRY_ORG / SENTRY_PROJECT / SENTRY_RELEASE from the environment so the
-  // uploaded release matches the one the running service reports.
-  if (process.env.SENTRY_AUTH_TOKEN) {
-    plugins.push(sentryEsbuildPlugin());
-  }
 
   const result = await esbuild.build({
     entryPoints: options.entryPoints,

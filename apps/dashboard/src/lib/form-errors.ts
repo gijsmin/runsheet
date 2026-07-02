@@ -29,7 +29,6 @@ export type FormErrorMessages<TValues extends FieldValues> = {
 };
 
 type FormErrorTarget<TValues extends FieldValues> = {
-  getValues: () => TValues;
   setError: (
     name: FormFieldName<TValues> | "root",
     error: CustomFormError,
@@ -98,7 +97,7 @@ export const applyAppErrorToForm = <TValues extends FieldValues>({
   messages?: FormErrorMessages<TValues> | undefined;
   t: (key: TranslationKey) => string;
 }): void => {
-  const field = resolveField(error?.path, getAllowedFields(form.getValues()));
+  const field = resolveField<TValues>(error?.path);
   const formErrorValue = appErrorToFormError(error, t, {
     field,
     messages: messages as FormErrorMessages<FieldValues> | undefined,
@@ -154,7 +153,6 @@ export const useFormErrorHandlers = () => {
           values,
           onSubmit,
           form: {
-            getValues: form.getValues,
             setError: (name, error) => form.setError(name, error),
             setFocus: form.setFocus,
           },
@@ -173,7 +171,6 @@ export const useFormErrorHandlers = () => {
       applyAppErrorToForm<TValues>({
         error,
         form: {
-          getValues: form.getValues,
           setError: (name, formErrorValue) =>
             form.setError(name, formErrorValue),
           setFocus: form.setFocus,
@@ -218,35 +215,11 @@ const getFormErrorMessageKey = ({
 
 const resolveField = <TValues extends FieldValues>(
   path: string[] | undefined,
-  allowedFields: ReadonlySet<FormFieldName<TValues>>,
 ): FormFieldName<TValues> | undefined => {
   if (!path || path.length === 0) return undefined;
 
-  const candidates = [path.join("."), ...[...path].reverse()];
-  for (const raw of candidates) {
-    const aliased = FIELD_ALIASES[raw] ?? raw;
-    const field = aliased as FormFieldName<TValues>;
-    if (allowedFields.has(field)) return field;
-  }
-  return undefined;
+  const raw = path.at(-1);
+  return raw
+    ? ((FIELD_ALIASES[raw] ?? raw) as FormFieldName<TValues>)
+    : undefined;
 };
-
-const getAllowedFields = <TValues extends FieldValues>(
-  values: TValues,
-): ReadonlySet<FormFieldName<TValues>> =>
-  new Set(collectFieldPaths(values) as Array<FormFieldName<TValues>>);
-
-const collectFieldPaths = (value: unknown, prefix = ""): string[] => {
-  if (!isPlainObject(value)) return prefix ? [prefix] : [];
-
-  const paths: string[] = [];
-  for (const [key, child] of Object.entries(value)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    paths.push(path);
-    paths.push(...collectFieldPaths(child, path));
-  }
-  return paths;
-};
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);

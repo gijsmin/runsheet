@@ -8,7 +8,6 @@ import { requirePartnerAccess } from "../../helpers/access";
 import { assertPartnerEditable } from "../../helpers/assertions";
 import { toPartnerContactParent } from "../mapper";
 
-/** `createPartnerContact(partnerId, input)`: workspace-scoped create; clears the previous primary first when created as primary. */
 export const createPartnerContactResolver: NonNullable<
   MutationResolvers["createPartnerContact"]
 > = async (_parent, { partnerId, input }, ctx) => {

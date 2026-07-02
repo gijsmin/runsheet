@@ -61,17 +61,14 @@ export const useGuestlistMutations = (eventId: string) => {
 
   return {
     createGuestlist: useCallback(
-      (input: VariablesOf<typeof CreateGuestlistMutation>["input"]) =>
+      (input: CreateGuestlistInput) =>
         createGuestlist({ eventId, input }).then(
           unwrapMutationPayload((data) => data?.createGuestlist),
         ),
       [createGuestlist, eventId],
     ),
     updateGuestlist: useCallback(
-      (
-        guestlistId: string,
-        input: VariablesOf<typeof UpdateGuestlistMutation>["input"],
-      ) =>
+      (guestlistId: string, input: UpdateGuestlistInput) =>
         updateGuestlist({ guestlistId, input }).then(
           unwrapMutationPayload((data) => data?.updateGuestlist),
         ),
@@ -110,20 +107,14 @@ export const useCustomFieldMutations = () => {
 
   return {
     createCustomField: useCallback(
-      (
-        guestlistId: string,
-        input: VariablesOf<typeof CreateCustomFieldMutation>["input"],
-      ) =>
+      (guestlistId: string, input: CreateCustomFieldInput) =>
         createCustomField({ guestlistId, input }).then(
           unwrapMutationPayload((data) => data?.createCustomField),
         ),
       [createCustomField],
     ),
     updateCustomField: useCallback(
-      (
-        customFieldId: string,
-        input: VariablesOf<typeof UpdateCustomFieldMutation>["input"],
-      ) =>
+      (customFieldId: string, input: UpdateCustomFieldInput) =>
         updateCustomField({ customFieldId, input }).then(
           unwrapMutationPayload((data) => data?.updateCustomField),
         ),

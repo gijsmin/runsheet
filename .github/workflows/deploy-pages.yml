@@ -2,23 +2,23 @@ name: Deploy Pages apps (Cloudflare)
 
 # Static frontends (web / dashboard / external) -> Cloudflare Pages (direct upload via wrangler).
 # Replaces the per-app deploy-web/deploy-dashboard/deploy-external workflows.
-# Push to main deploys PRD (affected apps only, via detect-changes); the manual trigger deploys a
-# chosen app (or all) to a chosen environment. These apps are NOT on Kamal.
+# Manual-only for now. Restore push(main) deploys after Actions are green again.
+# These apps are NOT on Kamal.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/web/**"
-      - "apps/dashboard/**"
-      - "apps/external/**"
-      - "packages/ui/**"
-      - "packages/validation/**"
-      - "packages/i18n/**"
-      - "packages/i18n2/**"
-      - "packages/template-renderer/**"
-      - "packages/tsconfig/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/deploy-pages.yml"
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "apps/web/**"
+  #     - "apps/dashboard/**"
+  #     - "apps/external/**"
+  #     - "packages/ui/**"
+  #     - "packages/validation/**"
+  #     - "packages/i18n/**"
+  #     - "packages/i18n2/**"
+  #     - "packages/template-renderer/**"
+  #     - "packages/tsconfig/**"
+  #     - "pnpm-lock.yaml"
+  #     - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
     inputs:
       environment:
@@ -97,7 +97,6 @@ jobs:
             web)
               if [ "$ENV" = "prd" ]; then
                 {
-                  echo "PUBLIC_SITE_ENV=prd"
                   echo "PUBLIC_SITE_URL=https://runsheet.events"
                   echo "PUBLIC_APP_URL=https://app.runsheet.events"
                   echo "PUBLIC_API_URL=https://api.runsheet.events"
@@ -107,7 +106,6 @@ jobs:
                 } >> "$GITHUB_ENV"
               else
                 {
-                  echo "PUBLIC_SITE_ENV=dev"
                   echo "PUBLIC_SITE_URL=https://dev.runsheet.events"
                   echo "PUBLIC_APP_URL=https://app.dev.runsheet.events"
                   echo "PUBLIC_API_URL=https://api.dev.runsheet.events"

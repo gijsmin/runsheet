@@ -13,17 +13,10 @@ import {
   intervalLabel,
   orderedChangePlanPlans,
 } from "@/modules/workspaces/billing/lib/change-plan-modal-display";
-import type {
-  ChangePlanModalTarget,
-  PlanKey,
-} from "@/modules/workspaces/billing/lib/change-plan-modal-target";
+import type { ChangePlanModalTarget } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import { resolveEnterpriseContactHref } from "@/modules/workspaces/billing/lib/enterprise-contact";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { BillingInterval } from "./change-plan-modal.types";
-
-export {
-  flowNoteKey,
-  intervalLabel,
-} from "@/modules/workspaces/billing/lib/change-plan-modal-display";
 
 export const HeaderDescription = ({
   currentPlan,

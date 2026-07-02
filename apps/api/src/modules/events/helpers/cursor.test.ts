@@ -37,5 +37,11 @@ describe("events cursor", () => {
         "DATE",
       ),
     ).toBeNull();
+    expect(
+      decodeEventsCursor(
+        Buffer.from('{"f":"DATE","v":1e999,"i":"abc"}').toString("base64url"),
+        "DATE",
+      ),
+    ).toBeNull();
   });
 });

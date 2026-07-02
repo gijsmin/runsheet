@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
-import { useCallback, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback } from "react";
+import { useGuardedAction } from "@/lib/use-guarded-action";
 import { useAssignedItemMutations } from "@/modules/attendees/api/use-assigned-item-mutations";
 import { mapAssignedItemMutationErrorKey } from "@/modules/attendees/lib/assigned-items-errors";
 import { approvalIntentForStatus } from "@/modules/attendees/lib/assigned-items-orchestration";
@@ -45,32 +45,23 @@ export const useAttendeeDetailItemActions = ({
 }) => {
   const t = useTranslation();
   const mutations = useAssignedItemMutations();
-  const busyRef = useRef(false);
-  const [busyGroupKey, setBusyGroupKey] = useState<string | null>(null);
+  const { busyKey: busyGroupKey, run: runGuarded } = useGuardedAction({
+    refetch,
+  });
 
   const run = useCallback(
-    async (
+    (
       groupKey: string,
       operation: () => Promise<void>,
       successKey: SuccessKey,
-    ): Promise<boolean> => {
-      if (busyRef.current) return false;
-      busyRef.current = true;
-      setBusyGroupKey(groupKey);
-      try {
-        await operation();
-        toast.success(t(`attendees.items.${successKey}`));
-        return true;
-      } catch (error) {
-        toast.error(t(mapAssignedItemMutationErrorKey(error)));
-        return false;
-      } finally {
-        busyRef.current = false;
-        setBusyGroupKey(null);
-        refetch();
-      }
-    },
-    [refetch, t],
+    ): Promise<boolean> =>
+      runGuarded(
+        groupKey,
+        operation,
+        t(`attendees.items.${successKey}`),
+        (error) => t(mapAssignedItemMutationErrorKey(error)),
+      ),
+    [runGuarded, t],
   );
 
   const saveAllocations = useCallback(

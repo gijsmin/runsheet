@@ -1,16 +1,15 @@
 import type { BillingActionOutbox } from "@runsheet/database";
 import type { Logger } from "@runsheet/observability";
 import type Stripe from "stripe";
-import type { BillingActionOutboxWorkerContext } from "../shared";
+import type {
+  BillingActionOutboxWorkerContext,
+  BillingOutboxHandlerResult,
+} from "../shared";
 
 export type BillingOutboxHandlerContext = Pick<
   BillingActionOutboxWorkerContext,
   "billingStripe" | "repos"
 >;
-
-export type BillingOutboxHandlerResult = {
-  noOpReason?: string;
-};
 
 /** Processes a deactivation-produced cancel-at-period-end Stripe action. */
 export const handleCancelSubscriptionAtPeriodEnd = async (

@@ -21,6 +21,5 @@ export const useRevokeAllOtherSessions = () => {
     revokeAllOtherSessions,
     fetching: result.fetching,
     error: result.error,
-    data: result.data?.revokeAllOtherSessions,
   };
 };

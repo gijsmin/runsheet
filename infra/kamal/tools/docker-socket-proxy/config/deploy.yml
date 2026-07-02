@@ -1,10 +1,9 @@
-# Kamal base config for the shared Docker socket proxy (internal tooling stack).
+# Kamal base config for the shared Docker socket proxy.
 #
 # This is the ONLY container that mounts the real /var/run/docker.sock. It exposes a
 # filtered, READ-ONLY subset of the Docker API on the host loopback (127.0.0.1:2375),
-# so the log/metrics viewers (Dozzle, Beszel agent) never touch the raw socket — a
-# raw socket is root-equivalent on the host. POST=0 blocks every mutating API call.
-# Security rationale + threat model: docs/internal-tools/security.md.
+# so future local collectors can read container metadata without touching the raw socket.
+# A raw socket is root-equivalent on the host. POST=0 blocks every mutating API call.
 #
 # Per-environment host lives in deploy.dev.yml / deploy.prd.yml (`kamal ... -d <env>`).
 # Validate against the pinned Kamal (infra/kamal/Gemfile): `kamal config -d dev`.
@@ -40,8 +39,7 @@ servers:
     proxy: false
     options:
       # Publish the FILTERED API to the host LOOPBACK ONLY — never the public IP or the
-      # Docker bridge gateway. Dozzle (default bridge) reaches it via host.docker.internal:2375;
-      # the Beszel agent (host network) reaches it via 127.0.0.1:2375.
+      # Docker bridge gateway. Local host-network consumers reach it via 127.0.0.1:2375.
       publish:
         - "127.0.0.1:2375:2375"
       memory: 32m
@@ -55,9 +53,7 @@ volumes:
 
 env:
   clear:
-    # Read-only allowlist. Enable ONLY what the consumers need:
-    #   Dozzle      -> containers list/inspect, logs, events.
-    #   Beszel agent-> containers list/inspect, stats, info.
+    # Read-only allowlist. Enable ONLY what the future collector needs.
     # POST=0 (the default) blocks all mutating calls; the explicit 0s below document that
     # exec/images/networks/volumes/swarm/etc. stay denied even if upstream defaults change.
     CONTAINERS: "1"

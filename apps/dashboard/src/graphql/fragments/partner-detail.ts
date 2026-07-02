@@ -1,24 +1,13 @@
-import { PartnerContactFieldsFragment } from "@/graphql/fragments/partner-contact";
+import { PartnerRowFieldsFragment } from "@/graphql/fragments/partner-row";
 import { graphql } from "@/lib/graphql";
 
-/** Full partner detail for the drawer: every scalar field plus the contact list. */
+/** Full partner detail for the drawer: every row field plus notes. */
 export const PartnerDetailFieldsFragment = graphql(
   `
     fragment PartnerDetailFields on Partner {
-      id
-      name
-      type
-      status
-      website
-      emailDomain
-      phone
+      ...PartnerRowFields
       notes
-      createdAt
-      updatedAt
-      contacts {
-        ...PartnerContactFields
-      }
     }
   `,
-  [PartnerContactFieldsFragment],
+  [PartnerRowFieldsFragment],
 );

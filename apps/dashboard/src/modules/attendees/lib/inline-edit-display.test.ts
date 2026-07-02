@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getInlineReadDisplay } from "@/modules/attendees/lib/inline-edit-display";
+import { getInlineReadDisplay } from "@/lib/inline-edit-display";
 
 describe("getInlineReadDisplay", () => {
   it("uses the stored display text when it contains visible characters", () => {

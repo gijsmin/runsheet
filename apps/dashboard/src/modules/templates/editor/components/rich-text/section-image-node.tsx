@@ -19,10 +19,8 @@ import {
   clampImageWidth,
   createImageResizeSession,
   imageContainerLayout,
-  normalizeAlignment,
-  normalizeWidth,
-  normalizeWidthMode,
 } from "../../lib/image-layout";
+import { readSectionImageAttrs } from "../../lib/section-image-attrs";
 import { FloatingPopover } from "./floating-popover";
 import { ImageToolbar, type ImageToolbarLabels } from "./image-toolbar";
 
@@ -34,16 +32,6 @@ export type SectionImageOptions = {
   labels: ImageToolbarLabels & { resize: string };
 };
 
-const readAttrs = (attrs: Record<string, unknown>) => ({
-  fileId: typeof attrs.fileId === "string" ? attrs.fileId : "",
-  filename: typeof attrs.filename === "string" ? attrs.filename : "",
-  previewUrl: typeof attrs.previewUrl === "string" ? attrs.previewUrl : "",
-  alt: typeof attrs.alt === "string" ? attrs.alt : "",
-  width: normalizeWidth(attrs.width),
-  widthMode: normalizeWidthMode(attrs.widthMode),
-  alignment: normalizeAlignment(attrs.alignment),
-});
-
 /**
  * The in-editor view for an embedded section image: a soft image area (the real
  * preview when a signed URL is available, otherwise a hatched placeholder), a
@@ -54,7 +42,7 @@ const readAttrs = (attrs: Record<string, unknown>) => ({
  */
 const SectionImageView = (props: NodeViewProps) => {
   const { fileId, filename, previewUrl, alt, width, widthMode, alignment } =
-    readAttrs(props.node.attrs);
+    readSectionImageAttrs(props.node.attrs);
   // The node IS SectionImageNode, so its options are SectionImageOptions.
   const options = props.extension.options as SectionImageOptions;
   const url = previewUrl || (fileId ? options.resolveImageUrl?.(fileId) : "");

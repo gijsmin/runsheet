@@ -1,0 +1,34 @@
+apiVersion: v1alpha1
+metadata:
+  name: signoz
+spec:
+  deployment:
+    mode: docker
+    flavor: compose
+  signoz:
+    spec:
+      image: {{ signoz_image }}
+  ingester:
+    spec:
+      image: {{ signoz_ingester_image }}
+  patches:
+    - target: "deployment/compose.yaml"
+      operations:
+        - op: test
+          path: /services/signoz-signoz-0/ports/0
+          value: "8080:8080"
+        - op: replace
+          path: /services/signoz-signoz-0/ports/0
+          value: "127.0.0.1:8080:8080"
+        - op: test
+          path: /services/ingester/ports/0
+          value: "4317:4317"
+        - op: replace
+          path: /services/ingester/ports/0
+          value: "127.0.0.1:4317:4317"
+        - op: test
+          path: /services/ingester/ports/1
+          value: "4318:4318"
+        - op: replace
+          path: /services/ingester/ports/1
+          value: "127.0.0.1:4318:4318"

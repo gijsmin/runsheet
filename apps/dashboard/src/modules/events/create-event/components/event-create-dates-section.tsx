@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { makeRowId } from "@/lib/make-row-id";
 import { EventDateRangesSection } from "@/modules/events/components/event-date-ranges-section";
 import { getChipRowDefaults } from "@/modules/events/lib/event-date-chip";
 import type { EventDateDraft } from "@/modules/events/lib/event-date-draft";
@@ -9,9 +10,6 @@ type EventCreateDatesSectionProps = {
   rows: EventDateDraft[];
   onChange: (rows: EventDateDraft[]) => void;
 };
-
-const makeId = (): string =>
-  `date-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 
 /** Seeds a new quick-add row with a sensible next-day 8-hour window. */
 const nextDateWindow = (): { startsAt: Date; endsAt: Date } => {
@@ -66,7 +64,7 @@ export const EventCreateDatesSection = ({
           if (!source) return;
           onChange([
             ...rows,
-            { id: makeId(), ...duplicateEventDateRow(source) },
+            { id: makeRowId("date"), ...duplicateEventDateRow(source) },
           ]);
         }}
         onAddPreset={(kind) => {
@@ -74,7 +72,7 @@ export const EventCreateDatesSection = ({
           onChange([
             ...rows,
             {
-              id: makeId(),
+              id: makeRowId("date"),
               name: defaults.nameKey ? t(defaults.nameKey) : null,
               isShowDay: defaults.isShowDay,
               ...nextDateWindow(),

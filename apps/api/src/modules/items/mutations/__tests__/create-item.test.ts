@@ -41,19 +41,16 @@ type CtxOptions = {
     eventId: string;
     deletedAt: Date | null;
   }>;
-  itemCount?: number;
-  permissionKeys?: ReadonlyArray<string>;
 };
 
 const buildCtx = (options: CtxOptions = {}) => {
   const itemDateLimitsReplaceForItem = vi.fn().mockResolvedValue([]);
-  const itemDateLimitsRemoveByItem = vi.fn().mockResolvedValue(undefined);
   const itemDatesReplaceForItem = vi.fn().mockResolvedValue([]);
   const itemGuestlistsReplaceForItem = vi.fn().mockResolvedValue([]);
   const itemsCreate = vi.fn().mockImplementation(async (input: unknown) => ({
     ...(input as Record<string, unknown>),
     id: itemId,
-    sortOrder: options.itemCount ?? 0,
+    sortOrder: 0,
     status: "active",
     archivedAt: null,
     deletedAt: null,
@@ -92,7 +89,6 @@ const buildCtx = (options: CtxOptions = {}) => {
     },
     itemDateLimits: {
       replaceForItem: itemDateLimitsReplaceForItem,
-      removeByItem: itemDateLimitsRemoveByItem,
     },
     activityLog: {
       insert: vi.fn().mockResolvedValue(undefined),
@@ -129,7 +125,7 @@ const buildCtx = (options: CtxOptions = {}) => {
     deactivatedAt: null,
   };
 
-  const permissionKeys = new Set(options.permissionKeys ?? ["item.create"]);
+  const permissionKeys = new Set(["item.create"]);
 
   const ctx = {
     user: { id: userId },

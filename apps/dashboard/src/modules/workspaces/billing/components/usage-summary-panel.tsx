@@ -3,7 +3,6 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { Card, CardContent } from "@runsheet/ui/components/ui/card";
 import { Link } from "@tanstack/react-router";
 import { UsageLimitRow } from "@/modules/workspaces/billing/components/usage-limit-row";
-import { resolveUsageSummaryHeaderCtas } from "@/modules/workspaces/billing/lib/billing-settings-cta-layout";
 import { formatBillingDate } from "@/modules/workspaces/billing/lib/format-billing-date";
 import type { UsageLimitRowViewModel } from "@/modules/workspaces/billing/lib/usage-limit-rows";
 
@@ -20,7 +19,6 @@ export const UsageSummaryPanel = ({
 }: Props) => {
   const t = useTranslation();
   const periodStart = formatBillingDate(usagePeriodStart);
-  const ctas = resolveUsageSummaryHeaderCtas();
 
   return (
     <section
@@ -41,7 +39,7 @@ export const UsageSummaryPanel = ({
             </p>
           ) : null}
         </div>
-        {ctas.showCompareAllPlans && workspaceSlug ? (
+        {workspaceSlug ? (
           <Button
             type="button"
             variant="link"

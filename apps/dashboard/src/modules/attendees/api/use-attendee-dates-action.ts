@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
-import { useCallback, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback } from "react";
+import { useGuardedAction } from "@/lib/use-guarded-action";
 import { useAttendeeMutations } from "@/modules/attendees/api/use-attendee-mutations";
 import { buildAttendeeDatesErrorMessage } from "@/modules/attendees/lib/attendee-dates-errors";
 import { useActiveEvent } from "@/modules/events/context/event-context";
@@ -25,29 +25,20 @@ export const useAttendeeDatesAction = ({
   const t = useTranslation();
   const { event } = useActiveEvent();
   const mutations = useAttendeeMutations(event.id);
-  const busyRef = useRef(false);
-  const [saving, setSaving] = useState(false);
+  const { busyKey, run } = useGuardedAction({ refetch });
 
   const save = useCallback(
-    async (eventDateIds: string[]): Promise<boolean> => {
-      if (busyRef.current || !attendeeId) return false;
-      busyRef.current = true;
-      setSaving(true);
-      try {
-        await mutations.updateAttendee(attendeeId, { eventDateIds });
-        toast.success(t("attendees.detail.dates.updated"));
-        return true;
-      } catch (error) {
-        toast.error(buildAttendeeDatesErrorMessage(error, t));
-        return false;
-      } finally {
-        busyRef.current = false;
-        setSaving(false);
-        refetch();
-      }
+    (eventDateIds: string[]): Promise<boolean> => {
+      if (!attendeeId) return Promise.resolve(false);
+      return run(
+        "dates",
+        () => mutations.updateAttendee(attendeeId, { eventDateIds }),
+        t("attendees.detail.dates.updated"),
+        (error) => buildAttendeeDatesErrorMessage(error, t),
+      );
     },
-    [attendeeId, mutations, refetch, t],
+    [attendeeId, mutations, run, t],
   );
 
-  return { saving, save };
+  return { saving: busyKey !== null, save };
 };

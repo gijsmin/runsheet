@@ -1,6 +1,7 @@
 import type { TranslationKey } from "@runsheet/i18n";
 import type { workspaceLocaleValues } from "@runsheet/validation";
 import type { AppErrorCode } from "@/lib/app-error";
+import { getBrowserTimezone } from "@/lib/browser-timezone";
 
 export type WorkspaceLocaleValue = (typeof workspaceLocaleValues)[number];
 export type WorkspaceStartOfWeekInput = "SUNDAY" | "MONDAY";
@@ -248,11 +249,3 @@ const isFieldError = (
   field: TimeRegionField,
 ): boolean =>
   error?.code === "INVALID_INPUT" && (error.path?.includes(field) ?? false);
-
-const getBrowserTimezone = (): string | null => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
-  } catch {
-    return null;
-  }
-};

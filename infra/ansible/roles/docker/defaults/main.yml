@@ -16,6 +16,16 @@ docker_packages:
   - docker-buildx-plugin
   - docker-compose-plugin
 
+# Keep json-file so the local OTel Collector can read Docker logs. Bound size
+# prevents a noisy container from filling the host disk before collector rollout.
+docker_log_driver: json-file
+docker_log_max_size: 50m
+docker_log_max_file: "5"
+
+# Optional Docker data root. Monitoring sets this to the persistent data disk so
+# SigNoz/ClickHouse named volumes survive boot disk replacement.
+docker_data_root: ""
+
 # User added to the docker group (so Kamal-over-SSH and ad-hoc docker work
 # without sudo). MUST already exist (created by the users role).
 docker_group_user: deploy

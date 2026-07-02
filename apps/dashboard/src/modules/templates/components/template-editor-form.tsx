@@ -1,18 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
-import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-topbar";
-import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@runsheet/ui/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from "@runsheet/ui/components/ui/sheet";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import {
   createDefaultDocument,
@@ -23,17 +10,6 @@ import {
   type TemplateStyleConfiguration,
   type TemplateType,
 } from "@runsheet/validation";
-import { Link } from "@tanstack/react-router";
-import {
-  ArchiveIcon,
-  ChevronRightIcon,
-  CloudCheck,
-  EyeIcon,
-  MoreHorizontalIcon,
-  RotateCcwIcon,
-  SendIcon,
-  Sun,
-} from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
@@ -55,10 +31,13 @@ import {
 } from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
 import {
+  humanizeCategory,
+  initialsFromName,
+} from "../lib/template-editor-display";
+import {
   supportsAttendeeEmailSend,
   supportsAttendeePreview,
 } from "../lib/template-preview-support";
-import { TEMPLATES_INDEX_TO } from "../lib/template-routes";
 import {
   templateSupportsSubject,
   validateTemplateForSave,
@@ -66,6 +45,9 @@ import {
 import { PreviewAsAttendeeDialog } from "../preview/preview-as-attendee-dialog";
 import { SendAttendeeEmailDialog } from "../send/send-attendee-email-dialog";
 import { type SaveState, TemplateSaveBar } from "./save-bar";
+import { TemplateEditorDesktopActions } from "./template-editor-actions";
+import { TemplateEditorMobileMoreSheet } from "./template-editor-mobile-more-sheet";
+import { TemplateEditorTopbar } from "./template-editor-topbar";
 
 type GqlTemplateType = TemplateRecord["type"];
 
@@ -86,82 +68,6 @@ const TYPE_TO_GQL: Record<TemplateType, GqlTemplateType> = {
 /** The high-level areas of the editor that can carry unsaved edits — counted in
  *  the save bar ("2 unsaved changes"). */
 type DirtyArea = "content" | "style" | "subject" | "metadata";
-
-/** Display label for an item-category enum value (e.g. `ACCESS` → "Access"). */
-const humanizeCategory = (value: string): string =>
-  value
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-
-/** Compact "Templates › name" breadcrumb that navigates client-side (so the
- *  unsaved-changes blocker can intercept) instead of the router-free pane crumbs. */
-const EditorBreadcrumb = ({
-  workspaceSlug,
-  eventSlug,
-  current,
-}: {
-  workspaceSlug: string;
-  eventSlug: string;
-  current: string;
-}) => {
-  const t = useTranslation();
-  return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <Link
-        to={TEMPLATES_INDEX_TO}
-        params={{ workspaceSlug, eventSlug }}
-        className="shrink-0 font-normal text-muted-foreground text-sm hover:text-foreground"
-      >
-        {t("templates.title")}
-      </Link>
-      <ChevronRightIcon
-        className="size-3.5 shrink-0 text-text-4"
-        aria-hidden="true"
-      />
-      <span className="min-w-0 truncate font-medium text-sm text-foreground">
-        {current}
-      </span>
-    </span>
-  );
-};
-
-/** Compact top-bar save state: "All changes saved" when clean, a dotted status
- *  otherwise. The floating save pill carries the Discard / Save actions. */
-const SaveStatusIndicator = ({ state }: { state: SaveState }) => {
-  const t = useTranslation();
-  if (state === "saving") {
-    return (
-      <span className="flex items-center gap-1.5 text-text-2 text-xs">
-        <span className="size-2 rounded-full bg-status-blue" />
-        {t("templates.save.saving")}
-      </span>
-    );
-  }
-  if (state === "dirty") {
-    return (
-      <span className="flex items-center gap-1.5 text-status-yellow-fg text-xs">
-        <span className="size-2 rounded-full bg-status-yellow" />
-        {t("templates.save.unsaved")}
-      </span>
-    );
-  }
-  if (state === "error") {
-    return (
-      <span className="flex items-center gap-1.5 text-status-red text-xs">
-        <span className="size-2 rounded-full bg-status-red" />
-        {t("templates.save.error")}
-      </span>
-    );
-  }
-  return (
-    <span className="flex items-center gap-1.5 text-status-green-fg text-xs">
-      <CloudCheck className="size-4" aria-hidden="true" />
-      {t("templates.save.allSaved")}
-    </span>
-  );
-};
 
 type FormProps = {
   template: TemplateRecord | null;
@@ -386,100 +292,35 @@ export const TemplateEditorForm = ({
   // Mobile folds attendee preview into the same "…" sheet as the manage actions.
   const canShowMore = canPreview || hasManageMenu;
 
-  // Desktop chrome actions, docked to the right of the header title row (no
-  // separate action band): the Preview-as dialog trigger, the Template-styles
-  // panel toggle, and the manage overflow (send / archive / restore).
   const desktopActions = (
-    <>
-      {canPreview ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => setPreviewOpen(true)}
-        >
-          <EyeIcon className="size-4" data-icon="inline-start" />
-          {t("templates.actions.previewAs")}
-        </Button>
-      ) : null}
-      <Button
-        type="button"
-        size="sm"
-        variant={panelOpen ? "outline" : "ghost"}
-        aria-pressed={panelOpen}
-        className={
-          panelOpen
-            ? "border-primary text-primary hover:text-primary"
-            : undefined
-        }
-        onClick={() => setPanelOpen((open) => !open)}
-      >
-        <Sun className="size-4" data-icon="inline-start" />
-        {t("templates.properties.title")}
-      </Button>
-      {hasManageMenu ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t("templates.actions.more")}
-              />
-            }
-          >
-            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            {canSend && canManage ? (
-              <DropdownMenuItem onClick={() => setSendOpen(true)}>
-                <SendIcon aria-hidden="true" />
-                {t("templates.send.title")}
-              </DropdownMenuItem>
-            ) : null}
-            {template && canManage ? (
-              template.status === "ARCHIVED" ? (
-                <DropdownMenuItem onClick={() => onRestore(template.id)}>
-                  <RotateCcwIcon aria-hidden="true" />
-                  {t("templates.actions.restore")}
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => onArchive(template.id)}
-                >
-                  <ArchiveIcon aria-hidden="true" />
-                  {t("templates.actions.archive")}
-                </DropdownMenuItem>
-              )
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-    </>
+    <TemplateEditorDesktopActions
+      canPreview={canPreview}
+      canManage={canManage}
+      canSend={canSend}
+      hasManageMenu={hasManageMenu}
+      template={template}
+      panelOpen={panelOpen}
+      onPanelOpenChange={setPanelOpen}
+      onPreview={() => setPreviewOpen(true)}
+      onSend={() => setSendOpen(true)}
+      onArchive={onArchive}
+      onRestore={onRestore}
+    />
   );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {isMobile ? null : (
-        <WorkspacePaneTopbar
-          showSidebarTrigger
-          sidebarTriggerLabel={t("shell.topbar.openSidebar")}
-          title={
-            <EditorBreadcrumb
-              workspaceSlug={workspaceSlug}
-              eventSlug={eventSlug}
-              current={
-                template
-                  ? name.trim() || t("templates.detail.titleFallback")
-                  : t("templates.detail.newTitle")
-              }
-            />
+        <TemplateEditorTopbar
+          workspaceSlug={workspaceSlug}
+          eventSlug={eventSlug}
+          current={
+            template
+              ? name.trim() || t("templates.detail.titleFallback")
+              : t("templates.detail.newTitle")
           }
-          action={
-            canManage ? <SaveStatusIndicator state={saveState} /> : undefined
-          }
+          canManage={canManage}
+          saveState={saveState}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col">
@@ -501,6 +342,7 @@ export const TemplateEditorForm = ({
           typeLocked={typeLocked}
           referencedCount={referenced}
           lastSavedAt={template?.updatedAt ?? null}
+          eventInitials={eventInitials}
           onTypeChange={(next) => {
             setType(TYPE_TO_GQL[next]);
             markDirty("metadata");
@@ -612,79 +454,18 @@ export const TemplateEditorForm = ({
         />
       ) : null}
       {isMobile && canShowMore ? (
-        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent
-            side="bottom"
-            showCloseButton={false}
-            className="gap-0 rounded-t-2xl p-0"
-          >
-            <div
-              className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-muted-foreground/30"
-              aria-hidden="true"
-            />
-            <SheetTitle className="sr-only">
-              {t("templates.actions.more")}
-            </SheetTitle>
-            <div className="flex flex-col py-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              {canPreview ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setPreviewOpen(true);
-                  }}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted"
-                >
-                  <EyeIcon className="size-4 text-text-3" aria-hidden="true" />
-                  {t("templates.actions.previewAs")}
-                </button>
-              ) : null}
-              {canSend && canManage ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setSendOpen(true);
-                  }}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted"
-                >
-                  <SendIcon className="size-4 text-text-3" aria-hidden="true" />
-                  {t("templates.send.title")}
-                </button>
-              ) : null}
-              {template && canManage ? (
-                template.status === "ARCHIVED" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      onRestore(template.id);
-                    }}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted"
-                  >
-                    <RotateCcwIcon
-                      className="size-4 text-text-3"
-                      aria-hidden="true"
-                    />
-                    {t("templates.actions.restore")}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      onArchive(template.id);
-                    }}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-destructive text-sm hover:bg-muted"
-                  >
-                    <ArchiveIcon className="size-4" aria-hidden="true" />
-                    {t("templates.actions.archive")}
-                  </button>
-                )
-              ) : null}
-            </div>
-          </SheetContent>
-        </Sheet>
+        <TemplateEditorMobileMoreSheet
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          canPreview={canPreview}
+          canManage={canManage}
+          canSend={canSend}
+          template={template}
+          onPreview={() => setPreviewOpen(true)}
+          onSend={() => setSendOpen(true)}
+          onArchive={onArchive}
+          onRestore={onRestore}
+        />
       ) : null}
     </div>
   );

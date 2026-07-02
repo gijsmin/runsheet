@@ -1,9 +1,8 @@
 import { graphql } from "@/lib/graphql";
 
 /**
- * Removes a briefing slot row entirely, reverting the guestlist to "not set"
- * (inherits the less-specific resolution). Callers pass `templateType:
- * BRIEFING_PAGE` and the target `guestlistId`.
+ * Removes the assignment row entirely, reverting the slot to "not set"
+ * (inherits the less-specific resolution).
  */
 export const ClearTemplateAssignmentMutation = graphql(`
   mutation ClearTemplateAssignment(

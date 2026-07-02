@@ -17,7 +17,7 @@ export const ItemStatusBadge = ({
       label={active ? t("items.status.active") : t("items.status.archived")}
       tone={active ? "success" : "neutral"}
       variant="outline"
-      className={cn("h-[18px] px-2 text-or leading-none", className)}
+      className={cn("h-[18px] px-2 leading-none", className)}
     />
   );
 };

@@ -21,6 +21,7 @@ import {
   type AttendeeDetailTab,
   getAttendeeDetailTabSegment,
 } from "@/modules/attendees/lib/attendee-routes";
+import { guestlistRouteTitle } from "@/modules/attendees/lib/guestlist-route-title";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
 import type {
@@ -44,8 +45,6 @@ import type {
 } from "./attendee-detail-view-model";
 import { EditRelationDialog } from "./edit-relation-dialog";
 import { useAttendeeDetailPageModel } from "./use-attendee-detail-page-model";
-
-const toTitle = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1);
 
 /** Stable empty fallback so the assign hook's memo isn't invalidated each render. */
 const EMPTY_EVENT_DATE_IDS: readonly string[] = [];
@@ -152,7 +151,7 @@ export const AttendeeDetailRoutePage = ({
         guestlistSlug === ALL_GUESTLISTS_SLUG
           ? t("attendees.detail.page.backToAttendees")
           : t("attendees.detail.page.backToList", {
-              name: toTitle(guestlistSlug),
+              name: guestlistRouteTitle(guestlistSlug),
             }),
       onBack: () => {
         void navigate({

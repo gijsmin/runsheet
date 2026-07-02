@@ -1,10 +1,3 @@
-/**
- * Pure staging helpers shared by the Create Attendee page: the staged-relation
- * shape, the follow-up mutation mappers, the quick/optional custom-field split,
- * and the unsaved-change ("meaningful input") guard. No React/GraphQL so they
- * unit-test directly. (Relocated out of the removed `attendee-create-pane/`.)
- */
-
 import type { AttendeeRelationType } from "@runsheet/validation";
 import type { CreateAttendeeRemarkInput } from "@/modules/attendees/api/use-attendee-remark-mutations";
 import type { AddRelatedAttendeeInput } from "@/modules/attendees/api/use-related-attendee-mutations";

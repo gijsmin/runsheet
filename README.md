@@ -86,8 +86,7 @@ Dashboard variables are read only through `apps/dashboard/src/lib/env.ts`.
 | `VITE_API_URL` | production / staging builds | API base origin, for example `http://localhost:3000` in development. Production and staging dashboard builds fail when this is missing or points at localhost. |
 
 Web variables are public build-time values under `apps/web/.env.example`.
-`PUBLIC_SITE_ENV` labels the deployment environment; route metadata and emitted
-Pages assets control indexing behavior.
+Route metadata and emitted Pages assets control indexing behavior.
 
 ## Scripts
 

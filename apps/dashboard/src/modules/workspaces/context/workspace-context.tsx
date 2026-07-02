@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import type { WorkspaceBySlugQuery } from "@/graphql/queries/workspace-by-slug";
 import type { ResultOf } from "@/lib/graphql";
 
@@ -6,11 +6,7 @@ export type ActiveWorkspace = NonNullable<
   ResultOf<typeof WorkspaceBySlugQuery>["workspaceBySlug"]
 >;
 
-type WorkspaceContextValue = {
-  workspace: ActiveWorkspace;
-};
-
-const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+const WorkspaceContext = createContext<ActiveWorkspace | null>(null);
 
 /**
  * Provides the active workspace resolved by the route boundary. The workspace
@@ -25,9 +21,8 @@ export const WorkspaceProvider = ({
   children: ReactNode;
   workspace: ActiveWorkspace;
 }) => {
-  const value = useMemo(() => ({ workspace }), [workspace]);
   return (
-    <WorkspaceContext.Provider value={value}>
+    <WorkspaceContext.Provider value={workspace}>
       {children}
     </WorkspaceContext.Provider>
   );
@@ -39,5 +34,5 @@ export const useActiveWorkspace = (): ActiveWorkspace => {
   if (!context) {
     throw new Error("useActiveWorkspace must be used within WorkspaceProvider");
   }
-  return context.workspace;
+  return context;
 };

@@ -11,30 +11,10 @@ import { CheckInQueue } from "./check-in-queue";
 const TZ = "Europe/Amsterdam";
 
 const DATES: CheckInDateOption[] = [
-  {
-    id: "d1",
-    name: "Build-up",
-    startsAt: "2026-06-18T08:00:00Z",
-    isShowDay: false,
-  },
-  {
-    id: "d2",
-    name: "Show Day 1",
-    startsAt: "2026-06-19T08:00:00Z",
-    isShowDay: true,
-  },
-  {
-    id: "d3",
-    name: "Show Day 2",
-    startsAt: "2026-06-20T08:00:00Z",
-    isShowDay: true,
-  },
-  {
-    id: "d4",
-    name: "Build-off",
-    startsAt: "2026-06-21T08:00:00Z",
-    isShowDay: false,
-  },
+  { id: "d1", name: "Build-up", startsAt: "2026-06-18T08:00:00Z" },
+  { id: "d2", name: "Show Day 1", startsAt: "2026-06-19T08:00:00Z" },
+  { id: "d3", name: "Show Day 2", startsAt: "2026-06-20T08:00:00Z" },
+  { id: "d4", name: "Build-off", startsAt: "2026-06-21T08:00:00Z" },
 ];
 
 const row = (

@@ -9,7 +9,10 @@ import { useAppBootstrap } from "@/modules/auth/api/use-app-bootstrap";
 import { useLogout } from "@/modules/auth/api/use-logout";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { useAcceptInvitation } from "@/modules/invite/api/use-accept-invitation";
-import { useInvitationByToken } from "@/modules/invite/api/use-invitation-by-token";
+import {
+  type InvitationPreviewRecord,
+  useInvitationByToken,
+} from "@/modules/invite/api/use-invitation-by-token";
 import {
   AcceptInvitationButton,
   MismatchAction,
@@ -45,6 +48,25 @@ export const InvitationAcceptance = ({ token }: { token: string }) => {
   const hasUnavailableCode =
     appError?.code !== undefined && UNAVAILABLE_CODES.has(appError.code);
 
+  const emailMismatchCard = (
+    mismatchedInvitation: InvitationPreviewRecord,
+    viewerEmail: string,
+  ) => (
+    <AuthCard dataRoute="invite" size="wide">
+      <InvitationDetailsCard
+        invitation={mismatchedInvitation}
+        action={
+          <MismatchAction
+            invitationEmail={mismatchedInvitation.email}
+            viewerEmail={viewerEmail}
+            onSignOut={logout}
+            fetching={loggingOut}
+          />
+        }
+      />
+    </AuthCard>
+  );
+
   if (fetching && !invitation && !appError) {
     return (
       <AuthCard dataRoute="invite">
@@ -74,21 +96,7 @@ export const InvitationAcceptance = ({ token }: { token: string }) => {
       );
     }
     if (appError.code === "INVITATION_EMAIL_MISMATCH" && viewer && invitation) {
-      return (
-        <AuthCard dataRoute="invite" size="wide">
-          <InvitationDetailsCard
-            invitation={invitation}
-            action={
-              <MismatchAction
-                invitationEmail={invitation.email}
-                viewerEmail={viewer.email}
-                onSignOut={logout}
-                fetching={loggingOut}
-              />
-            }
-          />
-        </AuthCard>
-      );
+      return emailMismatchCard(invitation, viewer.email);
     }
     return <GenericInvitationErrorCard onRetry={refetch} />;
   }
@@ -144,21 +152,7 @@ export const InvitationAcceptance = ({ token }: { token: string }) => {
   }
 
   if (viewer) {
-    return (
-      <AuthCard dataRoute="invite" size="wide">
-        <InvitationDetailsCard
-          invitation={invitation}
-          action={
-            <MismatchAction
-              invitationEmail={invitation.email}
-              viewerEmail={viewer.email}
-              onSignOut={logout}
-              fetching={loggingOut}
-            />
-          }
-        />
-      </AuthCard>
-    );
+    return emailMismatchCard(invitation, viewer.email);
   }
 
   const invitePath = routes.invite(token);

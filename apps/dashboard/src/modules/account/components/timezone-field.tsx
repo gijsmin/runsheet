@@ -15,9 +15,10 @@ import {
 } from "@runsheet/ui/components/ui/field";
 import { InputGroupAddon } from "@runsheet/ui/components/ui/input-group";
 import { ClockIcon } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Controller } from "react-hook-form";
+import { composeDescribedBy } from "@/lib/aria";
 import type { ProfileFormValues } from "@/modules/account/hooks/use-profile-form";
 import { getTimezoneOptions } from "@/modules/account/lib/timezone-options";
 
@@ -35,7 +36,7 @@ export const TimezoneField = ({ form }: TimezoneFieldProps) => {
   const inputId = useId();
   const errorId = `${inputId}-error`;
   const helpId = `${inputId}-help`;
-  const options = useMemo(() => getTimezoneOptions(), []);
+  const options = getTimezoneOptions();
 
   return (
     <Controller
@@ -59,12 +60,10 @@ export const TimezoneField = ({ form }: TimezoneFieldProps) => {
               showClear
               placeholder={t("account.profile.timezone.placeholder")}
               aria-invalid={fieldState.invalid}
-              aria-describedby={[
+              aria-describedby={composeDescribedBy([
                 helpId,
                 fieldState.error?.message ? errorId : null,
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              ])}
             >
               <InputGroupAddon align="inline-start">
                 <ClockIcon aria-hidden="true" className="text-text-3" />

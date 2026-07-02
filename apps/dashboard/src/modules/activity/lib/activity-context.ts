@@ -1,6 +1,6 @@
+import { formatUserName } from "@/lib/format-user-name";
 import type { ActorOption } from "@/modules/activity/components/activity-row";
 import type { ActivityFormatContext } from "@/modules/activity/lib/activity-feed";
-import { formatUserName } from "@/modules/workspaces/members/lib/member-row-model";
 
 type ActivityActorRow = {
   actorLabel?: string | null;

@@ -3,15 +3,11 @@ import { apiBaseUrl } from "@/lib/env";
 import { postJson } from "./client";
 import { ApiError } from "./types";
 
-const fakeResponse = (body: unknown, status = 200): Response =>
-  ({
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  }) as unknown as Response;
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status });
 
 const respondWith = (body: unknown, status = 200) =>
-  vi.fn(async () => fakeResponse(body, status)) as unknown as typeof fetch;
+  vi.fn(async () => jsonResponse(body, status)) as unknown as typeof fetch;
 
 describe("postJson", () => {
   it("POSTs JSON to the API base URL, non-credentialed, with the serialized body", async () => {
@@ -21,7 +17,7 @@ describe("postJson", () => {
       async (input: RequestInfo | URL, i?: RequestInit) => {
         url = String(input);
         init = i;
-        return fakeResponse({ ok: true });
+        return jsonResponse({ ok: true });
       },
     ) as unknown as typeof fetch;
 
@@ -68,14 +64,7 @@ describe("postJson", () => {
 
   it("throws ApiError(parse) when the body is not JSON", async () => {
     const fetchImpl = vi.fn(
-      async () =>
-        ({
-          ok: true,
-          status: 200,
-          json: async () => {
-            throw new Error("bad json");
-          },
-        }) as unknown as Response,
+      async () => new Response("not json"),
     ) as unknown as typeof fetch;
     await expect(postJson("/x", {}, { fetchImpl })).rejects.toMatchObject({
       kind: "parse",

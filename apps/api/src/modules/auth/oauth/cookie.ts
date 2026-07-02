@@ -38,10 +38,9 @@ export const readOAuthCookie = async (
   if (!encrypted) return null;
   try {
     const { plaintext } = await compactDecrypt(encrypted, deriveCookieKey());
-    const parsed = JSON.parse(
-      dec.decode(plaintext),
-    ) as Partial<OAuthCookiePayload>;
+    const parsed: unknown = JSON.parse(dec.decode(plaintext));
     if (
+      !isRecord(parsed) ||
       typeof parsed.state !== "string" ||
       typeof parsed.nonce !== "string" ||
       typeof parsed.pkceVerifier !== "string" ||
@@ -49,12 +48,21 @@ export const readOAuthCookie = async (
     ) {
       return null;
     }
-    if (new Date(parsed.expiresAt).getTime() <= Date.now()) return null;
-    return parsed as OAuthCookiePayload;
+    const expiresAtMs = Date.parse(parsed.expiresAt);
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) return null;
+    return {
+      state: parsed.state,
+      nonce: parsed.nonce,
+      pkceVerifier: parsed.pkceVerifier,
+      expiresAt: parsed.expiresAt,
+    };
   } catch {
     return null;
   }
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const deriveCookieKey = (): Uint8Array =>
   new Uint8Array(

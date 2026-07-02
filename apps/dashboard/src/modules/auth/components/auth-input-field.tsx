@@ -16,6 +16,7 @@ import {
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
+import { composeDescribedBy } from "@/lib/aria";
 
 type Props<TValues extends FieldValues> = {
   control: Control<TValues>;
@@ -51,7 +52,7 @@ export const AuthInputField = <TValues extends FieldValues>({
     render={({ field, fieldState }) => {
       const descriptionId = description ? `${id}-description` : undefined;
       const errorId = fieldState.invalid ? `${id}-error` : undefined;
-      const describedBy = [descriptionId, errorId].filter(Boolean).join(" ");
+      const describedBy = composeDescribedBy([descriptionId, errorId]);
 
       return (
         <Field data-invalid={fieldState.invalid}>
@@ -83,7 +84,7 @@ export const AuthInputField = <TValues extends FieldValues>({
               placeholder={placeholder}
               readOnly={readOnly}
               aria-invalid={fieldState.invalid}
-              aria-describedby={describedBy || undefined}
+              aria-describedby={describedBy}
             />
           </InputGroup>
           {description && (

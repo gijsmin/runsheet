@@ -9,13 +9,6 @@ import {
 } from "react-hook-form";
 import { type CustomFormError, useFormErrorHandlers } from "@/lib/form-errors";
 
-/**
- * Shape of the root form error this wrapper renders. Writes always happen via
- * `applyAppErrorToForm` (lib/form-errors.ts) which sets a full `CustomFormError`,
- * so we treat the read as the same shape.
- */
-type RootFormError = CustomFormError;
-
 type Props<TValues extends FieldValues> = {
   form: UseFormReturn<TValues>;
   onSubmit: (values: TValues) => Promise<unknown>;
@@ -34,7 +27,9 @@ export const Form = <TValues extends FieldValues>({
 }: Props<TValues>) => {
   const { handleServerErrors } = useFormErrorHandlers();
   const alertRef = useRef<HTMLDivElement>(null);
-  const rootError = form.formState.errors.root as RootFormError | undefined;
+  // Root errors are always written via `applyAppErrorToForm`, so the read is
+  // the same `CustomFormError` shape.
+  const rootError = form.formState.errors.root as CustomFormError | undefined;
 
   useEffect(() => {
     if (!rootError?.message) return;

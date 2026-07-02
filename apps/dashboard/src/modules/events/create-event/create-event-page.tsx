@@ -3,6 +3,7 @@ import { Button } from "@runsheet/ui/components/ui/button";
 import { useNavigate } from "@tanstack/react-router";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
+import { getBrowserTimezone } from "@/lib/browser-timezone";
 import { useCreateEvent } from "@/modules/events/api/use-create-event";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { CreateEventFooter } from "./components/create-event-footer";
@@ -19,14 +20,6 @@ type CreateEventPageProps = {
   workspace: ActiveWorkspace;
 };
 
-const browserTimezone = (): string => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-};
-
 export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
   const navigate = useNavigate();
   const t = useTranslation();
@@ -34,7 +27,7 @@ export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
     name: "",
     description: "",
     location: "",
-    timezone: workspace.defaultTimezone ?? browserTimezone(),
+    timezone: workspace.defaultTimezone ?? getBrowserTimezone() ?? "UTC",
     dates: [],
     guestlists: [],
     items: [],
@@ -69,12 +62,11 @@ export const CreateEventPage = ({ workspace }: CreateEventPageProps) => {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pt-8 pb-8 md:px-10 md:pt-14 md:pb-16">
-      <CreateEventStatusPill readiness={readiness} />
-
       <header className="mb-8 flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
           {t("events.create.title")}
         </h1>
+        <CreateEventStatusPill readiness={readiness} />
         <span className="flex-1" />
         <Button type="button" variant="outline" size="sm" disabled>
           <CopyIcon aria-hidden="true" />

@@ -27,3 +27,14 @@ export const groupBy = <T, K extends string>(
   }
   return grouped;
 };
+
+/** Batches one-to-many lookups: rows grouped by `getKey`; missing keys resolve to `[]`. */
+export const createGroupedLoader = <T>(
+  loadRows: (keys: string[]) => Promise<readonly T[]>,
+  getKey: (row: T) => string,
+): DataLoader<string, T[]> =>
+  new DataLoader(async (ids) => {
+    const keys = [...ids];
+    const grouped = groupBy(await loadRows(keys), getKey);
+    return keys.map((id) => grouped.get(id) ?? []);
+  });

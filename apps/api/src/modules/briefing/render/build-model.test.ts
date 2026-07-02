@@ -1,43 +1,14 @@
 import type { Repositories } from "@runsheet/database";
 import type { TemplateDocument } from "@runsheet/validation";
+import { briefingData as data } from "@test/helpers/briefing";
 import { describe, expect, it, vi } from "vitest";
 import type { StorageProvider } from "@/core/storage/storage.types";
-import type { BriefingData } from "./briefing-data";
 import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
 
 // Public-safe template media keys are opaque (`{uuid}.{ext}`) and are served
 // directly as the public URL path — there is no separate server-only key.
 const STORAGE_KEY = "file-1.png";
 const FILE_ID = "11111111-1111-4111-8111-111111111111";
-
-const data = (): BriefingData => ({
-  attendee: {
-    name: "Ada Lovelace",
-    email: "ada@example.com",
-    status: "approved",
-    source: "internal",
-  } as unknown as BriefingData["attendee"],
-  guestlist: {
-    id: "gl-1",
-    name: "Crew",
-  } as unknown as BriefingData["guestlist"],
-  event: {
-    name: "Launch Night",
-    location: "Warehouse 8",
-    timezone: "Europe/Amsterdam",
-  } as unknown as BriefingData["event"],
-  customFieldValues: new Map(),
-  customFields: [],
-  assignedItems: [],
-  eventDates: [
-    {
-      id: "date-1",
-      startsAt: new Date("2026-06-12T16:00:00.000Z"),
-      endsAt: new Date("2026-06-12T21:30:00.000Z"),
-      isShowDay: true,
-    },
-  ],
-});
 
 type FakeFile = {
   kind: string;

@@ -9,7 +9,4 @@ maxretry = {{ security_fail2ban_maxretry }}
 backend  = {{ security_fail2ban_backend }}
 
 [sshd]
-enabled  = true
-# Read sshd auth failures from the systemd journal (Ubuntu 24.04 default).
-backend  = {{ security_fail2ban_backend }}
-maxretry = {{ security_fail2ban_maxretry }}
+enabled = true

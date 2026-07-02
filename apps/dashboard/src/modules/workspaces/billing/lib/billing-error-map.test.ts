@@ -29,16 +29,14 @@ describe("mapBillingErrorCode", () => {
     );
   });
 
-  it("falls back to billing.errors.UNKNOWN for an unrecognised code", () => {
+  it("falls back to billing.errors.UNKNOWN for unrecognised or missing codes", () => {
     expect(mapBillingErrorCode("SOMETHING_ELSE")).toBe(
       "billing.errors.UNKNOWN",
     );
     expect(mapBillingErrorCode(null)).toBe("billing.errors.UNKNOWN");
     expect(mapBillingErrorCode(undefined)).toBe("billing.errors.UNKNOWN");
     expect(mapBillingErrorCode("")).toBe("billing.errors.UNKNOWN");
-  });
-
-  it("does not map PLAN_LIMIT_EXCEEDED (owned by 0022)", () => {
+    // enforcement codes are handled by plan-limit-error.ts, not this map
     expect(mapBillingErrorCode("PLAN_LIMIT_EXCEEDED")).toBe(
       "billing.errors.UNKNOWN",
     );

@@ -2,6 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
 import { cn } from "@runsheet/ui/lib/utils";
 import { type HTMLAttributes, useMemo, useState } from "react";
+import { matchesTextSearch } from "@/lib/text-search";
 import type {
   VariablePresentation,
   VariableScopeGroup,
@@ -37,7 +38,7 @@ export const VariablePicker = ({
       .map((group) => ({
         ...group,
         entries: group.entries.filter((entry) =>
-          entry.label.toLowerCase().includes(query),
+          matchesTextSearch([entry.label], query),
         ),
       }))
       .filter((group) => group.entries.length > 0);

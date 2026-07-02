@@ -22,8 +22,6 @@ const baseDraft = {
   guestlistScope: "all",
   selectedGuestlistIds: [],
   perDateLimits: [],
-  eventDateIds: [],
-  guestlistIds: [],
 } satisfies ItemDraft;
 
 type StoryArgs = {

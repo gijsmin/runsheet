@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../errors/api-error";
 import {
-  isCheckViolation,
-  isForeignKeyViolation,
-  isNotNullViolation,
-  isSerializationFailure,
   isUniqueViolation,
   mapPostgresError,
   mapUniqueViolation,
@@ -22,15 +18,6 @@ describe("isUniqueViolation", () => {
         cause: { code: "23505" },
       }),
     ).toBe(true);
-  });
-});
-
-describe("Postgres SQLSTATE helpers", () => {
-  it("detects supported constraint and transaction errors through wrappers", () => {
-    expect(isForeignKeyViolation({ cause: { code: "23503" } })).toBe(true);
-    expect(isNotNullViolation({ cause: { code: "23502" } })).toBe(true);
-    expect(isCheckViolation({ cause: { code: "23514" } })).toBe(true);
-    expect(isSerializationFailure({ cause: { code: "40001" } })).toBe(true);
   });
 });
 

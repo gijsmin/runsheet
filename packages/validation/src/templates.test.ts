@@ -136,6 +136,46 @@ describe("button destination", () => {
     );
     expect(staticOnly.success).toBe(true);
   });
+
+  it("rejects author-supplied destinations on hybrid action buttons", () => {
+    const email = validateTemplateContent(
+      {
+        type: "doc",
+        version: 1,
+        content: [
+          {
+            type: "email_button",
+            attrs: {
+              label: "Confirm attendance",
+              style: "primary",
+              href: "https://example.test/confirm",
+            },
+          },
+        ],
+      },
+      "attendee_email",
+    );
+    expect(email.success).toBe(false);
+
+    const order = validateTemplateContent(
+      {
+        type: "doc",
+        version: 1,
+        content: [
+          {
+            type: "order_button",
+            attrs: {
+              label: "Open worksheet",
+              style: "primary",
+              variableHref: { scope: "order", key: "portalUrl" },
+            },
+          },
+        ],
+      },
+      "order_email",
+    );
+    expect(order.success).toBe(false);
+  });
 });
 
 describe("type-scoped variables and blocks", () => {

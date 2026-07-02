@@ -1,13 +1,15 @@
 import type { MutationResolvers } from "@generated/resolvers";
 import type { Workspace } from "@runsheet/database";
-import { updateWorkspaceInputSchema } from "@runsheet/validation";
+import {
+  isReservedWorkspaceSlug,
+  updateWorkspaceInputSchema,
+} from "@runsheet/validation";
 import { diffFields } from "@/core/activity/changes";
 import { mapUniqueViolation } from "@/core/db/errors";
 import { throwApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
 import { requireWorkspacePermission } from "@/modules/workspaces/members/access";
 import { assertFound } from "../helpers/assertions";
-import { isReservedWorkspaceSlug } from "../helpers/reserved-slugs";
 import { recordWorkspaceUpdated } from "../workspace/activity";
 import { toGraphQLWorkspace } from "../workspace/mapper";
 import { buildWorkspacePatch } from "../workspace/patches";

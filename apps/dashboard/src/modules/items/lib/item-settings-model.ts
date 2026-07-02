@@ -70,8 +70,6 @@ export const emptyItemDraft = (): ItemDraft => ({
   guestlistScope: "all",
   selectedGuestlistIds: [],
   perDateLimits: [],
-  eventDateIds: [],
-  guestlistIds: [],
 });
 
 /** Converts a loaded item record into the editor draft shape. */
@@ -96,8 +94,6 @@ export const draftFromItem = (item: ItemSettingsRecord): ItemDraft => {
     guestlistScope: guestlists.scope,
     selectedGuestlistIds: guestlists.selectedGuestlistIds,
     perDateLimits: perDateLimitsFromItem(item),
-    eventDateIds: dates.selectedDateIds,
-    guestlistIds: guestlists.selectedGuestlistIds,
   };
 };
 

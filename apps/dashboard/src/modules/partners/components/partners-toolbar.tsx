@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useEffect, useState } from "react";
+import { scheduleDebouncedSearchChange } from "@/lib/debounced-search";
 import {
   PartnersDesktopToolbar,
   PartnersMobileToolbar,
@@ -37,14 +38,15 @@ export const PartnersToolbar = ({
     setSearchValue(search.search);
   }, [search.search]);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      if (searchValue !== search.search) {
-        onSearchChange({ ...search, search: searchValue });
-      }
-    }, 180);
-    return () => window.clearTimeout(timeout);
-  }, [onSearchChange, search, searchValue]);
+  useEffect(
+    () =>
+      scheduleDebouncedSearchChange({
+        search,
+        value: searchValue,
+        onSearchChange,
+      }),
+    [onSearchChange, search, searchValue],
+  );
 
   const statusLabel = (value: PartnerStatusTab): string =>
     t("partners.filters.tabWithCount", {

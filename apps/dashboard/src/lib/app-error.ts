@@ -93,6 +93,14 @@ export const getSafeAppErrorMessageKey = (
   }
 };
 
+export const getAppErrorDescriptionKey = (
+  error: unknown,
+  fallbackKey: TranslationKey,
+): TranslationKey => {
+  const appError = coerceAppError(error);
+  return appError ? getSafeAppErrorMessageKey(appError) : fallbackKey;
+};
+
 /**
  * Converts a urql `CombinedError` (or any operation result with an `error`
  * field) into a typed `AppError`. Returns `null` when there is no error.

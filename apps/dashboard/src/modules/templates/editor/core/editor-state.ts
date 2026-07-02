@@ -13,7 +13,7 @@ export type AttendeeDetailsCustomFieldOption = {
 };
 
 /** Uploaded template media returned to the editor. `url` is preview-only. */
-export type TemplateUploadResult = {
+type TemplateUploadResult = {
   id: string;
   url?: string | null | undefined;
 };

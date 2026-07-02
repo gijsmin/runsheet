@@ -1,12 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./sentry", () => ({
-  configureSentry: vi.fn(() => {
-    throw new Error("sentry init boom");
-  }),
-  closeSentry: vi.fn(async () => true),
-}));
-
 vi.mock("./opentelemetry", () => ({
   configureOpenTelemetry: vi.fn(() => {
     throw new Error("otel init boom");
@@ -22,7 +15,6 @@ describe("initObservability resilience", () => {
       environment: "test",
       logLevel: "silent",
       pretty: false,
-      sentry: { dsn: "https://public@example.invalid/1" },
       openTelemetry: { endpoint: "https://otel.example.invalid" },
     });
 

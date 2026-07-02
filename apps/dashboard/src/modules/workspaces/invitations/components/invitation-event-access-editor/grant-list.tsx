@@ -11,7 +11,6 @@ import { InvitationEventAccessStaleBadge } from "@/modules/workspaces/invitation
 import type {
   DrawerRoleOption,
   GrantHandlers,
-  InvitationEventAccessClassifier,
   InvitationEventAccessRow,
 } from "@/modules/workspaces/invitations/components/invitation-event-access-editor/types";
 import { classifyInvitationEventGrant } from "@/modules/workspaces/invitations/lib/classify-invitation-event-grant";
@@ -22,7 +21,6 @@ export const InvitationEventGrantList = ({
   canManageInvitations,
   canManageEvent,
   busy,
-  classifyRow = classifyInvitationEventGrant,
   onRemoveGrant,
   onChangeRole,
 }: {
@@ -31,7 +29,6 @@ export const InvitationEventGrantList = ({
   canManageInvitations: boolean;
   canManageEvent: (eventId: string) => boolean;
   busy: boolean | undefined;
-  classifyRow?: InvitationEventAccessClassifier | undefined;
   onRemoveGrant: GrantHandlers["onRemoveGrant"];
   onChangeRole: GrantHandlers["onChangeRole"];
 }) => {
@@ -42,7 +39,7 @@ export const InvitationEventGrantList = ({
   return (
     <div className="mb-3 overflow-hidden rounded-lg border border-border-1 bg-surface">
       {rows.map((row) => {
-        const classification = classifyRow(row);
+        const classification = classifyInvitationEventGrant(row);
         const stale = classification.kind !== "valid";
         const manageable = canManageInvitations && canManageEvent(row.event.id);
         return (
@@ -68,7 +65,7 @@ export const InvitationEventGrantList = ({
               <div className="truncate text-xs font-medium">
                 {row.event.name}
               </div>
-              <div className="truncate text-or text-text-3">
+              <div className="truncate text-text-3">
                 {formatEventDateLabel(row.event)}
               </div>
               {classification.kind !== "valid" ? (

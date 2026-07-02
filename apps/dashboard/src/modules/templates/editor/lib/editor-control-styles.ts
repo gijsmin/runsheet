@@ -33,4 +33,4 @@ export const VARIABLE_PILL_CLASS =
  * the active state via `aria-pressed`.
  */
 export const EDITOR_ICON_BUTTON_CLASS =
-  "text-foreground/80 transition-colors hover:bg-foreground/10 hover:text-foreground aria-pressed:bg-foreground/20 aria-pressed:text-foreground aria-pressed:hover:bg-foreground/25 aria-expanded:bg-foreground/15 aria-expanded:text-foreground";
+  "!bg-transparent !text-white transition-colors hover:!bg-foreground/10 hover:!text-white aria-pressed:!bg-foreground/20 aria-pressed:!text-white aria-pressed:hover:!bg-foreground/25 aria-expanded:!bg-foreground/15 aria-expanded:!text-white disabled:opacity-100 disabled:!bg-transparent disabled:!text-white";

@@ -1,53 +1,16 @@
 import { cn } from "@runsheet/ui/lib/utils";
-import type { AssignSpec } from "@/modules/attendees/lib/assigned-items-orchestration";
-import type { AssignableItemOption } from "@/modules/attendees/lib/assigned-items-types";
-import type { CheckInItemsView } from "../lib/check-in-items";
-import type { CheckInAttendeeStatus, CheckInDetailState } from "../lib/types";
+import type {
+  CheckInDetailActions,
+  CheckInDetailData,
+} from "../lib/check-in-detail-model";
 import { CheckInActionBar } from "./check-in-action-bar";
 import { CheckInAlerts } from "./check-in-alerts";
 import { CheckInAttendeeHeader } from "./check-in-attendee-header";
-import {
-  CheckInAttendeeInfo,
-  type CheckInInfoField,
-} from "./check-in-attendee-info";
-import { type CheckInDateCard, CheckInDateCards } from "./check-in-date-cards";
+import { CheckInAttendeeInfo } from "./check-in-attendee-info";
+import { CheckInDateCards } from "./check-in-date-cards";
 import { CheckInItemsSection } from "./check-in-items-section";
-import {
-  CheckInRelatedAttendees,
-  type CheckInRelatedView,
-} from "./check-in-related-attendees";
-import {
-  CheckInRemarksSection,
-  type CheckInRemarkView,
-} from "./check-in-remarks-section";
-
-export type CheckInDetailData = {
-  attendee: {
-    id: string;
-    name: string;
-    displayId: string;
-    guestlistName: string;
-    guestlistColor: string | null;
-    status: CheckInAttendeeStatus;
-  };
-  detail: CheckInDetailState;
-  single: boolean;
-  activeDateId: string | null;
-  activeDateLabel: string;
-  timezone: string;
-  dateCards: CheckInDateCard[];
-  items: CheckInItemsView;
-  remarks: CheckInRemarkView[];
-  related: CheckInRelatedView[];
-  info: { fields: CheckInInfoField[]; overflowFields: CheckInInfoField[] };
-  counts: {
-    issued: number;
-    assigned: number;
-    remarkCount: number;
-    relatedCount: number;
-  };
-  eligibleItems: readonly AssignableItemOption[];
-};
+import { CheckInRelatedAttendees } from "./check-in-related-attendees";
+import { CheckInRemarksSection } from "./check-in-remarks-section";
 
 type CheckInDetailPermissions = {
   canIssue: boolean;
@@ -56,26 +19,6 @@ type CheckInDetailPermissions = {
   canApproveItems: boolean;
   canPerform: boolean;
   canUndo: boolean;
-};
-
-type CheckInDetailActions = {
-  itemsBusy: boolean;
-  remarkBusy: boolean;
-  assignBusy: boolean;
-  actionBusy: boolean;
-  onApproveAndIssue: (ids: {
-    approveIds: string[];
-    issueIds: string[];
-  }) => void;
-  onUndoIssue: (recordIds: string[]) => void;
-  onAddRemark: (body: string) => Promise<boolean>;
-  onAssign: (specs: AssignSpec[]) => Promise<boolean>;
-  onOpenDetail: () => void;
-  /** Select the related attendee in-page by their display id (`CRW-123`). */
-  onSelectRelated: (displayId: string) => void;
-  onCheckIn: () => void;
-  onUndoCheckIn: () => void;
-  onApproveAndCheckIn: () => void;
 };
 
 type Props = {
@@ -94,7 +37,7 @@ const CONTENT_COLUMN = "mx-auto w-full max-w-2xl";
 /**
  * The selected-attendee workspace, shared by the desktop pane and the mobile
  * sheet: a fixed header, a bounded-scroll body (date cards, alerts, items,
- * remarks, related, info), and a sticky action bar footer.
+ * info, related, remarks), and a sticky action bar footer.
  */
 export const CheckInDetailContent = ({ data, permissions, actions }: Props) => {
   const { attendee, detail } = data;

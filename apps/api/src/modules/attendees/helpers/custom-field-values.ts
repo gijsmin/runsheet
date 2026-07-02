@@ -35,13 +35,29 @@ export type ResolveAttendeeCustomFieldValuesResult = {
 type UnknownFieldMode = "reject" | "ignore";
 
 /** True for the empty stored values (null/undefined, blank string, empty array). */
-const isEmptyStoredValue = (
+export const isEmptyStoredValue = (
   value: AttendeeCustomFieldValueData | undefined,
 ): boolean => {
   if (value === null || value === undefined) return true;
   if (typeof value === "string") return value.trim().length === 0;
   if (Array.isArray(value)) return value.length === 0;
   return false;
+};
+
+/** Order-insensitive equality between two stored custom-field values. */
+export const storedValuesEqual = (
+  a: AttendeeCustomFieldValueData | undefined,
+  b: AttendeeCustomFieldValueData | undefined,
+): boolean => {
+  const left = a ?? null;
+  const right = b ?? null;
+  if (Array.isArray(left) && Array.isArray(right)) {
+    if (left.length !== right.length) return false;
+    const sortedA = [...left].sort();
+    const sortedB = [...right].sort();
+    return sortedA.every((value, index) => value === sortedB[index]);
+  }
+  return left === right;
 };
 
 /**

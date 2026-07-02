@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   COOKIE_CONSENT_STORAGE_KEY,
   clearCookieConsent,
-  hasAnalyticsConsent,
   readCookieConsent,
   readEffectiveCookieConsent,
   writeCookieConsent,
@@ -57,12 +56,10 @@ describe("cookie consent storage", () => {
     writeCookieConsent("accepted", storage);
     expect(readCookieConsent(storage)).toBe("accepted");
     expect(storage.getItem(COOKIE_CONSENT_STORAGE_KEY)).toBe("accepted");
-    expect(hasAnalyticsConsent(storage)).toBe(true);
 
     writeCookieConsent("declined", storage);
     expect(readCookieConsent(storage)).toBe("declined");
     expect(storage.getItem(COOKIE_CONSENT_STORAGE_KEY)).toBe("declined");
-    expect(hasAnalyticsConsent(storage)).toBe(false);
   });
 
   it("treats consent as accepted when the consent gate is disabled", () => {
@@ -71,17 +68,11 @@ describe("cookie consent storage", () => {
     expect(
       readEffectiveCookieConsent({ cookieConsentEnabled: false }, storage),
     ).toBe("accepted");
-    expect(hasAnalyticsConsent(storage, { cookieConsentEnabled: false })).toBe(
-      true,
-    );
 
     writeCookieConsent("declined", storage);
     expect(
       readEffectiveCookieConsent({ cookieConsentEnabled: false }, storage),
     ).toBe("accepted");
-    expect(hasAnalyticsConsent(storage, { cookieConsentEnabled: false })).toBe(
-      true,
-    );
   });
 
   it("keeps stored-choice behavior when the consent gate is enabled", () => {
@@ -95,9 +86,6 @@ describe("cookie consent storage", () => {
     expect(
       readEffectiveCookieConsent({ cookieConsentEnabled: true }, storage),
     ).toBe("declined");
-    expect(hasAnalyticsConsent(storage, { cookieConsentEnabled: true })).toBe(
-      false,
-    );
   });
 
   it("clears the stored choice", () => {
@@ -107,5 +95,29 @@ describe("cookie consent storage", () => {
     clearCookieConsent(storage);
 
     expect(readCookieConsent(storage)).toBeNull();
+  });
+
+  it("degrades to undecided when storage is unavailable", () => {
+    expect(readCookieConsent(undefined)).toBeNull();
+    expect(writeCookieConsent("accepted", undefined)).toBe(false);
+    expect(clearCookieConsent(undefined)).toBe(false);
+  });
+
+  it("degrades to undecided when storage access throws (private mode)", () => {
+    const throwingStorage = {
+      getItem() {
+        throw new Error("SecurityError");
+      },
+      setItem() {
+        throw new Error("SecurityError");
+      },
+      removeItem() {
+        throw new Error("SecurityError");
+      },
+    };
+
+    expect(readCookieConsent(throwingStorage)).toBeNull();
+    expect(writeCookieConsent("accepted", throwingStorage)).toBe(false);
+    expect(clearCookieConsent(throwingStorage)).toBe(false);
   });
 });

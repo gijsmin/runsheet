@@ -17,10 +17,7 @@ import type {
   ItemGuestlistScope,
 } from "@/modules/items/components/types";
 
-/**
- * Visibility section of the Rules tab: guestlist-targeting toggle and picker.
- * i18n keys remain under `items.rules.guestlists.*` until a separate rename pass.
- */
+/** Visibility section of the Rules tab: guestlist-targeting toggle and picker. */
 export const ItemVisibilitySection = ({
   form,
   guestlists,

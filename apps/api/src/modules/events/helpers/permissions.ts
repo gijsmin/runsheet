@@ -7,18 +7,11 @@ import {
 import {
   type MembershipAccess,
   resolveGraphQLMembershipAccess,
-  resolveMembershipAccess,
 } from "@/modules/workspaces/members/access";
-import { hasEventPermission } from "./event-permission-union";
-import { loadEventMembershipPermissions } from "./load-event-membership-permissions";
 
 type ResolvedEventAccess = {
   access: MembershipAccess | null;
-  /**
-   * On the loader path this is the precomputed workspace∪event union; on the
-   * repo path it is the event-membership-only set (union with
-   * `access.permissionKeys` via `hasEventPermission`).
-   */
+  /** Precomputed workspace-role ∪ event-membership-role permission union. */
   eventPermissions: ReadonlySet<string>;
 };
 
@@ -33,22 +26,17 @@ const resolveEventAccess = async (
   ctx: AuthenticatedGraphQLContext,
   args: { workspaceId: string; eventId: string },
 ): Promise<ResolvedEventAccess> => {
-  const access = ctx.loaders
-    ? await resolveGraphQLMembershipAccess(ctx, ctx.user.id, args.workspaceId)
-    : await resolveMembershipAccess(ctx.repos, ctx.user.id, args.workspaceId);
+  const access = await resolveGraphQLMembershipAccess(
+    ctx,
+    ctx.user.id,
+    args.workspaceId,
+  );
   if (!access) return { access: null, eventPermissions: new Set<string>() };
 
-  const eventPermissions = ctx.loaders
-    ? await ctx.loaders.eventPermissions.load({
-        userId: ctx.user.id,
-        eventId: args.eventId,
-      })
-    : await loadEventMembershipPermissions(
-        ctx.repos,
-        args.workspaceId,
-        access.membership.id,
-        args.eventId,
-      );
+  const eventPermissions = await ctx.loaders.eventPermissions.load({
+    userId: ctx.user.id,
+    eventId: args.eventId,
+  });
   return { access, eventPermissions };
 };
 
@@ -64,11 +52,7 @@ export const resolveEventPermissions = async (
   requireAuth(ctx);
   const { access, eventPermissions } = await resolveEventAccess(ctx, args);
   if (!access) return new Set<string>();
-  // Loader path already unions workspace∪event; repo path is event-only, so
-  // union with the workspace-role keys to mirror `hasEventPermission`.
-  return ctx.loaders
-    ? new Set<string>(eventPermissions)
-    : new Set<string>([...access.permissionKeys, ...eventPermissions]);
+  return new Set<string>(eventPermissions);
 };
 
 /**
@@ -92,13 +76,7 @@ export const requireEventPermission = async (
     throw new ApiError("FORBIDDEN", "Not a member of this workspace");
   }
 
-  if (
-    !hasEventPermission(
-      access.permissionKeys,
-      eventPermissions,
-      args.requiredKey,
-    )
-  ) {
+  if (!eventPermissions.has(args.requiredKey)) {
     throw new ApiError("FORBIDDEN", "Missing permission", {
       details: { permission: args.requiredKey },
     });

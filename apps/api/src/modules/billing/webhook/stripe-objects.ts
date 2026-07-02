@@ -37,6 +37,10 @@ export type StripeSubscriptionItemSnapshot = {
   currentPeriodEnd: Date;
 };
 
+type SubscriptionWithTopLevelPeriodEnd = Stripe.Subscription & {
+  current_period_end?: number | null;
+};
+
 export const parseCheckoutSessionMetadata = (
   metadata: Stripe.Metadata | null | undefined,
 ): CheckoutSessionMetadata => {
@@ -94,8 +98,7 @@ export const getPrimarySubscriptionItemSnapshot = (
   const currentPeriodStart = timestampToDate(primaryItem.current_period_start);
   const currentPeriodEnd = timestampToDate(
     primaryItem.current_period_end ??
-      (subscription as unknown as { current_period_end?: number | null })
-        .current_period_end ??
+      (subscription as SubscriptionWithTopLevelPeriodEnd).current_period_end ??
       null,
   );
   if (!currentPeriodStart || !currentPeriodEnd) {

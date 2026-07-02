@@ -30,7 +30,8 @@ export type DeriveCheckInStateInput = {
  * - Approved, off the active date (multi-date) → warn + a secondary "Check in
  *   anyway" (the backend accepts the active date for any same-event attendee).
  * - Approved with unissued items → a non-blocking "required items" warning.
- * Issuing is independent of check-in for any attendee with the issue permission.
+ * Issuing needs the issue permission; declined attendees never issue, and a
+ * checked-in attendee must additionally be approved.
  */
 export const deriveCheckInState = (
   input: DeriveCheckInStateInput,
@@ -52,6 +53,7 @@ export const deriveCheckInState = (
       blocker: null,
       warnings,
       action: { kind: "checked-in", at: input.checkedInAt ?? "" },
+      // After check-in, issuing additionally requires an approved attendee.
       canIssueItems: approved && input.permissions.canIssueItems,
     };
   }

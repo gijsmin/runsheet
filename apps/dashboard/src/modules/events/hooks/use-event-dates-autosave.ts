@@ -21,6 +21,7 @@ import {
   type EventDateRecord,
 } from "@/modules/events/lib/event-date-draft";
 import {
+  duplicateEventDateRow,
   mapEventDateError,
   validateEventDateRow,
 } from "@/modules/events/lib/event-date-form";
@@ -201,13 +202,7 @@ export const useEventDatesAutosave = ({
       if (!source) return rows;
       return [
         ...rows,
-        {
-          id: makeEventDateDraftId(),
-          name: source.name,
-          isShowDay: source.isShowDay,
-          startsAt: source.startsAt,
-          endsAt: source.endsAt,
-        },
+        { id: makeEventDateDraftId(), ...duplicateEventDateRow(source) },
       ];
     });
   }, []);

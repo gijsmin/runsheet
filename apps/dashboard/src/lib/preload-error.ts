@@ -1,24 +1,12 @@
 const PRELOAD_ERROR_RELOAD_KEY = "runsheet.preloadErrorReloaded";
 
-export type PreloadErrorReloadDecision = "reload" | "ignore";
-
-/** Returns whether a failed dynamic import should trigger a one-time reload. */
-export const getPreloadErrorReloadDecision = ({
-  alreadyReloaded,
-}: {
-  alreadyReloaded: boolean;
-}): PreloadErrorReloadDecision => (alreadyReloaded ? "ignore" : "reload");
-
 /** Installs Vite's stale chunk reload handler for replaced deployment assets. */
 export const installPreloadErrorHandler = (
   target: Window = window,
 ): (() => void) => {
   const onPreloadError = (event: Event) => {
     event.preventDefault();
-    const decision = getPreloadErrorReloadDecision({
-      alreadyReloaded: readReloadAttempted(target),
-    });
-    if (decision === "ignore") return;
+    if (readReloadAttempted(target)) return;
     writeReloadAttempted(target);
     target.location.reload();
   };

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { PlanCard } from "@/modules/workspaces/billing/components/plan-card";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import { planCardCtaState } from "@/modules/workspaces/billing/lib/plan-card-cta-state";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import { createMockPlan } from "@/storybook/mocks/factories";
 
 const CHANGE_PLAN_PERMISSIONS = ["workspace.billing.change_plan"];

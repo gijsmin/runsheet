@@ -51,6 +51,8 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   referencedCount?: number;
   /** ISO timestamp of the last server save — shown as "Last saved". */
   lastSavedAt?: string | null;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
@@ -336,6 +338,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                       resolveImageUrl={props.resolveImageUrl}
                       uploadHandler={props.uploadHandler}
                       accentDefault={props.styleConfiguration.accentColor}
+                      eventInitials={props.eventInitials}
                       onContentChange={doc.replace}
                       blocks={doc.blocks}
                       addControl={

@@ -295,7 +295,7 @@ const resolveBlock = async (
         ];
       }
 
-      // Smart blocks with resolved data models (task 05); empty → omitted.
+      // Smart blocks with resolved data models; empty → omitted.
       if (node.type === "attendee_details") {
         const config = attendeeDetailsConfigSchema.safeParse(attrs);
         const resolved = resolveAttendeeDetailsBlock(
@@ -305,7 +305,7 @@ const resolveBlock = async (
         return resolved ? [resolved] : [];
       }
 
-      // Other dynamic kinds: typed, config-validated placeholder (later tasks).
+      // Other dynamic kinds: typed, config-validated placeholder.
       const parsed = DYNAMIC_BLOCK_CONFIG_SCHEMAS[node.type].safeParse(attrs);
       return [
         {

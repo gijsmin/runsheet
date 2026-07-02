@@ -5,7 +5,7 @@ import {
 } from "@/modules/workspaces/members/lib/members-list-search";
 
 describe("members-list search params", () => {
-  it("accepts canonical keys and legacy aliases", () => {
+  it("parses canonical URL keys", () => {
     expect(
       parseMembersListSearch({
         q: "ada",
@@ -28,10 +28,8 @@ describe("members-list search params", () => {
   it("falls back to defaults for invalid enum values", () => {
     expect(
       parseMembersListSearch({
-        search: "",
-        roleId: "all",
         status: "removed",
-        eventAccess: "private-events",
+        access: "private-events",
         sort: "createdAt",
         dir: "sideways",
       }),

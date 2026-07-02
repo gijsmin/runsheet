@@ -9,7 +9,7 @@ export const publishOAuthLinkedIdentityEmail = async (args: {
   actorId: string;
 }): Promise<void> => {
   // Best-effort post-commit trigger over the durable security-notification
-  // email outbox row. There is no poller fallback.
+  // email outbox row.
   await publishAuthEmailSendRequests({
     pubsub: args.pubsub,
     outboxIds: args.linkedEmailId ? [args.linkedEmailId] : [],

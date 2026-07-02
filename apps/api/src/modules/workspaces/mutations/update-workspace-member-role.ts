@@ -11,7 +11,10 @@ import { recordWorkspaceMemberRoleChanged } from "../members/activity";
 import { assertNotRemovingLastOwner } from "../members/last-owner";
 import { toWorkspaceMemberParent } from "../members/mapper";
 import { assertCallerCanManageOwnerTarget } from "../members/owner-target";
-import { assertCallerCanAssignWorkspaceRole } from "../roles/assignability";
+import {
+  assertAssignableWorkspaceRole,
+  assertCallerCanAssignWorkspaceRole,
+} from "../roles/assignability";
 
 /** Changes a workspace member's role with Owner-target / last-Owner protection and records `workspace.member_role_changed`. */
 export const updateWorkspaceMemberRoleResolver: NonNullable<
@@ -28,24 +31,7 @@ export const updateWorkspaceMemberRoleResolver: NonNullable<
   );
 
   const nextRole = await ctx.repos.roles.findById(roleId);
-  if (!nextRole) {
-    throw new ApiError("INVALID_INPUT", "Role not found");
-  }
-  if (nextRole.scope !== "workspace") {
-    throw new ApiError("INVALID_INPUT", "Role must be workspace-scoped");
-  }
-  if (nextRole.deletedAt) {
-    throw new ApiError("INVALID_INPUT", "Role is deleted");
-  }
-  if (
-    nextRole.workspaceId !== null &&
-    nextRole.workspaceId !== target.workspaceId
-  ) {
-    throw new ApiError(
-      "INVALID_INPUT",
-      "Role belongs to a different workspace",
-    );
-  }
+  assertAssignableWorkspaceRole(nextRole, target.workspaceId);
 
   const owner = await ctx.repos.roles.findByScopeAndKey({
     scope: "workspace",
@@ -70,24 +56,7 @@ export const updateWorkspaceMemberRoleResolver: NonNullable<
       throw new ApiError("FORBIDDEN", "Cannot change your own role");
     }
     const lockedNextRole = await repos.roles.findById(roleId);
-    if (!lockedNextRole) {
-      throw new ApiError("INVALID_INPUT", "Role not found");
-    }
-    if (lockedNextRole.scope !== "workspace") {
-      throw new ApiError("INVALID_INPUT", "Role must be workspace-scoped");
-    }
-    if (lockedNextRole.deletedAt) {
-      throw new ApiError("INVALID_INPUT", "Role is deleted");
-    }
-    if (
-      lockedNextRole.workspaceId !== null &&
-      lockedNextRole.workspaceId !== lockedTarget.workspaceId
-    ) {
-      throw new ApiError(
-        "INVALID_INPUT",
-        "Role belongs to a different workspace",
-      );
-    }
+    assertAssignableWorkspaceRole(lockedNextRole, lockedTarget.workspaceId);
 
     assertCallerCanManageOwnerTarget({
       callerRoleId: lockedAccess.membership.roleId,

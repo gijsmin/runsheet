@@ -49,6 +49,10 @@ describe("activity connection helpers", () => {
 
   it("rejects malformed activity cursors", () => {
     expect(() => parseActivityConnectionCursor("not-json")).toThrow(ApiError);
+    const wrongShape = Buffer.from(
+      JSON.stringify({ createdAt: "nope", id: 42 }),
+    ).toString("base64url");
+    expect(() => parseActivityConnectionCursor(wrongShape)).toThrow(ApiError);
   });
 
   it("maps repository activity pages to GraphQL connections", () => {

@@ -89,74 +89,6 @@ export const TemplateListView = ({
   const t = useTranslation();
   const isEmpty = totalCount === 0;
 
-  const renderBody = () => {
-    if (fetching) {
-      return (
-        <div className="flex flex-col gap-2 p-4">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
-      );
-    }
-    if (hasError) {
-      return (
-        <AlertMessage tone="error" className="m-4">
-          {t("templates.list.error")}
-        </AlertMessage>
-      );
-    }
-    if (isEmpty) {
-      return <TemplateEmptyState canCreate={canManage} onCreate={onCreate} />;
-    }
-
-    if (isMobile) {
-      return filteredCount === 0 ? (
-        <TemplateNoResults onClearFilters={onClearFilters} />
-      ) : (
-        <TemplateMobileList
-          rows={rows}
-          statusFilter={statusFilter}
-          typeFilter={typeFilter}
-          statusCounts={statusCounts}
-          typeCounts={typeCounts}
-          connectedCount={connectedCount}
-          onStatusFilterChange={onStatusFilterChange}
-          onTypeFilterChange={onTypeFilterChange}
-          onSelect={onSelect}
-        />
-      );
-    }
-
-    return (
-      <>
-        <TemplateListToolbar
-          search={search}
-          statusFilter={statusFilter}
-          typeFilter={typeFilter}
-          statusCounts={statusCounts}
-          typeCounts={typeCounts}
-          totalCount={filteredCount}
-          onSearchChange={onSearchChange}
-          onStatusFilterChange={onStatusFilterChange}
-          onTypeFilterChange={onTypeFilterChange}
-        />
-        {filteredCount === 0 ? (
-          <TemplateNoResults onClearFilters={onClearFilters} />
-        ) : (
-          <TemplateTableSurface
-            rows={rows}
-            canManage={canManage}
-            onSelect={onSelect}
-            onDuplicate={onDuplicate}
-            onArchive={onArchive}
-            onRestore={onRestore}
-          />
-        )}
-      </>
-    );
-  };
-
   return (
     <>
       <WorkspaceRoot>
@@ -184,7 +116,30 @@ export const TemplateListView = ({
             }
           />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-canvas">
-            {renderBody()}
+            <TemplateListBody
+              rows={rows}
+              filteredCount={filteredCount}
+              statusFilter={statusFilter}
+              typeFilter={typeFilter}
+              search={search}
+              statusCounts={statusCounts}
+              typeCounts={typeCounts}
+              connectedCount={connectedCount}
+              fetching={fetching}
+              hasError={hasError}
+              isEmpty={isEmpty}
+              isMobile={isMobile}
+              canManage={canManage}
+              onSearchChange={onSearchChange}
+              onStatusFilterChange={onStatusFilterChange}
+              onTypeFilterChange={onTypeFilterChange}
+              onClearFilters={onClearFilters}
+              onSelect={onSelect}
+              onCreate={onCreate}
+              onDuplicate={onDuplicate}
+              onArchive={onArchive}
+              onRestore={onRestore}
+            />
           </div>
         </WorkspaceMain>
       </WorkspaceRoot>
@@ -193,6 +148,128 @@ export const TemplateListView = ({
         onOpenChange={onCreateSheetOpenChange}
         onCreate={onCreate}
       />
+    </>
+  );
+};
+
+type TemplateListBodyProps = Pick<
+  TemplateListViewProps,
+  | "rows"
+  | "filteredCount"
+  | "statusFilter"
+  | "typeFilter"
+  | "search"
+  | "statusCounts"
+  | "typeCounts"
+  | "connectedCount"
+  | "fetching"
+  | "hasError"
+  | "isMobile"
+  | "canManage"
+  | "onSearchChange"
+  | "onStatusFilterChange"
+  | "onTypeFilterChange"
+  | "onClearFilters"
+  | "onSelect"
+  | "onCreate"
+  | "onDuplicate"
+  | "onArchive"
+  | "onRestore"
+> & {
+  isEmpty: boolean;
+};
+
+const TemplateListBody = ({
+  rows,
+  filteredCount,
+  statusFilter,
+  typeFilter,
+  search,
+  statusCounts,
+  typeCounts,
+  connectedCount,
+  fetching,
+  hasError,
+  isEmpty,
+  isMobile,
+  canManage,
+  onSearchChange,
+  onStatusFilterChange,
+  onTypeFilterChange,
+  onClearFilters,
+  onSelect,
+  onCreate,
+  onDuplicate,
+  onArchive,
+  onRestore,
+}: TemplateListBodyProps) => {
+  const t = useTranslation();
+
+  if (fetching) {
+    return (
+      <div className="flex flex-col gap-2 p-4">
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <AlertMessage tone="error" className="m-4">
+        {t("templates.list.error")}
+      </AlertMessage>
+    );
+  }
+
+  if (isEmpty) {
+    return <TemplateEmptyState canCreate={canManage} onCreate={onCreate} />;
+  }
+
+  if (isMobile) {
+    return filteredCount === 0 ? (
+      <TemplateNoResults onClearFilters={onClearFilters} />
+    ) : (
+      <TemplateMobileList
+        rows={rows}
+        statusFilter={statusFilter}
+        typeFilter={typeFilter}
+        statusCounts={statusCounts}
+        typeCounts={typeCounts}
+        connectedCount={connectedCount}
+        onStatusFilterChange={onStatusFilterChange}
+        onTypeFilterChange={onTypeFilterChange}
+        onSelect={onSelect}
+      />
+    );
+  }
+
+  return (
+    <>
+      <TemplateListToolbar
+        search={search}
+        statusFilter={statusFilter}
+        typeFilter={typeFilter}
+        statusCounts={statusCounts}
+        typeCounts={typeCounts}
+        totalCount={filteredCount}
+        onSearchChange={onSearchChange}
+        onStatusFilterChange={onStatusFilterChange}
+        onTypeFilterChange={onTypeFilterChange}
+      />
+      {filteredCount === 0 ? (
+        <TemplateNoResults onClearFilters={onClearFilters} />
+      ) : (
+        <TemplateTableSurface
+          rows={rows}
+          canManage={canManage}
+          onSelect={onSelect}
+          onDuplicate={onDuplicate}
+          onArchive={onArchive}
+          onRestore={onRestore}
+        />
+      )}
     </>
   );
 };

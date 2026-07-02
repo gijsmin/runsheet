@@ -44,13 +44,7 @@ export const InviteMemberEventAccessSection = ({
 }: InviteMemberEventAccessSectionProps) => (
   <div className="-mx-5 -mt-4" aria-describedby={rowErrorId}>
     <InvitationEventAccessEditor
-      mode={{
-        kind: "dialog",
-        onAddGrant,
-        onRemoveGrant: ({ eventId, roleId }) =>
-          onRemoveGrant({ eventId, roleId }),
-        onChangeRole,
-      }}
+      mode={{ kind: "dialog", onAddGrant, onRemoveGrant, onChangeRole }}
       rows={rows}
       availableEvents={eventOptions}
       eventRoles={eventRoles}

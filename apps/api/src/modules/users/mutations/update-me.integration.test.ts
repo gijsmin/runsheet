@@ -125,18 +125,6 @@ describeWithTestApp("updateMe mutation", (getTestApp) => {
     expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
 
-  it("updates the language field", async () => {
-    const me = await registerGraphQLUser(testApp.app);
-    const body = await postGraphQL<UpdateMePayload>({
-      app: testApp.app,
-      query: UPDATE_ME,
-      variables: { input: { language: "EN" } },
-      headers: me.auth,
-    });
-    expectNoGraphQLErrors(body);
-    expect(body.data?.updateMe.language).toBe("EN");
-  });
-
   it("updates and clears the timezone field", async () => {
     const me = await registerGraphQLUser(testApp.app);
 

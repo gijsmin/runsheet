@@ -103,15 +103,14 @@ export const seedAttendeeFixture = async (
   // so the broad attendee suites don't each have to pass `eventDateIds`. Tests
   // that need a multi-date event add a second date locally (see
   // `assigned-items.integration.test.ts`, `attendee-dates.integration.test.ts`).
-  const eventDates = [
-    await repos.eventDates.create({
-      workspaceId,
-      eventId: event.id,
-      startsAt: futureDate(24),
-      endsAt: futureDate(28),
-      name: "Day 1",
-    }),
-  ];
+  const dayOne = await repos.eventDates.create({
+    workspaceId,
+    eventId: event.id,
+    startsAt: futureDate(24),
+    endsAt: futureDate(28),
+    name: "Day 1",
+  });
+  const eventDates = [dayOne];
 
   const crewGuestlist = await repos.guestlists.create({
     workspaceId,
@@ -245,7 +244,7 @@ export const seedAttendeeFixture = async (
   await repos.itemDates.replaceForItem({
     workspaceId,
     itemId: dated.id,
-    eventDateIds: [eventDates[0]?.id ?? ""],
+    eventDateIds: [dayOne.id],
   });
   const activeDeleted = await repos.items.create({
     workspaceId,

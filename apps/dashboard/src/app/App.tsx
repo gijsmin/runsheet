@@ -14,10 +14,7 @@ import {
   setAuthLostHandler,
   urqlClient,
 } from "@/lib/urql-client";
-import {
-  type AppBootstrapState,
-  useAppBootstrap,
-} from "@/modules/auth/api/use-app-bootstrap";
+import { useAppBootstrap } from "@/modules/auth/api/use-app-bootstrap";
 import {
   getAuthBoundaryKey,
   shouldResetAuthBoundary,
@@ -101,16 +98,6 @@ const AppRouter = ({
     );
   }
 
-  return <ResolvedAppRouter appRouter={appRouter} state={state} />;
-};
-
-const ResolvedAppRouter = ({
-  appRouter,
-  state,
-}: {
-  appRouter: ReturnType<typeof createAppRouter>;
-  state: Exclude<AppBootstrapState, { status: "loading" | "error" }>;
-}) => {
   return (
     <>
       <RouterProvider router={appRouter} context={{ appBootstrap: state }} />

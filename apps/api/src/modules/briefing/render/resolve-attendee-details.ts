@@ -4,21 +4,7 @@ import type {
 } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
 import type { AttendeeDetailRow, ResolvedAttendeeDetails } from "./model";
-import { resolveBriefingVariable } from "./resolve-variables";
-
-// `[object Object]`-safe: null/undefined → "", primitive → String, array →
-// joined display values, any other object → "" (never "[object Object]").
-const valueToText = (value: unknown): string => {
-  if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) {
-    return value
-      .map(valueToText)
-      .filter((part) => part !== "")
-      .join(", ");
-  }
-  if (typeof value === "object") return "";
-  return String(value);
-};
+import { resolveBriefingVariable, valueToText } from "./resolve-variables";
 
 /**
  * Resolves one configured field to a display string. A `variable` source goes
@@ -28,7 +14,7 @@ const valueToText = (value: unknown): string => {
  * ("all") group is expanded by the caller into one row per field, so it never
  * reaches here — the defensive "" keeps an unexpected source from crashing.
  */
-export const resolveAttendeeDetailsFieldValue = (
+const resolveAttendeeDetailsFieldValue = (
   field: AttendeeDetailsField,
   data: BriefingData,
 ): string => {
@@ -64,7 +50,7 @@ export const resolveAttendeeDetailsBlock = (
 
   const showWhenEmpty = config.showWhenEmpty ?? false;
   for (const field of config.fields) {
-    if (!field.visible) continue;
+    if (field.visible === false) continue;
     if (field.source.type === "customFields") {
       for (const cf of data.customFields) {
         push(cf.label, valueToText(cf.value), showWhenEmpty);

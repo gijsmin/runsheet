@@ -3,9 +3,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import { ArchiveIcon, MoreHorizontalIcon, RotateCcwIcon } from "lucide-react";
+import { ArchiveIcon, RotateCcwIcon } from "lucide-react";
+import { OverflowMenuTrigger } from "@/components/menus/overflow-menu-trigger";
 import type { ItemStatus } from "@/modules/items/components/types";
 
 type ItemMoreActionsMenuProps = {
@@ -31,18 +31,10 @@ export const ItemMoreActionsMenu = ({
   const isActive = status === "ACTIVE";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            data-component="ItemMoreActionsMenu"
-            className="grid size-7 shrink-0 place-items-center rounded text-text-3 hover:bg-muted hover:text-foreground"
-            aria-label={t("items.list.actionsAria", { name: itemName })}
-          />
-        }
-      >
-        <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
-      </DropdownMenuTrigger>
+      <OverflowMenuTrigger
+        componentName="ItemMoreActionsMenu"
+        ariaLabel={t("items.list.actionsAria", { name: itemName })}
+      />
       <DropdownMenuContent align="end" className="w-44">
         {isActive ? (
           <DropdownMenuItem

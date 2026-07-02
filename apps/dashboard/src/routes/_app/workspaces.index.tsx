@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { readStringParam } from "@/lib/search-param-readers";
 import { AuthLayout } from "@/modules/auth/components/auth-layout";
 import { WorkspacePicker } from "@/modules/workspaces/components/workspace-picker";
 
@@ -6,10 +7,8 @@ export const Route = createFileRoute("/_app/workspaces/")({
   validateSearch: (
     search: Record<string, unknown>,
   ): { deactivated?: string; restored?: string } => {
-    const deactivated =
-      typeof search.deactivated === "string" ? search.deactivated : undefined;
-    const restored =
-      typeof search.restored === "string" ? search.restored : undefined;
+    const deactivated = readStringParam(search.deactivated);
+    const restored = readStringParam(search.restored);
     return {
       ...(deactivated ? { deactivated } : {}),
       ...(restored ? { restored } : {}),

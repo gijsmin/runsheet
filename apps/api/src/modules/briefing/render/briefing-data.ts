@@ -25,7 +25,7 @@ export type BriefingAssignedItem = {
 };
 
 /** Event date data used for public briefing labels. `name` stays internal. */
-export type BriefingEventDate = {
+type BriefingEventDate = {
   id: string;
   startsAt: Date;
   endsAt: Date;

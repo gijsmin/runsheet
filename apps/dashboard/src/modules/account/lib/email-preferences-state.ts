@@ -46,12 +46,6 @@ export const applyOptimisticEmailPreference = (
     row.emailType === emailType && !row.mandatory ? { ...row, enabled } : row,
   );
 
-/** Reconciles local state with the full catalog returned by the API. */
-export const reconcileEmailPreferences = (
-  _current: readonly EmailPreferenceRow[],
-  returned: readonly EmailPreferenceRow[],
-): EmailPreferenceRow[] => returned.map((row) => ({ ...row }));
-
 /** Restores a row after a failed optimistic mutation. */
 export const rollbackEmailPreference = (
   rows: readonly EmailPreferenceRow[],

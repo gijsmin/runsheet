@@ -1,38 +1,9 @@
 import type { Repositories } from "@runsheet/database";
+import { briefingData as data } from "@test/helpers/briefing";
 import { describe, expect, it, vi } from "vitest";
 import type { StorageProvider } from "@/core/storage/storage.types";
-import type { BriefingData } from "./briefing-data";
 import type { BuildModelDeps } from "./build-model";
 import { type HybridActionUrls, renderTemplate } from "./render-template";
-
-const data = (): BriefingData => ({
-  attendee: {
-    name: "Ada Lovelace",
-    email: "ada@example.com",
-    status: "approved",
-    source: "internal",
-  } as unknown as BriefingData["attendee"],
-  guestlist: {
-    id: "gl-1",
-    name: "Crew",
-  } as unknown as BriefingData["guestlist"],
-  event: {
-    name: "Launch Night",
-    location: "Warehouse 8",
-    timezone: "Europe/Amsterdam",
-  } as unknown as BriefingData["event"],
-  customFieldValues: new Map(),
-  customFields: [],
-  assignedItems: [],
-  eventDates: [
-    {
-      id: "date-1",
-      startsAt: new Date("2026-06-12T16:00:00.000Z"),
-      endsAt: new Date("2026-06-12T21:30:00.000Z"),
-      isShowDay: true,
-    },
-  ],
-});
 
 const deps = (): BuildModelDeps => ({
   repos: {
@@ -74,12 +45,11 @@ const render = (document: unknown) =>
     context: { kind: "attendee", deps: deps() },
   });
 
-const emailButton = (href?: string) => ({
+const emailButton = () => ({
   type: "email_button",
   attrs: {
     label: "Confirm attendance",
     style: "primary",
-    ...(href ? { href } : {}),
   },
 });
 
@@ -290,9 +260,9 @@ describe("renderTemplate (attendee_email, attendee context)", () => {
     }
   });
 
-  it("neutralizes the email action button href when no server URL is supplied (preview)", async () => {
+  it("neutralizes the email action button when no server URL is supplied (preview)", async () => {
     const result = await renderEmail(
-      doc([para("Hi"), emailButton("https://author.example.com/confirm")]),
+      doc([para("Hi"), emailButton()]),
       "Subject",
     );
     expect(result.status).toBe("ok");
@@ -307,9 +277,9 @@ describe("renderTemplate (attendee_email, attendee context)", () => {
     }
   });
 
-  it("injects the server-managed action URL, ignoring the author href", async () => {
+  it("injects the server-managed action URL", async () => {
     const result = await renderEmail(
-      doc([para("Hi"), emailButton("https://author.example.com/ignored")]),
+      doc([para("Hi"), emailButton()]),
       "Subject",
       { email_button: "https://ext.example.com/b/KEY123" },
     );

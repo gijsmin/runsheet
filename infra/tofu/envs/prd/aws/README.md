@@ -2,6 +2,15 @@
 
 This root defines the production EC2 VM shape. Production provisioning and imports are manual and approval-gated.
 
+This root remains the active production state path for now. Do not rename it to `prd1` in-place.
+
+A future `prd` -> `prd1` rename needs an explicit migration plan:
+
+- keep the current backend key safe,
+- add reviewed `moved` blocks or run reviewed `tofu state mv` commands,
+- update backend keys only after the state move is validated,
+- keep Kamal targets unchanged until the infrastructure migration is complete.
+
 Do not apply this root until:
 
 - the production VM/EIP plan is approved,

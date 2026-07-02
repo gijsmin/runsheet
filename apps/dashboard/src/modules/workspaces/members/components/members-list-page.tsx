@@ -1,5 +1,4 @@
 import { type ReactNode, useMemo } from "react";
-import { canInviteWorkspaceMembers } from "@/lib/permissions";
 import { useWorkspaceRoleOptions } from "@/modules/workspaces/access/api/use-workspace-role-options";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { InvitationDrawerFrame } from "@/modules/workspaces/invitations/components/invitation-detail-drawer";
@@ -60,7 +59,7 @@ export const MembersListPage = ({
     search.roleId !== "all" ||
     search.status !== "all" ||
     search.eventAccess !== "all";
-  const canInvite = canInviteWorkspaceMembers(workspace.permissions);
+  const canInvite = workspace.permissions.includes("workspace.members.invite");
   const activeOwnerCount = useMemo(
     () =>
       membersQuery.members.filter(

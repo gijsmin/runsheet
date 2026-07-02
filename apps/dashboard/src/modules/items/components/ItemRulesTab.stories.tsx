@@ -1,22 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
+import type {
+  EventDateRef,
+  GuestlistRef,
+} from "@/modules/items/components/item-rules-section-shared";
 import { ItemRulesTab } from "@/modules/items/components/item-rules-tab";
 import type { ItemDraft } from "@/modules/items/components/types";
-
-type EventDateRef = {
-  id: string;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  name?: string | null;
-};
-
-type GuestlistRef = {
-  id: string;
-  name: string;
-  color?: string | null;
-  activeCount?: number | null;
-};
 
 type StoryArgs = {
   draft: ItemDraft;
@@ -105,8 +95,6 @@ const baseDraft = {
   guestlistScope: "all",
   selectedGuestlistIds: [],
   perDateLimits: [],
-  eventDateIds: [],
-  guestlistIds: [],
 } satisfies ItemDraft;
 
 const meta = {

@@ -4,7 +4,7 @@ on:
   # Product-code CI is intentionally MANUAL-ONLY for now — these jobs are failing / being
   # reworked, and the infra-workflow consolidation deliberately did not re-enable them.
   # TODO: fix the failing jobs, then re-enable by restoring the pull_request + push(main)
-  # triggers below. (Infra validation still runs on PRs via infra-checks.yml.)
+  # triggers below.
   workflow_dispatch:
 
 env:

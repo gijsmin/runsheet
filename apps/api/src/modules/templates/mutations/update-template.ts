@@ -19,7 +19,6 @@ import {
 } from "../activity";
 import { requireEditableTemplateAccess } from "../helpers/access";
 import { validateTemplateMediaReferences } from "../helpers/media";
-import { assertTemplateTypeUnchanged } from "../helpers/references";
 import { assertTemplateNameAvailable } from "../helpers/uniqueness";
 import { toTemplateParent } from "../mapper";
 
@@ -41,10 +40,13 @@ export const updateTemplateResolver: NonNullable<
 
   // Type is immutable after creation. The dashboard re-sends the current type on
   // every save (a no-op); supplying a different type is rejected.
-  assertTemplateTypeUnchanged({
-    currentType: template.type,
-    nextType: parsed.type,
-  });
+  if (parsed.type !== undefined && parsed.type !== template.type) {
+    throw new ApiError(
+      "INVALID_INPUT",
+      "Template type cannot be changed after creation",
+      { path: ["type"] },
+    );
+  }
 
   // Validate provided content against the template definition (structure +
   // per-type allow-lists + required blocks). When content is omitted, the stored

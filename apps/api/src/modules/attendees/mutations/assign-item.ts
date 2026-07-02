@@ -14,7 +14,6 @@ import { recordAssignedItemCreated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
 import { resolveAssignableItem } from "../helpers/assign-eligibility";
 import { formatActivityEventDateLabel } from "../helpers/assigned-item-activity-meta";
-import { buildAssignedItemRows } from "../helpers/assigned-item-rows";
 import { toAttendeeParent } from "../mapper";
 
 /**
@@ -102,8 +101,9 @@ export const assignItemResolver: NonNullable<
       status,
       createdBy: actorUserId,
     };
+    // One row = one unit (spec 0029): quantity N expands to N identical rows.
     const created = await repos.assignedItems.createMany(
-      buildAssignedItemRows(row, parsed.quantity),
+      Array.from({ length: parsed.quantity }, () => row),
     );
 
     // One group id for the whole quantity-N assign, plus the item/date snapshot,

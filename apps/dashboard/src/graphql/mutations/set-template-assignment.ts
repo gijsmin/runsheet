@@ -2,9 +2,8 @@ import { TemplateAssignmentFieldsFragment } from "@/graphql/fragments/template-a
 import { graphql } from "@/lib/graphql";
 
 /**
- * Sets a briefing slot: a non-null `input.templateId` assigns that template
- * (USE_TEMPLATE); omitting `templateId` disables the slot (opt-out). Callers pass
- * `templateType: BRIEFING_PAGE` and the target `guestlistId`.
+ * A non-null `input.templateId` assigns that template (USE_TEMPLATE);
+ * omitting it disables the slot (opt-out).
  */
 export const SetTemplateAssignmentMutation = graphql(
   `

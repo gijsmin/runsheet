@@ -204,11 +204,8 @@ describe("enqueueEmail sensitive body encryption", () => {
       deduped: false,
     });
 
-    const insertQueued = repos.emailOutbox
-      .insertQueued as unknown as ReturnType<typeof vi.fn>;
-    const persisted = insertQueued.mock.calls[0]?.[0] as
-      | { html: string; text: string }
-      | undefined;
+    const insertQueued = vi.mocked(repos.emailOutbox.insertQueued);
+    const [persisted] = insertQueued.mock.calls[0] ?? [];
     if (!persisted) throw new Error("insertQueued was not called");
 
     expect(isEncryptedOutboxBody(persisted.html)).toBe(true);
@@ -223,7 +220,6 @@ describe("enqueueEmail sensitive body encryption", () => {
 
 const config = {
   fromAddress: "Runsheet <no-reply@localhost>",
-  fromName: "Runsheet",
   replyTo: null,
   recipientHashSecret: "recipient-hash-secret",
   internalHmacSecret: "internal-hmac-secret",

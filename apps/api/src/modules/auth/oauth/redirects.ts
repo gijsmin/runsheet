@@ -26,11 +26,10 @@ export const buildDashboardRedirect = (
 ): string => new URL(path ?? "/", dashboardOrigin()).toString();
 
 export const buildOAuthFailureRedirect = (
-  reason: "unavailable" | "failed" = "failed",
   next?: string | null | undefined,
 ): string => {
   const url = new URL("/oauth-error", dashboardOrigin());
-  url.searchParams.set("reason", reason);
+  url.searchParams.set("reason", "failed");
   const safeNext = sanitizeRedirectPath(next);
   if (safeNext) url.searchParams.set("next", safeNext);
   return url.toString();

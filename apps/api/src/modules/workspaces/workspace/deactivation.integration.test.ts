@@ -1,11 +1,8 @@
-import { hashInvitationToken, normalizeEmail } from "@runsheet/auth/hashing";
-import type { Db } from "@runsheet/database";
 import {
   activityLog,
   billingActionOutbox,
   emailOutbox,
   events,
-  users,
   workspaceBilling,
   workspaceInvitations,
   workspaceMemberships,
@@ -27,10 +24,13 @@ import {
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
+import {
+  getUserEmail,
+  insertInvitationWithToken,
+} from "@test/helpers/invitations";
 import { getSystemRole, insertTestMembership } from "@test/helpers/workspaces";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { env } from "@/app/config";
 
 const DEACTIVATE_WORKSPACE = /* GraphQL */ `
   mutation Deactivate($workspaceId: ID!, $input: DeactivateWorkspaceInput) {
@@ -629,37 +629,3 @@ const setPaidSubscription = (
     currentPeriodEnd: new Date("2026-06-20T10:00:00.000Z"),
     cancelAtPeriodEnd: args.cancelAtPeriodEnd,
   });
-
-const insertInvitationWithToken = async (
-  db: Db,
-  args: {
-    workspaceId: string;
-    email: string;
-    roleId: string;
-    invitedBy: string;
-    rawToken: string;
-  },
-) => {
-  const rows = await db
-    .insert(workspaceInvitations)
-    .values({
-      workspaceId: args.workspaceId,
-      email: normalizeEmail(args.email),
-      roleId: args.roleId,
-      invitedBy: args.invitedBy,
-      tokenHash: hashInvitationToken(args.rawToken, env.TOKEN_SECRET),
-      expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-      eventGrants: [],
-    })
-    .returning();
-  const row = rows[0];
-  if (!row) throw new Error("insertInvitationWithToken: no row returned");
-  return row;
-};
-
-const getUserEmail = async (db: Db, userId: string): Promise<string> => {
-  const rows = await db.select().from(users).where(eq(users.id, userId));
-  const email = rows[0]?.email;
-  if (!email) throw new Error("getUserEmail: missing user");
-  return email;
-};

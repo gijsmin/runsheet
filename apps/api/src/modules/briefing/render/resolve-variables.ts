@@ -3,9 +3,20 @@ import type { BriefingData } from "./briefing-data";
 
 const TEMPLATE_TYPE = "briefing_page" as const;
 
-const valueToText = (value: unknown): string => {
+/**
+ * Display projection for variable/condition/detail values: null/undefined → "",
+ * arrays → joined non-empty display values, objects → "" (never
+ * "[object Object]"), anything else → String.
+ */
+export const valueToText = (value: unknown): string => {
   if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) return value.join(", ");
+  if (Array.isArray(value)) {
+    return value
+      .map(valueToText)
+      .filter((part) => part !== "")
+      .join(", ");
+  }
+  if (typeof value === "object") return "";
   return String(value);
 };
 

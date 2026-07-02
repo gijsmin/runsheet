@@ -13,13 +13,8 @@ import { enqueueEmailVerificationEmail } from "./security-email";
 
 const TOKEN_COLLISION_RETRY_LIMIT = 5;
 
-type EmailVerificationUser = Pick<
-  User,
-  "id" | "email" | "firstName" | "lastName"
->;
-
 export type CreateEmailVerificationInput = {
-  user: EmailVerificationUser;
+  userId: string;
   emailConfig: EmailConfig;
   dashboardOrigin: string;
   expiresAt: Date;
@@ -40,13 +35,13 @@ export const createEmailVerificationAndEnqueueEmail = async (
   verification: EmailVerification;
   emailOutboxId: string | undefined;
 }> => {
-  const lockedUser = await repos.users.lockById(args.user.id);
+  const lockedUser = await repos.users.lockById(args.userId);
   if (!lockedUser) {
     throw new Error("Email verification user not found");
   }
-  await repos.emailVerifications.lockUserVerificationRows(args.user.id);
+  await repos.emailVerifications.lockUserVerificationRows(args.userId);
   await repos.emailVerifications.supersedeActiveForUser({
-    userId: args.user.id,
+    userId: args.userId,
     supersededAt: args.supersededAt,
   });
 
@@ -54,7 +49,7 @@ export const createEmailVerificationAndEnqueueEmail = async (
     const rawToken = generateEmailVerificationToken();
     const tokenHash = hashEmailVerificationToken(rawToken);
     const row = await repos.emailVerifications.createIgnoringTokenHashConflict({
-      userId: args.user.id,
+      userId: args.userId,
       tokenHash,
       email: normalizeEmail(lockedUser.email),
       expiresAt: args.expiresAt,
@@ -86,7 +81,7 @@ export const createEmailVerificationAndEnqueueEmail = async (
 
   logger.error({
     event: "auth.email_verification_token_collision_exhausted",
-    userId: args.user.id,
+    userId: args.userId,
     msg: "auth.email_verification_token_collision_exhausted",
   });
   throw new Error("Email verification token collision retry budget exhausted");

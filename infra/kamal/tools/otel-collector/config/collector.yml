@@ -1,0 +1,166 @@
+receivers:
+  otlp/loopback:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+  otlp/docker_bridge:
+    protocols:
+      http:
+        endpoint: ${env:OTEL_COLLECTOR_BRIDGE_BIND}:4318
+
+  filelog/docker:
+    include:
+      - /var/lib/docker/containers/*/*-json.log
+    start_at: end
+    include_file_path: true
+    operators:
+      - id: docker-envelope
+        type: json_parser
+        parse_from: body
+        parse_to: attributes.docker
+        on_error: send
+        timestamp:
+          parse_from: attributes.docker.time
+          layout_type: gotime
+          layout: "2006-01-02T15:04:05.999999999Z07:00"
+      - id: docker-log-body
+        type: move
+        from: attributes.docker.log
+        to: body
+        if: attributes.docker.log != nil
+      - id: docker-stream
+        type: move
+        from: attributes.docker.stream
+        to: attributes["log.iostream"]
+        if: attributes.docker.stream != nil
+      - id: pino-json
+        type: json_parser
+        parse_from: body
+        parse_to: attributes
+        if: 'body matches "^\\s*\\{"'
+        on_error: send
+
+  hostmetrics:
+    collection_interval: 30s
+    scrapers:
+      cpu: {}
+      disk: {}
+      filesystem: {}
+      load: {}
+      memory: {}
+      network: {}
+      paging: {}
+      processes: {}
+
+  docker_stats:
+    endpoint: ${env:DOCKER_STATS_ENDPOINT}
+    collection_interval: 30s
+
+  redis/valkey:
+    endpoint: ${env:VALKEY_ENDPOINT}
+    password: ${env:VALKEY_MONITOR_PASSWORD}
+    collection_interval: 30s
+
+# Postgres metrics stay disabled. Enable only after creating a monitor role
+# safely and passing a non-app password through SOPS.
+#  postgresql:
+#    endpoint: 127.0.0.1:5432
+#    transport: tcp
+#    username: ${env:POSTGRES_MONITOR_USER}
+#    password: ${env:POSTGRES_MONITOR_PASSWORD}
+#    databases:
+#      - runsheet
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  resource/base:
+    attributes:
+      - key: service.namespace
+        value: ${env:RUNSHEET_SERVICE_NAMESPACE}
+        action: upsert
+      - key: deployment.environment
+        value: ${env:RUNSHEET_DEPLOYMENT_ENVIRONMENT}
+        action: upsert
+      - key: host.name
+        value: ${env:RUNSHEET_HOST_NAME}
+        action: upsert
+      - key: cloud.provider
+        value: ${env:RUNSHEET_CLOUD_PROVIDER}
+        action: upsert
+      - key: cloud.region
+        value: ${env:RUNSHEET_CLOUD_REGION}
+        action: upsert
+      - key: vm.role
+        value: ${env:RUNSHEET_VM_ROLE}
+        action: upsert
+  resource/host:
+    attributes:
+      - key: service.name
+        value: host
+        action: insert
+  resource/valkey:
+    attributes:
+      - key: service.name
+        value: valkey
+        action: insert
+  resource/collector:
+    attributes:
+      - key: service.name
+        value: collector
+        action: insert
+  transform/pino:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(body, attributes["msg"]) where attributes["msg"] != nil
+          - set(severity_text, "TRACE") where attributes["level"] == 10
+          - set(severity_text, "DEBUG") where attributes["level"] == 20
+          - set(severity_text, "INFO") where attributes["level"] == 30
+          - set(severity_text, "WARN") where attributes["level"] == 40
+          - set(severity_text, "ERROR") where attributes["level"] == 50
+          - set(severity_text, "FATAL") where attributes["level"] == 60
+  batch:
+    timeout: 5s
+    send_batch_size: 8192
+
+exporters:
+  otlphttp/gateway:
+    endpoint: ${env:OTEL_EXPORTER_OTLP_ENDPOINT}
+    headers:
+      Authorization: Bearer ${env:RUNSHEET_OTEL_SERVER_TOKEN}
+    sending_queue:
+      enabled: true
+      num_consumers: 2
+      queue_size: 1024
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+
+service:
+  pipelines:
+    traces/apps:
+      receivers: [otlp/loopback, otlp/docker_bridge]
+      processors: [memory_limiter, resource/base, batch]
+      exporters: [otlphttp/gateway]
+    logs/docker:
+      receivers: [filelog/docker]
+      processors: [memory_limiter, resource/base, transform/pino, batch]
+      exporters: [otlphttp/gateway]
+    metrics/host:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource/base, resource/host, batch]
+      exporters: [otlphttp/gateway]
+    metrics/containers:
+      receivers: [docker_stats]
+      processors: [memory_limiter, resource/base, resource/collector, batch]
+      exporters: [otlphttp/gateway]
+    metrics/valkey:
+      receivers: [redis/valkey]
+      processors: [memory_limiter, resource/base, resource/valkey, batch]
+      exporters: [otlphttp/gateway]

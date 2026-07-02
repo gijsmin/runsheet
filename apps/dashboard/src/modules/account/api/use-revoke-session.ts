@@ -24,6 +24,5 @@ export const useRevokeSession = () => {
     revokeSession,
     fetching: result.fetching,
     error: result.error,
-    data: result.data?.revokeSession,
   };
 };

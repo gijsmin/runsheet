@@ -6,9 +6,9 @@ variable "account_id" {
 variable "apps" {
   type = map(object({
     name   = string
-    domain = string # full single-level hostname, e.g. logs.runsheet.events or logs-dev.runsheet.events
+    domain = string
   }))
-  description = "Logical key => Access application. One self-hosted app per PRIVATE tool hostname (logs/monitor/uptime). The public status page must NOT be listed here."
+  description = "Logical key => Access application. Do not list public ingestion hostnames here."
 }
 
 variable "allowed_emails" {

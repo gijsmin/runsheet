@@ -13,6 +13,7 @@ import type {
 } from "../../types";
 import type { ValkeyConnectionRole, ValkeyEventsClientOptions } from "./types";
 import { createValkeyConnection } from "./valkey-connection";
+import { recordPublishFailure } from "./valkey-observability";
 import { xaddEnvelope } from "./valkey-streams";
 
 /** Default approximate stream length cap (overridable via RUNSHEET_STREAM_MAXLEN). */
@@ -56,12 +57,18 @@ export class ValkeyEventsClient implements PubSubPublisher {
     // Validate exactly like every other provider, then transport the envelope.
     const envelope = buildValidatedEnvelope(topicKey, payload, options);
     const { channel } = getTopicDefinitionByKey(topicKey);
-    await xaddEnvelope(
-      this.command(),
-      streamNameForChannel(channel),
-      envelope,
-      this.streamMaxLen,
-    );
+    const streamKey = streamNameForChannel(channel);
+    try {
+      await xaddEnvelope(
+        this.command(),
+        streamKey,
+        envelope,
+        this.streamMaxLen,
+      );
+    } catch (error) {
+      recordPublishFailure({ topic: topicKey, streamKey });
+      throw error;
+    }
     // Return the app-level envelope id (not the stream entry id), matching the
     // in-memory provider so `messageId` is a stable idempotency key everywhere.
     return { messageId: envelope.id };

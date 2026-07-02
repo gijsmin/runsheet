@@ -19,8 +19,6 @@ valkey_appendonly: "yes"
 # Host paths (owned appropriately; data dir is mounted into the container).
 valkey_base_dir: /srv/runsheet/valkey
 valkey_data_dir: "{{ valkey_base_dir }}"
-valkey_config_dir: "{{ valkey_base_dir }}/config"
-valkey_logs_dir: "{{ valkey_base_dir }}/logs"
 
 # Ownership for the data tree. The valkey/valkey image runs as uid/gid 999.
 valkey_data_owner: "999"

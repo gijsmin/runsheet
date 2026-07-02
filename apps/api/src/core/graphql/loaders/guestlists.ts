@@ -1,7 +1,7 @@
 import type { CustomField, Guestlist } from "@runsheet/database";
-import DataLoader from "dataloader";
+import type DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { createNullableByIdLoader, groupBy } from "./utils";
+import { createGroupedLoader, createNullableByIdLoader } from "./utils";
 
 export const createGuestlistByIdLoader = (
   deps: CreateDataLoadersDeps,
@@ -11,14 +11,10 @@ export const createGuestlistByIdLoader = (
 export const createGuestlistsByEventIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, Guestlist[]> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.guestlists.listByEventIds({
-      eventIds: keys,
-    });
-    const grouped = groupBy(rows, (row) => row.eventId);
-    return keys.map((id) => grouped.get(id) ?? []);
-  });
+  createGroupedLoader(
+    (eventIds) => deps.repos.guestlists.listByEventIds({ eventIds }),
+    (row) => row.eventId,
+  );
 
 export const createCustomFieldByIdLoader = (
   deps: CreateDataLoadersDeps,
@@ -28,11 +24,8 @@ export const createCustomFieldByIdLoader = (
 export const createCustomFieldsByGuestlistIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, CustomField[]> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.customFields.listByGuestlistIds({
-      guestlistIds: keys,
-    });
-    const grouped = groupBy(rows, (row) => row.guestlistId);
-    return keys.map((id) => grouped.get(id) ?? []);
-  });
+  createGroupedLoader(
+    (guestlistIds) =>
+      deps.repos.customFields.listByGuestlistIds({ guestlistIds }),
+    (row) => row.guestlistId,
+  );

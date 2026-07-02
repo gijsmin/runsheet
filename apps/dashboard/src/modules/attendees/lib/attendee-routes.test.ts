@@ -56,16 +56,13 @@ describe("parseAttendeeDetailTab", () => {
     expect(parseAttendeeDetailTab("activity")).toBe("history");
   });
 
-  it("maps the legacy `notes` segment to the Remarks tab (backward-compat)", () => {
-    expect(parseAttendeeDetailTab("notes")).toBe("remarks");
-  });
-
-  it("falls back to overview for an unknown segment", () => {
+  it("falls back to overview for unknown/removed segments", () => {
     expect(parseAttendeeDetailTab("related")).toBe("overview");
     expect(parseAttendeeDetailTab("history")).toBe("overview");
-    // The Items tab folded into Overview; the stale `items` segment now parses
-    // as overview (no redirect — active development, backward-compat not needed).
+    // The Items tab folded into Overview and `notes` was renamed to Remarks;
+    // both stale segments parse as overview (no redirect).
     expect(parseAttendeeDetailTab("items")).toBe("overview");
+    expect(parseAttendeeDetailTab("notes")).toBe("overview");
   });
 });
 

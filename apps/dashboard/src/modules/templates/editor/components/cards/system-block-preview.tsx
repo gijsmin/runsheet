@@ -1,6 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
 import { eventHeaderConfigSchema, type BlockNode } from "@runsheet/validation";
+import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   VARIABLE_PILL_CLASS,
@@ -31,9 +32,11 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 const EventHeaderPreview = ({
   attrs,
   resolveImageUrl,
+  eventInitials,
 }: {
   attrs: Record<string, unknown>;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  eventInitials?: string | undefined;
 }) => {
   const t = useTranslation();
   const parsed = eventHeaderConfigSchema.safeParse(attrs);
@@ -75,12 +78,32 @@ const EventHeaderPreview = ({
   }
   return (
     <div
-      className="-mx-3 -mb-2.5 px-3 py-3"
+      className="-mx-3 -mb-2.5 flex items-center gap-3 px-3 py-3"
       style={{
         backgroundColor: config.backgroundColor,
         color: config.textColor,
       }}
     >
+      <div
+        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md text-white"
+        style={{ backgroundColor: "var(--tpl-accent)" }}
+      >
+        <span
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(45deg, rgba(255,255,255,0.18) 0 4px, transparent 4px 8px)",
+          }}
+          aria-hidden="true"
+        />
+        {eventInitials ? (
+          <span className="relative font-semibold text-sm tracking-wide">
+            {eventInitials}
+          </span>
+        ) : (
+          <ImageIcon className="relative size-5" aria-hidden="true" />
+        )}
+      </div>
       {meta}
     </div>
   );
@@ -108,22 +131,24 @@ const AttendeeDetailsPreview = () => {
 
 /**
  * The rich preview of what a managed system block renders at page time: the
- * event-header identity block and the general-
- * information block (the attendee/partner/arrival/items variable table). Other
+ * event-header identity block and the general-information block. Other
  * system kinds have no preview and fall back to the description note alone.
  */
 export const SystemBlockPreview = ({
   node,
   resolveImageUrl,
+  eventInitials,
 }: {
   node: BlockNode;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  eventInitials?: string | undefined;
 }): ReactNode => {
   if (node.type === "event_header")
     return (
       <EventHeaderPreview
         attrs={"attrs" in node ? node.attrs : {}}
         resolveImageUrl={resolveImageUrl}
+        eventInitials={eventInitials}
       />
     );
   if (node.type === "attendee_details") return <AttendeeDetailsPreview />;

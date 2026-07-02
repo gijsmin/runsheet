@@ -9,10 +9,8 @@ import {
   type LucideIcon,
   QrCodeIcon,
   SettingsIcon,
-  TicketIcon,
   UsersIcon,
 } from "lucide-react";
-import { canViewAttendees, canViewGuestlists } from "@/lib/permissions";
 import { useEventNavGuestlists } from "@/modules/events/api/use-event-nav-guestlists";
 import { EventNavAttendeesSection } from "@/modules/events/components/event-nav-attendees-section";
 import { EventNavGroup } from "@/modules/events/components/event-nav-group";
@@ -30,8 +28,6 @@ import {
 /** Leading icons for top-level event nav rows, keyed by nav entry key. */
 const NAV_ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboardIcon,
-  attendees: UsersIcon,
-  items: TicketIcon,
   briefings: ClipboardListIcon,
   templates: FileTextIcon,
   "check-in": QrCodeIcon,
@@ -61,7 +57,10 @@ export const EventNav = ({
   // Guestlist sub-nav under Attendees needs attendee counts (attendee.view) and
   // the guestlists themselves (guestlist.view); pause otherwise.
   const { guestlists } = useEventNavGuestlists(eventId, {
-    paused: !(canViewAttendees(permissions) && canViewGuestlists(permissions)),
+    paused: !(
+      permissions.includes("attendee.view") &&
+      permissions.includes("guestlist.view")
+    ),
   });
 
   const isActive = (to: EventNavTo, fuzzy: boolean): boolean =>

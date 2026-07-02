@@ -71,7 +71,7 @@ export const PartnerStatusBadge = ({
       }
       tone={partnerStatusTone(status)}
       variant="outline"
-      className="h-6 px-2.5 text-or shadow-xs"
+      className="h-6 px-2.5 shadow-xs"
     />
   );
 };

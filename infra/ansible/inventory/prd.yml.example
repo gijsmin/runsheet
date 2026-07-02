@@ -16,13 +16,10 @@ all:
     # Image admin user used ONLY by bootstrap.yml.
     bootstrap_user: ubuntu
 
-    runsheet_env: prd
-
   children:
     app_servers:
       hosts:
         runsheet-prd:
           # EC2 Elastic IP for the prd VM. CHANGE_ME — fill in prd.yml (never here).
           ansible_host: CHANGE_ME
-          public_ip: CHANGE_ME
           api_domain: api.runsheet.events

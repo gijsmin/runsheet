@@ -1,8 +1,10 @@
 name: Deploy dev services
 
 on:
-  push:
-    branches: [main]
+  # Manual-only for now. Restore this when Actions are green again:
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

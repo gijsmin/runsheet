@@ -33,6 +33,8 @@ section "OpenTofu validate"
 if command -v tofu >/dev/null 2>&1; then
   run_check ./infra/scripts/tofu-run validate dev all
   run_check ./infra/scripts/tofu-run validate prd all
+  run_check tofu -chdir="$ROOT/infra/tofu/envs/monitoring" init -backend=false -input=false
+  run_check tofu -chdir="$ROOT/infra/tofu/envs/monitoring" validate
 else
   echo "skip: tofu not installed"
 fi
@@ -44,8 +46,17 @@ if command -v ansible-playbook >/dev/null 2>&1; then
   (
     cd "$ROOT/infra/ansible"
     for playbook in playbooks/*.yml; do
+      [ "$playbook" = "playbooks/monitoring.yml" ] && continue
       ansible-playbook -i inventory/dev.yml "$playbook" --syntax-check
     done
+    if [ -f inventory/monitoring.yml ]; then
+      ansible-playbook -i inventory/monitoring.yml playbooks/monitoring.yml --syntax-check
+    else
+      tmpdir="$(mktemp -d)"
+      trap 'rm -rf "$tmpdir"' EXIT
+      cp inventory/monitoring.yml.example "$tmpdir/monitoring.yml"
+      ansible-playbook -i "$tmpdir/monitoring.yml" playbooks/monitoring.yml --syntax-check
+    fi
   ) || fail=1
 else
   echo "skip: ansible-playbook not installed"

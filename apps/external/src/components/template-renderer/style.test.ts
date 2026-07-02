@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TemplateRenderStyle } from "./model";
-import {
-  templateContentStyle,
-  templateContentWidth,
-  templateRootStyle,
-} from "./style";
+import { templateContentStyle, templateRootStyle } from "./style";
 
 const style = (
   overrides: Partial<TemplateRenderStyle> = {},
@@ -48,6 +44,5 @@ describe("templateContentStyle", () => {
     expect(templateContentStyle(style({ contentWidth: 900 })).maxWidth).toBe(
       "900px",
     );
-    expect(templateContentWidth(style({ contentWidth: 640 }))).toBe(640);
   });
 });

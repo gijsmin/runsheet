@@ -1,7 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
 import type { DataTableColumnDef } from "@runsheet/ui/data-table";
 import { useMemo } from "react";
-import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
+import { getAppErrorDescriptionKey } from "@/lib/app-error";
 import {
   MemberEventAccessCell,
   MemberIdentityCell,
@@ -78,8 +78,5 @@ export const getErrorDescription = (
   error: unknown,
   t: ReturnType<typeof useTranslation>,
 ): string => {
-  const appError = coerceAppError(error);
-  return appError
-    ? t(getSafeAppErrorMessageKey(appError))
-    : t("members.list.errorDescription");
+  return t(getAppErrorDescriptionKey(error, "members.list.errorDescription"));
 };

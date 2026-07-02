@@ -94,6 +94,30 @@ describe("classifyInviteError — event-grant errors", () => {
       }),
     ).toEqual({ level: "form", key: "members.invite.errors.invalid" });
   });
+
+  it("attaches targetGrant when the server surfaces details.{eventId,roleId}", () => {
+    expect(
+      classifyInviteError({
+        code: "INVALID_INPUT",
+        message: "Duplicate event grant",
+        details: { eventId: "ev-1", roleId: "er-1" },
+      }),
+    ).toEqual({
+      level: "row",
+      key: "members.eventAccess.errors.duplicate",
+      targetGrant: { eventId: "ev-1", roleId: "er-1" },
+    });
+  });
+
+  it("omits targetGrant when details are incomplete", () => {
+    expect(
+      classifyInviteError({
+        code: "INVALID_INPUT",
+        message: "Duplicate event grant",
+        details: { eventId: "ev-1" },
+      }),
+    ).toEqual({ level: "row", key: "members.eventAccess.errors.duplicate" });
+  });
 });
 
 describe("mapRevokeInvitationError", () => {

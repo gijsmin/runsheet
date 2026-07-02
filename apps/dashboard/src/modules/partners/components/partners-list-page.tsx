@@ -1,14 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { type ReactNode, useCallback, useMemo } from "react";
 import { toast } from "sonner";
-import {
-  canArchivePartners,
-  canCreatePartners,
-  canRestorePartners,
-  canUpdatePartners,
-  canViewPartnerContacts,
-  canViewPartners,
-} from "@/lib/permissions";
 import { useArchivePartner } from "@/modules/partners/api/use-archive-partner";
 import { usePartnerDetail } from "@/modules/partners/api/use-partner-detail";
 import { usePartners } from "@/modules/partners/api/use-partners";
@@ -64,11 +56,12 @@ export const PartnersListPage = ({
   const t = useTranslation();
   const permissionKeys = workspace.permissions;
   const canView =
-    canViewPartners(permissionKeys) && canViewPartnerContacts(permissionKeys);
-  const canCreate = canCreatePartners(permissionKeys);
-  const canEdit = canUpdatePartners(permissionKeys);
-  const canArchive = canArchivePartners(permissionKeys);
-  const canRestore = canRestorePartners(permissionKeys);
+    permissionKeys.includes("partner.view") &&
+    permissionKeys.includes("partner.contacts.view");
+  const canCreate = permissionKeys.includes("partner.create");
+  const canEdit = permissionKeys.includes("partner.update");
+  const canArchive = permissionKeys.includes("partner.archive");
+  const canRestore = permissionKeys.includes("partner.restore");
   const { archivePartner } = useArchivePartner();
   const { restorePartner } = useRestorePartner();
 

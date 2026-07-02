@@ -5,6 +5,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import type { ConditionalAttrs } from "@runsheet/validation";
 import { CheckIcon, GlobeIcon, Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { matchesTextSearch } from "@/lib/text-search";
 import {
   buildGuestlistVisibility,
   guestlistDotColor,
@@ -84,7 +85,7 @@ export const AudienceList = ({
   };
 
   const filtered = guestlistOptions.filter((option) =>
-    option.label.toLowerCase().includes(query.trim().toLowerCase()),
+    matchesTextSearch([option.label], query),
   );
 
   return (

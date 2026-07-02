@@ -283,7 +283,7 @@ describeWithTestApp("plan limit enforcement", (getTestApp) => {
   it("enforces the Free active-event limit on createEvent", async () => {
     const owner = await registerGraphQLUser(testApp.app);
     const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
-    await createDraftEvent(testApp, owner.auth, workspaceId, "Allowed");
+    await createActiveEvent(testApp, owner.auth, workspaceId, "Allowed");
 
     const body = await postGraphQL({
       app: testApp.app,
@@ -347,7 +347,7 @@ describeWithTestApp("plan limit enforcement", (getTestApp) => {
       variables: { eventId: archivedEventId },
       headers: owner.auth,
     });
-    await createDraftEvent(testApp, owner.auth, workspaceId, "Current");
+    await createActiveEvent(testApp, owner.auth, workspaceId, "Current");
 
     const body = await postGraphQL({
       app: testApp.app,
@@ -463,8 +463,8 @@ describeWithTestApp("plan limit enforcement", (getTestApp) => {
     const owner = await registerGraphQLUser(testApp.app);
     const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
     await markWorkspacePro(testApp, workspaceId);
-    await createDraftEvent(testApp, owner.auth, workspaceId, "One");
-    await createDraftEvent(testApp, owner.auth, workspaceId, "Two");
+    await createActiveEvent(testApp, owner.auth, workspaceId, "One");
+    await createActiveEvent(testApp, owner.auth, workspaceId, "Two");
     const viewerRole = await getSystemRole(
       testApp.getDb(),
       "workspace",
@@ -514,7 +514,7 @@ describeWithTestApp("plan limit enforcement", (getTestApp) => {
   });
 });
 
-async function createDraftEvent(
+async function createActiveEvent(
   testApp: TestApp,
   auth: AuthHeaders,
   workspaceId: string,
@@ -531,18 +531,8 @@ async function createDraftEvent(
   });
   expectNoGraphQLErrors(body);
   const id = body.data?.createEvent.id;
-  if (!id) throw new Error("createDraftEvent failed");
+  if (!id) throw new Error("createActiveEvent failed");
   return id;
-}
-
-/** Creates an active event. Archive/restore tests must start here. */
-async function createActiveEvent(
-  testApp: TestApp,
-  auth: AuthHeaders,
-  workspaceId: string,
-  name: string,
-): Promise<string> {
-  return createDraftEvent(testApp, auth, workspaceId, name);
 }
 
 async function createInvitation(

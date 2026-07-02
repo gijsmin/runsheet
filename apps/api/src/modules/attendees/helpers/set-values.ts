@@ -10,23 +10,8 @@ import { buildCustomFieldAuditMetadata } from "./custom-field-audit";
 import {
   type ResolvedCustomFieldValue,
   resolveAttendeeCustomFieldValues,
+  storedValuesEqual,
 } from "./custom-field-values";
-
-/** True when two stored custom-field values are equal (order-insensitive for arrays). */
-const valuesEqual = (
-  a: AttendeeCustomFieldValueData | undefined,
-  b: AttendeeCustomFieldValueData,
-): boolean => {
-  const left = a ?? null;
-  if (left === null || b === null) return left === b;
-  if (Array.isArray(left) && Array.isArray(b)) {
-    if (left.length !== b.length) return false;
-    const sortedA = [...left].sort();
-    const sortedB = [...b].sort();
-    return sortedA.every((value, index) => value === sortedB[index]);
-  }
-  return left === b;
-};
 
 /**
  * Applies a full desired set of custom-field values to an attendee inside the
@@ -90,7 +75,7 @@ export const applySetCustomFieldValues = async (args: {
       : null;
     const existing = existingByFieldId.get(field.id);
 
-    if (valuesEqual(existing, desired)) continue;
+    if (storedValuesEqual(existing, desired)) continue;
 
     changedFieldIds.push(field.id);
     changes.push({ field, oldValue: existing, newValue: desired });

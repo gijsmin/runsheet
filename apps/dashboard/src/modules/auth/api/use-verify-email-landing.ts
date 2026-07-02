@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useClient, useMutation } from "urql";
 import { VerifyEmailMutation } from "@/graphql/mutations/verify-email";
-import { AppBootstrapQuery } from "@/graphql/queries/app-bootstrap";
+import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
 /** Wraps public verifyEmail and refreshes bootstrap only when the API returns the signed-in user. */
@@ -14,9 +14,7 @@ export const useVerifyEmailLanding = () => {
         unwrapMutationPayload((data) => data?.verifyEmail),
       );
       if (payload?.user) {
-        await client
-          .query(AppBootstrapQuery, {}, { requestPolicy: "network-only" })
-          .toPromise();
+        await refetchAppBootstrap(client);
       }
       return payload;
     },

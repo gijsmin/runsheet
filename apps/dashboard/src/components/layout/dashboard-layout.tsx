@@ -43,7 +43,7 @@ const DashboardLayoutFrame = ({
   children,
   workspace,
 }: DashboardLayoutProps) => {
-  const { routeShell } = useRouteShell();
+  const routeShell = useRouteShell();
   const { sidebar, surface } = routeShell;
 
   if (surface === "fullscreen") {

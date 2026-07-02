@@ -1,14 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@runsheet/ui/components/ui/dialog";
 import {
   useCallback,
   useEffect,
@@ -18,6 +8,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { UnsavedChangesDialog } from "@/components/dialogs/unsaved-changes-dialog";
 import { coerceAppError } from "@/lib/app-error";
 import type { AssignItemInput } from "@/modules/attendees/api/use-assigned-item-mutations";
 import type { CreateAttendeeInput } from "@/modules/attendees/api/use-attendee-mutations";
@@ -503,40 +494,22 @@ export const CreateAttendeePage = ({
         </div>
       </div>
 
-      <Dialog
+      <UnsavedChangesDialog
         open={pendingExit !== null}
         onOpenChange={(next) => {
           if (!next) setPendingExit(null);
         }}
-      >
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle>{t("attendees.create.unsavedTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("attendees.create.unsavedDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose
-              render={<Button type="button" variant="outline" size="sm" />}
-            >
-              {t("attendees.create.unsavedCancel")}
-            </DialogClose>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                const exit = pendingExit;
-                setPendingExit(null);
-                exit?.run();
-              }}
-            >
-              {t("attendees.create.unsavedConfirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onCancel={() => setPendingExit(null)}
+        onConfirm={() => {
+          const exit = pendingExit;
+          setPendingExit(null);
+          exit?.run();
+        }}
+        title={t("attendees.create.unsavedTitle")}
+        description={t("attendees.create.unsavedDescription")}
+        cancelLabel={t("attendees.create.unsavedCancel")}
+        confirmLabel={t("attendees.create.unsavedConfirm")}
+      />
     </main>
   );
 };

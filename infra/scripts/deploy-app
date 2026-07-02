@@ -31,14 +31,12 @@ resolve_current_version() {
   service="runsheet-$app"
   need ssh
   remote_image="$(
+    # shellcheck disable=SC2029 # service is intentionally expanded locally.
     ssh "$(ssh_target "$env")" \
       "docker ps --filter name='${service}' --format '{{.Image}}' | head -1" 2>/dev/null
   )"
   case "$remote_image" in
     ghcr.io/gijsmin/runsheet-"$app":*)
-      version="${remote_image##*:}"
-      ;;
-    gijsmin/runsheet-"$app":*)
       version="${remote_image##*:}"
       ;;
     *)

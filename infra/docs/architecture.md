@@ -6,7 +6,9 @@ Runsheet uses a small VM-based deployment model:
 - `worker`: Docker container on the AWS VM, no public route.
 - `web`, `dashboard`, `external`: Cloudflare Pages direct-upload projects, deployed by Wrangler CI.
 - Postgres and Valkey: host-level services configured by Ansible.
-- Internal tools: `docker-socket-proxy`, Dozzle, Beszel, and Uptime Kuma, deployed with Kamal.
+- Infra tools: `docker-socket-proxy` stays as a read-only Docker API proxy for
+  the local OTel Collector; `otel-collector` ships host/container/service
+  telemetry to `otel.runsheet.events`.
 
 OpenTofu owns cloud resources:
 
@@ -17,6 +19,6 @@ OpenTofu owns cloud resources:
 
 Ansible owns host setup only: Docker, deploy user, firewall/security, Postgres, Valkey, backup timers, log rotation, unattended upgrades, and directories.
 
-Kamal owns Docker deployment only: `api`, `worker`, and internal tools. It is also the only reverse proxy layer through Kamal proxy.
+Kamal owns Docker deployment only: `api`, `worker`, and infra tools. It is also the only reverse proxy layer through Kamal proxy.
 
 SOPS/age owns runtime secrets. Decrypted files are generated only at deploy/provision time and removed afterwards.

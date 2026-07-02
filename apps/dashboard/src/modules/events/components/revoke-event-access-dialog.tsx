@@ -12,8 +12,8 @@ import {
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { useEffect, useState } from "react";
 import { coerceAppError } from "@/lib/app-error";
+import { formatUserName } from "@/lib/format-user-name";
 import type { EventMembershipRecord } from "@/modules/events/api/use-event-memberships-query";
-import { formatUserName } from "@/modules/events/components/event-membership-row";
 import { mapEventMembershipSettingsError } from "@/modules/events/lib/event-membership-error-map";
 
 type RevokeEventAccessDialogProps = {

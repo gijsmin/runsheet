@@ -1,10 +1,3 @@
-import {
-  canChangePlan,
-  canManageBilling,
-  canOpenBillingPortal,
-  canViewBilling,
-} from "@/lib/permissions";
-
 type ActionState =
   | { enabled: true }
   | { enabled: false; disabledReasonKey: string };
@@ -26,10 +19,10 @@ const READONLY_REASON_KEY = "billing.readonly.helper";
 export const isReadOnlyBillingViewer = (
   permissionKeys: readonly string[],
 ): boolean => {
-  if (!canViewBilling(permissionKeys)) return false;
-  if (canChangePlan(permissionKeys)) return false;
-  if (canOpenBillingPortal(permissionKeys)) return false;
-  if (canManageBilling(permissionKeys)) return false;
+  if (!permissionKeys.includes("workspace.billing.view")) return false;
+  if (permissionKeys.includes("workspace.billing.change_plan")) return false;
+  if (permissionKeys.includes("workspace.billing.open_portal")) return false;
+  if (permissionKeys.includes("workspace.billing.manage")) return false;
   return true;
 };
 
@@ -42,18 +35,27 @@ export const classifyBillingActionRow = (
   permissionKeys: readonly string[],
 ): BillingActionRowState => {
   const readOnly = isReadOnlyBillingViewer(permissionKeys);
-  const reasonKey = READONLY_REASON_KEY;
 
   const enabledIf = (predicate: boolean): ActionState =>
     readOnly || !predicate
-      ? { enabled: false, disabledReasonKey: reasonKey }
+      ? { enabled: false, disabledReasonKey: READONLY_REASON_KEY }
       : { enabled: true };
 
   return {
-    changePlan: enabledIf(canChangePlan(permissionKeys)),
-    manageBilling: enabledIf(canOpenBillingPortal(permissionKeys)),
-    updatePaymentMethod: enabledIf(canOpenBillingPortal(permissionKeys)),
-    scheduleDowngrade: enabledIf(canChangePlan(permissionKeys)),
-    reactivate: enabledIf(canChangePlan(permissionKeys)),
+    changePlan: enabledIf(
+      permissionKeys.includes("workspace.billing.change_plan"),
+    ),
+    manageBilling: enabledIf(
+      permissionKeys.includes("workspace.billing.open_portal"),
+    ),
+    updatePaymentMethod: enabledIf(
+      permissionKeys.includes("workspace.billing.open_portal"),
+    ),
+    scheduleDowngrade: enabledIf(
+      permissionKeys.includes("workspace.billing.change_plan"),
+    ),
+    reactivate: enabledIf(
+      permissionKeys.includes("workspace.billing.change_plan"),
+    ),
   };
 };

@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Verify the deployed observability path without touching app code.
+# Usage: infra/scripts/observability-smoke-test <dev|prd> [--send-span]
+set -euo pipefail
+# shellcheck disable=SC1091
+source "$(dirname "$0")/lib/env.sh"
+
+usage() {
+  echo "usage: infra/scripts/observability-smoke-test <dev|prd> [--send-span]" >&2
+}
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+ok() {
+  echo "ok: $*"
+}
+
+curl_status() {
+  local url="$1"
+  shift
+  local status
+  status="$(curl -sS -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 20 "$@" "$url" || true)"
+  printf '%s' "${status:-000}"
+}
+
+random_hex() {
+  od -An -N "$1" -tx1 /dev/urandom | tr -d ' \n'
+}
+
+send_span() {
+  [ -n "${RUNSHEET_OTEL_SERVER_TOKEN:-}" ] || fail "RUNSHEET_OTEL_SERVER_TOKEN is required for --send-span"
+  need od
+
+  local payload
+  local status
+  local trace_id
+  local span_id
+  local start_ns
+  local end_ns
+  payload="$(mktemp)"
+  trace_id="$(random_hex 16)"
+  span_id="$(random_hex 8)"
+  start_ns="$(date +%s)000000000"
+  end_ns="$(($(date +%s) + 1))000000000"
+
+  cat >"$payload" <<JSON
+{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"smoke"}},{"key":"service.namespace","value":{"stringValue":"runsheet"}},{"key":"deployment.environment","value":{"stringValue":"$env"}}]},"scopeSpans":[{"scope":{"name":"runsheet-observability-smoke-test"},"spans":[{"traceId":"$trace_id","spanId":"$span_id","name":"observability-smoke-test","kind":1,"startTimeUnixNano":"$start_ns","endTimeUnixNano":"$end_ns"}]}]}]}
+JSON
+
+  status="$(curl_status "https://otel.runsheet.events/v1/traces" \
+    -X POST \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer ${RUNSHEET_OTEL_SERVER_TOKEN}" \
+    --data-binary "@$payload")"
+  rm -f "$payload"
+
+  case "$status" in
+    200 | 202) ok "test OTLP span accepted by gateway" ;;
+    *) fail "test OTLP span returned HTTP $status; expected 200 or 202" ;;
+  esac
+}
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  usage
+  exit 0
+fi
+
+[ $# -ge 1 ] || {
+  usage
+  exit 2
+}
+
+env="$(require_env "$1")"
+shift
+send_span_flag=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --send-span) send_span_flag=1 ;;
+    *)
+      usage
+      fail "unknown argument: $1"
+      ;;
+  esac
+  shift
+done
+
+need ssh
+need curl
+
+echo "== remote app VM checks on $(ssh_target "$env") =="
+ssh "$(ssh_target "$env")" 'bash -s' <<'REMOTE'
+set -euo pipefail
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+ok() {
+  echo "ok: $*"
+}
+
+need_remote() {
+  command -v "$1" >/dev/null 2>&1 || fail "'$1' is not installed on the app VM"
+}
+
+check_listener() {
+  local address="$1"
+  printf '%s\n' "$listeners" | awk '{print $4}' | grep -Fx "$address:4318" >/dev/null \
+    || fail "local collector is not listening on $address:4318"
+  ok "local collector listens on $address:4318"
+}
+
+check_app_container() {
+  local app="$1"
+  local id
+  local envs
+  local hosts
+  id="$(docker ps --filter "name=runsheet-$app" --filter "status=running" --format '{{.ID}}' | head -n1)"
+  [ -n "$id" ] || fail "runsheet-$app container is not running"
+
+  envs="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$id")"
+  printf '%s\n' "$envs" | grep -Fx "OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318" >/dev/null \
+    || fail "runsheet-$app is missing OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318"
+  ok "runsheet-$app has OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318"
+
+  hosts="$(docker inspect --format '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}' "$id")"
+  printf '%s\n' "$hosts" | grep -Eq '^host\.docker\.internal:(host-gateway|[0-9.]+)$' \
+    || fail "runsheet-$app is missing host.docker.internal ExtraHosts mapping"
+  ok "runsheet-$app has host.docker.internal ExtraHosts mapping"
+}
+
+need_remote docker
+need_remote ip
+need_remote ss
+
+collector_id="$(docker ps --filter "name=runsheet-otel-collector" --filter "status=running" --format '{{.ID}}' | head -n1)"
+[ -n "$collector_id" ] || fail "runsheet-otel-collector container is not running"
+ok "runsheet-otel-collector container is running"
+
+listeners="$(ss -tlnH 'sport = :4318' || true)"
+check_listener "127.0.0.1"
+
+if ip -4 addr show | grep -q '172\.17\.0\.1'; then
+  check_listener "172.17.0.1"
+else
+  ok "172.17.0.1 is not present; bridge listener check skipped"
+fi
+
+check_app_container "api"
+check_app_container "worker"
+REMOTE
+
+echo "== public ingestion checks =="
+root_status="$(curl_status "https://otel.runsheet.events/")"
+[ "$root_status" = "404" ] \
+  || fail "https://otel.runsheet.events/ returned HTTP $root_status; expected nginx 404"
+ok "https://otel.runsheet.events/ resolves over TLS and returns nginx 404"
+
+unauth_status="$(curl_status "https://otel.runsheet.events/v1/traces" \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{"resourceSpans":[]}')"
+[ "$unauth_status" = "401" ] \
+  || fail "unauthenticated OTLP returned HTTP $unauth_status; expected nginx/gateway auth 401, not Cloudflare Access"
+ok "unauthenticated OTLP gets nginx/gateway auth rejection"
+
+if [ "$send_span_flag" -eq 1 ]; then
+  send_span
+fi

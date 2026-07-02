@@ -174,10 +174,6 @@ const byEmailType: ReadonlyMap<string, EmailPreferenceCatalogEntry> = new Map(
   EMAIL_PREFERENCE_CATALOG.map((entry) => [entry.emailType, entry]),
 );
 
-/** Returns a stable ordered list of active email preference catalog entries. */
-export const listEmailPreferenceCatalog = (): EmailPreferenceCatalogEntry[] =>
-  EMAIL_PREFERENCE_CATALOG.map((entry) => ({ ...entry }));
-
 /** Finds an active catalog entry by stable email type. */
 export const getEmailPreferenceByType = (
   emailType: string,

@@ -27,6 +27,7 @@ import type {
   AttendeeDetailsCustomFieldOption,
   TemplateUploadHandler,
 } from "../core/editor-state";
+import { reorderBlockIdsForDrag } from "../lib/block-drag";
 import {
   type Audience,
   audienceNames,
@@ -58,6 +59,8 @@ type CardHandlers = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button preview fallback (mirrors the renderer). */
   accentDefault: string;
+  /** Event monogram for the header logo tile (else a generic glyph). */
+  eventInitials?: string | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -154,6 +157,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     resolveImageUrl: handlers.resolveImageUrl,
     uploadHandler: handlers.uploadHandler,
     accentDefault: handlers.accentDefault,
+    eventInitials: handlers.eventInitials,
     onContentChange: handlers.onContentChange,
   };
   return {
@@ -304,14 +308,12 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   const onDragEnd = (event: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
-    if (from === -1 || to === -1) return;
-    const next = ids.slice();
-    const [moved] = next.splice(from, 1);
-    if (moved) next.splice(to, 0, moved);
-    props.onReorder(next);
+    const next = reorderBlockIdsForDrag(
+      ids,
+      String(active.id),
+      over ? String(over.id) : null,
+    );
+    if (next) props.onReorder(next);
   };
 
   return (

@@ -13,8 +13,8 @@ import { PaymentAndInvoicesSection } from "@/modules/workspaces/billing/componen
 import { PortalRetryAlert } from "@/modules/workspaces/billing/components/portal-retry-alert";
 import { ReadOnlyBillingNotice } from "@/modules/workspaces/billing/components/read-only-billing-notice";
 import { UsageSummaryPanel } from "@/modules/workspaces/billing/components/usage-summary-panel";
-import type { PlanKey } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 import type { BillingBanner } from "@/modules/workspaces/billing/lib/format-status-banner";
+import type { PlanKey } from "@/modules/workspaces/billing/lib/plan-key";
 import type { UsageLimitRowViewModel } from "@/modules/workspaces/billing/lib/usage-limit-rows";
 
 type BillingSettingsViewProps = {

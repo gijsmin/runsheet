@@ -43,7 +43,7 @@ export const Route = createFileRoute("/_app/$workspaceSlug/events/$eventSlug")({
 function WorkspaceEventShellRoute() {
   const t = useTranslation();
   const router = useRouter();
-  const { routeShell } = useRouteShell();
+  const routeShell = useRouteShell();
   const { eventSlug, workspaceSlug } = Route.useParams();
 
   const [{ data, error, fetching }] = useEventBySlugQuery({

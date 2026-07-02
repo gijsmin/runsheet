@@ -94,7 +94,7 @@ export const ItemEditorHeader = ({
             <Badge
               variant="outline"
               className={cn(
-                "rounded-md px-1.5 py-0 font-medium text-or leading-none",
+                "rounded-md px-1.5 py-0 font-medium leading-none",
                 categoryToneClassName(draftCategory),
               )}
             >

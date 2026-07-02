@@ -12,7 +12,7 @@ export const ActivityEventBadge = ({
   <Link
     to="/$workspaceSlug/events/$eventSlug"
     params={{ workspaceSlug, eventSlug: event.slug }}
-    className="inline-flex min-w-0 items-center gap-1.5 rounded border border-border-2 px-1.5 py-0.5 text-or text-text-2 hover:bg-muted hover:text-foreground"
+    className="inline-flex min-w-0 items-center gap-1.5 rounded border border-border-2 px-1.5 py-0.5 text-text-2 hover:bg-muted hover:text-foreground"
     onClick={(clickEvent) => clickEvent.stopPropagation()}
   >
     <span

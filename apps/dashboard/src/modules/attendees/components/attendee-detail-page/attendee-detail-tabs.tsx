@@ -47,7 +47,7 @@ export const AttendeeDetailTabs = ({
   >
     <TabsList
       variant="line"
-      // The four nowrap tabs need ~348px; below that (e.g. 320px) they can't
+      // The nowrap tabs need ~348px; below that (e.g. 320px) they can't
       // fit and, with the list's overflow visible, spill into page-level
       // horizontal scroll. Contain that overflow as an in-row scroll, but only
       // under 360px: setting overflow-x forces overflow-y to `auto`, which would

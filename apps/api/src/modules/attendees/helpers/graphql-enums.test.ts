@@ -1,4 +1,4 @@
-import { type AttendeeStatus, attendeeStatusValues } from "@runsheet/database";
+import { attendeeStatusValues } from "@runsheet/database";
 import { describe, expect, it } from "vitest";
 import {
   fromGqlAttendeeStatus,
@@ -20,19 +20,6 @@ describe("attendee status enum mapping", () => {
       expect(gql).toBe(status.toUpperCase());
       expect(fromGqlAttendeeStatus(gql)).toBe(status);
     }
-  });
-
-  it("maps the three attendee statuses to their GraphQL constants", () => {
-    const mapped: Record<AttendeeStatus, string> = {
-      pending: toGqlAttendeeStatus("pending"),
-      approved: toGqlAttendeeStatus("approved"),
-      declined: toGqlAttendeeStatus("declined"),
-    };
-    expect(mapped).toEqual({
-      pending: "PENDING",
-      approved: "APPROVED",
-      declined: "DECLINED",
-    });
   });
 });
 

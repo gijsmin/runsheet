@@ -18,7 +18,7 @@ export const InvoiceRow = ({ invoice }: Props) => {
   const amountLabel = formatPlanPrice(invoice.amountDueCents, invoice.currency);
 
   return (
-    <li className="flex px-5 py-4 items-center justify-between gap-3 border-b border-border-1 py-3 last:border-b-0">
+    <li className="flex items-center justify-between gap-3 border-b border-border-1 px-5 py-4 last:border-b-0">
       <div className="flex min-w-0 flex-col">
         <span className="text-sm font-medium text-text-1">
           {dateLabel ?? t("common.notAvailable")}

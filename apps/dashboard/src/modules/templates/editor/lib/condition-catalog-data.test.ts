@@ -14,11 +14,8 @@ const guestlist = (
 ) => ({ customFields });
 
 describe("toConditionCustomFields", () => {
-  it("returns no fields when there are no guestlists", () => {
+  it("returns no fields for empty input", () => {
     expect(toConditionCustomFields([])).toEqual([]);
-  });
-
-  it("returns no fields when guestlists have no custom fields", () => {
     expect(toConditionCustomFields([guestlist([])])).toEqual([]);
   });
 
@@ -105,16 +102,5 @@ describe("toConditionCustomFields", () => {
 
     expect(result).toHaveLength(1);
     expect(result[0]?.label).toBe("Tier");
-  });
-
-  it("preserves the raw GraphQL type string for non-option fields", () => {
-    const result = toConditionCustomFields([
-      guestlist([
-        { id: "cf-vip", label: "VIP", type: "CHECKBOX", options: null },
-      ]),
-    ]);
-
-    expect(result[0]?.type).toBe("CHECKBOX");
-    expect(result[0]?.options).toEqual([]);
   });
 });

@@ -9,6 +9,7 @@ import { Input } from "@runsheet/ui/components/ui/input";
 import { useId } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Controller } from "react-hook-form";
+import { composeDescribedBy } from "@/lib/aria";
 import type { ProfileFormValues } from "@/modules/account/hooks/use-profile-form";
 
 type NameFieldsProps = {
@@ -41,12 +42,10 @@ export const NameFields = ({ form }: NameFieldsProps) => {
               size="sm"
               autoComplete="given-name"
               aria-invalid={fieldState.invalid}
-              aria-describedby={[
+              aria-describedby={composeDescribedBy([
                 firstNameHelpId,
                 fieldState.error?.message ? firstNameErrorId : null,
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              ])}
             />
             <FieldDescription id={firstNameHelpId}>
               {t("account.profile.firstName.helper")}
@@ -74,12 +73,10 @@ export const NameFields = ({ form }: NameFieldsProps) => {
               size="sm"
               autoComplete="family-name"
               aria-invalid={fieldState.invalid}
-              aria-describedby={[
+              aria-describedby={composeDescribedBy([
                 lastNameHelpId,
                 fieldState.error?.message ? lastNameErrorId : null,
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              ])}
             />
             <FieldDescription id={lastNameHelpId}>
               {t("account.profile.lastName.helper")}

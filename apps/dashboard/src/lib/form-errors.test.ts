@@ -8,12 +8,11 @@ import {
 
 const t = (key: string) => `translated:${key}`;
 
-const createForm = (values: Record<string, unknown>) => {
+const createForm = () => {
   const calls: Array<[string, { type: string; message: string }]> = [];
   return {
     calls,
     form: {
-      getValues: () => values,
       setError: (name: string, error: { type: string; message: string }) =>
         calls.push([name, error]),
       setFocus: () => undefined,
@@ -72,7 +71,7 @@ describe("appErrorToFormError", () => {
 
 describe("applyAppErrorToForm", () => {
   it("sets a field error when the server path targets an allowed field", () => {
-    const { calls, form } = createForm({ slug: "" });
+    const { calls, form } = createForm();
 
     applyAppErrorToForm({
       error: new AppError({
@@ -96,7 +95,7 @@ describe("applyAppErrorToForm", () => {
   });
 
   it("maps path aliases before setting field errors", () => {
-    const { calls, form } = createForm({ fullName: "" });
+    const { calls, form } = createForm();
 
     applyAppErrorToForm({
       error: new AppError({
@@ -112,7 +111,7 @@ describe("applyAppErrorToForm", () => {
   });
 
   it("falls back to root when there is no allowed path", () => {
-    const { calls, form } = createForm({ email: "" });
+    const { calls, form } = createForm();
 
     applyAppErrorToForm({
       error: new AppError({
@@ -135,7 +134,7 @@ describe("applyAppErrorToForm", () => {
   });
 
   it("uses field-specific message overrides for path-targeted errors", () => {
-    const { calls, form } = createForm({ name: "", slug: "" });
+    const { calls, form } = createForm();
 
     applyAppErrorToForm({
       error: new AppError({
@@ -170,7 +169,7 @@ describe("applyAppErrorToForm", () => {
   });
 
   it("uses the fallback message override for root errors", () => {
-    const { calls, form } = createForm({ slug: "" });
+    const { calls, form } = createForm();
 
     applyAppErrorToForm({
       error: new AppError({
@@ -201,7 +200,7 @@ describe("applyAppErrorToForm", () => {
 
 describe("handleServerFormSubmit", () => {
   it("maps thrown AppErrors to field errors", async () => {
-    const { calls, form } = createForm({ slug: "" });
+    const { calls, form } = createForm();
 
     await handleServerFormSubmit({
       values: { slug: "taken" },

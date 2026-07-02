@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pickPostAuthDestination, safeNextPath } from "@/lib/safe-next";
+import {
+  pickPostAuthDestination,
+  readSafeNextParam,
+  safeNextPath,
+} from "@/lib/safe-next";
 
 describe("safeNextPath", () => {
   it("accepts safe same-origin paths", () => {
@@ -30,5 +34,13 @@ describe("pickPostAuthDestination", () => {
   it("returns non-auth destinations unchanged", () => {
     expect(pickPostAuthDestination("/invite/abc")).toBe("/invite/abc");
     expect(pickPostAuthDestination("/workspaces/new")).toBe("/workspaces/new");
+  });
+});
+
+describe("readSafeNextParam", () => {
+  it("reads only safe next values from route search params", () => {
+    expect(readSafeNextParam({ next: "/workspaces" })).toBe("/workspaces");
+    expect(readSafeNextParam({ next: "https://evil.test" })).toBeUndefined();
+    expect(readSafeNextParam({ next: 1 })).toBeUndefined();
   });
 });

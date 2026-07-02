@@ -2,7 +2,6 @@ import { useTranslation } from "@runsheet/i18n";
 import { useState } from "react";
 import { toast } from "sonner";
 import { coerceAppError } from "@/lib/app-error";
-import { canManageEventMembers } from "@/lib/permissions";
 import { useEventMembershipOptions } from "@/modules/events/api/use-event-membership-options";
 import {
   type EventMembershipRecord,
@@ -23,19 +22,16 @@ import {
   createEventRoleChangePlan,
   createPartialFailureRetryPlan,
   type EventRoleChangeRetryPlan,
+  type EventRoleChangeSubmitResult,
   runEventRoleChangePlan,
 } from "@/modules/workspaces/members/lib/event-role-change-plan";
-
-type RoleChangeSubmitResult =
-  | { kind: "changed" }
-  | { kind: "partial-failure"; retryInput: EventRoleChangeRetryPlan };
 
 /** Settings → Members container: hooks + state; delegates rendering to EventMembersView. */
 export const EventMembershipsPage = () => {
   const t = useTranslation();
   const { event, isArchived } = useActiveEvent();
   const workspace = useActiveWorkspace();
-  const canManage = canManageEventMembers(event.permissions);
+  const canManage = event.permissions.includes("event.members.manage");
   const canMutateMemberships = canManage && !isArchived;
 
   const { memberships, fetching, error, refetch } = useEventMembershipsQuery(
@@ -81,7 +77,7 @@ export const EventMembershipsPage = () => {
   const handleChangeRole = async (
     membership: EventMembershipRecord,
     nextRoleId: string,
-  ): Promise<RoleChangeSubmitResult> => {
+  ): Promise<EventRoleChangeSubmitResult> => {
     const plan = createEventRoleChangePlan({
       eventMembershipId: membership.id,
       workspaceMembershipId: membership.workspaceMember.id,

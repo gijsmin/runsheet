@@ -4,16 +4,15 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import {
   ArchiveIcon,
   CopyIcon,
-  MoreHorizontalIcon,
   PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
+import { OverflowMenuTrigger } from "@/components/menus/overflow-menu-trigger";
 import type { TemplateListRow } from "../types";
 
 /**
@@ -39,17 +38,11 @@ export const TemplateRowActionsMenu = ({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            className="grid size-7 place-items-center rounded text-text-3 hover:bg-muted hover:text-foreground"
-            aria-label={t("templates.actions.rowMenuLabel")}
-          />
-        }
-      >
-        <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-      </DropdownMenuTrigger>
+      <OverflowMenuTrigger
+        ariaLabel={t("templates.actions.rowMenuLabel")}
+        iconClassName="size-4"
+        className="shrink"
+      />
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem onClick={() => onEdit(row.id)}>
           <PencilIcon aria-hidden="true" />

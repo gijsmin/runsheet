@@ -12,6 +12,7 @@ import {
   ActivityFilterControls,
 } from "@/modules/activity/components/activity-filter-bar";
 import { ActivityFilterSheet } from "@/modules/activity/components/activity-filter-sheet";
+import { ActivityLoadMoreButton } from "@/modules/activity/components/activity-load-more-button";
 import type { ActorOption } from "@/modules/activity/components/activity-row";
 import { ActivityTimeline } from "@/modules/activity/components/activity-timeline";
 import {
@@ -208,17 +209,12 @@ export const WorkspaceActivityView = ({
 
       {hasNextPage ? (
         <div className="flex justify-center pb-8">
-          <Button
-            type="button"
-            variant="outline"
+          <ActivityLoadMoreButton
+            loading={loadingMore}
+            label={t("workspaceActivity.loadMore")}
             size="sm"
-            disabled={loadingMore}
-            onClick={onLoadMore}
-          >
-            {loadingMore
-              ? t("common.loading")
-              : t("workspaceActivity.loadMore")}
-          </Button>
+            onLoadMore={onLoadMore}
+          />
         </div>
       ) : null}
     </div>

@@ -2,13 +2,13 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { reorderGuestlistsInputSchema } from "@runsheet/validation";
 import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
+import { assertExactReorderSet, orderedIdsUnchanged } from "@/core/reorder";
 import {
   assertEventEditable,
   assertEventExists,
 } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordGuestlistsReordered } from "../activity";
-import { assertExactReorderSet, orderedIdsUnchanged } from "../helpers/reorder";
 import { toGuestlistParent } from "../mapper";
 
 export const reorderGuestlistsResolver: NonNullable<
@@ -31,7 +31,7 @@ export const reorderGuestlistsResolver: NonNullable<
     const current =
       await repos.guestlists.listActiveSiblingsForReorder(eventId);
     const currentIds = current.map((row) => row.id);
-    assertExactReorderSet(parsed.guestlistIds, currentIds);
+    assertExactReorderSet(parsed.guestlistIds, currentIds, "guestlistIds");
     if (orderedIdsUnchanged(parsed.guestlistIds, currentIds)) {
       return current;
     }

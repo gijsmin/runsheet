@@ -8,7 +8,6 @@ type GrantEventMembershipInput = VariablesOf<
   typeof GrantEventMembershipMutation
 >["input"];
 
-/** Grants an event membership through the existing 0001 mutation. */
 export const useGrantEventMembership = () => {
   const [result, executeMutation] = useMutation(GrantEventMembershipMutation);
 

@@ -1,19 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  canApproveAttendee,
-  canApproveItems,
-  canAssignItems,
-  canIssueItems,
-  canManageAttendeeRemarks,
-  canPerformCheckIn,
-  canUndoCheckIn,
-  canViewAttendeeRemarks,
-  canViewCheckIn,
-  canViewItems,
-  canViewRelated,
-} from "@/lib/permissions";
 import { useAttendeeAssignItemAction } from "@/modules/attendees/api/use-attendee-assign-item-action";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
@@ -32,15 +19,14 @@ import {
   useCheckInRoster,
 } from "../api/use-check-in-roster";
 import { useCheckInSessionActivity } from "../api/use-check-in-session-activity";
+import {
+  buildCheckInDetailData,
+  type CheckInDetailData,
+} from "../lib/check-in-detail-model";
 import { eventDateLabel } from "../lib/check-in-format";
-import { buildCheckInItems } from "../lib/check-in-items";
 import { toCheckInRow } from "../lib/check-in-row-model";
 import type { CheckInSearch } from "../lib/check-in-search";
-import { deriveCheckInState } from "../lib/check-in-status";
-import {
-  CheckInDetailContent,
-  type CheckInDetailData,
-} from "./check-in-detail-content";
+import { CheckInDetailContent } from "./check-in-detail-content";
 import { CheckInDetailSkeleton } from "./check-in-detail-skeleton";
 import { CheckInEmptyState } from "./check-in-empty-state";
 import { CheckInQueue } from "./check-in-queue";
@@ -91,17 +77,17 @@ export const CheckInPage = ({
 
   const perms = useMemo(
     () => ({
-      view: canViewCheckIn(permissions),
-      perform: canPerformCheckIn(permissions),
-      undo: canUndoCheckIn(permissions),
-      approve: canApproveAttendee(permissions),
-      issue: canIssueItems(permissions),
-      approveItems: canApproveItems(permissions),
-      assign: canAssignItems(permissions),
-      addRemark: canManageAttendeeRemarks(permissions),
-      viewRemarks: canViewAttendeeRemarks(permissions),
-      viewRelated: canViewRelated(permissions),
-      viewItems: canViewItems(permissions),
+      view: permissions.includes("checkin.view"),
+      perform: permissions.includes("checkin.perform"),
+      undo: permissions.includes("checkin.undo"),
+      approve: permissions.includes("attendee.approve"),
+      issue: permissions.includes("item.issue"),
+      approveItems: permissions.includes("item.approve"),
+      assign: permissions.includes("item.assign"),
+      addRemark: permissions.includes("attendee.remarks.manage"),
+      viewRemarks: permissions.includes("attendee.remarks.view"),
+      viewRelated: permissions.includes("attendee.related.view"),
+      viewItems: permissions.includes("item.view"),
     }),
     [permissions],
   );
@@ -221,114 +207,22 @@ export const CheckInPage = ({
   const detailData = useMemo<CheckInDetailData | null>(() => {
     const record = detail.attendee;
     if (!record) return null;
-    const attending = single
-      ? true
-      : record.eventDates.some((date) => date.id === activeDateId);
-    const items = buildCheckInItems(record.assignedItems ?? [], {
-      activeDateId,
-      single,
-    });
-    // Each date is checked in independently — the detail reflects the check-in
-    // for the active operational date (null = the date-less check-in).
-    const activeDateCheckIn =
-      (record.checkIns ?? []).find(
-        (checkIn) => (checkIn.eventDate?.id ?? null) === activeDateId,
-      ) ?? null;
-    const detailState = deriveCheckInState({
-      status: record.status,
-      checkedIn: activeDateCheckIn !== null,
-      checkedInAt: activeDateCheckIn?.checkedInAt ?? null,
-      attendingActiveDate: attending,
-      single,
-      issuableCount: items.issuableTotal,
-      permissions: { canApprove: perms.approve, canIssueItems: perms.issue },
-    });
-    const issued = items.rows.reduce((sum, row) => sum + row.issued, 0);
-    const assigned = items.rows.reduce((sum, row) => sum + row.assigned, 0);
-
-    return {
-      attendee: {
-        id: record.id,
-        name: record.name,
-        displayId: record.displayId,
-        guestlistName: record.guestlist.name,
-        guestlistColor: record.guestlist.color,
-        status: record.status,
-      },
-      detail: detailState,
+    return buildCheckInDetailData({
+      record,
+      event: { dates: event.dates, timezone: event.timezone },
       single,
       activeDateId,
       activeDateLabel,
-      timezone: event.timezone,
-      dateCards: single
-        ? []
-        : event.dates.map((date) => ({
-            id: date.id,
-            label: eventDateLabel(date, event.timezone),
-            attending: record.eventDates.some((d) => d.id === date.id),
-            checkedInAt:
-              (record.checkIns ?? []).find(
-                (checkIn) => checkIn.eventDate?.id === date.id,
-              )?.checkedInAt ?? null,
-            isActive: date.id === activeDateId,
-          })),
-      items,
-      remarks: (record.remarks ?? []).map((remark) => ({
-        id: remark.id,
-        author: authorName(remark.createdBy),
-        role: remark.createdByTitle ?? null,
-        time: eventDateLabel(
-          { name: null, startsAt: remark.createdAt },
-          event.timezone,
-        ),
-        body: remark.body,
-      })),
-      related: (record.relatedAttendees ?? []).map((link) => {
-        const row = rowsById.get(link.attendee.id);
-        return {
-          id: link.attendee.id,
-          name: link.attendee.name,
-          guestlistName: link.attendee.guestlist.name,
-          displayId: link.attendee.displayId,
-          checkedIn: row?.checkedIn ?? false,
-          checkedInAt: row?.checkedInAt ?? null,
-          attendingActiveDate: row?.attendingActiveDate ?? true,
-        };
-      }),
-      info: {
-        fields: [
-          { label: t("events.checkIn.info.email"), value: record.email ?? "" },
-          {
-            label: t("events.checkIn.info.guestlist"),
-            value: record.guestlist.name,
-          },
-          ...(single
-            ? []
-            : [
-                {
-                  label: t("events.checkIn.info.dates"),
-                  value: record.eventDates
-                    .map((date) => eventDateLabel(date, event.timezone))
-                    .join(", "),
-                },
-              ]),
-        ],
-        overflowFields: (record.customFieldValues ?? []).map((field) => ({
-          label: field.customField.label,
-          value: formatFieldValue(
-            field.value,
-            t("attendees.fields.checkboxYes"),
-          ),
-        })),
-      },
-      counts: {
-        issued,
-        assigned,
-        remarkCount: (record.remarks ?? []).length,
-        relatedCount: (record.relatedAttendees ?? []).length,
-      },
+      rowsById,
+      permissions: { canApprove: perms.approve, canIssueItems: perms.issue },
       eligibleItems: assignAction.eligibleItems,
-    };
+      labels: {
+        email: t("events.checkIn.info.email"),
+        guestlist: t("events.checkIn.info.guestlist"),
+        dates: t("events.checkIn.info.dates"),
+        checkboxYes: t("attendees.fields.checkboxYes"),
+      },
+    });
   }, [
     detail.attendee,
     single,
@@ -473,7 +367,6 @@ export const CheckInPage = ({
             id: date.id,
             name: date.name,
             startsAt: date.startsAt,
-            isShowDay: date.isShowDay,
           }))}
           activeDateId={activeDateId}
           activeDateLabel={activeDateLabel}
@@ -506,24 +399,6 @@ const useDebouncedValue = <T,>(value: T, delayMs: number): T => {
     return () => clearTimeout(handle);
   }, [value, delayMs]);
   return debounced;
-};
-
-const authorName = (
-  createdBy: { firstName?: string | null; lastName?: string | null } | null,
-): string => {
-  const name = [createdBy?.firstName, createdBy?.lastName]
-    .filter((part): part is string => Boolean(part?.trim()))
-    .join(" ")
-    .trim();
-  return name || "Team";
-};
-
-const formatFieldValue = (value: unknown, checkboxYes: string): string => {
-  if (value == null) return "";
-  if (Array.isArray(value)) return value.join(", ");
-  // Mirror the attendees surface: a checked box reads as the label, unchecked is blank.
-  if (typeof value === "boolean") return value ? checkboxYes : "";
-  return String(value);
 };
 
 const ACTIVITY_KEY = {

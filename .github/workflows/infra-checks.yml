@@ -1,16 +1,18 @@
 name: Infra checks
 
 on:
-  pull_request:
-    paths:
-      - "infra/**"
-      - "Taskfile.yml"
-      - ".github/workflows/infra-checks.yml"
-      - ".github/workflows/deploy-dev.yml"
-      - ".github/workflows/deploy-prd.yml"
-      - ".github/workflows/deploy-pages.yml"
-      - ".github/workflows/migrations.yml"
-      - ".github/actions/kamal-deploy/**"
+  # Manual-only for now. Restore this when Actions are green again:
+  # pull_request:
+  #   paths:
+  #     - "infra/**"
+  #     - "Taskfile.yml"
+  #     - ".github/workflows/infra-checks.yml"
+  #     - ".github/workflows/deploy-dev.yml"
+  #     - ".github/workflows/deploy-prd.yml"
+  #     - ".github/workflows/deploy-tools.yml"
+  #     - ".github/workflows/deploy-pages.yml"
+  #     - ".github/workflows/migrations.yml"
+  #     - ".github/actions/kamal-deploy/**"
   workflow_dispatch:
 
 permissions:

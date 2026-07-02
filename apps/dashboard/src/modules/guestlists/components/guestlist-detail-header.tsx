@@ -57,13 +57,13 @@ export const GuestlistDetailHeader = ({
             <span>{t("guestlists.detail.prefixLabel")}</span>
             <Badge
               variant="outline"
-              className="rounded-md font-mono text-or tracking-wide"
+              className="rounded-md font-mono tracking-wide"
             >
               {codePrefix || t("guestlists.detail.prefixFallback")}
             </Badge>
             {guestlist ? (
               <span>
-                {"·"}{" "}
+                {"· "}
                 {t("guestlists.detail.customFieldsCount", {
                   count: activeFieldCount,
                 })}

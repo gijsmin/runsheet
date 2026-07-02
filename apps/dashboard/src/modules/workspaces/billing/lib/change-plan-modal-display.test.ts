@@ -8,6 +8,7 @@ import {
   planPriceParts,
   planSummary,
 } from "@/modules/workspaces/billing/lib/change-plan-modal-display";
+import { resolveChangePlanModalTarget } from "@/modules/workspaces/billing/lib/change-plan-modal-target";
 
 const tIdentity = ((key: string, args?: Record<string, unknown>) =>
   args ? `${key}:${JSON.stringify(args)}` : key) as ReturnType<
@@ -33,42 +34,41 @@ describe("intervalLabel", () => {
 });
 
 describe("flowNoteKey", () => {
+  const target = (
+    current: "FREE" | "PRO" | "SCALE",
+    to: "FREE" | "PRO" | "SCALE",
+  ) => resolveChangePlanModalTarget({ current, target: to });
+
   it("returns null when no target config is provided", () => {
     expect(flowNoteKey(null)).toBeNull();
   });
 
   it("returns the checkout note for free→paid upgrades", () => {
-    expect(
-      flowNoteKey({
-        path: "FREE_TO_PRO",
-      } as Parameters<typeof flowNoteKey>[0]),
-    ).toBe("billing.modal.changePlan.checkoutNote");
-    expect(
-      flowNoteKey({
-        path: "FREE_TO_SCALE",
-      } as Parameters<typeof flowNoteKey>[0]),
-    ).toBe("billing.modal.changePlan.checkoutNote");
+    expect(flowNoteKey(target("FREE", "PRO"))).toBe(
+      "billing.modal.changePlan.checkoutNote",
+    );
+    expect(flowNoteKey(target("FREE", "SCALE"))).toBe(
+      "billing.modal.changePlan.checkoutNote",
+    );
   });
 
   it("returns the plan-change note for paid↔paid swaps", () => {
-    expect(
-      flowNoteKey({
-        path: "PRO_TO_SCALE",
-      } as Parameters<typeof flowNoteKey>[0]),
-    ).toBe("billing.modal.changePlan.planChangeNote");
-    expect(
-      flowNoteKey({
-        path: "SCALE_TO_PRO",
-      } as Parameters<typeof flowNoteKey>[0]),
-    ).toBe("billing.modal.changePlan.planChangeNote");
+    expect(flowNoteKey(target("PRO", "SCALE"))).toBe(
+      "billing.modal.changePlan.planChangeNote",
+    );
+    expect(flowNoteKey(target("SCALE", "PRO"))).toBe(
+      "billing.modal.changePlan.planChangeNote",
+    );
   });
 
   it("returns the downgrade note for paid→free", () => {
-    expect(
-      flowNoteKey({
-        path: "PAID_TO_FREE",
-      } as Parameters<typeof flowNoteKey>[0]),
-    ).toBe("billing.modal.changePlan.downgradeNote");
+    expect(flowNoteKey(target("PRO", "FREE"))).toBe(
+      "billing.modal.changePlan.downgradeNote",
+    );
+  });
+
+  it("returns null for an invalid path", () => {
+    expect(flowNoteKey(target("PRO", "PRO"))).toBeNull();
   });
 });
 

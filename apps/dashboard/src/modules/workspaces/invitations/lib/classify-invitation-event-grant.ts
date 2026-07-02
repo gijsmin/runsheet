@@ -20,24 +20,13 @@ type GrantLike = {
   role: RoleLike;
 };
 
-const isDateLike = (value: unknown): boolean =>
-  value !== null && value !== undefined && value !== false;
+const isArchivedEvent = (event: EventLike): boolean =>
+  event.status === "ARCHIVED" || event.archivedAt != null;
 
-const isArchivedEvent = (event: EventLike): boolean => {
-  if (typeof event.status === "string") {
-    if (event.status === "ARCHIVED") return true;
-    if (event.status === "archived") return true;
-  }
-  return isDateLike(event.archivedAt);
-};
+const isDeletedEvent = (event: EventLike): boolean => event.deletedAt != null;
 
-const isDeletedEvent = (event: EventLike): boolean =>
-  isDateLike(event.deletedAt);
-
-const isDeletedRole = (role: RoleLike): boolean => {
-  if (role.isDeleted === true) return true;
-  return isDateLike(role.deletedAt);
-};
+const isDeletedRole = (role: RoleLike): boolean =>
+  role.isDeleted === true || role.deletedAt != null;
 
 /**
  * Classifies a pending invitation event grant. Precedence when multiple

@@ -122,7 +122,7 @@ export const reactivateWorkspaceSubscriptionResolver: NonNullable<
       return updated;
     });
 
-    // No poller fallback: trigger the reactivated-email outbox row after commit.
+    // Trigger the reactivated-email outbox row after commit.
     if (reactivatedEmailOutboxId) {
       await publishEmailSendRequested(ctx.pubsub, {
         outboxId: reactivatedEmailOutboxId,
