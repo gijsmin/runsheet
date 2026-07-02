@@ -196,6 +196,7 @@ export const TemplateEditorForm = ({
     () => buildConditionCatalog(lowerType, conditionData, t),
     [lowerType, conditionData, t],
   );
+  const eventInitials = initialsFromName(itemsData?.eventBySlug?.name ?? "");
   // High-level dirty areas, so the save bar can report a real count ("2 unsaved
   // changes") rather than a boolean. Cleared on a successful save.
   const [dirtyAreas, setDirtyAreas] = useState<ReadonlySet<DirtyArea>>(
