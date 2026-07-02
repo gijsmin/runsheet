@@ -20,8 +20,8 @@ availability signal.
 
 [Open] Exact alert sync API after metric names are stable.
 
-[Open] Manual future `prd2` enablement steps, including Postgres replication
-validation and failover procedure.
+[Open] Future `prd2` stack shape and manual enablement steps, including the
+default-disabled flag, Postgres replication validation, and failover procedure.
 
 [Rec] Do not resolve these by guessing in implementation PRs. Record assumptions
 or add follow-up docs instead.

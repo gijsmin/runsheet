@@ -7,7 +7,8 @@
 1. PR1: docs and ADRs.
 2. PR2: remove legacy backend error tracking.
 3. PR3: backend observability hardening in `packages/observability`.
-4. PR4: Terraform/OpenTofu monitoring VM, Cloudflare, and disabled `prd2`.
+4. PR4: Terraform/OpenTofu monitoring VM and Cloudflare; document future
+   disabled `prd2` shape.
 5. PR5: SigNoz deployment and collectors.
 6. PR6: backend env wiring, custom metrics, and worker job spans.
 7. PR7: remove Dozzle, Beszel, and Uptime Kuma planned/configured repo assets
@@ -26,5 +27,6 @@
 - No deploy in code-review implementation work.
 - No real secrets in repo.
 - No destructive Terraform/OpenTofu state path rename.
-- `prd2` remains disabled until a future failover plan enables it.
+- `prd2` is not created yet. Its future stack must default disabled and stay out
+  of active Kamal/worker targets until a failover plan enables it.
 - Runsheet runtime must not depend on SigNoz availability.

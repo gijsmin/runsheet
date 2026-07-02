@@ -10,9 +10,10 @@ out of scope.
   collector.
 - `prd1`: active production AWS app VM with API, worker, Postgres primary,
   Valkey, and local OTel collector.
-- `prd2`: prepared in Terraform/OpenTofu but disabled by default. It must not
-  run workers, receive traffic, or appear in active Kamal deploy targets until a
-  future failover plan enables it.
+- `prd2`: planned/prepared conceptually, but not created yet. A future
+  Terraform/OpenTofu stack should default to `enable_prd2 = false` or an
+  equivalent no-create flag. It must not run workers, receive traffic, or appear
+  in active Kamal deploy targets until a future failover plan enables it.
 - `monitoring`: GCP `e2-standard-2` VM for SigNoz, gateway collector, static
   external IP, and persistent data disk.
 

@@ -5,6 +5,10 @@ gcp_project_id = "TODO_REPLACE_WITH_GCP_PROJECT_ID"
 gcp_region     = "europe-west4"
 gcp_zone       = "europe-west4-a"
 
+cloudflare_account_id = "1bfee1daa398cd0d6f9a8f09ed4e4de5"
+cloudflare_zone_id    = "9a07eb4d90a7e5ae6f87f5ce5a8f1409"
+domain                = "runsheet.events"
+
 name         = "runsheet-monitoring"
 environment  = "monitoring"
 role         = "monitoring"

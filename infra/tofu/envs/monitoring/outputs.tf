@@ -1,6 +1,6 @@
 output "monitoring_static_ip" {
   value       = module.monitoring.static_ip
-  description = "Static external IP to pass into the monitoring Cloudflare DNS stack."
+  description = "Static external IP for the monitoring VM and Cloudflare records."
 }
 
 output "instance_name" {
@@ -19,11 +19,11 @@ output "data_disk_id" {
 }
 
 output "ui_hostname" {
-  value       = "monitoring.runsheet.events"
+  value       = local.ui_hostname
   description = "SigNoz UI hostname."
 }
 
 output "ingestion_hostname" {
-  value       = "otel.runsheet.events"
+  value       = local.ingestion_hostname
   description = "OTLP ingestion hostname."
 }
