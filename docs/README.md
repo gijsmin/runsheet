@@ -105,6 +105,6 @@ in `infra/adr/*`; these pages are the high-level map.
 
 ## Internal Tooling
 
-Self-hosted admin tools deployed with Kamal onto the application VM (reusing kamal-proxy, GHCR, SOPS, and Cloudflare).
+Historical internal-tool docs remain until the observability cleanup PR. Dozzle, Beszel, and Uptime Kuma were planned/configured in the repo but never deployed, and are pending removal before rollout.
 
-- [internal-tools/overview.md](internal-tools/overview.md) — Dozzle, Beszel, Uptime Kuma: what runs where, version pins, and an index of the deployment/domains/security/backups docs.
+- [internal-tools/overview.md](internal-tools/overview.md) — Historical planned-tool docs retained until the cleanup PR.
