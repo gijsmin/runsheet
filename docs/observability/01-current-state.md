@@ -14,7 +14,6 @@
 - `initObservability`.
 - Pino JSON logging defaults and redaction.
 - OpenTelemetry Node SDK setup.
-- Sentry setup, pending removal in PR2.
 
 [Found] API and worker entrypoints already call `initObservability` before
 loading server code. This program is not greenfield app instrumentation.
@@ -31,5 +30,5 @@ duration metrics need custom helpers.
 were never deployed. They are being removed before rollout; there is no live
 migration or operational shutdown.
 
-[Assumption] Existing Sentry and internal-tool files remain until later PRs.
-PR1 only records the target direction.
+[Assumption] Internal-tool files remain until later PRs. This program still
+lands in phases.

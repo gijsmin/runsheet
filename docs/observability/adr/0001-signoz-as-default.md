@@ -24,8 +24,8 @@ inside `packages/observability`.
 - App code should not depend on SigNoz availability.
 - Product analytics tools are not selected, replaced, or removed by this
   decision.
-- Sentry, Dozzle, Beszel, and Uptime Kuma are removed in later PRs according to
-  the rollout plan.
+- Sentry was removed in PR2. Dozzle, Beszel, and Uptime Kuma are removed in
+  later PRs according to the rollout plan.
 
 ## Alternatives considered
 

@@ -43,8 +43,6 @@ export const databaseUrlField = {
  * so a service can pass its parsed env straight to `resolveObservabilityOptions`.
  */
 export const observabilityFields = {
-  SENTRY_DSN: optionalNonEmptyString,
-  SENTRY_RELEASE: optionalNonEmptyString,
   OTEL_EXPORTER_OTLP_ENDPOINT: optionalNonEmptyString,
   OTEL_EXPORTER_OTLP_PROTOCOL: z.enum(["http/protobuf", "grpc"]).optional(),
 };

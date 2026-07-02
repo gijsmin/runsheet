@@ -6,12 +6,12 @@ const CIRCULAR = "[circular]";
 const DEPTH_LIMITED = "[depth-limited]";
 
 // Bounds on recursion and breadth so a pathological log/error context can't blow
-// the stack or ship an oversized payload to Sentry.
+// the stack or ship an oversized telemetry payload.
 const MAX_DEPTH = 10;
 const MAX_ARRAY_ELEMENTS = 50;
 
 const SENSITIVE_KEY_PATTERN =
-  /authorization|cookie|password|secret|token|hash|api[_-]?key|private[_-]?key|dsn|database[_-]?url|raw[_-]?url|file[_-]?url|download[_-]?url|storage[_-]?url|invite[_-]?(link|url)|reset[_-]?url|verify[_-]?url|recipient[_-]?email|provider[_-]?api[_-]?key|smtp[_-]?password|sentry[_-]?(dsn|auth[_-]?token)|otel[_-]?exporter[_-]?otlp[_-]?headers/i;
+  /authorization|cookie|password|secret|token|hash|api[_-]?key|private[_-]?key|dsn|database[_-]?url|raw[_-]?url|file[_-]?url|download[_-]?url|storage[_-]?url|invite[_-]?(link|url)|reset[_-]?url|verify[_-]?url|recipient[_-]?email|provider[_-]?api[_-]?key|smtp[_-]?password|otel[_-]?exporter[_-]?otlp[_-]?headers/i;
 const URL_KEY_PATTERN = /url|uri|href|redirect|callback/i;
 
 /**

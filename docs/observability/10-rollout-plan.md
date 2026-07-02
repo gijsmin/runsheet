@@ -5,7 +5,7 @@
 ## PR Sequence
 
 1. PR1: docs and ADRs.
-2. PR2: remove Sentry.
+2. PR2: remove legacy backend error tracking.
 3. PR3: backend observability hardening in `packages/observability`.
 4. PR4: Terraform/OpenTofu monitoring VM, Cloudflare, and disabled `prd2`.
 5. PR5: SigNoz deployment and collectors.

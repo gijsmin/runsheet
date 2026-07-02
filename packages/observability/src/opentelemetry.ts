@@ -22,14 +22,7 @@ import {
   ATTR_SERVICE_NAME,
   ATTR_SERVICE_NAMESPACE,
 } from "@opentelemetry/semantic-conventions";
-import {
-  SentryAsyncLocalStorageContextManager,
-  SentryPropagator,
-  SentrySampler,
-  SentrySpanProcessor,
-} from "@sentry/opentelemetry";
 import { isHealthcheckPath } from "./healthcheck-paths";
-import type { ConfiguredSentryClient } from "./sentry";
 
 export type OtelExporterProtocol = "http/protobuf" | "grpc";
 
@@ -52,8 +45,6 @@ type ConfigureOpenTelemetryOptions = OpenTelemetryObservabilityOptions & {
   serviceName: string;
   serviceNamespace: string;
   serviceType: string;
-  sentryClient?: ConfiguredSentryClient;
-  sentryTracingEnabled: boolean;
 };
 
 type ExporterConfig = {
@@ -68,10 +59,6 @@ export const configureOpenTelemetry = (
   const spanProcessors: SpanProcessor[] = [
     new BatchSpanProcessor(createTraceExporter(options)),
   ];
-
-  if (options.sentryClient && options.sentryTracingEnabled) {
-    spanProcessors.push(new SentrySpanProcessor());
-  }
 
   const sdkConfig: Partial<NodeSDKConfiguration> = {
     autoDetectResources: true,
@@ -104,15 +91,8 @@ export const configureOpenTelemetry = (
       "service.type": options.serviceType,
     }),
     spanProcessors,
-    textMapPropagator: createPropagator(options),
+    textMapPropagator: createPropagator(),
   };
-
-  if (options.sentryClient) {
-    sdkConfig.contextManager = new SentryAsyncLocalStorageContextManager();
-  }
-  if (options.sentryClient && options.sentryTracingEnabled) {
-    sdkConfig.sampler = new SentrySampler(options.sentryClient);
-  }
 
   const sdk = new NodeSDK(sdkConfig);
   sdk.start();
@@ -168,17 +148,7 @@ export const normalizeHttpSignalUrl = (
   return `${trimmed}/v1/${signal}`;
 };
 
-const createPropagator = (
-  options: ConfigureOpenTelemetryOptions,
-): TextMapPropagator => {
-  const propagators: TextMapPropagator[] = [
-    new W3CTraceContextPropagator(),
-    new W3CBaggagePropagator(),
-  ];
-
-  if (options.sentryClient) {
-    propagators.push(new SentryPropagator());
-  }
-
-  return new CompositePropagator({ propagators });
-};
+const createPropagator = (): TextMapPropagator =>
+  new CompositePropagator({
+    propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
+  });

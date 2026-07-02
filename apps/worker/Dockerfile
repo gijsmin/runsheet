@@ -31,13 +31,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # runtime deps come transitively from the bundled @runsheet/* packages
 # (pino, drizzle-orm, postgres, fastify, ...).
 COPY --from=pruner /repo/out/full/ ./
-# Sentry source map upload runs inside `build` (via @sentry/esbuild-plugin) only
-# when SENTRY_AUTH_TOKEN is set; org/project/release come from the env. No-op
-# for local/tokenless builds. SENTRY_RELEASE must match the runtime ENV below.
-ARG SENTRY_AUTH_TOKEN
-ARG SENTRY_ORG
-ARG SENTRY_PROJECT
-ARG SENTRY_RELEASE
 RUN pnpm --filter @runsheet/worker build
 
 #   --legacy: pnpm v10+ refuses to deploy non-injected workspace deps without it.
@@ -50,10 +43,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-# Sentry release the running service reports; must equal the SENTRY_RELEASE used
-# at build time so uploaded source maps resolve.
-ARG SENTRY_RELEASE
-ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 # Build version (CalVer injected by CI). Consumed here so the shared api/worker
 # build passes APP_VERSION cleanly; baked in for parity even though the worker
 # exposes no public endpoint.

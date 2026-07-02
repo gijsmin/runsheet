@@ -8,9 +8,8 @@ the source plan at
 traces, metrics, backend errors, dashboards, and alerts. Product analytics is
 out of scope.
 
-[Assumption] PR1 is documentation and ADRs only. It records target decisions; it
-does not deploy SigNoz, change infrastructure, remove tools, remove Sentry, add
-secrets, or create cloud resources.
+[Assumption] This is a phased program. The docs record target decisions; they do
+not deploy SigNoz, change infrastructure, add secrets, or create cloud resources.
 
 ## Docs
 
@@ -35,7 +34,6 @@ secrets, or create cloud resources.
 - [0001 SigNoz as default](adr/0001-signoz-as-default.md)
 - [0002 Docker logs over Pino OTLP](adr/0002-docker-logs-over-pino-otlp.md)
 - [0003 One ingestion domain](adr/0003-one-ingestion-domain.md)
-- [0004 Remove Sentry](adr/0004-remove-sentry.md)
 - [0005 Remove Uptime Kuma](adr/0005-remove-uptime-kuma.md)
 - [0006 GCP SigNoz VM and DNS](adr/0006-gcp-signoz-vm-and-dns.md)
 - [0007 Frontend OTel PII](adr/0007-frontend-otel-pii.md)

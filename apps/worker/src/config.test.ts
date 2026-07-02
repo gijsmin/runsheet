@@ -162,8 +162,6 @@ describe("worker config", () => {
     resetRelevantEnv();
     process.env.NODE_ENV = "development";
     process.env.LOG_LEVEL = "debug";
-    process.env.SENTRY_DSN = "https://public@example.invalid/1";
-    process.env.SENTRY_RELEASE = "a1b2c3d";
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
     process.env.OTEL_EXPORTER_OTLP_PROTOCOL = "grpc";
 
@@ -171,10 +169,6 @@ describe("worker config", () => {
 
     expect(config.logLevel).toBe("debug");
     expect(config.observability).toMatchObject({
-      sentry: {
-        dsn: "https://public@example.invalid/1",
-        release: "a1b2c3d",
-      },
       openTelemetry: {
         endpoint: "https://otel.example.invalid",
         protocol: "grpc",

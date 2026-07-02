@@ -27,5 +27,4 @@ export type {
 } from "./opentelemetry";
 export { REDACT_PATHS } from "./redaction";
 export { sanitizeLoggedRequest } from "./request-serializer";
-export type { SentryObservabilityOptions } from "./sentry";
 export { sanitizeForTelemetry } from "./telemetry-sanitizer";

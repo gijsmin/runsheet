@@ -269,11 +269,9 @@ describe("transport hardening (production config)", () => {
     }
   });
 
-  it("maps optional Sentry and OpenTelemetry config", async () => {
+  it("maps optional OpenTelemetry config", async () => {
     const previous = snapshotEnv();
     process.env.NODE_ENV = "development";
-    process.env.SENTRY_DSN = "https://public@example.invalid/1";
-    process.env.SENTRY_RELEASE = "a1b2c3d";
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.example.invalid";
     process.env.OTEL_EXPORTER_OTLP_PROTOCOL = "grpc";
 
@@ -282,10 +280,6 @@ describe("transport hardening (production config)", () => {
       const { env } = await import("@/app/config");
 
       expect(env.observability).toMatchObject({
-        sentry: {
-          dsn: "https://public@example.invalid/1",
-          release: "a1b2c3d",
-        },
         openTelemetry: {
           endpoint: "https://otel.example.invalid",
           protocol: "grpc",

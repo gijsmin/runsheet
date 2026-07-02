@@ -18,12 +18,6 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "typecheck"],
-      "env": [
-        "SENTRY_AUTH_TOKEN",
-        "SENTRY_ORG",
-        "SENTRY_PROJECT",
-        "SENTRY_RELEASE"
-      ],
       "inputs": [
         "src/**/*.{ts,tsx}",
         "generated/**/*.{ts,tsx,graphql}",

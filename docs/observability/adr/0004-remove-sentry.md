@@ -2,15 +2,15 @@
 
 ## Status
 
-Accepted for PR2 implementation. Author-only in PR1; Sentry code remains today.
+Accepted. Implemented in PR2.
 
 ## Context
 
-Sentry support exists in `packages/observability`, app package dependencies,
+Sentry support existed in `packages/observability`, app package dependencies,
 Dockerfiles, builder code, env fields, and tests. The plan selects SigNoz plus
 OpenTelemetry as the in-repo technical observability direction.
 
-Deploy configs do not currently include a `SENTRY_DSN` secret, so removal is a
+Deploy configs did not include an active Sentry DSN secret, so removal was a
 code/config cleanup rather than a live monitoring migration.
 
 ## Decision
@@ -21,8 +21,8 @@ and OpenTelemetry.
 ## Consequences
 
 - Backend errors move into the SigNoz/OpenTelemetry target architecture.
-- Source map upload through Sentry builder plugins is removed in PR2.
-- PR1 docs may mention Sentry only as current state or pending removal.
+- Source map upload through Sentry builder plugins was removed in PR2.
+- Generic sanitization and redaction helpers remain for logs/OpenTelemetry.
 
 ## Alternatives considered
 

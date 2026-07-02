@@ -76,7 +76,7 @@ Dozzle and the Beszel agent need the Docker API. A raw `/var/run/docker.sock` mo
 
 - Dozzle is **live viewing only** — it does **not** store logs and must not replace structured
   logging. No log retention, no shipping.
-- Do not point error tracking (Sentry) at these tools, and do not send their contents anywhere.
+- Do not send these tool contents to external error tracking or telemetry sinks.
 - Beszel/Uptime Kuma data is local SQLite (see [backups.md](backups.md)); it contains
   monitoring config + history, not customer data.
 
