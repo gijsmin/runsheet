@@ -112,7 +112,7 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     guestlistId?: string,
     tab?: typeof GUESTLIST_FIELDS_TAB_SEGMENT,
   ) => {
-    navigate({
+    void navigate({
       to: GUESTLIST_LIST_ROUTE_PATH,
       params: {
         workspaceSlug: workspace.slug,
@@ -125,7 +125,7 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
 
   useEffect(() => {
     if (routeState.kind === "create" && params.tab) {
-      navigate({
+      void navigate({
         to: GUESTLIST_LIST_ROUTE_PATH,
         params: {
           workspaceSlug: workspace.slug,

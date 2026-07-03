@@ -31,7 +31,9 @@ export const createAppRouter = (
  * `const` to infer route types from (an inline `ReturnType<...>` breaks Link
  * param/search inference).
  */
-export const router = createAppRouter();
+// Not exported: only the `declare module` below reads `typeof router`. knip
+// can't see that usage, so exporting it would read as dead code.
+const router = createAppRouter();
 
 declare module "@tanstack/react-router" {
   interface Register {

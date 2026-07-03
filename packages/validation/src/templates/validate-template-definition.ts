@@ -41,7 +41,7 @@ const collect = (nodes: readonly BlockNode[], into: Set<string>): void => {
 };
 
 /** The set of block kinds present anywhere in a document (deep). */
-export const collectBlockKinds = (document: TemplateDocument): Set<string> => {
+const collectBlockKinds = (document: TemplateDocument): Set<string> => {
   const kinds = new Set<string>();
   collect(document.content, kinds);
   return kinds;

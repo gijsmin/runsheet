@@ -79,6 +79,23 @@
     "check:gql": {
       "cache": true
     },
+    "type-coverage": {
+      "dependsOn": ["^build"],
+      "cache": true,
+      "inputs": ["src/**/*.{ts,tsx}", "tsconfig*.json", "package.json"],
+      "outputs": []
+    },
+    "@runsheet/i18n2#type-coverage": {
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "messages/**",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": []
+    },
     "@runsheet/dashboard#codegen": {
       "dependsOn": ["@runsheet/api#codegen"],
       "inputs": [

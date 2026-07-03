@@ -21,7 +21,8 @@
     "lint": "pnpm check:storybook-boundaries && biome lint .",
     "lint:fix": "biome lint --write .",
     "lint:fix:unsafe": "biome lint --write --unsafe .",
-    "format:fix": "biome check --write ."
+    "format:fix": "biome check --write .",
+    "type-coverage": "type-coverage"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -89,6 +90,17 @@
   "msw": {
     "workerDirectory": [
       "public"
+    ]
+  },
+  "typeCoverage": {
+    "atLeast": 99,
+    "strict": true,
+    "ignoreFiles": [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.stories.tsx",
+      "**/paraglide/**"
     ]
   }
 }

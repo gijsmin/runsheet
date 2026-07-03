@@ -189,7 +189,6 @@ export {
   type TemplateSurface,
 } from "./templates/template-definitions";
 export {
-  collectBlockKinds,
   type TemplateDefinitionError,
   type TemplateDefinitionErrorCode,
   type TemplateDefinitionValidationResult,

@@ -103,7 +103,7 @@ export const ItemListPage = () => {
   const activeItemId = routeState.kind === "edit" ? routeState.itemId : null;
 
   const goItems = (itemId?: string, tab?: typeof ITEM_RULES_TAB_SEGMENT) => {
-    navigate({
+    void navigate({
       to: ITEM_LIST_ROUTE_PATH,
       params: {
         workspaceSlug,

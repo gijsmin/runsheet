@@ -54,7 +54,7 @@ export const BillingSuccessPage = ({ workspace }: Props) => {
   }, [pollerState.status]);
 
   const handleGoToBillingSettings = () => {
-    navigate({
+    void navigate({
       to: "/$workspaceSlug/settings/billing",
       params: { workspaceSlug: workspace.slug },
       replace: true,
