@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { cn } from "@runsheet/ui/lib/utils";
-import { eventHeaderConfigSchema, type BlockNode } from "@runsheet/validation";
+import { type BlockNode, eventHeaderConfigSchema } from "@runsheet/validation";
 import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
