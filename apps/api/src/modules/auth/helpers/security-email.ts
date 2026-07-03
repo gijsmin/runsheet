@@ -8,6 +8,7 @@ import {
 } from "@runsheet/email/build-url";
 import type { EmailConfig } from "@/modules/email/config";
 import { enqueueEmail } from "@/modules/email/outbox/enqueue";
+import type { EnqueueEmailInput } from "@/modules/email/outbox/outbox.types";
 
 const maskEmail = (email: string): string => {
   const [local = "", domain = ""] = email.split("@");
@@ -19,6 +20,27 @@ const maskEmail = (email: string): string => {
 export type SecurityEmailRequestContext = {
   ip?: string | undefined;
 };
+
+/**
+ * Shared envelope for account-security emails: they are always `system`-sourced
+ * and `critical` (the outbox row must commit with the surrounding auth change,
+ * never dropped by preference gating). Each caller supplies only the recipient,
+ * the acting user, and its own rendered `input`.
+ */
+const enqueueSecurityEmail = (
+  repos: Repositories,
+  config: EmailConfig,
+  args: { to: string; userId: string; input: EnqueueEmailInput["input"] },
+) =>
+  enqueueEmail(repos, config, {
+    to: args.to,
+    input: args.input,
+    metadata: {
+      userId: args.userId,
+      source: "system",
+      criticality: "critical",
+    },
+  });
 
 /** Enqueues the password-reset email with the raw token URL kept inside the sensitive outbox body path. */
 export const enqueuePasswordResetEmail = (
@@ -32,18 +54,14 @@ export const enqueuePasswordResetEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.forgot_password.v1",
       maskedEmail: maskEmail(args.to),
       resetUrl: buildPasswordResetUrl(args.dashboardOrigin, args.rawToken),
       expiresAt: args.expiresAt,
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });
 
@@ -59,8 +77,9 @@ export const enqueuePasswordChangedEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.password_changed.v1",
       accountEmail: args.to,
@@ -77,11 +96,6 @@ export const enqueuePasswordChangedEmail = (
         "/workspaces?account=sessions",
       ),
     },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
-    },
   });
 
 /** Enqueues an email-verification email with the raw URL kept in the sensitive outbox body path. */
@@ -97,18 +111,14 @@ export const enqueueEmailVerificationEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.email_verification.v1",
       firstName: args.firstName,
       verifyUrl: buildEmailVerifyUrl(args.dashboardOrigin, args.rawToken),
       expiresAt: args.expiresAt,
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });
 
@@ -130,8 +140,9 @@ export const enqueueEmailChangeVerificationEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.email_verification.v1",
       firstName: args.firstName,
@@ -140,11 +151,6 @@ export const enqueueEmailChangeVerificationEmail = (
         args.rawToken,
       ),
       expiresAt: args.expiresAt,
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });
 
@@ -167,8 +173,9 @@ export const enqueueEmailChangeRequestedEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.email_change_requested.v1",
       oldEmail: args.oldEmail,
@@ -180,11 +187,6 @@ export const enqueueEmailChangeRequestedEmail = (
         args.rawCancelToken,
       ),
       ipAddress: args.context?.ip ?? "Unknown",
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });
 
@@ -205,8 +207,9 @@ export const enqueueEmailChangeConfirmedEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.email_change_confirmed.v1",
       oldEmail: args.oldEmail,
@@ -217,11 +220,6 @@ export const enqueueEmailChangeConfirmedEmail = (
         args.dashboardOrigin,
         "/workspaces?account=password",
       ),
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });
 
@@ -237,8 +235,9 @@ export const enqueueGoogleIdentityLinkedEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.google_identity_linked.v1",
       accountEmail: args.to,
@@ -248,11 +247,6 @@ export const enqueueGoogleIdentityLinkedEmail = (
         args.dashboardOrigin,
         "/workspaces?account=google",
       ),
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });
 
@@ -268,8 +262,9 @@ export const enqueueGoogleIdentityUnlinkedEmail = (
     userId: string;
   },
 ) =>
-  enqueueEmail(repos, config, {
+  enqueueSecurityEmail(repos, config, {
     to: args.to,
+    userId: args.userId,
     input: {
       templateKey: "system.google_identity_unlinked.v1",
       accountEmail: args.to,
@@ -279,10 +274,5 @@ export const enqueueGoogleIdentityUnlinkedEmail = (
         args.dashboardOrigin,
         "/workspaces?account=google",
       ),
-    },
-    metadata: {
-      userId: args.userId,
-      source: "system",
-      criticality: "critical",
     },
   });

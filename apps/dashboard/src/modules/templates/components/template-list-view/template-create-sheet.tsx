@@ -5,8 +5,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@runsheet/ui/components/ui/sheet";
-import { TEMPLATE_TYPE_ORDER } from "../../lib/template-type-ui";
-import type { TemplateType } from "../types";
+import { TEMPLATE_TYPES, type TemplateType } from "../types";
 import { TemplateCreateOptionContent } from "./template-create-options";
 
 /**
@@ -43,7 +42,7 @@ export const TemplateCreateSheet = ({
           <SheetTitle>{t("templates.create.title")}</SheetTitle>
         </SheetHeader>
         <div className="flex flex-col px-2 pb-2">
-          {TEMPLATE_TYPE_ORDER.map((type) => (
+          {TEMPLATE_TYPES.map((type) => (
             <button
               key={type}
               type="button"

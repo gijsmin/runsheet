@@ -1,3 +1,5 @@
+import { useTranslation } from "@runsheet/i18n";
+import { UnsavedChangesDialog } from "@/components/dialogs/unsaved-changes-dialog";
 import type {
   CreateCustomFieldInput,
   GuestlistRecord,
@@ -5,7 +7,6 @@ import type {
 } from "@/modules/guestlists/api/use-guestlists";
 import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/custom-field-drawer";
 import { CustomFieldDrawer } from "@/modules/guestlists/components/custom-field-drawer";
-import { UnsavedGuestlistChangesDialog } from "@/modules/guestlists/components/guestlists-view/unsaved-guestlist-changes-dialog";
 
 export const GuestlistsOverlays = ({
   canManageFields,
@@ -41,6 +42,7 @@ export const GuestlistsOverlays = ({
     input: UpdateCustomFieldInput,
   ) => Promise<void>;
 }) => {
+  const t = useTranslation();
   const fieldDrawerCanManage =
     Boolean(selectedGuestlist) &&
     canManageFields &&
@@ -50,11 +52,15 @@ export const GuestlistsOverlays = ({
 
   return (
     <>
-      <UnsavedGuestlistChangesDialog
+      <UnsavedChangesDialog
         open={pendingDiscardOpen}
         onOpenChange={onDiscardOpenChange}
         onCancel={onCancelDiscard}
         onConfirm={onConfirmDiscard}
+        title={t("guestlists.dialogs.discardTitle")}
+        description={t("guestlists.dialogs.discardDescription")}
+        cancelLabel={t("guestlists.actions.keepEditing")}
+        confirmLabel={t("guestlists.actions.discardChanges")}
       />
 
       <CustomFieldDrawer

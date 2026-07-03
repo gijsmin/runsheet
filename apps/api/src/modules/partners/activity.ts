@@ -3,7 +3,7 @@ import type {
   PartnerType,
   Repositories,
 } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 type PartnerActivityBase = {
   workspaceId: string;
@@ -138,15 +138,14 @@ const recordPartnerActivity = (
   repos: Repositories,
   args: PartnerActivityArgs,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: args.type,
     summary: args.partnerName,
     targetType: "partner",
     targetId: args.partnerId,
-    ...(args.metadata ? { metadata: args.metadata } : {}),
+    metadata: args.metadata,
   });
 
 const recordPartnerContactActivity = (

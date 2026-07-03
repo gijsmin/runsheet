@@ -29,3 +29,25 @@ export const recordActivity = async (
     metadata: input.metadata ?? {},
   });
 };
+
+/**
+ * Records a `user`-actor activity row. Thin wrapper over {@link recordActivity}
+ * that fixes `actorType: "user"` and requires `actorUserId`, so callers omit the
+ * repeated actor line. Accepts an explicitly-`undefined` `metadata` (centralizing
+ * the `exactOptionalPropertyTypes` spread) so callers can forward an optional
+ * value without the per-call `...(x ? { metadata: x } : {})` idiom.
+ */
+export const recordUserActivity = (
+  repos: Repositories,
+  input: Omit<RecordActivityInput, "actorType" | "actorUserId" | "metadata"> & {
+    actorUserId: string;
+    metadata?: RecordActivityInput["metadata"] | undefined;
+  },
+): Promise<void> => {
+  const { metadata, ...rest } = input;
+  return recordActivity(repos, {
+    ...rest,
+    actorType: "user",
+    ...(metadata !== undefined ? { metadata } : {}),
+  });
+};

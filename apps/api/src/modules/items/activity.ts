@@ -1,5 +1,5 @@
 import type { Repositories } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 import type { ItemUpdateActivityMetadata } from "./helpers/update-metadata";
 
 type ItemActivityBase = {
@@ -47,10 +47,9 @@ export const recordItemsReordered = (
   repos: Repositories,
   args: ItemActivityBase & { orderedIds: readonly string[] },
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "item.reordered",
     summary: "Items reordered",
@@ -63,14 +62,13 @@ const recordItemActivity = (
   repos: Repositories,
   args: ItemActivityArgs,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: args.type,
     summary: args.itemName,
     targetType: "item",
     targetId: args.itemId,
-    ...(args.metadata ? { metadata: args.metadata } : {}),
+    metadata: args.metadata,
   });

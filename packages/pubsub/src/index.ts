@@ -1,14 +1,10 @@
-export {
-  RUNSHEET_REALTIME_PREFIX,
-  workspaceRealtimeChannel,
-} from "./channels/channel-names";
+export { workspaceRealtimeChannel } from "./channels/channel-names";
 export {
   DEFAULT_SCHEMA_VERSION,
   DeliveryPolicy,
   PUBSUB_PROVIDERS,
   PubSubChannel,
   type PubSubProviderName,
-  TopicKind,
 } from "./constants";
 export {
   dispatchMessage,
@@ -60,9 +56,6 @@ export type {
   Subscription,
 } from "./realtime/types";
 export {
-  findTopicDefinitionByKey,
-  getTopicDefinitionByKey,
-  getTopicEntryByName,
   handledChannels,
   type PubSubTopicKey,
   type PubSubTopicName,
@@ -72,10 +65,7 @@ export {
   type TopicRegistry,
 } from "./registry";
 export { WORKER_CONSUMER_GROUP } from "./streams/consumer-groups";
-export {
-  RUNSHEET_STREAM_PREFIX,
-  streamNameForChannel,
-} from "./streams/stream-names";
+export { streamNameForChannel } from "./streams/stream-names";
 export type {
   Envelope,
   MessageHandler,

@@ -1,5 +1,6 @@
 import { translate } from "@runsheet/i18n";
-import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { TemplateEditorPage } from "@/modules/templates/components/template-editor-page";
 import {
   isTemplateType,
   type TemplateType,
@@ -19,8 +20,10 @@ export const Route = createFileRoute(
   },
   validateSearch: (search: Record<string, unknown>): NewTemplateSearch =>
     isTemplateType(search.type) ? { type: search.type } : {},
-  component: lazyRouteComponent(
-    () => import("@/modules/templates/components/template-editor-routes"),
-    "NewTemplateRoute",
-  ),
+  component: NewTemplateRoute,
 });
+
+function NewTemplateRoute() {
+  const { type } = Route.useSearch();
+  return <TemplateEditorPage initialType={type} />;
+}

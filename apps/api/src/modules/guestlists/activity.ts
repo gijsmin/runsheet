@@ -1,6 +1,6 @@
 import type { Repositories } from "@runsheet/database";
 import type { ChangedFields } from "@/core/activity/changes";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 type ActivityBase = {
   workspaceId: string;
@@ -67,10 +67,9 @@ export const recordGuestlistsReordered = (
   repos: Repositories,
   args: ActivityBase & { orderedIds: readonly string[] },
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "guestlist.reordered",
     summary: "Guestlists reordered",
@@ -128,10 +127,9 @@ export const recordCustomFieldsReordered = (
   repos: Repositories,
   args: ActivityBase & { guestlistId: string; orderedIds: readonly string[] },
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "custom_field.reordered",
     summary: "Custom fields reordered",
@@ -144,26 +142,24 @@ const recordGuestlistActivity = (
   repos: Repositories,
   args: GuestlistActivityArgs,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: args.type,
     summary: args.guestlistName,
     targetType: "guestlist",
     targetId: args.guestlistId,
-    ...(args.metadata ? { metadata: args.metadata } : {}),
+    metadata: args.metadata,
   });
 
 const recordCustomFieldActivity = (
   repos: Repositories,
   args: CustomFieldActivityArgs,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: args.type,
     summary: args.customFieldLabel,

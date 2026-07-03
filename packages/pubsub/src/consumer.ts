@@ -1,9 +1,9 @@
 import { decodeEnvelope } from "./envelope";
 import { PubSubDecodeError, PubSubValidationError } from "./errors";
 import {
-  getTopicEntryByName,
   type PubSubTopicKey,
   type TopicPayload,
+  topicEntriesByName,
 } from "./registry";
 import type {
   PubSubHandlers,
@@ -63,7 +63,7 @@ export const interpretEnvelope = (
     };
   }
 
-  const entry = getTopicEntryByName(envelopeTopic);
+  const entry = topicEntriesByName.get(envelopeTopic);
   if (!entry) {
     return { status: "unknown_topic", topic: envelopeTopic };
   }

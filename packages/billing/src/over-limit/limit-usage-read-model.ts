@@ -125,38 +125,42 @@ export const getWorkspaceLimitUsage = async (
 export const collectLimitViolations = (
   counts: WorkspaceLimitUsage["counts"],
   limits: PlanLimits,
-): LimitViolation[] =>
-  [
-    violationFor("active_events", counts.activeEvents, limits.activeEvents),
-    violationFor(
-      "workspace_users",
-      counts.workspaceUsers,
-      limits.workspaceUsers,
-    ),
-    violationFor(
-      "attendees_per_event",
-      counts.largestEventAttendees,
-      limits.attendeesPerEvent,
-    ),
-    violationFor(
-      "guestlists_per_event",
-      counts.largestEventGuestlists,
-      limits.guestlistsPerEvent,
-    ),
-    violationFor(
-      "partner_orders_per_event",
-      counts.largestEventPartnerOrders,
-      limits.partnerOrdersPerEvent,
-    ),
-  ].filter((violation): violation is LimitViolation => violation !== null);
-
-const violationFor = (
-  resource: ResourceKey,
-  current: number,
-  limit: number | null,
-): LimitViolation | null => {
-  if (limit === null || current <= limit) return null;
-  return { resource, current, limit };
+): LimitViolation[] => {
+  const checks: Array<{
+    resource: ResourceKey;
+    current: number;
+    limit: number | null;
+  }> = [
+    {
+      resource: "active_events",
+      current: counts.activeEvents,
+      limit: limits.activeEvents,
+    },
+    {
+      resource: "workspace_users",
+      current: counts.workspaceUsers,
+      limit: limits.workspaceUsers,
+    },
+    {
+      resource: "attendees_per_event",
+      current: counts.largestEventAttendees,
+      limit: limits.attendeesPerEvent,
+    },
+    {
+      resource: "guestlists_per_event",
+      current: counts.largestEventGuestlists,
+      limit: limits.guestlistsPerEvent,
+    },
+    {
+      resource: "partner_orders_per_event",
+      current: counts.largestEventPartnerOrders,
+      limit: limits.partnerOrdersPerEvent,
+    },
+  ];
+  return checks.filter(
+    (check): check is LimitViolation =>
+      check.limit !== null && check.current > check.limit,
+  );
 };
 
 const computeUsagePeriodStart = (args: {

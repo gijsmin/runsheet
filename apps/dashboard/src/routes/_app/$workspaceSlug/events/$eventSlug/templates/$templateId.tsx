@@ -1,5 +1,6 @@
 import { translate } from "@runsheet/i18n";
-import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { TemplateEditorPage } from "@/modules/templates/components/template-editor-page";
 
 export const Route = createFileRoute(
   "/_app/$workspaceSlug/events/$eventSlug/templates/$templateId",
@@ -11,8 +12,10 @@ export const Route = createFileRoute(
       surface: "workspace",
     },
   },
-  component: lazyRouteComponent(
-    () => import("@/modules/templates/components/template-editor-routes"),
-    "EditTemplateRoute",
-  ),
+  component: EditTemplateRoute,
 });
+
+function EditTemplateRoute() {
+  const { templateId } = Route.useParams();
+  return <TemplateEditorPage templateId={templateId} />;
+}

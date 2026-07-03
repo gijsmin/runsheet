@@ -1,10 +1,10 @@
+import { GTM_ID_PATTERN } from "@/config/site-env";
 import {
   COOKIE_CONSENT_STORAGE_KEY,
   type CookieConsentOptions,
 } from "@/lib/cookie-consent";
 
 const GTM_SCRIPT_ID = "runsheet-gtm-script";
-const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
 
 type GtmScriptElement = Pick<HTMLScriptElement, "async" | "id" | "src">;
 type DataLayerWindow = {

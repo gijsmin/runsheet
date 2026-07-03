@@ -3,14 +3,13 @@ import {
   DEFAULT_SCHEMA_VERSION,
   DeliveryPolicy,
   type PubSubChannel,
-  type TopicKind,
 } from "./constants";
 
 /**
  * A typed topic definition: a stable name, the coarse `channel` it publishes to, a
- * delivery policy, a Zod payload schema, and optional metadata. The generic parameters
- * preserve the literal name and the schema's inferred payload type so the registry can
- * derive precise types.
+ * delivery policy, and a Zod payload schema. The generic parameters preserve the
+ * literal name and the schema's inferred payload type so the registry can derive
+ * precise types.
  */
 export type TopicDefinition<
   TName extends string = string,
@@ -23,8 +22,6 @@ export type TopicDefinition<
   readonly deliveryPolicy: DeliveryPolicy;
   readonly schema: TSchema;
   readonly schemaVersion: number;
-  readonly description?: string;
-  readonly kind?: TopicKind;
 };
 
 /** A topic definition with its generics erased — for registry-wide helpers. */
@@ -44,8 +41,6 @@ export type DefineTopicInput<
   schema: TSchema;
   /** Envelope schema version; defaults to `DEFAULT_SCHEMA_VERSION`. */
   schemaVersion?: number;
-  description?: string;
-  kind?: TopicKind;
 };
 
 /** Defines a topic, preserving its literal name and schema payload type. */
@@ -57,8 +52,4 @@ export const defineTopic = <TName extends string, TSchema extends z.ZodType>(
   deliveryPolicy: input.deliveryPolicy ?? DeliveryPolicy.FutureOnly,
   schema: input.schema,
   schemaVersion: input.schemaVersion ?? DEFAULT_SCHEMA_VERSION,
-  ...(input.description !== undefined
-    ? { description: input.description }
-    : {}),
-  ...(input.kind !== undefined ? { kind: input.kind } : {}),
 });

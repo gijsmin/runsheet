@@ -9,8 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
-import { TEMPLATE_TYPE_ORDER } from "../../lib/template-type-ui";
-import type { TemplateType } from "../types";
+import { TEMPLATE_TYPES, type TemplateType } from "../types";
 import { TemplateCreateOptionContent } from "./template-create-options";
 
 /**
@@ -35,7 +34,7 @@ export const TemplateCreateMenu = ({
           <DropdownMenuLabel className="uppercase tracking-wide text-text-3">
             {t("templates.create.heading")}
           </DropdownMenuLabel>
-          {TEMPLATE_TYPE_ORDER.map((type) => (
+          {TEMPLATE_TYPES.map((type) => (
             <DropdownMenuItem
               key={type}
               className="items-start gap-3 py-2"

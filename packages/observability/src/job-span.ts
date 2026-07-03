@@ -13,17 +13,7 @@ export function withJobSpan<T>(
   name: string,
   attributes: SpanAttributes,
   fn: () => Promise<T>,
-): Promise<T>;
-export function withJobSpan<T>(
-  name: string,
-  attributes: SpanAttributes,
-  fn: () => T,
-): T;
-export function withJobSpan<T>(
-  name: string,
-  attributes: SpanAttributes,
-  fn: () => T | Promise<T>,
-): T | Promise<T> {
+): Promise<T> {
   return trace
     .getTracer(TRACER_NAME)
     .startActiveSpan(name, { kind: SpanKind.CONSUMER, attributes }, (span) =>
@@ -31,27 +21,11 @@ export function withJobSpan<T>(
     );
 }
 
-const runWithSpan = <T>(
-  span: Span,
-  fn: () => T | Promise<T>,
-): T | Promise<T> => {
+const runWithSpan = async <T>(span: Span, fn: () => Promise<T>): Promise<T> => {
   try {
-    const result = fn();
-    if (isPromiseLike<T>(result)) {
-      return result.then(
-        (value) => {
-          span.end();
-          return value;
-        },
-        (err: unknown) => {
-          recordSpanError(span, err);
-          span.end();
-          throw err;
-        },
-      );
-    }
+    const value = await fn();
     span.end();
-    return result;
+    return value;
   } catch (err) {
     recordSpanError(span, err);
     span.end();
@@ -66,6 +40,3 @@ const recordSpanError = (span: Span, err: unknown): void => {
     message: err instanceof Error ? err.message : String(err),
   });
 };
-
-const isPromiseLike = <T>(value: T | Promise<T>): value is Promise<T> =>
-  typeof (value as { then?: unknown }).then === "function";

@@ -8,7 +8,7 @@ import { getTraceLogCorrelation } from "./trace-log-correlation";
 
 export type Logger = PinoLogger;
 
-export const LOG_LEVELS = [
+const LOG_LEVELS = [
   "fatal",
   "error",
   "warn",
@@ -18,10 +18,6 @@ export const LOG_LEVELS = [
   "silent",
 ] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
-
-export const isLogLevel = (value: unknown): value is LogLevel =>
-  typeof value === "string" &&
-  (LOG_LEVELS as readonly string[]).includes(value);
 
 export type CreateLoggerOptions = {
   name: string;
@@ -40,7 +36,9 @@ type PinoPrettyFactory = (options: {
   ignore: string;
 }) => PinoStream;
 
-const buildOptions = (opts: CreateLoggerOptions): LoggerOptions => {
+const buildOptions = (
+  opts: Pick<CreateLoggerOptions, "name" | "level">,
+): LoggerOptions => {
   const options: LoggerOptions = {
     name: opts.name,
     level: opts.level,
@@ -99,7 +97,7 @@ export const setRootLogger = (logger: Logger): void => {
  * root has been registered yet (e.g. during early process startup or in unit
  * tests that don't call `initObservability`).
  */
-export const getRootLogger = (): Logger => registeredRoot ?? SILENT_FALLBACK;
+const getRootLogger = (): Logger => registeredRoot ?? SILENT_FALLBACK;
 
 /**
  * Application logger. When called inside a `withLoggerContext` scope it resolves
@@ -118,23 +116,9 @@ export const logger: Logger = new Proxy(SILENT_FALLBACK, {
 });
 
 /**
- * Add bindings to the current contextual logger (if any). Safe to call outside
- * a context scope — it's a no-op when there's no active store.
- */
-export const pushLoggerContext = (bindings: Record<string, unknown>): void => {
-  const store = context.store.getStore();
-  if (!store) return;
-  const stored = store.get(STORE_KEY);
-  if (stored) {
-    store.set(STORE_KEY, stored.child(bindings));
-  }
-};
-
-/**
  * Run `fn` with `child` as the active contextual logger and return its result.
  * While `fn` (and any async continuation it returns) is on the stack, code that
- * uses `logger` will resolve to `child` (or any further child pushed via
- * `pushLoggerContext`).
+ * uses `logger` will resolve to `child`.
  */
 export const withLoggerContext = <T>(child: Logger, fn: () => T): T => {
   context.enabled = true;

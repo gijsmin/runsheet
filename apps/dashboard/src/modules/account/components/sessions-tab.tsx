@@ -1,5 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { Skeleton } from "@runsheet/ui/components/ui/skeleton";
 import { useMemo, useRef, useState } from "react";
@@ -9,7 +10,6 @@ import { useMyActiveSessions } from "@/modules/account/api/use-my-active-session
 import { useRevokeAllOtherSessions } from "@/modules/account/api/use-revoke-all-other-sessions";
 import { useRevokeSession } from "@/modules/account/api/use-revoke-session";
 import { SessionRow } from "@/modules/account/components/session-row";
-import { SignOutOthersConfirmDialog } from "@/modules/account/components/sign-out-others-confirm-dialog";
 import {
   canRevokeSessionRow,
   formatActiveSessionCount,
@@ -183,10 +183,16 @@ export const SessionsTab = () => {
         )}
       </div>
 
-      <SignOutOthersConfirmDialog
+      <ConfirmDialog
         open={confirmAllOpen}
-        isSubmitting={revokeAllOtherSessionsFetching}
-        onCancel={() => setConfirmAllOpen(false)}
+        onOpenChange={(next) => {
+          if (!next) setConfirmAllOpen(false);
+        }}
+        title={t("account.sessions.confirm.signOutAllOthers.title")}
+        description={t("account.sessions.confirm.signOutAllOthers.body")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("account.sessions.revokeAllOthers")}
+        confirming={revokeAllOtherSessionsFetching}
         onConfirm={() => void handleRevokeAllOtherSessions()}
       />
     </section>

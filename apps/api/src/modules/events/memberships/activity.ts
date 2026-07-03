@@ -1,5 +1,5 @@
 import type { Repositories } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 type EventMembershipActivityArgs = {
   workspaceId: string;
@@ -29,10 +29,9 @@ const recordEventMembershipActivity = (
   type: "event.membership_granted" | "event.membership_revoked",
   args: EventMembershipActivityArgs,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type,
     targetType: "event_membership",

@@ -6,7 +6,7 @@ import {
   PackageIcon,
   ReceiptIcon,
 } from "lucide-react";
-import { TEMPLATE_TYPES, type TemplateType } from "../components/types";
+import type { TemplateType } from "../components/types";
 
 /**
  * UI metadata for a template type — the single source of truth that feeds the
@@ -58,9 +58,3 @@ export const TEMPLATE_TYPE_UI: Record<TemplateType, TemplateTypeUi> = {
     createDescriptionKey: "templates.create.descriptions.order_page",
   },
 };
-
-/**
- * Display order for the type filter, create menu/sheet, and empty-state grid —
- * the canonical type order (emails first, then pages).
- */
-export const TEMPLATE_TYPE_ORDER = TEMPLATE_TYPES;

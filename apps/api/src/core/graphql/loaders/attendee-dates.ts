@@ -1,7 +1,7 @@
 import type { EventDate } from "@runsheet/database";
-import DataLoader from "dataloader";
+import type DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { groupBy, mapById } from "./utils";
+import { createJoinTableLoader } from "./utils";
 
 /** Stable event-date order `(starts_at, name, id)` for the per-attendee dates field. */
 const compareEventDates = (a: EventDate, b: EventDate): number => {
@@ -17,19 +17,11 @@ const compareEventDates = (a: EventDate, b: EventDate): number => {
 export const createEventDatesByAttendeeIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, EventDate[]> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const links = await deps.repos.attendeeDates.listByAttendeeIds({
-      attendeeIds: keys,
-    });
-    const dateIds = [...new Set(links.map((link) => link.eventDateId))];
-    const dates = await deps.repos.eventDates.findByIds({ ids: dateIds });
-    const datesById = mapById(dates);
-    const groupedLinks = groupBy(links, (link) => link.attendeeId);
-    return keys.map((id) =>
-      (groupedLinks.get(id) ?? [])
-        .map((link) => datesById.get(link.eventDateId))
-        .filter((date): date is EventDate => date !== undefined)
-        .sort(compareEventDates),
-    );
+  createJoinTableLoader({
+    listLinks: (attendeeIds) =>
+      deps.repos.attendeeDates.listByAttendeeIds({ attendeeIds }),
+    loadChildren: (ids) => deps.repos.eventDates.findByIds({ ids }),
+    parentIdOf: (link) => link.attendeeId,
+    childIdOf: (link) => link.eventDateId,
+    compare: compareEventDates,
   });

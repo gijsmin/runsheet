@@ -13,13 +13,9 @@ export { withJobSpan } from "./job-span";
 export {
   type CreateLoggerOptions,
   createLogger,
-  getRootLogger,
-  isLogLevel,
-  LOG_LEVELS,
   type Logger,
   type LogLevel,
   logger,
-  pushLoggerContext,
   setRootLogger,
   withLoggerContext,
 } from "./logger";
@@ -30,9 +26,3 @@ export type {
   OtelTracesSampler,
 } from "./opentelemetry";
 export { REDACT_PATHS } from "./redaction";
-export { sanitizeLoggedRequest } from "./request-serializer";
-export { sanitizeForTelemetry } from "./telemetry-sanitizer";
-export {
-  getTraceLogCorrelation,
-  type TraceLogCorrelation,
-} from "./trace-log-correlation";

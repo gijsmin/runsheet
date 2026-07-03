@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TEMPLATE_TYPE_ORDER } from "../../lib/template-type-ui";
+import { TEMPLATE_TYPES } from "../types";
 import { TemplateTypeBadge } from "./template-type-badge";
 
 const meta = {
@@ -17,7 +17,7 @@ export const AllTypes: Story = {
   args: { type: "BRIEFING_PAGE" },
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
-      {TEMPLATE_TYPE_ORDER.map((type) => (
+      {TEMPLATE_TYPES.map((type) => (
         <TemplateTypeBadge key={type} type={type} />
       ))}
     </div>

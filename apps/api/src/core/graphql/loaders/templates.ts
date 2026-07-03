@@ -1,7 +1,11 @@
 import type { Template } from "@runsheet/database";
-import DataLoader from "dataloader";
+import type DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { createGroupedLoader, createNullableByIdLoader } from "./utils";
+import {
+  createCountByIdLoader,
+  createGroupedLoader,
+  createNullableByIdLoader,
+} from "./utils";
 
 export const createTemplateByIdLoader = (
   deps: CreateDataLoadersDeps,
@@ -19,11 +23,8 @@ export const createTemplatesByEventIdLoader = (
 export const createTemplateReferenceCountByIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, number> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.templates.countReferencingGuestlistsByIds({
-      templateIds: keys,
-    });
-    const counts = new Map(rows.map((row) => [row.templateId, row.count]));
-    return keys.map((id) => counts.get(id) ?? 0);
-  });
+  createCountByIdLoader(
+    (templateIds) =>
+      deps.repos.templates.countReferencingGuestlistsByIds({ templateIds }),
+    (row) => row.templateId,
+  );
