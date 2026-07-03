@@ -21,11 +21,7 @@ export const WorkspaceProvider = ({
   children: ReactNode;
   workspace: ActiveWorkspace;
 }) => {
-  return (
-    <WorkspaceContext.Provider value={workspace}>
-      {children}
-    </WorkspaceContext.Provider>
-  );
+  return <WorkspaceContext value={workspace}>{children}</WorkspaceContext>;
 };
 
 /** Returns the active workspace resolved by `/_app/$workspaceSlug`. */

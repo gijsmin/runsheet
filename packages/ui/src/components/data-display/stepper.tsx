@@ -52,92 +52,93 @@ const StepCircle = ({
   </span>
 );
 
-export const Stepper = React.forwardRef<HTMLOListElement, StepperProps>(
-  (
-    { steps, current, orientation = "horizontal", className, ...props },
-    ref,
-  ) => {
-    const isVertical = orientation === "vertical";
-    return (
-      <ol
-        ref={ref}
-        className={cn(
-          isVertical ? "flex flex-col" : "flex items-center",
-          className,
-        )}
-        {...props}
-      >
-        {steps.map((step, index) => {
-          const state = stepStateFor(index, current);
-          const isLast = index === steps.length - 1;
-          const labelClass = cn(
-            "text-sm leading-snug",
-            state === "upcoming"
-              ? "text-muted-foreground"
-              : "font-medium text-foreground",
-          );
+export const Stepper = ({
+  steps,
+  current,
+  orientation = "horizontal",
+  className,
+  ref,
+  ...props
+}: StepperProps & { ref?: React.Ref<HTMLOListElement> }) => {
+  const isVertical = orientation === "vertical";
+  return (
+    <ol
+      ref={ref}
+      className={cn(
+        isVertical ? "flex flex-col" : "flex items-center",
+        className,
+      )}
+      {...props}
+    >
+      {steps.map((step, index) => {
+        const state = stepStateFor(index, current);
+        const isLast = index === steps.length - 1;
+        const labelClass = cn(
+          "text-sm leading-snug",
+          state === "upcoming"
+            ? "text-muted-foreground"
+            : "font-medium text-foreground",
+        );
 
-          if (isVertical) {
-            return (
-              <li
-                key={step.id}
-                className="flex gap-3"
-                aria-current={state === "current" ? "step" : undefined}
-              >
-                <div className="flex flex-col items-center">
-                  <StepCircle state={state} index={index} />
-                  {isLast ? null : (
-                    <span
-                      className={cn(
-                        "my-1 min-h-5 w-px flex-1",
-                        index < current ? "bg-primary" : "bg-border",
-                      )}
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-                <div className="flex flex-col pb-6 last:pb-0">
-                  <span className={labelClass}>{step.label}</span>
-                  {step.description ? (
-                    <span className="mt-0.5 text-xs text-muted-foreground">
-                      {step.description}
-                    </span>
-                  ) : null}
-                </div>
-              </li>
-            );
-          }
-
+        if (isVertical) {
           return (
-            <React.Fragment key={step.id}>
-              <li
-                className="flex items-center gap-2.5"
-                aria-current={state === "current" ? "step" : undefined}
-              >
+            <li
+              key={step.id}
+              className="flex gap-3"
+              aria-current={state === "current" ? "step" : undefined}
+            >
+              <div className="flex flex-col items-center">
                 <StepCircle state={state} index={index} />
-                <div className="flex flex-col">
-                  <span className={labelClass}>{step.label}</span>
-                  {step.description ? (
-                    <span className="mt-0.5 text-xs text-muted-foreground">
-                      {step.description}
-                    </span>
-                  ) : null}
-                </div>
-              </li>
-              {isLast ? null : (
-                <span
-                  className={cn(
-                    "mx-3 h-px min-w-6 flex-1",
-                    index < current ? "bg-primary" : "bg-border",
-                  )}
-                  aria-hidden="true"
-                />
-              )}
-            </React.Fragment>
+                {isLast ? null : (
+                  <span
+                    className={cn(
+                      "my-1 min-h-5 w-px flex-1",
+                      index < current ? "bg-primary" : "bg-border",
+                    )}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              <div className="flex flex-col pb-6 last:pb-0">
+                <span className={labelClass}>{step.label}</span>
+                {step.description ? (
+                  <span className="mt-0.5 text-xs text-muted-foreground">
+                    {step.description}
+                  </span>
+                ) : null}
+              </div>
+            </li>
           );
-        })}
-      </ol>
-    );
-  },
-);
-Stepper.displayName = "Stepper";
+        }
+
+        return (
+          <React.Fragment key={step.id}>
+            <li
+              className="flex items-center gap-2.5"
+              aria-current={state === "current" ? "step" : undefined}
+            >
+              <StepCircle state={state} index={index} />
+              <div className="flex flex-col">
+                <span className={labelClass}>{step.label}</span>
+                {step.description ? (
+                  <span className="mt-0.5 text-xs text-muted-foreground">
+                    {step.description}
+                  </span>
+                ) : null}
+              </div>
+            </li>
+            {isLast ? null : (
+              <span
+                className={cn(
+                  "mx-3 h-px min-w-6 flex-1",
+                  index < current ? "bg-primary" : "bg-border",
+                )}
+                aria-hidden="true"
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </ol>
+  );
+};

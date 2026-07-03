@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -152,12 +152,17 @@ export const useEventSettingsForm = ({
     submit: mutate,
   });
 
-  useEffect(() => {
+  // Re-sync the form to the server record whenever a displayed field changes
+  // (e.g. a refetch after save). `useEffectEvent` reads the latest `event`/`form`
+  // non-reactively, so the effect depends only on the fields that should trigger
+  // a reset — not on `form`'s identity.
+  const resetToEvent = useEffectEvent(() => {
     form.reset(getEventSettingsFormDefaults(event));
     clearPendingSubmission();
+  });
+  useEffect(() => {
+    resetToEvent();
   }, [
-    clearPendingSubmission,
-    form,
     event.id,
     event.name,
     event.slug,

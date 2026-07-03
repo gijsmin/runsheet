@@ -29,11 +29,7 @@ export const RouteShellProvider = ({ children }: { children: ReactNode }) => {
     document.title = routeShell.documentTitle;
   }, [routeShell.documentTitle]);
 
-  return (
-    <RouteShellContext.Provider value={routeShell}>
-      {children}
-    </RouteShellContext.Provider>
-  );
+  return <RouteShellContext value={routeShell}>{children}</RouteShellContext>;
 };
 
 /** Returns resolved route shell state. */
