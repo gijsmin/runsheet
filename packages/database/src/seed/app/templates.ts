@@ -1,6 +1,9 @@
 import {
   type BlockNode,
   type ButtonNode,
+  EVENT_HEADER_DEFAULT_BACKGROUND,
+  EVENT_HEADER_DEFAULT_TEXT,
+  getDefaultAttendeeDetailsFields,
   type CalloutNode,
   type CalloutTone,
   type ConditionalAttrs,
@@ -79,7 +82,11 @@ const linkBlock = (href: string, label: string): BlockNode => ({
 });
 const eventHeader = (): DynamicBlockNode => ({
   type: "event_header",
-  attrs: { showVenue: true },
+  attrs: {
+    showVenue: true,
+    backgroundColor: EVENT_HEADER_DEFAULT_BACKGROUND,
+    textColor: EVENT_HEADER_DEFAULT_TEXT,
+  },
 });
 const section = (
   attrs: { title?: string; showTitle: boolean; visibility?: ConditionalAttrs },
@@ -153,6 +160,7 @@ const briefingPage: DemoTemplateDefinition = {
     dynamic("attendee_details", {
       heading: "General information",
       density: "comfortable",
+      fields: getDefaultAttendeeDetailsFields(),
     }),
     // Editable sections.
     section(

@@ -19,7 +19,7 @@ const briefingContent: TemplateDocument = {
   version: 1,
   content: [
     { type: "event_header", attrs: { showVenue: true } },
-    { type: "attendee_details", attrs: { showCustomFields: true } },
+    { type: "attendee_details", attrs: {} },
     {
       type: "paragraph",
       content: [
