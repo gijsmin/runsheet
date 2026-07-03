@@ -332,6 +332,7 @@ export type {
 export type {
   CreateTemplateInput,
   ListTemplatesFilter,
+  TemplateListRow,
   TemplateReferenceCount,
   UpdateTemplateInput,
 } from "./templates.repo";

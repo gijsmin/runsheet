@@ -7,7 +7,7 @@ import { graphql } from "@/lib/graphql";
  * rendered ID (`CRW-42`) with `parseAttendeeDisplayId` and resolves by
  * `(eventId, displayNumber)`; the prefix is informational only.
  */
-export const AttendeeByDisplayNumberQuery = graphql(
+const AttendeeByDisplayNumberQueryDocument = graphql(
   `
     query AttendeeByDisplayNumber(
       $eventId: ID!
@@ -24,3 +24,7 @@ export const AttendeeByDisplayNumberQuery = graphql(
   `,
   [AttendeeListItemFragment, AttendeeListAssignedItemFragment],
 );
+
+export const AttendeeByDisplayNumberQuery = graphql.persisted<
+  typeof AttendeeByDisplayNumberQueryDocument
+>("AttendeeByDisplayNumber", AttendeeByDisplayNumberQueryDocument);

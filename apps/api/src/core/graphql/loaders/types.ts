@@ -18,6 +18,7 @@ import type {
   Repositories,
   Role,
   Template,
+  TemplateListRow,
   User,
   Workspace,
   WorkspaceMembership,
@@ -79,7 +80,7 @@ export type DataLoaders = {
   partnerById: DataLoader<string, Partner | null>;
   contactsByPartnerId: DataLoader<string, PartnerContact[]>;
   templateById: DataLoader<string, Template | null>;
-  templatesByEventId: DataLoader<string, Template[]>;
+  templatesByEventId: DataLoader<string, TemplateListRow[]>;
   templateReferenceCountById: DataLoader<string, number>;
   fileById: DataLoader<string, File | null>;
   eventDateById: DataLoader<string, EventDate | null>;

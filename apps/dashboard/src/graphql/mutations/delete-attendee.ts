@@ -1,7 +1,7 @@
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
-export const DeleteAttendeeMutation = graphql(
+const DeleteAttendeeMutationDocument = graphql(
   `
     mutation DeleteAttendee($attendeeId: ID!) {
       deleteAttendee(attendeeId: $attendeeId) {
@@ -11,3 +11,7 @@ export const DeleteAttendeeMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const DeleteAttendeeMutation = graphql.persisted<
+  typeof DeleteAttendeeMutationDocument
+>("DeleteAttendee", DeleteAttendeeMutationDocument);

@@ -30,20 +30,6 @@ export type EmailRenderOptions = {
   footerLinks?: EmailFooterLinks;
 };
 
-const withDefaultLocale = <K extends TemplateKey>(
-  _templateKey: K,
-  payload: Omit<EmailInput, "templateKey">,
-): TemplateInput<K> => {
-  const { locale, ...rest } = payload as { locale?: Locale } & Record<
-    string,
-    unknown
-  >;
-  return {
-    ...(rest as object),
-    locale: locale ?? DEFAULT_LOCALE,
-  } as TemplateInput<K>;
-};
-
 /**
  * Render a transactional email. `input` is the discriminated-union shape from
  * `emailInputSchema`; the `templateKey` literal picks the matching component
@@ -71,8 +57,14 @@ export const renderEmail = async (
       `No template registered for key "${validated.templateKey}"`,
     );
   }
-  const { templateKey, ...rest } = validated;
-  const payload = withDefaultLocale(templateKey, rest);
+  const { templateKey, locale, ...rest } = validated as {
+    templateKey: TemplateKey;
+    locale?: Locale;
+  } & Record<string, unknown>;
+  const payload = {
+    ...rest,
+    locale: locale ?? DEFAULT_LOCALE,
+  } as TemplateInput<TemplateKey>;
   // biome-ignore lint/suspicious/noExplicitAny: union narrowing on entry vs payload requires assertion
   const subject = entry.buildSubject(payload as any);
   const element = createElement(

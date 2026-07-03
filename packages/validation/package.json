@@ -13,7 +13,8 @@
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
     "lint:fix:unsafe": "biome lint --write --unsafe .",
-    "format:fix": "biome check --write ."
+    "format:fix": "biome check --write .",
+    "type-coverage": "type-coverage"
   },
   "dependencies": {
     "zod": "^4.4.3"
@@ -22,5 +23,16 @@
     "@runsheet/tsconfig": "workspace:*",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
+  },
+  "typeCoverage": {
+    "atLeast": 99,
+    "strict": true,
+    "ignoreFiles": [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.stories.tsx",
+      "**/paraglide/**"
+    ]
   }
 }

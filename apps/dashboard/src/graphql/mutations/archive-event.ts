@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const ArchiveEventMutation = graphql(`
+const ArchiveEventMutationDocument = graphql(`
   mutation ArchiveEvent($eventId: ID!) {
     archiveEvent(eventId: $eventId) {
       id
@@ -10,3 +10,7 @@ export const ArchiveEventMutation = graphql(`
     }
   }
 `);
+
+export const ArchiveEventMutation = graphql.persisted<
+  typeof ArchiveEventMutationDocument
+>("ArchiveEvent", ArchiveEventMutationDocument);

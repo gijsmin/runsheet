@@ -1,7 +1,7 @@
 import { WorkspaceSettingsFragment } from "@/graphql/fragments/workspace-settings";
 import { graphql } from "@/lib/graphql";
 
-export const UpdateWorkspaceMutation = graphql(
+const UpdateWorkspaceMutationDocument = graphql(
   `
     mutation UpdateWorkspace($workspaceId: ID!, $input: UpdateWorkspaceInput!) {
       updateWorkspace(workspaceId: $workspaceId, input: $input) {
@@ -11,3 +11,7 @@ export const UpdateWorkspaceMutation = graphql(
   `,
   [WorkspaceSettingsFragment],
 );
+
+export const UpdateWorkspaceMutation = graphql.persisted<
+  typeof UpdateWorkspaceMutationDocument
+>("UpdateWorkspace", UpdateWorkspaceMutationDocument);

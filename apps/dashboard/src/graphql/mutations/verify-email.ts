@@ -1,7 +1,7 @@
 import { UserFieldsFragment } from "@/graphql/fragments/user";
 import { graphql } from "@/lib/graphql";
 
-export const VerifyEmailMutation = graphql(
+const VerifyEmailMutationDocument = graphql(
   `mutation VerifyEmail($token: String!) {
     verifyEmail(token: $token) {
       success
@@ -12,3 +12,7 @@ export const VerifyEmailMutation = graphql(
   }`,
   [UserFieldsFragment],
 );
+
+export const VerifyEmailMutation = graphql.persisted<
+  typeof VerifyEmailMutationDocument
+>("VerifyEmail", VerifyEmailMutationDocument);

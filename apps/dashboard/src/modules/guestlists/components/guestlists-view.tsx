@@ -54,6 +54,7 @@ export type GuestlistsViewProps = {
   onStartCreate: () => void;
   onArchiveGuestlist: (guestlistId: string) => void;
   onRestoreGuestlist: (guestlistId: string) => void;
+  /** May return a promise; the hook awaits it so the optimistic reorder reverts on error. */
   onReorderGuestlists: (guestlistIds: string[]) => void;
   onCancelCreate: () => void;
   onCloseEditor: () => void;

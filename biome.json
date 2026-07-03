@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.1/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.5.2/schema.json",
   "root": true,
   "vcs": {
     "enabled": true,
@@ -101,6 +101,9 @@
         "noSvgWithoutTitle": "off",
         "noStaticElementInteractions": "warn",
         "useSemanticElements": "off"
+      },
+      "nursery": {
+        "noFloatingPromises": { "level": "warn", "fix": "none" }
       }
     }
   },
@@ -124,6 +127,25 @@
       "includes": ["packages/email/**/*.tsx"],
       "javascript": {
         "jsxRuntime": "reactClassic"
+      }
+    },
+    {
+      "includes": [
+        "apps/api/src/**",
+        "apps/worker/src/**",
+        "packages/*/src/**",
+        "!**/*.test.ts",
+        "!**/*.spec.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": {
+              "level": "error",
+              "options": { "allow": ["info", "error"] }
+            }
+          }
+        }
       }
     }
   ]

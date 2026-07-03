@@ -1,10 +1,6 @@
 import { isPaidPlanKey } from "../constants";
 import type { BillingInterval, PlanKey } from "../plan-catalog";
-import type {
-  BillingStripeConfig,
-  BillingStripeRequestOptions,
-  BillingStripeRetrieveOptions,
-} from "./types";
+import type { BillingStripeConfig } from "./types";
 
 export const STRIPE_API_VERSION = "2026-06-24.dahlia";
 
@@ -25,18 +21,6 @@ export class BillingStripeConfigurationError extends Error {
     Object.setPrototypeOf(this, BillingStripeConfigurationError.prototype);
   }
 }
-
-export const toSdkOptions = (
-  options: BillingStripeRequestOptions | undefined,
-): { idempotencyKey: string } | undefined =>
-  options?.idempotencyKey
-    ? { idempotencyKey: options.idempotencyKey }
-    : undefined;
-
-export const toRetrieveParams = (
-  options: BillingStripeRetrieveOptions | undefined,
-): { expand: string[] } | undefined =>
-  options?.expand ? { expand: options.expand } : undefined;
 
 export const resolveStripePriceId = (
   config: BillingStripeConfig,

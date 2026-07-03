@@ -5,12 +5,12 @@ import {
   resolveBlockCapabilities,
   type TemplateType,
 } from "@runsheet/validation";
+import type { TemplateUploadHandler } from "../../core/editor-state";
 import {
   blockLabelKey,
   blockTitleOverride,
 } from "../../registries/block-card-registry";
 import type { ConditionValueOption } from "../../registries/template-condition-catalog";
-import type { TemplateUploadHandler } from "../../core/editor-state";
 import type { BlockDocumentApi } from "../../state/use-block-document";
 import { MobileBlockActionsSheet } from "./mobile-block-actions-sheet";
 import { MobileButtonSettingsSheet } from "./mobile-button-settings-sheet";

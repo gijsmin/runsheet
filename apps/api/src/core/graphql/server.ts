@@ -9,11 +9,22 @@ import { env } from "@/app/config";
 import { resolvers } from "@/modules/resolvers";
 import { maskGraphQLError } from "../errors/graphql-error";
 import { createGraphQLContext, type GraphQLContext } from "./context";
+import persistedOperations from "./persisted-operations.generated.json";
 import { useDepthLimit } from "./plugins/depth-limit";
+import { useMaxTokens } from "./plugins/max-tokens";
 import { operationLoggerPlugin } from "./plugins/operation-logger";
+import {
+  type PersistedOperationManifest,
+  usePersistedOperationAllowlist,
+} from "./plugins/persisted-operations";
 import { scalarResolvers } from "./scalars";
 
 const GRAPHQL_DEPTH_LIMIT = 10;
+// Coarse breadth ceiling: legitimate dashboard operations (with inlined fragment
+// definitions) sit well under this, while alias/selection bombs run to tens of
+// thousands of tokens. Tighten once the persisted-operation manifest lets us
+// measure the largest real document.
+const GRAPHQL_MAX_TOKENS = 4000;
 
 export type YogaServerContext = {
   req: FastifyRequest;
@@ -49,6 +60,13 @@ export const buildYoga = ({
       errorMessage: "Unexpected error",
     },
     plugins: [
+      // First: resolve a persisted documentId to its manifest document (and, in
+      // production, reject anything not in the manifest) before parse/validate.
+      usePersistedOperationAllowlist(
+        persistedOperations as PersistedOperationManifest,
+        !env.isProduction,
+      ),
+      useMaxTokens(GRAPHQL_MAX_TOKENS),
       useDepthLimit(GRAPHQL_DEPTH_LIMIT),
       ...(env.isProduction ? [createDisableIntrospectionPlugin()] : []),
       operationLoggerPlugin,

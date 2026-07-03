@@ -58,6 +58,24 @@ const TEMPLATE = /* GraphQL */ `
   }
 `;
 
+// Selects the heavy content/styleConfiguration through the by-id path.
+const TEMPLATE_CONTENT = /* GraphQL */ `
+  query TemplateContent($id: ID!) {
+    template(id: $id) { id content styleConfiguration }
+  }
+`;
+
+// Selects the heavy content/styleConfiguration through the list path
+// (Event.templates), whose repo read omits those columns; the field resolvers
+// must lazily hydrate them via the by-id loader.
+const EVENT_TEMPLATES_CONTENT = /* GraphQL */ `
+  query EventTemplatesContent($id: ID!) {
+    event(id: $id) {
+      templates { id name content styleConfiguration }
+    }
+  }
+`;
+
 const paragraph = (text: string) => ({
   type: "doc",
   version: 1,
@@ -551,6 +569,84 @@ describeWithTestApp("template resolvers", (getTestApp) => {
     });
     // loadLinkableFile rejects an unknown / wrong-kind media reference.
     expect(body.errors?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("resolves content/styleConfiguration through both the by-id and list paths", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    // Must satisfy the strict templateStyleConfigurationSchema on create.
+    const style = {
+      version: 1,
+      pageBackground: "#F4F3EF",
+      contentBackground: "#FFFFFF",
+      accentColor: "#123456",
+      textColor: "#1F2933",
+      mutedTextColor: "#6B7280",
+      borderColor: "#E5E7EB",
+      contentWidth: 720,
+      cardRadius: 12,
+    };
+    const create = await postGraphQL<{ createTemplate: { id: string } }>({
+      app: testApp.app,
+      query: /* GraphQL */ `
+        mutation Create($eventId: ID!, $input: CreateTemplateInput!) {
+          createTemplate(eventId: $eventId, input: $input) { id }
+        }
+      `,
+      variables: {
+        eventId,
+        input: {
+          name: "Briefing with content",
+          type: "BRIEFING_PAGE",
+          content: briefingDoc("Hydrated body"),
+          styleConfiguration: style,
+        },
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(create);
+    const templateId = create.data?.createTemplate.id;
+
+    // By-id path: findById keeps the full row, so content is read off the
+    // parent. The create resolver normalizes/expands the document, so this
+    // round-tripped value (not the raw input) is the source of truth.
+    const byId = await postGraphQL<{
+      template: { content: unknown; styleConfiguration: unknown } | null;
+    }>({
+      app: testApp.app,
+      query: TEMPLATE_CONTENT,
+      variables: { id: templateId },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(byId);
+    const byIdContent = byId.data?.template?.content;
+    // Non-null, and the marker paragraph we injected survived.
+    expect(JSON.stringify(byIdContent)).toContain("Hydrated body");
+    expect(byId.data?.template?.styleConfiguration).toEqual(style);
+
+    // List path: Event.templates omits content/styleConfiguration in its repo
+    // read; the field resolvers must lazily hydrate them via the by-id loader.
+    // The list-path values must match the by-id path exactly.
+    const list = await postGraphQL<{
+      event: {
+        templates: {
+          id: string;
+          content: unknown;
+          styleConfiguration: unknown;
+        }[];
+      } | null;
+    }>({
+      app: testApp.app,
+      query: EVENT_TEMPLATES_CONTENT,
+      variables: { id: eventId },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(list);
+    const listed = list.data?.event?.templates.find((t) => t.id === templateId);
+    expect(listed?.content).toEqual(byIdContent);
+    expect(listed?.styleConfiguration).toEqual(style);
   });
 
   it("forbids writing a template on another workspace's event", async () => {

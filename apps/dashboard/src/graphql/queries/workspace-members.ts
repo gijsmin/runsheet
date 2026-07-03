@@ -2,7 +2,7 @@ import { InvitationRowFragment } from "@/graphql/fragments/invitation-row";
 import { MemberDetailFragment } from "@/graphql/fragments/member-detail";
 import { graphql } from "@/lib/graphql";
 
-export const WorkspaceMembersQuery = graphql(
+const WorkspaceMembersQueryDocument = graphql(
   `
     query WorkspaceMembers(
       $workspaceId: ID!
@@ -24,3 +24,7 @@ export const WorkspaceMembersQuery = graphql(
   `,
   [InvitationRowFragment, MemberDetailFragment],
 );
+
+export const WorkspaceMembersQuery = graphql.persisted<
+  typeof WorkspaceMembersQueryDocument
+>("WorkspaceMembers", WorkspaceMembersQueryDocument);

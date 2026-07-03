@@ -1,7 +1,7 @@
 import { InvoiceFragment } from "@/graphql/fragments/invoice";
 import { graphql } from "@/lib/graphql";
 
-export const WorkspaceBillingInvoicesQuery = graphql(
+const WorkspaceBillingInvoicesQueryDocument = graphql(
   `
     query WorkspaceBillingInvoices(
       $workspaceId: ID!
@@ -28,3 +28,7 @@ export const WorkspaceBillingInvoicesQuery = graphql(
   `,
   [InvoiceFragment],
 );
+
+export const WorkspaceBillingInvoicesQuery = graphql.persisted<
+  typeof WorkspaceBillingInvoicesQueryDocument
+>("WorkspaceBillingInvoices", WorkspaceBillingInvoicesQueryDocument);

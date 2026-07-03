@@ -12,79 +12,26 @@ import type {
   ItemQuantityLimitMode,
   ItemStatus,
 } from "@runsheet/database";
+import { fromGqlEnum, toGqlEnum } from "@/core/graphql/enum-case";
 
 export const toGqlItemCategory = (
   category: ItemCategory,
-): GraphQLItemCategory => {
-  switch (category) {
-    case "access":
-      return "ACCESS";
-    case "voucher":
-      return "VOUCHER";
-    case "logistics":
-      return "LOGISTICS";
-    case "equipment":
-      return "EQUIPMENT";
-    case "merch":
-      return "MERCH";
-    case "other":
-      return "OTHER";
-  }
-};
+): GraphQLItemCategory => toGqlEnum(category);
 
 export const toGqlItemAssignmentScope = (
   scope: ItemAssignmentScope,
-): GraphQLItemAssignmentScope => {
-  switch (scope) {
-    case "attendees":
-      return "ATTENDEES";
-    case "orders":
-      return "ORDERS";
-    case "attendees_and_orders":
-      return "ATTENDEES_AND_ORDERS";
-    case "operational":
-      return "OPERATIONAL";
-  }
-};
+): GraphQLItemAssignmentScope => toGqlEnum(scope);
 
 export const toGqlItemAppliesToMode = (
   mode: ItemAppliesToMode,
-): GraphQLItemAppliesToMode => {
-  switch (mode) {
-    case "specific_dates":
-      return "SPECIFIC_DATES";
-    case "not_date_specific":
-      return "NOT_DATE_SPECIFIC";
-  }
-};
+): GraphQLItemAppliesToMode => toGqlEnum(mode);
 
 export const toGqlItemQuantityLimitMode = (
   mode: ItemQuantityLimitMode,
-): GraphQLItemQuantityLimitMode => {
-  switch (mode) {
-    case "unlimited":
-      return "UNLIMITED";
-    case "total":
-      return "TOTAL";
-    case "per_date":
-      return "PER_DATE";
-  }
-};
+): GraphQLItemQuantityLimitMode => toGqlEnum(mode);
 
-export const toGqlItemStatus = (status: ItemStatus): GraphQLItemStatus => {
-  switch (status) {
-    case "active":
-      return "ACTIVE";
-    case "archived":
-      return "ARCHIVED";
-  }
-};
+export const toGqlItemStatus = (status: ItemStatus): GraphQLItemStatus =>
+  toGqlEnum(status);
 
-export const fromGqlItemStatus = (status: GraphQLItemStatus): ItemStatus => {
-  switch (status) {
-    case "ACTIVE":
-      return "active";
-    case "ARCHIVED":
-      return "archived";
-  }
-};
+export const fromGqlItemStatus = (status: GraphQLItemStatus): ItemStatus =>
+  fromGqlEnum(status);

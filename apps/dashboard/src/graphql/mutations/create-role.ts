@@ -1,7 +1,7 @@
 import { RoleRowFragment } from "@/graphql/fragments/role-row";
 import { graphql } from "@/lib/graphql";
 
-export const CreateRoleMutation = graphql(
+const CreateRoleMutationDocument = graphql(
   `
     mutation CreateRole($workspaceId: ID!, $input: CreateRoleInput!) {
       createRole(workspaceId: $workspaceId, input: $input) {
@@ -11,3 +11,7 @@ export const CreateRoleMutation = graphql(
   `,
   [RoleRowFragment],
 );
+
+export const CreateRoleMutation = graphql.persisted<
+  typeof CreateRoleMutationDocument
+>("CreateRole", CreateRoleMutationDocument);

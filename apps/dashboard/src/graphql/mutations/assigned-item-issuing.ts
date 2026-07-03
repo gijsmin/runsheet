@@ -2,7 +2,7 @@ import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
 /** Both directions gated by `item.issue`; the backend skips ineligible rows. */
-export const IssueAssignedItemsMutation = graphql(
+const IssueAssignedItemsMutationDocument = graphql(
   `
     mutation IssueAssignedItems($assignedItemIds: [ID!]!) {
       issueAssignedItems(assignedItemIds: $assignedItemIds) {
@@ -13,7 +13,11 @@ export const IssueAssignedItemsMutation = graphql(
   [AttendeeDetailFragment],
 );
 
-export const UndoIssueAssignedItemsMutation = graphql(
+export const IssueAssignedItemsMutation = graphql.persisted<
+  typeof IssueAssignedItemsMutationDocument
+>("IssueAssignedItems", IssueAssignedItemsMutationDocument);
+
+const UndoIssueAssignedItemsMutationDocument = graphql(
   `
     mutation UndoIssueAssignedItems($assignedItemIds: [ID!]!) {
       undoIssueAssignedItems(assignedItemIds: $assignedItemIds) {
@@ -23,3 +27,7 @@ export const UndoIssueAssignedItemsMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const UndoIssueAssignedItemsMutation = graphql.persisted<
+  typeof UndoIssueAssignedItemsMutationDocument
+>("UndoIssueAssignedItems", UndoIssueAssignedItemsMutationDocument);

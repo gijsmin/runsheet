@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const StartWorkspaceCheckoutMutation = graphql(`
+const StartWorkspaceCheckoutMutationDocument = graphql(`
   mutation StartWorkspaceCheckout(
     $workspaceId: ID!
     $planKey: PlanKey!
@@ -15,3 +15,7 @@ export const StartWorkspaceCheckoutMutation = graphql(`
     }
   }
 `);
+
+export const StartWorkspaceCheckoutMutation = graphql.persisted<
+  typeof StartWorkspaceCheckoutMutationDocument
+>("StartWorkspaceCheckout", StartWorkspaceCheckoutMutationDocument);

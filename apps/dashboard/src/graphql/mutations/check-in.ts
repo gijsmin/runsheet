@@ -6,7 +6,7 @@ import { graphql } from "@/lib/graphql";
  * accepts any same-event date, even one the attendee does not attend — this
  * backs the "Check in anyway" affordance for off-date attendees.
  */
-export const CheckInAttendeeMutation = graphql(
+const CheckInAttendeeMutationDocument = graphql(
   `
     mutation CheckInAttendee($attendeeId: ID!, $input: CheckInAttendeeInput!) {
       checkInAttendee(attendeeId: $attendeeId, input: $input) {
@@ -17,7 +17,11 @@ export const CheckInAttendeeMutation = graphql(
   [AttendeeDetailFragment],
 );
 
-export const UndoAttendeeCheckInMutation = graphql(
+export const CheckInAttendeeMutation = graphql.persisted<
+  typeof CheckInAttendeeMutationDocument
+>("CheckInAttendee", CheckInAttendeeMutationDocument);
+
+const UndoAttendeeCheckInMutationDocument = graphql(
   `
     mutation UndoAttendeeCheckIn($attendeeId: ID!, $eventDateId: ID) {
       undoAttendeeCheckIn(attendeeId: $attendeeId, eventDateId: $eventDateId) {
@@ -27,3 +31,7 @@ export const UndoAttendeeCheckInMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const UndoAttendeeCheckInMutation = graphql.persisted<
+  typeof UndoAttendeeCheckInMutationDocument
+>("UndoAttendeeCheckIn", UndoAttendeeCheckInMutationDocument);

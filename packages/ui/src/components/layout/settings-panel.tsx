@@ -11,32 +11,37 @@ const SettingsPanelRowContext = React.createContext({
 });
 
 /** Section wrapper for dense operator settings panels (v2.5 settings layout). */
-export const SettingsPanel = React.forwardRef<
-  HTMLElement,
-  React.ComponentPropsWithoutRef<"section">
->(({ className, ...props }, ref) => (
+export const SettingsPanel = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"section"> & {
+  ref?: React.Ref<HTMLElement>;
+}) => (
   <section
     ref={ref}
     className={cn("flex flex-col gap-4", className)}
     {...props}
   />
-));
-SettingsPanel.displayName = "SettingsPanel";
+);
 
 /** Header area for a settings panel title and optional description. */
-export const SettingsPanelHeader = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div">
->(({ className, ...props }, ref) => (
-  <div ref={ref} className={className} {...props} />
-));
-SettingsPanelHeader.displayName = "SettingsPanelHeader";
+export const SettingsPanelHeader = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"div"> & {
+  ref?: React.Ref<HTMLDivElement>;
+}) => <div ref={ref} className={className} {...props} />;
 
 /** Compact settings panel title. */
-export const SettingsPanelTitle = React.forwardRef<
-  HTMLHeadingElement,
-  React.ComponentPropsWithoutRef<"h2">
->(({ className, ...props }, ref) => (
+export const SettingsPanelTitle = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"h2"> & {
+  ref?: React.Ref<HTMLHeadingElement>;
+}) => (
   <h2
     ref={ref}
     className={cn(
@@ -45,21 +50,22 @@ export const SettingsPanelTitle = React.forwardRef<
     )}
     {...props}
   />
-));
-SettingsPanelTitle.displayName = "SettingsPanelTitle";
+);
 
 /** Optional supporting copy for a settings panel header. */
-export const SettingsPanelDescription = React.forwardRef<
-  HTMLParagraphElement,
-  React.ComponentPropsWithoutRef<"p">
->(({ className, ...props }, ref) => (
+export const SettingsPanelDescription = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"p"> & {
+  ref?: React.Ref<HTMLParagraphElement>;
+}) => (
   <p
     ref={ref}
     className={cn("mt-1 max-w-110 text-xs leading-body text-text-3", className)}
     {...props}
   />
-));
-SettingsPanelDescription.displayName = "SettingsPanelDescription";
+);
 
 interface SettingsPanelGroupProps
   extends React.ComponentPropsWithoutRef<"div"> {
@@ -67,10 +73,12 @@ interface SettingsPanelGroupProps
 }
 
 /** Rounded settings row group with default and danger-zone variants. */
-export const SettingsPanelGroup = React.forwardRef<
-  HTMLDivElement,
-  SettingsPanelGroupProps
->(({ className, variant = "default", ...props }, ref) => (
+export const SettingsPanelGroup = ({
+  className,
+  variant = "default",
+  ref,
+  ...props
+}: SettingsPanelGroupProps & { ref?: React.Ref<HTMLDivElement> }) => (
   <div
     ref={ref}
     className={cn(
@@ -82,25 +90,26 @@ export const SettingsPanelGroup = React.forwardRef<
     )}
     {...props}
   />
-));
-SettingsPanelGroup.displayName = "SettingsPanelGroup";
+);
 
 interface SettingsPanelRowProps extends React.ComponentPropsWithoutRef<"div"> {
   controlFirstOnMobile?: boolean | undefined;
 }
 
 /** Responsive settings row; stacks on mobile and aligns controls right on desktop. */
-export const SettingsPanelRow = React.forwardRef<
-  HTMLDivElement,
-  SettingsPanelRowProps
->(({ className, controlFirstOnMobile = false, ...props }, ref) => {
+export const SettingsPanelRow = ({
+  className,
+  controlFirstOnMobile = false,
+  ref,
+  ...props
+}: SettingsPanelRowProps & { ref?: React.Ref<HTMLDivElement> }) => {
   const contextValue = React.useMemo(
     () => ({ controlFirstOnMobile }),
     [controlFirstOnMobile],
   );
 
   return (
-    <SettingsPanelRowContext.Provider value={contextValue}>
+    <SettingsPanelRowContext value={contextValue}>
       <div
         ref={ref}
         className={cn(
@@ -109,16 +118,18 @@ export const SettingsPanelRow = React.forwardRef<
         )}
         {...props}
       />
-    </SettingsPanelRowContext.Provider>
+    </SettingsPanelRowContext>
   );
-});
-SettingsPanelRow.displayName = "SettingsPanelRow";
+};
 
 /** Text column for a settings row label and description. */
-export const SettingsPanelRowContent = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div">
->(({ className, ...props }, ref) => {
+export const SettingsPanelRowContent = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"div"> & {
+  ref?: React.Ref<HTMLDivElement>;
+}) => {
   const { controlFirstOnMobile } = React.useContext(SettingsPanelRowContext);
 
   return (
@@ -133,8 +144,7 @@ export const SettingsPanelRowContent = React.forwardRef<
       {...props}
     />
   );
-});
-SettingsPanelRowContent.displayName = "SettingsPanelRowContent";
+};
 
 type SettingsPanelRowLabelElement =
   | HTMLHeadingElement
@@ -147,10 +157,16 @@ interface SettingsPanelRowLabelProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 /** Row label that can bind to a control with htmlFor. */
-export const SettingsPanelRowLabel = React.forwardRef<
-  SettingsPanelRowLabelElement,
-  SettingsPanelRowLabelProps
->(({ as, children, className, htmlFor, ...props }, ref) => {
+export const SettingsPanelRowLabel = ({
+  as,
+  children,
+  className,
+  htmlFor,
+  ref,
+  ...props
+}: SettingsPanelRowLabelProps & {
+  ref?: React.Ref<SettingsPanelRowLabelElement>;
+}) => {
   const Component = as ?? (htmlFor ? "label" : "h3");
   const labelClassName = cn(
     "text-xs font-medium leading-normal text-foreground",
@@ -191,21 +207,22 @@ export const SettingsPanelRowLabel = React.forwardRef<
       {children}
     </h3>
   );
-});
-SettingsPanelRowLabel.displayName = "SettingsPanelRowLabel";
+};
 
 /** Row description copy, usually referenced by aria-describedby. */
-export const SettingsPanelRowDescription = React.forwardRef<
-  HTMLParagraphElement,
-  React.ComponentPropsWithoutRef<"p">
->(({ className, ...props }, ref) => (
+export const SettingsPanelRowDescription = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"p"> & {
+  ref?: React.Ref<HTMLParagraphElement>;
+}) => (
   <p
     ref={ref}
     className={cn("mt-1 max-w-110 text-xs leading-body text-text-3", className)}
     {...props}
   />
-));
-SettingsPanelRowDescription.displayName = "SettingsPanelRowDescription";
+);
 
 interface SettingsPanelRowControlProps
   extends React.ComponentPropsWithoutRef<"div"> {
@@ -215,16 +232,18 @@ interface SettingsPanelRowControlProps
 }
 
 /** Control column with optional inline save status positioning. */
-export const SettingsPanelRowControl = React.forwardRef<
-  HTMLDivElement,
-  SettingsPanelRowControlProps
->((componentProps, ref) => {
+export const SettingsPanelRowControl = (
+  componentProps: SettingsPanelRowControlProps & {
+    ref?: React.Ref<HTMLDivElement>;
+  },
+) => {
   const {
     children,
     className,
     controlClassName,
     status,
     statusClassName,
+    ref,
     ...props
   } = componentProps;
   const { controlFirstOnMobile } = React.useContext(SettingsPanelRowContext);
@@ -267,8 +286,7 @@ export const SettingsPanelRowControl = React.forwardRef<
       )}
     </div>
   );
-});
-SettingsPanelRowControl.displayName = "SettingsPanelRowControl";
+};
 
 interface SettingsInlineStatusProps
   extends Omit<React.ComponentPropsWithoutRef<"div">, "children"> {
@@ -277,10 +295,13 @@ interface SettingsInlineStatusProps
 }
 
 /** Polite inline save status used beside autosaving settings controls. */
-export const SettingsInlineStatus = React.forwardRef<
-  HTMLDivElement,
-  SettingsInlineStatusProps
->(({ children, className, status, ...props }, ref) => {
+export const SettingsInlineStatus = ({
+  children,
+  className,
+  status,
+  ref,
+  ...props
+}: SettingsInlineStatusProps & { ref?: React.Ref<HTMLDivElement> }) => {
   if (!status) return null;
 
   const isSaving = status === "saving";
@@ -305,5 +326,4 @@ export const SettingsInlineStatus = React.forwardRef<
       {children}
     </div>
   );
-});
-SettingsInlineStatus.displayName = "SettingsInlineStatus";
+};

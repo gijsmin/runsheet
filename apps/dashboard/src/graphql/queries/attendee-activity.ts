@@ -6,7 +6,7 @@ import { graphql } from "@/lib/graphql";
  * tab). Reuses the shared `ActivityLogEntry` row fragment; nodes carry the same
  * shape as workspace activity.
  */
-export const AttendeeActivityQuery = graphql(
+const AttendeeActivityQueryDocument = graphql(
   `
     query AttendeeActivity($attendeeId: ID!, $first: Int, $after: String) {
       attendeeActivity(attendeeId: $attendeeId, first: $first, after: $after) {
@@ -16,3 +16,7 @@ export const AttendeeActivityQuery = graphql(
   `,
   [ActivityConnectionFieldsFragment],
 );
+
+export const AttendeeActivityQuery = graphql.persisted<
+  typeof AttendeeActivityQueryDocument
+>("AttendeeActivity", AttendeeActivityQueryDocument);

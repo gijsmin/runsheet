@@ -2,7 +2,7 @@ import { FileFieldsFragment } from "@/graphql/fragments/file";
 import { graphql } from "@/lib/graphql";
 
 /** Fetches the active workspace boundary data for a route slug. */
-export const WorkspaceBySlugQuery = graphql(
+const WorkspaceBySlugQueryDocument = graphql(
   `
     query WorkspaceBySlug($slug: String!) {
       workspaceBySlug(slug: $slug) {
@@ -33,3 +33,7 @@ export const WorkspaceBySlugQuery = graphql(
   `,
   [FileFieldsFragment],
 );
+
+export const WorkspaceBySlugQuery = graphql.persisted<
+  typeof WorkspaceBySlugQueryDocument
+>("WorkspaceBySlug", WorkspaceBySlugQueryDocument);

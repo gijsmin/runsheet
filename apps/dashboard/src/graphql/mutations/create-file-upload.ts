@@ -1,7 +1,7 @@
 import { FileFieldsFragment } from "@/graphql/fragments/file";
 import { graphql } from "@/lib/graphql";
 
-export const CreateFileUploadMutation = graphql(
+const CreateFileUploadMutationDocument = graphql(
   `
     mutation CreateFileUpload($input: CreateFileUploadInput!) {
       createFileUpload(input: $input) {
@@ -20,3 +20,7 @@ export const CreateFileUploadMutation = graphql(
   `,
   [FileFieldsFragment],
 );
+
+export const CreateFileUploadMutation = graphql.persisted<
+  typeof CreateFileUploadMutationDocument
+>("CreateFileUpload", CreateFileUploadMutationDocument);

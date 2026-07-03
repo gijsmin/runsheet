@@ -1,5 +1,5 @@
 import type { File, Repositories } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 export const recordFileUploaded = async (
   repos: Repositories,
@@ -9,10 +9,9 @@ export const recordFileUploaded = async (
     actorUserId: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.file.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "file.uploaded",
     summary: args.file.name,
@@ -41,10 +40,9 @@ export const recordFileLinked = async (
 ): Promise<void> => {
   const replaced =
     !!args.previousFileId && args.previousFileId !== args.file.id;
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.file.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: replaced ? "file.replaced" : "file.linked",
     summary: args.file.name,
@@ -70,10 +68,9 @@ export const recordFileUnlinked = async (
     targetId: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId ?? null,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "file.unlinked",
     targetType: "file",
@@ -94,10 +91,9 @@ export const recordFileDeleted = async (
     actorUserId: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.file.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "file.deleted",
     summary: args.file.name,
@@ -122,10 +118,9 @@ export const recordEventImageChanged = async (
     previousFileId?: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: args.type,
     targetType: "event",

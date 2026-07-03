@@ -1,5 +1,7 @@
 import { useTranslation } from "@runsheet/i18n";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { useId } from "react";
+import { UrlSlugPreview } from "@/components/data-display/url-slug-preview";
 import { Form } from "@/components/form/form";
 import { EventBasicsSection } from "@/modules/events/components/event-basics-section";
 import { EventDescriptionSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/description-settings-row";
@@ -7,7 +9,6 @@ import { EventImageSettingsRow } from "@/modules/events/components/event-general
 import { EventSlugSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/slug-settings-row";
 import { EventTextSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/text-settings-row";
 import { EventTimezoneSettingsRow } from "@/modules/events/components/event-general-settings/event-identity-field-rows/timezone-settings-row";
-import { EventSlugChangeConfirmDialog } from "@/modules/events/components/event-slug-change-confirm-dialog";
 import type { ActiveEvent } from "@/modules/events/context/event-context";
 import type { useEventSettingsForm } from "@/modules/events/hooks/use-event-settings-form";
 
@@ -87,14 +88,36 @@ export const EventBasicsSettingsForm = ({
         />
       </EventBasicsSection>
 
-      <EventSlugChangeConfirmDialog
+      <ConfirmDialog
         open={pendingSlugDecision !== null}
-        oldSlug={event.slug}
-        newSlug={pendingSlugDecision?.value ?? ""}
-        isSubmitting={savingField === "slug"}
-        onCancel={cancelSlugChange}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) cancelSlugChange();
+        }}
+        title={t("events.settings.general.identity.slug.confirmDialog.title")}
+        description={t(
+          "events.settings.general.identity.slug.confirmDialog.body",
+        )}
+        cancelLabel={t(
+          "events.settings.general.identity.slug.confirmDialog.cancel",
+        )}
+        confirmLabel={t(
+          "events.settings.general.identity.slug.confirmDialog.confirm",
+        )}
+        confirming={savingField === "slug"}
         onConfirm={confirmSlugChange}
-      />
+      >
+        <UrlSlugPreview
+          prefix="/events/"
+          currentLabel={t(
+            "events.settings.general.identity.slug.confirmDialog.currentUrl",
+          )}
+          currentSlug={event.slug}
+          newLabel={t(
+            "events.settings.general.identity.slug.confirmDialog.newUrl",
+          )}
+          newSlug={pendingSlugDecision?.value ?? ""}
+        />
+      </ConfirmDialog>
     </Form>
   );
 };

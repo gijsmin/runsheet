@@ -7,11 +7,9 @@ import {
 import { cn } from "@runsheet/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon, ListFilterIcon } from "lucide-react";
 import { useState } from "react";
-import {
-  TEMPLATE_TYPE_ORDER,
-  TEMPLATE_TYPE_UI,
-} from "../../lib/template-type-ui";
+import { TEMPLATE_TYPE_UI } from "../../lib/template-type-ui";
 import type { TemplateTypeFilter as TemplateTypeFilterValue } from "../types";
+import { TEMPLATE_TYPES } from "../types";
 
 const TypeFilterRow = ({
   label,
@@ -105,7 +103,7 @@ export const TemplateTypeFilter = ({
           selected={value === "all"}
           onSelect={() => select("all")}
         />
-        {TEMPLATE_TYPE_ORDER.map((type) => (
+        {TEMPLATE_TYPES.map((type) => (
           <TypeFilterRow
             key={type}
             label={t(TEMPLATE_TYPE_UI[type].labelKey)}

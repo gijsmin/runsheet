@@ -39,6 +39,7 @@ type ItemsListPanelProps = {
   onCreate: () => void;
   onArchive: (itemId: string) => void;
   onRestore: (itemId: string) => void;
+  /** May return a promise; the hook awaits it so the optimistic reorder reverts on error. */
   onReorder: (itemIds: string[]) => void;
 };
 
@@ -76,12 +77,15 @@ export const ItemsListPanel = ({
     onDragCancel,
     onDragEnd,
     move,
+    orderItems,
   } = useSortableListReorder({
     allItems: items,
     reorderableItems: activeItems,
     getId: byId,
     onReorder,
   });
+  // Render in optimistic order so a reorder lands instantly (reverts on error).
+  const displayItems = orderItems(filteredItems);
   const showLoading = fetching && items.length === 0;
 
   return (
@@ -121,11 +125,11 @@ export const ItemsListPanel = ({
             onDragEnd={onDragEnd}
           >
             <SortableContext
-              items={filteredItems.map(byId)}
+              items={displayItems.map(byId)}
               strategy={verticalListSortingStrategy}
             >
               <div className="flex flex-col">
-                {filteredItems.map((item) => (
+                {displayItems.map((item) => (
                   <ItemListRow
                     key={item.id}
                     item={item}

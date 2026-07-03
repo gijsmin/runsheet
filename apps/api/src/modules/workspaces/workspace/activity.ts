@@ -1,6 +1,6 @@
 import type { Repositories } from "@runsheet/database";
 import type { ChangedFields } from "@/core/activity/changes";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 const WORKSPACE_ACTIVITY_FIELD_KEYS = {
   defaultTimezone: "default_timezone",
@@ -17,9 +17,8 @@ export const recordWorkspaceCreated = async (
     workspaceName: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.created",
     summary: args.workspaceName,
@@ -38,9 +37,8 @@ export const recordWorkspaceUpdated = async (
     changes: ChangedFields;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.updated",
     summary: args.workspaceName,
@@ -72,9 +70,8 @@ export const recordWorkspaceDeactivated = async (
     workspaceName: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     actorLabel: args.actorLabel,
     type: "workspace.deactivated",
@@ -96,9 +93,8 @@ export const recordWorkspaceRestored = async (
     previouslyDeactivatedBy: string | null;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     actorLabel: args.actorLabel,
     type: "workspace.restored",

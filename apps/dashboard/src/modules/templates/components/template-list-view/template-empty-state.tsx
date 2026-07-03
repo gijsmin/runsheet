@@ -1,7 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { LayoutTemplateIcon, PlusIcon } from "lucide-react";
-import { TEMPLATE_TYPE_ORDER } from "../../lib/template-type-ui";
-import type { TemplateType } from "../types";
+import { TEMPLATE_TYPES, type TemplateType } from "../types";
 import { TemplateCreateOptionContent } from "./template-create-options";
 
 /**
@@ -31,7 +30,7 @@ export const TemplateEmptyState = ({
 
         {canCreate ? (
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {TEMPLATE_TYPE_ORDER.map((type) => (
+            {TEMPLATE_TYPES.map((type) => (
               <button
                 key={type}
                 type="button"

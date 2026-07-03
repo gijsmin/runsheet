@@ -31,7 +31,8 @@
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
     "lint:fix:unsafe": "biome lint --write --unsafe .",
-    "format:fix": "biome check --write ."
+    "format:fix": "biome check --write .",
+    "type-coverage": "type-coverage"
   },
   "dependencies": {
     "@runsheet/database": "workspace:*",
@@ -40,18 +41,29 @@
     "@runsheet/validation": "workspace:*",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-email": "^6.6.5",
+    "react-email": "^6.6.6",
     "resend": "^6.16.0"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
-    "@react-email/ui": "6.6.5",
-    "@types/node": "^24.0.0",
+    "@react-email/ui": "6.6.6",
+    "@types/node": "^26.1.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "playwright": "^1.61.1",
-    "tsx": "^4.22.4",
+    "tsx": "^4.22.5",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
+  },
+  "typeCoverage": {
+    "atLeast": 99,
+    "strict": true,
+    "ignoreFiles": [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.stories.tsx",
+      "**/paraglide/**"
+    ]
   }
 }

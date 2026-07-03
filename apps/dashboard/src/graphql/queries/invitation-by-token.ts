@@ -1,7 +1,7 @@
 import { InvitationPreviewFragment } from "@/graphql/fragments/invitation-preview";
 import { graphql } from "@/lib/graphql";
 
-export const InvitationByTokenQuery = graphql(
+const InvitationByTokenQueryDocument = graphql(
   `query InvitationByToken($token: String!) {
     invitationByToken(token: $token) {
       ...InvitationPreview
@@ -9,3 +9,7 @@ export const InvitationByTokenQuery = graphql(
   }`,
   [InvitationPreviewFragment],
 );
+
+export const InvitationByTokenQuery = graphql.persisted<
+  typeof InvitationByTokenQueryDocument
+>("InvitationByToken", InvitationByTokenQueryDocument);

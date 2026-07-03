@@ -1,7 +1,7 @@
 import { RoleRowFragment } from "@/graphql/fragments/role-row";
 import { graphql } from "@/lib/graphql";
 
-export const RolesQuery = graphql(
+const RolesQueryDocument = graphql(
   `
     query Roles($workspaceId: ID!, $scope: RoleScope, $includeDeleted: Boolean) {
       roles(
@@ -14,4 +14,9 @@ export const RolesQuery = graphql(
     }
   `,
   [RoleRowFragment],
+);
+
+export const RolesQuery = graphql.persisted<typeof RolesQueryDocument>(
+  "Roles",
+  RolesQueryDocument,
 );

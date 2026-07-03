@@ -1,10 +1,16 @@
 import type { TemplateStatus, TemplateType } from "@generated/resolvers";
-import type { Template } from "@runsheet/database";
+import type { Template, TemplateListRow } from "@runsheet/database";
 import {
   toGqlTemplateStatus,
   toGqlTemplateType,
 } from "./helpers/graphql-enums";
 
+/**
+ * `content` and `styleConfiguration` are optional here because list reads
+ * ({@link TemplateListRow}) omit those heavy jsonb columns. When absent, the
+ * `Template.content` / `Template.styleConfiguration` field resolvers lazily
+ * hydrate them through the `templateById` DataLoader (see `./fields.ts`).
+ */
 export type TemplateParent = {
   id: string;
   workspaceId: string;
@@ -13,15 +19,17 @@ export type TemplateParent = {
   name: string;
   description: string | null;
   subject: string | null;
-  content: Template["content"];
-  styleConfiguration: Template["styleConfiguration"];
+  content?: Template["content"];
+  styleConfiguration?: Template["styleConfiguration"];
   status: TemplateStatus;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
 
-export const toTemplateParent = (row: Template): TemplateParent => ({
+export const toTemplateParent = (
+  row: Template | TemplateListRow,
+): TemplateParent => ({
   id: row.id,
   workspaceId: row.workspaceId,
   eventId: row.eventId,
@@ -29,8 +37,13 @@ export const toTemplateParent = (row: Template): TemplateParent => ({
   name: row.name,
   description: row.description,
   subject: row.subject,
-  content: row.content,
-  styleConfiguration: row.styleConfiguration,
+  // Present on full rows (editor / mutation paths); omitted on list rows so the
+  // field resolvers lazy-load them. Conditional spread keeps the keys off the
+  // object under exactOptionalPropertyTypes rather than setting them undefined.
+  ...("content" in row ? { content: row.content } : {}),
+  ...("styleConfiguration" in row
+    ? { styleConfiguration: row.styleConfiguration }
+    : {}),
   status: toGqlTemplateStatus(row.status),
   deletedAt: row.deletedAt,
   createdAt: row.createdAt,

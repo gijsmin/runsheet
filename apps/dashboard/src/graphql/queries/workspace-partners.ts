@@ -1,7 +1,7 @@
 import { PartnerRowFieldsFragment } from "@/graphql/fragments/partner-row";
 import { graphql } from "@/lib/graphql";
 
-export const WorkspacePartnersQuery = graphql(
+const WorkspacePartnersQueryDocument = graphql(
   `
     query WorkspacePartners($workspaceId: ID!, $filter: PartnersFilter) {
       partners(workspaceId: $workspaceId, filter: $filter) {
@@ -11,3 +11,7 @@ export const WorkspacePartnersQuery = graphql(
   `,
   [PartnerRowFieldsFragment],
 );
+
+export const WorkspacePartnersQuery = graphql.persisted<
+  typeof WorkspacePartnersQueryDocument
+>("WorkspacePartners", WorkspacePartnersQueryDocument);

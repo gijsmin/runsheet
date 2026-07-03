@@ -13,6 +13,8 @@
 //
 import { authExchange } from "@urql/exchange-auth";
 import { cacheExchange } from "@urql/exchange-graphcache";
+import { persistedExchange } from "@urql/exchange-persisted";
+import type { TadaPersistedDocumentNode } from "gql.tada";
 import { type Client, createClient, fetchExchange } from "urql";
 import { hasUnauthenticatedGraphQLError } from "@/lib/app-error";
 import {
@@ -77,6 +79,26 @@ export const createDashboardUrqlClient = (): Client =>
       // Below authExchange so it sees fetch results first; re-bootstraps the
       // CSRF token and replays once on CSRF_VALIDATION_FAILED.
       csrfRetryExchange,
+      // Send only the persisted documentId (the operation name), never the query
+      // text: the API allowlists these ids and, in production, rejects anything
+      // not in the generated manifest. Every operation is a gql.tada persisted
+      // document, so it always carries a documentId; the runtime AST is retained
+      // for graphcache. Placed last so it transforms the outgoing request just
+      // before fetch.
+      persistedExchange({
+        enforcePersistedQueries: true,
+        enableForMutation: true,
+        preferGetForPersistedQueries: false,
+        generateHash: async (_query, document) => {
+          const { documentId } = document as TadaPersistedDocumentNode;
+          if (!documentId) {
+            throw new Error(
+              "urql received a non-persisted GraphQL operation (missing documentId)",
+            );
+          }
+          return documentId;
+        },
+      }),
       fetchExchange,
     ],
     // POST every operation (queries + mutations). urql defaults to this; setting

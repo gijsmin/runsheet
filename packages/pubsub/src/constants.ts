@@ -17,14 +17,6 @@
 /** Default envelope schema version when a topic does not declare one. */
 export const DEFAULT_SCHEMA_VERSION = 1;
 
-/** Documents whether a topic models a past event or a requested command. */
-export const TopicKind = {
-  Event: "event",
-  Command: "command",
-} as const;
-
-export type TopicKind = (typeof TopicKind)[keyof typeof TopicKind];
-
 /** Providers supported by `createPublisher`. */
 export const PUBSUB_PROVIDERS = ["valkey", "in-memory"] as const;
 
@@ -52,8 +44,6 @@ export type PubSubChannel = (typeof PubSubChannel)[keyof typeof PubSubChannel];
 export const DeliveryPolicy = {
   /** A worker handler exists; the channel's stream is consumed by the worker. */
   Handled: "handled",
-  /** Published but intentionally not consumed (best-effort; no handler required). */
-  FireAndForget: "fireAndForget",
   /** Contract reserved for a future handler; not published/consumed yet. */
   FutureOnly: "futureOnly",
 } as const;

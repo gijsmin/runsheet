@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const MyActiveSessionsQuery = graphql(
+const MyActiveSessionsQueryDocument = graphql(
   `query MyActiveSessions {
     myActiveSessions {
       id
@@ -14,3 +14,7 @@ export const MyActiveSessionsQuery = graphql(
     }
   }`,
 );
+
+export const MyActiveSessionsQuery = graphql.persisted<
+  typeof MyActiveSessionsQueryDocument
+>("MyActiveSessions", MyActiveSessionsQueryDocument);

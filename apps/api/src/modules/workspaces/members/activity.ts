@@ -1,5 +1,5 @@
 import type { Repositories } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 /** Records a workspace member role change activity row. */
 export const recordWorkspaceMemberRoleChanged = async (
@@ -12,9 +12,8 @@ export const recordWorkspaceMemberRoleChanged = async (
     newRoleId: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.member_role_changed",
     targetType: "workspace_member",
@@ -37,9 +36,8 @@ export const recordWorkspaceMemberRemoved = async (
     memberId: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.member_removed",
     targetType: "workspace_member",
@@ -58,9 +56,8 @@ export const recordWorkspaceMemberLeft = async (
     summary: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.member_left",
     targetType: "workspace_member",
@@ -84,9 +81,8 @@ export const recordWorkspaceOwnershipTransferred = async (
     summary: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.ownership_transferred",
     targetType: "workspace",

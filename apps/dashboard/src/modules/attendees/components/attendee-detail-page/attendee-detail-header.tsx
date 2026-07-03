@@ -14,7 +14,7 @@ import {
   MoreHorizontalIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { toast } from "sonner";
 import { InlineEditableValue } from "@/components/inline-edit";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
@@ -183,10 +183,13 @@ const DecisionButtons = ({
   editing,
   status,
   variant,
+  onOptimisticDecision,
 }: {
   editing: AttendeeDetailEditing;
   status: LifecycleTone;
   variant: "header" | "mobile";
+  /** Flips the header badge optimistically; reverts if the mutation rejects. */
+  onOptimisticDecision?: ((status: LifecycleTone) => void) | undefined;
 }) => {
   const t = useTranslation();
   const [pending, setPending] = useState<"approve" | "decline" | null>(null);
@@ -200,12 +203,20 @@ const DecisionButtons = ({
     successMessage: string,
   ) => {
     setPending(kind);
-    void action()
-      .then(() => toast.success(successMessage))
-      .catch((error) =>
-        toast.error(t(getSafeAppErrorMessageKey(coerceAppError(error)))),
-      )
-      .finally(() => setPending(null));
+    // The optimistic status set + the awaited action share one transition, so
+    // React reverts the optimistic badge when the action settles without the
+    // base status (query data) catching up — i.e. on error.
+    startTransition(async () => {
+      onOptimisticDecision?.(kind === "approve" ? "approved" : "declined");
+      try {
+        await action();
+        toast.success(successMessage);
+      } catch (error) {
+        toast.error(t(getSafeAppErrorMessageKey(coerceAppError(error))));
+      } finally {
+        setPending(null);
+      }
+    });
   };
 
   const fill = variant === "mobile" ? "flex-1" : undefined;
@@ -256,9 +267,12 @@ const DecisionButtons = ({
 export const AttendeeDetailHeader = ({
   attendee,
   editing,
+  onOptimisticDecision,
 }: {
   attendee: AttendeeDetailData["attendee"];
   editing?: AttendeeDetailEditing | undefined;
+  /** Flips the header badge optimistically; reverts if the mutation rejects. */
+  onOptimisticDecision?: ((status: LifecycleTone) => void) | undefined;
 }) => {
   const t = useTranslation();
   const canEdit = editing?.canEditFields ?? false;
@@ -315,6 +329,7 @@ export const AttendeeDetailHeader = ({
             editing={editing}
             status={attendee.status}
             variant="header"
+            onOptimisticDecision={onOptimisticDecision}
           />
         ) : (
           <>
@@ -343,9 +358,12 @@ export const AttendeeDetailHeader = ({
 export const AttendeeDetailMobileActions = ({
   editing,
   status,
+  onOptimisticDecision,
 }: {
   editing?: AttendeeDetailEditing | undefined;
   status: LifecycleTone;
+  /** Flips the header badge optimistically; reverts if the mutation rejects. */
+  onOptimisticDecision?: ((status: LifecycleTone) => void) | undefined;
 }) => {
   const t = useTranslation();
   return (
@@ -357,7 +375,12 @@ export const AttendeeDetailMobileActions = ({
       }}
     >
       {editing ? (
-        <DecisionButtons editing={editing} status={status} variant="mobile" />
+        <DecisionButtons
+          editing={editing}
+          status={status}
+          variant="mobile"
+          onOptimisticDecision={onOptimisticDecision}
+        />
       ) : (
         <>
           <Button variant="default" size="sm" className="flex-1">

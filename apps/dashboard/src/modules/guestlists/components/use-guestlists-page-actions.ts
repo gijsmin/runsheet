@@ -39,8 +39,11 @@ export const useGuestlistsPageActions = ({
 
   const reorderGuestlists = async (guestlistIds: string[]) => {
     try {
+      // No post-reorder refetch: the mutation returns the reordered guestlists
+      // with fresh `sortOrder`, which graphcache normalizes into the cached list
+      // so it re-sorts on its own (reorder never changes usage). Refetching only
+      // replayed the same order after a round-trip (the flash this removes).
       await guestlistMutations.reorderGuestlists(guestlistIds);
-      refetchGuestlists();
     } catch (error) {
       handleMutationError(error);
     }

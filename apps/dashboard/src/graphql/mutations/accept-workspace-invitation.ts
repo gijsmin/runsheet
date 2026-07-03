@@ -1,7 +1,7 @@
 import { WorkspaceMembershipSummaryFragment } from "@/graphql/fragments/workspace-membership-summary";
 import { graphql } from "@/lib/graphql";
 
-export const AcceptWorkspaceInvitationMutation = graphql(
+const AcceptWorkspaceInvitationMutationDocument = graphql(
   `mutation AcceptWorkspaceInvitation($input: AcceptWorkspaceInvitationInput!) {
     acceptWorkspaceInvitation(input: $input) {
       ...WorkspaceMembershipSummary
@@ -9,3 +9,7 @@ export const AcceptWorkspaceInvitationMutation = graphql(
   }`,
   [WorkspaceMembershipSummaryFragment],
 );
+
+export const AcceptWorkspaceInvitationMutation = graphql.persisted<
+  typeof AcceptWorkspaceInvitationMutationDocument
+>("AcceptWorkspaceInvitation", AcceptWorkspaceInvitationMutationDocument);

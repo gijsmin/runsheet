@@ -1,9 +1,13 @@
 import { graphql } from "@/lib/graphql";
 
-export const RevokeAllOtherSessionsMutation = graphql(
+const RevokeAllOtherSessionsMutationDocument = graphql(
   `mutation RevokeAllOtherSessions {
     revokeAllOtherSessions {
       revokedCount
     }
   }`,
 );
+
+export const RevokeAllOtherSessionsMutation = graphql.persisted<
+  typeof RevokeAllOtherSessionsMutationDocument
+>("RevokeAllOtherSessions", RevokeAllOtherSessionsMutationDocument);

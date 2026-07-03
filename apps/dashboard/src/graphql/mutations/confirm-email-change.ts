@@ -5,7 +5,7 @@ import { graphql } from "@/lib/graphql";
  * auth cookies on success, so writing a full viewer payload into graphcache
  * would be misleading. The dashboard navigates to `/login` afterwards.
  */
-export const ConfirmEmailChangeMutation = graphql(
+const ConfirmEmailChangeMutationDocument = graphql(
   `mutation ConfirmEmailChange($token: String!) {
     confirmEmailChange(token: $token) {
       user {
@@ -15,3 +15,7 @@ export const ConfirmEmailChangeMutation = graphql(
     }
   }`,
 );
+
+export const ConfirmEmailChangeMutation = graphql.persisted<
+  typeof ConfirmEmailChangeMutationDocument
+>("ConfirmEmailChange", ConfirmEmailChangeMutationDocument);

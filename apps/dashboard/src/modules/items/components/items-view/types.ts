@@ -39,6 +39,7 @@ export type ItemsViewProps = {
   onStartCreate: () => void;
   onArchiveItem: (itemId: string) => void;
   onRestoreItem: (itemId: string) => void;
+  /** May return a promise; the hook awaits it so the optimistic reorder reverts on error. */
   onReorderItems: (itemIds: string[]) => void;
   onCancelCreate: () => void;
   onCloseEditor: () => void;

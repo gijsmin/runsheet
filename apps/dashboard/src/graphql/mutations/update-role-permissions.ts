@@ -1,7 +1,7 @@
 import { RoleRowFragment } from "@/graphql/fragments/role-row";
 import { graphql } from "@/lib/graphql";
 
-export const UpdateRolePermissionsMutation = graphql(
+const UpdateRolePermissionsMutationDocument = graphql(
   `
     mutation UpdateRolePermissions($roleId: ID!, $permissionKeys: [String!]!) {
       updateRolePermissions(roleId: $roleId, permissionKeys: $permissionKeys) {
@@ -11,3 +11,7 @@ export const UpdateRolePermissionsMutation = graphql(
   `,
   [RoleRowFragment],
 );
+
+export const UpdateRolePermissionsMutation = graphql.persisted<
+  typeof UpdateRolePermissionsMutationDocument
+>("UpdateRolePermissions", UpdateRolePermissionsMutationDocument);

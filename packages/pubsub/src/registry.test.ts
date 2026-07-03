@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DeliveryPolicy, PubSubChannel, TopicKind } from "./constants";
+import { DeliveryPolicy, PubSubChannel } from "./constants";
 import { pubsubTopics } from "./registry";
 
 const UUID = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
@@ -11,7 +11,6 @@ describe("pubsub topic registry", () => {
     it("is a handled command on the email channel", () => {
       expect(topic.name).toBe("email.send.requested.v1");
       expect(topic.channel).toBe(PubSubChannel.Email);
-      expect(topic.kind).toBe(TopicKind.Command);
       expect(topic.deliveryPolicy).toBe(DeliveryPolicy.Handled);
     });
 
@@ -40,7 +39,6 @@ describe("pubsub topic registry", () => {
 
     it("is a handled, workspace-scoped command", () => {
       expect(topic.name).toBe("billing.action.requested.v1");
-      expect(topic.kind).toBe(TopicKind.Command);
       expect(topic.deliveryPolicy).toBe(DeliveryPolicy.Handled);
       // Rides the existing workspace-events channel (no new stream needed).
       expect(topic.channel).toBe(PubSubChannel.WorkspaceEvents);

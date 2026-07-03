@@ -1,7 +1,7 @@
 import { UserFieldsFragment } from "@/graphql/fragments/user";
 import { graphql } from "@/lib/graphql";
 
-export const CancelEmailChangeMutation = graphql(
+const CancelEmailChangeMutationDocument = graphql(
   `mutation CancelEmailChange {
     cancelEmailChange {
       user {
@@ -11,3 +11,7 @@ export const CancelEmailChangeMutation = graphql(
   }`,
   [UserFieldsFragment],
 );
+
+export const CancelEmailChangeMutation = graphql.persisted<
+  typeof CancelEmailChangeMutationDocument
+>("CancelEmailChange", CancelEmailChangeMutationDocument);

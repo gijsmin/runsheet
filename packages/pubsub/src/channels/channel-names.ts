@@ -5,7 +5,7 @@
  * event for that workspace rides its one channel (the payload carries `eventId`
  * etc. so clients can filter). Channel names never leak outside `@runsheet/pubsub`.
  */
-export const RUNSHEET_REALTIME_PREFIX = "runsheet:rt";
+const RUNSHEET_REALTIME_PREFIX = "runsheet:rt";
 
 /** Channel for a workspace's realtime events, e.g. `runsheet:rt:workspace:<uuid>`. */
 export const workspaceRealtimeChannel = (workspaceId: string): string =>

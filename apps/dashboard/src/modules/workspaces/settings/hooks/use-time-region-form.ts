@@ -1,6 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { workspaceLocaleValues, z } from "@runsheet/validation";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import {
   type AutosaveFormSubmission,
@@ -131,10 +131,15 @@ export const useTimeRegionForm = ({
       submit: mutate,
     });
 
-  useEffect(() => {
+  // Re-sync to the server workspace when a displayed field changes; the reset
+  // reads the latest `form`/`workspace` via `useEffectEvent`, so the effect
+  // depends only on the trigger fields, not on `form`'s identity.
+  const resetToWorkspace = useEffectEvent(() => {
     form.reset(getWorkspaceTimeRegionValues(workspace));
+  });
+  useEffect(() => {
+    resetToWorkspace();
   }, [
-    form,
     workspace.defaultLocale,
     workspace.defaultTimezone,
     workspace.id,

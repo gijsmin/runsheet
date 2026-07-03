@@ -2,7 +2,7 @@ import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
 /** Batch assigned-item status transitions, all gated by `item.approve`. */
-export const ApproveAssignedItemsMutation = graphql(
+const ApproveAssignedItemsMutationDocument = graphql(
   `
     mutation ApproveAssignedItems($assignedItemIds: [ID!]!) {
       approveAssignedItems(assignedItemIds: $assignedItemIds) {
@@ -13,7 +13,11 @@ export const ApproveAssignedItemsMutation = graphql(
   [AttendeeDetailFragment],
 );
 
-export const DeclineAssignedItemsMutation = graphql(
+export const ApproveAssignedItemsMutation = graphql.persisted<
+  typeof ApproveAssignedItemsMutationDocument
+>("ApproveAssignedItems", ApproveAssignedItemsMutationDocument);
+
+const DeclineAssignedItemsMutationDocument = graphql(
   `
     mutation DeclineAssignedItems($assignedItemIds: [ID!]!) {
       declineAssignedItems(assignedItemIds: $assignedItemIds) {
@@ -24,7 +28,11 @@ export const DeclineAssignedItemsMutation = graphql(
   [AttendeeDetailFragment],
 );
 
-export const RevokeAssignedItemsMutation = graphql(
+export const DeclineAssignedItemsMutation = graphql.persisted<
+  typeof DeclineAssignedItemsMutationDocument
+>("DeclineAssignedItems", DeclineAssignedItemsMutationDocument);
+
+const RevokeAssignedItemsMutationDocument = graphql(
   `
     mutation RevokeAssignedItems($assignedItemIds: [ID!]!) {
       revokeAssignedItems(assignedItemIds: $assignedItemIds) {
@@ -35,7 +43,11 @@ export const RevokeAssignedItemsMutation = graphql(
   [AttendeeDetailFragment],
 );
 
-export const RestoreAssignedItemsMutation = graphql(
+export const RevokeAssignedItemsMutation = graphql.persisted<
+  typeof RevokeAssignedItemsMutationDocument
+>("RevokeAssignedItems", RevokeAssignedItemsMutationDocument);
+
+const RestoreAssignedItemsMutationDocument = graphql(
   `
     mutation RestoreAssignedItems($assignedItemIds: [ID!]!) {
       restoreAssignedItems(assignedItemIds: $assignedItemIds) {
@@ -45,3 +57,7 @@ export const RestoreAssignedItemsMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const RestoreAssignedItemsMutation = graphql.persisted<
+  typeof RestoreAssignedItemsMutationDocument
+>("RestoreAssignedItems", RestoreAssignedItemsMutationDocument);

@@ -1,7 +1,7 @@
 import { TemplateFieldsFragment } from "@/graphql/fragments/template";
 import { graphql } from "@/lib/graphql";
 
-export const EventTemplatesQuery = graphql(
+const EventTemplatesQueryDocument = graphql(
   `
     query EventTemplates(
       $workspaceSlug: String!
@@ -22,3 +22,7 @@ export const EventTemplatesQuery = graphql(
   `,
   [TemplateFieldsFragment],
 );
+
+export const EventTemplatesQuery = graphql.persisted<
+  typeof EventTemplatesQueryDocument
+>("EventTemplates", EventTemplatesQueryDocument);

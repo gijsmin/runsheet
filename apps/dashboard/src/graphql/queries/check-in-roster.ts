@@ -6,7 +6,7 @@ import { graphql } from "@/lib/graphql";
  * per-row remark/item-progress counts are server-derived; `totalCount` is the
  * fully-filtered result count. Rows stay light (no full assigned items).
  */
-export const CheckInRosterQuery = graphql(
+const CheckInRosterQueryDocument = graphql(
   `
     query CheckInRoster(
       $eventId: ID!
@@ -48,3 +48,7 @@ export const CheckInRosterQuery = graphql(
   `,
   [CheckInRosterRowFragment],
 );
+
+export const CheckInRosterQuery = graphql.persisted<
+  typeof CheckInRosterQueryDocument
+>("CheckInRoster", CheckInRosterQueryDocument);

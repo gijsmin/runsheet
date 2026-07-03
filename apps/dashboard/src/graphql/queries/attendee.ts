@@ -5,7 +5,7 @@ import { RelatedAttendeeFragment } from "@/graphql/fragments/related-attendee";
 import { graphql } from "@/lib/graphql";
 
 /** Loads a single attendee's full detail by canonical UUID. */
-export const AttendeeQuery = graphql(
+const AttendeeQueryDocument = graphql(
   `
     query Attendee(
       $id: ID!
@@ -33,4 +33,9 @@ export const AttendeeQuery = graphql(
     RelatedAttendeeFragment,
     AssignedItemFragment,
   ],
+);
+
+export const AttendeeQuery = graphql.persisted<typeof AttendeeQueryDocument>(
+  "Attendee",
+  AttendeeQueryDocument,
 );

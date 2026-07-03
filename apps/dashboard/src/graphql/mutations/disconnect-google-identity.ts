@@ -1,7 +1,7 @@
 import { UserFieldsFragment } from "@/graphql/fragments/user";
 import { graphql } from "@/lib/graphql";
 
-export const DisconnectGoogleIdentityMutation = graphql(
+const DisconnectGoogleIdentityMutationDocument = graphql(
   `mutation DisconnectGoogleIdentity {
     disconnectGoogleIdentity {
       ...UserFields
@@ -9,3 +9,7 @@ export const DisconnectGoogleIdentityMutation = graphql(
   }`,
   [UserFieldsFragment],
 );
+
+export const DisconnectGoogleIdentityMutation = graphql.persisted<
+  typeof DisconnectGoogleIdentityMutationDocument
+>("DisconnectGoogleIdentity", DisconnectGoogleIdentityMutationDocument);

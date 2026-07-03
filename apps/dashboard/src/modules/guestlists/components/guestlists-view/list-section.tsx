@@ -57,6 +57,7 @@ export const GuestlistsListSection = ({
   workspaceSlug: string;
   onArchiveGuestlist: (guestlistId: string) => void;
   onFilterChange: (filter: GuestlistFilter) => void;
+  /** May return a promise; the hook awaits it so the optimistic reorder reverts on error. */
   onReorderGuestlists: (guestlistIds: string[]) => void;
   onRestoreGuestlist: (guestlistId: string) => void;
   onSearchChange: (search: string) => void;

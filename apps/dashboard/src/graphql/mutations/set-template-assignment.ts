@@ -5,7 +5,7 @@ import { graphql } from "@/lib/graphql";
  * A non-null `input.templateId` assigns that template (USE_TEMPLATE);
  * omitting it disables the slot (opt-out).
  */
-export const SetTemplateAssignmentMutation = graphql(
+const SetTemplateAssignmentMutationDocument = graphql(
   `
     mutation SetTemplateAssignment(
       $eventId: ID!
@@ -18,3 +18,7 @@ export const SetTemplateAssignmentMutation = graphql(
   `,
   [TemplateAssignmentFieldsFragment],
 );
+
+export const SetTemplateAssignmentMutation = graphql.persisted<
+  typeof SetTemplateAssignmentMutationDocument
+>("SetTemplateAssignment", SetTemplateAssignmentMutationDocument);

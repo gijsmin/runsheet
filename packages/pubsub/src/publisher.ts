@@ -1,8 +1,9 @@
+import type { AnyTopicDefinition } from "./define-topic";
 import { createEnvelope } from "./envelope";
 import { PubSubValidationError, UnknownPubSubTopicError } from "./errors";
 import {
-  findTopicDefinitionByKey,
   type PubSubTopicKey,
+  pubsubTopics,
   type TopicPayload,
 } from "./registry";
 import type { Envelope, PublishOptions } from "./types";
@@ -19,10 +20,14 @@ export const buildValidatedEnvelope = <TKey extends PubSubTopicKey>(
   payload: TopicPayload<TKey>,
   options?: PublishOptions,
 ): Envelope => {
-  const definition = findTopicDefinitionByKey(topicKey);
-  if (!definition) {
+  // Defensive runtime guard: `topicKey` is compile-time valid, but a caller
+  // reaching in via a type escape still throws instead of publishing junk.
+  if (!Object.hasOwn(pubsubTopics, topicKey)) {
     throw new UnknownPubSubTopicError(topicKey);
   }
+  const definition = (pubsubTopics as Record<string, AnyTopicDefinition>)[
+    topicKey
+  ] as AnyTopicDefinition;
 
   const result = definition.schema.safeParse(payload);
   if (!result.success) {

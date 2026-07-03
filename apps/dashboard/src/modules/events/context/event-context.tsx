@@ -28,9 +28,7 @@ export const EventProvider = ({
     () => ({ event, workspaceSlug, isArchived: event.status === "ARCHIVED" }),
     [event, workspaceSlug],
   );
-  return (
-    <EventContext.Provider value={value}>{children}</EventContext.Provider>
-  );
+  return <EventContext value={value}>{children}</EventContext>;
 };
 
 /** Returns the active event resolved by the event shell route. */

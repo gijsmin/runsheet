@@ -1,6 +1,6 @@
 import type { EventStatus, Repositories } from "@runsheet/database";
 import type { ChangedFields } from "@/core/activity/changes";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 type EventActivityArgs = {
   workspaceId: string;
@@ -61,14 +61,13 @@ const recordEventActivity = (
   args: EventActivityArgs,
   metadata?: Record<string, unknown>,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type,
     summary: args.eventName,
     targetType: "event",
     targetId: args.eventId,
-    ...(metadata ? { metadata } : {}),
+    metadata,
   });

@@ -82,16 +82,8 @@ export type InlineCommit<TValue> =
   | { kind: "invalid"; errorKey: TranslationKey }
   | { kind: "save"; value: TValue };
 
-/** Configurable policy for what an inline editor does when the edit control blurs. */
-export type InlineEditBlurBehavior = "save" | "cancel" | "none";
-
 /** Generic edit action emitted by keyboard/blur interaction helpers. */
 export type InlineEditExitAction = "save" | "cancel" | "none";
-
-/** Maps the configured blur behavior to the edit action a blur should settle with. */
-export const getInlineEditBlurAction = (
-  behavior: InlineEditBlurBehavior,
-): InlineEditExitAction => behavior;
 
 /**
  * Decides what a commit (Enter / blur / selection) should do for one field.

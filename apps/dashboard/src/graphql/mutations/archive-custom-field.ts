@@ -1,7 +1,7 @@
 import { CustomFieldFieldsFragment } from "@/graphql/fragments/custom-field";
 import { graphql } from "@/lib/graphql";
 
-export const ArchiveCustomFieldMutation = graphql(
+const ArchiveCustomFieldMutationDocument = graphql(
   `
     mutation ArchiveCustomField($customFieldId: ID!) {
       archiveCustomField(customFieldId: $customFieldId) {
@@ -11,3 +11,7 @@ export const ArchiveCustomFieldMutation = graphql(
   `,
   [CustomFieldFieldsFragment],
 );
+
+export const ArchiveCustomFieldMutation = graphql.persisted<
+  typeof ArchiveCustomFieldMutationDocument
+>("ArchiveCustomField", ArchiveCustomFieldMutationDocument);

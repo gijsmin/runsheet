@@ -2,7 +2,7 @@ import { EventSettingsMembershipRowFragment } from "@/graphql/fragments/event-se
 import { graphql } from "@/lib/graphql";
 
 /** Lists the explicit memberships for one event (requires `event.members.manage`). */
-export const EventMembershipsQuery = graphql(
+const EventMembershipsQueryDocument = graphql(
   `
     query EventMemberships(
       $workspaceId: ID!
@@ -15,3 +15,7 @@ export const EventMembershipsQuery = graphql(
   `,
   [EventSettingsMembershipRowFragment],
 );
+
+export const EventMembershipsQuery = graphql.persisted<
+  typeof EventMembershipsQueryDocument
+>("EventMemberships", EventMembershipsQueryDocument);

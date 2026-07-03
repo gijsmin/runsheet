@@ -7,7 +7,7 @@ import { graphql } from "@/lib/graphql";
  * briefing-slot assignments, and the active briefing_page templates offered in
  * the per-row Select. `templateType` is always BRIEFING_PAGE for 0038A.
  */
-export const BriefingAssignmentsQuery = graphql(
+const BriefingAssignmentsQueryDocument = graphql(
   `
     query BriefingAssignments($eventId: ID!) {
       guestlists(eventId: $eventId) {
@@ -29,3 +29,7 @@ export const BriefingAssignmentsQuery = graphql(
   `,
   [TemplateAssignmentFieldsFragment],
 );
+
+export const BriefingAssignmentsQuery = graphql.persisted<
+  typeof BriefingAssignmentsQueryDocument
+>("BriefingAssignments", BriefingAssignmentsQueryDocument);

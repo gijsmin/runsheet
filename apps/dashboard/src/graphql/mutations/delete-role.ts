@@ -1,7 +1,7 @@
 import { RoleRowFragment } from "@/graphql/fragments/role-row";
 import { graphql } from "@/lib/graphql";
 
-export const DeleteRoleMutation = graphql(
+const DeleteRoleMutationDocument = graphql(
   `
     mutation DeleteRole($roleId: ID!) {
       deleteRole(roleId: $roleId) {
@@ -11,3 +11,7 @@ export const DeleteRoleMutation = graphql(
   `,
   [RoleRowFragment],
 );
+
+export const DeleteRoleMutation = graphql.persisted<
+  typeof DeleteRoleMutationDocument
+>("DeleteRole", DeleteRoleMutationDocument);

@@ -45,6 +45,7 @@ type GuestlistListPanelProps = {
   onCreate: () => void;
   onArchive: (guestlistId: string) => void;
   onRestore: (guestlistId: string) => void;
+  /** May return a promise; the hook awaits it so the optimistic reorder reverts on error. */
   onReorder: (guestlistIds: string[]) => void;
 };
 
@@ -86,12 +87,15 @@ export const GuestlistListPanel = ({
     onDragCancel,
     onDragEnd,
     move,
+    orderItems,
   } = useSortableListReorder({
     allItems: guestlists,
     reorderableItems: activeGuestlists,
     getId: byId,
     onReorder,
   });
+  // Render in optimistic order so a reorder lands instantly (reverts on error).
+  const displayGuestlists = orderItems(filteredGuestlists);
   const showLoading = fetching && guestlists.length === 0;
 
   return (
@@ -148,11 +152,11 @@ export const GuestlistListPanel = ({
             onDragEnd={onDragEnd}
           >
             <SortableContext
-              items={filteredGuestlists.map(byId)}
+              items={displayGuestlists.map(byId)}
               strategy={verticalListSortingStrategy}
             >
               <div className="flex flex-col">
-                {filteredGuestlists.map((guestlist) => (
+                {displayGuestlists.map((guestlist) => (
                   <GuestlistListRow
                     key={guestlist.id}
                     guestlist={guestlist}

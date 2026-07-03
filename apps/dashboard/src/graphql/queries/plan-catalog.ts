@@ -1,7 +1,7 @@
 import { PlanFragment } from "@/graphql/fragments/plan";
 import { graphql } from "@/lib/graphql";
 
-export const PlanCatalogQuery = graphql(
+const PlanCatalogQueryDocument = graphql(
   `
     query PlanCatalog {
       planCatalog {
@@ -11,3 +11,7 @@ export const PlanCatalogQuery = graphql(
   `,
   [PlanFragment],
 );
+
+export const PlanCatalogQuery = graphql.persisted<
+  typeof PlanCatalogQueryDocument
+>("PlanCatalog", PlanCatalogQueryDocument);

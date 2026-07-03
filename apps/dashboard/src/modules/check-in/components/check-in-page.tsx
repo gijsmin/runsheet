@@ -167,7 +167,7 @@ export const CheckInPage = ({
   const attendeeId = resolvedId ?? "";
 
   const refetchAll = useCallback(() => {
-    roster.refetch();
+    void roster.refetch();
     detail.refetch();
   }, [roster.refetch, detail.refetch]);
 

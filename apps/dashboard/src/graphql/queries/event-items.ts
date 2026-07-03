@@ -8,7 +8,7 @@ import { graphql } from "@/lib/graphql";
  * guestlists so the Rules tab can render the targeting picker without a
  * second round trip.
  */
-export const EventItemsQuery = graphql(
+const EventItemsQueryDocument = graphql(
   `
     query EventItems(
       $workspaceSlug: String!
@@ -43,3 +43,7 @@ export const EventItemsQuery = graphql(
   `,
   [EventDateFieldsFragment, ItemFieldsFragment, CustomFieldFieldsFragment],
 );
+
+export const EventItemsQuery = graphql.persisted<
+  typeof EventItemsQueryDocument
+>("EventItems", EventItemsQueryDocument);

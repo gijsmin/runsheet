@@ -36,19 +36,19 @@ describe("withJobSpan", () => {
     expect(span.recordException).not.toHaveBeenCalled();
   });
 
-  it("records exceptions and rethrows", () => {
+  it("records exceptions and rethrows", async () => {
     const { span } = installTracer();
     const err = new Error("boom");
 
-    expect(() =>
+    await expect(
       withJobSpan(
         "billing.reconcile",
         { [OBSERVABILITY_ATTRIBUTES.jobId]: "job-2" },
-        () => {
+        async () => {
           throw err;
         },
       ),
-    ).toThrow(err);
+    ).rejects.toThrow(err);
 
     expect(span.recordException).toHaveBeenCalledWith(err);
     expect(span.setStatus).toHaveBeenCalledWith({

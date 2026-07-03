@@ -4,10 +4,7 @@ export type {
   ValkeyLogger,
 } from "./types";
 export { createValkeyConnection } from "./valkey-connection";
-export {
-  createValkeyEventsClient,
-  ValkeyEventsClient,
-} from "./valkey-events-client";
+export { ValkeyEventsClient } from "./valkey-events-client";
 export { ValkeyRealtimeClient } from "./valkey-realtime-client";
 export {
   type StreamConsumer,

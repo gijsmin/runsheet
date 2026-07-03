@@ -1,11 +1,5 @@
-const stripTrailingSlash = (origin: string): string =>
-  origin.endsWith("/") ? origin.slice(0, -1) : origin;
-
-const ensureLeadingSlash = (path: string): string =>
-  path.startsWith("/") ? path : `/${path}`;
-
 const join = (origin: string, path: string): string =>
-  `${stripTrailingSlash(origin)}${ensureLeadingSlash(path)}`;
+  new URL(path, origin).toString();
 
 export const buildInviteUrl = (origin: string, rawToken: string): string =>
   join(origin, `/invite/${encodeURIComponent(rawToken)}`);

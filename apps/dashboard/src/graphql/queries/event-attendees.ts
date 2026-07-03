@@ -10,7 +10,7 @@ import { graphql } from "@/lib/graphql";
  * the list hook's cursor-paginated load-more. The rows connection is the source
  * of truth for which rows render.
  */
-export const EventAttendeesQuery = graphql(
+const EventAttendeesQueryDocument = graphql(
   `
     query EventAttendees(
       $eventId: ID!
@@ -46,3 +46,7 @@ export const EventAttendeesQuery = graphql(
   `,
   [AttendeeListItemFragment, AttendeeListAssignedItemFragment],
 );
+
+export const EventAttendeesQuery = graphql.persisted<
+  typeof EventAttendeesQueryDocument
+>("EventAttendees", EventAttendeesQueryDocument);

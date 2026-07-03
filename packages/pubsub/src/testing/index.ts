@@ -1,5 +1,1 @@
-export {
-  createInMemoryPubSubPublisher,
-  InMemoryPubSubPublisher,
-  type PublishedMessage,
-} from "./in-memory-publisher";
+export { createInMemoryPubSubPublisher } from "./in-memory-publisher";

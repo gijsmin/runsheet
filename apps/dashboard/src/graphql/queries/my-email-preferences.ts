@@ -1,7 +1,7 @@
 import { EmailPreferenceFragment } from "@/graphql/fragments/email-preference";
 import { graphql } from "@/lib/graphql";
 
-export const MyEmailPreferencesQuery = graphql(
+const MyEmailPreferencesQueryDocument = graphql(
   `
     query MyEmailPreferences {
       myEmailPreferences {
@@ -11,3 +11,7 @@ export const MyEmailPreferencesQuery = graphql(
   `,
   [EmailPreferenceFragment],
 );
+
+export const MyEmailPreferencesQuery = graphql.persisted<
+  typeof MyEmailPreferencesQueryDocument
+>("MyEmailPreferences", MyEmailPreferencesQueryDocument);

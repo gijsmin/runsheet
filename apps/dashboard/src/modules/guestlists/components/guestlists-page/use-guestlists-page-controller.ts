@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useGuestlists } from "@/modules/guestlists/api/use-guestlists";
@@ -7,6 +7,7 @@ import type { CustomFieldDrawerMode } from "@/modules/guestlists/components/cust
 import type { GuestlistFilter } from "@/modules/guestlists/components/guestlist-list-panel";
 import type { GuestlistsViewProps } from "@/modules/guestlists/components/guestlists-view";
 import { useGuestlistsPageActions } from "@/modules/guestlists/components/use-guestlists-page-actions";
+import type { GuestlistListSearch } from "@/modules/guestlists/lib/guestlist-list-search";
 import {
   guestlistActionWouldDiscardDetails,
   type PendingGuestlistAction,
@@ -24,7 +25,17 @@ import { useWorkspaceBilling } from "@/modules/workspaces/billing/api/use-worksp
 import { useWorkspaceBillingUsage } from "@/modules/workspaces/billing/api/use-workspace-billing-usage";
 import { useActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 
-export const useGuestlistsPageController = (): GuestlistsViewProps => {
+type UseGuestlistsPageControllerArgs = {
+  /** Validated list search (filter + text) owned by the route file. */
+  search: GuestlistListSearch;
+  /** Update the current route's search in place. */
+  onSearchChange: (search: GuestlistListSearch) => void;
+};
+
+export const useGuestlistsPageController = ({
+  search: listSearch,
+  onSearchChange,
+}: UseGuestlistsPageControllerArgs): GuestlistsViewProps => {
   const workspace = useActiveWorkspace();
   const { event, isArchived } = useActiveEvent();
   const permissions = event.permissions;
@@ -40,8 +51,15 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     tab: params.tab,
   });
 
-  const [filter, setFilter] = useState<GuestlistFilter>("active");
-  const [search, setSearch] = useState("");
+  const { filter, search } = listSearch;
+  // Keep the input bound to the immediate `search`; the heavy in-memory filter
+  // (filterPageGuestlists over the full list) trails via the deferred value so
+  // typing never blocks on re-filtering. Server does no filtering here.
+  const deferredSearch = useDeferredValue(search);
+  const setFilter = (nextFilter: GuestlistFilter) =>
+    onSearchChange({ ...listSearch, filter: nextFilter });
+  const setSearch = (nextSearch: string) =>
+    onSearchChange({ ...listSearch, search: nextSearch });
   const [fieldDrawer, setFieldDrawer] = useState<CustomFieldDrawerMode>({
     kind: "closed",
   });
@@ -78,7 +96,7 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
         guestlists: query.guestlists,
         routeState,
         filter,
-        search,
+        search: deferredSearch,
         fetching: query.fetching,
         capabilities: {
           isArchived,
@@ -98,13 +116,13 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
       canReorderPermission,
       canRestorePermission,
       canUpdatePermission,
+      deferredSearch,
       filter,
       isArchived,
       limit,
       query.fetching,
       query.guestlists,
       routeState,
-      search,
     ],
   );
 
@@ -112,7 +130,7 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     guestlistId?: string,
     tab?: typeof GUESTLIST_FIELDS_TAB_SEGMENT,
   ) => {
-    navigate({
+    void navigate({
       to: GUESTLIST_LIST_ROUTE_PATH,
       params: {
         workspaceSlug: workspace.slug,
@@ -120,12 +138,14 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
         guestlistId,
         tab,
       },
+      // Keep the active list filter/search in the URL across selection changes.
+      search: listSearch,
     });
   };
 
   useEffect(() => {
     if (routeState.kind === "create" && params.tab) {
-      navigate({
+      void navigate({
         to: GUESTLIST_LIST_ROUTE_PATH,
         params: {
           workspaceSlug: workspace.slug,
@@ -133,6 +153,7 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
           guestlistId: GUESTLIST_NEW_RESERVED_ID,
           tab: undefined,
         },
+        search: listSearch,
         replace: true,
       });
     }
@@ -235,7 +256,7 @@ export const useGuestlistsPageController = (): GuestlistsViewProps => {
     onRestoreGuestlist: (guestlistId) =>
       discardAction.requestAction({ kind: "restore", guestlistId }),
     onReorderGuestlists: (guestlistIds) =>
-      void actions.reorderGuestlists(guestlistIds),
+      actions.reorderGuestlists(guestlistIds),
     onCancelCreate: () => discardAction.requestAction({ kind: "close" }),
     onCloseEditor: () => discardAction.requestAction({ kind: "close" }),
     onChangeTab: handleChangeTab,

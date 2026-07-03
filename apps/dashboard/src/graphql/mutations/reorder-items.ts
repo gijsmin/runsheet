@@ -1,7 +1,7 @@
 import { ItemFieldsFragment } from "@/graphql/fragments/item";
 import { graphql } from "@/lib/graphql";
 
-export const ReorderItemsMutation = graphql(
+const ReorderItemsMutationDocument = graphql(
   `
     mutation ReorderItems($eventId: ID!, $input: ReorderItemsInput!) {
       reorderItems(eventId: $eventId, input: $input) {
@@ -11,3 +11,7 @@ export const ReorderItemsMutation = graphql(
   `,
   [ItemFieldsFragment],
 );
+
+export const ReorderItemsMutation = graphql.persisted<
+  typeof ReorderItemsMutationDocument
+>("ReorderItems", ReorderItemsMutationDocument);

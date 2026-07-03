@@ -1,7 +1,7 @@
 import { WorkspaceBillingUsageFragment } from "@/graphql/fragments/workspace-billing-usage";
 import { graphql } from "@/lib/graphql";
 
-export const WorkspaceBillingUsageQuery = graphql(
+const WorkspaceBillingUsageQueryDocument = graphql(
   `
     query WorkspaceBillingUsage($workspaceId: ID!) {
       workspaceBillingUsage(workspaceId: $workspaceId) {
@@ -11,3 +11,7 @@ export const WorkspaceBillingUsageQuery = graphql(
   `,
   [WorkspaceBillingUsageFragment],
 );
+
+export const WorkspaceBillingUsageQuery = graphql.persisted<
+  typeof WorkspaceBillingUsageQueryDocument
+>("WorkspaceBillingUsage", WorkspaceBillingUsageQueryDocument);

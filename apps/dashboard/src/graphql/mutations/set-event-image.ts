@@ -1,7 +1,7 @@
 import { FileFieldsFragment } from "@/graphql/fragments/file";
 import { graphql } from "@/lib/graphql";
 
-export const SetEventImageMutation = graphql(
+const SetEventImageMutationDocument = graphql(
   `
     mutation SetEventImage($eventId: ID!, $fileId: ID) {
       setEventImage(eventId: $eventId, fileId: $fileId) {
@@ -14,3 +14,7 @@ export const SetEventImageMutation = graphql(
   `,
   [FileFieldsFragment],
 );
+
+export const SetEventImageMutation = graphql.persisted<
+  typeof SetEventImageMutationDocument
+>("SetEventImage", SetEventImageMutationDocument);

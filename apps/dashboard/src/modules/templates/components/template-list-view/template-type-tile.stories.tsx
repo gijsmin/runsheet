@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TEMPLATE_TYPE_ORDER } from "../../lib/template-type-ui";
+import { TEMPLATE_TYPES } from "../types";
 import { TemplateTypeTile } from "./template-type-tile";
 
 const meta = {
@@ -19,7 +19,7 @@ export const AllTypes: Story = {
     <div className="flex flex-col gap-4">
       {(["sm", "md", "lg"] as const).map((size) => (
         <div key={size} className="flex items-center gap-3">
-          {TEMPLATE_TYPE_ORDER.map((type) => (
+          {TEMPLATE_TYPES.map((type) => (
             <TemplateTypeTile key={type} type={type} size={size} />
           ))}
         </div>

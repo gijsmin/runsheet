@@ -1,7 +1,7 @@
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
-export const SetAttendeeCustomFieldValuesMutation = graphql(
+const SetAttendeeCustomFieldValuesMutationDocument = graphql(
   `
     mutation SetAttendeeCustomFieldValues(
       $attendeeId: ID!
@@ -14,3 +14,7 @@ export const SetAttendeeCustomFieldValuesMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const SetAttendeeCustomFieldValuesMutation = graphql.persisted<
+  typeof SetAttendeeCustomFieldValuesMutationDocument
+>("SetAttendeeCustomFieldValues", SetAttendeeCustomFieldValuesMutationDocument);

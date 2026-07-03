@@ -1,9 +1,10 @@
 import { useTranslation } from "@runsheet/i18n";
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import type {
   AssignableItemOption,
   EventDateOption,
 } from "@/modules/attendees/lib/assigned-items-types";
+import { lifecycleStageLabelKey } from "@/modules/attendees/lib/attendee-lifecycle-stage";
 import type { AttendeeDetailTab } from "@/modules/attendees/lib/attendee-routes";
 import type {
   AttendeeDetailDatesEditing,
@@ -104,6 +105,27 @@ export const AttendeeDetailPage = ({
   const [internalTab, setInternalTab] = useState<TabId>(defaultTab);
   const [expanded, setExpanded] = useState(defaultFieldsExpanded);
 
+  // Optimistic approve/decline: flip the header badge + hide the decision
+  // buttons the instant the action is dispatched, then let the resolved mutation
+  // (which graphcache patches into `data.attendee.status`) become the base. The
+  // transition reverts to the base status if the mutation rejects. A pending
+  // attendee has no issued/checked-in state yet, so the predicted stage is exact.
+  const [optimisticStatus, setOptimisticStatus] = useOptimistic(
+    data.attendee.status,
+  );
+  const effectiveAttendee =
+    optimisticStatus === data.attendee.status
+      ? data.attendee
+      : {
+          ...data.attendee,
+          status: optimisticStatus,
+          statusLabel: t(
+            lifecycleStageLabelKey(
+              optimisticStatus === "approved" ? "APPROVED" : "DECLINED",
+            ),
+          ),
+        };
+
   const tab = activeTab ?? internalTab;
   const selectTab = (next: TabId) => {
     if (onTabChange) onTabChange(next);
@@ -143,7 +165,11 @@ export const AttendeeDetailPage = ({
             data-component="AttendeeDetailContent"
             className="mx-auto max-w-280 px-8 pt-6.5 pb-10 max-lg:max-w-none max-lg:px-4 max-lg:pt-5"
           >
-            <AttendeeDetailHeader attendee={data.attendee} editing={editing} />
+            <AttendeeDetailHeader
+              attendee={effectiveAttendee}
+              editing={editing}
+              onOptimisticDecision={setOptimisticStatus}
+            />
             <AttendeeDetailTabs tabs={tabs} active={tab} onSelect={selectTab} />
             {tab === "overview" ? (
               <AttendeeDetailOverviewPanel
@@ -179,7 +205,8 @@ export const AttendeeDetailPage = ({
       </div>
       <AttendeeDetailMobileActions
         editing={editing}
-        status={data.attendee.status}
+        status={effectiveAttendee.status}
+        onOptimisticDecision={setOptimisticStatus}
       />
     </main>
   );

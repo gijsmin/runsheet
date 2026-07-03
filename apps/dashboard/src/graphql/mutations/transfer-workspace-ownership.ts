@@ -2,7 +2,7 @@ import { FileFieldsFragment } from "@/graphql/fragments/file";
 import { MemberDetailFragment } from "@/graphql/fragments/member-detail";
 import { graphql } from "@/lib/graphql";
 
-export const TransferWorkspaceOwnershipMutation = graphql(
+const TransferWorkspaceOwnershipMutationDocument = graphql(
   `
     mutation TransferWorkspaceOwnership(
       $workspaceId: ID!
@@ -41,3 +41,7 @@ export const TransferWorkspaceOwnershipMutation = graphql(
   `,
   [FileFieldsFragment, MemberDetailFragment],
 );
+
+export const TransferWorkspaceOwnershipMutation = graphql.persisted<
+  typeof TransferWorkspaceOwnershipMutationDocument
+>("TransferWorkspaceOwnership", TransferWorkspaceOwnershipMutationDocument);

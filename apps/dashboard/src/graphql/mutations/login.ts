@@ -1,9 +1,14 @@
 import { graphql } from "@/lib/graphql";
 
-export const LoginMutation = graphql(
+const LoginMutationDocument = graphql(
   `mutation Login($input: LoginInput!) {
     login(input: $input) {
       success
     }
   }`,
+);
+
+export const LoginMutation = graphql.persisted<typeof LoginMutationDocument>(
+  "Login",
+  LoginMutationDocument,
 );

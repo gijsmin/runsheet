@@ -33,14 +33,10 @@ const formatDurationMinutes = (minutes: number, locale: Locale): string => {
   return translate(key, { count: days }, locale);
 };
 
-const localeBcp47: Record<Locale, string> = {
-  en: "en-US",
-};
-
 /** Locale-aware date formatter; UTC by default for consistent across-recipient output. */
 export const formatDateTime = (
   date: Date,
-  locale: Locale,
+  _locale: Locale,
   options: Intl.DateTimeFormatOptions = {
     month: "long",
     day: "numeric",
@@ -50,11 +46,11 @@ export const formatDateTime = (
     timeZone: "UTC",
     timeZoneName: "short",
   },
-): string => date.toLocaleString(localeBcp47[locale] ?? "en-US", options);
+): string => date.toLocaleString("en-US", options);
 
 /** Short-form weekday + month-day, e.g. "Wed, May 23". UTC. */
-export const formatShortDate = (date: Date, locale: Locale): string =>
-  date.toLocaleDateString(localeBcp47[locale] ?? "en-US", {
+export const formatShortDate = (date: Date, _locale: Locale): string =>
+  date.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",

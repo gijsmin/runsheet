@@ -1,7 +1,7 @@
 import { WorkspaceBillingFragment } from "@/graphql/fragments/workspace-billing";
 import { graphql } from "@/lib/graphql";
 
-export const ReactivateWorkspaceSubscriptionMutation = graphql(
+const ReactivateWorkspaceSubscriptionMutationDocument = graphql(
   `
     mutation ReactivateWorkspaceSubscription($workspaceId: ID!) {
       reactivateWorkspaceSubscription(workspaceId: $workspaceId) {
@@ -10,4 +10,11 @@ export const ReactivateWorkspaceSubscriptionMutation = graphql(
     }
   `,
   [WorkspaceBillingFragment],
+);
+
+export const ReactivateWorkspaceSubscriptionMutation = graphql.persisted<
+  typeof ReactivateWorkspaceSubscriptionMutationDocument
+>(
+  "ReactivateWorkspaceSubscription",
+  ReactivateWorkspaceSubscriptionMutationDocument,
 );

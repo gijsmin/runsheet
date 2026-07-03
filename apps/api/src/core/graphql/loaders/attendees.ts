@@ -5,9 +5,13 @@ import type {
   AttendeeRemark,
   RelatedAttendee,
 } from "@runsheet/database";
-import DataLoader from "dataloader";
+import type DataLoader from "dataloader";
 import type { CreateDataLoadersDeps } from "./types";
-import { createGroupedLoader, createNullableByIdLoader } from "./utils";
+import {
+  createCountByIdLoader,
+  createGroupedLoader,
+  createNullableByIdLoader,
+} from "./utils";
 
 /** Batches attendee lookups by id; missing keys resolve to null. */
 export const createAttendeeByIdLoader = (
@@ -49,16 +53,11 @@ export const createRelatedAttendeesByAttendeeIdLoader = (
 export const createAttendeeCountByGuestlistIdLoader = (
   deps: CreateDataLoadersDeps,
 ): DataLoader<string, number> =>
-  new DataLoader(async (ids) => {
-    const keys = [...ids];
-    const rows = await deps.repos.attendees.countActiveByGuestlistIds({
-      guestlistIds: keys,
-    });
-    const byGuestlistId = new Map(
-      rows.map((row) => [row.guestlistId, row.count]),
-    );
-    return keys.map((id) => byGuestlistId.get(id) ?? 0);
-  });
+  createCountByIdLoader(
+    (guestlistIds) =>
+      deps.repos.attendees.countActiveByGuestlistIds({ guestlistIds }),
+    (row) => row.guestlistId,
+  );
 
 /**
  * Batches an attendee's non-deleted assigned-item rows across ALL lifecycle

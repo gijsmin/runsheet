@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const CreateEventMutation = graphql(`
+const CreateEventMutationDocument = graphql(`
   mutation CreateEvent($workspaceId: ID!, $input: CreateEventInput!) {
     createEvent(workspaceId: $workspaceId, input: $input) {
       id
@@ -10,3 +10,7 @@ export const CreateEventMutation = graphql(`
     }
   }
 `);
+
+export const CreateEventMutation = graphql.persisted<
+  typeof CreateEventMutationDocument
+>("CreateEvent", CreateEventMutationDocument);

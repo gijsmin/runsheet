@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { DEFAULT_GUESTLIST_LIST_SEARCH } from "@/modules/guestlists/lib/guestlist-list-search";
 
 export const Route = createFileRoute(
   "/_app/$workspaceSlug/events/$eventSlug/guestlists/",
@@ -12,6 +13,7 @@ export const Route = createFileRoute(
         guestlistId: undefined,
         tab: undefined,
       },
+      search: DEFAULT_GUESTLIST_LIST_SEARCH,
       replace: true,
     });
   },

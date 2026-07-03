@@ -286,8 +286,8 @@ export const StaticRichText = ({
   );
   if (!onEditVariable || !variableCatalog) return body;
   return (
-    <StaticEditContext.Provider value={{ variableCatalog, onEditVariable }}>
+    <StaticEditContext value={{ variableCatalog, onEditVariable }}>
       {body}
-    </StaticEditContext.Provider>
+    </StaticEditContext>
   );
 };

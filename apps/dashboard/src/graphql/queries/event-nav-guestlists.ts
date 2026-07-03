@@ -7,7 +7,7 @@ import { graphql } from "@/lib/graphql";
  * that key is present (the sidebar gates it), so the shared fragment stays usable
  * by guestlist-only viewers.
  */
-export const EventNavGuestlistsQuery = graphql(`
+const EventNavGuestlistsQueryDocument = graphql(`
   query EventNavGuestlists($eventId: ID!) {
     guestlists(eventId: $eventId) {
       id
@@ -20,3 +20,7 @@ export const EventNavGuestlistsQuery = graphql(`
     }
   }
 `);
+
+export const EventNavGuestlistsQuery = graphql.persisted<
+  typeof EventNavGuestlistsQueryDocument
+>("EventNavGuestlists", EventNavGuestlistsQueryDocument);

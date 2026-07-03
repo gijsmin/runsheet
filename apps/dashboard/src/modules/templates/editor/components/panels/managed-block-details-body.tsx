@@ -312,7 +312,6 @@ const EventHeaderControls = ({
           onChange={(textColor) => update({ mode: "styled", textColor })}
         />
       </div>
-
     </section>
   );
 };

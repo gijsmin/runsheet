@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const PlanDowngradeOverrunQuery = graphql(`
+const PlanDowngradeOverrunQueryDocument = graphql(`
   query PlanDowngradeOverrun($workspaceId: ID!, $targetPlanKey: PlanKey!) {
     planDowngradeOverrun(
       workspaceId: $workspaceId
@@ -16,3 +16,7 @@ export const PlanDowngradeOverrunQuery = graphql(`
     }
   }
 `);
+
+export const PlanDowngradeOverrunQuery = graphql.persisted<
+  typeof PlanDowngradeOverrunQueryDocument
+>("PlanDowngradeOverrun", PlanDowngradeOverrunQueryDocument);

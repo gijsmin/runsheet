@@ -27,15 +27,6 @@ type ClassifiableError = {
   message?: string;
 };
 
-const isAbortLike = (err: ClassifiableError): boolean => {
-  if (err.name === "AbortError") return true;
-  if (err.code === "ABORT_ERR") return true;
-  return false;
-};
-
-const pickStatus = (err: ClassifiableError): number | undefined =>
-  err.status ?? err.statusCode;
-
 /** Maps an unknown provider/transport error to a coarse `MailSendError`. */
 export const classifyError = (err: unknown): MailSendError => {
   if (!err || typeof err !== "object") {
@@ -46,7 +37,7 @@ export const classifyError = (err: unknown): MailSendError => {
     };
   }
   const e = err as ClassifiableError;
-  const status = pickStatus(e);
+  const status = e.status ?? e.statusCode;
 
   if (status === 401 || status === 403) {
     return {
@@ -95,7 +86,7 @@ export const classifyError = (err: unknown): MailSendError => {
       redactedMessage: "Network error",
     };
   }
-  if (isAbortLike(e)) {
+  if (e.name === "AbortError" || e.code === "ABORT_ERR") {
     return {
       code: "NETWORK",
       transient: true,

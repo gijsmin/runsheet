@@ -1,8 +1,8 @@
 import type { Redis } from "ioredis";
 import { buildValidatedEnvelope } from "../../publisher";
 import {
-  getTopicDefinitionByKey,
   type PubSubTopicKey,
+  pubsubTopics,
   type TopicPayload,
 } from "../../registry";
 import { streamNameForChannel } from "../../streams/stream-names";
@@ -56,7 +56,7 @@ export class ValkeyEventsClient implements PubSubPublisher {
   ): Promise<PublishResult> {
     // Validate exactly like every other provider, then transport the envelope.
     const envelope = buildValidatedEnvelope(topicKey, payload, options);
-    const { channel } = getTopicDefinitionByKey(topicKey);
+    const { channel } = pubsubTopics[topicKey];
     const streamKey = streamNameForChannel(channel);
     try {
       await xaddEnvelope(
@@ -82,7 +82,3 @@ export class ValkeyEventsClient implements PubSubPublisher {
     }
   }
 }
-
-export const createValkeyEventsClient = (
-  options: ValkeyEventsClientOptions,
-): ValkeyEventsClient => new ValkeyEventsClient(options);

@@ -1,7 +1,7 @@
 import { PartnerDetailFieldsFragment } from "@/graphql/fragments/partner-detail";
 import { graphql } from "@/lib/graphql";
 
-export const CreatePartnerMutation = graphql(
+const CreatePartnerMutationDocument = graphql(
   `
     mutation CreatePartner($workspaceId: ID!, $input: CreatePartnerInput!) {
       createPartner(workspaceId: $workspaceId, input: $input) {
@@ -11,3 +11,7 @@ export const CreatePartnerMutation = graphql(
   `,
   [PartnerDetailFieldsFragment],
 );
+
+export const CreatePartnerMutation = graphql.persisted<
+  typeof CreatePartnerMutationDocument
+>("CreatePartner", CreatePartnerMutationDocument);

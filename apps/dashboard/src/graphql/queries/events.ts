@@ -2,7 +2,7 @@ import { EventListItemFragment } from "@/graphql/fragments/event-list-item";
 import { graphql } from "@/lib/graphql";
 
 /** Fetches the first Events index page for a workspace route. */
-export const EventsIndexQuery = graphql(
+const EventsIndexQueryDocument = graphql(
   `
     query EventsIndex(
       $workspaceSlug: String!
@@ -34,3 +34,7 @@ export const EventsIndexQuery = graphql(
   `,
   [EventListItemFragment],
 );
+
+export const EventsIndexQuery = graphql.persisted<
+  typeof EventsIndexQueryDocument
+>("EventsIndex", EventsIndexQueryDocument);

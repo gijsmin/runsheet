@@ -1,5 +1,5 @@
 import type { Repositories, TemplateAssignment } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 type ActivityBase = {
   workspaceId: string;
@@ -26,10 +26,9 @@ export const recordTemplateCreated = (
   repos: Repositories,
   args: TemplateRef,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.created",
     summary: args.templateName,
@@ -41,10 +40,9 @@ export const recordTemplateUpdated = (
   repos: Repositories,
   args: TemplateRef & { changes: TemplateChangeMetadata },
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.updated",
     summary: args.templateName,
@@ -57,10 +55,9 @@ export const recordTemplateArchived = (
   repos: Repositories,
   args: TemplateRef,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.archived",
     summary: args.templateName,
@@ -72,10 +69,9 @@ export const recordTemplateRestored = (
   repos: Repositories,
   args: TemplateRef,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.restored",
     summary: args.templateName,
@@ -87,10 +83,9 @@ export const recordTemplateMediaAdded = (
   repos: Repositories,
   args: TemplateRef & { added: readonly string[] },
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.media_added",
     summary: args.templateName,
@@ -103,10 +98,9 @@ export const recordTemplateMediaRemoved = (
   repos: Repositories,
   args: TemplateRef & { removed: readonly string[] },
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.media_removed",
     summary: args.templateName,
@@ -128,10 +122,9 @@ export const recordTemplateAssignmentSet = (
   },
 ): Promise<void> => {
   const a = args.assignment;
-  return recordActivity(repos, {
+  return recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.assignment_set",
     summary: args.guestlistName ?? "Event default",
@@ -156,10 +149,9 @@ export const recordTemplateAssignmentCleared = (
   },
 ): Promise<void> => {
   const a = args.assignment;
-  return recordActivity(repos, {
+  return recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "template.assignment_cleared",
     summary: args.guestlistName ?? "Event default",

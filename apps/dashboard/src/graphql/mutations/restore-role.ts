@@ -1,7 +1,7 @@
 import { RoleRowFragment } from "@/graphql/fragments/role-row";
 import { graphql } from "@/lib/graphql";
 
-export const RestoreRoleMutation = graphql(
+const RestoreRoleMutationDocument = graphql(
   `
     mutation RestoreRole($roleId: ID!) {
       restoreRole(roleId: $roleId) {
@@ -11,3 +11,7 @@ export const RestoreRoleMutation = graphql(
   `,
   [RoleRowFragment],
 );
+
+export const RestoreRoleMutation = graphql.persisted<
+  typeof RestoreRoleMutationDocument
+>("RestoreRole", RestoreRoleMutationDocument);

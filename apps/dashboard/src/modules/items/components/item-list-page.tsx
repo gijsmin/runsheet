@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useDeferredDirtyAction } from "@/lib/deferred-dirty-action";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
@@ -9,6 +9,7 @@ import type {
   PendingItemAction,
 } from "@/modules/items/components/types";
 import { useItemListPageActions } from "@/modules/items/components/use-item-list-page-actions";
+import type { ItemListSearch } from "@/modules/items/lib/item-list-search";
 import {
   canReorderItemList,
   getItemDetailMode,
@@ -24,8 +25,18 @@ import {
 import { filterItemsForSettings } from "@/modules/items/lib/item-settings-model";
 import { sortItemsForDisplay } from "@/modules/items/lib/sort-items";
 
+type ItemListPageProps = {
+  /** Validated list search (filter + text) from the owning route. */
+  search: ItemListSearch;
+  /** Update the current route's search in place (owned by the route file). */
+  onSearchChange: (search: ItemListSearch) => void;
+};
+
 /** Settings → Items container: hooks + URL-driven state; delegates rendering to ItemsView. */
-export const ItemListPage = () => {
+export const ItemListPage = ({
+  search: listSearch,
+  onSearchChange,
+}: ItemListPageProps) => {
   const { event: shellEvent, workspaceSlug, isArchived } = useActiveEvent();
   const permissions = shellEvent.permissions;
   const params = useParams({ strict: false }) as {
@@ -40,8 +51,15 @@ export const ItemListPage = () => {
     tab: params.tab,
   });
 
-  const [filter, setFilter] = useState<ItemFilter>("active");
-  const [search, setSearch] = useState("");
+  const { filter, search } = listSearch;
+  // The input stays bound to the immediate `search`; only the heavy in-memory
+  // filter (filterItemsForSettings over the full item list) trails via the
+  // deferred value so keystrokes never block on re-filtering. Not server-filtered.
+  const deferredSearch = useDeferredValue(search);
+  const setFilter = (nextFilter: ItemFilter) =>
+    onSearchChange({ ...listSearch, filter: nextFilter });
+  const setSearch = (nextSearch: string) =>
+    onSearchChange({ ...listSearch, search: nextSearch });
   const [detailsDirty, setDetailsDirty] = useState(false);
 
   const canView = permissions.includes("item.view");
@@ -81,8 +99,8 @@ export const ItemListPage = () => {
     [data?.eventBySlug?.items],
   );
   const filteredItems = useMemo(
-    () => filterItemsForSettings(allItems, filter, search),
-    [allItems, filter, search],
+    () => filterItemsForSettings(allItems, filter, deferredSearch),
+    [allItems, filter, deferredSearch],
   );
   const eventDates = useMemo(
     () => data?.eventBySlug?.dates ?? [],
@@ -103,7 +121,7 @@ export const ItemListPage = () => {
   const activeItemId = routeState.kind === "edit" ? routeState.itemId : null;
 
   const goItems = (itemId?: string, tab?: typeof ITEM_RULES_TAB_SEGMENT) => {
-    navigate({
+    void navigate({
       to: ITEM_LIST_ROUTE_PATH,
       params: {
         workspaceSlug,
@@ -111,6 +129,8 @@ export const ItemListPage = () => {
         itemId,
         tab,
       },
+      // Keep the active list filter/search in the URL across selection changes.
+      search: listSearch,
     });
   };
 
@@ -211,7 +231,7 @@ export const ItemListPage = () => {
       onRestoreItem={(itemId) =>
         discardAction.requestAction({ kind: "restore", itemId })
       }
-      onReorderItems={(itemIds) => void actions.reorderItems(itemIds)}
+      onReorderItems={(itemIds) => actions.reorderItems(itemIds)}
       onCancelCreate={() => discardAction.requestAction({ kind: "close" })}
       onCloseEditor={() => discardAction.requestAction({ kind: "close" })}
       onChangeTab={handleChangeTab}

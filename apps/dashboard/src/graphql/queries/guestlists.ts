@@ -1,7 +1,7 @@
 import { GuestlistFieldsFragment } from "@/graphql/fragments/guestlist";
 import { graphql } from "@/lib/graphql";
 
-export const GuestlistsQuery = graphql(
+const GuestlistsQueryDocument = graphql(
   `
     query Guestlists($eventId: ID!, $filter: GuestlistsFilter) {
       guestlists(eventId: $eventId, filter: $filter) {
@@ -11,3 +11,7 @@ export const GuestlistsQuery = graphql(
   `,
   [GuestlistFieldsFragment],
 );
+
+export const GuestlistsQuery = graphql.persisted<
+  typeof GuestlistsQueryDocument
+>("Guestlists", GuestlistsQueryDocument);

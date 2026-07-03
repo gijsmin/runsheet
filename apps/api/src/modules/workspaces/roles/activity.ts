@@ -1,6 +1,6 @@
 import type { Repositories, RoleScope } from "@runsheet/database";
 import type { ChangedFields } from "@/core/activity/changes";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 /** Records a custom role creation activity row with canonical identity metadata. */
 export const recordRoleCreated = async (
@@ -15,9 +15,8 @@ export const recordRoleCreated = async (
     initialPermissionCount: number;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "role.created",
     summary: args.roleName,
@@ -47,9 +46,8 @@ export const recordRoleUpdated = async (
     changes: ChangedFields;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "role.updated",
     summary: args.roleName,
@@ -76,9 +74,8 @@ export const recordRoleDeleted = async (
     scope: RoleScope;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "role.deleted",
     summary: args.roleName,
@@ -103,9 +100,8 @@ export const recordRoleRestored = async (
     scope: RoleScope;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "role.restored",
     summary: args.roleName,
@@ -134,9 +130,8 @@ export const recordRolePermissionsChanged = async (
     finalCount: number;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "role.permissions_changed",
     summary: args.roleName,

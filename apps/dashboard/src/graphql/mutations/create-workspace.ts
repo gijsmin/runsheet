@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const CreateWorkspaceMutation = graphql(`
+const CreateWorkspaceMutationDocument = graphql(`
   mutation CreateWorkspace($input: CreateWorkspaceInput!) {
     createWorkspace(input: $input) {
       id
@@ -9,3 +9,7 @@ export const CreateWorkspaceMutation = graphql(`
     }
   }
 `);
+
+export const CreateWorkspaceMutation = graphql.persisted<
+  typeof CreateWorkspaceMutationDocument
+>("CreateWorkspace", CreateWorkspaceMutationDocument);

@@ -110,14 +110,16 @@ export const useItemMutations = ({
         ),
       [restoreItem, withRefresh],
     ),
+    // No post-reorder refetch: the mutation returns the reordered items with
+    // fresh `sortOrder`, which graphcache normalizes into the cached list so it
+    // re-sorts on its own. Refetching only replayed the same order after a
+    // round-trip (the flash this removes).
     reorderItems: useCallback(
       (itemIds: string[]) =>
-        withRefresh(
-          reorderItems({ eventId, input: { itemIds } }).then(
-            unwrapMutationPayload((data) => data?.reorderItems),
-          ),
+        reorderItems({ eventId, input: { itemIds } }).then(
+          unwrapMutationPayload((data) => data?.reorderItems),
         ),
-      [eventId, reorderItems, withRefresh],
+      [eventId, reorderItems],
     ),
   };
 };

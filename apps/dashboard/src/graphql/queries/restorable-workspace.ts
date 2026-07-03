@@ -1,7 +1,7 @@
 import { RestorableWorkspaceFieldsFragment } from "@/graphql/fragments/restorable-workspace";
 import { graphql } from "@/lib/graphql";
 
-export const RestorableWorkspaceQuery = graphql(
+const RestorableWorkspaceQueryDocument = graphql(
   `
     query RestorableWorkspace($workspaceId: ID!) {
       restorableWorkspace(workspaceId: $workspaceId) {
@@ -11,3 +11,7 @@ export const RestorableWorkspaceQuery = graphql(
   `,
   [RestorableWorkspaceFieldsFragment],
 );
+
+export const RestorableWorkspaceQuery = graphql.persisted<
+  typeof RestorableWorkspaceQueryDocument
+>("RestorableWorkspace", RestorableWorkspaceQueryDocument);

@@ -1,7 +1,7 @@
 import { PartnerDetailFieldsFragment } from "@/graphql/fragments/partner-detail";
 import { graphql } from "@/lib/graphql";
 
-export const PartnerDetailQuery = graphql(
+const PartnerDetailQueryDocument = graphql(
   `
     query PartnerDetail($id: ID!) {
       partner(id: $id) {
@@ -11,3 +11,7 @@ export const PartnerDetailQuery = graphql(
   `,
   [PartnerDetailFieldsFragment],
 );
+
+export const PartnerDetailQuery = graphql.persisted<
+  typeof PartnerDetailQueryDocument
+>("PartnerDetail", PartnerDetailQueryDocument);

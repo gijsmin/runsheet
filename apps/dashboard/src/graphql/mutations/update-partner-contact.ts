@@ -1,7 +1,7 @@
 import { PartnerContactFieldsFragment } from "@/graphql/fragments/partner-contact";
 import { graphql } from "@/lib/graphql";
 
-export const UpdatePartnerContactMutation = graphql(
+const UpdatePartnerContactMutationDocument = graphql(
   `
     mutation UpdatePartnerContact(
       $contactId: ID!
@@ -14,3 +14,7 @@ export const UpdatePartnerContactMutation = graphql(
   `,
   [PartnerContactFieldsFragment],
 );
+
+export const UpdatePartnerContactMutation = graphql.persisted<
+  typeof UpdatePartnerContactMutationDocument
+>("UpdatePartnerContact", UpdatePartnerContactMutationDocument);

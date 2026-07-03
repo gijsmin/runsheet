@@ -1,7 +1,7 @@
 import { ItemFieldsFragment } from "@/graphql/fragments/item";
 import { graphql } from "@/lib/graphql";
 
-export const ArchiveItemMutation = graphql(
+const ArchiveItemMutationDocument = graphql(
   `
     mutation ArchiveItem($itemId: ID!) {
       archiveItem(itemId: $itemId) {
@@ -11,3 +11,7 @@ export const ArchiveItemMutation = graphql(
   `,
   [ItemFieldsFragment],
 );
+
+export const ArchiveItemMutation = graphql.persisted<
+  typeof ArchiveItemMutationDocument
+>("ArchiveItem", ArchiveItemMutationDocument);

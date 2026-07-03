@@ -49,17 +49,45 @@ export const handleCancelSubscriptionAtPeriodEnd = async (
       { idempotencyKey: `billing:cancel-at-period-end:${row.id}` },
     );
   } catch (err) {
-    if (isStripeMissingSubscriptionError(err)) {
+    const candidate = (err ?? {}) as {
+      code?: unknown;
+      message?: unknown;
+      param?: unknown;
+      type?: unknown;
+    };
+    const isMissingSubscription =
+      typeof err === "object" &&
+      err !== null &&
+      candidate.code === "resource_missing" &&
+      (candidate.param === "subscription" ||
+        /subscription/i.test(String(candidate.message ?? "")) ||
+        candidate.type === "StripeInvalidRequestError");
+    if (isMissingSubscription) {
       logNoOp(logger, row, "stripe_subscription_missing");
       return { noOpReason: "stripe_subscription_missing" };
     }
     throw err;
   }
 
+  const subscriptionLike = subscription as unknown as {
+    current_period_end?: number | null;
+    items?: {
+      data?: Array<{
+        current_period_end?: number | null;
+      }>;
+    };
+  };
+  const currentPeriodEnd =
+    subscriptionLike.items?.data?.[0]?.current_period_end ??
+    subscriptionLike.current_period_end;
+
   await ctx.repos.workspaceBilling.setCancelAtPeriodEndFromStripe({
     workspaceId: row.workspaceId,
     cancelAtPeriodEnd: true,
-    currentPeriodEnd: getSubscriptionCurrentPeriodEnd(subscription),
+    currentPeriodEnd:
+      typeof currentPeriodEnd === "number"
+        ? new Date(currentPeriodEnd * 1000)
+        : null,
   });
 
   return {};
@@ -77,39 +105,4 @@ const logNoOp = (
     reason,
     msg: "billing.outbox.noop",
   });
-};
-
-const isStripeMissingSubscriptionError = (err: unknown): boolean => {
-  if (!err || typeof err !== "object") return false;
-  const candidate = err as {
-    code?: unknown;
-    message?: unknown;
-    param?: unknown;
-    type?: unknown;
-  };
-  return (
-    candidate.code === "resource_missing" &&
-    (candidate.param === "subscription" ||
-      /subscription/i.test(String(candidate.message ?? "")) ||
-      candidate.type === "StripeInvalidRequestError")
-  );
-};
-
-const getSubscriptionCurrentPeriodEnd = (
-  subscription: Stripe.Subscription,
-): Date | null => {
-  const subscriptionLike = subscription as unknown as {
-    current_period_end?: number | null;
-    items?: {
-      data?: Array<{
-        current_period_end?: number | null;
-      }>;
-    };
-  };
-  const currentPeriodEnd =
-    subscriptionLike.items?.data?.[0]?.current_period_end ??
-    subscriptionLike.current_period_end;
-  return typeof currentPeriodEnd === "number"
-    ? new Date(currentPeriodEnd * 1000)
-    : null;
 };

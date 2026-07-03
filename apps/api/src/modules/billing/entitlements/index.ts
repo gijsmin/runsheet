@@ -10,13 +10,6 @@ export { canCreateGuestlist } from "./can-create-guestlist";
 export { canInviteWorkspaceUser } from "./can-invite-workspace-user";
 /** @public */
 export {
-  canPublishEvent,
-  type PublishEventLimitCheck,
-} from "./can-publish-event";
-/** @public */
-export { canSubmitOrder } from "./can-submit-order";
-/** @public */
-export {
   assertPlanLimitAllowed,
   createPlanLimitExceededError,
 } from "./errors";

@@ -2,7 +2,7 @@ import { WorkspaceSettingsFragment } from "@/graphql/fragments/workspace-setting
 import { graphql } from "@/lib/graphql";
 
 /** Fetches the workspace settings record for the active workspace route. */
-export const WorkspaceSettingsQuery = graphql(
+const WorkspaceSettingsQueryDocument = graphql(
   `
     query WorkspaceSettings($slug: String!) {
       workspaceBySlug(slug: $slug) {
@@ -12,3 +12,7 @@ export const WorkspaceSettingsQuery = graphql(
   `,
   [WorkspaceSettingsFragment],
 );
+
+export const WorkspaceSettingsQuery = graphql.persisted<
+  typeof WorkspaceSettingsQueryDocument
+>("WorkspaceSettings", WorkspaceSettingsQueryDocument);

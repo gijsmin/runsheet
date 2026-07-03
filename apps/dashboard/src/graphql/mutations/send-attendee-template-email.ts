@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const SendAttendeeTemplateEmailMutation = graphql(`
+const SendAttendeeTemplateEmailMutationDocument = graphql(`
   mutation SendAttendeeTemplateEmail($templateId: ID!, $attendeeId: ID!) {
     sendAttendeeTemplateEmail(templateId: $templateId, attendeeId: $attendeeId) {
       status
@@ -9,3 +9,7 @@ export const SendAttendeeTemplateEmailMutation = graphql(`
     }
   }
 `);
+
+export const SendAttendeeTemplateEmailMutation = graphql.persisted<
+  typeof SendAttendeeTemplateEmailMutationDocument
+>("SendAttendeeTemplateEmail", SendAttendeeTemplateEmailMutationDocument);

@@ -2,7 +2,7 @@ import { EventDateFieldsFragment } from "@/graphql/fragments/event-date";
 import { FileFieldsFragment } from "@/graphql/fragments/file";
 import { graphql } from "@/lib/graphql";
 
-export const UpdateEventMutation = graphql(
+const UpdateEventMutationDocument = graphql(
   `
     mutation UpdateEvent($eventId: ID!, $input: UpdateEventInput!) {
       updateEvent(eventId: $eventId, input: $input) {
@@ -26,3 +26,7 @@ export const UpdateEventMutation = graphql(
   `,
   [EventDateFieldsFragment, FileFieldsFragment],
 );
+
+export const UpdateEventMutation = graphql.persisted<
+  typeof UpdateEventMutationDocument
+>("UpdateEvent", UpdateEventMutationDocument);

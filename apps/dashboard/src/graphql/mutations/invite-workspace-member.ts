@@ -1,7 +1,7 @@
 import { InvitationRowFragment } from "@/graphql/fragments/invitation-row";
 import { graphql } from "@/lib/graphql";
 
-export const InviteWorkspaceMemberMutation = graphql(
+const InviteWorkspaceMemberMutationDocument = graphql(
   `
     mutation InviteWorkspaceMember(
       $workspaceId: ID!
@@ -17,3 +17,7 @@ export const InviteWorkspaceMemberMutation = graphql(
   `,
   [InvitationRowFragment],
 );
+
+export const InviteWorkspaceMemberMutation = graphql.persisted<
+  typeof InviteWorkspaceMemberMutationDocument
+>("InviteWorkspaceMember", InviteWorkspaceMemberMutationDocument);

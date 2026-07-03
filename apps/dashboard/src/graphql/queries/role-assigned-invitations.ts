@@ -1,7 +1,7 @@
 import { InvitationRowFragment } from "@/graphql/fragments/invitation-row";
 import { graphql } from "@/lib/graphql";
 
-export const RoleAssignedInvitationsQuery = graphql(
+const RoleAssignedInvitationsQueryDocument = graphql(
   `
     query RoleAssignedInvitations(
       $workspaceId: ID!
@@ -29,3 +29,7 @@ export const RoleAssignedInvitationsQuery = graphql(
   `,
   [InvitationRowFragment],
 );
+
+export const RoleAssignedInvitationsQuery = graphql.persisted<
+  typeof RoleAssignedInvitationsQueryDocument
+>("RoleAssignedInvitations", RoleAssignedInvitationsQueryDocument);

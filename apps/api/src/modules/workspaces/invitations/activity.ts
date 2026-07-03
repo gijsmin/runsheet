@@ -1,5 +1,5 @@
 import type { Repositories } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 
 /** Records a `workspace.member_invited` activity row. Metadata never includes the raw token or token hash. */
 export const recordWorkspaceMemberInvited = async (
@@ -25,9 +25,8 @@ export const recordWorkspaceMemberInvited = async (
       role_id: grant.roleId,
     }));
   }
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.member_invited",
     targetType: "workspace_invitation",
@@ -46,9 +45,8 @@ export const recordWorkspaceInvitationRevoked = async (
     reason: "manual" | "superseded_by_resend" | "workspace_deactivated";
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.invitation_revoked",
     targetType: "workspace_invitation",
@@ -68,9 +66,8 @@ export const recordWorkspaceMemberJoined = async (
     roleId: string;
   },
 ): Promise<void> => {
-  await recordActivity(repos, {
+  await recordUserActivity(repos, {
     workspaceId: args.workspaceId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: "workspace.member_joined",
     targetType: "workspace_member",

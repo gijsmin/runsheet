@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import {
   Avatar,
   AvatarFallback,
@@ -15,7 +16,6 @@ import { formatUserName } from "@/lib/format-user-name";
 import { useFileInputTriggerBlur } from "@/lib/use-file-input-trigger-blur";
 import { useSetUserAvatar } from "@/modules/account/api/use-set-user-avatar";
 import { useViewer, type Viewer } from "@/modules/account/api/use-viewer";
-import { RemoveAvatarConfirmDialog } from "@/modules/account/components/remove-avatar-confirm-dialog";
 import {
   AVATAR_MAX_BYTES,
   isAllowedAvatarFile,
@@ -130,10 +130,16 @@ export const AvatarControl = ({ viewer }: AvatarControlProps) => {
           {t("account.profile.avatar.helper")}
         </p>
       </div>
-      <RemoveAvatarConfirmDialog
+      <ConfirmDialog
         open={confirmOpen}
-        isSubmitting={linking}
-        onCancel={() => setConfirmOpen(false)}
+        onOpenChange={(next) => {
+          if (!next) setConfirmOpen(false);
+        }}
+        title={t("account.profile.avatar.removeConfirm.title")}
+        description={t("account.profile.avatar.removeConfirm.body")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("account.profile.avatar.removeConfirm.confirm")}
+        confirming={linking}
         onConfirm={() => void handleRemoveConfirm()}
       />
     </div>

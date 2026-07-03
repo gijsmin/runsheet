@@ -1,7 +1,7 @@
 import { FileFieldsFragment } from "@/graphql/fragments/file";
 import { graphql } from "@/lib/graphql";
 
-export const CompleteFileUploadMutation = graphql(
+const CompleteFileUploadMutationDocument = graphql(
   `
     mutation CompleteFileUpload($fileId: ID!) {
       completeFileUpload(fileId: $fileId) {
@@ -11,3 +11,7 @@ export const CompleteFileUploadMutation = graphql(
   `,
   [FileFieldsFragment],
 );
+
+export const CompleteFileUploadMutation = graphql.persisted<
+  typeof CompleteFileUploadMutationDocument
+>("CompleteFileUpload", CompleteFileUploadMutationDocument);

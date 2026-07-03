@@ -1,13 +1,13 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { PlusIcon } from "lucide-react";
+import { UnsavedChangesDialog } from "@/components/dialogs/unsaved-changes-dialog";
 import { SettingsWorkspaceTopbar } from "@/components/layout/settings-workspace-topbar";
 import { WorkspaceDetailLayout } from "@/components/layout/workspace-detail-layout";
 import { ItemEditorPanel } from "@/modules/items/components/item-editor-panel";
 import { ItemsListPanel } from "@/modules/items/components/items-list-panel";
 import { ItemsAccessLimited } from "@/modules/items/components/items-view/access-limited";
 import type { ItemsViewProps } from "@/modules/items/components/items-view/types";
-import { UnsavedItemChangesDialog } from "@/modules/items/components/items-view/unsaved-item-changes-dialog";
 
 /** Presentational layer for Settings → Items. Composes the workspace layout:
  *  a main list pane and (when an item is selected or being created) a detail
@@ -140,11 +140,15 @@ export const ItemsView = ({
         detailActive={detailActive}
         sideClassName="w-[36rem] xl:w-[42rem]"
       />
-      <UnsavedItemChangesDialog
+      <UnsavedChangesDialog
         open={pendingDiscardOpen}
         onOpenChange={onDiscardOpenChange}
         onCancel={onCancelDiscard}
         onConfirm={onConfirmDiscard}
+        title={t("items.dialogs.discardTitle")}
+        description={t("items.dialogs.discardDescription")}
+        cancelLabel={t("items.actions.keepEditing")}
+        confirmLabel={t("items.actions.discardChanges")}
       />
     </>
   );

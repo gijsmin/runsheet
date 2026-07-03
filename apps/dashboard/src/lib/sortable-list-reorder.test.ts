@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getReorderedIds } from "./sortable-list-reorder";
+import { applyOrderedIds, getReorderedIds } from "./sortable-list-reorder";
 
 type Row = {
   id: string;
@@ -56,5 +56,35 @@ describe("getReorderedIds", () => {
         getId,
       }),
     ).toBeNull();
+  });
+});
+
+describe("applyOrderedIds", () => {
+  it("reorders only the rows named in orderedIds, keeping others in place", () => {
+    // "archived" is not in orderedIds, so it keeps its slot (index 1); the three
+    // active rows fill the remaining slots in the requested order.
+    const result = applyOrderedIds(
+      rows,
+      ["third", "first", "second"],
+      getId,
+    ).map(getId);
+    expect(result).toEqual(["third", "archived", "first", "second"]);
+  });
+
+  it("is a no-op when the order already matches", () => {
+    const orderedIds = activeRows.map(getId);
+    expect(applyOrderedIds(activeRows, orderedIds, getId).map(getId)).toEqual(
+      orderedIds,
+    );
+  });
+
+  it("skips orderedIds absent from the list", () => {
+    expect(
+      applyOrderedIds(
+        activeRows,
+        ["ghost", "third", "first", "second"],
+        getId,
+      ).map(getId),
+    ).toEqual(["third", "first", "second"]);
   });
 });

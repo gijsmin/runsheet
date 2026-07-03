@@ -7,6 +7,7 @@ import {
 import { WorkspacePaneTopbar } from "@runsheet/ui/components/layout/workspace-topbar";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
+import { UnsavedChangesDialog } from "@/components/dialogs/unsaved-changes-dialog";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import { useFileUpload } from "@/modules/files/api/use-file-upload";
 import { useEventTemplatesQuery } from "../api/use-event-templates-query";
@@ -20,7 +21,6 @@ import { getTemplateEditorMode } from "../lib/template-list-state";
 import { TEMPLATE_EDIT_TO, TEMPLATES_INDEX_TO } from "../lib/template-routes";
 import { TemplateEditorForm } from "./template-editor-form";
 import type { TemplateType } from "./types";
-import { UnsavedTemplateChangesDialog } from "./unsaved-template-changes-dialog";
 import { useUnsavedChangesBlocker } from "./use-unsaved-changes-blocker";
 
 const EditorMessage = ({
@@ -215,13 +215,17 @@ export const TemplateEditorPage = ({
           />
         </WorkspaceMain>
       </WorkspaceRoot>
-      <UnsavedTemplateChangesDialog
+      <UnsavedChangesDialog
         open={blocker.status === "blocked"}
         onOpenChange={(open) => {
           if (!open) blocker.reset?.();
         }}
         onCancel={() => blocker.reset?.()}
         onConfirm={() => blocker.proceed?.()}
+        title={t("templates.dialogs.discardTitle")}
+        description={t("templates.dialogs.discardDescription")}
+        cancelLabel={t("templates.actions.keepEditing")}
+        confirmLabel={t("templates.actions.discardChanges")}
       />
     </>
   );

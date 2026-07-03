@@ -215,7 +215,7 @@ export const useAttendeeDetailPageModel = ({
   // activity, so a single refetch refreshes both the record and the feed.
   const refetch = useCallback(() => {
     detail.refetch();
-    activity.refetch();
+    void activity.refetch();
   }, [detail.refetch, activity.refetch]);
 
   const history = useMemo<AttendeeDetailHistory>(

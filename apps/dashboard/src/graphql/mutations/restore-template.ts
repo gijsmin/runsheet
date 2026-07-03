@@ -1,7 +1,7 @@
 import { TemplateFieldsFragment } from "@/graphql/fragments/template";
 import { graphql } from "@/lib/graphql";
 
-export const RestoreTemplateMutation = graphql(
+const RestoreTemplateMutationDocument = graphql(
   `
     mutation RestoreTemplate($templateId: ID!) {
       restoreTemplate(templateId: $templateId) {
@@ -11,3 +11,7 @@ export const RestoreTemplateMutation = graphql(
   `,
   [TemplateFieldsFragment],
 );
+
+export const RestoreTemplateMutation = graphql.persisted<
+  typeof RestoreTemplateMutationDocument
+>("RestoreTemplate", RestoreTemplateMutationDocument);

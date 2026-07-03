@@ -1,7 +1,7 @@
 import { UserFieldsFragment } from "@/graphql/fragments/user";
 import { graphql } from "@/lib/graphql";
 
-export const UpdateMeMutation = graphql(
+const UpdateMeMutationDocument = graphql(
   `
     mutation UpdateMe($input: UpdateMeInput!) {
       updateMe(input: $input) {
@@ -11,3 +11,7 @@ export const UpdateMeMutation = graphql(
   `,
   [UserFieldsFragment],
 );
+
+export const UpdateMeMutation = graphql.persisted<
+  typeof UpdateMeMutationDocument
+>("UpdateMe", UpdateMeMutationDocument);

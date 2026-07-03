@@ -1,6 +1,6 @@
 import { graphql } from "@/lib/graphql";
 
-export const RoleOptionsQuery = graphql(`
+const RoleOptionsQueryDocument = graphql(`
   query RoleOptions($workspaceId: ID!, $scope: RoleScope!) {
     roles(workspaceId: $workspaceId, scope: $scope) {
       id
@@ -16,3 +16,7 @@ export const RoleOptionsQuery = graphql(`
     }
   }
 `);
+
+export const RoleOptionsQuery = graphql.persisted<
+  typeof RoleOptionsQueryDocument
+>("RoleOptions", RoleOptionsQueryDocument);

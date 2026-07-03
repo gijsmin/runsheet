@@ -1,13 +1,14 @@
 import { useTranslation } from "@runsheet/i18n";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import {
   SettingsPanel,
   SettingsPanelGroup,
   SettingsPanelHeader,
   SettingsPanelTitle,
 } from "@runsheet/ui/components/layout/settings-panel";
+import { UrlSlugPreview } from "@/components/data-display/url-slug-preview";
 import { Form } from "@/components/form/form";
 import type { WorkspaceSettingsRecord } from "@/modules/workspaces/settings/api/use-workspace-settings";
-import { SlugChangeConfirmDialog } from "@/modules/workspaces/settings/components/slug-change-confirm-dialog";
 import { WorkspaceLogoPreviewRow } from "@/modules/workspaces/settings/components/workspace-settings-form/logo-row";
 import { WorkspaceNameSettingsRow } from "@/modules/workspaces/settings/components/workspace-settings-form/name-row";
 import { WorkspaceSlugSettingsRow } from "@/modules/workspaces/settings/components/workspace-settings-form/slug-row";
@@ -72,14 +73,39 @@ export const WorkspaceSettingsForm = ({
           />
         </SettingsPanelGroup>
 
-        <SlugChangeConfirmDialog
+        <ConfirmDialog
           open={pendingSlugDecision !== null}
-          oldSlug={workspace.slug}
-          newSlug={pendingSlugDecision?.value ?? ""}
-          isSubmitting={savingField === "slug"}
-          onCancel={cancelSlugChange}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) cancelSlugChange();
+          }}
+          title={t("workspaceSettings.identity.slug.confirmDialog.title")}
+          description={t("workspaceSettings.identity.slug.confirmDialog.body")}
+          cancelLabel={t(
+            "workspaceSettings.identity.slug.confirmDialog.cancel",
+          )}
+          confirmLabel={t(
+            "workspaceSettings.identity.slug.confirmDialog.confirm",
+          )}
+          confirming={savingField === "slug"}
           onConfirm={confirmSlugChange}
-        />
+        >
+          <UrlSlugPreview
+            prefix="app.runsheet.events/"
+            currentLabel={t(
+              "workspaceSettings.identity.slug.confirmDialog.currentUrl",
+            )}
+            currentSlug={workspace.slug}
+            newLabel={t("workspaceSettings.identity.slug.confirmDialog.newUrl")}
+            newSlug={pendingSlugDecision?.value ?? ""}
+            showFullUrlTitle
+          />
+
+          <p className="text-xs leading-5 text-text-3">
+            {t(
+              "workspaceSettings.identity.slug.confirmDialog.invitationLinksUnaffected",
+            )}
+          </p>
+        </ConfirmDialog>
       </SettingsPanel>
     </Form>
   );

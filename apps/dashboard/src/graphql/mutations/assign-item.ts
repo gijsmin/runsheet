@@ -1,7 +1,7 @@
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
-export const AssignItemMutation = graphql(
+const AssignItemMutationDocument = graphql(
   `
     mutation AssignItem($attendeeId: ID!, $input: AssignItemInput!) {
       assignItem(attendeeId: $attendeeId, input: $input) {
@@ -11,3 +11,7 @@ export const AssignItemMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const AssignItemMutation = graphql.persisted<
+  typeof AssignItemMutationDocument
+>("AssignItem", AssignItemMutationDocument);

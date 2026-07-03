@@ -52,13 +52,7 @@ export {
   parseEmailInput,
   type TemplateInput,
 } from "./schemas";
-export {
-  formatTemplateKey,
-  isTemplateKey,
-  type ParsedTemplateKey,
-  parseTemplateKey,
-  type TemplateNamespace,
-} from "./template-key";
+export { isTemplateKey, type TemplateNamespace } from "./template-key";
 export type {
   RenderedEmail,
   TemplateCriticality,

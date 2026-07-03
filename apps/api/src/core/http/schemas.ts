@@ -1,7 +1,11 @@
 import { z } from "@runsheet/validation";
 
-/** Converts a Zod schema to the draft-07 JSON Schema Fastify expects. */
-const toFastifyJsonSchema = (schema: z.ZodTypeAny): unknown =>
+/**
+ * Converts a Zod schema to the draft-07 JSON Schema Fastify expects. Exported
+ * so routes can attach `body`/`querystring`/`params` request schemas, letting
+ * Fastify reject malformed input with a 400 before the handler runs.
+ */
+export const toFastifyJsonSchema = (schema: z.ZodTypeAny): unknown =>
   z.toJSONSchema(schema, { target: "draft-07" });
 
 /** Converts a status-code map of Zod schemas to Fastify response schemas. */

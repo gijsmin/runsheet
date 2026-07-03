@@ -1,7 +1,7 @@
 import { MemberDetailFragment } from "@/graphql/fragments/member-detail";
 import { graphql } from "@/lib/graphql";
 
-export const RemoveWorkspaceMemberMutation = graphql(
+const RemoveWorkspaceMemberMutationDocument = graphql(
   `
     mutation RemoveWorkspaceMember($memberId: ID!) {
       removeWorkspaceMember(memberId: $memberId) {
@@ -11,3 +11,7 @@ export const RemoveWorkspaceMemberMutation = graphql(
   `,
   [MemberDetailFragment],
 );
+
+export const RemoveWorkspaceMemberMutation = graphql.persisted<
+  typeof RemoveWorkspaceMemberMutationDocument
+>("RemoveWorkspaceMember", RemoveWorkspaceMemberMutationDocument);

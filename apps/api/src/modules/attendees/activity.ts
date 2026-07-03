@@ -3,7 +3,7 @@ import type {
   IssueSource,
   Repositories,
 } from "@runsheet/database";
-import { recordActivity } from "@/core/activity/record";
+import { recordUserActivity } from "@/core/activity/record";
 import type { ActivityType } from "@/core/activity/types";
 import type { CustomFieldAuditMetadata } from "./helpers/custom-field-audit";
 
@@ -28,15 +28,14 @@ const recordAttendeeActivity = (
   repos: Repositories,
   args: AttendeeActivityInput,
 ): Promise<void> =>
-  recordActivity(repos, {
+  recordUserActivity(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,
-    actorType: "user",
     actorUserId: args.actorUserId,
     type: args.type,
     targetType: "attendee",
     targetId: args.attendeeId,
-    ...(args.metadata !== undefined ? { metadata: args.metadata } : {}),
+    metadata: args.metadata,
   });
 
 /**

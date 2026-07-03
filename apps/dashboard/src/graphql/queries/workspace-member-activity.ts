@@ -1,7 +1,7 @@
 import { ActivityConnectionFieldsFragment } from "@/graphql/fragments/activity-connection";
 import { graphql } from "@/lib/graphql";
 
-export const WorkspaceMemberActivityQuery = graphql(
+const WorkspaceMemberActivityQueryDocument = graphql(
   `
     query WorkspaceMemberActivity(
       $workspaceId: ID!
@@ -20,3 +20,7 @@ export const WorkspaceMemberActivityQuery = graphql(
   `,
   [ActivityConnectionFieldsFragment],
 );
+
+export const WorkspaceMemberActivityQuery = graphql.persisted<
+  typeof WorkspaceMemberActivityQueryDocument
+>("WorkspaceMemberActivity", WorkspaceMemberActivityQueryDocument);

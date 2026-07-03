@@ -8,54 +8,22 @@ import type {
   WorkspaceMembershipStatus,
   WorkspaceStartOfWeek,
 } from "@runsheet/database";
+import { fromGqlEnum, toGqlEnum } from "@/core/graphql/enum-case";
 
-export const toGqlRoleScope = (scope: RoleScope): GraphQLRoleScope => {
-  switch (scope) {
-    case "workspace":
-      return "WORKSPACE";
-    case "event":
-      return "EVENT";
-  }
-};
+export const toGqlRoleScope = (scope: RoleScope): GraphQLRoleScope =>
+  toGqlEnum(scope);
 
-export const fromGqlRoleScope = (scope: GraphQLRoleScope): RoleScope => {
-  switch (scope) {
-    case "WORKSPACE":
-      return "workspace";
-    case "EVENT":
-      return "event";
-  }
-};
+export const fromGqlRoleScope = (scope: GraphQLRoleScope): RoleScope =>
+  fromGqlEnum(scope);
 
 export const toGqlWorkspaceMemberStatus = (
   status: WorkspaceMembershipStatus,
-): GraphQLWorkspaceMembershipStatus => {
-  switch (status) {
-    case "active":
-      return "ACTIVE";
-    case "removed":
-      return "REMOVED";
-  }
-};
+): GraphQLWorkspaceMembershipStatus => toGqlEnum(status);
 
 export const fromGqlWorkspaceMemberStatus = (
   status: GraphQLWorkspaceMembershipStatus,
-): WorkspaceMembershipStatus => {
-  switch (status) {
-    case "ACTIVE":
-      return "active";
-    case "REMOVED":
-      return "removed";
-  }
-};
+): WorkspaceMembershipStatus => fromGqlEnum(status);
 
 export const toGqlWorkspaceStartOfWeek = (
   value: WorkspaceStartOfWeek,
-): GraphQLWorkspaceStartOfWeek => {
-  switch (value) {
-    case "sunday":
-      return "SUNDAY";
-    case "monday":
-      return "MONDAY";
-  }
-};
+): GraphQLWorkspaceStartOfWeek => toGqlEnum(value);

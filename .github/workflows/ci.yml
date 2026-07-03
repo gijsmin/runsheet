@@ -51,6 +51,9 @@ jobs:
       - name: Dead-code scan
         run: pnpm knip
 
+      - name: Type coverage
+        run: pnpm type-coverage
+
       - name: Unit tests
         run: pnpm test:unit
 

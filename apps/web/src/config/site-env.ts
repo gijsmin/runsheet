@@ -25,8 +25,11 @@ const DEFAULT_URL = "https://runsheet.events";
 
 const stripTrailingSlash = (value: string): string => value.replace(/\/+$/, "");
 
+/** Google Tag Manager container id format (`GTM-XXXXXXX`). */
+export const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
+
 const resolveGtmId = (value: string | undefined): string | null =>
-  value && /^GTM-[A-Z0-9]+$/.test(value) ? value : null;
+  value && GTM_ID_PATTERN.test(value) ? value : null;
 
 /** Build the site config from a raw env map (PUBLIC_* keys). */
 export function resolveSiteConfig(env: RawEnv): SiteConfig {

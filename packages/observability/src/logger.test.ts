@@ -8,12 +8,7 @@ import {
 } from "@opentelemetry/api";
 import { pino } from "pino";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createLogger,
-  logger,
-  pushLoggerContext,
-  withLoggerContext,
-} from "./logger";
+import { createLogger, logger, withLoggerContext } from "./logger";
 import { REDACT_PATHS } from "./redaction";
 
 const createMemoryLogger = () => {
@@ -64,22 +59,6 @@ describe("logger context", () => {
       "inner",
       "outer",
     ]);
-  });
-
-  it("merges pushed bindings into the active context logger", () => {
-    const { lines, root } = createMemoryLogger();
-
-    withLoggerContext(root.child({ requestId: "req-1" }), () => {
-      pushLoggerContext({ workspaceId: "ws-1" });
-      pushLoggerContext({ userId: "user-1" });
-      logger.info("merged context");
-    });
-
-    expect(parseLogs(lines)[0]).toMatchObject({
-      requestId: "req-1",
-      workspaceId: "ws-1",
-      userId: "user-1",
-    });
   });
 });
 

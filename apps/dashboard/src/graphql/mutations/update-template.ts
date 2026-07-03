@@ -1,7 +1,7 @@
 import { TemplateFieldsFragment } from "@/graphql/fragments/template";
 import { graphql } from "@/lib/graphql";
 
-export const UpdateTemplateMutation = graphql(
+const UpdateTemplateMutationDocument = graphql(
   `
     mutation UpdateTemplate($templateId: ID!, $input: UpdateTemplateInput!) {
       updateTemplate(templateId: $templateId, input: $input) {
@@ -11,3 +11,7 @@ export const UpdateTemplateMutation = graphql(
   `,
   [TemplateFieldsFragment],
 );
+
+export const UpdateTemplateMutation = graphql.persisted<
+  typeof UpdateTemplateMutationDocument
+>("UpdateTemplate", UpdateTemplateMutationDocument);

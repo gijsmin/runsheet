@@ -1,7 +1,7 @@
 import { graphql } from "@/lib/graphql";
 
 /** Event-scoped options for adding/changing explicit event memberships. */
-export const EventMembershipOptionsQuery = graphql(`
+const EventMembershipOptionsQueryDocument = graphql(`
   query EventMembershipOptions($eventId: ID!) {
     eventMemberOptions(eventId: $eventId) {
       id
@@ -25,3 +25,7 @@ export const EventMembershipOptionsQuery = graphql(`
     }
   }
 `);
+
+export const EventMembershipOptionsQuery = graphql.persisted<
+  typeof EventMembershipOptionsQueryDocument
+>("EventMembershipOptions", EventMembershipOptionsQueryDocument);

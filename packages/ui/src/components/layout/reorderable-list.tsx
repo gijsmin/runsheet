@@ -1,5 +1,5 @@
 import { GripVerticalIcon } from "lucide-react";
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "../../lib/utils";
 
 /**
@@ -7,10 +7,13 @@ import { cn } from "../../lib/utils";
  * engine's listeners/attributes (e.g. `@dnd-kit` sortable props) and an
  * `aria-label` at the call site. Renders a grab cursor and brand focus ring.
  */
-export const DragHandle = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentPropsWithoutRef<"button">
->(({ className, ...props }, ref) => (
+export const DragHandle = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"button"> & {
+  ref?: React.Ref<HTMLButtonElement>;
+}) => (
   <button
     ref={ref}
     type="button"
@@ -22,21 +25,22 @@ export const DragHandle = React.forwardRef<
   >
     <GripVerticalIcon className="size-4" aria-hidden="true" />
   </button>
-));
-DragHandle.displayName = "DragHandle";
+);
 
 /**
  * Vertical container for reorderable rows. Presentational shell: it owns the
  * row rhythm, not the drag engine — wire `@dnd-kit` (or any sortable engine) at
  * the call site and feed each row's `dragging` state to {@link ReorderableItem}.
  */
-export const ReorderableList = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentPropsWithoutRef<"ul">
->(({ className, ...props }, ref) => (
+export const ReorderableList = ({
+  className,
+  ref,
+  ...props
+}: React.ComponentPropsWithoutRef<"ul"> & {
+  ref?: React.Ref<HTMLUListElement>;
+}) => (
   <ul ref={ref} className={cn("flex flex-col gap-1.5", className)} {...props} />
-));
-ReorderableList.displayName = "ReorderableList";
+);
 
 interface ReorderableItemProps extends React.ComponentPropsWithoutRef<"li"> {
   /** Picked-up state. Emphasizes the border + surface (no shadow per v2.5 §12). */
@@ -44,10 +48,12 @@ interface ReorderableItemProps extends React.ComponentPropsWithoutRef<"li"> {
 }
 
 /** A single reorderable row; compose a {@link DragHandle} plus row content. */
-export const ReorderableItem = React.forwardRef<
-  HTMLLIElement,
-  ReorderableItemProps
->(({ dragging = false, className, ...props }, ref) => (
+export const ReorderableItem = ({
+  dragging = false,
+  className,
+  ref,
+  ...props
+}: ReorderableItemProps & { ref?: React.Ref<HTMLLIElement> }) => (
   <li
     ref={ref}
     className={cn(
@@ -59,5 +65,4 @@ export const ReorderableItem = React.forwardRef<
     )}
     {...props}
   />
-));
-ReorderableItem.displayName = "ReorderableItem";
+);

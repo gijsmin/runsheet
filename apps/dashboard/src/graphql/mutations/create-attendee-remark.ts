@@ -1,7 +1,7 @@
 import { AttendeeDetailFragment } from "@/graphql/fragments/attendee-detail";
 import { graphql } from "@/lib/graphql";
 
-export const CreateAttendeeRemarkMutation = graphql(
+const CreateAttendeeRemarkMutationDocument = graphql(
   `
     mutation CreateAttendeeRemark($attendeeId: ID!, $input: CreateAttendeeRemarkInput!) {
       createAttendeeRemark(attendeeId: $attendeeId, input: $input) {
@@ -11,3 +11,7 @@ export const CreateAttendeeRemarkMutation = graphql(
   `,
   [AttendeeDetailFragment],
 );
+
+export const CreateAttendeeRemarkMutation = graphql.persisted<
+  typeof CreateAttendeeRemarkMutationDocument
+>("CreateAttendeeRemark", CreateAttendeeRemarkMutationDocument);

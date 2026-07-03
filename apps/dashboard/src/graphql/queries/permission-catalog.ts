@@ -1,7 +1,7 @@
 import { PermissionFragment } from "@/graphql/fragments/permission";
 import { graphql } from "@/lib/graphql";
 
-export const PermissionCatalogQuery = graphql(
+const PermissionCatalogQueryDocument = graphql(
   `
     query PermissionCatalog($workspaceId: ID!) {
       permissionCatalog(workspaceId: $workspaceId) {
@@ -11,3 +11,7 @@ export const PermissionCatalogQuery = graphql(
   `,
   [PermissionFragment],
 );
+
+export const PermissionCatalogQuery = graphql.persisted<
+  typeof PermissionCatalogQueryDocument
+>("PermissionCatalog", PermissionCatalogQueryDocument);

@@ -1,7 +1,24 @@
+import type { TranslationKey } from "@runsheet/i18n";
 import { useTranslation } from "@runsheet/i18n";
-import { StatusBadge } from "@runsheet/ui/components/data-display/status-badge";
-import { TEMPLATE_STATUS_UI } from "../../lib/template-status-ui";
+import {
+  StatusBadge,
+  type StatusBadgeTone,
+} from "@runsheet/ui/components/data-display/status-badge";
 import type { TemplateStatus } from "../types";
+
+/**
+ * Lifecycle metadata for a template status. Per product decision the list
+ * implements Active / Archived only (no Draft), so this maps the backend
+ * `TemplateStatus` enum directly to a `StatusBadge` tone + label key. If a real
+ * draft/published lifecycle field lands later, add the case here.
+ */
+const TEMPLATE_STATUS_UI: Record<
+  TemplateStatus,
+  { tone: StatusBadgeTone; labelKey: TranslationKey }
+> = {
+  ACTIVE: { tone: "success", labelKey: "templates.filters.active" },
+  ARCHIVED: { tone: "neutral", labelKey: "templates.filters.archived" },
+};
 
 /**
  * Lifecycle badge for a template (Active / Archived). Maps the backend status to

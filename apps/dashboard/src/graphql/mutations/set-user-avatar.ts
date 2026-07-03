@@ -1,7 +1,7 @@
 import { UserFieldsFragment } from "@/graphql/fragments/user";
 import { graphql } from "@/lib/graphql";
 
-export const SetUserAvatarMutation = graphql(
+const SetUserAvatarMutationDocument = graphql(
   `
     mutation SetUserAvatar($fileId: ID) {
       setUserAvatar(fileId: $fileId) {
@@ -11,3 +11,7 @@ export const SetUserAvatarMutation = graphql(
   `,
   [UserFieldsFragment],
 );
+
+export const SetUserAvatarMutation = graphql.persisted<
+  typeof SetUserAvatarMutationDocument
+>("SetUserAvatar", SetUserAvatarMutationDocument);

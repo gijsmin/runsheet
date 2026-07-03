@@ -1,9 +1,13 @@
 import { graphql } from "@/lib/graphql";
 
-export const LeaveWorkspaceMutation = graphql(`
+const LeaveWorkspaceMutationDocument = graphql(`
   mutation LeaveWorkspace($workspaceId: ID!) {
     leaveWorkspace(workspaceId: $workspaceId) {
       success
     }
   }
 `);
+
+export const LeaveWorkspaceMutation = graphql.persisted<
+  typeof LeaveWorkspaceMutationDocument
+>("LeaveWorkspace", LeaveWorkspaceMutationDocument);

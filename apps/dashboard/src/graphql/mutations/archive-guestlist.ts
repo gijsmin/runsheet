@@ -1,7 +1,7 @@
 import { GuestlistFieldsFragment } from "@/graphql/fragments/guestlist";
 import { graphql } from "@/lib/graphql";
 
-export const ArchiveGuestlistMutation = graphql(
+const ArchiveGuestlistMutationDocument = graphql(
   `
     mutation ArchiveGuestlist($guestlistId: ID!) {
       archiveGuestlist(guestlistId: $guestlistId) {
@@ -11,3 +11,7 @@ export const ArchiveGuestlistMutation = graphql(
   `,
   [GuestlistFieldsFragment],
 );
+
+export const ArchiveGuestlistMutation = graphql.persisted<
+  typeof ArchiveGuestlistMutationDocument
+>("ArchiveGuestlist", ArchiveGuestlistMutationDocument);

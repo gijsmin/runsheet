@@ -1,7 +1,7 @@
 import { EmailPreferenceFragment } from "@/graphql/fragments/email-preference";
 import { graphql } from "@/lib/graphql";
 
-export const UpdateEmailPreferencesMutation = graphql(
+const UpdateEmailPreferencesMutationDocument = graphql(
   `
     mutation UpdateEmailPreferences($input: UpdateEmailPreferencesInput!) {
       updateEmailPreferences(input: $input) {
@@ -11,3 +11,7 @@ export const UpdateEmailPreferencesMutation = graphql(
   `,
   [EmailPreferenceFragment],
 );
+
+export const UpdateEmailPreferencesMutation = graphql.persisted<
+  typeof UpdateEmailPreferencesMutationDocument
+>("UpdateEmailPreferences", UpdateEmailPreferencesMutationDocument);
