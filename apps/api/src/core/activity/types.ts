@@ -4,7 +4,7 @@ import type { ActivityActorType } from "@runsheet/database";
 type ActivityMetadata = Record<string, unknown>;
 
 /** Canonical activity type strings accepted by the activity recorder. */
-export const activityTypeValues = [
+const activityTypeValues = [
   "workspace.created",
   "workspace.updated",
   "workspace.deactivated",
