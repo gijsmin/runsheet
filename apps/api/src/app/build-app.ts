@@ -10,6 +10,7 @@ import Fastify, {
   type RawServerDefault,
 } from "fastify";
 import { registerGraphqlRoute } from "@/core/graphql/route";
+import { nameRequestSpan } from "@/core/http/request-span-name";
 import { registerHttpRoutes } from "@/core/http/routes";
 import { BRIEFING_RESOLVE_PATH } from "@/modules/briefing/constants";
 import type { AppContext } from "./app-context";
@@ -53,6 +54,7 @@ export const buildApp = async (
     if (!isHealthcheckPath(request.url)) {
       const route =
         request.routeOptions?.url ?? request.url.split("?")[0] ?? request.url;
+      nameRequestSpan(request, request.method, route);
       request.log.info({
         event: "http.request",
         method: request.method,

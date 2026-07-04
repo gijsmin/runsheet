@@ -1,6 +1,7 @@
 import { logger, redactDeep } from "@runsheet/observability";
 import { type DocumentNode, Kind } from "graphql";
 import type { Plugin } from "graphql-yoga";
+import { setRequestSpanDetail } from "@/core/http/request-span-name";
 import type { GraphQLContext } from "../context";
 
 const getOperationType = (
@@ -20,6 +21,14 @@ export const operationLoggerPlugin: Plugin<GraphQLContext> = {
   onExecute({ args }) {
     const operationName = args.operationName ?? "anonymous";
     const operationType = getOperationType(args.document, args.operationName);
+    // Fold the operation into the HTTP span name → "POST /graphql mutation Login".
+    const context = args.contextValue as GraphQLContext | undefined;
+    if (context?.request) {
+      setRequestSpanDetail(
+        context.request,
+        `${operationType} ${operationName}`,
+      );
+    }
     const start = performance.now();
     logger.debug({
       event: "graphql.request_started",
