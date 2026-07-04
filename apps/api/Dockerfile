@@ -65,5 +65,6 @@ HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=30s \
     CMD ["/nodejs/bin/node", "dist/healthcheck.js"]
 
 # Distroless nodejs ENTRYPOINT is `node`; CMD supplies node flags + the script (exec form,
-# no shell). Equivalent to `node --enable-source-maps dist/run.js`.
-CMD ["--enable-source-maps", "dist/run.js"]
+# no shell). `--import ./dist/instrument.js` preloads OpenTelemetry so auto-instrumentation
+# (http, Fastify, …) is registered before the app bundle loads those modules.
+CMD ["--enable-source-maps", "--import", "./dist/instrument.js", "dist/run.js"]

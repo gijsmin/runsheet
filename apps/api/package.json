@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch run.ts",
     "build": "tsx ./build.ts",
-    "start": "node --enable-source-maps dist/run.js",
+    "start": "node --enable-source-maps --import ./dist/instrument.js dist/run.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
     "codegen": "graphql-codegen --config codegen.ts",
     "codegen:check": "graphql-codegen --config codegen.ts --check",

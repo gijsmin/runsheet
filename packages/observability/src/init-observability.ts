@@ -32,9 +32,24 @@ export interface ObservabilityHandle {
  * Telemetry init is best-effort: OpenTelemetry failures are logged and swallowed
  * so a misconfigured exporter can never prevent the app from starting.
  */
+/**
+ * Global-symbol key so the handle is shared across separately-bundled entrypoints
+ * (the `--import` telemetry preload and the app bundle) in the same process. Init
+ * is idempotent: the first caller wins (the preload, which registers OpenTelemetry
+ * before app modules like Fastify/http/pg load), later callers reuse the handle.
+ */
+const OBSERVABILITY_HANDLE = Symbol.for("runsheet.observability.handle");
+
+const globalStore = globalThis as typeof globalThis & {
+  [OBSERVABILITY_HANDLE]?: ObservabilityHandle;
+};
+
 export const initObservability = (
   opts: InitObservabilityOptions,
 ): ObservabilityHandle => {
+  const existing = globalStore[OBSERVABILITY_HANDLE];
+  if (existing) return existing;
+
   const root = createLogger({
     name: opts.service,
     level: opts.logLevel,
@@ -63,7 +78,7 @@ export const initObservability = (
     }
   }
 
-  return {
+  const handle: ObservabilityHandle = {
     logger: root,
     shutdown: async () => {
       // Never rejects — failures are logged here, so callers can await it bare
@@ -79,4 +94,7 @@ export const initObservability = (
       }
     },
   };
+
+  globalStore[OBSERVABILITY_HANDLE] = handle;
+  return handle;
 };
