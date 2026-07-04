@@ -124,6 +124,11 @@ processors:
           - set(severity_text, "WARN") where attributes["level"] == 40
           - set(severity_text, "ERROR") where attributes["level"] == 50
           - set(severity_text, "FATAL") where attributes["level"] == 60
+          # Promote the pino-injected trace context (a hex string on the log body)
+          # to the record's real trace_id/span_id fields, so SigNoz links each log
+          # to its trace and lets you pivot logs <-> traces.
+          - set(trace_id.string, attributes["trace_id"]) where attributes["trace_id"] != nil
+          - set(span_id.string, attributes["span_id"]) where attributes["span_id"] != nil
   batch:
     timeout: 5s
     send_batch_size: 8192
