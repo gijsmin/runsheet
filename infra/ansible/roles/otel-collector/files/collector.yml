@@ -129,6 +129,14 @@ processors:
           # to its trace and lets you pivot logs <-> traces.
           - set(trace_id.string, attributes["trace_id"]) where attributes["trace_id"] != nil
           - set(span_id.string, attributes["span_id"]) where attributes["span_id"] != nil
+  # Drop the docker-socket-proxy (haproxy) access logs — one line per container every
+  # 30s from the collector's OWN docker_stats polling. Pure noise that drowns app logs
+  # and makes the stream unfilterable.
+  filter/drop_socket_proxy_noise:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'IsMatch(body, "dockerbackend/dockersocket")'
   batch:
     timeout: 5s
     send_batch_size: 8192
@@ -164,7 +172,14 @@ service:
       exporters: [otlphttp/gateway]
     logs/docker:
       receivers: [filelog/docker]
-      processors: [memory_limiter, resource/base, transform/pino, batch]
+      processors:
+        [
+          memory_limiter,
+          filter/drop_socket_proxy_noise,
+          resource/base,
+          transform/pino,
+          batch,
+        ]
       exporters: [otlphttp/gateway]
     metrics/host:
       receivers: [hostmetrics]
