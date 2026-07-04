@@ -3,7 +3,7 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import { logger } from "@runsheet/observability";
+import { isHealthcheckPath, logger } from "@runsheet/observability";
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyInstance,
@@ -42,6 +42,28 @@ export const buildApp = async (
     genReqId: (req) =>
       readRequestId(req.headers[REQUEST_ID_HEADER]) ?? createRequestId(),
     bodyLimit: BODY_LIMIT_BYTES,
+  });
+
+  // One structured line per request (Fastify's built-in request logging is disabled
+  // above so we own the shape and keep it filterable). Health probes are skipped.
+  // trace_id/span_id are injected by the OpenTelemetry pino instrumentation, so logs
+  // link straight to the request's trace in SigNoz. Log the route pattern, never the
+  // raw URL (query strings can carry secrets and aren't covered by pino's redact here).
+  app.addHook("onResponse", (request, reply, done) => {
+    if (!isHealthcheckPath(request.url)) {
+      const route =
+        request.routeOptions?.url ?? request.url.split("?")[0] ?? request.url;
+      request.log.info({
+        event: "http.request",
+        method: request.method,
+        route,
+        statusCode: reply.statusCode,
+        durationMs: Math.round(reply.elapsedTime * 100) / 100,
+        reqId: request.id,
+        msg: `${request.method} ${route} → ${reply.statusCode} (${Math.round(reply.elapsedTime)}ms)`,
+      });
+    }
+    done();
   });
 
   await app.register(helmet, { contentSecurityPolicy: false });

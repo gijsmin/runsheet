@@ -1,4 +1,4 @@
-import { logger } from "@runsheet/observability";
+import { logger, redactDeep } from "@runsheet/observability";
 import { type DocumentNode, Kind } from "graphql";
 import type { Plugin } from "graphql-yoga";
 import type { GraphQLContext } from "../context";
@@ -44,6 +44,8 @@ export const operationLoggerPlugin: Plugin<GraphQLContext> = {
           durationMs,
           ok: !hasErrors,
           hasErrors,
+          // Deep-redacted so nested secrets (login password, tokens) never hit the log.
+          variables: redactDeep(args.variableValues ?? {}),
           msg: `${operationType} ${operationName} · ${durationMs}ms${
             hasErrors ? " · errors" : ""
           }`,

@@ -25,4 +25,5 @@ export type {
   OtelExporterProtocol,
   OtelTracesSampler,
 } from "./opentelemetry";
-export { REDACT_PATHS } from "./redaction";
+export { isHealthcheckPath } from "./healthcheck-paths";
+export { REDACT_PATHS, redactDeep } from "./redaction";

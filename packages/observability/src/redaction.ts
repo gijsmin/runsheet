@@ -69,3 +69,35 @@ export const REDACT_PATHS = [
   "*.GOOGLE_CLIENT_SECRET",
   "*.OTEL_EXPORTER_OTLP_HEADERS",
 ] as const;
+
+/**
+ * Sensitive-key matcher for deep-redacting free-form nested payloads (e.g. GraphQL
+ * variables), which pino's path-based redact can't reach — it only does single-level
+ * wildcards, so `variables.input.password` would slip through. Keep the families in
+ * sync with the secrets in REDACT_PATHS above.
+ */
+const SENSITIVE_KEY_RE =
+  /pass(word|wd)|token|secret|credential|authorization|\bcookie\b|api[_-]?key|storage[_-]?key|private[_-]?key|client[_-]?secret|webhook[_-]?secret|hmac|encryption/i;
+
+const REDACTED = "[Redacted]";
+
+/**
+ * Recursively redacts values whose KEY looks sensitive, at any depth. Use for
+ * arbitrary payloads (GraphQL variables) before they reach the logs. Bounded depth
+ * guards against deeply-nested or cyclic input.
+ */
+export const redactDeep = (value: unknown, depth = 0): unknown => {
+  if (value == null || depth > 8) return value;
+  if (Array.isArray(value))
+    return value.map((item) => redactDeep(item, depth + 1));
+  if (typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = SENSITIVE_KEY_RE.test(key)
+        ? REDACTED
+        : redactDeep(val, depth + 1);
+    }
+    return out;
+  }
+  return value;
+};

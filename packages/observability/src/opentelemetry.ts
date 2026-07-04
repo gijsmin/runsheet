@@ -85,6 +85,16 @@ export const configureOpenTelemetry = (
           ignoreIncomingRequestHook: (request) =>
             isHealthcheckPath(request.url),
         },
+        "@opentelemetry/instrumentation-graphql": {
+          // Collapse pass-through resolver spans + array-item duplicates so the
+          // trace shows the operation + real resolvers, not framework noise.
+          ignoreTrivialResolveSpans: true,
+          mergeItems: true,
+          // Put operation + variable/argument VALUES on spans so you can see exactly
+          // what was queried. NEVER in production — variables carry secrets (login
+          // mutations, tokens); prod keeps values stripped.
+          allowValues: options.environment !== "production",
+        },
       }),
     ],
     metricReaders:
