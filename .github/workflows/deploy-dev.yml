@@ -5,6 +5,11 @@ on:
   # push:
   #   branches: [main]
   workflow_dispatch:
+    inputs:
+      all:
+        description: Build and deploy all dev services (api + worker) at the checked-out SHA, skipping change detection
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -27,16 +32,20 @@ jobs:
           fetch-depth: 0
 
       - name: Detect changed services
+        if: ${{ github.event.inputs.all != 'true' }}
         run: node infra/ci/detect-changes.ts --base "${{ github.event.before }}" --head "${{ github.sha }}" > changes.json
 
       - name: Write job outputs
         id: outputs
+        env:
+          FORCE_ALL: ${{ github.event.inputs.all }}
         run: |
           node <<'NODE' >> "$GITHUB_OUTPUT"
           const fs = require("node:fs");
-          const changes = JSON.parse(fs.readFileSync("changes.json", "utf8"));
+          const forceAll = process.env.FORCE_ALL === "true";
+          const changes = forceAll ? null : JSON.parse(fs.readFileSync("changes.json", "utf8"));
           for (const app of ["api", "worker"]) {
-            const state = changes.apps[app];
+            const state = forceAll ? { build: true, deploy: true } : changes.apps[app];
             console.log(`${app}_deploy=${state.deploy}`);
             console.log(`${app}_build=${state.build}`);
             console.log(`${app}_version=${state.build ? process.env.GITHUB_SHA : "--current"}`);
@@ -45,9 +54,13 @@ jobs:
 
       - name: Summary
         run: |
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          cat changes.json >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f changes.json ]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat changes.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Forced build + deploy of all dev services (api + worker).' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   deploy-api:
     needs: detect
