@@ -6,4 +6,4 @@ gcp_region     = "europe-west4"
 gcp_zone       = "europe-west4-a"
 
 # Replace with real admin networks before apply. The module rejects 0.0.0.0/0 for SSH.
-admin_cidrs = ["CHANGE_ME/32"]
+admin_cidrs = ["31.20.91.19/32"]

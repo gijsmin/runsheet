@@ -19,10 +19,9 @@
       - 22
       - 443
   tasks:
-    - name: Provision common host baseline
-      ansible.builtin.import_role:
-        name: common
-
+    # users MUST precede common: common chowns /srv/runsheet to `deploy`, which the
+    # users role creates. security follows users so the deploy key is installed before
+    # SSH hardening. Mirrors the app-host bootstrap(users+security)→site(common…) order.
     - name: Provision users
       ansible.builtin.import_role:
         name: users
@@ -30,6 +29,10 @@
     - name: Provision host security
       ansible.builtin.import_role:
         name: security
+
+    - name: Provision common host baseline
+      ansible.builtin.import_role:
+        name: common
 
     - name: Mount SigNoz data disk before Docker starts
       ansible.builtin.import_role:

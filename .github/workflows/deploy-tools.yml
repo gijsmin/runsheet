@@ -13,8 +13,8 @@ on:
         description: Tool to deploy
         required: true
         type: choice
-        options: [docker-socket-proxy, otel-collector]
-        default: otel-collector
+        options: [docker-socket-proxy]
+        default: docker-socket-proxy
       check_only:
         description: Preflight only.
         required: true
@@ -38,9 +38,7 @@ jobs:
           GOBIN="$RUNNER_TEMP/bin" go install github.com/go-task/task/v3/cmd/task@v3.45.4
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Install Kamal
-        run: |
-          gem install kamal -v 2.12.0
+      - uses: ./.github/actions/setup-kamal
 
       - uses: ./.github/actions/setup-sops
 

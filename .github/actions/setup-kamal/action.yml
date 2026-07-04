@@ -1,0 +1,20 @@
+name: Set up Kamal
+description: >
+  Install the Kamal CLI (version pinned in infra/kamal/Gemfile) onto PATH so the
+  deploy scripts' bare `kamal` resolves. Ruby is pinned < 3.4 because Kamal's
+  bcrypt_pbkdf dependency requires it.
+
+runs:
+  using: composite
+  steps:
+    - uses: ruby/setup-ruby@d45b1a4e94b71acab930e56e79c6aa188764e7f9 # v1.316.0
+      with:
+        ruby-version: "3.3" # bcrypt_pbkdf (a Kamal dep) requires Ruby >= 2.7, < 3.4
+
+    - name: Install Kamal
+      shell: bash
+      working-directory: infra/kamal
+      # Not `bundle exec` — deploy-app/rollback-app call `kamal` directly.
+      run: |
+        bundle install
+        kamal version # fail here (not in deploy) if the gem bin isn't on PATH

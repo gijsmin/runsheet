@@ -18,6 +18,7 @@ module "monitoring" {
   https_cidrs              = var.https_cidrs
   boot_disk_size_gb        = var.boot_disk_size_gb
   data_disk_size_gb        = var.data_disk_size_gb
+  data_disk_device_name    = "${var.name}-data"
   enable_snapshot_schedule = var.enable_snapshot_schedule
   snapshot_retention_days  = var.snapshot_retention_days
 }

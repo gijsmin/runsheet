@@ -46,5 +46,10 @@ secrets/**/*.plain.yaml
 *.agekey
 secrets/**/age.key
 secrets/**/keys.txt
+# Raw Cloudflare Origin CA material staged in secrets/<env>/ before assembly into the
+# encrypted *.env.enc. The public cert (*-cert.pem) may be committed; the PRIVATE KEY
+# (any other *.pem) must never be — it also lives encrypted inside *.env.enc.
+secrets/**/*.pem
+!secrets/**/*-cert.pem
 # Tracked on purpose (documentation; these are not matched by the rules above):
 #   secrets/.sops.yaml, secrets/<env>/*.env.enc, secrets/<env>/*.env.enc.example

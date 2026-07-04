@@ -68,6 +68,8 @@ runs:
         # Kamal connects to the host in deploy.<env>.yml; accept-new avoids a prompt.
         printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
 
+    - uses: ./.github/actions/setup-kamal
+
     - name: Deploy with Taskfile and Kamal
       shell: bash
       env:

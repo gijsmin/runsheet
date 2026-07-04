@@ -88,6 +88,12 @@ variable "data_disk_type" {
   default     = "pd-balanced"
 }
 
+variable "data_disk_device_name" {
+  type        = string
+  description = "Stable attachment device name → /dev/disk/by-id/google-<name> on the VM. Empty = GCP default (persistent-disk-N); set it when a role mounts the disk by a fixed by-id path (e.g. SigNoz)."
+  default     = ""
+}
+
 variable "deletion_protection" {
   type        = bool
   description = "Enable GCE deletion protection on the instance."

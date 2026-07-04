@@ -118,8 +118,9 @@ resource "google_compute_instance" "this" {
   }
 
   attached_disk {
-    source = google_compute_disk.data.id
-    mode   = "READ_WRITE"
+    source      = google_compute_disk.data.id
+    device_name = var.data_disk_device_name != "" ? var.data_disk_device_name : null
+    mode        = "READ_WRITE"
   }
 
   network_interface {
