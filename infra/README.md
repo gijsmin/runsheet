@@ -27,7 +27,6 @@ task infra:provision ENV=dev
 task infra:deploy APP=api ENV=dev VERSION=<git-sha>
 task infra:deploy APP=api ENV=dev              # config/secret-only redeploy using current immutable image
 task infra:deploy-tool TOOL=docker-socket-proxy ENV=dev MODE=--config-only
-task infra:deploy-tool TOOL=otel-collector ENV=dev MODE=--config-only
 infra/scripts/observability-smoke-test dev
 task infra:secrets:edit ENV=dev APP=api
 task infra:backup ENV=dev

@@ -90,7 +90,8 @@ exist. Review alert thresholds after 1-2 weeks of real telemetry.
 1. Check `docker ps --filter name=runsheet-otel-collector` on the app VM.
 2. Check local collector logs.
 3. Check that only `127.0.0.1:4318` and the Docker bridge listener are bound.
-4. Redeploy the `otel-collector` Kamal tool only after normal deploy approval.
+4. Restart the collector: `systemctl restart runsheet-otel-collector`, or re-run
+   `provision-server <env>` to reconcile it (Ansible role, not a Kamal tool).
 5. Confirm API and worker remain healthy; telemetry must not be on the runtime
    availability path.
 

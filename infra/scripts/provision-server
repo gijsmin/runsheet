@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Full reproducible provision: common/security/firewall/docker/postgres/valkey/pgbackrest.
-# Connects as the deploy user (ansible_user in the inventory). Decrypts the postgres +
-# valkey secrets into a temp Ansible vars file (cleaned up on exit).
+# Connects as the deploy user (ansible_user in the inventory). Decrypts the postgres,
+# valkey, and otel-collector secrets into a temp Ansible vars file (cleaned up on exit).
 #
 # Usage: infra/scripts/provision-server <dev|prd>
 # Optional explicit SSH key (the deploy user's key):
@@ -26,10 +26,11 @@ export ANSIBLE_CONFIG="$ROOT/infra/ansible/ansible.cfg"
 export ANSIBLE_ROLES_PATH="$ROOT/infra/ansible/roles"
 
 vars="$(mktemp)"
-chmod 600 "$vars" # holds decrypted postgres/valkey passwords
+chmod 600 "$vars" # holds decrypted postgres/valkey/otel-collector secrets
 trap 'rm -f "$vars"' EXIT
 pg="$(decrypt_env "$env" postgres)"
 vk="$(decrypt_env "$env" valkey)"
+oc="$(decrypt_env "$env" otel-collector)"
 
 # deploy_ssh_public_keys for the app-server `users` role's non-empty assertion.
 # Explicit override wins, else derive from the deploy key (idempotent re-apply).
@@ -44,6 +45,10 @@ fi
   echo "postgres_user: $(printf '%s' "$pg" | dotenv_value POSTGRES_USER)"
   echo "postgres_password: $(printf '%s' "$pg" | dotenv_value POSTGRES_PASSWORD)"
   echo "valkey_password: $(printf '%s' "$vk" | dotenv_value VALKEY_PASSWORD)"
+  echo "runsheet_otel_server_token: $(printf '%s' "$oc" | dotenv_value RUNSHEET_OTEL_SERVER_TOKEN)"
+  echo "valkey_monitor_password: $(printf '%s' "$oc" | dotenv_value VALKEY_MONITOR_PASSWORD)"
+  echo "otel_deployment_environment: $env"
+  echo "otel_host_name: $env"
   if [ -n "$deploy_keys" ]; then
     echo "deploy_ssh_public_keys:"
     while IFS= read -r key; do

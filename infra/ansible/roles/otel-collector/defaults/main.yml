@@ -1,0 +1,33 @@
+---
+# otel-collector role defaults — pinned container via systemd (NOT Kamal, because
+# Kamal 2 forces --network kamal and this collector needs --network host).
+# Runs otel/opentelemetry-collector-contrib on the HOST network so it can reach
+# loopback services (docker-socket-proxy 127.0.0.1:2375, valkey 127.0.0.1:6379) and
+# serve app containers via host.docker.internal:4318. Mirrors the signoz gateway.
+
+otel_collector_image: otel/opentelemetry-collector-contrib:0.155.0
+otel_collector_service_name: runsheet-otel-collector
+otel_collector_container_name: runsheet-otel-collector
+otel_collector_dir: /srv/runsheet/otel-collector
+otel_collector_config_path: "{{ otel_collector_dir }}/collector.yml"
+otel_collector_env_path: "{{ otel_collector_dir }}/otel-collector.env"
+otel_collector_memory: 384m
+
+# Non-secret runtime config (was the Kamal tool's env.clear). Cloud is GCP now.
+otel_bridge_bind: "172.17.0.1"
+otel_export_endpoint: https://otel.runsheet.events
+otel_service_namespace: runsheet
+otel_vm_role: app
+otel_cloud_provider: gcp
+otel_cloud_region: europe-west4
+otel_docker_stats_endpoint: http://127.0.0.1:2375
+otel_valkey_endpoint: 127.0.0.1:6379
+
+# Per-environment (overridden by provision-server via -e). Dev-safe defaults.
+otel_deployment_environment: dev
+otel_host_name: dev
+
+# Secrets — override at provision time from decrypted SOPS
+# (infra/secrets/<env>/otel-collector.env.enc).
+runsheet_otel_server_token: CHANGE_ME
+valkey_monitor_password: CHANGE_ME

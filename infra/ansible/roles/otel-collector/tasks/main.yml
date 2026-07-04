@@ -1,0 +1,55 @@
+---
+# Run the app-VM OpenTelemetry Collector as a pinned container under systemd, on the
+# HOST network. Mirrors roles/valkey (assert + dirs + unit) and the signoz gateway.
+
+- name: Require collector secrets to be overridden (no CHANGE_ME)
+  ansible.builtin.assert:
+    that:
+      - runsheet_otel_server_token != "CHANGE_ME"
+      - valkey_monitor_password != "CHANGE_ME"
+    fail_msg: >-
+      Pass runsheet_otel_server_token and valkey_monitor_password from decrypted
+      SOPS (infra/secrets/<env>/otel-collector.env.enc); provision-server does this.
+    success_msg: "otel-collector secrets provided."
+
+- name: Create otel-collector directory
+  ansible.builtin.file:
+    path: "{{ otel_collector_dir }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+
+- name: Install collector config
+  ansible.builtin.copy:
+    src: collector.yml
+    dest: "{{ otel_collector_config_path }}"
+    owner: deploy
+    group: deploy
+    mode: "0644"
+  notify: Restart otel-collector
+
+- name: Install collector env file (secrets + runtime config)
+  ansible.builtin.template:
+    src: otel-collector.env.j2
+    dest: "{{ otel_collector_env_path }}"
+    owner: deploy
+    group: deploy
+    mode: "0600"
+  notify: Restart otel-collector
+
+- name: Install otel-collector systemd unit
+  ansible.builtin.template:
+    src: runsheet-otel-collector.service.j2
+    dest: "/etc/systemd/system/{{ otel_collector_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart otel-collector
+
+- name: Enable and start otel-collector service
+  ansible.builtin.systemd_service:
+    name: "{{ otel_collector_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

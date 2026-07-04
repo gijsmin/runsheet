@@ -39,7 +39,8 @@ Postgres receiver, or add dashboard/alert automation.
    ```
 
 7. Deploy `docker-socket-proxy` on app VMs if container metrics are needed.
-8. Deploy `otel-collector` on app VMs.
+8. `otel-collector` on app VMs is provisioned by `provision-server` (Ansible role,
+   host network) — not a separate deploy step.
 9. Deploy API and worker with the existing OTEL env.
 10. Run the smoke test:
 
