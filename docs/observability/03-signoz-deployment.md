@@ -1,8 +1,8 @@
 # SigNoz Deployment
 
-[Rec] SigNoz runs on a dedicated GCP `e2-standard-2` VM named
-`monitoring`. This is a narrow exception to the AWS app VM topology while GCP
-credits are useful.
+[Rec] SigNoz runs on a dedicated GCP `e2-standard-2` VM (`run-monitoring`). All
+Runsheet VMs run on GCP in project `ado-prd`
+(see `infra/adr/0018-gcp-vm-consolidation.md`); the monitoring VM is one of them.
 
 [Found] The VM Terraform/OpenTofu config exists in `infra/tofu/envs/monitoring`.
 PR5 adds deployment configuration, but does not run OpenTofu, Ansible, Foundry,

@@ -68,7 +68,7 @@ ownership decisions.
 
 | Alert | Purpose | Signal/query idea | Warning | Critical | First checks | Noise/tuning |
 | --- | --- | --- | --- | --- | --- | --- |
-| App VM disk high | Prevent app VM disk exhaustion. | Host filesystem usage where `host.name=dev|prd1`. | `>75%`. | `>85%`. | Check Docker logs/images; check backups; check `/srv/runsheet`. | Alert only on durable filesystems, not tmpfs. |
+| App VM disk high | Prevent app VM disk exhaustion. | Host filesystem usage where `host.name=dev|prd`. | `>75%`. | `>85%`. | Check Docker logs/images; check backups; check `/srv/runsheet`. | Alert only on durable filesystems, not tmpfs. |
 | Monitoring VM disk high | Prevent SigNoz/ClickHouse data loss. | Host filesystem usage where `host.name=monitoring`. | `>75%`. | `>85%`. | Check ClickHouse retention; check data disk; snapshot before destructive cleanup. | Tune with retention after real ingest volume. |
 | Host memory high | Detect sustained memory pressure. | Host memory utilization by `host.name`. | `>85%` for 15m. | `>95%` for 10m. | Check container memory; check collector/SigNoz; check recent deploy. | Do not alert on short spikes. |
 | Container restarts | Detect crash loops when restart metric is visible. | Container restart count by container/service. | `>1` over 15m. | `>3` over 15m. | Check container logs; check deploy; check healthcheck failures. | Add only if restart metric is visible. |

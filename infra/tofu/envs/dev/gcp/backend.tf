@@ -1,7 +1,7 @@
 terraform {
   backend "s3" {
     bucket = "runsheet-tfstate"
-    key    = "dev/aws/default.tfstate"
+    key    = "dev/gcp/default.tfstate"
     region = "auto"
 
     endpoints = { s3 = "https://1bfee1daa398cd0d6f9a8f09ed4e4de5.eu.r2.cloudflarestorage.com" }

@@ -11,7 +11,7 @@ Runsheet infrastructure is split by ownership:
 | Operator command surface | Taskfile | `Taskfile.yml`, `infra/taskfile` |
 | Reusable implementation scripts | Shell/Node helpers | `infra/scripts`, `infra/ci` |
 
-`api` and `worker` deploy to the AWS VM through Kamal. `web`, `dashboard`, and `external` remain Cloudflare Pages deployments through Wrangler CI workflows; they are not Kamal apps.
+`api` and `worker` deploy to the GCP VM (project `ado-prd`) through Kamal. `web`, `dashboard`, and `external` remain Cloudflare Pages deployments through Wrangler CI workflows; they are not Kamal apps.
 
 ## Commands
 
@@ -49,8 +49,10 @@ task infra:backup ENV=dev
 
 More detail:
 
-- [Architecture](docs/architecture.md)
-- [Deployment](docs/deployment.md)
+- [Overview](docs/overview.md)
+- [Environments](docs/environments.md)
+- [Deploy runbook (full flow, every command)](DEPLOY.md)
 - [Secrets](docs/secrets-sops.md)
-- [CI/CD](docs/ci-cd.md)
-- [Disaster Recovery](docs/disaster-recovery.md)
+- [Cost strategy](docs/cost-strategy.md)
+- [Docker images](docs/docker-images.md)
+- [Cloudflare Pages](docs/cloudflare-pages.md)

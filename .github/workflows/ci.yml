@@ -129,16 +129,14 @@ jobs:
       RUNSHEET_EVENTS_PROVIDER: valkey
       RUNSHEET_VALKEY_URL: redis://127.0.0.1:6379
       TOKEN_SECRET: ci-token-secret-32-characters-minimum
-      EMAIL_CHANGE_CANCEL_TOKEN_SECRET: ci-email-change-secret-32-characters
       DASHBOARD_ORIGIN: https://app.example.invalid
       S3_BUCKET: ci-smoke-bucket
       S3_ACCESS_KEY_ID: ci-smoke-access-key
       S3_SECRET_ACCESS_KEY: ci-smoke-secret-key
       MAIL_FROM_ADDRESS: no-reply@example.invalid
-      MAIL_RECIPIENT_HASH_SECRET: ci-recipient-hash-secret-32-chars
-      MAIL_INTERNAL_HMAC_SECRET: ci-mail-hmac-secret-32-characters-min
+      HMAC_INTERNAL_SECRET: ci-mail-hmac-secret-32-characters-min
       MAIL_PUBLIC_API_ORIGIN: https://api.example.invalid
-      MAIL_OUTBOX_BODY_ENCRYPTION_KEY: ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI
+      ENCRYPTION_SECRET: ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI
       GOOGLE_CLIENT_ID: ci-google-client-id
       GOOGLE_CLIENT_SECRET: ci-google-client-secret
       GOOGLE_OAUTH_REDIRECT_URI: https://api.example.invalid/auth/oauth/google/callback

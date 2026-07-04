@@ -43,8 +43,8 @@ variable "subnetwork" {
 
 variable "network_tags" {
   type        = list(string)
-  description = "Network tags attached to the instance and targeted by firewall rules."
-  default     = ["runsheet-monitoring"]
+  description = "Network tags attached to the instance and targeted by firewall rules. Empty derives [name]."
+  default     = []
 }
 
 variable "admin_cidrs" {
@@ -96,8 +96,8 @@ variable "deletion_protection" {
 
 variable "service_account_id" {
   type        = string
-  description = "Service account ID for the VM."
-  default     = "runsheet-monitoring"
+  description = "Service account ID for the VM. Empty derives from name."
+  default     = ""
 }
 
 variable "service_account_scopes" {
@@ -128,4 +128,10 @@ variable "labels" {
   type        = map(string)
   description = "Extra GCP labels."
   default     = {}
+}
+
+variable "enable_instance_schedule" {
+  type        = bool
+  description = "Attach the daily 09:00-22:00 Europe/Amsterdam start/stop schedule (dev only)."
+  default     = false
 }

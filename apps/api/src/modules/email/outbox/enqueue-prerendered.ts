@@ -28,7 +28,7 @@ export const enqueuePrerenderedEmail = async (
     metadata?: EmailOutboxMetadata | null;
   },
 ): Promise<EnqueueEmailResult> => {
-  const recipientHash = buildRecipientHash(args.to, config.recipientHashSecret);
+  const recipientHash = buildRecipientHash(args.to, config.tokenSecret);
   const html = args.encryptBody
     ? encryptOutboxBody(args.html, config.outboxBodyEncryptionKey)
     : args.html;

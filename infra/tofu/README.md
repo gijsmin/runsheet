@@ -8,11 +8,10 @@ Layout:
 - `modules/cloudflare-access`
 - `modules/cloudflare-pages`
 - `modules/cloudflare-r2`
-- `modules/aws-vm`
 - `modules/vm-gcp`
-- `envs/dev`
+- `envs/dev/gcp`, `envs/dev/cloudflare/*`
+- `envs/prd/gcp`, `envs/prd/cloudflare/*`
 - `envs/monitoring`
-- `envs/prd`
 
 Remote state uses the existing R2/S3 backend and preserves the former state keys. Initialize with:
 
@@ -30,9 +29,9 @@ task infra:apply ENV=dev STACK=dns
 task infra:plan ENV=dev STACK=pages-web
 ```
 
-AWS VM roots are import-first. Do not apply them to existing hosts until the import plan in `envs/<env>/aws/README.md` is followed.
+The GCP VM roots (`envs/dev/gcp`, `envs/prd/gcp`) and `envs/monitoring` use the reusable `modules/vm-gcp`. They are author-only: do not apply until the migration/cutover in [../DEPLOY.md](../DEPLOY.md) is approved. All VMs live in one GCP project, `ado-prd` ([ADR 0018](../adr/0018-gcp-vm-consolidation.md)); environment separation is by root, DNS, label, VM name, and firewall tag, not by project. `gcp` is a standalone `tofu-run` stack, deliberately not part of `all`.
 
-`envs/monitoring` is the PR4 author-only stack for the future SigNoz VM and selected Cloudflare hostnames. It must not be applied in PR4. The stack keeps the monitoring VM, static IP, data disk, firewall, DNS, and Access in one state because they form one logical deployment.
+`envs/monitoring` is the author-only stack for the SigNoz VM (`run-monitoring`) and selected Cloudflare hostnames. Do not apply it until intentionally ready. The stack keeps the monitoring VM, static IP, data disk, firewall, DNS, and Access in one state because they form one logical deployment.
 
 Selected monitoring hostnames:
 
@@ -41,4 +40,4 @@ Selected monitoring hostnames:
 
 `prd2` is planned conceptually but is not created yet. A future `prd2` stack should default to `enable_prd2 = false` or an equivalent no-create flag, and `prd2` must not become an active Kamal target or worker host until explicitly enabled by a failover plan.
 
-The existing `envs/prd` state path remains the active production VM state. Any future `prd` -> `prd1` rename requires an explicit state migration plan using `moved` blocks or `tofu state mv`; PR4 does not rename state paths.
+Production uses the name `prd` (not `prd1`); the GCP VM is `run-prd` with state key `prd/gcp/default.tfstate`. Existing Cloudflare `prd` state keys are unchanged. Do not migrate state keys without an approved plan.

@@ -15,7 +15,7 @@ all:
   children:
     monitoring_servers:
       hosts:
-        runsheet-monitoring:
+        run-monitoring:
           ansible_host: CHANGE_ME
           public_ip: CHANGE_ME
           monitoring_domain: monitoring.runsheet.events

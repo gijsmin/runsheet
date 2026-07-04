@@ -4,6 +4,11 @@
 
 shipped
 
+> **Updated 2026-07-04:** `EMAIL_CHANGE_CANCEL_TOKEN_SECRET` was removed — the
+> cancel token now hashes with `TOKEN_SECRET`. Cancel and confirm tokens stay
+> separated by distinct storage + lookup, not by a distinct key. References to
+> the old env var below are historical.
+
 The account email-change flow has landed on `main`
 (`email_change_requests` table, `requestEmailChange`,
 `confirmEmailChange`, `cancelEmailChange` GraphQL mutations, REST

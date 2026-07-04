@@ -178,8 +178,8 @@ API:
   `RUNSHEET_VALKEY_URL` is required when the provider is `valkey`.
 - API still needs the email enqueue/health values it reads at request time:
   `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `MAIL_REPLY_TO`,
-  `MAIL_RECIPIENT_HASH_SECRET`, `MAIL_INTERNAL_HMAC_SECRET`,
-  `MAIL_PUBLIC_API_ORIGIN`, `MAIL_OUTBOX_BODY_ENCRYPTION_KEY`,
+  `HMAC_INTERNAL_SECRET`,
+  `MAIL_PUBLIC_API_ORIGIN`, `ENCRYPTION_SECRET`,
   `TOKEN_SECRET`, and `DASHBOARD_ORIGIN`.
 - API still needs Stripe request-time/webhook values:
   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the configured
@@ -202,9 +202,9 @@ Worker:
 - `EMAIL_WORKER_ENABLED` gates email push-handler provider validation and
   defaults to `true` in development/production and `false` in tests.
 - `MAIL_PROVIDER`, `RESEND_API_KEY`, and
-  `MAIL_OUTBOX_BODY_ENCRYPTION_KEY` are used by the email push handler. Production
+  `ENCRYPTION_SECRET` are used by the email push handler. Production
   requires a non-capture provider, a provider credential, and a body encryption
-  key when `EMAIL_WORKER_ENABLED=true`. `MAIL_OUTBOX_BODY_ENCRYPTION_KEY` is set
+  key when `EMAIL_WORKER_ENABLED=true`. `ENCRYPTION_SECRET` is set
   once in the repo-root `.env` and shared by both services — the API encrypts at
   enqueue, the worker decrypts before sending, and mismatched keys would silently
   make sensitive token emails undeliverable.
@@ -244,12 +244,12 @@ Two process types:
 Per-process required env:
 
 - Both: `DATABASE_URL`.
-- `api`: `TOKEN_SECRET`, `EMAIL_CHANGE_CANCEL_TOKEN_SECRET`, `DASHBOARD_ORIGIN`,
+- `api`: `TOKEN_SECRET`, `DASHBOARD_ORIGIN`,
   the `MAIL_*` enqueue/health values, the S3 values, the Stripe
   request-time/webhook values (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
   `STRIPE_PRICE_*`), and — to publish — `RUNSHEET_EVENTS_PROVIDER=valkey` with
   `RUNSHEET_VALKEY_URL`.
-- `worker`: `MAIL_PROVIDER` + `RESEND_API_KEY` + `MAIL_OUTBOX_BODY_ENCRYPTION_KEY`
+- `worker`: `MAIL_PROVIDER` + `RESEND_API_KEY` + `ENCRYPTION_SECRET`
   (matching the API), `STRIPE_SECRET_KEY`, the worker feature flags, and — to
   consume the Valkey streams — `RUNSHEET_EVENTS_PROVIDER=valkey` with
   `RUNSHEET_VALKEY_URL`. See the Environment section above and the repo-root
@@ -293,7 +293,7 @@ worker process. After all API processes are on this migration, the owner map is:
   domain-event relay is not started.
 
 `POST /internal/email/tick` has been removed. `GET /internal/email/health`
-remains in the API behind `MAIL_INTERNAL_HMAC_SECRET`.
+remains in the API behind `HMAC_INTERNAL_SECRET`.
 
 ### Valkey streams and consumer groups
 

@@ -27,10 +27,9 @@ const EMAIL_CONFIG_ENV_KEYS = [
   "MAIL_FROM_ADDRESS",
   "MAIL_FROM_NAME",
   "MAIL_REPLY_TO",
-  "MAIL_RECIPIENT_HASH_SECRET",
-  "MAIL_INTERNAL_HMAC_SECRET",
+  "HMAC_INTERNAL_SECRET",
   "MAIL_PUBLIC_API_ORIGIN",
-  "MAIL_OUTBOX_BODY_ENCRYPTION_KEY",
+  "ENCRYPTION_SECRET",
 ];
 
 const CURRENT_CONFIG_ENV_KEYS = [
@@ -128,11 +127,19 @@ const PRODUCTION_CONFIG_ERROR_CASES: Array<{
     message: "MAIL_FROM_ADDRESS must be set in production",
   },
   {
-    name: "requires MAIL_OUTBOX_BODY_ENCRYPTION_KEY when NODE_ENV=production",
+    name: "requires ENCRYPTION_SECRET when NODE_ENV=production",
     mutateEnv: () => {
-      delete process.env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY;
+      delete process.env.ENCRYPTION_SECRET;
     },
-    message: "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be set in production",
+    message: "ENCRYPTION_SECRET must be set in production",
+  },
+  {
+    name: "requires HMAC_INTERNAL_SECRET when NODE_ENV=production",
+    mutateEnv: () => {
+      delete process.env.HMAC_INTERNAL_SECRET;
+    },
+    message:
+      "HMAC_INTERNAL_SECRET must be set to at least 32 characters in production",
   },
 ];
 
@@ -204,15 +211,15 @@ describe("transport hardening (production config)", () => {
     }
   });
 
-  it("requires MAIL_OUTBOX_BODY_ENCRYPTION_KEY when NODE_ENV=production", async () => {
+  it("requires ENCRYPTION_SECRET when NODE_ENV=production", async () => {
     const previous = snapshotEnv();
     setCompleteProductionEnv();
-    delete process.env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY;
+    delete process.env.ENCRYPTION_SECRET;
 
     vi.resetModules();
     try {
       await expect(import("@/app/config")).rejects.toThrow(
-        "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be set in production",
+        "ENCRYPTION_SECRET must be set in production",
       );
     } finally {
       restoreEnv(previous);
@@ -278,8 +285,6 @@ const restoreEnv = (snapshot: Array<[string, string | undefined]>): void => {
 const setCompleteProductionEnv = (): void => {
   process.env.NODE_ENV = "production";
   process.env.TOKEN_SECRET = "prod-test-token-secret-32-chars-min!!";
-  process.env.EMAIL_CHANGE_CANCEL_TOKEN_SECRET =
-    "prod-test-email-change-cancel-secret-32";
   process.env.DASHBOARD_ORIGIN = "https://app.example.invalid";
   process.env.EXTERNAL_ORIGIN = "https://briefing.example.invalid";
   process.env.DATABASE_URL = "postgres://example.invalid/runsheet";
@@ -290,11 +295,9 @@ const setCompleteProductionEnv = (): void => {
   process.env.S3_SECRET_ACCESS_KEY = "prod-test-secret-key";
   process.env.S3_PUBLIC_BASE_URL = "https://files.runsheet.example";
   process.env.MAIL_FROM_ADDRESS = "no-reply@example.invalid";
-  process.env.MAIL_RECIPIENT_HASH_SECRET = "prod-test-recipient-hash-secret-32";
-  process.env.MAIL_INTERNAL_HMAC_SECRET = "prod-test-mail-hmac-secret-32-chars";
   process.env.MAIL_PUBLIC_API_ORIGIN = "https://api.runsheet.example";
-  process.env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY =
-    "ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI";
+  process.env.HMAC_INTERNAL_SECRET = "prod-test-internal-hmac-secret-32ch";
+  process.env.ENCRYPTION_SECRET = "ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI";
   process.env.GOOGLE_CLIENT_ID = "prod-google-client-id";
   process.env.GOOGLE_CLIENT_SECRET = "prod-google-client-secret";
   process.env.GOOGLE_OAUTH_REDIRECT_URI =

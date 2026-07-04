@@ -16,7 +16,7 @@ context), pushed to **GHCR**, tagged by immutable **Git SHA**, and deployed by *
 
 Images are built `linux/amd64` (the VM is amd64). Deploy by **immutable Git SHA, never `latest`**. CI builds + pushes
 on the dev deploy and the same SHA-tagged image is promoted to prd without a rebuild — see
-[releases-and-versioning.md](releases-and-versioning.md) and [ci-cd.md](ci-cd.md).
+[../DEPLOY.md](../DEPLOY.md).
 
 ## Base images
 

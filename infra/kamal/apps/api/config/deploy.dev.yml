@@ -2,7 +2,7 @@
 servers:
   web:
     hosts:
-      - 18.193.145.21 # run-dev public IPv4 — replace with the Elastic IP once attached
+      - 34.178.144.220
 
 proxy:
   host: api.dev.runsheet.events
@@ -19,7 +19,7 @@ env:
     GOOGLE_OAUTH_REDIRECT_URI: https://api.dev.runsheet.events/auth/oauth/google/callback
     S3_BUCKET: runsheet-dev
     # Operator-supplied identifiers (not secret, but environment-specific):
-    GOOGLE_CLIENT_ID: 261896177389-8phmaojkoadqtlkb295hqd9jvbb46a9u.apps.googleusercontent.com
+    GOOGLE_CLIENT_ID: 15267533607-nalf3j383t171jdvcib2vns5ukdqhpch.apps.googleusercontent.com
     # Cloudflare R2 (S3-compatible), EU jurisdiction. Creds in api.env.enc (S3_ACCESS_KEY_ID/SECRET).
     S3_ENDPOINT: https://1bfee1daa398cd0d6f9a8f09ed4e4de5.eu.r2.cloudflarestorage.com
     # Public R2 custom domain serving public-safe assets (template/email images, logos, avatars).

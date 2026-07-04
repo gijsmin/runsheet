@@ -1,15 +1,15 @@
-# TODO: replace with the approved GCP project before planning with a real backend.
-# Required APIs: Compute Engine API and IAM API.
+# One GCP project holds all Runsheet VMs. See infra/adr/0018-gcp-vm-consolidation.md.
+# Required APIs in ado-prd: Compute Engine API and IAM API.
 # Auth is external: use ADC or GOOGLE_APPLICATION_CREDENTIALS. Do not commit credentials.
-gcp_project_id = "TODO_REPLACE_WITH_GCP_PROJECT_ID"
+gcp_project_id = "ado-prd"
 gcp_region     = "europe-west4"
-gcp_zone       = "europe-west4-a"
+gcp_zone       = "europe-west4-b"
 
 cloudflare_account_id = "1bfee1daa398cd0d6f9a8f09ed4e4de5"
 cloudflare_zone_id    = "9a07eb4d90a7e5ae6f87f5ce5a8f1409"
 domain                = "runsheet.events"
 
-name         = "runsheet-monitoring"
+name         = "run-monitoring"
 environment  = "monitoring"
 role         = "monitoring"
 machine_type = "e2-standard-2"

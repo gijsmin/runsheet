@@ -3,7 +3,7 @@ import { logger } from "@runsheet/observability";
 import { env } from "@/app/config";
 
 const hash = (email: string): string =>
-  buildRecipientHash(email, env.email.recipientHashSecret);
+  buildRecipientHash(email, env.email.tokenSecret);
 
 /** Logs an email-change request event without token, URL, or raw email. */
 export const logEmailChangeRequested = (args: {

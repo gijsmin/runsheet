@@ -7,6 +7,8 @@ ADR 0005 + ADR 0006
 (Terraform/Terragrunt deploy), and [ADR 0012](0012-use-opentofu-as-iac-engine.md) (OpenTofu engine). The GCP/OpenTofu
 stack, GCP workflows, and GCP-KMS secrets are removed in the final migration step, only after the VM path is green.
 
+> **Superseded in part by [ADR 0018](0018-gcp-vm-consolidation.md).** OpenTofu now manages all Runsheet VMs, so the "keep OpenTofu out of the VM" rejection no longer holds. SOPS/age secrets, GHCR, and Kamal deploy-by-SHA are unchanged.
+
 ## Context
 
 The VM stack (ADRs 0013–0015) needs secret management, an image registry, and a deploy mechanism that are

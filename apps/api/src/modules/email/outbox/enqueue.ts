@@ -49,7 +49,7 @@ export const enqueueEmail = async (
     recipientUserId: args.recipientUserId,
   });
   const rendered = await renderEmail(args.input, { footerLinks });
-  const recipientHash = buildRecipientHash(args.to, config.recipientHashSecret);
+  const recipientHash = buildRecipientHash(args.to, config.tokenSecret);
   const entry = registry[args.input.templateKey];
   const containsTokenUrl =
     entry.containsTokenUrl === true || Boolean(footerLinks.unsubscribeUrl);
@@ -108,7 +108,7 @@ const buildUnsubscribeUrl = (
 ): string => {
   const token = createUnsubscribeToken(
     { v: 1, uid: args.recipientUserId, type: args.emailType },
-    config.unsubscribeTokenSecret,
+    config.tokenSecret,
   );
   const url = new URL("/email/unsubscribe", config.publicApiOrigin);
   url.searchParams.set("token", token);

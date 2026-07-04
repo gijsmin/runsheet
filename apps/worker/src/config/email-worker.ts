@@ -18,7 +18,7 @@ import { z } from "@runsheet/validation";
 import { OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS } from "./outbox-backstop";
 
 // Dev-only fallback so the worker can decrypt outbox bodies without config.
-// MUST match the API producer's MAIL_OUTBOX_BODY_ENCRYPTION_KEY in production.
+// MUST match the API producer's ENCRYPTION_SECRET in production.
 const DEV_DEFAULT_OUTBOX_BODY_ENCRYPTION_KEY =
   "ZGV2LW9ubHktaW5zZWN1cmUtb3V0Ym94LWtleS0zMmI";
 
@@ -37,7 +37,7 @@ export const emailWorkerFields = {
     .default(OUTBOX_BACKSTOP_DEFAULT_POLL_INTERVAL_MS),
   MAIL_PROVIDER: z.enum(["resend", "capture"]).optional(),
   RESEND_API_KEY: optionalNonEmptyString,
-  MAIL_OUTBOX_BODY_ENCRYPTION_KEY: optionalNonEmptyString,
+  ENCRYPTION_SECRET: optionalNonEmptyString,
   MAIL_WORKER_POLL_INTERVAL_MS: z.coerce
     .number()
     .int()
@@ -97,15 +97,15 @@ const validateBodyEncryptionKey = (
   if (!value) return;
   if (!/^[A-Za-z0-9_-]+$/.test(value)) {
     ctx.addIssue(
-      "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be a base64url 32-byte secret",
-      "MAIL_OUTBOX_BODY_ENCRYPTION_KEY",
+      "ENCRYPTION_SECRET must be a base64url 32-byte secret",
+      "ENCRYPTION_SECRET",
     );
     return;
   }
   if (Buffer.from(value, "base64url").length !== 32) {
     ctx.addIssue(
-      "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must decode to exactly 32 bytes",
-      "MAIL_OUTBOX_BODY_ENCRYPTION_KEY",
+      "ENCRYPTION_SECRET must decode to exactly 32 bytes",
+      "ENCRYPTION_SECRET",
     );
   }
 };
@@ -125,10 +125,10 @@ const validateEmailWorkerEnv = (
         "MAIL_PROVIDER",
       );
     }
-    if (!env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY) {
+    if (!env.ENCRYPTION_SECRET) {
       ctx.addIssue(
-        "MAIL_OUTBOX_BODY_ENCRYPTION_KEY must be set in production",
-        "MAIL_OUTBOX_BODY_ENCRYPTION_KEY",
+        "ENCRYPTION_SECRET must be set in production",
+        "ENCRYPTION_SECRET",
       );
     }
   }
@@ -138,7 +138,7 @@ const validateEmailWorkerEnv = (
       "RESEND_API_KEY",
     );
   }
-  validateBodyEncryptionKey(env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY, ctx);
+  validateBodyEncryptionKey(env.ENCRYPTION_SECRET, ctx);
 };
 
 /** Transactional email delivery worker config + provider/secret validation. */
@@ -159,8 +159,7 @@ export function buildEmailWorker(env: EmailWorkerEnv, ctx: ConfigContext) {
       },
       worker: {
         outboxBodyEncryptionKey:
-          env.MAIL_OUTBOX_BODY_ENCRYPTION_KEY ??
-          DEV_DEFAULT_OUTBOX_BODY_ENCRYPTION_KEY,
+          env.ENCRYPTION_SECRET ?? DEV_DEFAULT_OUTBOX_BODY_ENCRYPTION_KEY,
         workerPollIntervalMs: env.MAIL_WORKER_POLL_INTERVAL_MS,
         workerConcurrency: env.MAIL_WORKER_CONCURRENCY,
         workerLeaseSeconds: env.MAIL_WORKER_LEASE_SECONDS,

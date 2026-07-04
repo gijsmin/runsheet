@@ -33,7 +33,7 @@ manual metrics or spans, and avoid collector, exporter, SigNoz, and SDK details.
 - `service.namespace=runsheet`
 - `service.name=api|worker|dashboard|external|web|postgres|valkey|collector|host`
 - `deployment.environment=dev|prd`
-- `host.name=dev|prd1|prd2|monitoring`
+- `host.name=dev|prd|monitoring`
 - `vm.role=app|standby|monitoring`
 
 [Rec] Do not encode environment, project, or deployment target in

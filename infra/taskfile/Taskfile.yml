@@ -12,7 +12,7 @@ tasks:
       - ./infra/scripts/tofu-run fmt {{.ENV | default "all"}}
 
   plan:
-    desc: Plan OpenTofu roots for an environment. Use STACK=dns|access|r2|aws|pages-web|pages-dashboard|pages-external|all.
+    desc: Plan OpenTofu roots for an environment. Use STACK=dns|access|r2|gcp|pages-web|pages-dashboard|pages-external|all.
     cmds:
       - ./infra/scripts/tofu-run plan {{.ENV | default "dev"}} {{.STACK | default "phase1"}}
 

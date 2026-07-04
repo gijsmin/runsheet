@@ -7,7 +7,7 @@
 # prd.yml is gitignored so a real production IP is never committed.
 #
 # Source of truth for prd host connection data until OpenTofu output sync replaces
-# manual inventory. AWS EC2, eu-central-1, t3a.large, amd64/x86_64, Ubuntu 24.04.
+# manual inventory. GCP `run-prd`, europe-west4-a, e2-standard-2, amd64/x86_64, Ubuntu 24.04.
 all:
   vars:
     ansible_user: deploy
@@ -19,7 +19,7 @@ all:
   children:
     app_servers:
       hosts:
-        runsheet-prd:
-          # EC2 Elastic IP for the prd VM. CHANGE_ME — fill in prd.yml (never here).
+        run-prd:
+          # GCP static IP (`run-prd-ip`) for the prd VM. CHANGE_ME — fill in prd.yml (never here).
           ansible_host: CHANGE_ME
           api_domain: api.runsheet.events

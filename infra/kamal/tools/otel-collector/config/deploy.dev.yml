@@ -2,7 +2,7 @@
 servers:
   collector:
     hosts:
-      - 18.193.145.21
+      - 34.178.144.220
 
 env:
   clear:

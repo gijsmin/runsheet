@@ -4,6 +4,11 @@
 
 shipped (supersedes the previous v1 of this spec)
 
+> **Updated 2026-07-04:** email secret names consolidated —
+> `MAIL_RECIPIENT_HASH_SECRET` folded into `TOKEN_SECRET`;
+> `MAIL_INTERNAL_HMAC_SECRET` → `HMAC_INTERNAL_SECRET`;
+> `MAIL_OUTBOX_BODY_ENCRYPTION_KEY` → `ENCRYPTION_SECRET`. Old names below are historical.
+
 ## Audit notes (2026-05-21)
 
 - Final status: `shipped`.

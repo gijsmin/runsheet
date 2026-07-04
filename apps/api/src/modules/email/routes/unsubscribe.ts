@@ -54,7 +54,7 @@ export const registerUnsubscribeRoute: FastifyPluginAsync<
 
     const outcome = await applyUnsubscribeToken(appContext.repos, {
       token,
-      secret: env.email.unsubscribeTokenSecret,
+      secret: env.email.tokenSecret,
     });
     return reply
       .type("text/html")

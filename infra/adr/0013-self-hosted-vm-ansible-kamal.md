@@ -7,6 +7,8 @@ and amends ADR 0001 (host platform) and [ADR 0010](0010-separate-marketing-and-d
 (only `api`/`worker` moved off Cloud Run; the static frontends stay on Cloudflare Pages). Realised across the
 `infra/hosts`, `infra/ansible`, `infra/kamal`, and `infra/bin` trees; the GCP/OpenTofu stack is removed last (ADR 0016).
 
+> **Superseded in part by [ADR 0018](0018-gcp-vm-consolidation.md).** App VMs move to OpenTofu-managed GCP (`ado-prd`); AWS EC2 is no longer the app-VM target. The self-hosted Ansible + Kamal model and provider-portability stand.
+
 ## Context
 
 Cloud Run + Cloud SQL gave low ops but at a cost and coupling the project no longer wants: per-request/idle billing,

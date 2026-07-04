@@ -2,7 +2,7 @@
 # Shared helpers for infra/scripts/* (source, do not execute). Fail-fast everywhere.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 # Validate the environment argument; echoes it back.
 require_env() {

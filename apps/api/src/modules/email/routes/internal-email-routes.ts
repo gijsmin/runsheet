@@ -28,7 +28,7 @@ const authorize = (request: FastifyRequest): boolean => {
 
 /**
  * Internal HTTP routes for email ops. Endpoints require a Bearer token
- * matching `MAIL_INTERNAL_HMAC_SECRET`.
+ * matching `HMAC_INTERNAL_SECRET`.
  */
 export const registerInternalEmailRoutes: FastifyPluginAsync<
   RegisterInternalEmailRoutesOptions

@@ -8,6 +8,8 @@ clarifies the post-VM ownership model from
 [ADR 0013](0013-self-hosted-vm-ansible-kamal.md) through
 [ADR 0016](0016-sops-age-ghcr-kamal-by-sha.md).
 
+> **Superseded in part by [ADR 0018](0018-gcp-vm-consolidation.md).** The AWS-VM / import-first ownership and the "no GCP" constraint are replaced: OpenTofu owns GCP VMs in `ado-prd`, and the old dev VM is recreated (not imported). The broader OpenTofu-for-cloud / Ansible-for-host / Kamal-for-containers model and the R2 state layout stand.
+
 ## Context
 
 The current infrastructure tree is split across historical GCP-era folders,

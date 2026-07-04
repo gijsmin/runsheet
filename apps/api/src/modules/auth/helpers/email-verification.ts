@@ -106,10 +106,7 @@ export const logEmailVerificationRequested = (
   logger.info({
     event: "auth.email_verification_requested",
     userId: user.id,
-    recipientHash: buildRecipientHash(
-      user.email,
-      env.email.recipientHashSecret,
-    ),
+    recipientHash: buildRecipientHash(user.email, env.email.tokenSecret),
     source,
     templateKey: "system.email_verification.v1",
     msg: "auth.email_verification_requested",

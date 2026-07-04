@@ -2,7 +2,7 @@
 # Dedicated monitoring VM paths.
 signoz_install_dir: /srv/runsheet/signoz
 signoz_data_root: /srv/runsheet/signoz-data
-signoz_data_disk_device: /dev/disk/by-id/google-runsheet-monitoring-data
+signoz_data_disk_device: /dev/disk/by-id/google-run-monitoring-data
 signoz_data_disk_fstype: ext4
 signoz_manage_data_disk: true
 

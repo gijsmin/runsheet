@@ -1,5 +1,5 @@
 # Production destination for the local OTel Collector.
-# Set the active prd1 VM IP once production infra is ready.
+# Set the active prd VM IP once production infra is ready.
 servers:
   collector:
     hosts:
@@ -8,4 +8,4 @@ servers:
 env:
   clear:
     RUNSHEET_DEPLOYMENT_ENVIRONMENT: prd
-    RUNSHEET_HOST_NAME: prd1
+    RUNSHEET_HOST_NAME: prd

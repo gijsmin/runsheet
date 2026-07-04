@@ -13,14 +13,13 @@ also must not let merging a version PR auto-deploy production.
 
 Use **Changesets** for versioning, changelogs, and release ("Version Packages") PRs **only** — no npm publish. Treat
 `package.json` version as the release version. Merging the release PR creates a **deploy candidate**; production deploy
-remains **approval-gated** via GitHub Environment protection. See [releases-and-versioning.md](../docs/releases-and-versioning.md)
-and [ci-cd.md](../docs/ci-cd.md).
+remains **approval-gated** via GitHub Environment protection. See [DEPLOY.md](../DEPLOY.md).
 
 ## Consequences
 
 - Clear release history and human-readable versions mapped to image tags/digests.
 - Prd cannot deploy by accident from a version-PR merge.
-- Change-detection must ignore version-only commits for dev redeploys ([ci-cd.md](../docs/ci-cd.md)).
+- Change-detection must ignore version-only commits for dev redeploys ([DEPLOY.md](../DEPLOY.md)).
 
 ## Alternatives considered
 

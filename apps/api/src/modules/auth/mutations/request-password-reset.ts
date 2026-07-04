@@ -22,10 +22,7 @@ export const requestPasswordResetResolver: NonNullable<
 > = async (_parent, { input }, ctx) => {
   const parsed = parseInput(requestPasswordResetInputSchema, input);
   const email = normalizeEmail(parsed.email);
-  const recipientHash = buildRecipientHash(
-    email,
-    env.email.recipientHashSecret,
-  );
+  const recipientHash = buildRecipientHash(email, env.email.tokenSecret);
   const match =
     await ctx.repos.authIdentities.findPasswordIdentityByEmail(email);
 

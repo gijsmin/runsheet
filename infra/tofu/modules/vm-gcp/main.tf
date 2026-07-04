@@ -8,10 +8,15 @@ locals {
     },
     var.labels,
   )
+
+  # Derive the service account id and network tags from the VM name unless
+  # explicitly overridden, so each root only has to set `name`.
+  service_account_id = var.service_account_id != "" ? var.service_account_id : var.name
+  network_tags       = length(var.network_tags) > 0 ? var.network_tags : [var.name]
 }
 
 resource "google_service_account" "this" {
-  account_id   = var.service_account_id
+  account_id   = local.service_account_id
   display_name = "${var.name} VM"
 }
 
@@ -76,7 +81,7 @@ resource "google_compute_firewall" "ssh" {
   }
 
   source_ranges = var.admin_cidrs
-  target_tags   = var.network_tags
+  target_tags   = local.network_tags
 }
 
 resource "google_compute_firewall" "https" {
@@ -89,7 +94,7 @@ resource "google_compute_firewall" "https" {
   }
 
   source_ranges = var.https_cidrs
-  target_tags   = var.network_tags
+  target_tags   = local.network_tags
 }
 
 resource "google_compute_instance" "this" {
@@ -99,7 +104,7 @@ resource "google_compute_instance" "this" {
   allow_stopping_for_update = true
   deletion_protection       = var.deletion_protection
   labels                    = local.labels
-  tags                      = var.network_tags
+  tags                      = local.network_tags
 
   boot_disk {
     auto_delete = false
@@ -129,5 +134,11 @@ resource "google_compute_instance" "this" {
   service_account {
     email  = google_service_account.this.email
     scopes = var.service_account_scopes
+  }
+
+  # The optional start/stop schedule is attached via
+  # google_compute_resource_policy_attachment (see schedule.tf), not inline.
+  lifecycle {
+    ignore_changes = [resource_policies]
   }
 }

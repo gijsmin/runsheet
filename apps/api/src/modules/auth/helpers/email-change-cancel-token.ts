@@ -7,11 +7,11 @@ import {
 
 export const generateEmailChangeCancelToken = generateActionToken;
 
-/** Keyed by `EMAIL_CHANGE_CANCEL_TOKEN_SECRET`, deliberately independent from
- * `TOKEN_SECRET`, so cancel-token hashes never collide with confirm-token hashes. */
+/** Keyed by `TOKEN_SECRET` (the shared app token secret). Cancel and confirm
+ * tokens are kept apart by separate storage + lookup, not by a distinct key. */
 export const hashEmailChangeCancelToken = (
   raw: string,
-  secret = env.emailChangeCancelTokenSecret,
+  secret = env.TOKEN_SECRET,
 ): string => hashActionToken(raw, secret);
 
 export const isEmailChangeCancelTokenFormat = isActionTokenFormat;
