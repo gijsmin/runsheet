@@ -48,7 +48,15 @@ export const initObservability = (
   opts: InitObservabilityOptions,
 ): ObservabilityHandle => {
   const existing = globalStore[OBSERVABILITY_HANDLE];
-  if (existing) return existing;
+  if (existing) {
+    // The app bundle (dist/run.js) imports its OWN copy of this module — a separate
+    // esbuild bundle from the `--import` preload (dist/instrument.js). The handle is
+    // shared via the global symbol, but `setRootLogger`'s state is per-module, so this
+    // bundle's `logger` proxy would still resolve to the SILENT fallback. Re-register
+    // the already-built root logger here so app logs actually reach stdout.
+    setRootLogger(existing.logger);
+    return existing;
+  }
 
   const root = createLogger({
     name: opts.service,
