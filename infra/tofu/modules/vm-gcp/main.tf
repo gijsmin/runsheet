@@ -97,6 +97,24 @@ resource "google_compute_firewall" "https" {
   target_tags   = local.network_tags
 }
 
+# Internal VPC ingest (opt-in): let same-VPC VMs bearing internal_ingest_source_tags reach
+# internal_ingest_ports on this VM over the private network — e.g. app VMs shipping telemetry
+# to the monitoring gateway on 4319 without a public/Cloudflare round-trip. Tag-scoped so it
+# survives IP changes; empty source_tags = rule not created (dev/prd app hosts unaffected).
+resource "google_compute_firewall" "internal_ingest" {
+  count   = length(var.internal_ingest_source_tags) > 0 ? 1 : 0
+  name    = "${var.name}-internal-ingest"
+  network = var.network
+
+  allow {
+    protocol = "tcp"
+    ports    = var.internal_ingest_ports
+  }
+
+  source_tags = var.internal_ingest_source_tags
+  target_tags = local.network_tags
+}
+
 resource "google_compute_instance" "this" {
   name                      = var.name
   machine_type              = var.machine_type

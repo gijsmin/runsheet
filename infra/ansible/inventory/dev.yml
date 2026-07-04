@@ -32,3 +32,6 @@ all:
           ansible_host: 34.178.144.220
           # api hostname fronted by kamal-proxy (Kamal deploys api here later).
           api_domain: api.dev.runsheet.events
+          # Ship telemetry to the monitoring gateway over the private VPC (GCP internal DNS,
+          # IP-independent) instead of the public otel.runsheet.events Cloudflare round-trip.
+          otel_export_endpoint: http://run-monitoring.europe-west4-b.c.ado-prd.internal:4319

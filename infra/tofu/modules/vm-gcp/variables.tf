@@ -94,6 +94,18 @@ variable "data_disk_device_name" {
   default     = ""
 }
 
+variable "internal_ingest_source_tags" {
+  type        = list(string)
+  description = "Network tags of same-VPC VMs allowed to reach internal_ingest_ports on this VM over the private network (e.g. app VMs → monitoring gateway). Empty = no internal-ingest firewall rule."
+  default     = []
+}
+
+variable "internal_ingest_ports" {
+  type        = list(string)
+  description = "TCP ports opened to internal_ingest_source_tags when that list is non-empty."
+  default     = ["4319"]
+}
+
 variable "deletion_protection" {
   type        = bool
   description = "Enable GCE deletion protection on the instance."

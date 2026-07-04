@@ -38,7 +38,11 @@ runsheet_otel_server_token: "{{ lookup('env', 'RUNSHEET_OTEL_SERVER_TOKEN') | de
 signoz_gateway_image: otel/opentelemetry-collector-contrib:0.155.0
 signoz_gateway_container_name: runsheet-otel-gateway
 signoz_gateway_config_path: "{{ signoz_install_dir }}/gateway-collector.yaml"
-signoz_gateway_bind: 127.0.0.1:4319
+# Bind on all host interfaces (gateway runs --network host): nginx reaches it via
+# loopback for the public otel.runsheet.events path, and same-VPC app VMs reach it
+# directly on the internal IP:4319 (no Cloudflare hairpin). External :4319 is closed by
+# the GCP firewall (only 22/443 open; internal ingest is a tag-scoped rule).
+signoz_gateway_bind: 0.0.0.0:4319
 signoz_gateway_export_endpoint: http://127.0.0.1:4318
 signoz_gateway_memory_limit_mib: 256
 

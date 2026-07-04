@@ -21,6 +21,11 @@ module "monitoring" {
   data_disk_device_name    = "${var.name}-data"
   enable_snapshot_schedule = var.enable_snapshot_schedule
   snapshot_retention_days  = var.snapshot_retention_days
+
+  # App VMs (run-dev / run-prd) ship telemetry to the gateway over the private VPC on 4319,
+  # avoiding the public otel.runsheet.events Cloudflare round-trip. Tag-scoped; run-prd is
+  # listed ahead of time so no change is needed when prd lands.
+  internal_ingest_source_tags = ["run-dev", "run-prd"]
 }
 
 module "dns" {
