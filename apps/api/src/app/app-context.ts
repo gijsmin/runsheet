@@ -45,7 +45,10 @@ export const createAppContext = (
   overrides: AppContextOverrides = {},
 ): AppContext => {
   const db =
-    overrides.db ?? createDbProvider(env.DATABASE_URL, env.databasePool);
+    overrides.db ??
+    createDbProvider(env.DATABASE_URL, env.databasePool, {
+      tracing: Boolean(env.observability.openTelemetry),
+    });
   const overrideRepos = overrides.repos;
   const storage = overrides.storage ?? createStorageProvider(env.storage);
   const billingStripe =

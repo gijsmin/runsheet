@@ -15,12 +15,20 @@ firewall_allowed_tcp_ports:
   - 443
 
 # Ports reachable ONLY from the Docker bridge subnet (containers), never the public
-# interface. The app→otel-collector OTLP hop lands here: the collector runs
-# --network host on 0.0.0.0:4318 and app containers reach it via host.docker.internal,
-# which is host-directed traffic that hits UFW's INPUT (default deny) — so it must be
-# explicitly allowed, scoped to the bridge so it stays off the public interface.
+# interface. A container reaching a NATIVE host service via host.docker.internal
+# (the bridge gateway IP) is host-directed traffic that hits UFW's INPUT chain
+# (default deny) — NOT the FORWARD/DOCKER-USER chain. So every such native service
+# needs an explicit INPUT allow here, scoped to the bridge so it stays off the
+# public interface. (This does NOT apply to DNAT'd *published* container ports like
+# Valkey's `-p …:6379`, whose traffic is forwarded and handled by DOCKER-USER below.)
+#   - 4318 otel-collector (runs --network host)
+#   - 5432 PostgreSQL     (native PGDG host service; listen_addresses = localhost,gateway)
+# 5432 was previously only in firewall_protected_ports (DOCKER-USER), which never sees
+# host-directed traffic — so container→Postgres SYNs were silently dropped and every
+# worker DB poll failed at the postgres.js 30s connect_timeout default.
 firewall_bridge_allowed_tcp_ports:
   - 4318
+  - 5432
 
 # --- Docker bypass mitigation (security-critical) ------------------------------
 # Docker writes its own iptables rules and routes container traffic through the

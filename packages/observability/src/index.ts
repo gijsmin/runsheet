@@ -4,6 +4,7 @@ export {
   type ResolvedObservabilityOptions,
   resolveObservabilityOptions,
 } from "./env-options";
+export { isHealthcheckPath } from "./healthcheck-paths";
 export {
   type InitObservabilityOptions,
   initObservability,
@@ -25,5 +26,8 @@ export type {
   OtelExporterProtocol,
   OtelTracesSampler,
 } from "./opentelemetry";
-export { isHealthcheckPath } from "./healthcheck-paths";
+export {
+  type InstrumentablePgClient,
+  instrumentPostgresClient,
+} from "./postgres-instrumentation";
 export { REDACT_PATHS, redactDeep } from "./redaction";

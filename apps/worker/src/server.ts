@@ -49,7 +49,9 @@ export const start = async (
   // stays correct even when the stream consumer is briefly unavailable. In
   // local/test (provider=local) no consumer runs; the backstops drain instead.
 
-  const db = createDbProvider(databaseUrl, env.databasePool);
+  const db = createDbProvider(databaseUrl, env.databasePool, {
+    tracing: Boolean(env.observability.openTelemetry),
+  });
   const repos = db.getRepos();
   // Built once and shared by the stream handlers and the backstop pollers. Both
   // are cheap to construct (the Stripe SDK is created lazily on first call).

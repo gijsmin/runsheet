@@ -1,3 +1,7 @@
+import {
+  type InstrumentablePgClient,
+  instrumentPostgresClient,
+} from "@runsheet/observability";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -12,6 +16,16 @@ export type DbPoolOptions = {
   idleTimeoutSeconds?: number | undefined;
   connectTimeoutSeconds?: number | undefined;
   statementTimeoutMs?: number | undefined;
+};
+
+/** Behavioral toggles for the provider, separate from pool tuning. */
+export type DbProviderOptions = {
+  /**
+   * Emit an OpenTelemetry `db.query` CLIENT span per executed query. Enable only
+   * when telemetry is configured (the caller's OTel endpoint is set); leaving it
+   * off means the postgres.js client is never wrapped, so it is a true no-op.
+   */
+  tracing?: boolean | undefined;
 };
 
 /**
@@ -49,10 +63,12 @@ export type TransactionRunner = Pick<DbProvider, "transaction">;
  * Creates a lazily-opened database provider for one process.
  * @param databaseUrl Postgres connection string; absent keeps the provider unconfigured.
  * @param poolOptions Optional postgres.js pool and timeout settings.
+ * @param options Optional provider toggles (e.g. per-query OpenTelemetry spans).
  */
 export const createDbProvider = (
   databaseUrl: string | undefined,
   poolOptions: DbPoolOptions = {},
+  options: DbProviderOptions = {},
 ): DbProvider => {
   let pg: ReturnType<typeof postgres> | null = null;
   let db: Db | null = null;
@@ -77,6 +93,14 @@ export const createDbProvider = (
             }
           : {}),
       });
+      if (options.tracing) {
+        // Wrap postgres.js so each query emits a `db.query` span. Must run before
+        // `drizzle(pg)` captures the client so transaction-scoped queries (which
+        // drizzle runs on `begin`/`savepoint` scoped clients) are covered too.
+        // postgres.js's precise driver types don't structurally match the
+        // driver-agnostic instrumentation interface, so bridge them here.
+        instrumentPostgresClient(pg as unknown as InstrumentablePgClient);
+      }
       db = drizzle(pg, { schema });
     }
     return db;
