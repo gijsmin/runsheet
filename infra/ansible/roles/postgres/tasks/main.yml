@@ -60,6 +60,40 @@
     enabled: true
     state: started
 
+# --- Boot ordering: start AFTER Docker so the bridge gateway exists ------------
+# postgres_listen_addresses includes the Docker bridge gateway (docker0,
+# {{ docker_bridge_gateway }}). That interface only exists once dockerd has
+# started. The native postgres service otherwise races Docker at boot, starts
+# first, cannot bind the not-yet-existent gateway, and silently falls back to
+# listening on localhost only — breaking container->host DB access until the
+# next manual restart. Ordering the instance unit After=docker.service makes the
+# gateway present before postgres binds its listen sockets.
+- name: Ensure postgres systemd drop-in directory exists
+  ansible.builtin.file:
+    path: "/etc/systemd/system/postgresql@{{ postgres_version }}-main.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Order PostgreSQL after Docker (bridge gateway must exist before bind)
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/postgresql@{{ postgres_version }}-main.service.d/10-after-docker.conf"
+    content: |
+      # Managed by Ansible (runsheet postgres role). Start postgres after Docker
+      # so docker0 ({{ docker_bridge_gateway }}) — part of listen_addresses —
+      # exists before postgres binds. Prevents a boot race that leaves postgres
+      # bound to localhost only.
+      [Unit]
+      After=docker.service
+      Wants=docker.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd daemon
+    - Restart postgres
+
 # --- conf.d drop-in (listen_addresses, tuning, WAL) ----------------------------
 - name: Ensure conf.d directory exists
   ansible.builtin.file:

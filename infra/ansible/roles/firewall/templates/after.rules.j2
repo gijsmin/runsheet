@@ -12,9 +12,9 @@
 #
 # POLICY for protected ports ({{ firewall_protected_ports | join(', ') }}):
 #   1. ALLOW (RETURN) from the Docker bridge subnet ({{ docker_bridge_subnet }}) for
-#      DNAT'd *published* container ports (e.g. Valkey `-p …:6379`), whose traffic is
-#      forwarded (FORWARD → DOCKER-USER). NOTE: this chain does NOT cover a NATIVE host
-#      service reached via host.docker.internal (e.g. Postgres 5432) — that traffic is
+#      DNAT'd *published* container ports (e.g. Valkey `-p ...:6379`), whose traffic is
+#      forwarded (FORWARD -> DOCKER-USER). NOTE: this chain does NOT cover a NATIVE host
+#      service reached via host.docker.internal (e.g. Postgres 5432) -- that traffic is
 #      host-directed and hits UFW INPUT, so it is allowed via firewall_bridge_allowed_tcp_ports.
 #   2. DROP anything arriving on the public interface ({{ firewall_public_interface }})
 #      destined for those ports - the internet can never reach them via Docker NAT.
