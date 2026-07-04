@@ -18,6 +18,10 @@
     firewall_allowed_tcp_ports:
       - 22
       - 443
+      # Gateway internal OTLP ingest — app VMs (run-dev/run-prd) push telemetry here over
+      # the VPC. The GCP firewall (internal_ingest, tag-scoped) is the source gate; UFW just
+      # has to stop dropping the port. Must match the port in signoz_gateway_bind.
+      - 4319
   tasks:
     # users MUST precede common: common chowns /srv/runsheet to `deploy`, which the
     # users role creates. security follows users so the deploy key is installed before

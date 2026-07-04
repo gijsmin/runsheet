@@ -298,6 +298,46 @@ sudo docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client \
 Telemetry data is lost (it's ephemeral); ansible/config is untouched, so re-running the
 playbook afterward stays idempotent.
 
+## Telemetry data flow (app VMs → SigNoz)
+
+```
+api/worker (OTEL SDK) ──http──▶ host.docker.internal:4318
+  └ app-VM otel-collector  (--network host, runs as root)      [roles/otel-collector]
+       ├ filelog  /var/lib/docker/containers/*-json.log   → container logs
+       ├ hostmetrics / docker_stats / redis(valkey)       → infra metrics
+       └ otlphttp ──▶ run-monitoring.<zone>.c.<project>.internal:4319   (private VPC)
+            └ gateway (0.0.0.0:4319) ──▶ SigNoz ingester ──▶ ClickHouse ──▶ SigNoz UI
+```
+
+All applied by `provision-server dev|prd` — no manual steps. The four pieces that make it
+work out of the box (each was a footgun; now baked into the roles):
+
+- **Collector binds `0.0.0.0:4318`**, not a single bridge IP. Kamal runs apps on a custom
+  docker network (172.18.x), not docker0 (172.17.x) — a single-bridge bind silently drops
+  app telemetry. External :4318 stays closed (cloud firewall + UFW).
+- **Collector runs as root** (`--user 0:0`). `/var/lib/docker/containers` is `0710 root:root`;
+  the image's uid 10001 can't read it → no logs. Root lets `filelog` read container logs.
+- **UFW allows 4318 from the bridge subnet only** (`firewall_bridge_allowed_tcp_ports`) —
+  app→collector is host-directed traffic that hits UFW INPUT (default deny).
+- **App VMs export to the internal gateway** (`otel_export_endpoint` in the inventory →
+  `run-monitoring…internal:4319`), gated by the tag-scoped GCP firewall + UFW 4319 on the
+  monitoring VM. No public `otel.runsheet.events` round-trip for same-VPC VMs.
+
+Verify on an app VM (all > 0 after some traffic; `otelcol_exporter_send_failed_*` = 0):
+
+```bash
+ssh deploy@<app-ip>
+curl -s localhost:8888/metrics | grep -E 'otelcol_receiver_accepted_(spans|metric_points|log_records)'
+curl -s localhost:8888/metrics | grep -E 'otelcol_exporter_(sent|send_failed)_spans'
+```
+
+**Known gap — API HTTP-request spans.** Worker traces (manual `withJobSpan`), all metrics,
+and logs flow. But api HTTP spans don't appear: `run.ts` inits OpenTelemetry *after* the
+static `@runsheet/observability` import has already loaded node `http` (via its OTLP
+exporter), so `require-in-the-middle` never patches Fastify. Fix is app-side — preload OTEL
+before any app code: `node --import ./dist/instrument.js dist/run.js`. Also `/health`,
+`/ready`, `/readiness` are excluded from tracing by design — test a real route.
+
 ## Ops cheatsheet
 
 ```bash

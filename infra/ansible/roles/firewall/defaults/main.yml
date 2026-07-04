@@ -14,6 +14,14 @@ firewall_allowed_tcp_ports:
   - 80
   - 443
 
+# Ports reachable ONLY from the Docker bridge subnet (containers), never the public
+# interface. The app→otel-collector OTLP hop lands here: the collector runs
+# --network host on 0.0.0.0:4318 and app containers reach it via host.docker.internal,
+# which is host-directed traffic that hits UFW's INPUT (default deny) — so it must be
+# explicitly allowed, scoped to the bridge so it stays off the public interface.
+firewall_bridge_allowed_tcp_ports:
+  - 4318
+
 # --- Docker bypass mitigation (security-critical) ------------------------------
 # Docker writes its own iptables rules and routes container traffic through the
 # FORWARD chain via DOCKER-USER, BYPASSING UFW's INPUT chain. So UFW alone does

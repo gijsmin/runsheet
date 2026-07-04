@@ -55,6 +55,15 @@
   loop: "{{ firewall_allowed_tcp_ports }}"
   notify: Reload ufw
 
+- name: UFW allow bridge-only TCP ports (containers → host services, e.g. otel 4318)
+  community.general.ufw:
+    rule: allow
+    src: "{{ docker_bridge_subnet }}"
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ firewall_bridge_allowed_tcp_ports }}"
+  notify: Reload ufw
+
 - name: Enable UFW
   community.general.ufw:
     state: enabled

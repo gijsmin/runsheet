@@ -14,7 +14,6 @@ otel_collector_env_path: "{{ otel_collector_dir }}/otel-collector.env"
 otel_collector_memory: 384m
 
 # Non-secret runtime config (was the Kamal tool's env.clear). Cloud is GCP now.
-otel_bridge_bind: "172.17.0.1"
 otel_export_endpoint: https://otel.runsheet.events
 otel_service_namespace: runsheet
 otel_vm_role: app

@@ -1,12 +1,13 @@
 receivers:
-  otlp/loopback:
+  # Single OTLP listener on all host interfaces. The collector runs --network host;
+  # app containers reach it via host.docker.internal:4318 regardless of which docker
+  # bridge Kamal puts them on (docker0 172.17.x OR a custom net 172.18.x). Binding a
+  # single bridge gateway (the old 172.17.0.1) silently dropped app telemetry whenever
+  # Kamal used a custom network. External :4318 stays closed by the cloud firewall + UFW.
+  otlp:
     protocols:
       http:
-        endpoint: 127.0.0.1:4318
-  otlp/docker_bridge:
-    protocols:
-      http:
-        endpoint: ${env:OTEL_COLLECTOR_BRIDGE_BIND}:4318
+        endpoint: 0.0.0.0:4318
 
   filelog/docker:
     include:
@@ -145,7 +146,15 @@ exporters:
 service:
   pipelines:
     traces/apps:
-      receivers: [otlp/loopback, otlp/docker_bridge]
+      receivers: [otlp]
+      processors: [memory_limiter, resource/base, batch]
+      exporters: [otlphttp/gateway]
+    metrics/apps:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/base, batch]
+      exporters: [otlphttp/gateway]
+    logs/apps:
+      receivers: [otlp]
       processors: [memory_limiter, resource/base, batch]
       exporters: [otlphttp/gateway]
     logs/docker:
