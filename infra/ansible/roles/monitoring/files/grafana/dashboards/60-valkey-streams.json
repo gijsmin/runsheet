@@ -1,9 +1,7 @@
 {
   "uid": "runsheet-valkey-streams",
   "title": "Valkey Streams",
-  "tags": [
-    "runsheet"
-  ],
+  "tags": ["runsheet"],
   "schemaVersion": 39,
   "version": 1,
   "refresh": "30s",
@@ -179,9 +177,7 @@
     {
       "type": "dashboards",
       "title": "Runsheet dashboards",
-      "tags": [
-        "runsheet"
-      ],
+      "tags": ["runsheet"],
       "asDropdown": true,
       "includeVars": true,
       "keepTime": true,
