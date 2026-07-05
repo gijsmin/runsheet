@@ -93,7 +93,7 @@ Point `.sops.yaml` at it, then (re)encrypt each secret from its plaintext source
 
 ```bash
 sed -i '' "s|^\\( *age:\\).*|\\1 $PUB|" infra/secrets/.sops.yaml
-for n in postgres valkey api worker otel-collector pgbackrest; do
+for n in postgres valkey api worker alloy pgbackrest; do
   cp "infra/secrets/dev/$n.decrypted.env" "infra/secrets/dev/$n.env.enc"
   sops -e -i --age "$PUB" --input-type dotenv --output-type dotenv "infra/secrets/dev/$n.env.enc"
 done
@@ -106,12 +106,12 @@ sops -d --input-type dotenv --output-type dotenv infra/secrets/dev/postgres.env.
 ```
 
 `--input-type dotenv` is required — without it sops guesses JSON and errors on the
-first line (`invalid character 'P'`). Provision needs `postgres`+`valkey`+`otel-collector`
+first line (`invalid character 'P'`). Provision needs `postgres`+`valkey`+`alloy`
 (+`pgbackrest`); deploy needs `api`+`worker`. Never commit a decrypted `*.env` or
 `*.decrypted.env` — only `*.env.enc`. After a re-key, commit `.sops.yaml` + the
 `*.env.enc` together.
 
-## 6. Provision (docker, postgres, valkey, otel-collector, backups)
+## 6. Provision (docker, postgres, valkey, alloy, backups)
 
 ```bash
 sops -d --input-type dotenv --output-type dotenv infra/secrets/dev/postgres.env.enc | head  # verify key works
@@ -121,7 +121,7 @@ sops -d --input-type dotenv --output-type dotenv infra/secrets/dev/postgres.env.
 ## 7. Deploy tools + apps
 
 ```bash
-# The otel-collector comes up in step 6 (Ansible role, host network) — not a Kamal tool.
+# The Alloy agent comes up in step 6 (Ansible role, host network) — not a Kamal tool.
 ./infra/scripts/deploy-tool docker-socket-proxy dev
 ./infra/scripts/deploy-app api dev <git-sha>             # fresh VM: pass a built image SHA
 ./infra/scripts/deploy-app worker dev <git-sha>
@@ -166,7 +166,7 @@ gcloud compute instances add-metadata run-prd --zone europe-west4-a --project ad
 ## Monitoring VM (run-monitoring)
 
 Separate stack: own tofu root + own R2 state, own playbook `monitoring.yml`
-(self-contained — bootstrap **and** SigNoz in one; no `site.yml`, no Kamal).
+(self-contained — bootstrap **and** the Grafana LGTM stack in one; no `site.yml`, no Kamal).
 The wrapper scripts reject `monitoring` (`require_env` = dev|prd only), so use raw
 `tofu`/`ansible-playbook`. **⚠️ tofu root marked "future / do not apply" — run only
 when going live.**
@@ -208,9 +208,10 @@ cp infra/ansible/inventory/monitoring.yml.example infra/ansible/inventory/monito
 
 ### M4. Secrets (SOPS) — age key from §5b applies
 
-`signoz.env.enc` holds 3 values (keys in `signoz.env.enc.example`):
-`RUNSHEET_OTEL_SERVER_TOKEN` (**must match** dev/prd otel-collector — the assembly below
-reuses it) plus a **Cloudflare Origin CA** cert+key for `monitoring.`/`otel.runsheet.events`.
+`grafana-lgtm.env.enc` holds 5 values (keys in `grafana-lgtm.env.enc.example`):
+`GRAFANA_ADMIN_USER` + `GRAFANA_ADMIN_PASSWORD` (Grafana bootstrap login),
+`RUNSHEET_OTEL_SERVER_TOKEN` (**must match** dev/prd alloy — the assembly below reuses it),
+and a **Cloudflare Origin CA** cert+key for `monitoring.`/`otel.runsheet.events`.
 
 Generate the cert: Cloudflare → `runsheet.events` → SSL/TLS → **Origin Server** →
 **Create Certificate** → hostnames `monitoring.runsheet.events` + `otel.runsheet.events`
@@ -222,11 +223,11 @@ $EDITOR infra/secrets/monitoring/origin-cert.pem          # ← "Origin Certific
 $EDITOR infra/secrets/monitoring/origin-key.pem           # ← "Private Key" block
 ```
 
-Assemble + encrypt — reuses the dev otel token, one-line-`\n`-escapes each PEM. Two
-safety points: pass `--age` explicitly (sops looks for `.sops.yaml` from CWD up and won't
-find the nested `infra/secrets/.sops.yaml` from repo root → "config file not found"), and
-build the plaintext in a `mktemp` file so a failed encrypt never leaves a plaintext key at
-the tracked path:
+Assemble + encrypt — reuses the dev alloy token, generates a Grafana admin password,
+one-line-`\n`-escapes each PEM. Two safety points: pass `--age` explicitly (sops looks for
+`.sops.yaml` from CWD up and won't find the nested `infra/secrets/.sops.yaml` from repo root
+→ "config file not found"), and build the plaintext in a `mktemp` file so a failed encrypt
+never leaves a plaintext key at the tracked path:
 
 ```bash
 export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
@@ -234,101 +235,100 @@ d=infra/secrets/monitoring
 REC=age1f7zx2h42eytx7qs6gcmxkx09hqp0l9379y3aexe0rxjvea509fzqku28e0   # recipient in secrets/.sops.yaml
 CERT=$(awk '{printf "%s\\n",$0}' "$d/origin-cert.pem")
 KEY=$(awk '{printf "%s\\n",$0}' "$d/origin-key.pem")
-TOKEN=$(sops -d --input-type dotenv --output-type dotenv infra/secrets/dev/otel-collector.env.enc | sed -n 's/^RUNSHEET_OTEL_SERVER_TOKEN=//p')
+TOKEN=$(sops -d --input-type dotenv --output-type dotenv infra/secrets/dev/alloy.env.enc | sed -n 's/^RUNSHEET_OTEL_SERVER_TOKEN=//p')
+ADMIN_PW=$(openssl rand -base64 24)
 tmp=$(mktemp)
 # NO quotes around the values — sops's dotenv store keeps quote chars literally, which
 # would prepend a stray `"` to the PEM and make nginx reject the cert (521 at the edge).
-{ printf 'SIGNOZ_ORIGIN_CERT_PEM=%s\n' "$CERT"
-  printf 'SIGNOZ_ORIGIN_KEY_PEM=%s\n'  "$KEY"
+{ printf 'GRAFANA_ADMIN_USER=%s\n' admin
+  printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$ADMIN_PW"
+  printf 'ORIGIN_CERT_PEM=%s\n' "$CERT"
+  printf 'ORIGIN_KEY_PEM=%s\n'  "$KEY"
   printf 'RUNSHEET_OTEL_SERVER_TOKEN=%s\n' "$TOKEN"; } > "$tmp"
-sops -e --age "$REC" --input-type dotenv --output-type dotenv "$tmp" > "$d/signoz.env.enc"
+sops -e --age "$REC" --input-type dotenv --output-type dotenv "$tmp" > "$d/grafana-lgtm.env.enc"
 rm -f "$tmp"
-grep -q sops "$d/signoz.env.enc" && echo "encrypted ✓" || { echo "NOT ENCRYPTED"; rm -f "$d/signoz.env.enc"; }
+grep -q sops "$d/grafana-lgtm.env.enc" && echo "encrypted ✓" || { echo "NOT ENCRYPTED"; rm -f "$d/grafana-lgtm.env.enc"; }
+echo "Grafana admin password: $ADMIN_PW"   # save it, then clear scrollback
 ```
 
 Zone SSL/TLS mode must be **Full (strict)** so the edge uses this origin cert.
 
-### M5. Provision (first touch as ubuntu — one playbook does it all)
+### M5. Provision (first touch as ubuntu — one command does it all)
 
-Needs `SOPS_AGE_KEY_FILE` set (§5b). `sops exec-env` has **no** `--input-type` flag and
-mis-reads a `.enc` file as JSON — feed it a `.env`-extensioned copy (stays encrypted):
+`infra/scripts/provision-monitoring` decrypts `grafana-lgtm.env.enc` via SOPS (it feeds
+`sops exec-env` a `.env`-extensioned temp copy, since `sops exec-env` has no `--input-type`
+flag and would mis-read `.enc` as JSON) and runs `monitoring.yml`. Needs `SOPS_AGE_KEY_FILE`
+from §5b. First touch connects as `ubuntu` and installs the deploy key:
 
 ```bash
-cd infra/ansible
 printf 'deploy_ssh_public_keys:\n  - "%s"\n' "$(cat ~/.ssh/id_ed25519.pub)" > /tmp/mon-keys.yml
-cp ../secrets/monitoring/signoz.env.enc /tmp/signoz.env    # .env ext → sops uses dotenv store
-sops exec-env /tmp/signoz.env \
-  'ansible-playbook -i inventory/monitoring.yml playbooks/monitoring.yml -e ansible_user=ubuntu -e @/tmp/mon-keys.yml'
-rm -f /tmp/signoz.env
-cd - >/dev/null
+./infra/scripts/provision-monitoring -e ansible_user=ubuntu -e @/tmp/mon-keys.yml
+rm -f /tmp/mon-keys.yml
 ```
 
-Re-runs: drop `-e ansible_user=ubuntu` (deploy user + SSH hardening now in place);
-keep the secrets + keys. Roles are idempotent.
+Re-runs (deploy user + SSH hardening now in place): `task infra:monitoring:provision`.
+Roles are idempotent.
 
 ### M6. Smoke
 
 ```bash
-open https://monitoring.runsheet.events                   # SigNoz UI (Cloudflare Access gate)
-# app VMs ship traces via otel.runsheet.events (otel-collector, provisioned in step 6).
-# quick ingest self-test (200 = path OK; token from dev otel-collector secret):
+./infra/scripts/observability-smoke-test dev              # Grafana reachable, ingestion 401, agent up
+open https://monitoring.runsheet.events                   # Grafana (Cloudflare Access gate; admin pw from M4)
+# app VMs ship telemetry via otel.runsheet.events (Alloy agent, provisioned in step 6).
+# quick ingest self-test (200 = path OK; token from dev alloy secret):
 #   curl -X POST https://otel.runsheet.events/v1/traces -H "Authorization: Bearer <token>" \
 #     -H 'Content-Type: application/json' -d '{"resourceSpans":[]}'
 ```
 
-### M7. Reset the telemetry store (SigNoz migration desync)
+### M7. Reset the telemetry stores (optional)
 
-If the UI errors with ClickHouse `code: 60 UNKNOWN_TABLE` (e.g. missing
-`signoz_metadata.distributed_column_evolution_metadata`) or the migrator loops on
-`code: 242 … readonly … not found in zookeeper`, ClickHouse and Keeper volumes desynced —
-usually from restarting SigNoz **mid-migration** (a clean M1→M6 run starts it once and
-avoids this). Wipe those two volumes; the postgres **metastore is kept, so the login
-survives**. Foundry re-casts on start and migrations run clean:
+To wipe telemetry (logs/traces/metrics are ephemeral; the Grafana admin login in
+`grafana-data` and the git-provisioned dashboards survive), drop the three store
+volumes and restart:
 
 ```bash
 ssh deploy@<monitoring-ip>
-sudo systemctl stop runsheet-signoz
-sudo docker volume rm signoz-telemetrystore-0-0-data signoz-telemetrykeeper-0-data
-sudo systemctl start runsheet-signoz
-# verify (wait ~1 min): table exists + no 242
-sudo docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client \
-  -q "EXISTS signoz_metadata.distributed_column_evolution_metadata"   # -> 1
+sudo systemctl stop runsheet-monitoring
+sudo docker volume rm runsheet-monitoring_loki-data runsheet-monitoring_tempo-data runsheet-monitoring_prometheus-data
+sudo systemctl start runsheet-monitoring
 ```
 
-Telemetry data is lost (it's ephemeral); ansible/config is untouched, so re-running the
-playbook afterward stays idempotent.
+Ansible/config is untouched, so re-running the playbook afterward stays idempotent.
 
-## Telemetry data flow (app VMs → SigNoz)
+## Telemetry data flow (app VMs → Grafana LGTM)
 
 ```
 api/worker (OTEL SDK) ──http──▶ host.docker.internal:4318
-  └ app-VM otel-collector  (--network host, runs as root)      [roles/otel-collector]
-       ├ filelog  /var/lib/docker/containers/*-json.log   → container logs
-       ├ hostmetrics / docker_stats / redis(valkey)       → infra metrics
+  └ app-VM Alloy agent  (--network host, runs as root)         [roles/alloy]
+       ├ loki.source.docker (via docker-socket-proxy)     → Pino container logs
+       ├ node_exporter / cadvisor / redis(valkey)         → host/container/Valkey metrics
        └ otlphttp ──▶ run-monitoring.<zone>.c.<project>.internal:4319   (private VPC)
-            └ gateway (0.0.0.0:4319) ──▶ SigNoz ingester ──▶ ClickHouse ──▶ SigNoz UI
+            └ gateway Alloy (0.0.0.0:4319) ──▶ Loki / Tempo / Prometheus ──▶ Grafana
 ```
 
 All applied by `provision-server dev|prd` — no manual steps. The four pieces that make it
 work out of the box (each was a footgun; now baked into the roles):
 
-- **Collector binds `0.0.0.0:4318`**, not a single bridge IP. Kamal runs apps on a custom
+- **Alloy agent binds `0.0.0.0:4318`**, not a single bridge IP. Kamal runs apps on a custom
   docker network (172.18.x), not docker0 (172.17.x) — a single-bridge bind silently drops
   app telemetry. External :4318 stays closed (cloud firewall + UFW).
-- **Collector runs as root** (`--user 0:0`). `/var/lib/docker/containers` is `0710 root:root`;
-  the image's uid 10001 can't read it → no logs. Root lets `filelog` read container logs.
+- **Alloy runs as root** (`--user 0:0`) and mounts host `/proc`, `/sys`, `/`, and
+  `/sys/fs/cgroup` read-only so `node_exporter`/`cadvisor` report the HOST, not the
+  container. Container logs come through the docker-socket-proxy (`loki.source.docker`), so
+  there is no `/var/lib/docker` mount.
 - **UFW allows 4318 from the bridge subnet only** (`firewall_bridge_allowed_tcp_ports`) —
-  app→collector is host-directed traffic that hits UFW INPUT (default deny).
+  app→agent is host-directed traffic that hits UFW INPUT (default deny).
 - **App VMs export to the internal gateway** (`otel_export_endpoint` in the inventory →
   `run-monitoring…internal:4319`), gated by the tag-scoped GCP firewall + UFW 4319 on the
   monitoring VM. No public `otel.runsheet.events` round-trip for same-VPC VMs.
 
-Verify on an app VM (all > 0 after some traffic; `otelcol_exporter_send_failed_*` = 0):
+Verify on an app VM (all > 0 after some traffic; `otelcol_exporter_send_failed_*` = 0). The
+Alloy agent exposes its own metrics on `127.0.0.1:12345/metrics`:
 
 ```bash
 ssh deploy@<app-ip>
-curl -s localhost:8888/metrics | grep -E 'otelcol_receiver_accepted_(spans|metric_points|log_records)'
-curl -s localhost:8888/metrics | grep -E 'otelcol_exporter_(sent|send_failed)_spans'
+curl -s localhost:12345/metrics | grep -E 'otelcol_receiver_accepted_(spans|metric_points|log_records)'
+curl -s localhost:12345/metrics | grep -E 'otelcol_exporter_(sent|send_failed)_spans'
 ```
 
 **Known gap — API HTTP-request spans.** Worker traces (manual `withJobSpan`), all metrics,

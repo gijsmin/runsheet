@@ -1,0 +1,55 @@
+---
+# grafana-lgtm role — the self-hosted observability stack on run-monitoring.
+# One Docker Compose project (Grafana + Loki + Tempo + Prometheus + Alloy gateway),
+# fronted by nginx, managed by a systemd oneshot wrapper.
+#
+# Config + dashboards + datasources are provisioned from git (roles .../files/) and
+# run byte-for-byte identically on the VM and in the local Docker bring-up, so there
+# is no separate "rendered" artifact to drift. Only the env file, nginx vhost, and
+# systemd unit are templated.
+
+monitoring_install_dir: /srv/runsheet/monitoring
+monitoring_data_root: /srv/runsheet/monitoring-data
+monitoring_data_disk_device: /dev/disk/by-id/google-run-monitoring-data
+monitoring_data_disk_fstype: ext4
+monitoring_manage_data_disk: true
+
+# Compose + config tree copied verbatim from files/ into the install dir. Data lives
+# in Docker named volumes, which land on the data disk via the docker data-root
+# (set by the monitoring playbook) — so no host-path chowning per service UID.
+monitoring_compose_path: "{{ monitoring_install_dir }}/docker-compose.yml"
+monitoring_env_path: "{{ monitoring_install_dir }}/monitoring.env"
+
+# Image pins. Bump here; the compose file falls back to these same tags via
+# ${VAR:-default} so a local bring-up without the env file still pins.
+grafana_image_version: "11.4.0"
+loki_image_version: "3.3.2"
+tempo_image_version: "2.6.1"
+prometheus_image_version: "v3.1.0"
+alloy_image_version: "v1.5.1"
+
+monitoring_ui_hostname: monitoring.runsheet.events
+monitoring_ingestion_hostname: otel.runsheet.events
+
+monitoring_origin_cert_dir: /etc/runsheet/monitoring
+monitoring_origin_cert_path: "{{ monitoring_origin_cert_dir }}/origin.pem"
+monitoring_origin_key_path: "{{ monitoring_origin_cert_dir }}/origin.key"
+monitoring_origin_cert_pem: "{{ lookup('env', 'ORIGIN_CERT_PEM') | default('CHANGE_ME', true) }}"
+monitoring_origin_key_pem: "{{ lookup('env', 'ORIGIN_KEY_PEM') | default('CHANGE_ME', true) }}"
+
+# Grafana admin bootstrap. Password from encrypted monitoring secrets.
+grafana_admin_user: "{{ lookup('env', 'GRAFANA_ADMIN_USER') | default('admin', true) }}"
+grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') | default('CHANGE_ME', true) }}"
+
+# Server telemetry auth. nginx checks Authorization: Bearer <token> on the public
+# otel.runsheet.events ingestion path. The internal VPC 4319 path is firewall-gated
+# and unauthenticated (matches the previous gateway design).
+runsheet_otel_server_token: "{{ lookup('env', 'RUNSHEET_OTEL_SERVER_TOKEN') | default('CHANGE_ME', true) }}"
+
+# Alloy gateway OTLP receive port. nginx proxies the public /v1/* path here; same-VPC
+# app VMs reach it directly on the internal IP:4319 (no Cloudflare hairpin). External
+# :4319 is closed by the GCP firewall (only 22/443 open; internal ingest is tag-scoped).
+monitoring_gateway_ingest_port: 4319
+
+monitoring_nginx_site_name: runsheet-monitoring
+monitoring_systemd_unit: runsheet-monitoring

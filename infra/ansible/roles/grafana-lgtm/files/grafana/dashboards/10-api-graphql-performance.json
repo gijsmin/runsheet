@@ -1,0 +1,129 @@
+{
+  "uid": "runsheet-api-graphql",
+  "title": "API GraphQL Performance",
+  "tags": ["runsheet"],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "environment",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(deployment_environment)",
+        "query": "label_values(deployment_environment)",
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "GraphQL request rate by operation (per s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (operationName) (rate({service_name=\"api\", deployment_environment=~\"$environment\"} | json | event=`graphql.request_completed` [5m]))",
+          "legendFormat": "{{operationName}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "GraphQL error rate by operation (per s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (operationName) (rate({service_name=\"api\", deployment_environment=~\"$environment\"} | json | event=`graphql.request_completed` | hasErrors=`true` [5m]))",
+          "legendFormat": "{{operationName}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "GraphQL p95 duration by operation (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "quantile_over_time(0.95, {service_name=\"api\", deployment_environment=~\"$environment\"} | json | event=`graphql.request_completed` | unwrap durationMs [5m]) by (operationName)",
+          "legendFormat": "{{operationName}}"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Top slow GraphQL operations (p95 ms, last 1h)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "instant": true,
+          "expr": "topk(10, quantile_over_time(0.95, {service_name=\"api\", deployment_environment=~\"$environment\"} | json | event=`graphql.request_completed` | unwrap durationMs [1h]) by (operationName))"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP p95 / p99 latency (all routes)",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"api\",deployment_environment=~\"$environment\"}[5m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"api\",deployment_environment=~\"$environment\"}[5m])))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "Recent API error logs",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "showTime": true, "wrapLogMessage": true },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{service_name=\"api\", deployment_environment=~\"$environment\"} | detected_level=~\"error|warn\""
+        }
+      ]
+    }
+  ]
+}

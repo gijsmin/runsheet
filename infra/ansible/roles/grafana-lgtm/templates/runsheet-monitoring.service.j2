@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Runsheet observability stack (Grafana LGTM via Docker Compose)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory={{ monitoring_install_dir }}
+ExecStart=/usr/bin/docker compose --env-file {{ monitoring_env_path }} -f {{ monitoring_compose_path }} up -d --remove-orphans
+ExecStop=/usr/bin/docker compose --env-file {{ monitoring_env_path }} -f {{ monitoring_compose_path }} down
+TimeoutStartSec=600
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

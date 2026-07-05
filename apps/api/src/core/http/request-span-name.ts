@@ -16,8 +16,8 @@ export const setRequestSpanDetail = (
 /**
  * Rename the active server span to `<method> <route>[ <detail>]`. instrumentation-http
  * names incoming spans by method only (it can't see Fastify's route), so without this
- * every span is a bare "GET"/"POST" and traces + the SigNoz operations list are
- * unreadable. Called from the onResponse hook, where the route is known.
+ * every span is a bare "GET"/"POST" and traces (and Grafana/Tempo's operations view)
+ * are unreadable. Called from the onResponse hook, where the route is known.
  */
 export const nameRequestSpan = (
   request: FastifyRequest,

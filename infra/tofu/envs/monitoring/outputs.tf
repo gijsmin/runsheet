@@ -20,7 +20,7 @@ output "data_disk_id" {
 
 output "ui_hostname" {
   value       = local.ui_hostname
-  description = "SigNoz UI hostname."
+  description = "Grafana UI hostname."
 }
 
 output "ingestion_hostname" {

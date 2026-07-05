@@ -1,19 +1,20 @@
 # Alerting
 
 [Rec] PR8 defines the early production alerting strategy and thresholds for
-manual SigNoz setup. It does not create alert-as-code, Terraform provider
-config, API tokens, notification channels, secrets, or deployed alert rules.
+manual Grafana alerting setup. It does not create alert-as-code, provisioned
+alert rules, notification channels, secrets, or deployed alert rules.
 
 ## Scope
 
-SigNoz should own in-repo technical alerts for:
+Grafana alerting should own in-repo technical alerts for:
 
 - API telemetry, error rate, latency, and error-log spikes.
 - Worker heartbeat, failed/dropped jobs, slow jobs, and outbox backlog.
 - Valkey stream length, pending count, pending age, publish failures, and
   subscriber reconnects.
 - App VM and monitoring VM disk/memory pressure.
-- SigNoz/ClickHouse disk growth once storage metrics are visible.
+- Monitoring-stack storage (Loki/Tempo/Prometheus volume) growth once storage
+  metrics are visible.
 
 ## Manual Setup
 
@@ -32,31 +33,28 @@ Notification channel assumptions for PR8:
 
 ## Alert-As-Code
 
-[Found] SigNoz Terraform/provider support exists for the pinned SigNoz version
-range. Runsheet currently pins `signoz/signoz:v0.131.1`, and the SigNoz
-Terraform provider docs list self-hosted Community Edition `v0.85.0` or later.
+[Found] Grafana can provision alert rules as code from files, alongside the
+dashboards and datasources already provisioned by the `grafana-lgtm` role
+(`provisioning/alerting/`). Metrics are shaped so rules can later target API
+5xx, API p95, worker heartbeat missing, jobs failed/dropped, outbox backlog,
+oldest queued age, disk, memory, and collector export failures.
 
 [Rec] Do not implement alert-as-code in PR8. It needs live instance validation,
-API token handling, endpoint configuration, and Terraform/OpenTofu state
-ownership decisions.
+notification-channel ownership, and provisioning-file review against real
+telemetry.
 
 ## Not In PR8
 
-- No alert-as-code or Terraform provider config.
+- No alert-as-code or provisioned alert rules.
 - No notification channel secrets.
 - No Postgres receiver alerts while the receiver is disabled.
 - No browser telemetry alerts.
-- No raw-port SigNoz alerts for `8080`, `4317`, or `4318`; keep those checks in
-  smoke-test and runbook workflows.
+- No raw-port alerts for `3000`, `3100`, `3200`, `9090`, `4317`, or `4318`;
+  keep those checks in smoke-test and runbook workflows.
 - No single-error paging alerts.
 
 ## External Uptime
 
 [Open] Off-box uptime is a future separate decision. Options may include
-Cloudflare Health Checks or Better Stack. SigNoz must not be its own only
-monitor.
-
-## Tool Cleanup
-
-[Rec] Uptime Kuma was planned/configured in the repo but never deployed. It is
-not the target alerting system and was removed before rollout.
+Cloudflare Health Checks or Better Stack. The monitoring stack must not be its
+own only monitor.

@@ -31,7 +31,7 @@ task infra:plan ENV=dev STACK=pages-web
 
 The GCP VM roots (`envs/dev/gcp`, `envs/prd/gcp`) and `envs/monitoring` use the reusable `modules/vm-gcp`. They are author-only: do not apply until the migration/cutover in [../DEPLOY.md](../DEPLOY.md) is approved. All VMs live in one GCP project, `ado-prd` ([ADR 0018](../adr/0018-gcp-vm-consolidation.md)); environment separation is by root, DNS, label, VM name, and firewall tag, not by project. `gcp` is a standalone `tofu-run` stack, deliberately not part of `all`.
 
-`envs/monitoring` is the author-only stack for the SigNoz VM (`run-monitoring`) and selected Cloudflare hostnames. Do not apply it until intentionally ready. The stack keeps the monitoring VM, static IP, data disk, firewall, DNS, and Access in one state because they form one logical deployment.
+`envs/monitoring` is the author-only stack for the monitoring VM (`run-monitoring`, running the Grafana LGTM stack) and selected Cloudflare hostnames. Do not apply it until intentionally ready. The stack keeps the monitoring VM, static IP, data disk, firewall, DNS, and Access in one state because they form one logical deployment.
 
 Selected monitoring hostnames:
 

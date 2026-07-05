@@ -45,6 +45,10 @@ env:
     OTEL_EXPORTER_OTLP_ENDPOINT: http://host.docker.internal:4318
     OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
     OTEL_TRACES_SAMPLER: parentbased_traceidratio
+    # Emit stable HTTP semconv metric names (http.server.request.duration, in seconds) —
+    # the Grafana dashboards query http_server_request_duration_seconds_*. Without this,
+    # instrumentation-http defaults to the old http.server.duration (milliseconds).
+    OTEL_SEMCONV_STABILITY_OPT_IN: http
     S3_REGION: auto
     S3_FORCE_PATH_STYLE: "true"
     MAIL_FROM_NAME: Runsheet

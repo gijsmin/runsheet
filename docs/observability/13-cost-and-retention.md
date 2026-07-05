@@ -1,21 +1,22 @@
 # Cost and Retention
 
 [Rec] Start with a GCP `e2-standard-2` VM during the credit phase. Use a
-persistent data disk so SigNoz/ClickHouse data is not tied to boot disk or local
-ephemeral storage.
+persistent data disk so the Grafana LGTM data (Loki/Tempo/Prometheus on Docker
+named volumes) is not tied to boot disk or local ephemeral storage.
 
 ## Cost Controls
 
 - Keep one monitoring VM.
-- Keep one gateway collector on the monitoring VM.
-- Keep one local collector per app VM.
+- Keep one Alloy gateway on the monitoring VM.
+- Keep one local Alloy agent per app VM.
 - Prefer bounded queues and memory limits.
 - Sample browser telemetry before any production rollout.
 - Add retention before alerts depend on long history.
 
 ## Retention
 
-[Open] Exact retention values are not selected in PR1.
+[Decided] Retention values: Loki per-env (prd 30d, dev 7d via `retention_stream`
+on `deployment_environment`, global fallback 30d), Tempo 14d, Prometheus 30d.
 
 Minimum target:
 

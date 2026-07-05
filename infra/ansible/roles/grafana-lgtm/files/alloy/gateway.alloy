@@ -1,0 +1,53 @@
+// Runsheet monitoring gateway (Alloy on run-monitoring).
+//
+// Single OTLP ingress from the app-VM local Alloy agents — the public path is
+// Bearer-checked by nginx (otel.runsheet.events), the internal VPC path hits :4319
+// directly and is firewall-gated. Fans OUT to Loki (logs), Tempo (traces) and
+// Prometheus (metrics). No auth or PII handling here: labels and structured metadata
+// are already stamped by the local agents; Loki's otlp_config decides the final
+// label set.
+
+otelcol.receiver.otlp "gateway" {
+  http {
+    endpoint = "0.0.0.0:4319"
+  }
+
+  output {
+    metrics = [otelcol.exporter.prometheus.default.input]
+    logs    = [otelcol.exporter.otlphttp.loki.input]
+    traces  = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+// Traces → Tempo (OTLP gRPC).
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+// Logs → Loki native OTLP endpoint (/otlp/v1/logs). Label/structured-metadata
+// mapping lives in loki.yml (otlp_config).
+otelcol.exporter.otlphttp "loki" {
+  client {
+    endpoint = "http://loki:3100/otlp"
+  }
+}
+
+// Metrics → Prometheus remote-write. resource_to_telemetry_conversion promotes the
+// (low-cardinality) resource attributes — deployment.environment, service.name,
+// host.name, vm.role — onto every metric series so dashboards can filter by
+// environment/service, not just join through target_info.
+otelcol.exporter.prometheus "default" {
+  forward_to                       = [prometheus.remote_write.default.receiver]
+  resource_to_telemetry_conversion = true
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}

@@ -8,25 +8,27 @@ import `logger` from `@runsheet/observability`, not call `pino()` directly.
 Target flow after PR5 config and later deployment:
 
 ```text
-Pino JSON stdout -> Docker logs -> local collector -> otel.runsheet.events -> gateway collector/SigNoz
+Pino JSON stdout -> Docker logs -> local Alloy agent -> otel.runsheet.events -> Alloy gateway -> Loki
 ```
 
 ## Decisions
 
 - Pino JSON stdout is log content.
 - Docker logs are the first transport.
-- The local OTel Collector reads Docker JSON logs.
+- The local Alloy agent reads Docker JSON logs (via the docker-socket-proxy).
 - Docker keeps the `json-file` driver with bounded `max-size` and `max-file`
   rotation. Rotated logs age out locally after the configured file count.
-- The gateway collector forwards to SigNoz.
+- The Alloy gateway forwards logs to Loki.
 - No direct Pino-to-OTLP logging initially.
 - Trace/log correlation belongs in `packages/observability`.
 
 ## Correlation
 
 [Rec] `packages/observability` should inject trace and span identifiers into
-Pino log lines when an active span exists. This lets SigNoz correlate logs and
-traces after collector parsing.
+Pino log lines when an active span exists. This lets Grafana correlate logs and
+traces: `trace_id`/`span_id`/`request_id` land as Loki structured metadata (not
+index labels), and a Loki-to-Tempo derived field on `trace_id` links each log
+line to its trace.
 
 ## Redaction
 

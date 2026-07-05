@@ -48,7 +48,7 @@ export const buildApp = async (
   // One structured line per request (Fastify's built-in request logging is disabled
   // above so we own the shape and keep it filterable). Health probes are skipped.
   // trace_id/span_id are injected by the OpenTelemetry pino instrumentation, so logs
-  // link straight to the request's trace in SigNoz. Log the route pattern, never the
+  // link straight to the request's trace in Grafana/Tempo. Log the route pattern, never the
   // raw URL (query strings can carry secrets and aren't covered by pino's redact here).
   app.addHook("onResponse", (request, reply, done) => {
     if (!isHealthcheckPath(request.url)) {

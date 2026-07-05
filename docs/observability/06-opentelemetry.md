@@ -24,7 +24,8 @@ and `apps/web` should not import raw `@opentelemetry/*`.
 ## App Responsibilities
 
 App code decides what business events matter. It should use package helpers for
-manual metrics or spans, and avoid collector, exporter, SigNoz, and SDK details.
+manual metrics or spans, and avoid collector, exporter, backend, and SDK
+details.
 
 ## Resource Attributes
 
@@ -33,8 +34,8 @@ manual metrics or spans, and avoid collector, exporter, SigNoz, and SDK details.
 - `service.namespace=runsheet`
 - `service.name=api|worker|dashboard|external|web|postgres|valkey|collector|host`
 - `deployment.environment=dev|prd`
-- `host.name=dev|prd|monitoring`
-- `vm.role=app|standby|monitoring`
+- `host.name=run-dev|run-prd|run-monitoring`
+- `vm.role=app|monitoring`
 
 [Rec] Do not encode environment, project, or deployment target in
 `service.name`.

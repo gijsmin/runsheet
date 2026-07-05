@@ -1,0 +1,93 @@
+# Runsheet observability stack (Grafana LGTM). Ansible-managed on run-monitoring;
+# the same file drives the local bring-up (see infra/taskfile/monitoring.yml).
+#
+# Data lives in named volumes → Docker data-root → the monitoring data disk on the VM.
+# Raw ports bind 127.0.0.1 only; nginx (VM) is the sole public listener on 443. Image
+# tags fall back to the role defaults so a bare `docker compose` still pins.
+name: runsheet-monitoring
+
+services:
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-11.4.0}
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Cloudflare Access + nginx terminate TLS in front; Grafana serves plain HTTP
+      # on loopback. Set the external URL so share/links render correctly.
+      GF_SERVER_ROOT_URL: "https://${MONITORING_UI_HOSTNAME:-monitoring.runsheet.events}"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [loki, tempo, prometheus]
+
+  loki:
+    image: grafana/loki:${LOKI_VERSION:-3.3.2}
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+
+  tempo:
+    image: grafana/tempo:${TEMPO_VERSION:-2.6.1}
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "127.0.0.1:3200:3200"
+
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION:-v3.1.0}
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-remote-write-receiver
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  # Gateway Alloy: single OTLP ingress from the app-VM local agents (via nginx on the
+  # public path, or the internal VPC :4319). Fans out to Loki/Tempo/Prometheus.
+  alloy:
+    image: grafana/alloy:${ALLOY_VERSION:-v1.5.1}
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/gateway.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+    ports:
+      # OTLP ingest bound on ALL interfaces (not loopback): app VMs reach it on the
+      # monitoring VM's private-VPC IP:4319 (inventory otel_export_endpoint). Raw public
+      # access to :4319 is still blocked by the GCP firewall (only 22/443/4319 open, 4319
+      # tag-scoped to app VMs) + UFW. Every other LGTM port above stays loopback-only.
+      - "${MONITORING_GATEWAY_INGEST_PORT:-4319}:4319"
+      - "127.0.0.1:12345:12345"
+    depends_on: [loki, tempo, prometheus]
+
+volumes:
+  grafana-data:
+  loki-data:
+  tempo-data:
+  prometheus-data:
+  alloy-data:

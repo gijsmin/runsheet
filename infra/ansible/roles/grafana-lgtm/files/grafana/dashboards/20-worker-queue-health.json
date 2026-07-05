@@ -1,0 +1,161 @@
+{
+  "uid": "runsheet-worker-queue",
+  "title": "Worker Queue Health",
+  "tags": ["runsheet"],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "environment",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(deployment_environment)",
+        "query": "label_values(deployment_environment)",
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": { "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Jobs processed / failed / dropped (per s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(runsheet_worker_jobs_processed_total{deployment_environment=~\"$environment\"}[5m]))",
+          "legendFormat": "processed"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(runsheet_worker_jobs_failed_total{deployment_environment=~\"$environment\"}[5m]))",
+          "legendFormat": "failed"
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(runsheet_worker_jobs_dropped_total{deployment_environment=~\"$environment\"}[5m]))",
+          "legendFormat": "dropped"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Job duration p95 (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(runsheet_worker_job_duration_milliseconds_bucket{deployment_environment=~\"$environment\"}[5m])))"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Worker heartbeat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max(runsheet_worker_heartbeat{deployment_environment=~\"$environment\"})"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Outbox backlog by type",
+      "gridPos": { "h": 6, "w": 9, "x": 6, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (outbox_type) (runsheet_worker_outbox_backlog{deployment_environment=~\"$environment\"})",
+          "legendFormat": "{{outbox_type}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Oldest queued outbox age",
+      "gridPos": { "h": 6, "w": 9, "x": 15, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (outbox_type) (runsheet_worker_outbox_oldest_queued_age_milliseconds{deployment_environment=~\"$environment\"})",
+          "legendFormat": "{{outbox_type}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Valkey stream pending by stream",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (stream) (runsheet_valkey_stream_pending{deployment_environment=~\"$environment\"})",
+          "legendFormat": "{{stream}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Oldest pending message age",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (stream) (runsheet_valkey_stream_oldest_pending_age_milliseconds{deployment_environment=~\"$environment\"})",
+          "legendFormat": "{{stream}}"
+        }
+      ]
+    }
+  ]
+}

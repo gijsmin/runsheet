@@ -64,6 +64,38 @@ else
   echo "skip: ansible-playbook not installed"
 fi
 
+section "Monitoring stack (Grafana LGTM)"
+mon_files="$ROOT/infra/ansible/roles/grafana-lgtm/files"
+# Dashboards are provisioned-as-code — every JSON must parse.
+if command -v python3 >/dev/null 2>&1; then
+  for dash in "$mon_files"/grafana/dashboards/*.json; do
+    run_check python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$dash"
+  done
+else
+  echo "skip: python3 not installed (dashboard JSON check)"
+fi
+# Compose project must parse (uses the ${VAR:-default} image pins).
+if command -v docker >/dev/null 2>&1; then
+  run_check docker compose -f "$mon_files/docker-compose.yml" config -q
+else
+  echo "skip: docker not installed (compose config)"
+fi
+# Prometheus scrape config.
+if command -v promtool >/dev/null 2>&1; then
+  run_check promtool check config "$mon_files/prometheus/prometheus.yml"
+else
+  echo "skip: promtool not installed (prometheus config check)"
+fi
+# Gateway Alloy config format (native binary preferred; else via the pinned image).
+gw_alloy="$mon_files/alloy/gateway.alloy"
+if command -v alloy >/dev/null 2>&1; then
+  alloy fmt "$gw_alloy" >/dev/null || fail=1
+elif command -v docker >/dev/null 2>&1; then
+  docker run --rm -v "$gw_alloy:/c.alloy:ro" grafana/alloy:v1.5.1 fmt /c.alloy >/dev/null || fail=1
+else
+  echo "skip: neither alloy nor docker installed (alloy fmt)"
+fi
+
 section "Kamal render"
 if ./infra/scripts/kamal-render-check; then
   :

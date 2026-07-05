@@ -1,0 +1,15 @@
+# Dashboards as code. Every JSON under the mounted dashboards dir is loaded into the
+# "Runsheet" folder on startup and kept in sync from git (UI edits are not persisted).
+apiVersion: 1
+
+providers:
+  - name: runsheet
+    orgId: 1
+    folder: Runsheet
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

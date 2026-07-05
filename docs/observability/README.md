@@ -1,21 +1,23 @@
 # Observability
 
-[Found] This directory documents the phased SigNoz observability program from
-the source plan at
-`/Users/gijs/.claude/plans/create-a-new-documentation-dapper-shamir.md`.
+This directory documents Runsheet's technical observability stack:
+**Grafana LGTM** (Loki, Tempo, Prometheus, Grafana) with **Alloy** as the
+telemetry agent.
 
-[Rec] SigNoz is the only in-repo technical observability system for logs,
-traces, metrics, backend errors, dashboards, and alerts. Product analytics is
-out of scope.
+Grafana LGTM is the only in-repo technical observability system for logs, traces,
+metrics, backend errors, dashboards, and alerts. Product analytics is out of
+scope.
 
-[Assumption] This is a phased program. The docs record target decisions; they do
-not deploy SigNoz, change infrastructure, add secrets, or create cloud resources.
+Dashboards and datasources are provisioned as code from git (in the
+`grafana-lgtm` Ansible role). The stack is deployed by an operator via
+`task infra:monitoring:provision`; these docs describe the target design and are
+not themselves a deploy step.
 
 ## Docs
 
 - [01 Current State](01-current-state.md)
 - [02 Target Architecture](02-target-architecture.md)
-- [03 SigNoz Deployment](03-signoz-deployment.md)
+- [03 Grafana LGTM Deployment](03-grafana-lgtm-deployment.md)
 - [04 Data Sources](04-data-sources.md)
 - [05 Logging Strategy](05-logging-strategy.md)
 - [06 OpenTelemetry](06-opentelemetry.md)
@@ -35,14 +37,12 @@ not deploy SigNoz, change infrastructure, add secrets, or create cloud resources
 
 ## ADRs
 
-- [0001 SigNoz as default](adr/0001-signoz-as-default.md)
+- [0001 Grafana LGTM observability](adr/0001-grafana-lgtm-observability.md)
 - [0002 Docker logs over Pino OTLP](adr/0002-docker-logs-over-pino-otlp.md)
 - [0003 One ingestion domain](adr/0003-one-ingestion-domain.md)
-- [0005 Remove Uptime Kuma](adr/0005-remove-uptime-kuma.md)
-- [0006 GCP SigNoz VM and DNS](adr/0006-gcp-signoz-vm-and-dns.md)
+- [0006 GCP monitoring VM and DNS](adr/0006-gcp-monitoring-vm-and-dns.md)
 - [0007 Frontend OTel PII](adr/0007-frontend-otel-pii.md)
 - [0008 Two-tier collector](adr/0008-two-tier-collector.md)
-- [0009 Remove Dozzle and Beszel](adr/0009-remove-dozzle-beszel.md)
 
 ## Non-goals
 
@@ -51,4 +51,4 @@ not deploy SigNoz, change infrastructure, add secrets, or create cloud resources
 - No real secrets.
 - No real cloud resources.
 - No product analytics, PostHog, GA, session replay, or RUM rollout in PR1.
-- No dependency on SigNoz availability for Runsheet runtime.
+- No dependency on the monitoring stack's availability for Runsheet runtime.

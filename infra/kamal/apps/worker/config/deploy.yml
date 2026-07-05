@@ -41,6 +41,9 @@ env:
     OTEL_EXPORTER_OTLP_ENDPOINT: http://host.docker.internal:4318
     OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
     OTEL_TRACES_SAMPLER: parentbased_traceidratio
+    # Stable HTTP semconv names for the worker health server's http.server metrics
+    # (matches the api; see infra/kamal/apps/api/config/deploy.yml).
+    OTEL_SEMCONV_STABILITY_OPT_IN: http
     WORKER_HEALTH_ENABLED: "true"
     MAIL_PROVIDER: resend
   # Decrypted from infra/secrets/<env>/worker.env.enc (SOPS+age) at deploy time.

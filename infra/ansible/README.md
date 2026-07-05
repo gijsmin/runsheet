@@ -30,6 +30,7 @@ ansible-playbook -i "$tmpdir/monitoring.yml" infra/ansible/playbooks/monitoring.
 
 Inventory currently stays explicit. Syncing inventory from OpenTofu outputs is a follow-up after AWS imports are complete.
 
-`playbooks/monitoring.yml` is separate from `site.yml`. It renders SigNoz
-Foundry config, nginx, and the gateway collector for the GCP monitoring VM. It
-must not be run as part of app host provisioning.
+`playbooks/monitoring.yml` is separate from `site.yml`. It provisions the Grafana
+LGTM stack (Grafana, Loki, Tempo, Prometheus, Alloy gateway) as a Docker Compose
+project behind nginx on the GCP monitoring VM. It must not be run as part of app
+host provisioning.

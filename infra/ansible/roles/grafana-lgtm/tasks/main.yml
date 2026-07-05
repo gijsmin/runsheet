@@ -1,0 +1,116 @@
+---
+- name: Require monitoring runtime secrets
+  ansible.builtin.assert:
+    that:
+      - monitoring_origin_cert_pem != "CHANGE_ME"
+      - monitoring_origin_key_pem != "CHANGE_ME"
+      - runsheet_otel_server_token != "CHANGE_ME"
+      - grafana_admin_password != "CHANGE_ME"
+    fail_msg: >-
+      Pass monitoring_origin_cert_pem, monitoring_origin_key_pem,
+      runsheet_otel_server_token, and grafana_admin_password from encrypted
+      monitoring secrets (infra/secrets/monitoring/grafana-lgtm.env.enc).
+
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create monitoring install directory
+  ansible.builtin.file:
+    path: "{{ monitoring_install_dir }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0755"
+
+- name: Create monitoring certificate directory
+  ansible.builtin.file:
+    path: "{{ monitoring_origin_cert_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Cloudflare Origin certificate
+  ansible.builtin.copy:
+    dest: "{{ monitoring_origin_cert_path }}"
+    content: "{{ monitoring_origin_cert_pem | replace('\\\\n', '\n') }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Install Cloudflare Origin private key
+  ansible.builtin.copy:
+    dest: "{{ monitoring_origin_key_path }}"
+    content: "{{ monitoring_origin_key_pem | replace('\\\\n', '\n') }}"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Reload nginx
+
+- name: Sync compose project and provisioned configs
+  ansible.builtin.copy:
+    src: "{{ role_path }}/files/"
+    dest: "{{ monitoring_install_dir }}/"
+    owner: deploy
+    group: deploy
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Restart monitoring
+
+- name: Render compose env file
+  ansible.builtin.template:
+    src: monitoring.env.j2
+    dest: "{{ monitoring_env_path }}"
+    owner: deploy
+    group: deploy
+    mode: "0600"
+  notify: Restart monitoring
+
+- name: Install monitoring service wrapper
+  ansible.builtin.template:
+    src: runsheet-monitoring.service.j2
+    dest: "/etc/systemd/system/{{ monitoring_systemd_unit }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart monitoring
+
+- name: Render nginx site
+  ansible.builtin.template:
+    src: nginx/grafana-lgtm.conf.j2
+    dest: "/etc/nginx/sites-available/{{ monitoring_nginx_site_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable nginx site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ monitoring_nginx_site_name }}"
+    dest: "/etc/nginx/sites-enabled/{{ monitoring_nginx_site_name }}"
+    state: link
+  notify: Reload nginx
+
+- name: Remove default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Enable and start monitoring stack
+  ansible.builtin.systemd_service:
+    name: "{{ monitoring_systemd_unit }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Enable and start nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: started

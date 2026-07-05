@@ -1,0 +1,87 @@
+# Loki — single-binary, filesystem store on the monitoring data disk.
+# Logs arrive as OTLP from the gateway Alloy (Loki native /otlp endpoint), so the
+# low-cardinality label set and trace/span structured metadata are controlled here
+# via otlp_config, not by the client.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # Global fallback retention: 30d. Per-env overrides below.
+  retention_period: 720h
+  allow_structured_metadata: true
+  volume_enabled: true
+  # Auto-derive the level label from OTLP severity → `detected_level`
+  # (trace|debug|info|warn|error|fatal). Low cardinality; drives level filtering in
+  # Explore and dashboards. Loki only promotes resource attributes to index labels,
+  # so a per-record `level` cannot be an index_label — detected_level is the label.
+  discover_log_levels: true
+  # Per-environment retention (simple, single-tenant): prd 30d, dev 7d, keyed on the
+  # low-cardinality deployment_environment label.
+  retention_stream:
+    - selector: '{deployment_environment="dev"}'
+      priority: 1
+      period: 168h
+    - selector: '{deployment_environment="prd"}'
+      priority: 1
+      period: 720h
+  # Exactly the low-cardinality label set becomes index labels; everything else
+  # (trace_id, span_id, request_id, cloud.*, service.version, …) is structured
+  # metadata. ignore_defaults stops high-cardinality attrs like service.instance.id
+  # from being promoted.
+  otlp_config:
+    resource_attributes:
+      ignore_defaults: true
+      attributes_config:
+        - action: index_label
+          attributes:
+            - service.name
+            - service.namespace
+            - deployment.environment
+            - host.name
+            - vm.role
+    log_attributes:
+      - action: structured_metadata
+        attributes:
+          - trace_id
+          - span_id
+          - request_id
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /loki/rules
+
+analytics:
+  reporting_enabled: false

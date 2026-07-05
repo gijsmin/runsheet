@@ -1,0 +1,166 @@
+// {{ ansible_managed }}
+// Runsheet app-VM local Alloy agent. Ports the previous OpenTelemetry Collector pipeline 1:1:
+// app OTLP (traces+metrics) + Docker/Pino logs + host/container/Valkey metrics →
+// one OTLP stream to the monitoring gateway (Bearer-authed). Non-secret per-env
+// values are baked by Ansible; the two secrets come from the 0600 env file.
+{% set resource_stmts %}
+      `set(attributes["service.namespace"], "{{ otel_service_namespace }}")`,
+      `set(attributes["deployment.environment"], "{{ otel_deployment_environment }}")`,
+      `set(attributes["host.name"], "{{ otel_host_name }}")`,
+      `set(attributes["vm.role"], "{{ otel_vm_role }}")`,
+      `set(attributes["cloud.provider"], "{{ otel_cloud_provider }}")`,
+      `set(attributes["cloud.region"], "{{ otel_cloud_region }}")`,
+      `delete_key(attributes, "deployment.environment.name")`,
+{% endset %}
+
+// ============================ app OTLP (traces + metrics) ============================
+otelcol.receiver.otlp "apps" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces  = [otelcol.processor.transform.stamp.input]
+    metrics = [otelcol.processor.transform.stamp.input]
+  }
+}
+
+// ============================ Docker logs (Pino) ============================
+discovery.docker "containers" {
+  host = "{{ otel_docker_endpoint }}"
+}
+
+// loki.source.docker unwraps the Docker json-file envelope and hands the raw line to
+// the Loki→OTLP bridge; the inner Pino JSON is parsed in the OTLP domain below.
+loki.source.docker "containers" {
+  host       = "{{ otel_docker_endpoint }}"
+  targets    = discovery.docker.containers.targets
+  forward_to = [otelcol.receiver.loki.bridge.receiver]
+}
+
+// Loki entries → OTLP logs so they ride the single OTLP pipe to the gateway.
+otelcol.receiver.loki "bridge" {
+  output {
+    logs = [otelcol.processor.transform.logfields.input]
+  }
+}
+
+// Parse the inner Pino JSON (the log body), lift `service` → resource.service.name,
+// map the numeric level → OTLP severity (final Loki derives detected_level), set the
+// body to the message, and drop the consumed keys. trace_id/span_id/request_id stay
+// as attributes → structured metadata at the final Loki (never labels).
+otelcol.processor.transform "logfields" {
+  error_mode = "ignore"
+  log_statements {
+    context = "log"
+    statements = [
+      `merge_maps(attributes, ParseJSON(body), "upsert") where IsMatch(body, "^\\s*\\{")`,
+      `set(resource.attributes["service.name"], attributes["service"]) where attributes["service"] != nil`,
+      // Pino numeric level → OTLP severity. severity_number drives Loki's detected_level.
+      `set(severity_number, 1)  where attributes["level"] == 10`,
+      `set(severity_number, 5)  where attributes["level"] == 20`,
+      `set(severity_number, 9)  where attributes["level"] == 30`,
+      `set(severity_number, 13) where attributes["level"] == 40`,
+      `set(severity_number, 17) where attributes["level"] == 50`,
+      `set(severity_number, 21) where attributes["level"] == 60`,
+      `set(severity_text, "TRACE") where attributes["level"] == 10`,
+      `set(severity_text, "DEBUG") where attributes["level"] == 20`,
+      `set(severity_text, "INFO") where attributes["level"] == 30`,
+      `set(severity_text, "WARN") where attributes["level"] == 40`,
+      `set(severity_text, "ERROR") where attributes["level"] == 50`,
+      `set(severity_text, "FATAL") where attributes["level"] == 60`,
+      `set(body, attributes["msg"]) where attributes["msg"] != nil`,
+      `delete_key(attributes, "msg")`,
+      `delete_key(attributes, "service")`,
+      `delete_key(attributes, "level")`,
+      `delete_key(attributes, "time")`,
+      `delete_key(attributes, "pid")`,
+      `delete_key(attributes, "hostname")`,
+    ]
+  }
+  output {
+    logs = [otelcol.processor.transform.stamp.input]
+  }
+}
+
+// ============================ host / container / Valkey metrics ============================
+// Host metrics keep node_exporter names (node_*) — dashboards depend on them. The
+// container runs with host /proc, /sys, / mounted read-only (see the systemd unit).
+prometheus.exporter.unix "host" {
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/host/root"
+}
+
+prometheus.exporter.redis "valkey" {
+  redis_addr     = "{{ otel_valkey_endpoint }}"
+  redis_password = sys.env("VALKEY_MONITOR_PASSWORD")
+}
+
+// Container metrics via cadvisor (reads host cgroups; resolves container names via
+// the docker-socket-proxy). Keeps cadvisor's container_* metric names, which the
+// VM & Container Health dashboard uses. store_container_labels=false keeps series
+// cardinality low.
+prometheus.exporter.cadvisor "containers" {
+  docker_host            = "{{ otel_docker_endpoint }}"
+  store_container_labels = false
+}
+
+prometheus.scrape "infra" {
+  targets = concat(
+    prometheus.exporter.unix.host.targets,
+    prometheus.exporter.cadvisor.containers.targets,
+    prometheus.exporter.redis.valkey.targets,
+  )
+  scrape_interval = "30s"
+  forward_to      = [otelcol.receiver.prometheus.infra.receiver]
+}
+
+otelcol.receiver.prometheus "infra" {
+  output {
+    metrics = [otelcol.processor.transform.stamp.input]
+  }
+}
+
+// ============================ shared resource attrs → batch → export ============================
+otelcol.processor.transform "stamp" {
+  error_mode = "ignore"
+  trace_statements {
+    context = "resource"
+    statements = [{{ resource_stmts }}
+    ]
+  }
+  metric_statements {
+    context = "resource"
+    statements = [{{ resource_stmts }}
+    ]
+  }
+  log_statements {
+    context = "resource"
+    statements = [{{ resource_stmts }}
+    ]
+  }
+  output {
+    traces  = [otelcol.processor.batch.out.input]
+    metrics = [otelcol.processor.batch.out.input]
+    logs    = [otelcol.processor.batch.out.input]
+  }
+}
+
+otelcol.processor.batch "out" {
+  output {
+    traces  = [otelcol.exporter.otlphttp.gateway.input]
+    metrics = [otelcol.exporter.otlphttp.gateway.input]
+    logs    = [otelcol.exporter.otlphttp.gateway.input]
+  }
+}
+
+// Single OTLP egress to the monitoring gateway. Bearer token is honoured on the
+// public otel.runsheet.events path (nginx) and ignored on the internal VPC path.
+otelcol.exporter.otlphttp "gateway" {
+  client {
+    endpoint = "{{ otel_export_endpoint }}"
+    headers = {
+      "Authorization" = "Bearer " + sys.env("RUNSHEET_OTEL_SERVER_TOKEN"),
+    }
+  }
+}

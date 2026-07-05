@@ -58,10 +58,10 @@ Ansible/Kamal stack.
   the static IP still bill while dev is stopped, and dev is unreachable
   22:00–09:00 (CI deploys outside the window fail).
 - Machines start modest (`e2-standard-2`) and resize on observed CPU / memory /
-  disk / Postgres / SigNoz pressure; monitoring likely needs a bigger disk before
-  a bigger machine.
-- The monitoring VM is renamed `run-monitoring`; the SigNoz role's persistent-disk
-  `by-id` path tracks the new disk name.
+  disk / Postgres / monitoring-stack pressure; monitoring likely needs a bigger
+  disk before a bigger machine.
+- The monitoring VM is renamed `run-monitoring`; the `grafana-lgtm` role's
+  persistent-disk `by-id` path tracks the new disk name.
 - One project means environment isolation rests on discipline (separate roots,
   tags, secrets) rather than project boundaries — revisit if isolation needs grow.
 
