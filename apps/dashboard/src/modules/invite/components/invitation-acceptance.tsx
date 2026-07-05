@@ -4,7 +4,6 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppError, extractAppError, isAppError } from "@/lib/app-error";
 import { routes } from "@/lib/routes";
-import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { useAppBootstrap } from "@/modules/auth/api/use-app-bootstrap";
 import { useLogout } from "@/modules/auth/api/use-logout";
 import { AuthCard } from "@/modules/auth/components/auth-card";
@@ -128,7 +127,6 @@ export const InvitationAcceptance = ({ token }: { token: string }) => {
                       return;
                     }
                     const slug = membership.workspace.slug;
-                    writeLastWorkspaceSlug(slug);
                     router.history.push(routes.workspaceEvents(slug));
                   })
                   .catch((error) => {

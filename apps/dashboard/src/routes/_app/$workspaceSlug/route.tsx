@@ -6,7 +6,6 @@ import {
   useLocation,
   useRouter,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { RouteErrorState } from "@/components/routing/route-error-state";
 import { RouteNotFoundState } from "@/components/routing/route-not-found-state";
@@ -14,7 +13,6 @@ import { readWorkspaceShellData } from "@/components/shell/route-shell/resolver"
 import type { RouteShellResolverContext } from "@/components/shell/route-shell/types";
 import { extractAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
 import { routes } from "@/lib/routes";
-import { writeLastWorkspaceSlug } from "@/lib/storage";
 import {
   loadWorkspaceBySlug,
   useWorkspaceBySlug,
@@ -95,12 +93,6 @@ function LoadedWorkspaceLayout({
   >["authenticatedApp"];
   workspace: ActiveWorkspace;
 }) {
-  useEffect(() => {
-    writeLastWorkspaceSlug(workspace.slug, {
-      deactivatedAt: workspace.deactivatedAt,
-    });
-  }, [workspace.deactivatedAt, workspace.slug]);
-
   return (
     <WorkspaceProvider workspace={workspace}>
       <DashboardLayout

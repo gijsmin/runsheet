@@ -3,6 +3,7 @@ import { useClient, useMutation } from "urql";
 import { VerifyEmailMutation } from "@/graphql/mutations/verify-email";
 import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
+import { emitAuthSessionRestored } from "@/modules/auth/lib/auth-session-events";
 
 /** Wraps public verifyEmail and refreshes bootstrap only when the API returns the signed-in user. */
 export const useVerifyEmailLanding = () => {
@@ -15,6 +16,7 @@ export const useVerifyEmailLanding = () => {
       );
       if (payload?.user) {
         await refetchAppBootstrap(client);
+        emitAuthSessionRestored();
       }
       return payload;
     },

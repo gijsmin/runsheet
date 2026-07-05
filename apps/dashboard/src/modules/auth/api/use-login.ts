@@ -4,6 +4,7 @@ import { LoginMutation } from "@/graphql/mutations/login";
 import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
+import { emitAuthSessionRestored } from "@/modules/auth/lib/auth-session-events";
 
 type LoginInput = VariablesOf<typeof LoginMutation>["input"];
 
@@ -19,6 +20,7 @@ export const useLogin = () => {
       );
       if (payload) {
         await refetchAppBootstrap(client);
+        emitAuthSessionRestored();
       }
       return payload;
     },

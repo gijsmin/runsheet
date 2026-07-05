@@ -10,7 +10,6 @@ import {
   type IndexRedirectTarget,
 } from "@/lib/index-redirect";
 import { readSafeNextParam } from "@/lib/safe-next";
-import { readLastWorkspaceSlug, writeLastWorkspaceSlug } from "@/lib/storage";
 import { useAppBootstrap } from "@/modules/auth/api/use-app-bootstrap";
 
 type IndexSearch = { next?: string };
@@ -40,7 +39,6 @@ function IndexRoute() {
     const target = getIndexRedirectTarget({
       isAuthenticated,
       memberships,
-      lastWorkspaceSlug: readLastWorkspaceSlug(),
       next: search.next ?? null,
     });
     navigateToTarget(router, target);
@@ -83,7 +81,6 @@ const navigateToTarget = (
       return;
     }
     case "workspace-events": {
-      writeLastWorkspaceSlug(target.workspaceSlug);
       router.history.replace(
         `/${encodeURIComponent(target.workspaceSlug)}/events`,
       );

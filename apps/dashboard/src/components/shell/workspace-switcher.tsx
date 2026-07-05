@@ -20,7 +20,6 @@ import { useId } from "react";
 import { WorkspaceAvatar } from "@/components/data-display/workspace-avatar";
 import type { ShellMembership } from "@/components/shell/types";
 import { routes } from "@/lib/routes";
-import { writeLastWorkspaceSlug } from "@/lib/storage";
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { splitWorkspaceMemberships } from "@/modules/workspaces/lib/workspace-selection";
 
@@ -41,9 +40,6 @@ export const WorkspaceSwitcher = ({
     splitWorkspaceMemberships(memberships);
 
   const goToWorkspace = (membership: ShellMembership) => {
-    writeLastWorkspaceSlug(membership.workspace.slug, {
-      deactivatedAt: membership.workspace.deactivatedAt,
-    });
     router.history.push(routes.workspaceEvents(membership.workspace.slug));
   };
 

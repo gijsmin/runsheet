@@ -17,7 +17,6 @@ type MembershipShape = {
 export type GetIndexRedirectInput = {
   isAuthenticated: boolean;
   memberships: ReadonlyArray<MembershipShape>;
-  lastWorkspaceSlug: string | null;
   next: string | null;
 };
 
@@ -46,14 +45,6 @@ export const getIndexRedirectTarget = (
     if (only) {
       return { kind: "workspace-events", workspaceSlug: only.workspace.slug };
     }
-  }
-
-  const last = input.lastWorkspaceSlug;
-  if (
-    last !== null &&
-    activeMemberships.some((m) => m.workspace.slug === last)
-  ) {
-    return { kind: "workspace-events", workspaceSlug: last };
   }
 
   return { kind: "workspaces" };

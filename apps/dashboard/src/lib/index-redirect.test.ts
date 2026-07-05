@@ -7,7 +7,6 @@ describe("getIndexRedirectTarget", () => {
       getIndexRedirectTarget({
         isAuthenticated: false,
         memberships: [],
-        lastWorkspaceSlug: null,
         next: "/invite/abc",
       }),
     ).toEqual({ kind: "login", next: "/invite/abc" });
@@ -18,13 +17,12 @@ describe("getIndexRedirectTarget", () => {
       getIndexRedirectTarget({
         isAuthenticated: true,
         memberships: [],
-        lastWorkspaceSlug: null,
         next: null,
       }),
     ).toEqual({ kind: "workspaces-new" });
   });
 
-  it("prefers a valid last workspace when multiple memberships exist", () => {
+  it("uses the workspace picker when multiple active memberships exist", () => {
     expect(
       getIndexRedirectTarget({
         isAuthenticated: true,
@@ -32,10 +30,9 @@ describe("getIndexRedirectTarget", () => {
           { workspace: { slug: "north" } },
           { workspace: { slug: "south" } },
         ],
-        lastWorkspaceSlug: "south",
         next: null,
       }),
-    ).toEqual({ kind: "workspace-events", workspaceSlug: "south" });
+    ).toEqual({ kind: "workspaces" });
   });
 
   it("does not redirect into a deactivated last workspace", () => {
@@ -51,7 +48,6 @@ describe("getIndexRedirectTarget", () => {
           },
           { workspace: { slug: "active" } },
         ],
-        lastWorkspaceSlug: "closed",
         next: null,
       }),
     ).toEqual({ kind: "workspace-events", workspaceSlug: "active" });
@@ -69,7 +65,6 @@ describe("getIndexRedirectTarget", () => {
             },
           },
         ],
-        lastWorkspaceSlug: "closed",
         next: null,
       }),
     ).toEqual({ kind: "workspaces" });

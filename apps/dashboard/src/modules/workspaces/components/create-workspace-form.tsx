@@ -21,7 +21,6 @@ import { Form } from "@/components/form/form";
 import { AppError } from "@/lib/app-error";
 import { composeDescribedBy } from "@/lib/aria";
 import { routes } from "@/lib/routes";
-import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useLogout } from "@/modules/auth/api/use-logout";
 import { AuthCard } from "@/modules/auth/components/auth-card";
@@ -88,7 +87,6 @@ export const CreateWorkspaceForm = ({ hasWorkspaces }: Props) => {
         message: t("workspaces.create.errors.generic"),
       });
     }
-    writeLastWorkspaceSlug(created.slug);
     router.history.push(routes.workspaceEvents(created.slug));
   };
 

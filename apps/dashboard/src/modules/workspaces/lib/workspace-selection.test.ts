@@ -24,41 +24,17 @@ const membership = ({
 });
 
 describe("workspace selection helpers", () => {
-  it("uses a valid last workspace slug as the default selection", () => {
+  it("uses the first sorted active workspace as the default selection", () => {
     const memberships = [
       membership({ id: "1", name: "Northstar Studio", slug: "northstar" }),
       membership({ id: "2", name: "Acme Events", slug: "acme" }),
     ];
 
-    expect(
-      getDefaultWorkspaceSlug({
-        memberships,
-        lastWorkspaceSlug: "northstar",
-      }),
-    ).toBe("northstar");
-  });
-
-  it("falls back to the first sorted membership when the last slug is invalid", () => {
-    const memberships = [
-      membership({ id: "1", name: "Northstar Studio", slug: "northstar" }),
-      membership({ id: "2", name: "Acme Events", slug: "acme" }),
-    ];
-
-    expect(
-      getDefaultWorkspaceSlug({
-        memberships,
-        lastWorkspaceSlug: "missing",
-      }),
-    ).toBe("acme");
+    expect(getDefaultWorkspaceSlug({ memberships })).toBe("acme");
   });
 
   it("returns null when there are no memberships", () => {
-    expect(
-      getDefaultWorkspaceSlug({
-        memberships: [],
-        lastWorkspaceSlug: "acme",
-      }),
-    ).toBeNull();
+    expect(getDefaultWorkspaceSlug({ memberships: [] })).toBeNull();
   });
 
   it("ignores deactivated workspaces for default selection", () => {
@@ -75,7 +51,6 @@ describe("workspace selection helpers", () => {
     expect(
       getDefaultWorkspaceSlug({
         memberships,
-        lastWorkspaceSlug: "closed",
       }),
     ).toBe("active");
   });
