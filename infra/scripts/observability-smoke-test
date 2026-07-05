@@ -71,6 +71,26 @@ local_checks() {
   nds_dash="$(curl -sS -u "$admin_user:$admin_pass" 'http://127.0.0.1:3000/api/search?type=dash-db' | python3 -c 'import sys,json;print(len(json.load(sys.stdin)))')"
   [ "$nds_dash" -ge 8 ] || fail "expected >=8 dashboards, got $nds_dash"; ok "$nds_dash dashboards provisioned"
 
+  echo "== dashboard location / home / trace↔logs wiring =="
+  local nonroot home
+  # Dashboards must land in the root (General) list, not a subfolder.
+  nonroot="$(curl -sS -u "$admin_user:$admin_pass" 'http://127.0.0.1:3000/api/search?type=dash-db' | python3 -c 'import sys,json;print(sum(1 for d in json.load(sys.stdin) if d.get("folderTitle") and d["folderTitle"]!="General"))')"
+  [ "$nonroot" = "0" ] || fail "$nonroot dashboard(s) are in a subfolder; expected root/General"
+  ok "dashboards provisioned in root (General)"
+  # Home dashboard must resolve to the Runsheet Overview.
+  home="$(curl -sS -u "$admin_user:$admin_pass" http://127.0.0.1:3000/api/dashboards/home | python3 -c 'import sys,json;print(json.load(sys.stdin).get("dashboard",{}).get("uid",""))')"
+  [ "$home" = "runsheet-overview" ] || fail "home dashboard uid is '$home'; expected runsheet-overview"
+  ok "home dashboard is Runsheet Overview"
+  # Trace↔logs correlation must be wired on the datasources.
+  curl -sS -u "$admin_user:$admin_pass" http://127.0.0.1:3000/api/datasources | python3 -c '
+import sys, json
+ds = {d["type"]: d for d in json.load(sys.stdin)}
+loki = ds.get("loki", {}).get("jsonData", {}).get("derivedFields") or []
+assert any(f.get("name") == "trace_id" for f in loki), "Loki derivedFields missing trace_id"
+assert ds.get("tempo", {}).get("jsonData", {}).get("tracesToLogsV2"), "Tempo tracesToLogsV2 missing"
+' || fail "trace<->logs correlation not wired on datasources"
+  ok "trace<->logs correlation wired (Loki trace_id derived field + Tempo tracesToLogsV2)"
+
   echo "== gateway OTLP round-trip (trace + log + metric) =="
   python3 - <<'PY' || fail "OTLP round-trip failed"
 import json, time, urllib.request, urllib.parse, sys

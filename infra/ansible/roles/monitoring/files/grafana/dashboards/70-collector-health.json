@@ -1,18 +1,26 @@
 {
   "uid": "runsheet-collector-health",
   "title": "Collector Health",
-  "tags": ["runsheet"],
+  "tags": [
+    "runsheet"
+  ],
   "schemaVersion": 39,
   "version": 1,
   "refresh": "30s",
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "templating": {
     "list": [
       {
         "name": "instance",
         "label": "instance",
         "type": "query",
-        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
         "definition": "label_values(otelcol_exporter_sent_spans_total, instance)",
         "query": "label_values(otelcol_exporter_sent_spans_total, instance)",
         "refresh": 2,
@@ -20,7 +28,10 @@
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" }
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
@@ -28,26 +39,48 @@
     {
       "type": "timeseries",
       "title": "Accepted telemetry (per s)",
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_receiver_accepted_spans_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "spans"
         },
         {
           "refId": "B",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_receiver_accepted_log_records_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "logs"
         },
         {
           "refId": "C",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_receiver_accepted_metric_points_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "metric points"
         }
@@ -56,26 +89,48 @@
     {
       "type": "timeseries",
       "title": "Export send failures (per s)",
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_exporter_send_failed_spans_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "spans"
         },
         {
           "refId": "B",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_exporter_send_failed_log_records_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "logs"
         },
         {
           "refId": "C",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_exporter_send_failed_metric_points_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "metric points"
         }
@@ -84,14 +139,30 @@
     {
       "type": "timeseries",
       "title": "Exporter queue size",
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 7 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "max by (instance) (otelcol_exporter_queue_size{instance=~\"$instance\"})",
           "legendFormat": "{{instance}}"
         }
@@ -100,18 +171,64 @@
     {
       "type": "timeseries",
       "title": "Refused telemetry (per s)",
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 7 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum(rate(otelcol_receiver_refused_spans_total{instance=~\"$instance\"}[5m])) + sum(rate(otelcol_receiver_refused_log_records_total{instance=~\"$instance\"}[5m])) + sum(rate(otelcol_receiver_refused_metric_points_total{instance=~\"$instance\"}[5m]))",
           "legendFormat": "refused"
         }
       ]
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Runsheet dashboards",
+      "tags": [
+        "runsheet"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "apps"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Logs (Loki)",
+      "url": "/explore?left=%7B%22datasource%22:%22loki%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Ad-hoc LogQL in Explore"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Traces (Tempo)",
+      "url": "/explore?left=%7B%22datasource%22:%22tempo%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Search traces by service / trace id"
     }
   ]
 }

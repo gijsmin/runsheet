@@ -1,18 +1,26 @@
 {
   "uid": "runsheet-trace-logs",
   "title": "Trace/Logs Correlation",
-  "tags": ["runsheet"],
+  "tags": [
+    "runsheet"
+  ],
   "schemaVersion": 39,
   "version": 1,
   "refresh": "",
-  "time": { "from": "now-1h", "to": "now" },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "templating": {
     "list": [
       {
         "name": "service",
         "label": "service",
         "type": "query",
-        "datasource": { "type": "loki", "uid": "loki" },
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
         "definition": "label_values(service_name)",
         "query": "label_values(service_name)",
         "refresh": 2,
@@ -20,25 +28,41 @@
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" }
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
   "panels": [
     {
       "type": "text",
-      "title": "How to pivot traces ↔ logs",
-      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
+      "title": "How to pivot traces \u2194 logs",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "options": {
         "mode": "markdown",
-        "content": "**Traces → logs:** open a trace in **Explore → Tempo**, expand a span, click **Logs for this span** (configured via `tracesToLogsV2` on the Tempo datasource — matches by `trace_id`, scoped to `service_name` / `deployment_environment`).\n\n**Logs → trace:** in any **Loki** log line that carries a `trace_id` (structured metadata), click the **View trace** link (Loki datasource `derivedFields`) to jump straight to the Tempo trace.\n\nThe panels below list logs that carry a `trace_id` — click one to jump to its trace."
+        "content": "**Traces \u2192 logs:** open a trace in **Explore \u2192 Tempo**, expand a span, click **Logs for this span** (configured via `tracesToLogsV2` on the Tempo datasource \u2014 matches by `trace_id`, scoped to `service_name` / `deployment_environment`).\n\n**Logs \u2192 trace:** in any **Loki** log line that carries a `trace_id` (structured metadata), click the **View trace** link (Loki datasource `derivedFields`) to jump straight to the Tempo trace.\n\nThe panels below list logs that carry a `trace_id` \u2014 click one to jump to its trace."
       }
     },
     {
       "type": "logs",
-      "title": "Logs carrying a trace_id (click → View trace)",
-      "gridPos": { "h": 11, "w": 24, "x": 0, "y": 6 },
-      "datasource": { "type": "loki", "uid": "loki" },
+      "title": "Logs carrying a trace_id (click \u2192 View trace)",
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
       "options": {
         "showTime": true,
         "wrapLogMessage": true,
@@ -47,7 +71,10 @@
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "loki", "uid": "loki" },
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
           "expr": "{service_name=~\"$service\"} | trace_id != ``"
         }
       ]
@@ -55,27 +82,72 @@
     {
       "type": "table",
       "title": "Recent traces (Tempo)",
-      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 17 },
-      "datasource": { "type": "tempo", "uid": "tempo" },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
       "options": {},
       "targets": [
         {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
           "refId": "A",
-          "datasource": { "type": "tempo", "uid": "tempo" },
           "queryType": "traceqlSearch",
           "limit": 20,
+          "tableType": "traces",
+          "query": "{ resource.service.name =~ \"$service\" }",
           "filters": [
             {
               "id": "service",
               "tag": "service.name",
               "operator": "=~",
               "scope": "resource",
-              "value": ["$service"],
+              "value": [
+                "$service"
+              ],
               "valueType": "string"
             }
           ]
         }
       ]
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Runsheet dashboards",
+      "tags": [
+        "runsheet"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "apps"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Logs (Loki)",
+      "url": "/explore?left=%7B%22datasource%22:%22loki%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Ad-hoc LogQL in Explore"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Traces (Tempo)",
+      "url": "/explore?left=%7B%22datasource%22:%22tempo%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Search traces by service / trace id"
     }
   ]
 }

@@ -9,6 +9,22 @@ Streams, and Collector Health. Three datasources ship: Prometheus (default),
 Loki, and Tempo. Edit the JSON in git, then reprovision — do not hand-edit
 dashboards in the Grafana UI as the source of truth.
 
+## Navigation, home dashboard & folders
+
+- **Home dashboard.** Grafana opens on **Runsheet Overview**. This is set with
+  `GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH` on the Grafana container (points at
+  the mounted `00-runsheet-overview.json`) — a boot-time config default, no API
+  mutation.
+- **Root folder.** Dashboards provision into the **General (root)** list, not a
+  `Runsheet` subfolder — the provider's `folder` is empty. Dashboard UIDs
+  (`runsheet-*`) are stable, so `/d/<uid>` URLs don't change when the folder does.
+- **Sidebar is not customisable.** Grafana OSS's left sidebar/nav is *not* a
+  provisioned or config-driven surface — do not try to script it. Cross-dashboard
+  navigation is instead done with **dashboard links**: every dashboard carries a
+  "Runsheet dashboards" dropdown (a link that lists everything tagged `runsheet`)
+  plus "Explore → Logs / Traces" links. Operators can also **star** dashboards in
+  the UI for their own quick-nav (per-user, not provisioned).
+
 ## Filters
 
 Use these variables/filters first:

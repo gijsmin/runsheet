@@ -1,114 +1,342 @@
 {
   "uid": "runsheet-logs-explorer",
   "title": "Logs Explorer",
-  "tags": ["runsheet"],
+  "tags": [
+    "runsheet"
+  ],
+  "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
-  "refresh": "30s",
-  "time": { "from": "now-1h", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "description": "Search and tail app logs from Loki.",
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Runsheet dashboards",
+      "tags": [
+        "runsheet"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "apps"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Logs (Loki)",
+      "url": "/explore?left=%7B%22datasource%22:%22loki%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Ad-hoc LogQL in Explore"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Traces (Tempo)",
+      "url": "/explore?left=%7B%22datasource%22:%22tempo%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Search traces by service / trace id"
+    }
+  ],
   "templating": {
     "list": [
       {
         "name": "environment",
-        "label": "environment",
+        "label": "Environment",
         "type": "query",
-        "datasource": { "type": "prometheus", "uid": "prometheus" },
-        "definition": "label_values(deployment_environment)",
-        "query": "label_values(deployment_environment)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(deployment_environment)",
+          "refId": "e"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
         "refresh": 2,
         "sort": 1,
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" }
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       },
       {
         "name": "service",
-        "label": "service",
+        "label": "Service",
         "type": "query",
-        "datasource": { "type": "loki", "uid": "loki" },
-        "definition": "label_values(service_name)",
-        "query": "label_values(service_name)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(service_name)",
+          "refId": "s"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
         "refresh": 2,
         "sort": 1,
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" }
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       },
       {
         "name": "level",
-        "label": "level",
+        "label": "Level",
         "type": "custom",
-        "query": "error,warn,info,debug",
-        "includeAll": true,
         "multi": true,
-        "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" }
+        "includeAll": true,
+        "allValue": ".+",
+        "query": "error,warn,info,debug",
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "error",
+            "value": "error",
+            "selected": false
+          },
+          {
+            "text": "warn",
+            "value": "warn",
+            "selected": false
+          },
+          {
+            "text": "info",
+            "value": "info",
+            "selected": false
+          },
+          {
+            "text": "debug",
+            "value": "debug",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       },
       {
         "name": "trace_id",
-        "label": "trace_id",
+        "label": "Trace ID",
         "type": "textbox",
         "query": "",
-        "current": { "text": "", "value": "" }
+        "current": {
+          "text": "",
+          "value": ""
+        }
       }
     ]
   },
   "panels": [
     {
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Logs Explorer** \u2014 index labels are low-cardinality (`deployment_environment, service_name, service_namespace, host_name, vm_role`). `detected_level`, `trace_id`, `route`, `statusCode` are **structured metadata** \u2014 filter with `| field=\"\u2026\"`. Paste a **Trace ID** to see one request's logs; click a log's `trace_id` to jump to the trace."
+      }
+    },
+    {
       "type": "timeseries",
       "title": "Log volume by level (per s)",
-      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 0 },
-      "datasource": { "type": "loki", "uid": "loki" },
-      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
-      "options": {},
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
       "targets": [
         {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (detected_level) (rate({deployment_environment=~\"$environment\", service_name=~\"$service\"} [$__interval]))",
           "refId": "A",
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum by (detected_level) (rate({deployment_environment=~\"$environment\", service_name=~\"$service\"} | detected_level=~\"$level\" [5m]))",
           "legendFormat": "{{detected_level}}"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "logs",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     },
     {
       "type": "logs",
-      "title": "Logs (env / service / level)",
-      "gridPos": { "h": 11, "w": 24, "x": 0, "y": 7 },
-      "datasource": { "type": "loki", "uid": "loki" },
+      "title": "Recent logs (all levels)",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"}",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
       "options": {
         "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
         "wrapLogMessage": true,
+        "prettifyLogMessage": false,
         "enableLogDetails": true,
         "dedupStrategy": "none",
         "sortOrder": "Descending"
       },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | detected_level=~\"$level\""
-        }
-      ]
+      "description": "No level filter \u2014 always shows the latest logs for the selected env/service."
     },
     {
       "type": "logs",
-      "title": "Logs for a trace ($trace_id)",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 18 },
-      "datasource": { "type": "loki", "uid": "loki" },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "enableLogDetails": true
+      "title": "Errors & warnings",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
       },
       "targets": [
         {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | detected_level=~\"error|warn\"",
           "refId": "A",
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | trace_id=`$trace_id`"
+          "queryType": "range"
         }
-      ]
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Logs for Trace ID  \u00b7  set $trace_id",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | trace_id=`$trace_id`",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "description": "Enter a trace_id in the variable at the top."
     }
-  ]
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  }
 }
