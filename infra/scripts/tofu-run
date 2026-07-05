@@ -104,6 +104,11 @@ for s in $(expand_stack "$stack"); do
   echo "== tofu $cmd: $env/$s =="
   case "$cmd" in
     validate)
+      # If this errors locally with "Error loading state / S3 ... Credential access key",
+      # the root has a stale .terraform backend cache from a prior real `init`; -backend=false
+      # won't purge it. Workaround: `rm -rf "$dir/.terraform"` and retry. CI is unaffected
+      # (a fresh checkout has no .terraform). Left as a manual step so validate stays offline-
+      # friendly (no provider re-download on every run).
       tofu -chdir="$dir" init -backend=false -input=false
       tofu -chdir="$dir" validate
       ;;

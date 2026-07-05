@@ -44,7 +44,7 @@ const buildOptions = (
     level: opts.level,
     formatters: {
       // Drop pid/hostname noise but keep the service name as a clean top-level
-      // `service` field, so logs are filterable per app (api/worker) in SigNoz.
+      // `service` field, so logs are filterable per app (api/worker) in Loki/Grafana.
       bindings: (bindings) =>
         typeof bindings.name === "string" ? { service: bindings.name } : {},
     },

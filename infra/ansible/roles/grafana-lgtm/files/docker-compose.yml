@@ -77,7 +77,11 @@ services:
       - ./alloy/gateway.alloy:/etc/alloy/config.alloy:ro
       - alloy-data:/var/lib/alloy/data
     ports:
-      - "127.0.0.1:${MONITORING_GATEWAY_INGEST_PORT:-4319}:4319"
+      # OTLP ingest bound on ALL interfaces (not loopback): app VMs reach it on the
+      # monitoring VM's private-VPC IP:4319 (inventory otel_export_endpoint). Raw public
+      # access to :4319 is still blocked by the GCP firewall (only 22/443/4319 open, 4319
+      # tag-scoped to app VMs) + UFW. Every other LGTM port above stays loopback-only.
+      - "${MONITORING_GATEWAY_INGEST_PORT:-4319}:4319"
       - "127.0.0.1:12345:12345"
     depends_on: [loki, tempo, prometheus]
 

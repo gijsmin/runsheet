@@ -1,7 +1,7 @@
 # Internal Tools
 
 Dozzle, Beszel, and Uptime Kuma were planned/configured in the repo but never
-deployed. They were removed before the SigNoz rollout, so there is no live
+deployed. They were removed before the Grafana LGTM rollout, so there is no live
 migration or operational shutdown.
 
 Current target technical observability lives in
