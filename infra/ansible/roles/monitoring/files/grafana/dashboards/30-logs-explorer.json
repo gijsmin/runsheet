@@ -60,7 +60,7 @@
           "refId": "e"
         },
         "includeAll": true,
-        "allValue": ".*",
+        "allValue": ".+",
         "multi": true,
         "refresh": 2,
         "sort": 1,
@@ -82,7 +82,7 @@
           "refId": "s"
         },
         "includeAll": true,
-        "allValue": ".*",
+        "allValue": ".+",
         "multi": true,
         "refresh": 2,
         "sort": 1,
@@ -127,8 +127,13 @@
           }
         ],
         "current": {
-          "text": "All",
-          "value": "$__all"
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ],
+          "selected": true
         }
       },
       {
@@ -177,7 +182,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (detected_level) (rate({deployment_environment=~\"$environment\", service_name=~\"$service\"} [$__interval]))",
+          "expr": "sum by (detected_level) (rate({deployment_environment=~\"$environment\", service_name=~\"$service\"} | detected_level=~\"$level\" [$__interval]))",
           "refId": "A",
           "legendFormat": "{{detected_level}}"
         }
