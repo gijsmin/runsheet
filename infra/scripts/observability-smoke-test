@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Verify the deployed observability path without touching app code.
-# Usage: infra/scripts/observability-smoke-test <dev|prd> [--send-span]
+# Verify the Grafana LGTM observability path without touching app code.
+#
+# Remote (deployed) mode:
+#   infra/scripts/observability-smoke-test <dev|prd> [--send-span]
+# Local mode (against a `task monitoring:up-local` stack on 127.0.0.1):
+#   infra/scripts/observability-smoke-test --local
 set -euo pipefail
 # shellcheck disable=SC1091
 source "$(dirname "$0")/lib/env.sh"
 
 usage() {
-  echo "usage: infra/scripts/observability-smoke-test <dev|prd> [--send-span]" >&2
+  echo "usage: infra/scripts/observability-smoke-test <dev|prd> [--send-span] | --local" >&2
 }
 
 fail() {
@@ -30,16 +34,82 @@ random_hex() {
   od -An -N "$1" -tx1 /dev/urandom | tr -d ' \n'
 }
 
+# ---------------------------------------------------------------------------
+# Local Tier-A end-to-end: the exact role-rendered compose stack on 127.0.0.1.
+# ---------------------------------------------------------------------------
+local_checks() {
+  need curl
+  need python3
+  local admin_user="${GRAFANA_ADMIN_USER:-admin}"
+  local admin_pass="${GRAFANA_ADMIN_PASSWORD:-admin}"
+
+  echo "== stack readiness (127.0.0.1) =="
+  local s
+  s="$(curl_status http://127.0.0.1:3000/api/health)"; [ "$s" = 200 ] || fail "grafana /api/health = $s"; ok "grafana ready"
+  s="$(curl_status http://127.0.0.1:3100/ready)"; [ "$s" = 200 ] || fail "loki /ready = $s"; ok "loki ready"
+  s="$(curl_status http://127.0.0.1:3200/ready)"; [ "$s" = 200 ] || fail "tempo /ready = $s"; ok "tempo ready"
+  s="$(curl_status http://127.0.0.1:9090/-/ready)"; [ "$s" = 200 ] || fail "prometheus /-/ready = $s"; ok "prometheus ready"
+  s="$(curl_status http://127.0.0.1:12345/-/ready)"; [ "$s" = 200 ] || fail "alloy gateway /-/ready = $s"; ok "alloy gateway ready"
+
+  echo "== provisioned-as-code =="
+  local nds nds_dash
+  nds="$(curl -sS -u "$admin_user:$admin_pass" http://127.0.0.1:3000/api/datasources | python3 -c 'import sys,json;print(len(json.load(sys.stdin)))')"
+  [ "$nds" -ge 3 ] || fail "expected >=3 datasources, got $nds"; ok "$nds datasources provisioned"
+  nds_dash="$(curl -sS -u "$admin_user:$admin_pass" 'http://127.0.0.1:3000/api/search?type=dash-db' | python3 -c 'import sys,json;print(len(json.load(sys.stdin)))')"
+  [ "$nds_dash" -ge 8 ] || fail "expected >=8 dashboards, got $nds_dash"; ok "$nds_dash dashboards provisioned"
+
+  echo "== gateway OTLP round-trip (trace + log + metric) =="
+  python3 - <<'PY' || fail "OTLP round-trip failed"
+import json, time, urllib.request, urllib.parse, sys
+GW="http://127.0.0.1:4319"; TID="00ff00ff00ff00ff00ff00ff00ff00ff"; now=time.time_ns()
+RES={"attributes":[{"key":k,"value":{"stringValue":v}} for k,v in {
+ "service.name":"api","service.namespace":"runsheet","deployment.environment":"dev",
+ "host.name":"run-dev","vm.role":"app"}.items()]}
+def post(p,b):
+    urllib.request.urlopen(urllib.request.Request(GW+p,data=json.dumps(b).encode(),
+        headers={"Content-Type":"application/json"}),timeout=10)
+post("/v1/traces",{"resourceSpans":[{"resource":RES,"scopeSpans":[{"spans":[{
+    "traceId":TID,"spanId":"00ff00ff00ff00ff","name":"smoke","kind":2,
+    "startTimeUnixNano":str(now),"endTimeUnixNano":str(now+1000000)}]}]}]})
+post("/v1/logs",{"resourceLogs":[{"resource":RES,"scopeLogs":[{"logRecords":[{
+    "timeUnixNano":str(now),"severityNumber":17,"severityText":"ERROR",
+    "body":{"stringValue":"smoke log"},"traceId":TID,
+    "attributes":[{"key":"trace_id","value":{"stringValue":TID}}]}]}]}]})
+post("/v1/metrics",{"resourceMetrics":[{"resource":RES,"scopeMetrics":[{"metrics":[{
+    "name":"runsheet_smoke_metric","gauge":{"dataPoints":[{"asDouble":1,"timeUnixNano":str(now)}]}}]}]}]})
+def g(u): return urllib.request.urlopen(u,timeout=10).read().decode()
+def poll(fn,n=20):
+    for _ in range(n):
+        try:
+            if fn(): return True
+        except Exception: pass
+        time.sleep(2)
+    return False
+# Tempo returns traceId base64-encoded, so match the span name we sent instead.
+ok_t=poll(lambda: '"smoke"' in g(f"http://127.0.0.1:3200/api/traces/{TID}"))
+q=urllib.parse.quote('{service_name="api"}')
+ok_l=poll(lambda: "smoke log" in g(f"http://127.0.0.1:3100/loki/api/v1/query_range?query={q}"))
+ok_m=poll(lambda: len(json.loads(g("http://127.0.0.1:9090/api/v1/query?query=runsheet_smoke_metric"))["data"]["result"])>0)
+# Loki index labels must be the low-cardinality set only (no trace_id/PII labels).
+labels=set(json.loads(g("http://127.0.0.1:3100/loki/api/v1/labels")).get("data",[]))
+allowed={"deployment_environment","service_name","service_namespace","host_name","vm_role","level","detected_level"}
+bad=labels-allowed
+print(f"  tempo={ok_t} loki={ok_l} prometheus={ok_m} loki_labels={sorted(labels)}")
+if bad: print(f"  FAIL: high-cardinality Loki index labels present: {sorted(bad)}"); sys.exit(1)
+sys.exit(0 if (ok_t and ok_l and ok_m) else 1)
+PY
+  ok "gateway fans OTLP out to Tempo/Loki/Prometheus; Loki labels are low-cardinality"
+  echo "local Tier-A smoke: PASS"
+}
+
+# ---------------------------------------------------------------------------
+# Remote --send-span: authenticated OTLP through the public ingestion endpoint.
+# ---------------------------------------------------------------------------
 send_span() {
   [ -n "${RUNSHEET_OTEL_SERVER_TOKEN:-}" ] || fail "RUNSHEET_OTEL_SERVER_TOKEN is required for --send-span"
   need od
 
-  local payload
-  local status
-  local trace_id
-  local span_id
-  local start_ns
-  local end_ns
+  local payload status trace_id span_id start_ns end_ns
   payload="$(mktemp)"
   trace_id="$(random_hex 16)"
   span_id="$(random_hex 8)"
@@ -65,6 +135,11 @@ JSON
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   usage
+  exit 0
+fi
+
+if [ "${1:-}" = "--local" ]; then
+  local_checks
   exit 0
 fi
 
@@ -111,8 +186,8 @@ need_remote() {
 check_listener() {
   local address="$1"
   printf '%s\n' "$listeners" | awk '{print $4}' | grep -Fx "$address:4318" >/dev/null \
-    || fail "local collector is not listening on $address:4318"
-  ok "local collector listens on $address:4318"
+    || fail "local Alloy agent is not listening on $address:4318"
+  ok "local Alloy agent listens on $address:4318"
 }
 
 check_app_container() {
@@ -138,9 +213,9 @@ need_remote docker
 need_remote ip
 need_remote ss
 
-collector_id="$(docker ps --filter "name=runsheet-otel-collector" --filter "status=running" --format '{{.ID}}' | head -n1)"
-[ -n "$collector_id" ] || fail "runsheet-otel-collector container is not running"
-ok "runsheet-otel-collector container is running"
+agent_id="$(docker ps --filter "name=runsheet-alloy" --filter "status=running" --format '{{.ID}}' | head -n1)"
+[ -n "$agent_id" ] || fail "runsheet-alloy container is not running"
+ok "runsheet-alloy container is running"
 
 listeners="$(ss -tlnH 'sport = :4318' || true)"
 check_listener "127.0.0.1"
@@ -154,6 +229,16 @@ fi
 check_app_container "api"
 check_app_container "worker"
 REMOTE
+
+echo "== monitoring UI check =="
+# monitoring.runsheet.events is Cloudflare Access protected: an unauthenticated
+# request must be challenged/redirected by Access, never serve Grafana directly.
+ui_status="$(curl_status "https://monitoring.runsheet.events/")"
+case "$ui_status" in
+  302 | 403) ok "https://monitoring.runsheet.events is reachable and Cloudflare Access protected (HTTP $ui_status)" ;;
+  200) fail "https://monitoring.runsheet.events served 200 unauthenticated; Cloudflare Access is NOT protecting the Grafana UI" ;;
+  *) fail "https://monitoring.runsheet.events returned HTTP $ui_status; expected an Access challenge (302/403)" ;;
+esac
 
 echo "== public ingestion checks =="
 root_status="$(curl_status "https://otel.runsheet.events/")"

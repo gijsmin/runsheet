@@ -1,0 +1,33 @@
+# Tempo — local block store on the monitoring data disk. Receives OTLP traces from
+# the gateway Alloy. 14d block retention (traces are the highest-volume signal; do
+# not keep them 30d without reducing sampling first — see the cost/retention doc).
+server:
+  http_listen_port: 3200
+  log_level: info
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 0.0.0.0:4318
+        grpc:
+          endpoint: 0.0.0.0:4317
+
+ingester:
+  max_block_duration: 5m
+
+compactor:
+  compaction:
+    block_retention: 336h
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
+
+usage_report:
+  reporting_enabled: false

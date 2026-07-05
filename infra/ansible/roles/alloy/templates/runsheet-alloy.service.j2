@@ -1,0 +1,38 @@
+# {{ ansible_managed }}
+# Runsheet app-VM Alloy agent — pinned container managed by systemd.
+# Host network: reaches the loopback docker-socket-proxy + Valkey and serves app
+# containers via host.docker.internal:4318. Runs as root and mounts host /proc, /sys,
+# / read-only so prometheus.exporter.unix reports the HOST (not the container).
+[Unit]
+Description=Runsheet app-VM Alloy agent ({{ alloy_image }})
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+ExecStartPre=-/usr/bin/docker pull {{ alloy_image }}
+ExecStartPre=-/usr/bin/docker rm -f {{ alloy_container_name }}
+ExecStart=/usr/bin/docker run --rm \
+  --name {{ alloy_container_name }} \
+  --network host \
+  --user 0:0 \
+  --memory {{ alloy_memory }} \
+  --env-file {{ alloy_env_path }} \
+  -v {{ alloy_config_path }}:/etc/alloy/config.alloy:ro \
+  -v /proc:/host/proc:ro \
+  -v /sys:/host/sys:ro \
+  -v /:/host/root:ro \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:ro \
+  {{ alloy_image }} \
+  run \
+  --server.http.listen-addr=127.0.0.1:12345 \
+  --storage.path=/tmp/alloy \
+  --stability.level=public-preview \
+  /etc/alloy/config.alloy
+ExecStop=/usr/bin/docker stop {{ alloy_container_name }}
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

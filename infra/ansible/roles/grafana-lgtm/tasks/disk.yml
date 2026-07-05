@@ -1,0 +1,34 @@
+---
+# Mount the monitoring data disk before Docker starts, so Docker's data-root (and
+# thus all stack named volumes) land on the persistent disk. Mirrors the app-host
+# disk pattern; imported by the monitoring playbook ahead of the docker role.
+- name: Create monitoring data root mount point
+  ansible.builtin.file:
+    path: "{{ monitoring_data_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create filesystem on monitoring data disk
+  community.general.filesystem:
+    fstype: "{{ monitoring_data_disk_fstype }}"
+    dev: "{{ monitoring_data_disk_device }}"
+  when: monitoring_manage_data_disk | bool
+
+- name: Mount monitoring data disk
+  ansible.posix.mount:
+    path: "{{ monitoring_data_root }}"
+    src: "{{ monitoring_data_disk_device }}"
+    fstype: "{{ monitoring_data_disk_fstype }}"
+    opts: defaults,nofail
+    state: mounted
+  when: monitoring_manage_data_disk | bool
+
+- name: Create Docker data-root under monitoring data disk
+  ansible.builtin.file:
+    path: "{{ monitoring_data_root }}/docker"
+    state: directory
+    owner: root
+    group: root
+    mode: "0711"

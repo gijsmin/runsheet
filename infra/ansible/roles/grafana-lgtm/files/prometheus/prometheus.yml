@@ -1,0 +1,25 @@
+# Prometheus — 30d TSDB on the monitoring data disk. App + infra metrics arrive by
+# remote-write from the gateway Alloy (--web.enable-remote-write-receiver, set in the
+# compose command). These scrape jobs cover the stack's own health only.
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+  external_labels:
+    monitor: runsheet
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+  - job_name: loki
+    static_configs:
+      - targets: ["loki:3100"]
+  - job_name: tempo
+    static_configs:
+      - targets: ["tempo:3200"]
+  - job_name: alloy-gateway
+    static_configs:
+      - targets: ["alloy:12345"]

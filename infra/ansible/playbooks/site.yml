@@ -3,7 +3,7 @@
 # Assumes bootstrap.yml has already run (deploy user exists, SSH hardened).
 #
 # Imports the focused playbooks in dependency order:
-#   app-server -> postgres -> valkey -> otel-collector -> backups
+#   app-server -> postgres -> valkey -> alloy -> backups
 #
 # Re-runnable / idempotent. Run:
 #   ansible-playbook -i inventory/dev.yml playbooks/site.yml
@@ -18,8 +18,8 @@
 - name: Provision — Valkey (pinned container via systemd)
   import_playbook: valkey.yml
 
-- name: Provision — app-VM OpenTelemetry Collector (systemd container, host network)
-  import_playbook: otel-collector.yml
+- name: Provision — app-VM Alloy agent (systemd container, host network)
+  import_playbook: alloy.yml
 
 - name: Provision — pgBackRest backups
   import_playbook: backups.yml

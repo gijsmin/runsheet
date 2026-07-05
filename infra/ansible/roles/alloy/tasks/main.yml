@@ -1,0 +1,55 @@
+---
+# Run the app-VM Alloy agent as a pinned container under systemd, on the HOST network.
+# Mirrors the retired otel-collector role (assert + dir + config + env + unit).
+
+- name: Require alloy secrets to be overridden (no CHANGE_ME)
+  ansible.builtin.assert:
+    that:
+      - runsheet_otel_server_token != "CHANGE_ME"
+      - valkey_monitor_password != "CHANGE_ME"
+    fail_msg: >-
+      Pass runsheet_otel_server_token and valkey_monitor_password from decrypted
+      SOPS (infra/secrets/<env>/alloy.env.enc); provision-server does this.
+    success_msg: "alloy secrets provided."
+
+- name: Create alloy directory
+  ansible.builtin.file:
+    path: "{{ alloy_dir }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+
+- name: Render alloy config
+  ansible.builtin.template:
+    src: config.alloy.j2
+    dest: "{{ alloy_config_path }}"
+    owner: deploy
+    group: deploy
+    mode: "0644"
+  notify: Restart alloy
+
+- name: Render alloy env file (secrets)
+  ansible.builtin.template:
+    src: alloy.env.j2
+    dest: "{{ alloy_env_path }}"
+    owner: deploy
+    group: deploy
+    mode: "0600"
+  notify: Restart alloy
+
+- name: Install alloy systemd unit
+  ansible.builtin.template:
+    src: runsheet-alloy.service.j2
+    dest: "/etc/systemd/system/{{ alloy_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alloy
+
+- name: Enable and start alloy service
+  ansible.builtin.systemd_service:
+    name: "{{ alloy_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

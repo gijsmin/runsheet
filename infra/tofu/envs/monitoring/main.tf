@@ -49,6 +49,6 @@ module "access" {
   allowed_email_domains = ["runsheet.events"]
 
   apps = {
-    monitoring = { name = "Runsheet Monitoring (SigNoz)", domain = local.ui_hostname }
+    monitoring = { name = "Runsheet Monitoring (Grafana)", domain = local.ui_hostname }
   }
 }

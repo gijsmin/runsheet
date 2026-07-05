@@ -4,7 +4,7 @@ Generic GCE VM for Runsheet-owned hosts.
 
 Current use:
 
-- monitoring VM for SigNoz and the gateway collector
+- monitoring VM for the Grafana LGTM stack (Grafana, Loki, Tempo, Prometheus, Alloy gateway)
 
 Safety defaults:
 

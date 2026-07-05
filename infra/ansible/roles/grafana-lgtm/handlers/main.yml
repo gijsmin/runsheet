@@ -1,0 +1,11 @@
+---
+- name: Reload nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+
+- name: Restart monitoring
+  ansible.builtin.systemd_service:
+    name: "{{ monitoring_systemd_unit }}"
+    state: restarted
+    daemon_reload: true

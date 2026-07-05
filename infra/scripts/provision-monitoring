@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Provision run-monitoring with the Grafana LGTM stack via Ansible. Operator-only.
+# Decrypts the monitoring secrets with SOPS and runs playbooks/monitoring.yml.
+# Does NOT apply Terraform and does NOT touch app VMs.
+#
+# Usage: infra/scripts/provision-monitoring [extra ansible-playbook args]
+# Requires the real infra/ansible/inventory/monitoring.yml and the operator age key
+# (SOPS_AGE_KEY_FILE on macOS if not in the default location).
+set -euo pipefail
+source "$(dirname "$0")/lib/env.sh"
+need ansible-playbook
+need sops
+
+export ANSIBLE_CONFIG="$ROOT/infra/ansible/ansible.cfg"
+export ANSIBLE_ROLES_PATH="$ROOT/infra/ansible/roles"
+
+enc="$ROOT/infra/secrets/monitoring/grafana-lgtm.env.enc"
+[ -f "$enc" ] || {
+  echo "error: missing $enc — create it from grafana-lgtm.env.enc.example and encrypt with infra/scripts/encrypt-secret" >&2
+  exit 2
+}
+
+# sops exec-env infers the dotenv store from a .env suffix; copy to a private temp so
+# the secrets never linger in plaintext.
+tmp="$(mktemp -t rs-monitoring.XXXXXX).env"
+chmod 600 "$tmp"
+trap 'rm -f "$tmp"' EXIT
+cp "$enc" "$tmp"
+
+cd "$ROOT/infra/ansible"
+sops exec-env "$tmp" "ansible-playbook -i inventory/monitoring.yml playbooks/monitoring.yml $*"

@@ -21,7 +21,7 @@ firewall_allowed_tcp_ports:
 # needs an explicit INPUT allow here, scoped to the bridge so it stays off the
 # public interface. (This does NOT apply to DNAT'd *published* container ports like
 # Valkey's `-p …:6379`, whose traffic is forwarded and handled by DOCKER-USER below.)
-#   - 4318 otel-collector (runs --network host)
+#   - 4318 alloy agent    (runs --network host)
 #   - 5432 PostgreSQL     (native PGDG host service; listen_addresses = localhost,gateway)
 # 5432 was previously only in firewall_protected_ports (DOCKER-USER), which never sees
 # host-directed traffic — so container→Postgres SYNs were silently dropped and every

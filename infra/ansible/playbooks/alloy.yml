@@ -1,0 +1,14 @@
+---
+# App-VM Grafana Alloy agent (pinned container via systemd — NOT Kamal, because
+# Kamal 2 forces --network kamal and the agent needs --network host). Connects as
+# deploy with become. Replaces the retired otel-collector playbook.
+#
+# Secrets (runsheet_otel_server_token, valkey_monitor_password) come from decrypted
+# SOPS via provision-server:
+#   ansible-playbook -i inventory/dev.yml playbooks/alloy.yml -e @secrets.yml
+- name: Provision app-VM Alloy agent
+  hosts: app_servers
+  gather_facts: true
+  become: true
+  roles:
+    - role: alloy

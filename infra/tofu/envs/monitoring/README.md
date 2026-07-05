@@ -6,7 +6,7 @@ This root manages one logical deployment:
 
 - GCP `e2-standard-2` monitoring VM
 - static external IP
-- persistent data disk for SigNoz/ClickHouse
+- persistent data disk for the Grafana LGTM stack (Loki/Tempo/Prometheus TSDB, Grafana)
 - snapshot schedule for the data disk
 - GCP firewall for SSH and HTTPS
 - Cloudflare DNS for `monitoring.runsheet.events` and `otel.runsheet.events`

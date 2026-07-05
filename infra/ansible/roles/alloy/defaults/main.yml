@@ -1,0 +1,33 @@
+---
+# alloy role defaults — app-VM local telemetry agent (Grafana Alloy). Replaces the
+# otel-collector role. Pinned container via systemd on the HOST network so it reaches
+# the loopback docker-socket-proxy (127.0.0.1:2375) and Valkey (127.0.0.1:6379) and
+# serves app containers via host.docker.internal:4318. Fans app OTLP + Docker/Pino
+# logs + host/container/Valkey metrics into ONE OTLP stream to the monitoring gateway.
+
+alloy_image: grafana/alloy:v1.5.1
+alloy_service_name: runsheet-alloy
+alloy_container_name: runsheet-alloy
+alloy_dir: /srv/runsheet/alloy
+alloy_config_path: "{{ alloy_dir }}/config.alloy"
+alloy_env_path: "{{ alloy_dir }}/alloy.env"
+alloy_memory: 384m
+
+# Non-secret runtime config (var names reused from the otel-collector role so the
+# inventory + provision-server overrides keep working unchanged).
+otel_export_endpoint: https://otel.runsheet.events
+otel_service_namespace: runsheet
+otel_vm_role: app
+otel_cloud_provider: gcp
+otel_cloud_region: europe-west4
+otel_docker_endpoint: tcp://127.0.0.1:2375
+otel_valkey_endpoint: 127.0.0.1:6379
+
+# Per-environment (overridden by provision-server via -e). Dev-safe defaults.
+otel_deployment_environment: dev
+otel_host_name: dev
+
+# Secrets — override at provision time from decrypted SOPS
+# (infra/secrets/<env>/alloy.env.enc).
+runsheet_otel_server_token: CHANGE_ME
+valkey_monitor_password: CHANGE_ME

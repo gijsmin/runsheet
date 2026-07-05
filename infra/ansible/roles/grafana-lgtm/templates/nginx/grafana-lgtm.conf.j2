@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+# UI vhost → Grafana (Cloudflare Access gates this hostname in front of nginx).
+# Ingestion vhost → gateway Alloy, Bearer-checked here (no Cloudflare Access).
+# Both terminate TLS with the Cloudflare Origin cert; the stack itself listens only
+# on loopback.
+server {
+  listen 443 ssl;
+  server_name {{ monitoring_ui_hostname }};
+
+  ssl_certificate {{ monitoring_origin_cert_path }};
+  ssl_certificate_key {{ monitoring_origin_key_path }};
+  ssl_protocols TLSv1.2 TLSv1.3;
+
+  location / {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    # Grafana Live (websockets) for streaming panels.
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $http_connection;
+    proxy_pass http://127.0.0.1:3000;
+  }
+}
+
+server {
+  listen 443 ssl;
+  server_name {{ monitoring_ingestion_hostname }};
+
+  ssl_certificate {{ monitoring_origin_cert_path }};
+  ssl_certificate_key {{ monitoring_origin_key_path }};
+  ssl_protocols TLSv1.2 TLSv1.3;
+
+  location /v1/ {
+    if ($http_authorization != "Bearer {{ runsheet_otel_server_token }}") {
+      return 401;
+    }
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_pass http://127.0.0.1:{{ monitoring_gateway_ingest_port }};
+  }
+
+  location / {
+    return 404;
+  }
+}

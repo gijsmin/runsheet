@@ -1,26 +1,29 @@
 ---
-# Provision the dedicated monitoring VM.
+# Provision the dedicated monitoring VM (run-monitoring) with the Grafana LGTM stack
+# (Grafana + Loki + Tempo + Prometheus + Alloy gateway) behind nginx.
 # Does not run during app host provisioning.
 #
-# Required extra vars:
-#   signoz_origin_cert_pem
-#   signoz_origin_key_pem
+# Required extra vars (from encrypted monitoring secrets,
+# infra/secrets/monitoring/grafana-lgtm.env.enc):
+#   monitoring_origin_cert_pem
+#   monitoring_origin_key_pem
 #   runsheet_otel_server_token
+#   grafana_admin_password
 #
 # Optional:
-#   signoz_manage_data_disk=false when the disk is already mounted manually.
+#   monitoring_manage_data_disk=false when the disk is already mounted manually.
 - name: Provision monitoring VM
   hosts: monitoring_servers
   gather_facts: true
   become: true
   vars:
-    docker_data_root: "{{ signoz_data_root }}/docker"
+    docker_data_root: "{{ monitoring_data_root }}/docker"
     firewall_allowed_tcp_ports:
       - 22
       - 443
       # Gateway internal OTLP ingest — app VMs (run-dev/run-prd) push telemetry here over
       # the VPC. The GCP firewall (internal_ingest, tag-scoped) is the source gate; UFW just
-      # has to stop dropping the port. Must match the port in signoz_gateway_bind.
+      # has to stop dropping the port. Must match monitoring_gateway_ingest_port (4319).
       - 4319
   tasks:
     # users MUST precede common: common chowns /srv/runsheet to `deploy`, which the
@@ -38,9 +41,9 @@
       ansible.builtin.import_role:
         name: common
 
-    - name: Mount SigNoz data disk before Docker starts
+    - name: Mount monitoring data disk before Docker starts
       ansible.builtin.import_role:
-        name: signoz
+        name: grafana-lgtm
         tasks_from: disk
 
     - name: Provision Docker with persistent data root
@@ -51,6 +54,6 @@
       ansible.builtin.import_role:
         name: firewall
 
-    - name: Provision SigNoz and gateway collector
+    - name: Provision the Grafana LGTM stack
       ansible.builtin.import_role:
-        name: signoz
+        name: grafana-lgtm
