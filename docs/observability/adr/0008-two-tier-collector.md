@@ -1,5 +1,10 @@
 # ADR 0008: Two-Tier Collector
 
+> **Updated by observability ADR 0010:** the two-tier topology below still holds,
+> but the collectors are now Grafana Alloy (a local Alloy agent per app VM, an
+> Alloy gateway on the monitoring VM) and the backend is Grafana LGTM
+> (Loki/Tempo/Prometheus) instead of SigNoz.
+
 ## Status
 
 Accepted for phased implementation. Author-only in PR1; collectors are not

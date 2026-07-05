@@ -1,5 +1,11 @@
 # ADR 0006: GCP SigNoz VM and DNS
 
+> **Superseded in part by observability ADR 0010:** Grafana LGTM (Loki, Tempo,
+> Prometheus, Grafana) replaces SigNoz on this VM. The `monitoring` VM, DNS
+> (`monitoring.runsheet.events` UI, `otel.runsheet.events` ingestion), static IP,
+> persistent disk, and Cloudflare Access decisions below still stand; only the
+> software running on the VM changed.
+
 ## Status
 
 Accepted for phased implementation. Author-only in PR1; no resources created.

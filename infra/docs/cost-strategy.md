@@ -22,8 +22,8 @@ on GCP credits ([ADR 0018](../adr/0018-gcp-vm-consolidation.md)).
 - `e2-standard-2` is the baseline for dev, prd, and monitoring. Resize to
   `e2-standard-4` or higher only when metrics show CPU/memory pressure.
 - Monitoring likely needs a **larger disk before a larger machine**
-  (SigNoz/ClickHouse growth).
-- Start modest; scale on observed CPU, memory, disk, Postgres, and SigNoz pressure.
+  (Grafana LGTM data growth on Loki/Tempo/Prometheus volumes).
+- Start modest; scale on observed CPU, memory, disk, Postgres, and monitoring-stack pressure.
 
 ## 3. Dev schedule savings
 

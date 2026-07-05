@@ -1,6 +1,6 @@
 # Data Sources
 
-[Rec] SigNoz receives technical telemetry only:
+[Rec] Grafana LGTM receives technical telemetry only:
 
 - API traces, logs, metrics, and backend errors.
 - Worker traces, logs, metrics, and backend errors.
@@ -23,8 +23,8 @@
 [Found] Postgres uses `postgres.js` through Drizzle. Query tracing must be
 treated as an explicit future capability, not assumed automatic behavior.
 
-[Found] Valkey Streams and Pub/Sub need custom metrics. Collector Redis
-receiver data is not enough for stream backlog, consumer-group pending, oldest
+[Found] Valkey Streams and Pub/Sub need custom metrics. The Alloy agent's Redis
+exporter data is not enough for stream backlog, consumer-group pending, oldest
 pending age, publish failures, or subscriber reconnects.
 
 ## Not Data Sources

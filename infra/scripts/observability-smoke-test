@@ -34,6 +34,20 @@ random_hex() {
   od -An -N "$1" -tx1 /dev/urandom | tr -d ' \n'
 }
 
+# Poll a readiness URL for up to ~60s (a freshly-started stack warms in stages).
+wait_ready() { # <name> <url> [expected-status]
+  local name="$1" url="$2" want="${3:-200}" i status
+  for i in $(seq 1 30); do
+    status="$(curl_status "$url")"
+    [ "$status" = "$want" ] && {
+      ok "$name ready"
+      return 0
+    }
+    sleep 2
+  done
+  fail "$name not ready after ~60s ($url = $status)"
+}
+
 # ---------------------------------------------------------------------------
 # Local Tier-A end-to-end: the exact role-rendered compose stack on 127.0.0.1.
 # ---------------------------------------------------------------------------
@@ -44,12 +58,11 @@ local_checks() {
   local admin_pass="${GRAFANA_ADMIN_PASSWORD:-admin}"
 
   echo "== stack readiness (127.0.0.1) =="
-  local s
-  s="$(curl_status http://127.0.0.1:3000/api/health)"; [ "$s" = 200 ] || fail "grafana /api/health = $s"; ok "grafana ready"
-  s="$(curl_status http://127.0.0.1:3100/ready)"; [ "$s" = 200 ] || fail "loki /ready = $s"; ok "loki ready"
-  s="$(curl_status http://127.0.0.1:3200/ready)"; [ "$s" = 200 ] || fail "tempo /ready = $s"; ok "tempo ready"
-  s="$(curl_status http://127.0.0.1:9090/-/ready)"; [ "$s" = 200 ] || fail "prometheus /-/ready = $s"; ok "prometheus ready"
-  s="$(curl_status http://127.0.0.1:12345/-/ready)"; [ "$s" = 200 ] || fail "alloy gateway /-/ready = $s"; ok "alloy gateway ready"
+  wait_ready grafana http://127.0.0.1:3000/api/health
+  wait_ready loki http://127.0.0.1:3100/ready
+  wait_ready tempo http://127.0.0.1:3200/ready
+  wait_ready prometheus http://127.0.0.1:9090/-/ready
+  wait_ready "alloy gateway" http://127.0.0.1:12345/-/ready
 
   echo "== provisioned-as-code =="
   local nds nds_dash

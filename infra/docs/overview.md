@@ -30,9 +30,9 @@ target (kept only for SES, AI/tooling experiments, and temporary workloads).
 - `web` / `dashboard` / `external`: Cloudflare Pages projects, deployed by
   Wrangler CI ([cloudflare-pages.md](cloudflare-pages.md)).
 - Postgres and Valkey: host services configured by Ansible.
-- `docker-socket-proxy`: Kamal tool exposing a read-only Docker API for the collector.
-- `otel-collector`: host-network OpenTelemetry collector (Ansible role via
-  `provision-server`, systemd), ships telemetry to `otel.runsheet.events`.
+- `docker-socket-proxy`: Kamal tool exposing a read-only Docker API for the Alloy agent.
+- `alloy`: host-network Grafana Alloy agent (Ansible role via
+  `provision-server`, systemd container), ships telemetry to `otel.runsheet.events`.
 
 Container images (`api`, `worker`, migrator) are documented in
 [docker-images.md](docker-images.md).
@@ -40,9 +40,9 @@ Container images (`api`, `worker`, migrator) are documented in
 ## Observability
 
 Operational: API/worker health checks via deploy scripts; host logs via
-journald/Docker. Technical observability (SigNoz/OpenTelemetry) is documented under
-[../../docs/observability/README.md](../../docs/observability/README.md). Dozzle,
-Beszel, and Uptime Kuma were never deployed and are not part of the stack.
+journald/Docker. Technical observability (Grafana LGTM/OpenTelemetry) is documented
+under [../../docs/observability/README.md](../../docs/observability/README.md).
+Dozzle, Beszel, and Uptime Kuma were never deployed and are not part of the stack.
 
 ## Start here
 

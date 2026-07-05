@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted for phased implementation. Author-only in PR1; not deployed yet.
+**Superseded by [ADR 0010](0010-grafana-lgtm-replaces-signoz.md) — Grafana LGTM
+replaces SigNoz.** SigNoz was author-only and never deployed; the observability
+direction below stands (OpenTelemetry instrumentation, helpers in
+`packages/observability`, one in-repo technical observability system) but the
+chosen backend is now Grafana LGTM, not SigNoz. Retained as history.
 
 ## Context
 

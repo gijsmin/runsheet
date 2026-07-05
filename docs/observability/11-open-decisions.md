@@ -1,10 +1,13 @@
 # Open Decisions
 
-[Open] Final SigNoz retention periods for traces, logs, and metrics.
+[Decided] Retention periods are set: Loki per-env (prd 30d, dev 7d via
+`retention_stream` on `deployment_environment`, global fallback 30d), Tempo 14d,
+Prometheus 30d. Revisit against real ingest volume.
 
 [Open] Initial persistent data disk size and resize threshold.
 
-[Open] Gateway collector ingest token shape and rotation procedure.
+[Open] Alloy gateway ingest token rotation procedure (the token is
+`RUNSHEET_OTEL_SERVER_TOKEN`, checked by nginx).
 
 [Open] WAF and rate-limit rules for `otel.runsheet.events`.
 
@@ -18,12 +21,15 @@ ranges.
 [Open] Whether frontend web-vitals tracing belongs in the first browser phase or
 a later phase.
 
-[Open] Off-box uptime provider. SigNoz should not monitor itself as the only
-availability signal.
+[Open] Off-box uptime provider. The monitoring stack should not monitor itself
+as the only availability signal.
 
-[Open] Exact dashboard JSON import/sync API after SigNoz deployment is proven.
+[Decided] Dashboards and datasources are provisioned as code from git by the
+`grafana-lgtm` role (8 dashboards, 3 datasources). Alert rules are not yet
+provisioned.
 
-[Open] Exact alert sync API after metric names are stable.
+[Open] Grafana alert provisioning after metric names are stable and
+notification-channel ownership is chosen.
 
 [Open] Postgres collector receiver enablement. PR6 keeps it disabled; a later
 PR should add a dedicated `pg_monitor` user, secret placeholders, provisioning
