@@ -1,8 +1,8 @@
 # Dashboards
 
 [Found] Dashboards and datasources are provisioned as code from git by the
-`grafana-lgtm` Ansible role, from
-`infra/ansible/roles/grafana-lgtm/files/grafana/{provisioning,dashboards}/`.
+`monitoring` Ansible role, from
+`infra/ansible/roles/monitoring/files/grafana/{provisioning,dashboards}/`.
 Eight dashboards ship: Runsheet Overview, API GraphQL Performance, Worker Queue
 Health, Logs Explorer, Trace/Logs Correlation, VM & Container Health, Valkey
 Streams, and Collector Health. Three datasources ship: Prometheus (default),

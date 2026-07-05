@@ -4,7 +4,7 @@
 # Does not run during app host provisioning.
 #
 # Required extra vars (from encrypted monitoring secrets,
-# infra/secrets/monitoring/grafana-lgtm.env.enc):
+# infra/secrets/monitoring/monitoring.env.enc):
 #   monitoring_origin_cert_pem
 #   monitoring_origin_key_pem
 #   runsheet_otel_server_token
@@ -43,7 +43,7 @@
 
     - name: Mount monitoring data disk before Docker starts
       ansible.builtin.import_role:
-        name: grafana-lgtm
+        name: monitoring
         tasks_from: disk
 
     - name: Provision Docker with persistent data root
@@ -56,4 +56,4 @@
 
     - name: Provision the Grafana LGTM stack
       ansible.builtin.import_role:
-        name: grafana-lgtm
+        name: monitoring

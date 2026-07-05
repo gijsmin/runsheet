@@ -1,5 +1,5 @@
 ---
-# grafana-lgtm role — the self-hosted observability stack on run-monitoring.
+# monitoring role — the self-hosted observability stack on run-monitoring.
 # One Docker Compose project (Grafana + Loki + Tempo + Prometheus + Alloy gateway),
 # fronted by nginx, managed by a systemd oneshot wrapper.
 #

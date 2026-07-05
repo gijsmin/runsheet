@@ -3,11 +3,11 @@
 The Grafana LGTM stack runs on a dedicated GCP `e2-standard-2` VM
 (`run-monitoring`). All Runsheet VMs run on GCP in project `ado-prd`
 (see `infra/adr/0018-gcp-vm-consolidation.md`); the monitoring VM is one of them.
-See [ADR 0001](adr/0001-grafana-lgtm-observability.md) for the stack decision.
+See [ADR 0001](adr/0001-monitoring-observability.md) for the stack decision.
 
 The VM Terraform/OpenTofu config is in `infra/tofu/envs/monitoring` (author-only;
 `tofu apply` is an operator step). The stack itself is provisioned by the
-`grafana-lgtm` Ansible role.
+`monitoring` Ansible role.
 
 ## Target VM shape
 
@@ -21,8 +21,8 @@ The VM Terraform/OpenTofu config is in `infra/tofu/envs/monitoring` (author-only
 
 ## Stack
 
-A single Docker Compose project (`grafana-lgtm` role,
-`infra/ansible/roles/grafana-lgtm/files/docker-compose.yml`):
+A single Docker Compose project (`monitoring` role,
+`infra/ansible/roles/monitoring/files/docker-compose.yml`):
 
 - **grafana** (`:3000`) — UI, provisioned datasources + dashboards.
 - **loki** (`:3100`) — logs; filesystem store; per-env retention.
@@ -45,13 +45,13 @@ Docker's data-root (set by the monitoring playbook).
 
 ## Reverse proxy and TLS
 
-nginx on the monitoring VM (`grafana-lgtm` role):
+nginx on the monitoring VM (`monitoring` role):
 
 - `monitoring.runsheet.events` → `127.0.0.1:3000` (Grafana).
 - `otel.runsheet.events` `/v1/*` → `127.0.0.1:4319` (Bearer-token checked at nginx
   against `RUNSHEET_OTEL_SERVER_TOKEN`); the root path returns 404.
 - TLS uses a Cloudflare Origin CA certificate/key from SOPS-managed secrets
-  (`infra/secrets/monitoring/grafana-lgtm.env.enc`).
+  (`infra/secrets/monitoring/monitoring.env.enc`).
 
 Direct origin access is only fully blocked once the GCP HTTPS firewall is narrowed
 to Cloudflare IP ranges; the current broad HTTPS shape is kept and
@@ -64,7 +64,7 @@ must not protect `otel.runsheet.events`, because ingestion is machine-to-machine
 
 ## Provisioned as code
 
-Datasources and dashboards are provisioned from git in the `grafana-lgtm` role
+Datasources and dashboards are provisioned from git in the `monitoring` role
 (`files/grafana/provisioning/` + `files/grafana/dashboards/`): 3 datasources
 (Prometheus default, Loki, Tempo, with Tempo↔Loki `trace_id` correlation) and 8
 dashboards. See [17 Dashboards](17-dashboards.md).

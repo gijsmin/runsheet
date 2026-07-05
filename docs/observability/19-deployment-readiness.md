@@ -8,7 +8,7 @@ Postgres metrics, or add alert automation.
 
 - Monitoring Terraform/OpenTofu stack exists at `infra/tofu/envs/monitoring`.
 - The Grafana LGTM Docker Compose stack (Loki, Tempo, Prometheus, Grafana),
-  nginx, and the Alloy gateway are provided by the `grafana-lgtm` Ansible role.
+  nginx, and the Alloy gateway are provided by the `monitoring` Ansible role.
 - The local app VM Alloy agent is provided by the `alloy` Ansible role.
 - API and worker Kamal env are wired to
   `http://host.docker.internal:4318`.
@@ -31,14 +31,14 @@ Postgres metrics, or add alert automation.
 4. Copy `infra/ansible/inventory/monitoring.yml.example` to
    `infra/ansible/inventory/monitoring.yml` and set the monitoring static IP.
 5. Create encrypted monitoring secrets:
-   - `infra/secrets/monitoring/grafana-lgtm.env.enc`
+   - `infra/secrets/monitoring/monitoring.env.enc`
      (`GRAFANA_ADMIN_USER/PASSWORD`, `ORIGIN_CERT_PEM`, `ORIGIN_KEY_PEM`,
      `RUNSHEET_OTEL_SERVER_TOKEN`)
 6. Create encrypted app Alloy secrets:
    - `infra/secrets/dev/alloy.env.enc`
      (`RUNSHEET_OTEL_SERVER_TOKEN`, `VALKEY_MONITOR_PASSWORD`)
    - `infra/secrets/prd/alloy.env.enc` when production is ready
-7. Provision the monitoring VM (`grafana-lgtm` role):
+7. Provision the monitoring VM (`monitoring` role):
 
    ```bash
    task infra:monitoring:provision
@@ -57,7 +57,7 @@ Postgres metrics, or add alert automation.
     ```
 
 12. Dashboards and datasources are already provisioned as code by the
-    `grafana-lgtm` role (see [17 Dashboards](17-dashboards.md)); verify them in
+    `monitoring` role (see [17 Dashboards](17-dashboards.md)); verify them in
     Grafana.
 13. Create alerts from [18 Alert Rules](18-alert-rules.md).
 14. Tune dashboards and alert thresholds after 1-2 weeks of real telemetry.
@@ -66,7 +66,7 @@ Postgres metrics, or add alert automation.
 
 - Monitoring OpenTofu still has GCP project and admin CIDR placeholders.
 - Monitoring secrets must be created before provisioning
-  (`infra/secrets/monitoring/grafana-lgtm.env.enc`):
+  (`infra/secrets/monitoring/monitoring.env.enc`):
   - Grafana admin user/password
   - Cloudflare Origin certificate PEM
   - Cloudflare Origin private key PEM

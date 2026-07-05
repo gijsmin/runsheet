@@ -21,7 +21,7 @@ automation.
 
 [Found] Grafana can provision alert rules as code from files
 (`provisioning/alerting/`), alongside the dashboards and datasources the
-`grafana-lgtm` role already provisions. The metrics below are shaped so rules
+`monitoring` role already provisions. The metrics below are shaped so rules
 can target them directly once thresholds are validated.
 
 [Rec] Do not implement alert-as-code in PR8. It needs live instance validation,

@@ -14,9 +14,9 @@ need sops
 export ANSIBLE_CONFIG="$ROOT/infra/ansible/ansible.cfg"
 export ANSIBLE_ROLES_PATH="$ROOT/infra/ansible/roles"
 
-enc="$ROOT/infra/secrets/monitoring/grafana-lgtm.env.enc"
+enc="$ROOT/infra/secrets/monitoring/monitoring.env.enc"
 [ -f "$enc" ] || {
-  echo "error: missing $enc — create it from grafana-lgtm.env.enc.example and encrypt with infra/scripts/encrypt-secret" >&2
+  echo "error: missing $enc — create it from monitoring.env.enc.example and encrypt with infra/scripts/encrypt-secret" >&2
   exit 2
 }
 

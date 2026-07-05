@@ -18,6 +18,6 @@ Monitoring VM secrets live under `infra/secrets/monitoring/`. Create them with
 SOPS directly, for example:
 
 ```bash
-cp infra/secrets/monitoring/grafana-lgtm.env.enc.example infra/secrets/monitoring/grafana-lgtm.env.enc
-sops --encrypt --input-type dotenv --output-type dotenv --in-place infra/secrets/monitoring/grafana-lgtm.env.enc
+cp infra/secrets/monitoring/monitoring.env.enc.example infra/secrets/monitoring/monitoring.env.enc
+sops --encrypt --input-type dotenv --output-type dotenv --in-place infra/secrets/monitoring/monitoring.env.enc
 ```

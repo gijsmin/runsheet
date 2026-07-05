@@ -25,7 +25,7 @@ a later phase.
 as the only availability signal.
 
 [Decided] Dashboards and datasources are provisioned as code from git by the
-`grafana-lgtm` role (8 dashboards, 3 datasources). Alert rules are not yet
+`monitoring` role (8 dashboards, 3 datasources). Alert rules are not yet
 provisioned.
 
 [Open] Grafana alert provisioning after metric names are stable and

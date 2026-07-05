@@ -9,7 +9,7 @@
     fail_msg: >-
       Pass monitoring_origin_cert_pem, monitoring_origin_key_pem,
       runsheet_otel_server_token, and grafana_admin_password from encrypted
-      monitoring secrets (infra/secrets/monitoring/grafana-lgtm.env.enc).
+      monitoring secrets (infra/secrets/monitoring/monitoring.env.enc).
 
 - name: Install nginx
   ansible.builtin.apt:
@@ -82,7 +82,7 @@
 
 - name: Render nginx site
   ansible.builtin.template:
-    src: nginx/grafana-lgtm.conf.j2
+    src: nginx/monitoring.conf.j2
     dest: "/etc/nginx/sites-available/{{ monitoring_nginx_site_name }}"
     owner: root
     group: root

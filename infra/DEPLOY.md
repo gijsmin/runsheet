@@ -208,7 +208,7 @@ cp infra/ansible/inventory/monitoring.yml.example infra/ansible/inventory/monito
 
 ### M4. Secrets (SOPS) — age key from §5b applies
 
-`grafana-lgtm.env.enc` holds 5 values (keys in `grafana-lgtm.env.enc.example`):
+`monitoring.env.enc` holds 5 values (keys in `monitoring.env.enc.example`):
 `GRAFANA_ADMIN_USER` + `GRAFANA_ADMIN_PASSWORD` (Grafana bootstrap login),
 `RUNSHEET_OTEL_SERVER_TOKEN` (**must match** dev/prd alloy — the assembly below reuses it),
 and a **Cloudflare Origin CA** cert+key for `monitoring.`/`otel.runsheet.events`.
@@ -245,9 +245,9 @@ tmp=$(mktemp)
   printf 'ORIGIN_CERT_PEM=%s\n' "$CERT"
   printf 'ORIGIN_KEY_PEM=%s\n'  "$KEY"
   printf 'RUNSHEET_OTEL_SERVER_TOKEN=%s\n' "$TOKEN"; } > "$tmp"
-sops -e --age "$REC" --input-type dotenv --output-type dotenv "$tmp" > "$d/grafana-lgtm.env.enc"
+sops -e --age "$REC" --input-type dotenv --output-type dotenv "$tmp" > "$d/monitoring.env.enc"
 rm -f "$tmp"
-grep -q sops "$d/grafana-lgtm.env.enc" && echo "encrypted ✓" || { echo "NOT ENCRYPTED"; rm -f "$d/grafana-lgtm.env.enc"; }
+grep -q sops "$d/monitoring.env.enc" && echo "encrypted ✓" || { echo "NOT ENCRYPTED"; rm -f "$d/monitoring.env.enc"; }
 echo "Grafana admin password: $ADMIN_PW"   # save it, then clear scrollback
 ```
 
@@ -255,7 +255,7 @@ Zone SSL/TLS mode must be **Full (strict)** so the edge uses this origin cert.
 
 ### M5. Provision (first touch as ubuntu — one command does it all)
 
-`infra/scripts/provision-monitoring` decrypts `grafana-lgtm.env.enc` via SOPS (it feeds
+`infra/scripts/provision-monitoring` decrypts `monitoring.env.enc` via SOPS (it feeds
 `sops exec-env` a `.env`-extensioned temp copy, since `sops exec-env` has no `--input-type`
 flag and would mis-read `.enc` as JSON) and runs `monitoring.yml`. Needs `SOPS_AGE_KEY_FILE`
 from §5b. First touch connects as `ubuntu` and installs the deploy key:

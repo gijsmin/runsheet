@@ -65,7 +65,7 @@ else
 fi
 
 section "Monitoring stack (Grafana LGTM)"
-mon_files="$ROOT/infra/ansible/roles/grafana-lgtm/files"
+mon_files="$ROOT/infra/ansible/roles/monitoring/files"
 # Dashboards are provisioned-as-code — every JSON must parse.
 if command -v python3 >/dev/null 2>&1; then
   for dash in "$mon_files"/grafana/dashboards/*.json; do

@@ -9,7 +9,7 @@ metrics, backend errors, dashboards, and alerts. Product analytics is out of
 scope.
 
 Dashboards and datasources are provisioned as code from git (in the
-`grafana-lgtm` Ansible role). The stack is deployed by an operator via
+`monitoring` Ansible role). The stack is deployed by an operator via
 `task infra:monitoring:provision`; these docs describe the target design and are
 not themselves a deploy step.
 
@@ -17,7 +17,7 @@ not themselves a deploy step.
 
 - [01 Current State](01-current-state.md)
 - [02 Target Architecture](02-target-architecture.md)
-- [03 Grafana LGTM Deployment](03-grafana-lgtm-deployment.md)
+- [03 Grafana LGTM Deployment](03-monitoring-deployment.md)
 - [04 Data Sources](04-data-sources.md)
 - [05 Logging Strategy](05-logging-strategy.md)
 - [06 OpenTelemetry](06-opentelemetry.md)
@@ -37,7 +37,7 @@ not themselves a deploy step.
 
 ## ADRs
 
-- [0001 Grafana LGTM observability](adr/0001-grafana-lgtm-observability.md)
+- [0001 Grafana LGTM observability](adr/0001-monitoring-observability.md)
 - [0002 Docker logs over Pino OTLP](adr/0002-docker-logs-over-pino-otlp.md)
 - [0003 One ingestion domain](adr/0003-one-ingestion-domain.md)
 - [0006 GCP monitoring VM and DNS](adr/0006-gcp-monitoring-vm-and-dns.md)

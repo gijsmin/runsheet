@@ -23,7 +23,7 @@
     smoke-tested.
 12. Later: alert-as-code only after live metric names and notification-channel
     ownership are verified. (Dashboards and datasources are already provisioned
-    as code from git by the `grafana-lgtm` role.)
+    as code from git by the `monitoring` role.)
 
 ## PR1 Stop Point
 

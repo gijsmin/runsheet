@@ -34,7 +34,7 @@ Notification channel assumptions for PR8:
 ## Alert-As-Code
 
 [Found] Grafana can provision alert rules as code from files, alongside the
-dashboards and datasources already provisioned by the `grafana-lgtm` role
+dashboards and datasources already provisioned by the `monitoring` role
 (`provisioning/alerting/`). Metrics are shaped so rules can later target API
 5xx, API p95, worker heartbeat missing, jobs failed/dropped, outbox backlog,
 oldest queued age, disk, memory, and collector export failures.

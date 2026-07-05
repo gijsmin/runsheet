@@ -35,7 +35,7 @@ but not created.
 - GCP VM `run-monitoring` for the Grafana LGTM stack + Alloy gateway; static IP +
   persistent data disk. UI `monitoring.runsheet.events` (Cloudflare Access),
   ingestion `otel.runsheet.events`. Deployment detail lives in
-  [../../docs/observability/03-grafana-lgtm-deployment.md](../../docs/observability/03-grafana-lgtm-deployment.md).
+  [../../docs/observability/03-monitoring-deployment.md](../../docs/observability/03-monitoring-deployment.md).
 
 ## Hostnames
 

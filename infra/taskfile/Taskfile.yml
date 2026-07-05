@@ -69,19 +69,19 @@ tasks:
   monitoring:up-local:
     desc: Bring the Grafana LGTM stack up locally (the exact role-rendered compose) on 127.0.0.1.
     cmds:
-      - docker compose -f infra/ansible/roles/grafana-lgtm/files/docker-compose.yml up -d
+      - docker compose -f infra/ansible/roles/monitoring/files/docker-compose.yml up -d
 
   monitoring:down-local:
     desc: Tear down the local Grafana LGTM stack and its volumes.
     cmds:
-      - docker compose -f infra/ansible/roles/grafana-lgtm/files/docker-compose.yml down -v
+      - docker compose -f infra/ansible/roles/monitoring/files/docker-compose.yml down -v
 
   monitoring:validate:
     desc: Validate the monitoring stack config (compose parses, dashboards are valid JSON, gateway Alloy formats).
     cmds:
-      - docker compose -f infra/ansible/roles/grafana-lgtm/files/docker-compose.yml config -q
-      - for f in infra/ansible/roles/grafana-lgtm/files/grafana/dashboards/*.json; do python3 -c 'import json,sys;json.load(open(sys.argv[1]))' "$f"; done
-      - docker run --rm -v "$PWD/infra/ansible/roles/grafana-lgtm/files/alloy/gateway.alloy:/c.alloy:ro" grafana/alloy:v1.5.1 fmt /c.alloy >/dev/null
+      - docker compose -f infra/ansible/roles/monitoring/files/docker-compose.yml config -q
+      - for f in infra/ansible/roles/monitoring/files/grafana/dashboards/*.json; do python3 -c 'import json,sys;json.load(open(sys.argv[1]))' "$f"; done
+      - docker run --rm -v "$PWD/infra/ansible/roles/monitoring/files/alloy/gateway.alloy:/c.alloy:ro" grafana/alloy:v1.5.1 fmt /c.alloy >/dev/null
 
   monitoring:smoke-local:
     desc: Run the local Tier-A observability smoke test against the up-local stack.

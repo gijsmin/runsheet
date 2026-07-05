@@ -82,7 +82,7 @@ exist. Review alert thresholds after 1-2 weeks of real telemetry.
 3. Check monitoring VM health.
 4. Check nginx on the monitoring VM.
 5. Check the Grafana LGTM Docker Compose project and the Alloy gateway
-   (`docker compose ps` in the `grafana-lgtm` stack directory).
+   (`docker compose ps` in the `monitoring` stack directory).
 6. Confirm Runsheet app health separately; Runsheet must keep running while
    Grafana is down.
 7. Confirm raw `3000`, `3100`, `3200`, `9090`, `4317`, and `4318` are not
@@ -147,6 +147,6 @@ exist. Review alert thresholds after 1-2 weeks of real telemetry.
 2. Check Loki/Tempo/Prometheus retention settings.
 3. Snapshot before destructive maintenance.
 4. Resize persistent disk through Terraform/OpenTofu only after review.
-5. To reset a corrupt store, stop the `grafana-lgtm` Docker Compose project and
+5. To reset a corrupt store, stop the `monitoring` Docker Compose project and
    remove its named volumes (`docker compose down -v`) — this deletes all
    Loki/Tempo/Prometheus data on the monitoring VM; snapshot first.
