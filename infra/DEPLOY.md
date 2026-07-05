@@ -350,8 +350,9 @@ sops infra/secrets/dev/api.env.enc             # edit a secret
 
 ## CI/CD (GitHub, no local commands)
 
-Dev auto-deploys affected apps from `main`. Prod manual + approval:
-`deploy-prd.yml` (promote SHA), `migrations.yml` (only DB path), `infra-apply.yml`.
+Dev deploy is currently manual-only (`deploy-dev.yml`, affected-service detection
+or forced all). Prod manual + approval: `deploy-prd.yml` (promote SHA),
+`migrations.yml` (only DB path), `infra-apply.yml`.
 Pages (`web`/`dashboard`/`external`): `deploy-pages.yml` (Wrangler), never Kamal.
 
 ## Disaster recovery

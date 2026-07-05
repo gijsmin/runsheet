@@ -69,6 +69,20 @@ test("kamal-deploy composite action change redeploys Kamal apps", () => {
   assert.equal(result.apps.worker.build, false);
 });
 
+test("Kamal deploy plumbing changes redeploy Kamal apps", () => {
+  const result = detectChangedServices([
+    ".github/actions/setup-kamal/action.yml",
+    ".github/actions/setup-sops/action.yml",
+    ".github/workflows/deploy-dev.yml",
+    "infra/scripts/deploy-app",
+  ]);
+
+  assert.equal(result.apps.api.deploy, true);
+  assert.equal(result.apps.api.build, false);
+  assert.equal(result.apps.worker.deploy, true);
+  assert.equal(result.apps.worker.build, false);
+});
+
 test("infra, ansible, and tools changes are classified separately", () => {
   const result = detectChangedServices([
     "infra/tofu/envs/dev/cloudflare/dns/main.tf",
@@ -80,4 +94,15 @@ test("infra, ansible, and tools changes are classified separately", () => {
   assert.equal(result.infra.ansibleCheck, true);
   assert.equal(result.infra.toolsDeploy, true);
   assert.equal(result.infra.manualApproval, true);
+});
+
+test("tool deploy workflow and script are classified as tool deploys", () => {
+  const result = detectChangedServices([
+    ".github/workflows/deploy-tools.yml",
+    "infra/scripts/deploy-tool",
+  ]);
+
+  assert.equal(result.infra.toolsDeploy, true);
+  assert.equal(result.infra.manualApproval, true);
+  assert.equal(result.apps.api.deploy, false);
 });

@@ -55,9 +55,11 @@ jobs:
       - name: Summary
         run: |
           if [ -f changes.json ]; then
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat changes.json >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo '```json'
+              cat changes.json
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'Forced build + deploy of all dev services (api + worker).' >> "$GITHUB_STEP_SUMMARY"
           fi

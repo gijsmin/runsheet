@@ -12,7 +12,11 @@ on:
   #     - ".github/workflows/deploy-tools.yml"
   #     - ".github/workflows/deploy-pages.yml"
   #     - ".github/workflows/migrations.yml"
+  #     - ".github/workflows/infra-apply.yml"
   #     - ".github/actions/kamal-deploy/**"
+  #     - ".github/actions/setup-kamal/**"
+  #     - ".github/actions/setup-sops/**"
+  #     - ".github/actions/setup-workspace/**"
   workflow_dispatch:
 
 permissions:
@@ -40,6 +44,7 @@ jobs:
       - name: Install Ansible and shellcheck
         run: |
           pipx install ansible-core
+          ansible-galaxy collection install -r infra/ansible/requirements.yml
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
@@ -62,6 +67,8 @@ jobs:
 
       - name: Summary
         run: |
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          cat changes.json >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '```json'
+            cat changes.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

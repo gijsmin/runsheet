@@ -20,7 +20,8 @@ but not created.
 - GCP VM `run-dev`; Cloudflare Pages projects with `-dev` suffixes.
 - Reachable only 09:00–22:00 Europe/Amsterdam (auto start/stop); CI deploys
   outside the window fail until the VM starts.
-- Automatic affected-service VM deploys from `main`.
+- `deploy-dev.yml` supports affected-service VM deploys, but is manual-only until
+  Actions are green again.
 
 ## prd
 

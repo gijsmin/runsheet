@@ -22,7 +22,7 @@ on:
         description: OpenTofu stack (plan/apply only; ignored for ansible-*)
         required: true
         type: choice
-        options: [phase1, dns, access, r2, aws, pages-web, pages-dashboard, pages-external, all]
+        options: [phase1, dns, access, r2, gcp, pages-web, pages-dashboard, pages-external, all]
         default: phase1
 
 permissions:
@@ -50,7 +50,9 @@ jobs:
 
       - name: Install Ansible
         if: ${{ startsWith(inputs.action, 'ansible-') }}
-        run: pipx install ansible-core
+        run: |
+          pipx install ansible-core
+          ansible-galaxy collection install -r infra/ansible/requirements.yml
 
       - uses: ./.github/actions/setup-sops
         if: ${{ startsWith(inputs.action, 'ansible-') }}
@@ -62,6 +64,15 @@ jobs:
           printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf 'Host *\n  StrictHostKeyChecking accept-new\n  UserKnownHostsFile ~/.ssh/known_hosts\n' > ~/.ssh/config
+
+      - name: Configure GCP credentials
+        if: ${{ (inputs.action == 'plan' || inputs.action == 'apply') && inputs.stack == 'gcp' }}
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+        run: |
+          test -n "$GOOGLE_CREDENTIALS" || { echo "missing GOOGLE_CREDENTIALS secret" >&2; exit 1; }
+          printf '%s' "$GOOGLE_CREDENTIALS" > "$RUNNER_TEMP/google-credentials.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/google-credentials.json" >> "$GITHUB_ENV"
 
       - name: Run OpenTofu
         if: ${{ inputs.action == 'plan' || inputs.action == 'apply' }}

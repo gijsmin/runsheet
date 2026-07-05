@@ -4,6 +4,21 @@ const fs = require("node:fs");
 
 const APPS = ["api", "worker", "web", "dashboard", "external"];
 const KAMAL_APPS = new Set(["api", "worker"]);
+const KAMAL_APP_DEPLOY_PATHS = [
+  ".github/actions/kamal-deploy/",
+  ".github/actions/setup-kamal/",
+  ".github/actions/setup-sops/",
+];
+const KAMAL_APP_DEPLOY_FILES = new Set([
+  ".github/workflows/deploy-dev.yml",
+  ".github/workflows/deploy-prd.yml",
+  "infra/scripts/deploy-app",
+  "infra/scripts/rollback-app",
+]);
+const TOOL_DEPLOY_FILES = new Set([
+  ".github/workflows/deploy-tools.yml",
+  "infra/scripts/deploy-tool",
+]);
 
 const PACKAGE_TO_APPS = {
   auth: ["api", "worker"],
@@ -136,6 +151,11 @@ function detectChangedServices(paths) {
       continue;
     }
 
+    if (TOOL_DEPLOY_FILES.has(path)) {
+      markInfra(result, "toolsDeploy", path, true);
+      continue;
+    }
+
     if (path.startsWith("infra/tofu/")) {
       markInfra(result, "tofuPlan", "infra/tofu/**", true);
       continue;
@@ -165,7 +185,10 @@ function detectChangedServices(paths) {
       continue;
     }
 
-    if (path.startsWith(".github/actions/kamal-deploy/")) {
+    if (
+      KAMAL_APP_DEPLOY_FILES.has(path) ||
+      KAMAL_APP_DEPLOY_PATHS.some((prefix) => path.startsWith(prefix))
+    ) {
       markApps(result, [...KAMAL_APPS], { deploy: true, reason: path });
     }
   }

@@ -56,14 +56,13 @@ jobs:
             esac
           else
             node infra/ci/detect-changes.ts --base "${{ github.event.before }}" --head "${{ github.sha }}" > changes.json
-            node <<'NODE' >> "$GITHUB_OUTPUT"
-            const c = require("./changes.json");
-            const a = ["web", "dashboard", "external"].filter((x) => c.apps[x].deploy);
-            console.log(`apps=${JSON.stringify(a)}`);
-            NODE
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat changes.json >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            apps="$(node -e 'const c = require("./changes.json"); const a = ["web", "dashboard", "external"].filter((x) => c.apps[x].deploy); process.stdout.write(JSON.stringify(a));')"
+            echo "apps=$apps" >> "$GITHUB_OUTPUT"
+            {
+              echo '```json'
+              cat changes.json
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
   deploy:
