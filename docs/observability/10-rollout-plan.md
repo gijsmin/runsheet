@@ -9,8 +9,8 @@
 3. PR3: backend observability hardening in `packages/observability`.
 4. PR4: Terraform/OpenTofu monitoring VM and Cloudflare; document future
    disabled `prd2` shape.
-5. Cleanup before PR5: remove Dozzle, Beszel, and Uptime Kuma
-   planned/configured repo assets before rollout.
+5. Cleanup before PR5: remove planned/configured repo assets that are not part of
+   the target stack, before rollout.
 6. PR5: Grafana LGTM deployment and Alloy config; no deploy.
 7. PR6: backend env wiring to `http://host.docker.internal:4318`, custom
    metrics, Postgres monitor-user decision, and worker job spans.

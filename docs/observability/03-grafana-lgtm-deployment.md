@@ -3,8 +3,7 @@
 The Grafana LGTM stack runs on a dedicated GCP `e2-standard-2` VM
 (`run-monitoring`). All Runsheet VMs run on GCP in project `ado-prd`
 (see `infra/adr/0018-gcp-vm-consolidation.md`); the monitoring VM is one of them.
-See [ADR 0010](adr/0010-grafana-lgtm-replaces-signoz.md) for why Grafana LGTM
-replaced SigNoz.
+See [ADR 0001](adr/0001-grafana-lgtm-observability.md) for the stack decision.
 
 The VM Terraform/OpenTofu config is in `infra/tofu/envs/monitoring` (author-only;
 `tofu apply` is an operator step). The stack itself is provisioned by the
@@ -33,8 +32,7 @@ A single Docker Compose project (`grafana-lgtm` role,
   Prometheus.
 
 Data lives in Docker named volumes, which land on the persistent data disk via
-Docker's data-root (set by the monitoring playbook). There is no SigNoz Foundry
-and no ClickHouse.
+Docker's data-root (set by the monitoring playbook).
 
 ## Network
 

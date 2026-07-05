@@ -42,7 +42,6 @@ Container images (`api`, `worker`, migrator) are documented in
 Operational: API/worker health checks via deploy scripts; host logs via
 journald/Docker. Technical observability (Grafana LGTM/OpenTelemetry) is documented
 under [../../docs/observability/README.md](../../docs/observability/README.md).
-Dozzle, Beszel, and Uptime Kuma were never deployed and are not part of the stack.
 
 ## Start here
 

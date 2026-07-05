@@ -18,7 +18,7 @@ collector pipeline is proven.
 Use this target log flow first:
 
 ```text
-Pino JSON stdout -> Docker logs -> local collector -> otel.runsheet.events -> gateway collector/SigNoz
+Pino JSON stdout -> Docker logs -> local Alloy agent -> otel.runsheet.events -> gateway Alloy -> Loki
 ```
 
 Do not add direct Pino-to-OTLP logging initially.
@@ -32,7 +32,5 @@ Do not add direct Pino-to-OTLP logging initially.
 
 ## Alternatives considered
 
-- Direct Pino-to-OTLP: rejected initially because Docker logs plus collector are
-  simpler and avoid app runtime coupling.
-- Keep Dozzle as live-log UI: rejected for target stack. It was
-  planned/configured in the repo but never deployed.
+- Direct Pino-to-OTLP: rejected initially because Docker logs plus the Alloy agent
+  are simpler and avoid app runtime coupling.

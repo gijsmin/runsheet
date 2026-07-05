@@ -91,7 +91,6 @@ Postgres metrics, or add alert automation.
   equivalent ExtraHosts mapping.
 - Backend telemetry service names are `api` and `worker`.
 - Environment is represented by `deployment.environment=dev|prd`.
-- Sentry, Dozzle, Beszel, and Uptime Kuma are not active target tools.
 - Runsheet runtime must keep working if Grafana LGTM or the Alloy agents are
   down.
 

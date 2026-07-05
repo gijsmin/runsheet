@@ -14,14 +14,13 @@ hostname because machine-to-machine and browser telemetry must post to it.
 
 Use `otel.runsheet.events` as the only selected ingestion hostname.
 
-Use `monitoring.runsheet.events` for the SigNoz UI. Protect only
+Use `monitoring.runsheet.events` for the Grafana UI. Protect only
 `monitoring.runsheet.events` with Cloudflare Access. Never protect
 `otel.runsheet.events` with Cloudflare Access.
 
 Reject these hostnames as active targets:
 
 - `rum.runsheet.events`
-- `signoz.runsheet.events`
 - `monitor.runsheet.events`
 - `uptime.runsheet.events`
 - `status.runsheet.events`
@@ -40,5 +39,5 @@ Reject these hostnames as active targets:
   separate RUM hostname.
 - `o.runsheet.events`: rejected because the short name is less clear than
   `otel.runsheet.events`.
-- `signoz.runsheet.events` and `monitor.runsheet.events`: rejected because
-  SigNoz UI uses `monitoring.runsheet.events`.
+- `monitor.runsheet.events`: rejected because the Grafana UI uses
+  `monitoring.runsheet.events`.

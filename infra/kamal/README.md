@@ -22,7 +22,6 @@ Kamal 2 service can't do (`--network kamal` is hardcoded). It runs as an Ansible
 role (`infra/ansible/roles/alloy`), applied by `provision-server`. App containers
 still point at `http://host.docker.internal:4318`.
 
-Dozzle, Beszel, and Uptime Kuma were planned/configured but never deployed.
-They were removed before the Grafana LGTM rollout.
+The observability stack is Grafana LGTM; see `docs/observability/README.md`.
 
 Production deploys must use immutable image tags. Do not deploy `latest`.

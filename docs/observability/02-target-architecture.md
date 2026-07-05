@@ -48,7 +48,6 @@ Selected:
 Rejected:
 
 - `rum.runsheet.events`
-- `signoz.runsheet.events`
 - `monitor.runsheet.events`
 - `uptime.runsheet.events`
 - `status.runsheet.events`

@@ -58,8 +58,3 @@ telemetry.
 [Open] Off-box uptime is a future separate decision. Options may include
 Cloudflare Health Checks or Better Stack. The monitoring stack must not be its
 own only monitor.
-
-## Tool Cleanup
-
-[Rec] Uptime Kuma was planned/configured in the repo but never deployed. It is
-not the target alerting system and was removed before rollout.

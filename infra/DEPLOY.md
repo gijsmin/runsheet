@@ -282,9 +282,9 @@ open https://monitoring.runsheet.events                   # Grafana (Cloudflare 
 
 ### M7. Reset the telemetry stores (optional)
 
-Grafana LGTM has no ClickHouse migration to desync. To wipe telemetry (logs/traces/metrics
-are ephemeral; the Grafana admin login in `grafana-data` and the git-provisioned dashboards
-survive), drop the three store volumes and restart:
+To wipe telemetry (logs/traces/metrics are ephemeral; the Grafana admin login in
+`grafana-data` and the git-provisioned dashboards survive), drop the three store
+volumes and restart:
 
 ```bash
 ssh deploy@<monitoring-ip>

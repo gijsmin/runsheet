@@ -25,7 +25,3 @@ verified.
 [Found] Valkey Streams and Pub/Sub are the deployed async messaging transport
 through `@runsheet/pubsub`. Stream length, pending, lag, reconnect, and handler
 duration metrics need custom helpers.
-
-[Found] Dozzle, Beszel, and Uptime Kuma were planned/configured in the repo, but
-were never deployed. They are removed before rollout; there is no live migration
-or operational shutdown.

@@ -1,9 +1,8 @@
 # Observability
 
 This directory documents Runsheet's technical observability stack:
-**Grafana LGTM** (Loki, Tempo, Prometheus, Grafana) with **Grafana Alloy** as the
-telemetry agent. It replaced the earlier SigNoz design — see
-[ADR 0010](adr/0010-grafana-lgtm-replaces-signoz.md).
+**Grafana LGTM** (Loki, Tempo, Prometheus, Grafana) with **Alloy** as the
+telemetry agent.
 
 Grafana LGTM is the only in-repo technical observability system for logs, traces,
 metrics, backend errors, dashboards, and alerts. Product analytics is out of
@@ -38,16 +37,12 @@ not themselves a deploy step.
 
 ## ADRs
 
-- [0001 SigNoz as default](adr/0001-signoz-as-default.md) — superseded by 0010
+- [0001 Grafana LGTM observability](adr/0001-grafana-lgtm-observability.md)
 - [0002 Docker logs over Pino OTLP](adr/0002-docker-logs-over-pino-otlp.md)
 - [0003 One ingestion domain](adr/0003-one-ingestion-domain.md)
-- [0004 Remove Sentry](adr/0004-remove-sentry.md)
-- [0005 Remove Uptime Kuma](adr/0005-remove-uptime-kuma.md)
-- [0006 GCP monitoring VM and DNS](adr/0006-gcp-signoz-vm-and-dns.md) — updated by 0010
+- [0006 GCP monitoring VM and DNS](adr/0006-gcp-monitoring-vm-and-dns.md)
 - [0007 Frontend OTel PII](adr/0007-frontend-otel-pii.md)
-- [0008 Two-tier collector](adr/0008-two-tier-collector.md) — updated by 0010
-- [0009 Remove Dozzle and Beszel](adr/0009-remove-dozzle-beszel.md)
-- [0010 Grafana LGTM replaces SigNoz](adr/0010-grafana-lgtm-replaces-signoz.md)
+- [0008 Two-tier collector](adr/0008-two-tier-collector.md)
 
 ## Non-goals
 
