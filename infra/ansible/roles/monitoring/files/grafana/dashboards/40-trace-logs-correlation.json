@@ -1,9 +1,7 @@
 {
   "uid": "runsheet-trace-logs",
   "title": "Trace/Logs Correlation",
-  "tags": [
-    "runsheet"
-  ],
+  "tags": ["runsheet"],
   "schemaVersion": 39,
   "version": 1,
   "refresh": "",
@@ -31,6 +29,16 @@
         "current": {
           "text": "All",
           "value": "$__all"
+        }
+      },
+      {
+        "name": "trace_id",
+        "label": "Trace ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
         }
       }
     ]
@@ -110,23 +118,39 @@
               "tag": "service.name",
               "operator": "=~",
               "scope": "resource",
-              "value": [
-                "$service"
-              ],
+              "value": ["$service"],
               "valueType": "string"
             }
           ]
         }
       ]
+    },
+    {
+      "type": "logs",
+      "title": "Logs for Trace ID  ·  set $trace_id",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 26 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{service_name=~\"$service\"} | trace_id = `$trace_id`"
+        }
+      ],
+      "description": "Paste a trace_id into the variable at the top to see exactly that request's log lines (trace_id is Loki structured metadata)."
     }
   ],
   "links": [
     {
       "type": "dashboards",
       "title": "Runsheet dashboards",
-      "tags": [
-        "runsheet"
-      ],
+      "tags": ["runsheet"],
       "asDropdown": true,
       "includeVars": true,
       "keepTime": true,

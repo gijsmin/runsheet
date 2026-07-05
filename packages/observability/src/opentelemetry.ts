@@ -29,6 +29,7 @@ import {
   ATTR_SERVICE_VERSION,
 } from "@opentelemetry/semantic-conventions";
 import { isHealthcheckPath } from "./healthcheck-paths";
+import { SensitiveSpanAttributeScrubber } from "./span-scrubber";
 
 export type OtelExporterProtocol = "http/protobuf" | "grpc";
 export type OtelTracesSampler =
@@ -72,6 +73,9 @@ export const configureOpenTelemetry = (
   options: ConfigureOpenTelemetryOptions,
 ): OpenTelemetryHandle => {
   const spanProcessors: SpanProcessor[] = [
+    // Runs first: scrub raw GraphQL query/variables before the batch exporter reads
+    // the span, so query text and variable values never leave the process.
+    new SensitiveSpanAttributeScrubber(),
     new BatchSpanProcessor(createTraceExporter(options)),
   ];
   const sampler = createSampler(options);
@@ -90,10 +94,9 @@ export const configureOpenTelemetry = (
           // trace shows the operation + real resolvers, not framework noise.
           ignoreTrivialResolveSpans: true,
           mergeItems: true,
-          // Put operation + variable/argument VALUES on spans so you can see exactly
-          // what was queried. NEVER in production — variables carry secrets (login
-          // mutations, tokens); prod keeps values stripped.
-          allowValues: options.environment !== "production",
+          // Never record variable/argument VALUES on spans — they carry PII and
+          // secrets (login mutations, attendee data). Operation name/type are kept.
+          allowValues: false,
         },
       }),
     ],

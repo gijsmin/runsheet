@@ -31,3 +31,4 @@ export {
   instrumentPostgresClient,
 } from "./postgres-instrumentation";
 export { REDACT_PATHS, redactDeep } from "./redaction";
+export { type SpanKindName, type WithSpanOptions, withSpan } from "./span";

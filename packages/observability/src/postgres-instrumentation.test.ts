@@ -5,7 +5,10 @@ import {
   SimpleSpanProcessor,
 } from "@opentelemetry/sdk-trace-base";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { instrumentPostgresClient } from "./postgres-instrumentation";
+import {
+  describeStatement,
+  instrumentPostgresClient,
+} from "./postgres-instrumentation";
 
 const exporter = new InMemorySpanExporter();
 const provider = new BasicTracerProvider({
@@ -72,10 +75,13 @@ describe("instrumentPostgresClient", () => {
     await flush();
     const span = exporter
       .getFinishedSpans()
-      .find((candidate) => candidate.name === "db.query");
+      .find((candidate) => candidate.name.startsWith("db.query"));
     expect(span).toBeDefined();
+    expect(span?.name).toBe("db.query users");
     expect(span?.kind).toBe(SpanKind.CLIENT);
     expect(span?.attributes["db.system"]).toBe("postgresql");
+    expect(span?.attributes["db.operation"]).toBe("SELECT");
+    expect(span?.attributes["db.collection.name"]).toBe("users");
     expect(span?.attributes["db.statement"]).toBe("select 1 from users");
     expect(span?.status.code).not.toBe(SpanStatusCode.ERROR);
   });
@@ -92,7 +98,7 @@ describe("instrumentPostgresClient", () => {
     await flush();
     const span = exporter
       .getFinishedSpans()
-      .find((candidate) => candidate.name === "db.query");
+      .find((candidate) => candidate.name.startsWith("db.query"));
     expect(JSON.stringify(span?.attributes)).not.toContain(
       "secret@example.com",
     );
@@ -112,7 +118,7 @@ describe("instrumentPostgresClient", () => {
     await flush();
     const span = exporter
       .getFinishedSpans()
-      .find((candidate) => candidate.name === "db.query");
+      .find((candidate) => candidate.name.startsWith("db.query"));
     expect(span?.status.code).toBe(SpanStatusCode.ERROR);
     expect(span?.status.message).toBe("boom");
   });
@@ -131,9 +137,43 @@ describe("instrumentPostgresClient", () => {
     await flush();
     const statements = exporter
       .getFinishedSpans()
-      .filter((candidate) => candidate.name === "db.query")
+      .filter((candidate) => candidate.name.startsWith("db.query"))
       .map((candidate) => candidate.attributes["db.statement"]);
     expect(statements).toContain("select 2");
     expect(statements).toContain("select 3");
+  });
+});
+
+describe("describeStatement", () => {
+  it("extracts operation + table for each verb", () => {
+    expect(describeStatement("select id from attendee where id = $1")).toEqual({
+      operation: "SELECT",
+      table: "attendee",
+    });
+    expect(
+      describeStatement('insert into "billing_action_outbox" (a) values ($1)'),
+    ).toEqual({ operation: "INSERT", table: "billing_action_outbox" });
+    expect(
+      describeStatement("update users set name = $1 where id = $2"),
+    ).toEqual({ operation: "UPDATE", table: "users" });
+    expect(describeStatement("delete from sessions where id = $1")).toEqual({
+      operation: "DELETE",
+      table: "sessions",
+    });
+  });
+
+  it("strips schema prefix and quotes from the table", () => {
+    expect(describeStatement('select 1 from "public"."attendee"')).toEqual({
+      operation: "SELECT",
+      table: "attendee",
+    });
+  });
+
+  it("returns operation only when no table is found", () => {
+    expect(describeStatement("select 1")).toEqual({ operation: "SELECT" });
+  });
+
+  it("returns empty for unrecognized statements", () => {
+    expect(describeStatement("BEGIN")).toEqual({});
   });
 });

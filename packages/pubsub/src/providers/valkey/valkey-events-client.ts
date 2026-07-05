@@ -1,3 +1,4 @@
+import { withSpan } from "@runsheet/observability";
 import type { Redis } from "ioredis";
 import { buildValidatedEnvelope } from "../../publisher";
 import {
@@ -58,20 +59,37 @@ export class ValkeyEventsClient implements PubSubPublisher {
     const envelope = buildValidatedEnvelope(topicKey, payload, options);
     const { channel } = pubsubTopics[topicKey];
     const streamKey = streamNameForChannel(channel);
-    try {
-      await xaddEnvelope(
-        this.command(),
-        streamKey,
-        envelope,
-        this.streamMaxLen,
-      );
-    } catch (error) {
-      recordPublishFailure({ topic: topicKey, streamKey });
-      throw error;
-    }
-    // Return the app-level envelope id (not the stream entry id), matching the
-    // in-memory provider so `messageId` is a stable idempotency key everywhere.
-    return { messageId: envelope.id };
+    // Producer span so a GraphQL mutation that emits an event shows the Valkey
+    // append in its trace. Safe attributes only (bounded topic/stream, no payload).
+    return withSpan(
+      "valkey.publish",
+      {
+        kind: "producer",
+        tracer: "@runsheet/pubsub/valkey",
+        attributes: {
+          "db.system": "redis",
+          "valkey.operation": "publish",
+          topic: topicKey,
+          stream: streamKey,
+        },
+      },
+      async () => {
+        try {
+          await xaddEnvelope(
+            this.command(),
+            streamKey,
+            envelope,
+            this.streamMaxLen,
+          );
+          // Return the app-level envelope id (not the stream entry id), matching
+          // the in-memory provider so `messageId` is a stable idempotency key.
+          return { messageId: envelope.id };
+        } catch (error) {
+          recordPublishFailure({ topic: topicKey, streamKey });
+          throw error;
+        }
+      },
+    );
   }
 
   /** Closes the command connection (no-op if it was never opened). */

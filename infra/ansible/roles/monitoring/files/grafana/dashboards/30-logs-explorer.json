@@ -1,9 +1,7 @@
 {
   "uid": "runsheet-logs-explorer",
   "title": "Logs Explorer",
-  "tags": [
-    "runsheet"
-  ],
+  "tags": ["runsheet"],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
@@ -19,9 +17,7 @@
     {
       "type": "dashboards",
       "title": "Runsheet dashboards",
-      "tags": [
-        "runsheet"
-      ],
+      "tags": ["runsheet"],
       "asDropdown": true,
       "includeVars": true,
       "keepTime": true,
@@ -127,12 +123,8 @@
           }
         ],
         "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ],
+          "text": ["All"],
+          "value": ["$__all"],
           "selected": true
         }
       },
@@ -144,6 +136,16 @@
         "current": {
           "text": "",
           "value": ""
+        }
+      },
+      {
+        "name": "operationName",
+        "label": "GraphQL op (regex)",
+        "type": "textbox",
+        "query": ".+",
+        "current": {
+          "text": ".+",
+          "value": ".+"
         }
       }
     ]
@@ -210,10 +212,7 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": ["lastNotNull", "max"]
         },
         "tooltip": {
           "mode": "multi",
@@ -327,6 +326,31 @@
         "sortOrder": "Descending"
       },
       "description": "Enter a trace_id in the variable at the top."
+    },
+    {
+      "type": "logs",
+      "title": "GraphQL requests  ·  filter by $operationName",
+      "gridPos": { "x": 0, "y": 28, "w": 24, "h": 9 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | json | operationName =~ `$operationName`",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "description": "Only GraphQL request-completed logs carry operationName, so this lists GraphQL requests. Leave $operationName as `.+` for all, or type an operation name (regex) e.g. GetCurrentUser."
     }
   ],
   "annotations": {

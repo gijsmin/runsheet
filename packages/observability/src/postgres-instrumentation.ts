@@ -57,15 +57,23 @@ const wrapUnsafe =
   (original: UnsafeMethod): UnsafeMethod =>
   (...args) => {
     const query = original(...args);
-    const span = trace.getTracer(TRACER_NAME).startSpan("db.query", {
-      kind: SpanKind.CLIENT,
-      attributes: {
-        "db.system": "postgresql",
-        // First arg is the SQL text ($1/$2 placeholders); params ride in later
-        // args and are intentionally left off the span.
-        "db.statement": sanitizeStatement(args[0]),
+    // First arg is the SQL text ($1/$2 placeholders); params ride in later args and
+    // are intentionally left off the span.
+    const statement = sanitizeStatement(args[0]);
+    const { operation, table } = describeStatement(statement);
+    const span = trace.getTracer(TRACER_NAME).startSpan(
+      // "db.query attendee" reads far better than an isolated "db.query" in a trace.
+      table ? `db.query ${table}` : "db.query",
+      {
+        kind: SpanKind.CLIENT,
+        attributes: {
+          "db.system": "postgresql",
+          "db.statement": statement,
+          ...(operation ? { "db.operation": operation } : {}),
+          ...(table ? { "db.collection.name": table } : {}),
+        },
       },
-    });
+    );
     // postgres.js defers the actual send by a microtask (`Query.handle` awaits
     // before calling its handler), so subscribing here does NOT trigger the query
     // before drizzle's synchronous `.values()` sets the row mode. We return the
@@ -96,6 +104,35 @@ const sanitizeStatement = (statement: unknown): string => {
   return text.length > MAX_STATEMENT_LENGTH
     ? `${text.slice(0, MAX_STATEMENT_LENGTH)}…`
     : text;
+};
+
+const cleanIdentifier = (raw: string): string =>
+  // Strip quotes + schema prefix ("public"."attendee" → attendee). Identifier only,
+  // never a value, so it is always safe to put on the span.
+  (raw.replace(/"/g, "").split(".").pop() ?? raw).toLowerCase();
+
+/**
+ * Best-effort operation + table from a sanitized SQL statement (placeholders only),
+ * for span naming/attributes. Heuristic on the leading verb + first relation; returns
+ * empty fields when it can't tell. Never reads parameter values.
+ */
+export const describeStatement = (
+  statement: string,
+): { operation?: string; table?: string } => {
+  const verb =
+    /^\s*(?:with\b[\s\S]*?\)\s*)?(select|insert|update|delete)\b/i.exec(
+      statement,
+    );
+  if (!verb?.[1]) return {};
+  const operation = verb[1].toUpperCase();
+  const relation =
+    operation === "INSERT"
+      ? /\binto\s+([\w".]+)/i.exec(statement)
+      : operation === "UPDATE"
+        ? /\bupdate\s+([\w".]+)/i.exec(statement)
+        : /\bfrom\s+([\w".]+)/i.exec(statement);
+  const table = relation?.[1] ? cleanIdentifier(relation[1]) : undefined;
+  return { operation, ...(table ? { table } : {}) };
 };
 
 const recordError = (span: Span, error: unknown): void => {

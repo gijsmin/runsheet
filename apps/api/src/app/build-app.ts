@@ -10,7 +10,10 @@ import Fastify, {
   type RawServerDefault,
 } from "fastify";
 import { registerGraphqlRoute } from "@/core/graphql/route";
-import { nameRequestSpan } from "@/core/http/request-span-name";
+import {
+  getGraphqlOperation,
+  nameRequestSpan,
+} from "@/core/http/request-span-name";
 import { registerHttpRoutes } from "@/core/http/routes";
 import { BRIEFING_RESOLVE_PATH } from "@/modules/briefing/constants";
 import type { AppContext } from "./app-context";
@@ -55,6 +58,10 @@ export const buildApp = async (
       const route =
         request.routeOptions?.url ?? request.url.split("?")[0] ?? request.url;
       nameRequestSpan(request, request.method, route);
+      // One readable line per request. For GraphQL, surface the operation
+      // name/type (safe, low-cardinality) and read the msg as "GraphQL query
+      // GetCurrentUser → 200". Never the variables, query text, or raw URL.
+      const operation = getGraphqlOperation(request);
       request.log.info({
         event: "http.request",
         method: request.method,
@@ -62,7 +69,15 @@ export const buildApp = async (
         statusCode: reply.statusCode,
         durationMs: Math.round(reply.elapsedTime * 100) / 100,
         reqId: request.id,
-        msg: `${request.method} ${route} → ${reply.statusCode} (${Math.round(reply.elapsedTime)}ms)`,
+        ...(operation
+          ? {
+              operationName: operation.operationName,
+              operationType: operation.operationType,
+            }
+          : {}),
+        msg: operation
+          ? `GraphQL ${operation.operationType} ${operation.operationName} → ${reply.statusCode} (${Math.round(reply.elapsedTime)}ms)`
+          : `${request.method} ${route} → ${reply.statusCode} (${Math.round(reply.elapsedTime)}ms)`,
       });
     }
     done();

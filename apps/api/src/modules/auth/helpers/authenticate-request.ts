@@ -1,3 +1,4 @@
+import { trace } from "@opentelemetry/api";
 import type { Repositories } from "@runsheet/database";
 import type { FastifyRequest } from "fastify";
 import { env } from "@/app/config";
@@ -5,6 +6,8 @@ import { toAuthUser } from "@/modules/auth/mapper";
 import type { AuthSessionContext, AuthUser } from "@/modules/auth/types";
 import { readAccessCookie } from "./cookies";
 import { verifyAccessToken } from "./tokens";
+
+const tracer = trace.getTracer("@runsheet/api/auth");
 
 export type AuthenticatedRequest = {
   user: AuthUser;
@@ -21,27 +24,51 @@ export const authenticateRequest = async (
   repos: Repositories,
   request: FastifyRequest,
 ): Promise<AuthenticatedRequest | null> => {
-  const accessToken = readAccessCookie(request);
-  if (!accessToken) return null;
+  // Span at a stable boundary: its DB lookups (auth_sessions, users) nest under it,
+  // so a trace reads request → auth.session → db.query. `auth.result` is safe
+  // (ok|missing|denied); never the user email/name/token.
+  return tracer.startActiveSpan("auth.session", async (span) => {
+    try {
+      const accessToken = readAccessCookie(request);
+      if (!accessToken) {
+        span.setAttribute("auth.result", "missing");
+        return null;
+      }
 
-  const payload = await verifyAccessToken(accessToken, env.TOKEN_SECRET);
-  if (!payload) return null;
+      const payload = await verifyAccessToken(accessToken, env.TOKEN_SECRET);
+      if (!payload) {
+        span.setAttribute("auth.result", "denied");
+        return null;
+      }
 
-  const session = await repos.authSessions.findById(payload.sessionId);
-  if (!session) return null;
-  if (session.userId !== payload.userId) return null;
-  if (session.revokedAt !== null) return null;
-  if (session.expiresAt.getTime() <= Date.now()) return null;
+      const session = await repos.authSessions.findById(payload.sessionId);
+      if (
+        !session ||
+        session.userId !== payload.userId ||
+        session.revokedAt !== null ||
+        session.expiresAt.getTime() <= Date.now()
+      ) {
+        span.setAttribute("auth.result", "denied");
+        return null;
+      }
 
-  const user = await repos.users.findById(session.userId);
-  if (!user) return null;
+      const user = await repos.users.findById(session.userId);
+      if (!user) {
+        span.setAttribute("auth.result", "denied");
+        return null;
+      }
 
-  return {
-    user: toAuthUser(user),
-    session: {
-      id: session.id,
-      userId: session.userId,
-      expiresAt: session.expiresAt,
-    },
-  };
+      span.setAttribute("auth.result", "ok");
+      return {
+        user: toAuthUser(user),
+        session: {
+          id: session.id,
+          userId: session.userId,
+          expiresAt: session.expiresAt,
+        },
+      };
+    } finally {
+      span.end();
+    }
+  });
 };
