@@ -1,6 +1,6 @@
 ---
 # Run the app-VM Alloy agent as a pinned container under systemd, on the HOST network.
-# Mirrors the retired otel-collector role (assert + dir + config + env + unit).
+# Mirrors the previous collector role (assert + dir + config + env + unit).
 
 - name: Require alloy secrets to be overridden (no CHANGE_ME)
   ansible.builtin.assert:

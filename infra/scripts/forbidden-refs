@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Forbidden hostname/resource references in infra config. Static — no secret decryption,
-# no host contact. Guards: no floating ':latest' image tags — deploys must pin immutable
-# SHA/tag images (see deploy-prd.yml / migrations.yml).
+# Forbidden hostname/resource references in infra config. Static, tracked files only
+# (git grep — ignores untracked build artifacts like .terraform/node_modules). Guards:
+#   - no floating ':latest' image tags (deploys must pin immutable SHA/tag images)
+#   - no legacy observability-backend references (the stack is Grafana LGTM)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -9,8 +10,21 @@ cd "$ROOT"
 
 fail=0
 
-if grep -rn ':latest' infra/kamal infra/tofu infra/ansible 2>/dev/null; then
+if git grep -In ':latest' -- infra/kamal infra/tofu infra/ansible 2>/dev/null; then
   echo "error: floating ':latest' image tag found above — pin an immutable tag instead" >&2
+  fail=1
+fi
+
+# Guard against reintroducing the legacy observability backend (the stack is Grafana
+# LGTM: Loki/Tempo/Prometheus/Grafana/Alloy). The `-w` flag matches whole words only,
+# so it never matches "broadcasting". The pathspec excludes this script so its own
+# search terms do not self-match.
+if git grep -IniE 'signoz|clickhouse|foundry' -- infra docs ':!infra/scripts/forbidden-refs' 2>/dev/null; then
+  echo "error: legacy observability-backend reference found above — the stack is Grafana LGTM" >&2
+  fail=1
+fi
+if git grep -Iniw casting -- infra docs ':!infra/scripts/forbidden-refs' 2>/dev/null; then
+  echo "error: legacy 'casting' config reference found above" >&2
   fail=1
 fi
 

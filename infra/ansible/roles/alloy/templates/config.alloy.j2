@@ -1,5 +1,5 @@
 // {{ ansible_managed }}
-// Runsheet app-VM local Alloy agent. Ports the otel-collector.yml pipeline 1:1:
+// Runsheet app-VM local Alloy agent. Ports the previous OpenTelemetry Collector pipeline 1:1:
 // app OTLP (traces+metrics) + Docker/Pino logs + host/container/Valkey metrics →
 // one OTLP stream to the monitoring gateway (Bearer-authed). Non-secret per-env
 // values are baked by Ansible; the two secrets come from the 0600 env file.

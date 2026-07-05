@@ -64,6 +64,8 @@ done
 
 for dir in "$ROOT"/infra/kamal/tools/*; do
   [ -d "$dir" ] || continue
+  # Skip stray dirs that are not a real Kamal tool (no config to render).
+  [ -f "$dir/config/deploy.yml" ] || continue
   tool="$(basename "$dir")"
   for env in dev prd; do
     write_tool_secrets "$dir" "$env"
