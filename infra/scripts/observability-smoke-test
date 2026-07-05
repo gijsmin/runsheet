@@ -36,8 +36,8 @@ random_hex() {
 
 # Poll a readiness URL for up to ~60s (a freshly-started stack warms in stages).
 wait_ready() { # <name> <url> [expected-status]
-  local name="$1" url="$2" want="${3:-200}" i status
-  for i in $(seq 1 30); do
+  local name="$1" url="$2" want="${3:-200}" status
+  for _ in $(seq 1 30); do
     status="$(curl_status "$url")"
     [ "$status" = "$want" ] && {
       ok "$name ready"

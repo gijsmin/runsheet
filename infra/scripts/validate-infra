@@ -87,10 +87,11 @@ else
   echo "skip: promtool not installed (prometheus config check)"
 fi
 # Gateway Alloy config format (native binary preferred; else via the pinned image).
+gw_alloy="$mon_files/alloy/gateway.alloy"
 if command -v alloy >/dev/null 2>&1; then
-  run_check bash -c 'alloy fmt "$1" >/dev/null' _ "$mon_files/alloy/gateway.alloy"
+  alloy fmt "$gw_alloy" >/dev/null || fail=1
 elif command -v docker >/dev/null 2>&1; then
-  run_check bash -c 'docker run --rm -v "$1:/c.alloy:ro" grafana/alloy:v1.5.1 fmt /c.alloy >/dev/null' _ "$mon_files/alloy/gateway.alloy"
+  docker run --rm -v "$gw_alloy:/c.alloy:ro" grafana/alloy:v1.5.1 fmt /c.alloy >/dev/null || fail=1
 else
   echo "skip: neither alloy nor docker installed (alloy fmt)"
 fi
