@@ -64,7 +64,7 @@ env:
     POST: "0"
     EXEC: "0"
     IMAGES: "0"
-    NETWORKS: "0"
+    NETWORKS: "1" # alloy discovery.docker computes container network labels (GET only)
     VOLUMES: "0"
     SERVICES: "0"
     TASKS: "0"

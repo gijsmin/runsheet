@@ -20,12 +20,12 @@ enc="$ROOT/infra/secrets/monitoring/grafana-lgtm.env.enc"
   exit 2
 }
 
-# sops exec-env infers the dotenv store from a .env suffix; copy to a private temp so
-# the secrets never linger in plaintext.
-tmp="$(mktemp -t rs-monitoring.XXXXXX).env"
-chmod 600 "$tmp"
-trap 'rm -f "$tmp"' EXIT
-cp "$enc" "$tmp"
+# sops exec-env infers the dotenv store from a .env suffix; use a private temp dir so the
+# secrets never linger in plaintext and the .env suffix survives BSD/GNU mktemp differences.
+tmpdir="$(mktemp -d -t rs-monitoring.XXXXXX)"
+trap 'rm -rf "$tmpdir"' EXIT
+tmp="$tmpdir/monitoring.env"
+install -m 600 "$enc" "$tmp"
 
 cd "$ROOT/infra/ansible"
 sops exec-env "$tmp" "ansible-playbook -i inventory/monitoring.yml playbooks/monitoring.yml $*"
