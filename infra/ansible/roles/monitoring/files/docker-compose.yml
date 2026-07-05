@@ -20,6 +20,9 @@ services:
       # Cloudflare Access + nginx terminate TLS in front; Grafana serves plain HTTP
       # on loopback. Set the external URL so share/links render correctly.
       GF_SERVER_ROOT_URL: "https://${MONITORING_UI_HOSTNAME:-monitoring.runsheet.events}"
+      # Open Grafana on the Runsheet Overview instead of the empty default home. The
+      # path is the provisioned dashboard file mounted below; Grafana reads it at boot.
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/00-runsheet-overview.json
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro

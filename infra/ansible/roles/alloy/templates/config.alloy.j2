@@ -29,11 +29,25 @@ discovery.docker "containers" {
   host = "{{ otel_docker_endpoint }}"
 }
 
+// Collect logs only from the app containers (api/worker). Infra containers (Valkey,
+// the proxies, Alloy itself) are covered by metrics; their stdout has no Pino
+// `service` field, so it would otherwise flood the logs views as `unknown_service`
+// noise (and Alloy's own cadvisor chatter as bogus "errors"). `docker logs` on the
+// VM remains available for ad-hoc infra debugging.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?runsheet-(api|worker)-.*"
+    action        = "keep"
+  }
+}
+
 // loki.source.docker unwraps the Docker json-file envelope and hands the raw line to
 // the Loki→OTLP bridge; the inner Pino JSON is parsed in the OTLP domain below.
 loki.source.docker "containers" {
   host       = "{{ otel_docker_endpoint }}"
-  targets    = discovery.docker.containers.targets
+  targets    = discovery.relabel.containers.output
   forward_to = [otelcol.receiver.loki.bridge.receiver]
 }
 

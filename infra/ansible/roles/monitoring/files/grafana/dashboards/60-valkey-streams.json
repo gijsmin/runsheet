@@ -1,26 +1,37 @@
 {
   "uid": "runsheet-valkey-streams",
   "title": "Valkey Streams",
-  "tags": ["runsheet"],
+  "tags": [
+    "runsheet"
+  ],
   "schemaVersion": 39,
   "version": 1,
   "refresh": "30s",
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "templating": {
     "list": [
       {
         "name": "environment",
         "label": "environment",
         "type": "query",
-        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
         "definition": "label_values(deployment_environment)",
         "query": "label_values(deployment_environment)",
         "refresh": 2,
         "sort": 1,
         "includeAll": true,
         "multi": true,
-        "allValue": ".*",
-        "current": { "text": "All", "value": "$__all" }
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
@@ -28,14 +39,30 @@
     {
       "type": "timeseries",
       "title": "Stream length by stream",
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum by (stream) (runsheet_valkey_stream_length{deployment_environment=~\"$environment\"})",
           "legendFormat": "{{stream}}"
         }
@@ -44,14 +71,30 @@
     {
       "type": "timeseries",
       "title": "Pending entries by stream",
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "sum by (stream) (runsheet_valkey_stream_pending{deployment_environment=~\"$environment\"})",
           "legendFormat": "{{stream}}"
         }
@@ -60,14 +103,30 @@
     {
       "type": "timeseries",
       "title": "Oldest pending age",
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 7 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "max by (stream) (runsheet_valkey_stream_oldest_pending_age_milliseconds{deployment_environment=~\"$environment\"})",
           "legendFormat": "{{stream}}"
         }
@@ -76,24 +135,74 @@
     {
       "type": "timeseries",
       "title": "Pub/Sub publish failures & subscriber reconnects (per s)",
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 7 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
       "options": {},
       "targets": [
         {
           "refId": "A",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(runsheet_valkey_pubsub_publish_failures_total{deployment_environment=~\"$environment\"}[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(runsheet_valkey_pubsub_publish_failures_total{deployment_environment=~\"$environment\"}[$__rate_interval])) or vector(0)",
           "legendFormat": "publish failures"
         },
         {
           "refId": "B",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(runsheet_valkey_pubsub_subscriber_reconnects_total{deployment_environment=~\"$environment\"}[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(runsheet_valkey_pubsub_subscriber_reconnects_total{deployment_environment=~\"$environment\"}[$__rate_interval])) or vector(0)",
           "legendFormat": "subscriber reconnects"
         }
-      ]
+      ],
+      "description": "Counters appear after the first publish failure / reconnect."
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Runsheet dashboards",
+      "tags": [
+        "runsheet"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "apps"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Logs (Loki)",
+      "url": "/explore?left=%7B%22datasource%22:%22loki%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Ad-hoc LogQL in Explore"
+    },
+    {
+      "type": "link",
+      "title": "Explore \u2192 Traces (Tempo)",
+      "url": "/explore?left=%7B%22datasource%22:%22tempo%22%7D",
+      "icon": "doc",
+      "targetBlank": true,
+      "tooltip": "Search traces by service / trace id"
     }
   ]
 }
