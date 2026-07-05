@@ -1,6 +1,6 @@
 # Alerting
 
-[Rec] PR8 defines the early production alerting strategy and thresholds for
+[Rec] This document defines the early production alerting strategy and thresholds for
 manual Grafana alerting setup. It does not create alert-as-code, provisioned
 alert rules, notification channels, secrets, or deployed alert rules.
 
@@ -22,7 +22,7 @@ Use [18 Alert Rules](18-alert-rules.md) as the source for manual alert setup.
 Each rule includes purpose, signal/query idea, warning and critical thresholds,
 first checks, and tuning notes.
 
-Notification channel assumptions for PR8:
+Notification channel assumptions:
 
 - No channels or secrets are committed.
 - Warning alerts route to an async ops channel once selected.
@@ -37,13 +37,13 @@ Notification channel assumptions for PR8:
 dashboards and datasources already provisioned by the `monitoring` role
 (`provisioning/alerting/`). Metrics are shaped so rules can later target API
 5xx, API p95, worker heartbeat missing, jobs failed/dropped, outbox backlog,
-oldest queued age, disk, memory, and collector export failures.
+oldest queued age, disk, memory, and Alloy export failures.
 
-[Rec] Do not implement alert-as-code in PR8. It needs live instance validation,
+[Rec] Do not implement alert-as-code yet. It needs live instance validation,
 notification-channel ownership, and provisioning-file review against real
 telemetry.
 
-## Not In PR8
+## Not Active Yet
 
 - No alert-as-code or provisioned alert rules.
 - No notification channel secrets.

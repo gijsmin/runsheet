@@ -71,6 +71,11 @@ limits_config:
           - trace_id
           - span_id
           - request_id
+          - route
+          - statusCode
+          - durationMs
+          - operationName
+          - operationType
 
 compactor:
   working_directory: /loki/compactor

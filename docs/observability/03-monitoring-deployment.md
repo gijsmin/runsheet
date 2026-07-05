@@ -3,10 +3,10 @@
 The Grafana LGTM stack runs on a dedicated GCP `e2-standard-2` VM
 (`run-monitoring`). All Runsheet VMs run on GCP in project `ado-prd`
 (see `infra/adr/0018-gcp-vm-consolidation.md`); the monitoring VM is one of them.
-See [ADR 0001](adr/0001-monitoring-observability.md) for the stack decision.
+See [ADR 0001](adr/0001-grafana-lgtm-observability.md) for the stack decision.
 
-The VM Terraform/OpenTofu config is in `infra/tofu/envs/monitoring` (author-only;
-`tofu apply` is an operator step). The stack itself is provisioned by the
+The VM Terraform/OpenTofu config is in `infra/tofu/envs/monitoring` (`tofu apply`
+is an operator step). The stack itself is provisioned by the
 `monitoring` Ansible role.
 
 ## Target VM shape

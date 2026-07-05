@@ -10,11 +10,10 @@ Manages the proxied DNS records that front the public surface, plus an optional
 | `app.runsheet.<tld>`                 | CNAME | dashboard `<project>.pages.dev` | yes     |
 | `external.runsheet.<tld>`            | CNAME | external `<project>.pages.dev`  | yes     |
 | `www.runsheet.<tld>`                 | CNAME | web `<project>.pages.dev`       | yes     |
-| `{logs,monitor,uptime,status}.<tld>` | A     | VM IP (only when `vm_ip` set)   | yes     |
+| `api.<tld>`                          | A     | app VM static IP                | no      |
 
-`api.runsheet.<tld>` is intentionally **not** created here — it is a DNS-only
-(grey-cloud) A record to the VM's Elastic IP (where `kamal-proxy` terminates
-TLS), managed outside this stack.
+`api.runsheet.<tld>` is DNS-only (grey-cloud) because `kamal-proxy` terminates
+TLS on the app VM. Monitoring hostnames live in `infra/tofu/envs/monitoring`.
 
 CNAME targets are deterministic `<project>.pages.dev` hostnames built from the
 `*_pages_project_name` inputs; this stack does not read the `cloudflare-pages`

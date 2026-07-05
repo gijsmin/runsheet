@@ -3,7 +3,7 @@
 # pollers + reconciliation are not safe to run concurrently).
 #
 # NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
-service: runsheet-worker
+service: worker
 
 # This app has no `web` role (Kamal's default primary_role); its single role is `worker`.
 primary_role: worker
@@ -21,7 +21,7 @@ registry:
     - KAMAL_REGISTRY_PASSWORD
 
 builder:
-  arch: amd64 # x86_64 (amd64) VM — t3a.medium
+  arch: amd64 # GCP e2-standard-2 app VM.
 
 # The worker is not internet-facing — disable kamal-proxy for its role. Kamal 2.x
 # proxies the primary role by default; per-role `proxy: false` (under the role, NOT

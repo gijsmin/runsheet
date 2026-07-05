@@ -120,7 +120,7 @@ exist. Review alert thresholds after 1-2 weeks of real telemetry.
 ## Service Name Verification
 
 1. In Grafana, confirm backend service names are `api` and `worker`.
-2. Confirm infra services use `host`, `valkey`, and `collector`.
+2. Confirm infra signals use `host`, `valkey`, and Alloy component metrics.
 3. Confirm environment is represented with `deployment.environment=dev|prd`.
 4. Do not accept service names that include project or environment prefixes.
 

@@ -39,14 +39,14 @@ trap cleanup EXIT
 run_kamal() {
   local dir="$1" env="$2"
   if command -v kamal >/dev/null 2>&1; then
-    (cd "$dir" && kamal config -d "$env" >/dev/null)
+    (cd "$dir" && kamal config -d "$env" --version dummy >/dev/null)
   elif command -v docker >/dev/null 2>&1; then
     docker run --rm \
       -v "$ROOT:/repo" \
       -w "/repo/${dir#"$ROOT"/}" \
       --entrypoint /bin/sh \
       ghcr.io/basecamp/kamal:v2.12.0 \
-      -c "git config --global --add safe.directory '*' && kamal config -d '$env' >/dev/null"
+      -c "git config --global --add safe.directory '*' && kamal config -d '$env' --version dummy >/dev/null"
   else
     echo "skip: kamal config render requires kamal or docker" >&2
     return 75

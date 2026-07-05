@@ -40,4 +40,4 @@ Selected monitoring hostnames:
 
 `prd2` is planned conceptually but is not created yet. A future `prd2` stack should default to `enable_prd2 = false` or an equivalent no-create flag, and `prd2` must not become an active Kamal target or worker host until explicitly enabled by a failover plan.
 
-Production uses the name `prd` (not `prd1`); the GCP VM is `run-prd` with state key `prd/gcp/default.tfstate`. Existing Cloudflare `prd` state keys are unchanged. Do not migrate state keys without an approved plan.
+Production uses the name `prd`; the GCP VM is `run-prd` with state key `prd/gcp/default.tfstate`. Existing Cloudflare `prd` state keys are unchanged. Do not migrate state keys without an approved plan.

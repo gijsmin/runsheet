@@ -31,7 +31,7 @@ backend errors, dashboards, and alerts. Product analytics stays out of scope.
 - `web`
 - `postgres`
 - `valkey`
-- `collector`
+- `alloy`
 - `host`
 
 [Rec] Do not put `runsheet`, `run`, `dev`, or `prd` in `service.name`.

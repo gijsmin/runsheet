@@ -48,7 +48,7 @@ fi
   echo "runsheet_otel_server_token: $(printf '%s' "$al" | dotenv_value RUNSHEET_OTEL_SERVER_TOKEN)"
   echo "valkey_monitor_password: $(printf '%s' "$al" | dotenv_value VALKEY_MONITOR_PASSWORD)"
   echo "otel_deployment_environment: $env"
-  echo "otel_host_name: $env"
+  echo "otel_host_name: run-$env"
   if [ -n "$deploy_keys" ]; then
     echo "deploy_ssh_public_keys:"
     while IFS= read -r key; do

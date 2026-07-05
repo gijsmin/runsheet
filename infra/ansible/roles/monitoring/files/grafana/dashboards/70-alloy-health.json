@@ -1,9 +1,7 @@
 {
-  "uid": "runsheet-collector-health",
-  "title": "Collector Health",
-  "tags": [
-    "runsheet"
-  ],
+  "uid": "runsheet-alloy-health",
+  "title": "Alloy Health",
+  "tags": ["runsheet"],
   "schemaVersion": 39,
   "version": 1,
   "refresh": "30s",
@@ -205,9 +203,7 @@
     {
       "type": "dashboards",
       "title": "Runsheet dashboards",
-      "tags": [
-        "runsheet"
-      ],
+      "tags": ["runsheet"],
       "asDropdown": true,
       "includeVars": true,
       "keepTime": true,

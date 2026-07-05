@@ -1,35 +1,23 @@
 # Rollout Plan
 
-[Rec] Work stays in small, reviewable phases.
+[Rec] Roll out dev first, then prd. Do not combine infra apply, provisioning,
+and app deploy unless an operator explicitly chooses that window.
 
-## PR Sequence
+## Current Sequence
 
-1. PR1: docs and ADRs.
-2. PR2: remove legacy backend error tracking.
-3. PR3: backend observability hardening in `packages/observability`.
-4. PR4: Terraform/OpenTofu monitoring VM and Cloudflare; document future
-   disabled `prd2` shape.
-5. Cleanup before PR5: remove planned/configured repo assets that are not part of
-   the target stack, before rollout.
-6. PR5: Grafana LGTM deployment and Alloy config; no deploy.
-7. PR6: backend env wiring to `http://host.docker.internal:4318`, custom
-   metrics, Postgres monitor-user decision, and worker job spans.
-8. PR7: observability smoke-test tooling, runbook updates, and dashboard docs.
-9. PR8: Grafana alerting strategy, thresholds, and runbook updates; no
-   alert-as-code.
-10. PR9: deployment readiness review, final rollout checklist, and small
-    consistency fixes; no deploy.
-11. Later: frontend OTel after backend observability is deployed and
-    smoke-tested.
-12. Later: alert-as-code only after live metric names and notification-channel
-    ownership are verified. (Dashboards and datasources are already provisioned
-    as code from git by the `monitoring` role.)
+1. Run local validation: `./infra/scripts/validate-infra`.
+2. Bring up local LGTM if Docker is available:
+   `task infra:monitoring:up-local && task infra:monitoring:smoke-local`.
+3. Apply/provision monitoring only in an approved operator window.
+4. Provision `run-dev`, deploy `api` and `worker`, then run
+   `infra/scripts/observability-smoke-test dev`.
+5. Inspect Grafana: home dashboard, Logs Explorer, Tempo Explore, trace-to-log
+   links, and non-empty API/worker/infra dashboards.
+6. Repeat separately for `run-prd` after dev is green.
+7. Add alert-as-code only after live metric names and notification-channel
+   ownership are verified.
 
-## PR1 Stop Point
-
-[Rec] Stop after PR1 for review. Do not start PR2 without explicit instruction.
-
-## Later Safety Rules
+## Safety Rules
 
 - No `tofu apply` unless explicitly approved.
 - No deploy in code-review implementation work.

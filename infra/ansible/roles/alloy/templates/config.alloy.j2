@@ -1,6 +1,6 @@
 // {{ ansible_managed }}
-// Runsheet app-VM local Alloy agent. Ports the previous OpenTelemetry Collector pipeline 1:1:
-// app OTLP (traces+metrics) + Docker/Pino logs + host/container/Valkey metrics →
+// Runsheet app-VM local Alloy agent:
+// app OTLP (traces+metrics) + Docker/Pino logs + host/container/Valkey metrics ->
 // one OTLP stream to the monitoring gateway (Bearer-authed). Non-secret per-env
 // values are baked by Ansible; the two secrets come from the 0600 env file.
 {% set resource_stmts %}
@@ -38,7 +38,7 @@ discovery.relabel "containers" {
   targets = discovery.docker.containers.targets
   rule {
     source_labels = ["__meta_docker_container_name"]
-    regex         = "/?runsheet-(api|worker)-.*"
+    regex         = "/?(api|worker)-(web|worker)-.*"
     action        = "keep"
   }
 }
@@ -60,7 +60,8 @@ otelcol.receiver.loki "bridge" {
 
 // Parse the inner Pino JSON (the log body), lift `service` → resource.service.name,
 // map the numeric level → OTLP severity (final Loki derives detected_level), set the
-// body to the message, and drop the consumed keys. trace_id/span_id/request_id stay
+// body to the message, normalize reqId -> request_id, and drop the consumed keys.
+// trace_id/span_id/request_id stay
 // as attributes → structured metadata at the final Loki (never labels).
 otelcol.processor.transform "logfields" {
   error_mode = "ignore"
@@ -83,9 +84,11 @@ otelcol.processor.transform "logfields" {
       `set(severity_text, "ERROR") where attributes["level"] == 50`,
       `set(severity_text, "FATAL") where attributes["level"] == 60`,
       `set(body, attributes["msg"]) where attributes["msg"] != nil`,
+      `set(attributes["request_id"], attributes["reqId"]) where attributes["reqId"] != nil and attributes["request_id"] == nil`,
       `delete_key(attributes, "msg")`,
       `delete_key(attributes, "service")`,
       `delete_key(attributes, "level")`,
+      `delete_key(attributes, "reqId")`,
       `delete_key(attributes, "time")`,
       `delete_key(attributes, "pid")`,
       `delete_key(attributes, "hostname")`,

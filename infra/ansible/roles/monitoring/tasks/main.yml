@@ -34,6 +34,20 @@
     group: root
     mode: "0755"
 
+- name: Stop legacy monitoring service wrapper
+  ansible.builtin.systemd_service:
+    name: runsheet-monitoring
+    enabled: false
+    state: stopped
+  failed_when: false
+  when: monitoring_systemd_unit != "runsheet-monitoring"
+
+- name: Remove legacy monitoring service wrapper
+  ansible.builtin.file:
+    path: /etc/systemd/system/runsheet-monitoring.service
+    state: absent
+  when: monitoring_systemd_unit != "runsheet-monitoring"
+
 - name: Install Cloudflare Origin certificate
   ansible.builtin.copy:
     dest: "{{ monitoring_origin_cert_path }}"
@@ -73,7 +87,7 @@
 
 - name: Install monitoring service wrapper
   ansible.builtin.template:
-    src: runsheet-monitoring.service.j2
+    src: monitoring.service.j2
     dest: "/etc/systemd/system/{{ monitoring_systemd_unit }}.service"
     owner: root
     group: root
@@ -95,6 +109,16 @@
     dest: "/etc/nginx/sites-enabled/{{ monitoring_nginx_site_name }}"
     state: link
   notify: Reload nginx
+
+- name: Remove legacy nginx site
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/nginx/sites-enabled/runsheet-monitoring
+    - /etc/nginx/sites-available/runsheet-monitoring
+  notify: Reload nginx
+  when: monitoring_nginx_site_name != "runsheet-monitoring"
 
 - name: Remove default nginx site
   ansible.builtin.file:

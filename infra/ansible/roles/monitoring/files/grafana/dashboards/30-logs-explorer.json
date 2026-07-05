@@ -162,7 +162,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Logs Explorer** \u2014 index labels are low-cardinality (`deployment_environment, service_name, service_namespace, host_name, vm_role`). `detected_level`, `trace_id`, `route`, `statusCode` are **structured metadata** \u2014 filter with `| field=\"\u2026\"`. Paste a **Trace ID** to see one request's logs; click a log's `trace_id` to jump to the trace."
+        "content": "**Logs Explorer** \u2014 index labels are low-cardinality (`deployment_environment, service_name, service_namespace, host_name, vm_role`). `detected_level`, `trace_id`, `request_id`, `route`, `statusCode`, `durationMs` are **structured metadata** \u2014 filter with `| field=\"\u2026\"`. Paste a **Trace ID** to see one request's logs; click a log's `trace_id` to jump to the trace."
       }
     },
     {
@@ -335,7 +335,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | json | operationName =~ `$operationName`",
+          "expr": "{deployment_environment=~\"$environment\", service_name=~\"$service\"} | operationName =~ `$operationName`",
           "refId": "A",
           "queryType": "range"
         }

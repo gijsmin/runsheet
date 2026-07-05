@@ -32,14 +32,26 @@
     group: root
     mode: "0644"
 
+- name: Remove legacy PGDG apt source list
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/pgdg.list
+    state: absent
+
 - name: Add PGDG apt repository ({{ postgres_pgdg_release }})
-  ansible.builtin.apt_repository:
-    repo: >-
-      deb [signed-by=/etc/apt/keyrings/pgdg.asc]
-      {{ postgres_pgdg_repo_url }} {{ postgres_pgdg_release }} main
-    filename: pgdg
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    types: [deb]
+    uris: "{{ postgres_pgdg_repo_url }}"
+    suites: ["{{ postgres_pgdg_release }}"]
+    components: [main]
+    signed_by: /etc/apt/keyrings/pgdg.asc
     state: present
+  register: postgres_pgdg_repository
+
+- name: Update apt cache after PGDG repository changes
+  ansible.builtin.apt:
     update_cache: true
+  when: postgres_pgdg_repository is changed
 
 - name: Install PostgreSQL {{ postgres_version }} packages
   ansible.builtin.apt:

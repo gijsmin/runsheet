@@ -7,8 +7,8 @@ Accepted — 2026-07-03. Supersedes the **AWS EC2** app-VM choice of
 VM" rejection in [ADR 0016](0016-sops-age-ghcr-kamal-by-sha.md), and the
 AWS-VM / import-first ownership plus the "no GCP" constraint in
 [ADR 0017](0017-plain-opentofu-infra-ownership.md). Reaffirms
-[ADR 0011](0011-keep-dev-prd-environment-naming.md) (`dev`/`prd` naming, not
-`prd1`) and [ADR 0012](0012-use-opentofu-as-iac-engine.md) (OpenTofu). The
+[ADR 0011](0011-keep-dev-prd-environment-naming.md) (`dev`/`prd` naming) and
+[ADR 0012](0012-use-opentofu-as-iac-engine.md) (OpenTofu). The
 Ansible + Kamal self-hosted model, SOPS/age secrets, GHCR registry, Cloudflare
 Pages frontends, and the R2/S3 remote state layout are unchanged.
 
@@ -35,9 +35,8 @@ Ansible/Kamal stack.
   avoid project-specific assumptions that would block it.
 - **Naming:** `run-*` resources — `run-dev` / `run-prd` / `run-monitoring`, with
   `-ip` / `-data` suffixes and matching firewall tags. Labels stay readable
-  (`project=runsheet`, `environment`, `role`, `managed_by=tofu`). `prd1` is
-  retired in favour of `prd`. Telemetry `service.name` (`api`/`worker`) is
-  unchanged.
+  (`project=runsheet`, `environment`, `role`, `managed_by=tofu`). Telemetry
+  `service.name` (`api`/`worker`) is unchanged.
 - **Layout:** dev/prd/monitoring on `e2-standard-2` in `europe-west4` (dev/prd in
   `-a`, monitoring in `-b`), static external IPs, persistent data disks.
 - **Dev schedule:** dev auto-starts 09:00 and stops 22:00 Europe/Amsterdam daily

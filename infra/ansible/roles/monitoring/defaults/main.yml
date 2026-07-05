@@ -51,5 +51,5 @@ runsheet_otel_server_token: "{{ lookup('env', 'RUNSHEET_OTEL_SERVER_TOKEN') | de
 # :4319 is closed by the GCP firewall (only 22/443 open; internal ingest is tag-scoped).
 monitoring_gateway_ingest_port: 4319
 
-monitoring_nginx_site_name: runsheet-monitoring
-monitoring_systemd_unit: runsheet-monitoring
+monitoring_nginx_site_name: monitoring
+monitoring_systemd_unit: monitoring

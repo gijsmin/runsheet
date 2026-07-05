@@ -2,17 +2,17 @@
 # Dev environment inventory.
 #
 # Source of truth for dev host connection data until OpenTofu output sync replaces
-# committed inventory. AWS EC2 `run-dev`, eu-central-1, t3a.medium, amd64/x86_64,
+# committed inventory. GCP `run-dev`, europe-west4-a, e2-standard-2, amd64/x86_64,
 # Ubuntu 24.04.
 #
 # Connection model:
 #   - bootstrap.yml connects as `bootstrap_user` (ubuntu, the AMI launch user) with the
-#     EC2 key pair `run-sh-key`, creates the `deploy` user, installs its key, hardens SSH.
+#     bootstrap SSH key, creates the `deploy` user, installs its key, hardens SSH.
 #       e.g. ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem task infra:bootstrap ENV=dev
 #   - Every other playbook connects as `deploy` (ansible_user below) with the deploy key.
 #
-# ansible_host below is the current auto-assigned IPv4. ATTACH AN ELASTIC IP and use it
-# here before relying on DNS/deploys. For prd, copy prd.yml.example to prd.yml (gitignored).
+# ansible_host below is the current public IPv4. For prd, copy prd.yml.example
+# to prd.yml (gitignored).
 all:
   vars:
     # Default connection user for all NON-bootstrap playbooks.
@@ -27,8 +27,7 @@ all:
     app_servers:
       hosts:
         run-dev:
-          # Current auto-assigned public IPv4 for run-dev. Replace with the Elastic IP
-          # once attached (an auto-assigned IP changes on stop/start).
+          # Current public IPv4 for run-dev.
           ansible_host: 34.178.144.220
           # api hostname fronted by kamal-proxy (Kamal deploys api here later).
           api_domain: api.dev.runsheet.events

@@ -1,7 +1,7 @@
-# Collector Pipelines
+# Alloy Pipelines
 
-[Found] PR5 adds Alloy configuration but does not deploy it. PR6 wires API
-and worker env to the local Alloy agent endpoint.
+[Found] Alloy configuration is in git. API and worker env point at the local
+Alloy agent endpoint.
 
 ## Topology
 
@@ -16,7 +16,7 @@ container on `--network host`). Apps export to the app VM-local agent so
 Runsheet does not depend directly on the monitoring VM or public network.
 
 [Found] From inside Kamal app containers, host `localhost` is the container, not
-the app VM. PR6 uses:
+the app VM. Kamal app config uses:
 
 ```text
 http://host.docker.internal:4318
@@ -54,8 +54,8 @@ Target gateway responsibilities:
 - PII scrubbing and sampling for browser telemetry.
 - Bounded queue and retry behavior.
 
-[Found] PR5 enables only the server agent path. Browser telemetry remains a
-future documented structure and is not accepted in PR5.
+[Found] Only the server agent path is active. Browser telemetry remains future
+work.
 
 ## Ports
 

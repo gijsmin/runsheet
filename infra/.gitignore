@@ -31,11 +31,6 @@ terraform.rc
 # Never commit; only the SOPS-encrypted infra/secrets/<env>/*.env.enc are tracked.
 kamal/**/.kamal/secrets*
 
-# Dozzle `simple` auth users file — contains a bcrypt hash. Commit ONLY the .example template.
-kamal/tools/dozzle/config/users.yml
-# Dozzle admin password written by bootstrap-dozzle-users when it generates one (mode 600).
-kamal/tools/dozzle/config/.admin-password
-
 # SOPS secrets (secrets/<env>/*.env.enc). Commit ONLY the encrypted *.env.enc and the
 # *.env.enc.example templates — never a decrypted file or any private key material.
 secrets/**/*.decrypted.*

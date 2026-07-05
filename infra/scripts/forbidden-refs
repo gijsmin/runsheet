@@ -15,12 +15,10 @@ if git grep -In ':latest' -- infra/kamal infra/tofu infra/ansible 2>/dev/null; t
   fail=1
 fi
 
-# Guard against reintroducing the legacy observability backend (the stack is Grafana
-# LGTM: Loki/Tempo/Prometheus/Grafana/Alloy). The `-w` flag matches whole words only,
-# so it never matches "broadcasting". The pathspec excludes this script so its own
-# search terms do not self-match.
-if git grep -IniE 'signoz|clickhouse|foundry' -- infra docs ':!infra/scripts/forbidden-refs' 2>/dev/null; then
-  echo "error: legacy observability-backend reference found above — the stack is Grafana LGTM" >&2
+# Guard against reintroducing retired observability/tooling concepts. The stack is
+# Grafana LGTM: Loki/Tempo/Prometheus/Grafana/Alloy.
+if git grep -IniE 'signoz|clickhouse|foundry|otel-collector|opentelemetry collector|dozzle|beszel|uptime kuma|sentry' -- infra docs ':!infra/scripts/forbidden-refs' 2>/dev/null; then
+  echo "error: retired observability/tooling reference found above — the stack is Grafana LGTM" >&2
   fail=1
 fi
 if git grep -Iniw casting -- infra docs ':!infra/scripts/forbidden-refs' 2>/dev/null; then

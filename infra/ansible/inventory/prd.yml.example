@@ -1,7 +1,7 @@
 ---
 # Production environment inventory (EXAMPLE).
 #
-# Copy to prd.yml and fill in the real Elastic IP:
+# Copy to prd.yml and fill in the real GCP static IP:
 #   cp infra/ansible/inventory/prd.yml.example infra/ansible/inventory/prd.yml
 #
 # prd.yml is gitignored so a real production IP is never committed.

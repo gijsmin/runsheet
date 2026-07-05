@@ -1,6 +1,6 @@
 # Alert Rules
 
-[Rec] PR8 defines manual Grafana alert setup for early production. It does not
+[Rec] This defines manual Grafana alert setup for early production. It does not
 add alert-as-code, provisioned alert rules, notification secrets, or deploy-time
 automation.
 
@@ -24,7 +24,7 @@ automation.
 `monitoring` role already provisions. The metrics below are shaped so rules
 can target them directly once thresholds are validated.
 
-[Rec] Do not implement alert-as-code in PR8. It needs live instance validation,
+[Rec] Do not implement alert-as-code yet. It needs live instance validation,
 notification-channel ownership, and provisioning-file review against real
 telemetry.
 
@@ -33,8 +33,8 @@ telemetry.
 | Alert | Purpose | Signal/query idea | Warning | Critical | First checks | Noise/tuning |
 | --- | --- | --- | --- | --- | --- | --- |
 | API telemetry missing | Detect broken app-to-backend path for the API. | No traces/logs/metrics for `service_name=api`. | No data for 15m. | No data for 30m. | Run `infra/scripts/observability-smoke-test <env>`; check API health; check local Alloy agent; check Alloy gateway. | May be noisy until traffic baseline exists; enable after normal API telemetry is observed. |
-| Worker heartbeat missing | Detect stopped worker or broken worker metrics path. | `runsheet_worker_heartbeat` missing for `service_name=worker`. | No data for 5m. | No data for 10m. | Run smoke test; check worker container; check local Alloy agent; check worker logs. | Heartbeat is expected to be steady; tune only if collector outages create duplicates. |
-| Local Alloy agent unavailable | Detect app VM agent loss when visible. | Alloy self/host/container metric missing for `service_name=collector`. | No data for 10m. | No data for 20m. | Run smoke test; check `runsheet-alloy`; check local Alloy agent logs. | Add only if Alloy self/container metrics are visible in Grafana. |
+| Worker heartbeat missing | Detect stopped worker or broken worker metrics path. | `runsheet_worker_heartbeat` missing for `service_name=worker`. | No data for 5m. | No data for 10m. | Run smoke test; check worker container; check local Alloy agent; check worker logs. | Heartbeat is expected to be steady; tune only if Alloy outages create duplicates. |
+| Local Alloy agent unavailable | Detect app VM agent loss when visible. | Alloy self/host/container metric missing. | No data for 10m. | No data for 20m. | Run smoke test; check `runsheet-alloy`; check local Alloy agent logs. | Add only if Alloy self/container metrics are visible in Grafana. |
 | Gateway ingestion failures | Detect monitoring VM gateway failures when visible. | Alloy gateway export/refused/dropped telemetry signal. | Any sustained failures for 10m. | Sustained failures for 20m. | Check `otel.runsheet.events`; check nginx auth; check Alloy gateway logs; check Loki/Tempo/Prometheus ingest. | Add only after Alloy gateway failure metrics are confirmed. |
 
 ## API Health

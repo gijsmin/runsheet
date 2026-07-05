@@ -2,11 +2,11 @@
 
 ## Status
 
-Accepted for phased implementation. Author-only in PR1; DNS is not created yet.
+Accepted.
 
 ## Context
 
-Runsheet needs one public HTTPS ingestion hostname for local collectors and
+Runsheet needs one public HTTPS ingestion hostname for local Alloy agents and
 future browser-safe telemetry. Cloudflare Access cannot protect the ingestion
 hostname because machine-to-machine and browser telemetry must post to it.
 

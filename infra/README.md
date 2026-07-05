@@ -40,11 +40,11 @@ task infra:backup ENV=dev
 - Preserve the current R2/S3 backend keys unless a state migration is explicitly approved.
 - Production deploys, production Ansible runs, production OpenTofu applies, and infra tool deploys are manual workflows.
 - Do not deploy `latest`; VM apps use immutable Git SHA or explicit release tags.
-- PR5 adds monitoring deployment config only. Do not run the monitoring playbook
-  until the monitoring VM, inventory, and SOPS secrets are intentionally ready.
+- Do not run the monitoring playbook until the monitoring VM, inventory, and
+  SOPS secrets are intentionally ready.
 - After an approved observability deploy, use
   `infra/scripts/observability-smoke-test <dev|prd>` to verify the app VM ->
-  collector -> gateway path.
+  local Alloy agent -> gateway path.
 
 More detail:
 

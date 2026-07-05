@@ -6,8 +6,8 @@ Accepted.
 
 ## Context
 
-The app stack runs on AWS VMs and Cloudflare Pages. The monitoring VM uses GCP
-during the credit phase.
+The app stack runs on GCP VMs and Cloudflare Pages. The monitoring VM uses GCP
+in the same `ado-prd` project.
 
 The Grafana LGTM stack (Loki, Tempo, Prometheus) needs persistent storage. Local
 SSD is not appropriate for durable observability data.

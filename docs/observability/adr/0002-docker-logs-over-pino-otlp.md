@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted for phased implementation. Author-only in PR1; target pipeline is not
-deployed yet.
+Accepted.
 
 ## Context
 
@@ -11,7 +10,7 @@ Runsheet already writes structured Pino JSON logs to stdout. Containers already
 produce Docker JSON logs.
 
 Direct Pino-to-OTLP logging would add another app-side transport path before the
-collector pipeline is proven.
+Alloy pipeline is proven.
 
 ## Decision
 
@@ -27,7 +26,7 @@ Do not add direct Pino-to-OTLP logging initially.
 
 - Pino remains the log content layer.
 - Docker logs remain the first transport.
-- Collector config owns shipping.
+- Alloy config owns shipping.
 - Trace/log correlation belongs in `packages/observability`.
 
 ## Alternatives considered

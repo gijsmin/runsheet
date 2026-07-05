@@ -1,18 +1,17 @@
-# ADR 0008: Two-Tier Collector
+# ADR 0008: Two-Tier Alloy
 
 ## Status
 
-Accepted for phased implementation. Author-only in PR1; collectors are not
-deployed yet.
+Accepted.
 
 ## Context
 
 Runsheet must not depend on the monitoring stack's availability. Apps should export locally and
-let collectors handle retry, queueing, parsing, and forwarding.
+let Alloy handle retry, queueing, parsing, and forwarding.
 
 ## Decision
 
-Use a two-tier collector target architecture:
+Use a two-tier Alloy target architecture:
 
 ```text
 apps -> app VM local Alloy agent -> otel.runsheet.events -> gateway Alloy -> Loki/Tempo/Prometheus
@@ -24,13 +23,13 @@ VM.
 ## Consequences
 
 - Apps export to localhost.
-- Local collectors ship telemetry over HTTPS 443.
-- Gateway collector owns public ingestion handling.
-- Collector queues and retries absorb monitoring-stack outages where possible.
+- Local Alloy agents ship telemetry over HTTPS 443.
+- Gateway Alloy owns public ingestion handling.
+- Alloy queues and retries absorb monitoring-stack outages where possible.
 
 ## Alternatives considered
 
 - Apps export directly to the monitoring stack: rejected because it couples app runtime to
   monitoring availability.
-- One collector only on the monitoring VM: rejected because Docker log and host
+- One Alloy instance only on the monitoring VM: rejected because Docker log and host
   metrics need local VM access.

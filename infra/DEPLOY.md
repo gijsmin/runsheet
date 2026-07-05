@@ -67,15 +67,15 @@ export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
 
 ### A. You already have the operator key
 
-Open the file in an editor and paste the three key lines (`# created…`,
-`# public key: age1…`, `AGE-SECRET-KEY-1…`):
+Open the file in an editor and paste the three key lines (`# created...`,
+`# public key: age1...`, `<private age secret key line>`):
 
 ```bash
 mkdir -p ~/.config/sops/age && ${EDITOR:-nano} ~/.config/sops/age/keys.txt
-age-keygen -y ~/.config/sops/age/keys.txt   # must print an age1… (errors if the file is junk)
+age-keygen -y ~/.config/sops/age/keys.txt   # must print an age1... (errors if the file is junk)
 ```
 
-That printed `age1…` must equal the recipient in [secrets/.sops.yaml](secrets/.sops.yaml).
+That printed `age1...` must equal the recipient in [secrets/.sops.yaml](secrets/.sops.yaml).
 
 ### B. Make a fresh key (lost / clean start)
 
@@ -288,9 +288,9 @@ volumes and restart:
 
 ```bash
 ssh deploy@<monitoring-ip>
-sudo systemctl stop runsheet-monitoring
+sudo systemctl stop monitoring
 sudo docker volume rm runsheet-monitoring_loki-data runsheet-monitoring_tempo-data runsheet-monitoring_prometheus-data
-sudo systemctl start runsheet-monitoring
+sudo systemctl start monitoring
 ```
 
 Ansible/config is untouched, so re-running the playbook afterward stays idempotent.

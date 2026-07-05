@@ -107,7 +107,15 @@ post("/v1/traces",{"resourceSpans":[{"resource":RES,"scopeSpans":[{"spans":[{
 post("/v1/logs",{"resourceLogs":[{"resource":RES,"scopeLogs":[{"logRecords":[{
     "timeUnixNano":str(now),"severityNumber":17,"severityText":"ERROR",
     "body":{"stringValue":"smoke log"},"traceId":TID,
-    "attributes":[{"key":"trace_id","value":{"stringValue":TID}}]}]}]}]})
+    "attributes":[
+      {"key":"trace_id","value":{"stringValue":TID}},
+      {"key":"request_id","value":{"stringValue":"smoke-request"}},
+      {"key":"route","value":{"stringValue":"/smoke"}},
+      {"key":"statusCode","value":{"intValue":"200"}},
+      {"key":"durationMs","value":{"doubleValue":12.5}},
+      {"key":"operationName","value":{"stringValue":"SmokeQuery"}},
+      {"key":"operationType","value":{"stringValue":"query"}}
+    ]}]}]}]})
 post("/v1/metrics",{"resourceMetrics":[{"resource":RES,"scopeMetrics":[{"metrics":[{
     "name":"runsheet_smoke_metric","gauge":{"dataPoints":[{"asDouble":1,"timeUnixNano":str(now)}]}}]}]}]})
 def g(u): return urllib.request.urlopen(u,timeout=10).read().decode()
@@ -122,14 +130,16 @@ def poll(fn,n=20):
 ok_t=poll(lambda: '"smoke"' in g(f"http://127.0.0.1:3200/api/traces/{TID}"))
 q=urllib.parse.quote('{service_name="api"}')
 ok_l=poll(lambda: "smoke log" in g(f"http://127.0.0.1:3100/loki/api/v1/query_range?query={q}"))
+meta_q=urllib.parse.quote('{service_name="api"} | request_id=`smoke-request` | route=`/smoke` | operationName=`SmokeQuery`')
+ok_meta=poll(lambda: "smoke log" in g(f"http://127.0.0.1:3100/loki/api/v1/query_range?query={meta_q}"))
 ok_m=poll(lambda: len(json.loads(g("http://127.0.0.1:9090/api/v1/query?query=runsheet_smoke_metric"))["data"]["result"])>0)
 # Loki index labels must be the low-cardinality set only (no trace_id/PII labels).
 labels=set(json.loads(g("http://127.0.0.1:3100/loki/api/v1/labels")).get("data",[]))
 allowed={"deployment_environment","service_name","service_namespace","host_name","vm_role","level","detected_level"}
 bad=labels-allowed
-print(f"  tempo={ok_t} loki={ok_l} prometheus={ok_m} loki_labels={sorted(labels)}")
+print(f"  tempo={ok_t} loki={ok_l} loki_metadata={ok_meta} prometheus={ok_m} loki_labels={sorted(labels)}")
 if bad: print(f"  FAIL: high-cardinality Loki index labels present: {sorted(bad)}"); sys.exit(1)
-sys.exit(0 if (ok_t and ok_l and ok_m) else 1)
+sys.exit(0 if (ok_t and ok_l and ok_meta and ok_m) else 1)
 PY
   ok "gateway fans OTLP out to Tempo/Loki/Prometheus; Loki labels are low-cardinality"
   echo "local Tier-A smoke: PASS"
@@ -150,7 +160,7 @@ send_span() {
   end_ns="$(($(date +%s) + 1))000000000"
 
   cat >"$payload" <<JSON
-{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"smoke"}},{"key":"service.namespace","value":{"stringValue":"runsheet"}},{"key":"deployment.environment","value":{"stringValue":"$env"}}]},"scopeSpans":[{"scope":{"name":"runsheet-observability-smoke-test"},"spans":[{"traceId":"$trace_id","spanId":"$span_id","name":"observability-smoke-test","kind":1,"startTimeUnixNano":"$start_ns","endTimeUnixNano":"$end_ns"}]}]}]}
+{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"smoke"}},{"key":"service.namespace","value":{"stringValue":"runsheet"}},{"key":"deployment.environment","value":{"stringValue":"$env"}},{"key":"host.name","value":{"stringValue":"run-$env"}},{"key":"vm.role","value":{"stringValue":"app"}}]},"scopeSpans":[{"scope":{"name":"runsheet-observability-smoke-test"},"spans":[{"traceId":"$trace_id","spanId":"$span_id","name":"observability-smoke-test","kind":1,"startTimeUnixNano":"$start_ns","endTimeUnixNano":"$end_ns"}]}]}]}
 JSON
 
   status="$(curl_status "https://otel.runsheet.events/v1/traces" \
@@ -224,22 +234,22 @@ check_listener() {
 }
 
 check_app_container() {
-  local app="$1"
+  local app="$1" role="$2" service="$1-$2"
   local id
   local envs
   local hosts
-  id="$(docker ps --filter "name=runsheet-$app" --filter "status=running" --format '{{.ID}}' | head -n1)"
-  [ -n "$id" ] || fail "runsheet-$app container is not running"
+  id="$(docker ps --filter "name=$service" --filter "status=running" --format '{{.ID}}' | head -n1)"
+  [ -n "$id" ] || fail "$service container is not running"
 
   envs="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$id")"
   printf '%s\n' "$envs" | grep -Fx "OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318" >/dev/null \
-    || fail "runsheet-$app is missing OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318"
-  ok "runsheet-$app has OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318"
+    || fail "$service is missing OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318"
+  ok "$service has OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318"
 
   hosts="$(docker inspect --format '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}' "$id")"
   printf '%s\n' "$hosts" | grep -Eq '^host\.docker\.internal:(host-gateway|[0-9.]+)$' \
-    || fail "runsheet-$app is missing host.docker.internal ExtraHosts mapping"
-  ok "runsheet-$app has host.docker.internal ExtraHosts mapping"
+    || fail "$service is missing host.docker.internal ExtraHosts mapping"
+  ok "$service has host.docker.internal ExtraHosts mapping"
 }
 
 need_remote docker
@@ -259,8 +269,8 @@ else
   ok "172.17.0.1 is not present; bridge listener check skipped"
 fi
 
-check_app_container "api"
-check_app_container "worker"
+check_app_container "api" "web"
+check_app_container "worker" "worker"
 REMOTE
 
 echo "== monitoring UI check =="

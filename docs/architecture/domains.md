@@ -10,6 +10,6 @@ The domain/zone is an environment-specific Terraform variable; DNS is managed in
 | API (VM) | `api.runsheet.events` | `api.dev.runsheet.events` |
 | `www` | 301 → apex | 301 → apex |
 
-`api.<domain>` is a **DNS-only A record** to the VM's Elastic IP (it is not a Pages domain). Detail:
+`api.<domain>` is a **DNS-only A record** to the VM's GCP static IP (it is not a Pages domain). Detail:
 [cloudflare-pages.md](../../infra/docs/cloudflare-pages.md) and [`infra/README.md`](../../infra/README.md).
 Decision: [ADR 0010](../../infra/adr/0010-separate-marketing-and-dashboard.md).

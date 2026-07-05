@@ -5,7 +5,7 @@ import `logger` from `@runsheet/observability`, not call `pino()` directly.
 
 ## Target Flow
 
-Target flow after PR5 config and later deployment:
+Active target flow:
 
 ```text
 Pino JSON stdout -> Docker logs -> local Alloy agent -> otel.runsheet.events -> Alloy gateway -> Loki

@@ -1,4 +1,4 @@
-# prd GCP app VM root (prd1 → prd)
+# prd GCP app VM root
 
 OpenTofu ownership of the production application VM on GCP (project `ado-prd`).
 **Approval-gated: do not apply until dev is migrated and validated on GCP, and the
@@ -9,7 +9,7 @@ persistent data disk `run-prd-data`, firewall tag `run-prd`, service account
 `run-prd`. Region `europe-west4`, zone `europe-west4-a`, `e2-standard-2`,
 **always on** (no start/stop schedule).
 
-Telemetry `host.name` for this VM is `prd` (the old `prd1` naming is retired).
+Telemetry `host.name` for this VM is `run-prd`.
 
 ## Apply prerequisites
 
@@ -23,8 +23,8 @@ Telemetry `host.name` for this VM is `prd` (the old `prd1` naming is retired).
 
 Production rollout is a separate action after dev proves out: apply this root,
 provision and deploy onto `run-prd`, cut `api.runsheet.events` DNS to `run-prd-ip`,
-smoke test, then deprecate the old AWS production intent. Do not `tofu apply`
-before the production cutover plan is approved.
+and smoke test. Do not `tofu apply` before the production cutover plan is
+approved.
 
 `prd2` (future standby / manual failover, likely GCP `europe-west4-b`) is not
 created here.

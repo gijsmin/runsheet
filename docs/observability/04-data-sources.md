@@ -8,7 +8,7 @@
 - Postgres host/service metrics.
 - Valkey host/service metrics and stream metrics.
 - Container and host metrics.
-- Collector self metrics.
+- Alloy self/component metrics.
 
 ## Apps
 

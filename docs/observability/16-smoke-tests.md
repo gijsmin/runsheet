@@ -1,6 +1,6 @@
 # Smoke Tests
 
-[Rec] PR7 adds operator checks only. These checks do not deploy, run
+[Rec] These are operator checks only. They do not deploy, run
 OpenTofu, change app code, or require customer data.
 
 ## Command
@@ -44,6 +44,8 @@ In addition to the local Alloy agent and endpoint checks, local mode verifies:
   present in Grafana.
 - A gateway OTLP round-trip (a test span reaches the gateway and lands in the
   backend).
+- Loki index labels stay low-cardinality and request fields (`request_id`,
+  `route`, `operationName`) are queryable as structured metadata.
 
 ## Optional Test Span
 
@@ -60,6 +62,8 @@ with:
 - `service.name=smoke`
 - `service.namespace=runsheet`
 - `deployment.environment=dev|prd`
+- `host.name=run-dev|run-prd`
+- `vm.role=app`
 
 The span contains no customer data and does not require app code changes.
 

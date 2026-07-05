@@ -5,7 +5,7 @@
 #
 # Usage: infra/scripts/bootstrap-server <dev|prd>
 #
-# SSH key for the initial admin login (the EC2 key pair, e.g. run-sh-key):
+# SSH key for the initial admin login:
 #   ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/run-sh-key.pem infra/scripts/bootstrap-server dev
 # If unset, Ansible falls back to the inventory / local SSH config / agent.
 #

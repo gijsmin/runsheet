@@ -2,7 +2,7 @@
 # in deploy.dev.yml / deploy.prd.yml (loaded via `kamal deploy -d <env>`).
 #
 # NOTE: validate against the pinned Kamal (infra/kamal/Gemfile) with `kamal config -d dev`.
-service: runsheet-api
+service: api
 
 # Immutable Git-SHA tags; CI builds + pushes, then `kamal deploy --version <sha> --skip-push`.
 # Repository only — `registry.server` (ghcr.io) is prepended by Kamal.
@@ -18,7 +18,7 @@ registry:
     - KAMAL_REGISTRY_PASSWORD
 
 builder:
-  arch: amd64 # x86_64 (amd64) VM — t3a.medium. Multi-arch is a future option.
+  arch: amd64 # GCP e2-standard-2 app VM. Multi-arch is a future option.
 
 # Public API, fronted by kamal-proxy (TLS via Let's Encrypt; host set per-env).
 proxy:

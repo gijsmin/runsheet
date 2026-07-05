@@ -29,7 +29,7 @@ not themselves a deploy step.
 - [12 Runbooks](12-runbooks.md)
 - [13 Cost and Retention](13-cost-and-retention.md)
 - [14 Frontend Telemetry](14-frontend-telemetry.md)
-- [15 Collector Pipelines](15-collector-pipelines.md)
+- [15 Alloy Pipelines](15-alloy-pipelines.md)
 - [16 Smoke Tests](16-smoke-tests.md)
 - [17 Dashboards](17-dashboards.md)
 - [18 Alert Rules](18-alert-rules.md)
@@ -37,12 +37,12 @@ not themselves a deploy step.
 
 ## ADRs
 
-- [0001 Grafana LGTM observability](adr/0001-monitoring-observability.md)
+- [0001 Grafana LGTM observability](adr/0001-grafana-lgtm-observability.md)
 - [0002 Docker logs over Pino OTLP](adr/0002-docker-logs-over-pino-otlp.md)
 - [0003 One ingestion domain](adr/0003-one-ingestion-domain.md)
 - [0006 GCP monitoring VM and DNS](adr/0006-gcp-monitoring-vm-and-dns.md)
 - [0007 Frontend OTel PII](adr/0007-frontend-otel-pii.md)
-- [0008 Two-tier collector](adr/0008-two-tier-collector.md)
+- [0008 Two-tier Alloy](adr/0008-two-tier-alloy.md)
 
 ## Non-goals
 
@@ -50,5 +50,5 @@ not themselves a deploy step.
 - No deploy.
 - No real secrets.
 - No real cloud resources.
-- No product analytics, PostHog, GA, session replay, or RUM rollout in PR1.
+- No product analytics, PostHog, GA, session replay, or RUM rollout now.
 - No dependency on the monitoring stack's availability for Runsheet runtime.

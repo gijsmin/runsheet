@@ -2,4 +2,4 @@
 servers:
   socket:
     hosts:
-      - 34.178.144.220 # run-dev public IPv4 — replace with the Elastic IP once attached
+      - 34.178.144.220 # run-dev public IPv4

@@ -6,7 +6,7 @@ docker_apt_gpg_url: https://download.docker.com/linux/ubuntu/gpg
 docker_apt_repo_url: https://download.docker.com/linux/ubuntu
 # Ubuntu 24.04 codename.
 docker_apt_release: noble
-# Architecture for the apt source. The DEV VM (t3a.medium) is x86_64 => amd64.
+# Architecture for the apt source. The app VMs are x86_64 => amd64.
 docker_apt_arch: amd64
 
 docker_packages:
@@ -16,8 +16,8 @@ docker_packages:
   - docker-buildx-plugin
   - docker-compose-plugin
 
-# Keep json-file so the local OTel Collector can read Docker logs. Bound size
-# prevents a noisy container from filling the host disk before collector rollout.
+# Keep json-file so local Alloy can read Docker logs. Bound size prevents a
+# noisy container from filling the host disk.
 docker_log_driver: json-file
 docker_log_max_size: 50m
 docker_log_max_file: "5"

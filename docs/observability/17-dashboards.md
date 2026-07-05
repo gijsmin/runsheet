@@ -5,7 +5,7 @@
 `infra/ansible/roles/monitoring/files/grafana/{provisioning,dashboards}/`.
 Eight dashboards ship: Runsheet Overview, API GraphQL Performance, Worker Queue
 Health, Logs Explorer, Trace/Logs Correlation, VM & Container Health, Valkey
-Streams, and Collector Health. Three datasources ship: Prometheus (default),
+Streams, and Alloy Health. Three datasources ship: Prometheus (default),
 Loki, and Tempo. Edit the JSON in git, then reprovision — do not hand-edit
 dashboards in the Grafana UI as the source of truth.
 
@@ -31,7 +31,7 @@ Use these variables/filters first:
 
 - `service_namespace = runsheet`
 - `deployment_environment = dev|prd`
-- `service_name = api|worker|valkey|collector|host`
+- `service_name = api|worker|valkey|alloy|host`
 
 (These are Prometheus/Loki label names; the OTLP resource attributes are
 `service.namespace` etc.) Do not create dashboards with environment-specific
@@ -48,7 +48,7 @@ For `service_name=api` (traces in Tempo, metrics in Prometheus):
 
 ## Worker Panels
 
-Use these PR6 metrics (Prometheus names) for `service_name=worker`:
+Use these metrics (Prometheus names) for `service_name=worker`:
 
 - `runsheet_worker_jobs_processed_total`
 - `runsheet_worker_jobs_failed_total`
@@ -70,7 +70,7 @@ addresses, names, or user-entered text.
 
 ## Valkey Panels
 
-Use these PR6 metrics:
+Use these metrics:
 
 - `runsheet_valkey_stream_length`
 - `runsheet_valkey_stream_pending`

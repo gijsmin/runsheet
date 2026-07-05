@@ -27,13 +27,11 @@ esac
 : "${KAMAL_REGISTRY_PASSWORD:?set KAMAL_REGISTRY_PASSWORD (a GHCR token with package read access)}"
 
 resolve_current_version() {
-  local remote_image service
-  service="runsheet-$app"
+  local remote_image
   need ssh
   remote_image="$(
-    # shellcheck disable=SC2029 # service is intentionally expanded locally.
-    ssh "$(ssh_target "$env")" \
-      "docker ps --filter name='${service}' --format '{{.Image}}' | head -1" 2>/dev/null
+    ssh "$(ssh_target "$env")" "docker ps --format '{{.Image}}'" 2>/dev/null \
+      | awk -v app="$app" '$0 ~ "^ghcr[.]io/gijsmin/runsheet-" app ":" { print; exit }'
   )"
   case "$remote_image" in
     ghcr.io/gijsmin/runsheet-"$app":*)

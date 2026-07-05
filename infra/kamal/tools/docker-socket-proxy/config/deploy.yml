@@ -2,7 +2,7 @@
 #
 # This is the ONLY container that mounts the real /var/run/docker.sock. It exposes a
 # filtered, READ-ONLY subset of the Docker API on the host loopback (127.0.0.1:2375),
-# so future local collectors can read container metadata without touching the raw socket.
+# so Alloy can read container metadata without touching the raw socket.
 # A raw socket is root-equivalent on the host. POST=0 blocks every mutating API call.
 #
 # Per-environment host lives in deploy.dev.yml / deploy.prd.yml (`kamal ... -d <env>`).
@@ -28,7 +28,7 @@ registry:
     - KAMAL_REGISTRY_PASSWORD
 
 builder:
-  arch: amd64 # x86_64 (amd64) VM — t3a.medium
+  arch: amd64 # GCP e2-standard-2 app VM.
 
 # Internal only — never internet-facing, so disable kamal-proxy for its role (mirrors the
 # worker pattern: `proxy: false` under the single non-web role, not at the top level).
@@ -53,7 +53,7 @@ volumes:
 
 env:
   clear:
-    # Read-only allowlist. Enable ONLY what the future collector needs.
+    # Read-only allowlist. Enable ONLY what Alloy needs.
     # POST=0 (the default) blocks all mutating calls; the explicit 0s below document that
     # exec/images/networks/volumes/swarm/etc. stay denied even if upstream defaults change.
     CONTAINERS: "1"

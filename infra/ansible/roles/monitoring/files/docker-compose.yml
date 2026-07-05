@@ -4,7 +4,7 @@
 # Data lives in named volumes → Docker data-root → the monitoring data disk on the VM.
 # Raw ports bind 127.0.0.1 only; nginx (VM) is the sole public listener on 443. Image
 # tags fall back to the role defaults so a bare `docker compose` still pins.
-name: runsheet-monitoring
+name: monitoring
 
 services:
   grafana:
@@ -89,8 +89,14 @@ services:
     depends_on: [loki, tempo, prometheus]
 
 volumes:
+  # Explicit names preserve data from the original compose project name.
   grafana-data:
+    name: runsheet-monitoring_grafana-data
   loki-data:
+    name: runsheet-monitoring_loki-data
   tempo-data:
+    name: runsheet-monitoring_tempo-data
   prometheus-data:
+    name: runsheet-monitoring_prometheus-data
   alloy-data:
+    name: runsheet-monitoring_alloy-data

@@ -30,7 +30,7 @@ Use a self-hosted **Grafana LGTM** stack:
 
 OpenTelemetry is the instrumentation layer; helpers stay in
 `packages/observability`. The stack is one Docker Compose project managed by the
-`grafana-lgtm` Ansible role on `run-monitoring`, behind nginx. Dashboards and
+`monitoring` Ansible role on `run-monitoring`, behind nginx. Dashboards and
 datasources are provisioned as code from git. One monitoring VM ingests dev and
 prd; environments are separated by the `deployment.environment` label / resource
 attribute, not by separate Loki/Tempo tenants or Grafana orgs.

@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted for late-phase implementation. Author-only in PR1; no browser
-telemetry is added.
+Accepted for late-phase implementation. No browser telemetry is active.
 
 ## Context
 
