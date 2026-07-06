@@ -22,6 +22,7 @@ import {
 } from "../../lib/section-prosemirror";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { SectionCalloutNode } from "./section-callout-node";
+import { SectionDividerNode } from "./section-divider-node";
 import { SectionFileDownloadNode } from "./section-file-download-node";
 import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
@@ -95,6 +96,7 @@ export const useSectionEditor = (options: {
         OrderedList,
         SectionListItem,
         SectionCalloutNode,
+        SectionDividerNode,
         // Persist only `href` (the strict link mark rejects target/rel/class).
         Link.extend({
           addAttributes() {

@@ -108,6 +108,25 @@ describe("normalizeTemplateDocument", () => {
     expect(twice).toEqual(once);
   });
 
+  it("keeps existing top-level dividers standalone while grouping text", () => {
+    const result = normalizeTemplateDocument(
+      docOf([
+        heading("A"),
+        paragraph("a"),
+        { type: "divider" },
+        paragraph("b"),
+      ]),
+      "briefing_page",
+    );
+
+    expect(result.content.map((node) => node.type)).toEqual([
+      "event_header",
+      "section",
+      "divider",
+      "section",
+    ]);
+  });
+
   it("absorbs callout alerts into section bodies", () => {
     const result = normalizeTemplateDocument(
       docOf([

@@ -210,6 +210,7 @@ export const templates = {
       orderedList: "Numbered list",
       link: "Link",
       alert: "Alert",
+      line: "Line",
       image: "Image",
       file: "File",
       textFormatting: "Text formatting",

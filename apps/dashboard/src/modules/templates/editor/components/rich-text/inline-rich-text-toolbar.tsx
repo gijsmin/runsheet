@@ -30,6 +30,7 @@ import {
   ListOrderedIcon,
   type LucideIcon,
   MessageSquareWarningIcon,
+  MinusIcon,
   Sparkles,
   UnderlineIcon,
 } from "lucide-react";
@@ -38,6 +39,7 @@ import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import {
   calloutInsertContent,
+  dividerInsertContent,
   fileDownloadInsertContent,
   getRichTextBlockType,
   INLINE_RICH_TEXT_CONTROLS,
@@ -170,6 +172,9 @@ export const InlineRichTextToolbar = ({
     }
     chain.insertContent(calloutInsertContent(next)).run();
   };
+  const onDivider = () => {
+    editor.chain().focus().insertContent(dividerInsertContent()).run();
+  };
   const ActiveCalloutIcon = state.calloutTone
     ? CALLOUT_ICONS[state.calloutTone]
     : MessageSquareWarningIcon;
@@ -275,6 +280,13 @@ export const InlineRichTextToolbar = ({
           })}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <RichTextToolbarButton
+        label={t("templates.editor.toolbar.line")}
+        onClick={onDivider}
+      >
+        <MinusIcon className="size-4" />
+      </RichTextToolbarButton>
 
       {uploadHandler ? (
         <>

@@ -44,9 +44,25 @@ describe("docToSectionContent", () => {
   it("drops non-section-body nodes defensively", () => {
     const json = {
       type: "doc",
-      content: [para("keep"), { type: "divider" }],
+      content: [
+        para("keep"),
+        { type: "button", attrs: { label: "Open", style: "primary" } },
+      ],
     } as unknown as JSONContent;
     expect(docToSectionContent(json).map((node) => node.type)).toEqual([
+      "paragraph",
+    ]);
+  });
+
+  it("keeps dividers in section bodies", () => {
+    const json = {
+      type: "doc",
+      content: [para("before"), { type: "divider" }, para("after")],
+    } as unknown as JSONContent;
+
+    expect(docToSectionContent(json).map((node) => node.type)).toEqual([
+      "paragraph",
+      "divider",
       "paragraph",
     ]);
   });

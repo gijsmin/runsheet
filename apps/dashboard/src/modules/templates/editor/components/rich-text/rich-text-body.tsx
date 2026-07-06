@@ -37,6 +37,9 @@ const EDITOR_PROSE = cn(
   "[&_h3]:font-semibold [&_h3]:text-sm",
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
   "[&_a]:text-[color:var(--tpl-accent)] [&_a]:underline",
+  "[&_div[data-divider]]:my-1 [&_div[data-divider]]:cursor-default [&_div[data-divider]]:py-2",
+  "[&_div[data-divider]>hr]:border-0 [&_div[data-divider]>hr]:border-t [&_div[data-divider]>hr]:border-border-2",
+  "[&_div[data-divider].ProseMirror-selectednode>hr]:border-[color:var(--tpl-accent)]",
   "[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-text-4 [&_.is-editor-empty:first-child]:before:[content:attr(data-placeholder)]",
 );
 

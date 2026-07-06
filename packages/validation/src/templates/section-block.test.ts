@@ -212,13 +212,32 @@ describe("section content validation", () => {
     ).toBe(false);
   });
 
-  it("rejects a standalone-only block (divider) inside a section body", () => {
+  it("rejects a standalone-only block (button) inside a section body", () => {
     expect(
       validateTemplateContent(
-        doc([section({ showTitle: false }, [{ type: "divider" }])]),
+        doc([
+          section({ showTitle: false }, [
+            { type: "button", attrs: { label: "Open", style: "primary" } },
+          ]),
+        ]),
         "briefing_page",
       ).success,
     ).toBe(false);
+  });
+
+  it("accepts a divider inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: true, title: "Travel & access" }, [
+            { type: "paragraph" },
+            { type: "divider" },
+            { type: "paragraph" },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
   });
 
   it("accepts an inline image (with filename) inside a section body", () => {

@@ -321,6 +321,12 @@ const Block = ({
           />
         </ol>
       );
+    case "divider":
+      return (
+        <div className="my-1 py-2">
+          <hr className="border-0 border-border-2 border-t" />
+        </div>
+      );
     case "callout": {
       const tone = readCalloutTone(node.attrs.tone);
       const Icon = CALLOUT_ICONS[tone];

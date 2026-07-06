@@ -99,6 +99,9 @@ export const calloutInsertContent = (tone: CalloutTone): JSONContent => ({
   ],
 });
 
+/** Builds the rich-text line node inserted by the section toolbar. */
+export const dividerInsertContent = (): JSONContent => ({ type: "divider" });
+
 export const variableInsertContent = ({
   scope,
   key,

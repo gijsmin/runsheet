@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calloutInsertContent,
+  dividerInsertContent,
   fileDownloadInsertContent,
   getRichTextBlockType,
   imageInsertContent,
@@ -72,6 +73,10 @@ describe("insert payloads", () => {
       type: "variable",
       attrs: { scope: "attendee", key: "firstName" },
     });
+  });
+
+  it("builds divider insert content", () => {
+    expect(dividerInsertContent()).toEqual({ type: "divider" });
   });
 
   it("builds alert insert content with editable title and body", () => {
