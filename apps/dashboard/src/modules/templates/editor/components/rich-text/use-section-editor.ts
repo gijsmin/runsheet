@@ -22,6 +22,10 @@ import { SectionCalloutNode } from "./section-callout-node";
 import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
 
+const SectionListItem = ListItem.extend({
+  content: "paragraph (heading|bulletList|orderedList)*",
+});
+
 /**
  * Builds the per-section Tiptap instance — the ONLY place Tiptap runs. Its schema
  * is exactly the section-body allow-list (paragraph / heading / lists / callout
@@ -80,7 +84,7 @@ export const useSectionEditor = (options: {
         Underline,
         BulletList,
         OrderedList,
-        ListItem,
+        SectionListItem,
         SectionCalloutNode,
         // Persist only `href` (the strict link mark rejects target/rel/class).
         Link.extend({

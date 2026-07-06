@@ -174,6 +174,44 @@ describe("section content validation", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["image", { type: "image", attrs: { fileId: ITEM } }],
+    [
+      "nested callout",
+      {
+        type: "callout",
+        attrs: { tone: "warning" },
+        content: [{ type: "paragraph" }],
+      },
+    ],
+    ["button", { type: "button", attrs: { label: "Open", style: "primary" } }],
+  ])("rejects a %s inside a callout list item", (_label, child) => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            {
+              type: "callout",
+              attrs: { tone: "info" },
+              content: [
+                {
+                  type: "bulletList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [{ type: "paragraph" }, child],
+                    },
+                  ],
+                },
+              ],
+            },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+
   it("rejects a standalone-only block (divider) inside a section body", () => {
     expect(
       validateTemplateContent(

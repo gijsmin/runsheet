@@ -100,6 +100,7 @@ const validateBlock = (
   depth: number,
   state: WalkState,
   insideConditional: boolean,
+  insideCallout: boolean,
 ): void => {
   state.nodes += 1;
   if (state.nodes > MAX_NODES) {
@@ -114,6 +115,16 @@ const validateBlock = (
   if (!isBlockAllowedForType(node.type, templateType)) {
     throw new ContentValidationFailure(
       `Block "${node.type}" is not allowed in ${templateType} templates`,
+      path,
+    );
+  }
+  if (
+    insideCallout &&
+    node.type !== "listItem" &&
+    !CALLOUT_BODY_KINDS.has(node.type)
+  ) {
+    throw new ContentValidationFailure(
+      `Block "${node.type}" is not allowed inside a callout`,
       path,
     );
   }
@@ -135,6 +146,7 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          insideCallout,
         );
       });
       return;
@@ -147,6 +159,7 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          insideCallout,
         );
       });
       return;
@@ -165,6 +178,7 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          true,
         );
       });
       return;
@@ -195,6 +209,7 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          false,
         );
       });
       return;
@@ -228,6 +243,7 @@ const validateBlock = (
           depth + 1,
           state,
           true,
+          insideCallout,
         );
       });
       return;
@@ -295,7 +311,15 @@ export const validateTemplateContent = (
   try {
     const state: WalkState = { nodes: 0 };
     parsed.data.content.forEach((node, index) => {
-      validateBlock(node, templateType, ["content", index], 0, state, false);
+      validateBlock(
+        node,
+        templateType,
+        ["content", index],
+        0,
+        state,
+        false,
+        false,
+      );
     });
     return { success: true, document: parsed.data };
   } catch (error) {
