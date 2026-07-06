@@ -39,11 +39,20 @@ const fileDownloads = (
     type: "file_download";
   }
 >[] => {
+  const out: Extract<BlockNode, { type: "file_download" }>[] = [];
+  const visit = (nodes: readonly unknown[]) => {
+    for (const node of nodes) {
+      if (typeof node !== "object" || node === null) continue;
+      const block = node as BlockNode;
+      if (block.type === "file_download") out.push(block);
+      if ("content" in block && Array.isArray(block.content)) {
+        visit(block.content);
+      }
+    }
+  };
   const doc = content as TemplateDocument;
-  return doc.content.filter(
-    (block): block is Extract<BlockNode, { type: "file_download" }> =>
-      block.type === "file_download",
-  );
+  visit(doc.content);
+  return out;
 };
 
 describeRepository("seedAppTemplates", (ctx) => {

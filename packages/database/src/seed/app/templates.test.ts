@@ -101,32 +101,47 @@ describe("demo seed templates", () => {
     const order = (briefing?.content.content ?? []).map((block) => block.type);
     expect(order).toEqual([
       "event_header",
-      "heading",
-      "paragraph",
-      "divider",
+      "section",
       "attendee_details",
-      "callout",
-      "button",
-      "button",
-      "divider",
-      "heading",
-      "paragraph",
-      "bulletList",
-      "paragraph",
-      "heading",
-      "paragraph",
-      "map_link",
-      "paragraph",
-      "paragraph",
-      "file_download",
-      "heading",
-      "paragraph",
-      "callout",
-      "paragraph",
+      "section",
+      "section",
+      "section",
+      "section",
     ]);
+    expect(
+      order.every((kind) =>
+        ["event_header", "attendee_details", "section"].includes(kind),
+      ),
+    ).toBe(true);
+    const sections = (briefing?.content.content ?? []).filter(
+      (block) => block.type === "section",
+    );
+    expect(sections.map((section) => section.attrs.title)).toEqual([
+      "Confirmation intro",
+      "Accreditation",
+      "General information",
+      "Getting there",
+      "Sustainability",
+    ]);
+    expect(sections.every((section) => section.attrs.showTitle === false)).toBe(
+      true,
+    );
+    expect(
+      sections
+        .filter((section) => section.content.at(-1)?.type === "divider")
+        .map((section) => section.attrs.title),
+    ).toEqual(["Confirmation intro", "Accreditation"]);
+    const { blocks } = collect(
+      briefing?.content ?? { type: "doc", content: [] },
+    );
+    expect(blocks).toContain("divider");
+    expect(blocks).toContain("file_download");
+    expect(blocks).not.toContain("button");
     expect(order).not.toContain("link_block");
-    expect(order).toContain("map_link");
-    expect(order).toContain("file_download");
+    expect(order).not.toContain("divider");
+    expect(order).not.toContain("button");
+    expect(order).not.toContain("map_link");
+    expect(order).not.toContain("file_download");
   });
 
   it("briefing_page seeds the external design demo content", () => {
@@ -179,13 +194,10 @@ describe("demo seed templates", () => {
       "We would like to confirm your guest list request for ",
       "Upclose 2026",
       "check your details",
-      "Download ticket(s)",
-      "Add to calendar",
       "Collect your accreditation at the Guest Desk",
       "A few things worth knowing before you arrive",
       "Read the full event guide",
       "Getting there",
-      "SITE & TRAVEL MAP - 1280 x 720",
       "Travel & site map.pdf",
       "Sustainability",
       "Cup deposit is €1 per cup",
@@ -195,7 +207,11 @@ describe("demo seed templates", () => {
     }
     expect(serialized).not.toContain("You are checked in");
     expect(serialized).not.toContain("Entry is not possible after 22:00");
+    expect(serialized).not.toContain("Download ticket(s)");
+    expect(serialized).not.toContain("Add to calendar");
     expect(serialized).toContain('"type":"file_download"');
+    expect(serialized).not.toContain('"type":"button"');
+    expect(serialized).not.toContain('"type":"map_link"');
     expect(
       [...serialized.matchAll(/"tone":"(info|success|warning|danger)"/g)].map(
         (match) => match[1],

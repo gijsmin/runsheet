@@ -65,7 +65,7 @@ export const renderBlock = (
         <Callout node={block}>
           <Blocks
             content={block.content}
-            className="flex flex-col gap-1"
+            className="flex flex-col gap-2"
             context={{ ...context, compactText: true, mutedText: true }}
           />
         </Callout>

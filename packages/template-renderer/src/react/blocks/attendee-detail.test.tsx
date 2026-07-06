@@ -38,14 +38,16 @@ const classNames = (node: ReactNode): string[] => {
 };
 
 describe("AttendeeDetails", () => {
-  it("uses briefing typography utilities for labels and values", () => {
+  it("uses Tailwind typography utilities for labels and values", () => {
     const classes = classNames(AttendeeDetails({ node }));
     const allClasses = classes.join(" ");
 
-    expect(allClasses).toContain("b-text");
-    expect(allClasses).toContain("b-label");
-    expect(allClasses).toContain("b-date-label");
-    expect(allClasses).not.toMatch(/\btext-xs\b/);
-    expect(allClasses).not.toMatch(/\btext-sm\b/);
+    expect(allClasses).toContain("text-foreground");
+    expect(allClasses).toContain("text-muted-foreground");
+    expect(allClasses).toContain("font-mono");
+    expect(allClasses).toContain("max-w-prose");
+    expect(allClasses).toContain("md:grid-cols-[190px_1fr]");
+    expect(allClasses).not.toContain("md:w-36");
+    expect(allClasses).not.toMatch(/\bb-(text|label|date-label)\b/);
   });
 });

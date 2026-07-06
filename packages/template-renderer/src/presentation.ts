@@ -207,9 +207,7 @@ export const templateRootStyle = (style: TemplateRenderStyle) => ({
   "--accent-foreground": style.accentColor,
   "--muted-foreground": style.mutedTextColor,
   "--border": style.borderColor,
-  "--b-text": style.textColor,
-  "--b-muted": style.mutedTextColor,
-  "--b-mono": "var(--font-mono)",
+  "--text-base": "15px",
 });
 
 export const templateContentWidthClass = (contentWidth: number): string => {

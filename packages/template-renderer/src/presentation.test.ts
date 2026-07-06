@@ -192,9 +192,7 @@ describe("template style helpers", () => {
     expect(root["--accent-foreground"]).toBe("#6E56CF");
     expect(root["--muted-foreground"]).toBe("#777777");
     expect(root["--border"]).toBe("#DDDDDD");
-    expect(root["--b-text"]).toBe("#1A1A1A");
-    expect(root["--b-muted"]).toBe("#777777");
-    expect(root["--b-mono"]).toBe("var(--font-mono)");
+    expect(root["--text-base"]).toBe("15px");
   });
 
   it("maps content width to the closest existing max-width utility", () => {

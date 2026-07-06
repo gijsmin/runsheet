@@ -95,10 +95,6 @@ const dynamic = (
   kind: DynamicBlockNode["type"],
   attrs: Record<string, unknown>,
 ): DynamicBlockNode => ({ type: kind, attrs });
-const mapLink = (href: string, label: string): BlockNode => ({
-  type: "map_link",
-  attrs: { href, label },
-});
 const eventHeader = (): DynamicBlockNode => ({
   type: "event_header",
   attrs: {
@@ -155,8 +151,8 @@ const BRIEFING_PDF_SIZE_BYTES = 1_200_000;
  * (`docs/designs/external/briefing/`). It is variable-driven: the attendee name
  * resolves through `{{ attendee.fullName }}` and the per-attendee data renders
  * through the `attendee_details` smart block. The copy is Upclose-specific (the
- * festival event is seeded as "Upclose 2026"). Map/PDF examples use safe link
- * nodes and are rendered by the external app as design placeholders.
+ * festival event is seeded as "Upclose 2026"). The PDF example points at a
+ * deterministic seeded template-media file.
  */
 const briefingPage: DemoTemplateDefinition = {
   type: "briefing_page",
@@ -166,21 +162,24 @@ const briefingPage: DemoTemplateDefinition = {
   content: doc(
     // System · required: event identity artwork placeholder.
     eventHeader(),
-    heading(
-      2,
-      text("Guest list confirmation "),
-      variable("attendee", "fullName"),
-    ),
-    paragraph(
-      text("We would like to confirm your guest list request for "),
-      bold("Upclose 2026"),
-      text(
-        ", taking place on Saturday 16th & Sunday 17th of May. Everything you need for the weekend is below — please ",
+    section(
+      { title: "Confirmation intro", showTitle: false },
+      heading(
+        2,
+        text("Guest list confirmation "),
+        variable("attendee", "fullName"),
       ),
-      linkText("check your details", "#details"),
-      text(" and bring this confirmation with you."),
+      paragraph(
+        text("We would like to confirm your guest list request for "),
+        bold("Upclose 2026"),
+        text(
+          ", taking place on Saturday 16th & Sunday 17th of May. Everything you need for the weekend is below — please ",
+        ),
+        linkText("check your details", "#details"),
+        text(" and bring this confirmation with you."),
+      ),
+      divider(),
     ),
-    divider(),
     dynamic("attendee_details", {
       heading: "Attendee details",
       density: "comfortable",
@@ -223,108 +222,98 @@ const briefingPage: DemoTemplateDefinition = {
         },
       ],
     }),
-    callout(
-      "info",
-      heading(3, text("Collect your accreditation at the Guest Desk")),
+    section(
+      { title: "Accreditation", showTitle: false },
+      callout(
+        "info",
+        heading(3, text("Collect your accreditation at the Guest Desk")),
+        paragraph(
+          text(
+            "West entrance, open from 12:00. Bring this confirmation and a photo ID.",
+          ),
+        ),
+      ),
+      divider(),
+    ),
+    section(
+      { title: "General information", showTitle: false },
+      heading(3, text("General information")),
       paragraph(
         text(
-          "West entrance, open from 12:00. Bring this confirmation and a photo ID.",
+          "Upclose 2026 runs across two days at the Spaarnwoude event terrain. ",
+        ),
+        bold("Doors open at 13:00"),
+        text(
+          " and last entry is 22:00. A few things worth knowing before you arrive:",
+        ),
+      ),
+      bulletList(
+        listItem(
+          paragraph(
+            text("Your accreditation is "),
+            italic("personal and non-transferable"),
+            text(" — the name must match your ID."),
+          ),
+        ),
+        listItem(
+          paragraph(
+            text("Re-entry is permitted with your wristband on the same day."),
+          ),
+        ),
+        listItem(
+          paragraph(
+            text("There is no public parking on site; see travel info below."),
+          ),
+        ),
+      ),
+      paragraph(
+        linkText(
+          "Read the full event guide",
+          "https://runsheet.events/event-guide",
         ),
       ),
     ),
-    button("button", {
-      label: "Download ticket(s)",
-      style: "primary",
-      href: "https://runsheet.events/tickets",
-      variant: "solid",
-      alignment: "left",
-      widthMode: "auto",
-      accentColor: "#5B5BD6",
-    }),
-    button("button", {
-      label: "Add to calendar",
-      style: "secondary",
-      href: "https://runsheet.events/calendar",
-      variant: "outline",
-      alignment: "left",
-      widthMode: "auto",
-      accentColor: "#E7E5E2",
-    }),
-    divider(),
-    heading(3, text("General information")),
-    paragraph(
-      text(
-        "Upclose 2026 runs across two days at the Spaarnwoude event terrain. ",
-      ),
-      bold("Doors open at 13:00"),
-      text(
-        " and last entry is 22:00. A few things worth knowing before you arrive:",
-      ),
-    ),
-    bulletList(
-      listItem(
-        paragraph(
-          text("Your accreditation is "),
-          italic("personal and non-transferable"),
-          text(" — the name must match your ID."),
-        ),
-      ),
-      listItem(
-        paragraph(
-          text("Re-entry is permitted with your wristband on the same day."),
-        ),
-      ),
-      listItem(
-        paragraph(
-          text("There is no public parking on site; see travel info below."),
-        ),
-      ),
-    ),
-    paragraph(
-      linkText(
-        "Read the full event guide",
-        "https://runsheet.events/event-guide",
-      ),
-    ),
-    heading(3, text("Getting there")),
-    paragraph(
-      text(
-        "The terrain is a 12-minute shuttle ride from Haarlem station. Shuttles run every 10 minutes from 12:00 until 02:00. We strongly recommend public transport.",
-      ),
-    ),
-    mapLink(
-      "https://maps.example.invalid/upclose",
-      "SITE & TRAVEL MAP - 1280 x 720",
-    ),
-    paragraph(
-      text(
-        "Shuttle drop-off is at the West entrance, a 3-minute walk from the Guest Desk.",
-      ),
-    ),
-    paragraph(
-      text(
-        "Cycling? There is guarded bike parking at the North gate, free for guest list attendees.",
-      ),
-    ),
-    fileDownload(BRIEFING_PDF_FILE_ID, BRIEFING_PDF_NAME),
-    heading(3, text("Sustainability")),
-    paragraph(
-      text(
-        "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
-      ),
-    ),
-    callout(
-      "warning",
-      heading(3, text("Cup deposit is €1 per cup")),
+    section(
+      { title: "Getting there", showTitle: false },
+      heading(3, text("Getting there")),
       paragraph(
         text(
-          "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
+          "The terrain is a 12-minute shuttle ride from Haarlem station. Shuttles run every 10 minutes from 12:00 until 02:00. We strongly recommend public transport.",
         ),
       ),
+      paragraph(
+        text(
+          "Shuttle drop-off is at the West entrance, a 3-minute walk from the Guest Desk.",
+        ),
+      ),
+      paragraph(
+        text(
+          "Cycling? There is guarded bike parking at the North gate, free for guest list attendees.",
+        ),
+      ),
+      fileDownload(BRIEFING_PDF_FILE_ID, BRIEFING_PDF_NAME),
     ),
-    paragraph(
-      text(
-        "Everyone deserves a safe and respectful weekend. Our Awareness Team is on site throughout the festival. If anything feels wrong — for you or someone else — reach out. No question is too small.",
+    section(
+      { title: "Sustainability", showTitle: false },
+      heading(3, text("Sustainability")),
+      paragraph(
+        text(
+          "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
+        ),
+      ),
+      callout(
+        "warning",
+        heading(3, text("Cup deposit is €1 per cup")),
+        paragraph(
+          text(
+            "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
+          ),
+        ),
+      ),
+      paragraph(
+        text(
+          "Everyone deserves a safe and respectful weekend. Our Awareness Team is on site throughout the festival. If anything feels wrong — for you or someone else — reach out. No question is too small.",
+        ),
       ),
     ),
   ),
