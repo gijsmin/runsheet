@@ -2,48 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   calloutInsertContent,
   getRichTextBlockType,
-  INLINE_RICH_TEXT_CONTROLS,
   imageInsertContent,
   variableInsertContent,
 } from "./inline-rich-text-toolbar";
-
-describe("INLINE_RICH_TEXT_CONTROLS", () => {
-  it("keeps the mark/list toolbar controls in rendered order", () => {
-    expect(
-      INLINE_RICH_TEXT_CONTROLS.map(({ id, labelKey, activeKey }) => ({
-        id,
-        labelKey,
-        activeKey,
-      })),
-    ).toEqual([
-      {
-        id: "bold",
-        labelKey: "templates.editor.toolbar.bold",
-        activeKey: "bold",
-      },
-      {
-        id: "italic",
-        labelKey: "templates.editor.toolbar.italic",
-        activeKey: "italic",
-      },
-      {
-        id: "underline",
-        labelKey: "templates.editor.toolbar.underline",
-        activeKey: "underline",
-      },
-      {
-        id: "bulletList",
-        labelKey: "templates.editor.toolbar.bulletList",
-        activeKey: "bulletList",
-      },
-      {
-        id: "orderedList",
-        labelKey: "templates.editor.toolbar.orderedList",
-        activeKey: "orderedList",
-      },
-    ]);
-  });
-});
 
 describe("getRichTextBlockType", () => {
   it("prefers the active heading before falling back to paragraph", () => {

@@ -18,7 +18,6 @@ export type * from "./model";
 export type {
   AssignedItemDisplayGroup,
   ButtonPresentation,
-  SupportedBlockNode,
 } from "./presentation";
 export {
   blockSpacingToGap,
@@ -26,9 +25,6 @@ export {
   calloutPalette,
   isAccentedInlineName,
   isAssignedItemsDetailRow,
-  isSupportedNode,
   parseAssignedItemGroups,
-  SUPPORTED_NODE_TYPES,
-  templateContentStyle,
   templateRootStyle,
 } from "./presentation";

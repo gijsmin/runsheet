@@ -22,7 +22,7 @@ src/
   app/         query-client.ts · providers.tsx · router.tsx
   lib/         env.ts · cn.ts · api/{client,types}.ts · queries/briefing.ts
   pages/       briefing-page.tsx · briefing-states.ts
-  components/  external-state-page.tsx · powered-by-runsheet.tsx
+  components/  external-state-page.tsx
   routes/      __root.tsx · index.tsx · b.$accessKey.tsx
   main.tsx · styles.css
 ```
@@ -37,7 +37,7 @@ cross-surface code **generically** and keep surface code named for its surface:
 
 - **Generic (reuse as-is):** `app/*`, `lib/{env,cn}.ts`,
   `lib/api/{client,types}.ts` (no surface types here),
-  `components/external-state-page.tsx`, `components/powered-by-runsheet.tsx`.
+  `components/external-state-page.tsx`.
 - **Briefing-specific:** `lib/queries/briefing.ts`, `pages/briefing-page.tsx` +
   `pages/briefing-states.ts`, `routes/b.$accessKey.tsx`.
 - A second surface adds `lib/queries/<surface>.ts`, `pages/<surface>-page.tsx`,

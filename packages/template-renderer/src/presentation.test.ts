@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type {
-  ResolvedBlockNode,
-  ResolvedButton,
-  TemplateRenderStyle,
-} from "./model";
+import type { ResolvedButton, TemplateRenderStyle } from "./model";
 import {
   buttonPresentation,
   calloutPalette,
   isAccentedInlineName,
   isAssignedItemsDetailRow,
-  isSupportedNode,
   parseAssignedItemGroups,
-  SUPPORTED_NODE_TYPES,
-  templateContentStyle,
   templateRootStyle,
 } from "./presentation";
 
@@ -41,23 +34,6 @@ const style = (
   cardRadius: 12,
   blockSpacing: "regular" as const,
   ...overrides,
-});
-
-describe("isSupportedNode", () => {
-  it("recognizes every renderable block kind", () => {
-    for (const type of SUPPORTED_NODE_TYPES) {
-      expect(isSupportedNode({ type } as ResolvedBlockNode)).toBe(true);
-    }
-  });
-
-  it("skips dynamic_block placeholders and unknown kinds defensively", () => {
-    expect(
-      isSupportedNode({ type: "dynamic_block" } as ResolvedBlockNode),
-    ).toBe(false);
-    expect(
-      isSupportedNode({ type: "script" } as unknown as ResolvedBlockNode),
-    ).toBe(false);
-  });
 });
 
 describe("calloutPalette", () => {
@@ -187,13 +163,8 @@ describe("template style helpers", () => {
     expect(root["--tpl-block-gap"]).toBe("24px");
   });
 
-  it("honors content width and content box styling", () => {
-    expect(templateContentStyle(style())).toMatchObject({
-      background: "#FFFFFF",
-      maxWidth: "720px",
-      borderColor: "#DDDDDD",
-    });
-    expect(templateContentStyle(style({ contentWidth: 900 })).maxWidth).toBe(
+  it("honors content width", () => {
+    expect(templateRootStyle(style({ contentWidth: 900 }))["--tpl-width"]).toBe(
       "900px",
     );
   });

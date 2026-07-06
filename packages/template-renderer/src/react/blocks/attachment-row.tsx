@@ -21,9 +21,6 @@ export const AttachmentRow = ({
       <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] text-[color:var(--tpl-text)] font-[550]">
         {label}
       </span>
-      <span className="mt-0.5 font-mono text-[11px] text-[color:var(--tpl-faint)] uppercase tracking-normal">
-        PDF · 1.2 MB
-      </span>
     </span>
     <DownloadIcon
       className="size-[19px] shrink-0 text-[color:var(--tpl-muted)]"

@@ -1,41 +1,10 @@
 import type { ButtonAlignment, ButtonVariant, CalloutTone } from "./enums";
 import type {
   AttendeeDetailRow,
-  ResolvedBlockNode,
   ResolvedButton,
   ResolvedInlineNode,
   TemplateRenderStyle,
 } from "./model";
-
-export type SupportedBlockNode = Exclude<
-  ResolvedBlockNode,
-  { type: "dynamic_block" }
->;
-
-export const SUPPORTED_NODE_TYPES = [
-  "paragraph",
-  "heading",
-  "bulletList",
-  "orderedList",
-  "listItem",
-  "callout",
-  "button",
-  "email_button",
-  "divider",
-  "image",
-  "file_download",
-  "link_block",
-  "map_link",
-  "event_header",
-  "attendee_details",
-] as const satisfies readonly SupportedBlockNode["type"][];
-
-const supportedTypes = new Set<string>(SUPPORTED_NODE_TYPES);
-
-/** True when a resolved block has a concrete renderer branch. */
-export const isSupportedNode = (
-  node: ResolvedBlockNode,
-): node is SupportedBlockNode => supportedTypes.has(node.type);
 
 const CALLOUT_PALETTE: Record<
   CalloutTone,
@@ -184,11 +153,4 @@ export const templateRootStyle = (style: TemplateRenderStyle) => ({
   "--tpl-radius": `${style.cardRadius}px`,
   "--tpl-block-gap": `${blockSpacingToGap(style.blockSpacing)}px`,
   "--tpl-width": `${style.contentWidth}px`,
-});
-
-/** Maps resolved template style to content-card inline properties. */
-export const templateContentStyle = (style: TemplateRenderStyle) => ({
-  background: style.contentBackground,
-  maxWidth: `${style.contentWidth}px`,
-  borderColor: style.borderColor,
 });

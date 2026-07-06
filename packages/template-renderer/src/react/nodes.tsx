@@ -4,7 +4,7 @@ import type {
   ResolvedButton,
   ResolvedListItem,
 } from "../model";
-import { buttonPresentation, isSupportedNode } from "../presentation";
+import { buttonPresentation } from "../presentation";
 import { AttendeeDetails } from "./blocks/attendee-detail";
 import { ButtonBlock } from "./blocks/button";
 import { Callout } from "./blocks/callout";
@@ -99,7 +99,7 @@ export const Blocks = ({
   className?: string;
   context: RenderBlockContext;
 }) => {
-  const nodes = content.filter(isSupportedNode);
+  const nodes = content.filter((node) => node.type !== "dynamic_block");
   const rendered = [];
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index];

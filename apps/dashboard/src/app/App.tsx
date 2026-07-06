@@ -20,8 +20,8 @@ import {
   shouldResetAuthBoundary,
 } from "@/modules/auth/lib/auth-boundary";
 import {
-  listenAuthSessionLost,
-  listenAuthSessionRestored,
+  AUTH_SESSION_LOST_EVENT,
+  AUTH_SESSION_RESTORED_EVENT,
 } from "@/modules/auth/lib/auth-session-events";
 
 /** Top-level dashboard component: providers tree wrapping the router. */
@@ -99,12 +99,20 @@ const AppRouter = ({
     return setAuthLostHandler(markSessionLost);
   }, [state.status, markSessionLost]);
 
-  useEffect(() => listenAuthSessionLost(markSessionLost), [markSessionLost]);
+  useEffect(() => {
+    window.addEventListener(AUTH_SESSION_LOST_EVENT, markSessionLost);
+    return () =>
+      window.removeEventListener(AUTH_SESSION_LOST_EVENT, markSessionLost);
+  }, [markSessionLost]);
 
-  useEffect(
-    () => listenAuthSessionRestored(markSessionRestored),
-    [markSessionRestored],
-  );
+  useEffect(() => {
+    window.addEventListener(AUTH_SESSION_RESTORED_EVENT, markSessionRestored);
+    return () =>
+      window.removeEventListener(
+        AUTH_SESSION_RESTORED_EVENT,
+        markSessionRestored,
+      );
+  }, [markSessionRestored]);
 
   useEffect(() => {
     if (authBoundaryKey !== null) {

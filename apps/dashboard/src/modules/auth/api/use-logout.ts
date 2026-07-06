@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useMutation } from "urql";
 import { LogoutMutation } from "@/graphql/mutations/logout";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
-import { emitAuthSessionLost } from "@/modules/auth/lib/auth-session-events";
+import { AUTH_SESSION_LOST_EVENT } from "@/modules/auth/lib/auth-session-events";
 
 /** Wraps the `Logout` mutation and notifies the app shell so route guards redirect protected routes to /login. */
 export const useLogout = () => {
@@ -13,7 +13,7 @@ export const useLogout = () => {
       .then(unwrapMutationPayload((data) => data?.logout))
       .catch(() => null);
 
-    emitAuthSessionLost();
+    window.dispatchEvent(new Event(AUTH_SESSION_LOST_EVENT));
   }, [executeMutation]);
 
   return { logout, fetching: result.fetching, data: result.data?.logout };

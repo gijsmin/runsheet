@@ -1,3 +1,4 @@
+import { blockSpacingToGap } from "@runsheet/template-renderer";
 import {
   type BlockSpacing,
   mergeTemplateStyleConfiguration,
@@ -86,6 +87,3 @@ export const BLOCK_SPACING_OPTIONS = [
   { value: "regular", gap: 24 },
   { value: "spacious", gap: 36 },
 ] as const satisfies readonly { value: BlockSpacing; gap: number }[];
-
-export const blockSpacingToGap = (value: BlockSpacing): number =>
-  BLOCK_SPACING_OPTIONS.find((option) => option.value === value)?.gap ?? 24;
