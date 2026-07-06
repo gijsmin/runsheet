@@ -164,6 +164,10 @@ describe("stripRemovedBlockKinds + parse migration", () => {
         { type: "attendee_table", attrs: {} },
         { type: "credential_summary", attrs: {} },
         { type: "confirmation_details", attrs: {} },
+        {
+          type: "link_block",
+          attrs: { href: "https://example.com", label: "Legacy link" },
+        },
         { type: "event_header", attrs: { showVenue: true } },
       ],
     }) as { content: { type: string }[] };

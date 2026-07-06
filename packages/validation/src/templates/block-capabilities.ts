@@ -66,6 +66,8 @@ export const CATEGORY_DEFAULT_CAPABILITIES: Record<
 export const BLOCK_CAPABILITY_OVERRIDES: Partial<
   Record<BlockKind, Partial<BlockCapabilities>>
 > = {
+  // The event header is the page anchor: always first, never draggable away.
+  event_header: { movable: false },
   // A divider has no content or title to edit.
   divider: { contentEditable: false, titleEditable: false },
   // Author-owned destinations (the freeform link/button counterparts to the
@@ -75,9 +77,6 @@ export const BLOCK_CAPABILITY_OVERRIDES: Partial<
   map_link: { actionEditable: true },
   // The visibility wrapper is structural; duplicating it is not offered.
   conditional_content: { duplicateable: false },
-  // The event header keeps the system baseline: movable (authors can reorder it)
-  // but never removable or duplicable. The render path resolves it in place, so
-  // its position is the author's to set.
 };
 
 /**

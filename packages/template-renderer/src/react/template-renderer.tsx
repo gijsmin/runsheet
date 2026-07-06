@@ -1,6 +1,11 @@
 import type { CSSProperties } from "react";
 import type { TemplateRenderModel } from "../model";
-import { templateRootStyle } from "../presentation";
+import {
+  templateBlockGapClass,
+  templateCardRadiusClass,
+  templateContentWidthClass,
+  templateRootStyle,
+} from "../presentation";
 import { cx } from "./cx";
 import { Blocks } from "./nodes";
 import { PoweredByRunsheet } from "./powered-by-runsheet";
@@ -12,23 +17,41 @@ export const TemplateRenderer = ({
 }: {
   model: TemplateRenderModel;
   surface?: TemplateRendererSurface;
-}) => (
-  <div
-    className={cx(
-      "w-full bg-[var(--tpl-page)] font-sans text-sm text-[color:var(--tpl-text)] leading-normal tracking-normal antialiased",
-      surface === "page"
-        ? "min-h-dvh min-[781px]:px-4 min-[781px]:pt-7"
-        : "h-full min-h-0 overflow-auto p-4",
-    )}
-    style={templateRootStyle(model.style) as CSSProperties}
-  >
-    <main className="mx-auto w-full max-w-[var(--tpl-width)] overflow-hidden border-[color:var(--tpl-border)] border-y bg-[var(--tpl-content)] min-[781px]:rounded-[var(--tpl-radius)] min-[781px]:border min-[781px]:shadow-[0_1px_2px_rgba(16,24,40,0.04),0_22px_50px_-18px_rgba(16,24,40,0.18)]">
-      <div className="flex flex-col gap-[var(--tpl-flow-gap)] p-[var(--tpl-card-pad)] [--tpl-card-pad:1.5rem] [--tpl-flow-gap:var(--tpl-block-gap,1.5rem)] [--tpl-title-content-gap:1rem] min-[781px]:[--tpl-card-pad:3rem]">
-        <Blocks content={model.content} context={{}} />
-      </div>
-    </main>
-    <footer className="mx-auto w-full max-w-[var(--tpl-width)] px-0 pt-5 pb-6 text-center text-xs text-[color:var(--tpl-faint)] [&_b]:text-[color:color-mix(in_srgb,var(--tpl-text)_62%,var(--tpl-faint))]">
-      <PoweredByRunsheet />
-    </footer>
-  </div>
-);
+}) => {
+  const widthClass = templateContentWidthClass(model.style.contentWidth);
+  const blockGapClass = templateBlockGapClass(model.style.blockSpacing);
+  return (
+    <div
+      className={cx(
+        "w-full bg-background font-sans text-foreground text-sm leading-normal tracking-normal antialiased",
+        surface === "page"
+          ? "min-h-dvh md:px-4 md:pt-7"
+          : "h-full min-h-0 overflow-auto p-4",
+      )}
+      style={templateRootStyle(model.style) as CSSProperties}
+    >
+      <main
+        className={cx(
+          "mx-auto w-full overflow-hidden border-border border-y bg-card md:border md:shadow-xl",
+          widthClass,
+          templateCardRadiusClass(model.style.cardRadius),
+        )}
+      >
+        <div className={cx("flex flex-col p-6 md:p-12", blockGapClass)}>
+          <Blocks
+            content={model.content}
+            context={{ blockSpacing: model.style.blockSpacing }}
+          />
+        </div>
+      </main>
+      <footer
+        className={cx(
+          "mx-auto w-full px-0 pt-5 pb-6 text-center text-muted-foreground/70 text-xs",
+          widthClass,
+        )}
+      >
+        <PoweredByRunsheet />
+      </footer>
+    </div>
+  );
+};

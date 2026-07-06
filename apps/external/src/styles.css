@@ -2,3 +2,16 @@
 
 @source "./**/*.{ts,tsx}";
 @source "../../../packages/template-renderer/src/**/*.{ts,tsx}";
+
+:root {
+  --external-page-bg: #f3f3f4;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background: var(--external-page-bg);
+  }
+}

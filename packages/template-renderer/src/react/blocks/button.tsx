@@ -3,8 +3,7 @@ import type { ResolvedButton } from "../../model";
 import { buttonPresentation } from "../../presentation";
 import { cx } from "../cx";
 
-const inlineLinkClass =
-  "text-[color:var(--tpl-accent)] underline underline-offset-2";
+const inlineLinkClass = "text-primary underline underline-offset-2";
 
 export const ButtonBlock = ({ node }: { node: ResolvedButton }) => {
   if (node.style === "link") {
@@ -26,11 +25,11 @@ export const ButtonBlock = ({ node }: { node: ResolvedButton }) => {
   const icon =
     presentation.variant === "solid" &&
     node.label.toLowerCase().includes("download") ? (
-      <DownloadIcon className="size-[18px]" aria-hidden="true" />
+      <DownloadIcon className="size-4" aria-hidden="true" />
     ) : null;
   const className = cx(
-    "inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-transparent px-[18px] text-[15px] font-[550] leading-none no-underline transition-[background,border-color] duration-100 min-[781px]:w-auto",
-    presentation.full && "min-[781px]:w-full",
+    "inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-transparent px-5 font-medium text-base leading-none no-underline transition-colors duration-100 md:w-auto",
+    presentation.full && "md:w-full",
   );
 
   return node.href ? (

@@ -5,13 +5,13 @@ export const LinkRow = ({ node }: { node: ResolvedLinkBlock }) => {
   const isMap = node.type === "map_link";
   const label = node.label ?? (isMap ? "View map" : node.href);
   const Icon = isMap ? MapPinIcon : ExternalLinkIcon;
-  const icon = <Icon className="size-[15px] shrink-0" aria-hidden="true" />;
+  const icon = <Icon className="size-4 shrink-0" aria-hidden="true" />;
   return (
     <a
       href={node.href}
       target="_blank"
       rel="noreferrer noopener"
-      className="inline-flex w-fit items-center gap-[7px] text-[15px] text-[color:var(--tpl-accent)] font-[550] no-underline"
+      className="inline-flex w-fit items-center gap-2 font-medium text-base text-primary no-underline"
     >
       {isMap ? icon : null}
       <span>{label}</span>

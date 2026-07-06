@@ -90,10 +90,6 @@ const dynamic = (
   kind: DynamicBlockNode["type"],
   attrs: Record<string, unknown>,
 ): DynamicBlockNode => ({ type: kind, attrs });
-const linkBlock = (href: string, label: string): BlockNode => ({
-  type: "link_block",
-  attrs: { href, label },
-});
 const mapLink = (href: string, label: string): BlockNode => ({
   type: "map_link",
   attrs: { href, label },
@@ -284,9 +280,11 @@ const briefingPage: DemoTemplateDefinition = {
         ),
       ),
     ),
-    linkBlock(
-      "https://runsheet.events/event-guide",
-      "Read the full event guide",
+    paragraph(
+      linkText(
+        "Read the full event guide",
+        "https://runsheet.events/event-guide",
+      ),
     ),
     callout(
       "danger",
@@ -317,9 +315,11 @@ const briefingPage: DemoTemplateDefinition = {
         "Cycling? There is guarded bike parking at the North gate, free for guest list attendees.",
       ),
     ),
-    linkBlock(
-      "https://runsheet.events/travel-site-map.pdf",
-      "Travel & site map.pdf",
+    paragraph(
+      linkText(
+        "Travel & site map.pdf",
+        "https://runsheet.events/travel-site-map.pdf",
+      ),
     ),
     heading(3, text("Sustainability")),
     paragraph(

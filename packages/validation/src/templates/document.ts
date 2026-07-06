@@ -484,6 +484,7 @@ const REMOVED_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "attendee_table",
   "credential_summary",
   "confirmation_details",
+  "link_block",
 ]);
 
 const SERVER_MANAGED_ACTION_BLOCK_KINDS: ReadonlySet<string> = new Set([

@@ -1,10 +1,7 @@
 import { TemplateRenderer } from "@runsheet/template-renderer/react";
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ExternalStatePage,
-  ExternalStateScreen,
-} from "@/components/external-state-page";
+import { ExternalStatePage } from "@/components/external-state-page";
 import { briefingQueryOptions } from "@/lib/queries/briefing";
 import { briefingErrorVariant } from "./briefing-states";
 
@@ -13,10 +10,9 @@ export const BriefingPage = ({ accessKey }: { accessKey: string }) => {
 
   if (!outcome) {
     return (
-      <ExternalStateScreen
-        media={<Spinner className="size-6 text-muted-foreground" />}
-        title="Loading your briefing…"
-      />
+      <main className="grid min-h-dvh place-items-center bg-[#f3f3f4]">
+        <Spinner className="size-6 text-muted-foreground" />
+      </main>
     );
   }
 

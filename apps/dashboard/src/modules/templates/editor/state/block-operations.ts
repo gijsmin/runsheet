@@ -91,21 +91,32 @@ export const moveBlock = (
 /**
  * Reorders blocks to match a provided id order (drag-and-drop). Ids not present
  * are ignored; blocks omitted from `orderedIds` keep their relative order at the
- * end (defensive — the caller reorders only the editable group).
+ * end. When a template type is provided, non-movable blocks keep their original
+ * slots and the reordered movable blocks flow around them.
  */
 export const reorderByIds = (
   blocks: EditorBlock[],
   orderedIds: readonly string[],
+  templateType?: TemplateType,
 ): EditorBlock[] => {
   const byId = new Map(blocks.map((block) => [block.id, block]));
-  const out: EditorBlock[] = [];
+  const reordered: EditorBlock[] = [];
   for (const id of orderedIds) {
     const block = byId.get(id);
     if (block) {
-      out.push(block);
+      reordered.push(block);
       byId.delete(id);
     }
   }
-  for (const block of blocks) if (byId.has(block.id)) out.push(block);
-  return out;
+  for (const block of blocks) if (byId.has(block.id)) reordered.push(block);
+  if (!templateType) return reordered;
+
+  const movable = reordered.filter(
+    (block) => capabilities(block, templateType).movable,
+  );
+  return blocks.map((block) =>
+    capabilities(block, templateType).movable
+      ? (movable.shift() ?? block)
+      : block,
+  );
 };

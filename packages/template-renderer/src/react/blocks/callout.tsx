@@ -27,7 +27,7 @@ export const Callout = ({
   const Icon = CALLOUT_ICON[node.tone] ?? InfoIcon;
   return (
     <div
-      className="flex gap-[13px] rounded-[10px] border px-[17px] py-[15px]"
+      className="flex gap-3 rounded-lg border px-4 py-4"
       style={{
         backgroundColor: palette.background,
         borderColor: palette.border,

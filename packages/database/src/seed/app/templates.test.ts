@@ -101,7 +101,7 @@ describe("demo seed templates", () => {
     const order = (briefing?.content.content ?? []).map((block) => block.type);
     expect(order.at(0)).toBe("event_header");
     expect(order).toContain("attendee_details");
-    expect(order).toContain("link_block");
+    expect(order).not.toContain("link_block");
     expect(order).toContain("map_link");
   });
 

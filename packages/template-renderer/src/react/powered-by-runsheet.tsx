@@ -7,7 +7,7 @@ export const PoweredByRunsheet = () => (
       className="size-4"
     />
     <span>
-      Powered by <b className="font-semibold">Runsheet</b>
+      Powered by <b className="font-semibold text-foreground">Runsheet</b>
     </span>
   </span>
 );

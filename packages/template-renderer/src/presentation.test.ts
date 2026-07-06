@@ -6,7 +6,12 @@ import {
   isAccentedInlineName,
   isAssignedItemsDetailRow,
   parseAssignedItemGroups,
+  templateBlockGapClass,
+  templateCardRadiusClass,
+  templateContentWidthClass,
+  templateHeaderInsetClass,
   templateRootStyle,
+  templateTitleContentGapClass,
 } from "./presentation";
 
 const button = (overrides: Partial<ResolvedButton> = {}): ResolvedButton => ({
@@ -66,7 +71,7 @@ describe("buttonPresentation", () => {
   it("defaults to a solid fill in the template accent, left, auto width", () => {
     const p = buttonPresentation(button());
     expect(p.fill).toEqual({
-      backgroundColor: "var(--tpl-accent)",
+      backgroundColor: "var(--primary)",
       color: "#FFFFFF",
     });
     expect(p.alignment).toBe("left");
@@ -83,8 +88,8 @@ describe("buttonPresentation", () => {
 
   it("renders the soft variant with a soft background and accent text", () => {
     expect(buttonPresentation(button({ variant: "soft" })).fill).toEqual({
-      backgroundColor: "#eff1f6",
-      color: "var(--tpl-accent)",
+      backgroundColor: "var(--accent)",
+      color: "var(--primary)",
     });
   });
 
@@ -151,21 +156,50 @@ describe("isAssignedItemsDetailRow", () => {
 });
 
 describe("template style helpers", () => {
-  it("exposes runtime --tpl-* custom props", () => {
+  it("maps template colors onto the existing design-system variables", () => {
     const root = templateRootStyle(style());
     expect(root.background).toBe("#EFECE6");
     expect(root.color).toBe("#1A1A1A");
-    expect(root["--tpl-accent"]).toBe("#6E56CF");
-    expect(root["--tpl-text"]).toBe("#1A1A1A");
-    expect(root["--tpl-muted"]).toBe("#777777");
-    expect(root["--tpl-border"]).toBe("#DDDDDD");
-    expect(root["--tpl-radius"]).toBe("12px");
-    expect(root["--tpl-block-gap"]).toBe("24px");
+    expect(root["--background"]).toBe("#EFECE6");
+    expect(root["--card"]).toBe("#FFFFFF");
+    expect(root["--foreground"]).toBe("#1A1A1A");
+    expect(root["--primary"]).toBe("#6E56CF");
+    expect(root["--accent"]).toBe("color-mix(in srgb, #6E56CF 9%, #fff)");
+    expect(root["--accent-foreground"]).toBe("#6E56CF");
+    expect(root["--muted-foreground"]).toBe("#777777");
+    expect(root["--border"]).toBe("#DDDDDD");
+    expect(root["--b-text"]).toBe("#1A1A1A");
+    expect(root["--b-muted"]).toBe("#777777");
+    expect(root["--b-mono"]).toBe("var(--font-mono)");
   });
 
-  it("honors content width", () => {
-    expect(templateRootStyle(style({ contentWidth: 900 }))["--tpl-width"]).toBe(
-      "900px",
-    );
+  it("maps content width to the closest existing max-width utility", () => {
+    expect(templateContentWidthClass(600)).toBe("max-w-xl");
+    expect(templateContentWidthClass(720)).toBe("max-w-3xl");
+    expect(templateContentWidthClass(780)).toBe("max-w-3xl");
+    expect(templateContentWidthClass(900)).toBe("max-w-4xl");
+  });
+
+  it("maps card radius options to existing radius utilities", () => {
+    expect(templateCardRadiusClass(0)).toBe("md:rounded-none");
+    expect(templateCardRadiusClass(8)).toBe("md:rounded-lg");
+    expect(templateCardRadiusClass(12)).toBe("md:rounded-xl");
+    expect(templateCardRadiusClass(16)).toBe("md:rounded-2xl");
+    expect(templateCardRadiusClass(24)).toBe("md:rounded-3xl");
+  });
+
+  it("maps block spacing to existing gap utilities", () => {
+    expect(templateBlockGapClass("compact")).toBe("gap-4");
+    expect(templateBlockGapClass("regular")).toBe("gap-6");
+    expect(templateBlockGapClass("spacious")).toBe("gap-9");
+  });
+
+  it("keeps header and title inset math on the existing spacing scale", () => {
+    expect(templateHeaderInsetClass("compact")).toBe("mb-2 md:mb-8");
+    expect(templateHeaderInsetClass("regular")).toBe("mb-0 md:mb-6");
+    expect(templateHeaderInsetClass("spacious")).toBe("-mb-3 md:mb-3");
+    expect(templateTitleContentGapClass("compact")).toBe("mt-0");
+    expect(templateTitleContentGapClass("regular")).toBe("-mt-2");
+    expect(templateTitleContentGapClass("spacious")).toBe("-mt-5");
   });
 });

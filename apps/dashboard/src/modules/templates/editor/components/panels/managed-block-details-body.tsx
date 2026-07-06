@@ -30,6 +30,29 @@ import {
   type EventHeaderPreviewData,
   SystemBlockPreview,
 } from "../cards/system-block-preview";
+import { ColorSwatchRow } from "../color-swatch-row";
+
+const EVENT_HEADER_BACKGROUND_PALETTE = [
+  EVENT_HEADER_DEFAULT_BACKGROUND,
+  "#FFFFFF",
+  "#F4F3EF",
+  "#F7F7F8",
+  "#EDEBFF",
+  "#4B4B7C",
+  "#1F2933",
+  "#000000",
+] as const;
+
+const EVENT_HEADER_TEXT_PALETTE = [
+  EVENT_HEADER_DEFAULT_TEXT,
+  "#FFFFFF",
+  "#111827",
+  "#374151",
+  "#4B5563",
+  "#6B7280",
+  "#F9FAFB",
+  "#000000",
+] as const;
 
 /**
  * The required-block inspector body: WHAT IT SHOWS (the render preview + a short
@@ -137,32 +160,25 @@ export const ManagedBlockDetailsBody = ({
 };
 
 const ColorField = ({
-  id,
   label,
   value,
+  palette,
   disabled,
   onChange,
 }: {
-  id: string;
   label: string;
   value: string;
+  palette: readonly string[];
   disabled: boolean;
   onChange: (value: string) => void;
 }) => (
-  <div className="space-y-1.5">
-    <Label htmlFor={id}>{label}</Label>
-    <div className="flex items-center gap-2">
-      <input
-        id={id}
-        type="color"
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="size-8 rounded-md border border-border-2 bg-transparent p-0.5 disabled:opacity-50"
-      />
-      <span className="font-mono text-[11px] text-text-3">{value}</span>
-    </div>
-  </div>
+  <ColorSwatchRow
+    label={label}
+    value={value}
+    palette={palette}
+    disabled={disabled}
+    onChange={onChange}
+  />
 );
 
 const EventHeaderControls = ({
@@ -326,18 +342,18 @@ const EventHeaderControls = ({
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3">
             <ColorField
-              id="event-header-background"
               label={t("templates.editor.managed.backgroundColor")}
               value={config.backgroundColor}
+              palette={EVENT_HEADER_BACKGROUND_PALETTE}
               disabled={readOnly}
               onChange={(backgroundColor) => update({ backgroundColor })}
             />
             <ColorField
-              id="event-header-text"
               label={t("templates.editor.managed.textColor")}
               value={config.textColor}
+              palette={EVENT_HEADER_TEXT_PALETTE}
               disabled={readOnly}
               onChange={(textColor) => update({ textColor })}
             />

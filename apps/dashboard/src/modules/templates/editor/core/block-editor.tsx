@@ -319,7 +319,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                 >
                   <div
                     className={cn(
-                      "mx-auto w-full max-w-2xl space-y-6 px-4 pt-5",
+                      "mx-auto w-full max-w-3xl space-y-6 px-4 pt-5",
                       // Clear the floating save pill only while it's shown; stays
                       // tight (pb-6) otherwise so a clean editor has no dead space.
                       props.saveBarVisible ? "pb-20" : "pb-6",

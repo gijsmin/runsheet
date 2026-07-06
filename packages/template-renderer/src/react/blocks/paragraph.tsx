@@ -11,10 +11,10 @@ export const Paragraph = ({
 }) => (
   <p
     className={cx(
-      "m-0 max-w-[66ch] text-[15.5px] leading-[1.68]",
+      "m-0 max-w-prose text-base leading-relaxed",
       muted
-        ? "text-[14px] text-[color:var(--tpl-muted)] leading-[1.55]"
-        : "text-[color:var(--tpl-text)]",
+        ? "text-sm text-muted-foreground leading-normal"
+        : "text-foreground",
     )}
   >
     {renderInline(node.content)}

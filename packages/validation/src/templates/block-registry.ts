@@ -87,9 +87,9 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
   },
   // map_link is page-only (not email-safe).
   { kind: "map_link", allowedTemplateTypes: PAGE_TYPES, capability: "static" },
-  // Standalone arbitrary link (the freeform counterpart to the preset button) —
-  // email-safe, all types.
-  { kind: "link_block", allowedTemplateTypes: ALL_TYPES, capability: "static" },
+  // Legacy standalone arbitrary link. Inline rich-text links are still
+  // supported; this top-level card is no longer insertable or valid.
+  { kind: "link_block", allowedTemplateTypes: NONE, capability: "static" },
   // Context-specific buttons.
   {
     kind: "email_button",

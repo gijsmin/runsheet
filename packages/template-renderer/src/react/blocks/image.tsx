@@ -13,12 +13,7 @@ export const ImageBlock = ({
   const presentation = imagePresentation(node);
   if (presentation.bleed) {
     return (
-      <div
-        className={cx(
-          "mx-[calc(-1*var(--tpl-card-pad))]",
-          isFirst && "mt-[calc(-1*var(--tpl-card-pad))]",
-        )}
-      >
+      <div className={cx("-mx-6 md:-mx-12", isFirst && "-mt-6 md:-mt-12")}>
         <img src={node.url} alt={alt} className="block h-auto max-w-full" />
       </div>
     );

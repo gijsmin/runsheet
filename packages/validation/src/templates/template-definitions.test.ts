@@ -75,6 +75,7 @@ describe("template definitions registry", () => {
   it("derives allowedBlocks from the block registry (no future/disallowed kinds)", () => {
     const def = getTemplateDefinition("order_page");
     expect(def.allowedBlocks).toContain("order_summary");
+    expect(def.allowedBlocks).not.toContain("link_block");
     expect(def.allowedBlocks).not.toContain("conditional_content"); // briefing/attendee-email only
     expect(def.allowedBlocks).not.toContain("qr_code"); // future
   });

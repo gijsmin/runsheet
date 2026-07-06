@@ -6,7 +6,7 @@ import {
 import { cx } from "../cx";
 
 const titleClass =
-  "m-0 text-lg font-semibold leading-snug tracking-normal text-[color:var(--tpl-text)]";
+  "m-0 font-semibold text-lg text-foreground leading-snug tracking-normal";
 
 export const AttendeeDetails = ({
   node,
@@ -47,32 +47,26 @@ const AttendeeDetailsRow = ({
   return (
     <div
       className={cx(
-        "grid grid-cols-1 gap-1.5 border-[color:var(--tpl-border)] border-t py-3 first:border-t-0 first:pt-0 min-[781px]:flex min-[781px]:items-baseline min-[781px]:gap-5 min-[781px]:py-3.5 min-[781px]:first:pt-0",
-        groups.length > 0 && "min-[781px]:items-start",
+        "grid grid-cols-1 gap-1.5 border-t border-border py-3 first:border-t-0 first:pt-0 md:flex md:items-baseline md:gap-5 md:py-3.5 md:first:pt-0",
+        groups.length > 0 && "md:items-start",
       )}
     >
-      <dt className="m-0 font-mono font-medium text-xs text-[color:var(--tpl-muted)] tracking-normal min-[781px]:w-36 min-[781px]:shrink-0">
-        {label}
-      </dt>
-      <dd className="m-0 min-w-0 font-medium text-sm text-[color:var(--tpl-text)] leading-normal [overflow-wrap:anywhere]">
+      <dt className="b-label md:w-36 md:shrink-0">{label}</dt>
+      <dd className="b-text min-w-0 break-words font-medium">
         {groups.length > 0 ? (
           <div className="flex flex-col gap-4">
             {groups.map((group) => (
               <div className="flex flex-col gap-1.5" key={group.label}>
-                <div className="font-semibold text-xs text-[color:var(--tpl-muted)] tracking-normal">
-                  {group.label}
-                </div>
+                <div className="b-date-label">{group.label}</div>
                 {group.items.map((item) => (
                   <div
                     className="flex items-baseline gap-2.5"
                     key={`${group.label}-${item.quantity}-${item.name}`}
                   >
-                    <span className="min-w-8 font-mono font-normal text-sm text-[color:var(--tpl-text)] tabular-nums">
+                    <span className="min-w-8 font-mono font-normal tabular-nums">
                       {item.quantity}
                     </span>
-                    <span className="font-medium text-sm text-[color:var(--tpl-text)] leading-snug">
-                      {item.name}
-                    </span>
+                    <span className="font-medium">{item.name}</span>
                   </div>
                 ))}
               </div>

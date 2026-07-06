@@ -4,7 +4,11 @@ import type {
   ResolvedButton,
   ResolvedListItem,
 } from "../model";
-import { buttonPresentation } from "../presentation";
+import {
+  buttonPresentation,
+  templateBlockGapClass,
+  templateTitleContentGapClass,
+} from "../presentation";
 import { AttendeeDetails } from "./blocks/attendee-detail";
 import { ButtonBlock } from "./blocks/button";
 import { Callout } from "./blocks/callout";
@@ -15,6 +19,7 @@ import { ImageBlock } from "./blocks/image";
 import { LinkRow } from "./blocks/link";
 import { ListBlock } from "./blocks/list";
 import { Paragraph } from "./blocks/paragraph";
+import { cx } from "./cx";
 import type { RenderBlockContext } from "./types";
 
 const List = ({
@@ -30,7 +35,7 @@ const List = ({
     <li key={index}>
       <Blocks
         content={item.content}
-        className="flex flex-col gap-[3px]"
+        className="flex flex-col gap-1"
         context={context}
       />
     </li>
@@ -60,7 +65,7 @@ export const renderBlock = (
         <Callout node={block}>
           <Blocks
             content={block.content}
-            className="flex flex-col gap-[3px]"
+            className="flex flex-col gap-1"
             context={{ ...context, compactText: true, mutedText: true }}
           />
         </Callout>
@@ -69,13 +74,16 @@ export const renderBlock = (
     case "email_button":
       return <ButtonBlock node={block} />;
     case "divider":
-      return (
-        <hr className="my-[7px] h-px border-0 bg-[color:var(--tpl-border)]" />
-      );
+      return <hr className="my-2 h-px border-0 bg-border" />;
     case "image":
       return <ImageBlock node={block} isFirst={options.isFirst === true} />;
     case "event_header":
-      return <EventHeader node={block} />;
+      return (
+        <EventHeader
+          node={block}
+          blockSpacing={context.blockSpacing ?? "regular"}
+        />
+      );
     case "file_download":
       return <FileDownload node={block} />;
     case "link_block":
@@ -92,7 +100,7 @@ export const renderBlock = (
 
 export const Blocks = ({
   content,
-  className = "flex flex-col gap-[var(--tpl-flow-gap)]",
+  className,
   context,
 }: {
   content: ResolvedBlockNode[];
@@ -123,7 +131,7 @@ export const Blocks = ({
           ))}
         </div>
       );
-      rendered.push(wrapBlock(group, index, afterTitle));
+      rendered.push(wrapBlock(group, index, afterTitle, context));
       index = buttonIndex - 1;
       continue;
     }
@@ -132,16 +140,36 @@ export const Blocks = ({
         renderBlock(node, context, { isFirst: index === 0 }),
         index,
         afterTitle,
+        context,
       ),
     );
   }
-  return <div className={className}>{rendered}</div>;
+  return (
+    <div
+      className={
+        className ??
+        cx(
+          "flex flex-col",
+          templateBlockGapClass(context.blockSpacing ?? "regular"),
+        )
+      }
+    >
+      {rendered}
+    </div>
+  );
 };
 
-const wrapBlock = (element: ReactNode, key: number, afterTitle: boolean) =>
+const wrapBlock = (
+  element: ReactNode,
+  key: number,
+  afterTitle: boolean,
+  context: RenderBlockContext,
+) =>
   afterTitle ? (
     <div
-      className="mt-[calc(var(--tpl-title-content-gap)-var(--tpl-flow-gap))]"
+      className={templateTitleContentGapClass(
+        context.blockSpacing ?? "regular",
+      )}
       key={key}
     >
       {element}
@@ -165,10 +193,10 @@ const buttonGroupClass = (buttons: ResolvedButton[]): string => {
     : "left";
   switch (alignment) {
     case "center":
-      return "flex flex-col gap-3 min-[781px]:flex-row min-[781px]:flex-wrap min-[781px]:justify-center";
+      return "flex flex-col gap-3 md:flex-row md:flex-wrap md:justify-center";
     case "right":
-      return "flex flex-col gap-3 min-[781px]:flex-row min-[781px]:flex-wrap min-[781px]:justify-end";
+      return "flex flex-col gap-3 md:flex-row md:flex-wrap md:justify-end";
     default:
-      return "flex flex-col gap-3 min-[781px]:flex-row min-[781px]:flex-wrap";
+      return "flex flex-col gap-3 md:flex-row md:flex-wrap";
   }
 };

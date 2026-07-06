@@ -189,6 +189,7 @@ const SortableBlockCard = ({
   description?: string | undefined;
 }) => {
   const t = useTranslation();
+  const common = cardCommon(block, handlers);
   const {
     attributes,
     listeners,
@@ -196,8 +197,10 @@ const SortableBlockCard = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: block.id, disabled: handlers.readOnly });
-  const common = cardCommon(block, handlers);
+  } = useSortable({
+    id: block.id,
+    disabled: handlers.readOnly || !common.capabilities.movable,
+  });
   return (
     <div
       ref={setNodeRef}
@@ -283,11 +286,10 @@ export type BlockCanvasProps = CardHandlers & {
 
 /**
  * The block-card canvas: every top-level card in one continuous, drag-to-reorder
- * list (dnd-kit) — no group labels (v3). Required system cards (event header,
- * general information) are movable like the rest (each shows a drag handle when
- * its capabilities allow it) but stay non-removable; the `+ Add section` control
- * sits below. Each card renders a kind-specific body; section bodies host the
- * per-section rich-text editor when selected.
+ * list (dnd-kit) — no group labels (v3). Cards show a drag handle when their
+ * capabilities allow it; pinned system cards stay non-removable and anchored.
+ * The `+ Add section` control sits below. Each card renders a kind-specific
+ * body; section bodies host the per-section rich-text editor when selected.
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const label = useBlockLabel();

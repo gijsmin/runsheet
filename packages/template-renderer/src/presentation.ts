@@ -26,8 +26,8 @@ export const isAccentedInlineName = (
   inHeading: boolean,
 ): boolean => inHeading && node.variable === true;
 
-const BUTTON_DEFAULT_ACCENT = "var(--tpl-accent)";
-const BUTTON_SOFT_BACKGROUND = "#eff1f6";
+const BUTTON_DEFAULT_ACCENT = "var(--primary)";
+const BUTTON_SOFT_BACKGROUND = "var(--accent)";
 const BUTTON_SOLID_TEXT = "#FFFFFF";
 
 export type ButtonPresentation = {
@@ -143,14 +143,71 @@ export const blockSpacingToGap = (
 export const templateRootStyle = (style: TemplateRenderStyle) => ({
   background: style.pageBackground,
   color: style.textColor,
-  "--tpl-page": style.pageBackground,
-  "--tpl-content": style.contentBackground,
-  "--tpl-accent": style.accentColor,
-  "--tpl-text": style.textColor,
-  "--tpl-muted": style.mutedTextColor,
-  "--tpl-faint": "color-mix(in srgb, var(--tpl-muted) 72%, #fff)",
-  "--tpl-border": style.borderColor,
-  "--tpl-radius": `${style.cardRadius}px`,
-  "--tpl-block-gap": `${blockSpacingToGap(style.blockSpacing)}px`,
-  "--tpl-width": `${style.contentWidth}px`,
+  "--background": style.pageBackground,
+  "--card": style.contentBackground,
+  "--foreground": style.textColor,
+  "--primary": style.accentColor,
+  "--primary-foreground": BUTTON_SOLID_TEXT,
+  "--accent": `color-mix(in srgb, ${style.accentColor} 9%, #fff)`,
+  "--accent-foreground": style.accentColor,
+  "--muted-foreground": style.mutedTextColor,
+  "--border": style.borderColor,
+  "--b-text": style.textColor,
+  "--b-muted": style.mutedTextColor,
+  "--b-mono": "var(--font-mono)",
 });
+
+export const templateContentWidthClass = (contentWidth: number): string => {
+  if (contentWidth <= 624) return "max-w-xl";
+  if (contentWidth <= 832) return "max-w-3xl";
+  if (contentWidth <= 960) return "max-w-4xl";
+  if (contentWidth <= 1088) return "max-w-5xl";
+  return "max-w-6xl";
+};
+
+export const templateCardRadiusClass = (cardRadius: number): string => {
+  if (cardRadius <= 0) return "md:rounded-none";
+  if (cardRadius <= 8) return "md:rounded-lg";
+  if (cardRadius <= 12) return "md:rounded-xl";
+  if (cardRadius <= 16) return "md:rounded-2xl";
+  return "md:rounded-3xl";
+};
+
+export const templateBlockGapClass = (
+  blockSpacing: TemplateRenderStyle["blockSpacing"],
+): string => {
+  switch (blockSpacing) {
+    case "compact":
+      return "gap-4";
+    case "spacious":
+      return "gap-9";
+    default:
+      return "gap-6";
+  }
+};
+
+export const templateHeaderInsetClass = (
+  blockSpacing: TemplateRenderStyle["blockSpacing"],
+): string => {
+  switch (blockSpacing) {
+    case "compact":
+      return "mb-2 md:mb-8";
+    case "spacious":
+      return "-mb-3 md:mb-3";
+    default:
+      return "mb-0 md:mb-6";
+  }
+};
+
+export const templateTitleContentGapClass = (
+  blockSpacing: TemplateRenderStyle["blockSpacing"],
+): string => {
+  switch (blockSpacing) {
+    case "compact":
+      return "mt-0";
+    case "spacious":
+      return "-mt-5";
+    default:
+      return "-mt-2";
+  }
+};

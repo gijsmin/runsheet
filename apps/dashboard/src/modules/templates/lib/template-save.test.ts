@@ -74,4 +74,31 @@ describe("validateTemplateForSave", () => {
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.subject).toBeNull();
   });
+
+  it("removes Tiptap's trailing empty paragraph from section content", () => {
+    const content = createDefaultDocument("briefing_page");
+    const section = content.content.find((node) => node.type === "section");
+    if (!section) throw new Error("Expected default briefing section");
+    section.content = [
+      { type: "paragraph", content: [{ type: "text", text: "Keep me" }] },
+      { type: "paragraph" },
+    ];
+
+    const result = validateTemplateForSave({
+      type: "briefing_page",
+      rawSubject: "",
+      content,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const savedSection = result.content.content.find(
+      (node) => node.type === "section",
+    );
+    expect(
+      savedSection?.type === "section" ? savedSection.content : null,
+    ).toEqual([
+      { type: "paragraph", content: [{ type: "text", text: "Keep me" }] },
+    ]);
+  });
 });

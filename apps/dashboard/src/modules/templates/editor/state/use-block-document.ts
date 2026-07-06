@@ -120,8 +120,8 @@ export const useBlockDocument = (options: {
 
   const reorder = useCallback(
     (orderedIds: string[]) =>
-      commit(reorderByIds(blocksRef.current, orderedIds)),
-    [commit],
+      commit(reorderByIds(blocksRef.current, orderedIds, templateType)),
+    [commit, templateType],
   );
 
   const selected = useMemo(

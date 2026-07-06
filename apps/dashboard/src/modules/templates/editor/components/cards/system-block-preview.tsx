@@ -87,7 +87,7 @@ const EventHeaderPreview = ({
   ].filter((value): value is string => Boolean(value));
   return (
     <div
-      className="-mx-3 -mb-2.5 flex min-h-32 items-end px-4 py-4"
+      className="flex min-h-32 items-end rounded-md border border-border-1 px-4 py-4"
       style={{
         backgroundColor: config.backgroundColor,
         color: config.textColor,

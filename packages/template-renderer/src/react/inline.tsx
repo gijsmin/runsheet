@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { ResolvedInlineNode, ResolvedMark } from "../model";
 import { isAccentedInlineName } from "../presentation";
 
-const linkClass = "text-[color:var(--tpl-accent)] underline underline-offset-2";
+const linkClass = "text-primary underline underline-offset-2";
 
 const withMarks = (
   text: ReactNode,
@@ -53,7 +53,7 @@ export const renderInline = (
         node,
         options.inHeading === true,
       ) ? (
-        <span style={{ color: "var(--tpl-accent)" }}>{node.text}</span>
+        <span className="text-primary">{node.text}</span>
       ) : (
         node.text
       );
