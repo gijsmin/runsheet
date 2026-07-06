@@ -42,7 +42,7 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-email": "^6.6.6",
-    "resend": "^6.16.0"
+    "resend": "^6.17.1"
   },
   "devDependencies": {
     "@runsheet/tsconfig": "workspace:*",
@@ -51,7 +51,7 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "playwright": "^1.61.1",
-    "tsx": "^4.22.5",
+    "tsx": "^4.23.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
   },
