@@ -21,7 +21,7 @@ The **context** bounds what data is loaded and which variables may resolve. Atte
 
 ## The Shared Pipeline
 
-The built briefing pipeline (`apps/api/src/modules/briefing/render/*`) is the reference. The resolved render model it produces is defined once in the shared **`@runsheet/template-renderer`** package (types only, no runtime deps) and consumed by every renderer — `apps/external` (public page), the dashboard preview, and the `attendee_email` HTML/text serializer — so the surfaces cannot drift. The generalized stages:
+The built briefing pipeline (`apps/api/src/modules/briefing/render/*`) is the reference. The resolved render model it produces is defined once in the shared **`@runsheet/template-renderer`** package and consumed by every renderer — `apps/external` (public page), the dashboard preview, and the `attendee_email` HTML/text serializer — so the surfaces cannot drift. The root export is model + pure presentation helpers; `@runsheet/template-renderer/react` owns the shared React renderer for external and dashboard preview. The generalized stages:
 
 1. **Resolve the template for the viewer.** Use the assignment resolver where applicable (briefing: guestlist precedence via `template_assignments`; orders: the order's `order_page`/`order_email` template id). If no usable template resolves, return a not-published/unavailable state — never partial output.
 2. **Validate the document for its type.** Re-run `validateTemplateContent` including **required-block presence** and capability integrity. A document missing a required system/hybrid block does not render; the surface returns an unavailable state (and the issue is surfaced internally), rather than emitting a broken page/email.

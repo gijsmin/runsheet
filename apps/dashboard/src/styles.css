@@ -1,6 +1,7 @@
 @import "@runsheet/ui/styles.css";
 
 @source "./**/*.{ts,tsx}";
+@source "../../../packages/template-renderer/src/**/*.{ts,tsx}";
 
 @theme {
   --animate-saved-pulse: savedPulse 1.8s ease-in-out both;

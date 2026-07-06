@@ -5,12 +5,16 @@
 > [spec Approval Record](../../specs/0037-external-briefing-page.md)), so a future dashboard preview would
 > need its **own** renderer or a re-share of the app-local one. References to "the shared renderer" below
 > predate that change.
+>
+> **Update (`2026-07-06`):** the React renderer is re-shared as
+> `@runsheet/template-renderer/react`; the dashboard preview dialog should use
+> that shared renderer rather than a compact fork.
 
 ## Objective
 
 Give authorized members an internal way to preview a briefing and to issue/regenerate briefing links from
-the attendee detail page, using the **same backend render path** as the public app (the template renderer
-is now app-local in `apps/external` — see the top note), gated by new event-scoped permissions.
+the attendee detail page, using the **same backend render path** as the public app and the shared
+`@runsheet/template-renderer/react` renderer, gated by new event-scoped permissions.
 
 ## Source files & docs
 
@@ -67,7 +71,7 @@ is now app-local in `apps/external` — see the top note), gated by new event-sc
 ## Implementation notes
 
 - **Reuse, don't fork.** The preview must call the same `resolveBriefingTemplateForAttendee` + render
-  pipeline (task 04) and the app-local template renderer (task 07). Divergence here would let preview and
+  pipeline (task 04) and the shared `@runsheet/template-renderer/react` renderer. Divergence here would let preview and
   the live page drift.
 - **Show-on-generate semantics.** The briefing link returned by generate/regenerate is surfaced once in
   the UI at that moment and is never shown in dashboard lists/exports; the dashboard must not persist it.
@@ -82,8 +86,9 @@ is now app-local in `apps/external` — see the top note), gated by new event-sc
 
 - [ ] `attendee.briefing.view` and `attendee.briefing.manage` are registered (constants + operational
       permissions + test) and shown in role copy; no `event.templates.view` is referenced.
-- [ ] Internal preview renders the briefing via the same task-04 path + the app-local template renderer
-      (re-shared or reimplemented), requires `attendee.briefing.view`, and needs no access key.
+- [ ] Internal preview renders the briefing via the same task-04 path +
+      `@runsheet/template-renderer/react`, requires `attendee.briefing.view`,
+      and needs no access key.
 - [ ] `generateAttendeeAccessKey` / `regenerateAttendeeAccessKey` require `attendee.briefing.manage`,
       surface the briefing link, and regenerate invalidates prior links.
 - [ ] The "Briefing access" area shows status (active / not published yet), generate/regenerate (with

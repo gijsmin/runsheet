@@ -1,8 +1,7 @@
 {
-  "extends": "@runsheet/tsconfig/node",
+  "extends": "@runsheet/tsconfig/react",
   "compilerOptions": {
-    "tsBuildInfoFile": "./.tsbuildinfo",
-    "types": []
+    "tsBuildInfoFile": "./.tsbuildinfo"
   },
   "include": ["src"]
 }

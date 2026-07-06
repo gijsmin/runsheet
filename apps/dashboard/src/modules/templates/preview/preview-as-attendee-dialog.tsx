@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { TemplateRenderer } from "@runsheet/template-renderer/react";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import {
   Dialog,
@@ -21,7 +22,6 @@ import { useState } from "react";
 // instruction to reuse existing attendee selection rather than rebuild it).
 import { useAttendeesList } from "@/modules/attendees/api/use-attendees-list";
 import { useTemplatePreview } from "../api/use-template-preview";
-import { PreviewModelRenderer } from "./preview-renderer";
 
 type PreviewAsAttendeeDialogProps = {
   open: boolean;
@@ -116,7 +116,7 @@ export const PreviewAsAttendeeDialog = ({
           ) : null}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border-1">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-border-1">
           {state.kind === "idle" ? (
             <div className="grid min-h-40 place-items-center p-6 text-center text-sm text-text-3">
               {t("templates.preview.selectPrompt")}
@@ -127,7 +127,7 @@ export const PreviewAsAttendeeDialog = ({
             </div>
           ) : state.kind === "ok" ? (
             isEmail ? (
-              <div className="flex min-h-0 flex-col">
+              <div className="flex h-full min-h-0 flex-col">
                 {state.subject !== null ? (
                   <div className="shrink-0 border-border-1 border-b bg-surface px-4 py-2.5">
                     <div className="text-text-3 text-xs">
@@ -138,10 +138,12 @@ export const PreviewAsAttendeeDialog = ({
                     </div>
                   </div>
                 ) : null}
-                <PreviewModelRenderer model={state.model} />
+                <div className="min-h-0 flex-1">
+                  <TemplateRenderer model={state.model} surface="dialog" />
+                </div>
               </div>
             ) : (
-              <PreviewModelRenderer model={state.model} />
+              <TemplateRenderer model={state.model} surface="dialog" />
             )
           ) : (
             <div className="p-4">

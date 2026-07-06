@@ -1,13 +1,16 @@
-import type { CSSProperties } from "react";
+import type { ButtonAlignment, ButtonVariant, CalloutTone } from "./enums";
 import type {
   AttendeeDetailRow,
-  AttendeeDetailsDensity,
-  ButtonAlignment,
-  ButtonVariant,
-  CalloutTone,
+  ResolvedBlockNode,
   ResolvedButton,
   ResolvedInlineNode,
+  TemplateRenderStyle,
 } from "./model";
+
+export type SupportedBlockNode = Exclude<
+  ResolvedBlockNode,
+  { type: "dynamic_block" }
+>;
 
 export const SUPPORTED_NODE_TYPES = [
   "paragraph",
@@ -25,14 +28,14 @@ export const SUPPORTED_NODE_TYPES = [
   "map_link",
   "event_header",
   "attendee_details",
-] as const;
+] as const satisfies readonly SupportedBlockNode["type"][];
 
 const supportedTypes = new Set<string>(SUPPORTED_NODE_TYPES);
 
-export const isSupportedNode = (node: { type: string }): boolean =>
-  supportedTypes.has(node.type);
-
-export const borderStyle = { borderColor: "var(--tpl-border)" } as const;
+/** True when a resolved block has a concrete renderer branch. */
+export const isSupportedNode = (
+  node: ResolvedBlockNode,
+): node is SupportedBlockNode => supportedTypes.has(node.type);
 
 const CALLOUT_PALETTE: Record<
   CalloutTone,
@@ -44,9 +47,11 @@ const CALLOUT_PALETTE: Record<
   danger: { background: "#FBE9E8", border: "#F0C2BE" },
 };
 
+/** Returns the visual tint pair for a callout tone. */
 export const calloutPalette = (tone: CalloutTone) =>
   CALLOUT_PALETTE[tone] ?? CALLOUT_PALETTE.info;
 
+/** True when a resolved variable should receive accent styling in headings. */
 export const isAccentedInlineName = (
   node: ResolvedInlineNode,
   inHeading: boolean,
@@ -56,47 +61,53 @@ const BUTTON_DEFAULT_ACCENT = "var(--tpl-accent)";
 const BUTTON_SOFT_BACKGROUND = "#eff1f6";
 const BUTTON_SOLID_TEXT = "#FFFFFF";
 
-type ButtonPresentation = {
+export type ButtonPresentation = {
   alignment: ButtonAlignment;
   full: boolean;
-  fill: CSSProperties;
-  fillClassName: string;
+  fill: Record<string, string>;
+  variant: ButtonVariant;
+  accentColor: string;
+  textColor: string;
 };
 
+/** Resolves button variant, alignment, width, and color presentation. */
 export const buttonPresentation = (
   node: ResolvedButton,
+  defaultAccent = BUTTON_DEFAULT_ACCENT,
 ): ButtonPresentation => {
   const variant: ButtonVariant = node.variant ?? "solid";
   const alignment: ButtonAlignment = node.alignment ?? "left";
   const full = node.widthMode === "full";
-  const accent = node.accentColor ?? BUTTON_DEFAULT_ACCENT;
+  const accentColor = node.accentColor ?? defaultAccent;
   if (variant === "outline") {
     return {
       alignment,
       full,
-      fill: { borderColor: accent, color: accent },
-      fillClassName: "border bg-transparent",
+      fill: { borderColor: accentColor, color: accentColor },
+      variant,
+      accentColor,
+      textColor: accentColor,
     };
   }
   if (variant === "soft") {
     return {
       alignment,
       full,
-      fill: { backgroundColor: BUTTON_SOFT_BACKGROUND, color: accent },
-      fillClassName: "",
+      fill: { backgroundColor: BUTTON_SOFT_BACKGROUND, color: accentColor },
+      variant,
+      accentColor,
+      textColor: accentColor,
     };
   }
   return {
     alignment,
     full,
-    fill: { backgroundColor: accent, color: BUTTON_SOLID_TEXT },
-    fillClassName: "",
+    fill: { backgroundColor: accentColor, color: BUTTON_SOLID_TEXT },
+    variant,
+    accentColor,
+    textColor: BUTTON_SOLID_TEXT,
   };
 };
-
-export const attendeeDetailsRowPadding = (
-  density: AttendeeDetailsDensity,
-): string => (density === "compact" ? "py-1" : "py-2");
 
 export type AssignedItemDisplayGroup = {
   label: string;
@@ -111,6 +122,7 @@ type AttendeeDetailRowIdentity = {
   valueKind?: AttendeeDetailRow["valueKind"] | undefined;
 };
 
+/** Detects the attendee-details row that needs grouped assigned-item rendering. */
 export const isAssignedItemsDetailRow = (
   row: AttendeeDetailRowIdentity,
 ): boolean =>
@@ -119,6 +131,7 @@ export const isAssignedItemsDetailRow = (
 
 const ASSIGNED_ITEM_LINE_PATTERN = /^(\d+\s*×)\s+(.+)$/;
 
+/** Parses grouped assigned-item text into renderable date buckets. */
 export const parseAssignedItemGroups = (
   value: string,
 ): AssignedItemDisplayGroup[] => {
@@ -142,3 +155,40 @@ export const parseAssignedItemGroups = (
   }
   return groups;
 };
+
+/** Converts template block-spacing setting to a pixel gap. */
+export const blockSpacingToGap = (
+  value: TemplateRenderStyle["blockSpacing"],
+): number => {
+  switch (value) {
+    case "compact":
+      return 16;
+    case "spacious":
+      return 36;
+    default:
+      return 24;
+  }
+};
+
+/** Maps resolved template style to the runtime CSS variables renderers consume. */
+export const templateRootStyle = (style: TemplateRenderStyle) => ({
+  background: style.pageBackground,
+  color: style.textColor,
+  "--tpl-page": style.pageBackground,
+  "--tpl-content": style.contentBackground,
+  "--tpl-accent": style.accentColor,
+  "--tpl-text": style.textColor,
+  "--tpl-muted": style.mutedTextColor,
+  "--tpl-faint": "color-mix(in srgb, var(--tpl-muted) 72%, #fff)",
+  "--tpl-border": style.borderColor,
+  "--tpl-radius": `${style.cardRadius}px`,
+  "--tpl-block-gap": `${blockSpacingToGap(style.blockSpacing)}px`,
+  "--tpl-width": `${style.contentWidth}px`,
+});
+
+/** Maps resolved template style to content-card inline properties. */
+export const templateContentStyle = (style: TemplateRenderStyle) => ({
+  background: style.contentBackground,
+  maxWidth: `${style.contentWidth}px`,
+  borderColor: style.borderColor,
+});

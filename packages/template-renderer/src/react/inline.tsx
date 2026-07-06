@@ -1,6 +1,9 @@
 import { Fragment, type ReactNode } from "react";
-import type { ResolvedInlineNode, ResolvedMark } from "./model";
-import { isAccentedInlineName } from "./node-utils";
+import type { ResolvedInlineNode, ResolvedMark } from "../model";
+import { isAccentedInlineName } from "../presentation";
+
+const linkClass =
+  "text-[color:var(--tpl-accent)] underline underline-offset-2";
 
 const withMarks = (
   text: ReactNode,
@@ -18,7 +21,7 @@ const withMarks = (
       case "link":
         if (mark.href.startsWith("#")) {
           return (
-            <a key={markIndex} href={mark.href} className="tpl-inline-link">
+            <a key={markIndex} href={mark.href} className={linkClass}>
               {acc}
             </a>
           );
@@ -27,7 +30,7 @@ const withMarks = (
           <a
             key={markIndex}
             href={mark.href}
-            className="tpl-inline-link"
+            className={linkClass}
             target="_blank"
             rel="noreferrer noopener"
           >
@@ -40,16 +43,17 @@ const withMarks = (
   }, text);
 };
 
-export const InlineContent = ({
-  content,
-  inHeading = false,
-}: {
-  content: ResolvedInlineNode[];
-  inHeading?: boolean;
-}) => (
+/** Renders resolved inline text nodes and marks. */
+export const renderInline = (
+  content: ResolvedInlineNode[],
+  options: { inHeading?: boolean } = {},
+): ReactNode => (
   <>
     {content.map((node, index) => {
-      const run: ReactNode = isAccentedInlineName(node, inHeading) ? (
+      const run: ReactNode = isAccentedInlineName(
+        node,
+        options.inHeading === true,
+      ) ? (
         <span style={{ color: "var(--tpl-accent)" }}>{node.text}</span>
       ) : (
         node.text

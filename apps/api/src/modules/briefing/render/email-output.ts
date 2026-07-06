@@ -1,4 +1,8 @@
-import { imagePresentation } from "@runsheet/template-renderer";
+import {
+  buttonPresentation,
+  calloutPalette,
+  imagePresentation,
+} from "@runsheet/template-renderer";
 import type {
   ResolvedBlockNode,
   ResolvedButton,
@@ -56,22 +60,18 @@ const buttonHtml = (
   if (!block.href)
     return `<p style="margin:0 0 14px;font-weight:600;">${label}</p>`;
   // Presentation falls back to the template accent when the block has no override.
-  const accent = block.accentColor ?? style.accentColor;
-  const variant = block.variant ?? "solid";
-  const align = block.alignment ?? "left";
-  const full = block.widthMode === "full";
+  const presentation = buttonPresentation(block, style.accentColor);
   const cellStyle =
-    variant === "outline"
-      ? `background:${style.contentBackground};border:1px solid ${accent};`
-      : variant === "soft"
+    presentation.variant === "outline"
+      ? `background:${style.contentBackground};border:1px solid ${presentation.accentColor};`
+      : presentation.variant === "soft"
         ? "background:#eff1f6;border:1px solid #eff1f6;"
-        : `background:${accent};border:1px solid ${accent};`;
-  const textColor = variant === "solid" ? "#ffffff" : accent;
-  const anchorBox = full
+        : `background:${presentation.accentColor};border:1px solid ${presentation.accentColor};`;
+  const anchorBox = presentation.full
     ? "display:block;text-align:center;"
     : "display:inline-block;";
-  const tableWidth = full ? "width:100%;" : "";
-  return `<table role="presentation" align="${align}" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;${tableWidth}"><tr><td style="border-radius:6px;${cellStyle}"><a href="${escapeAttr(block.href)}" style="${anchorBox}padding:12px 20px;color:${textColor};font-weight:600;text-decoration:none;border-radius:6px;font-family:${FONT_FAMILY};">${label}</a></td></tr></table>`;
+  const tableWidth = presentation.full ? "width:100%;" : "";
+  return `<table role="presentation" align="${presentation.alignment}" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;${tableWidth}"><tr><td style="border-radius:6px;${cellStyle}"><a href="${escapeAttr(block.href)}" style="${anchorBox}padding:12px 20px;color:${presentation.textColor};font-weight:600;text-decoration:none;border-radius:6px;font-family:${FONT_FAMILY};">${label}</a></td></tr></table>`;
 };
 
 const imageHtml = (
@@ -105,7 +105,8 @@ const eventHeaderHtml = (
   return `<div style="margin:-28px -28px 18px;background:${block.backgroundColor};color:${block.textColor};font-weight:600;"><div style="padding:18px 28px;">${body}</div></div>`;
 };
 
-const blockHtml = (
+/** Renders one resolved block to email-safe HTML. */
+const renderEmailBlockHtml = (
   block: ResolvedBlockNode,
   style: TemplateRenderStyle,
 ): string => {
@@ -132,8 +133,10 @@ const blockHtml = (
         .join("")}</ol>`;
     case "listItem":
       return blocksHtml(block.content, style);
-    case "callout":
-      return `<div style="margin:0 0 14px;padding:12px 14px;border:1px solid ${style.borderColor};border-radius:8px;">${blocksHtml(block.content, style)}</div>`;
+    case "callout": {
+      const palette = calloutPalette(block.tone);
+      return `<div style="margin:0 0 14px;padding:12px 14px;background:${palette.background};border:1px solid ${palette.border};border-radius:8px;">${blocksHtml(block.content, style)}</div>`;
+    }
     case "button":
     case "email_button":
       return buttonHtml(block, style);
@@ -170,7 +173,8 @@ const blockHtml = (
 const blocksHtml = (
   blocks: ResolvedBlockNode[],
   style: TemplateRenderStyle,
-): string => blocks.map((block) => blockHtml(block, style)).join("");
+): string =>
+  blocks.map((block) => renderEmailBlockHtml(block, style)).join("");
 
 /** Renders the resolved model to a full, email-client-safe HTML document. */
 export const renderEmailHtml = (model: TemplateRenderModel): string => {
@@ -182,7 +186,8 @@ export const renderEmailHtml = (model: TemplateRenderModel): string => {
 const inlineText = (nodes: ResolvedInlineNode[]): string =>
   nodes.map((node) => node.text).join("");
 
-const blockText = (block: ResolvedBlockNode): string => {
+/** Renders one resolved block to the plain-text email fallback. */
+const renderEmailBlockText = (block: ResolvedBlockNode): string => {
   switch (block.type) {
     case "paragraph":
     case "heading":
@@ -227,7 +232,7 @@ const blockText = (block: ResolvedBlockNode): string => {
 
 const blocksText = (blocks: ResolvedBlockNode[]): string =>
   blocks
-    .map(blockText)
+    .map(renderEmailBlockText)
     .filter((segment) => segment.length > 0)
     .join("\n\n");
 

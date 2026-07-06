@@ -1,10 +1,10 @@
 import { Spinner } from "@runsheet/ui/components/ui/spinner";
+import { TemplateRenderer } from "@runsheet/template-renderer/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ExternalStatePage,
   ExternalStateScreen,
 } from "@/components/external-state-page";
-import { TemplateRenderer } from "@/components/template-renderer";
 import { briefingQueryOptions } from "@/lib/queries/briefing";
 import { briefingErrorVariant } from "./briefing-states";
 
