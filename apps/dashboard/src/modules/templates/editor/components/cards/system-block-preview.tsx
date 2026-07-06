@@ -66,14 +66,14 @@ const EventHeaderPreview = ({
           <img
             src={imageUrl}
             alt={config.bannerImage?.alt ?? ""}
-            className="block aspect-[16/7] w-full"
+            className="block h-auto w-full"
             style={{
               objectFit: config.bannerImage?.objectFit ?? "cover",
               objectPosition: config.bannerImage?.position ?? "center",
             }}
           />
         ) : (
-          <div className="flex aspect-[16/7] items-center gap-2 px-4 text-left text-text-3">
+          <div className="flex min-h-24 items-center gap-2 px-4 text-left text-text-3">
             <ImageIcon className="size-5" aria-hidden="true" />
             <span className="font-medium text-xs">
               {t("templates.editor.managed.noBanner")}

@@ -10,11 +10,11 @@ const headerShellClass = cx(
 export const EventHeader = ({ node }: { node: ResolvedEventHeader }) => {
   if (node.mode === "banner" && node.bannerImage) {
     return (
-      <div className={cx(headerShellClass, "aspect-16/7 bg-background")}>
+      <div className={cx(headerShellClass, "bg-background")}>
         <img
           src={node.bannerImage.url}
           alt={node.bannerImage.alt ?? ""}
-          className="block size-full"
+          className="block h-auto w-full"
           style={{
             objectFit: node.bannerImage.objectFit,
             objectPosition: node.bannerImage.position,

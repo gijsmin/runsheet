@@ -31,7 +31,7 @@ export const TemplateRenderer = ({
     >
       <main
         className={cx(
-          "mx-auto w-full overflow-hidden border-border border-y bg-card md:border md:shadow-xl",
+          "mx-auto w-full overflow-hidden border-border border-b bg-card md:border-x md:shadow-xl",
           widthClass,
           templateCardRadiusClass(model.style.cardRadius),
         )}
